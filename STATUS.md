@@ -16,7 +16,7 @@ Last updated: 2026-10-17
 
 人工入口：[原型核对索引](docs/design/REVIEW-INDEX.md) · [截图画廊](docs/design/review-gallery.html) · [核对清单](docs/design/HUMAN-REVIEW-CHECKLIST.md)。
 
-2026-10-17 [P0-T003](docs/issues/phase-0/P0-T003.md) 交付 [ADR-001～008 及十项规则关联](docs/adr/README.md)，Accepted 表示技术决策已采纳，非业务实现完成。沿用干净的 `codex/p0-t001-workspace@74f7aeced2d85cfab6eaa5e71b1d54434b2ff355`；先 Review 再由同一模型单独自审后 Done（非独立审查）。lint 与工具链 7/7 通过，build / validate-contracts 仍 exit 2（NOT_APPLICABLE）；正文/链接/差异检查通过，其他 Issue 与 Gate 未改。[证据](docs/issues/evidence/P0-T003.md)。下一候选 P0-T004，P0-T016 也满足依赖；按阶段顺序优先 P0-T004，均不自动执行。
+2026-10-17 [P0-T003](docs/issues/phase-0/P0-T003.md) 交付 [ADR-001～008 及十项规则关联](docs/adr/README.md)，Accepted 表示技术决策已采纳，非业务实现完成。沿用干净的 `codex/p0-t001-workspace@74f7aeced2d85cfab6eaa5e71b1d54434b2ff355`；先 Review 再由同一模型单独自审后提交 `a5f21ba7e8a8f3d03c26ed9f7fc4780ee0f4d7d2`，并经 Gemini 4 Argon (High) 独立复核修复审计脚本提交后复跑基线与 `registry.json#scope` 描述后 Done。lint 与工具链 7/7 通过，build / validate-contracts 仍 exit 2（NOT_APPLICABLE）；正文/链接/差异检查通过，其他 Issue 与 Gate 未改。[证据](docs/issues/evidence/P0-T003.md)。下一候选 P0-T004，P0-T016 也满足依赖；按阶段顺序优先 P0-T004，均不自动执行。
 
 ## Overall Progress
 

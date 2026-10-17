@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-10-17",
-  "scope": "Local backlog and authorized local execution; P0-T001 and P0-T002 completed after self-review. No remote issue creation or external model dispatch performed.",
+  "scope": "Local backlog and authorized local execution; P0-T001, P0-T002, and P0-T003 completed (P0-T001/002 self-reviewed, P0-T003 self-reviewed and independently reviewed). No remote issue creation or external model dispatch performed.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",

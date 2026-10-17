@@ -8,12 +8,16 @@ const cwd = process.cwd();
 const read = (file) => fs.readFileSync(path.resolve(cwd, file), "utf8");
 const git = (...args) =>
   execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
-const baseline = JSON.parse(git("show", "HEAD:docs/issues/registry.json"));
+const baselineCommit = "74f7aeced2d85cfab6eaa5e71b1d54434b2ff355";
+const baseline = JSON.parse(
+  git("show", `${baselineCommit}:docs/issues/registry.json`),
+);
 const registry = JSON.parse(read("docs/issues/registry.json"));
 const target = registry.issues.find((issue) => issue.id === "P0-T003");
 assert(["In Progress", "Review", "Done"].includes(target.status));
 assert.equal(target.owner, "Codex (GPT-6)");
 assert.deepEqual(target.depends_on, ["P0-T002"]);
+assert.match(registry.scope, /P0-T001, P0-T002, and P0-T003/);
 for (const id of ["P0-T001", "P0-T002"]) {
   const issue = registry.issues.find((entry) => entry.id === id);
   assert.equal(issue.status, "Done");
@@ -63,7 +67,7 @@ assert.deepEqual(
 
 const changed = new Set(
   [
-    ...git("diff", "--name-only", "HEAD").split("\n"),
+    ...git("diff", "--name-only", baselineCommit).split("\n"),
     ...git("ls-files", "--others", "--exclude-standard").split("\n"),
   ].filter(Boolean),
 );

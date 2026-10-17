@@ -6,7 +6,7 @@
 
 先读取 `AGENTS.md`、`README.md`、`STATUS.md`、`PLAN.md`、`docs/issues/README.md`、`docs/issues/registry.json`、`docs/issues/phase-0/P0-T004.md` 与 `docs/plans/PHASE-0.md`。另读取 `docs/adr/README.md`、八份正式 ADR（尤其 ADR-001 / 003 / 004 / 008）、前置 `docs/issues/phase-0/P0-T003.md`、`docs/issues/evidence/P0-T003.md`、`docs/issues/evidence/P0-T003-commands.json`、`docs/issues/evidence/P0-T003-audit.mjs`、`docs/development/toolchain.md`、`packages/kdoc-schema/README.md`。再读最终设计决定、选定原型及纠正、状态矩阵和目标关联页面；必要时回查 P0-T001 / 002 及其证据。适用正式 Contract 以实际文件为准，不把计划中的路径说成现成交付。
 
-沿用已授权分支 `codex/p0-t001-workspace`。本次交接提交标题为 `docs: establish P0-T003 architecture decisions`，父提交为 `74f7aeced2d85cfab6eaa5e71b1d54434b2ff355`（P0-T002）。精确交接 SHA 在前一会话最终回复中给出，也可从本地读取，避免把提交自身 SHA 写入同一提交的循环引用：
+沿用已授权分支 `codex/p0-t001-workspace`。P0-T003 初次交付提交为 `a5f21ba7e8a8f3d03c26ed9f7fc4780ee0f4d7d2`（标题 `docs: establish P0-T003 architecture decisions`，父提交 `74f7aeced2d85cfab6eaa5e71b1d54434b2ff355`），随后随附复核修正提交（标题 `docs: fix P0-T003 post-commit audit and registry scope`，父提交 `a5f21ba7e8a8f3d03c26ed9f7fc4780ee0f4d7d2`）。精确交接 SHA 在前一会话最终回复中给出，也可从本地读取，避免把提交自身 SHA 写入同一提交的循环引用：
 
 ```sh
 git log -1 --format='%H %s' -- docs/issues/handoffs/P0-T004-next-session.md
@@ -18,11 +18,11 @@ P0-T003 最终提交后预期工作区干净。新会话必须重新核对实际
 
 ## 依赖、门禁与既有交付
 
-P0-T001 / 002 / 003 都经过 Review 和同一模型单独**自审**后 Done，没有独立审查。核验真实交付后，P0-T004 的唯一依赖 P0-T003 已满足；本轮按实际注册表发现 P0-T004 和 P0-T016 都具备依赖候选资格，依 PHASE-0 推荐顺序优先选择 P0-T004。两者仍保持 Planned；本提示词只授权 P0-T004，不授权 P0-T016。新会话核验规格、依赖及适用门禁后才更新 Ready，再认领 In Progress，登记 Owner、模型、实际 cwd 和 Git 基线。设计已冻结，不再等待原型批准；P0-EXIT 未放行。
+P0-T001 / 002 经过 Review 和同一模型单独**自审**后 Done（无独立审查）；P0-T003 在 Codex 自审提交后又经 Gemini 4 Argon (High) 独立复核并修正了 `P0-T003-audit.mjs` 提交后复跑基线与 `registry.json#scope` 描述（干净工作区可直接运行 `node docs/issues/evidence/P0-T003-audit.mjs` 复验）。核验真实交付后，P0-T004 的唯一依赖 P0-T003 已满足；本轮按实际注册表发现 P0-T004 和 P0-T016 都具备依赖候选资格，依 PHASE-0 推荐顺序优先选择 P0-T004。两者仍保持 Planned；本提示词只授权 P0-T004，不授权 P0-T016。新会话核验规格、依赖及适用门禁后才更新 Ready，再认领 In Progress，登记 Owner、模型、实际 cwd 和 Git 基线。设计已冻结，不再等待原型批准；P0-EXIT 未放行。
 
 P0-T003 仅交付 ADR-001～008、索引和十项规则关联。Accepted 表示决策已采纳；没有正式 Schema、OpenAPI、Migration、服务/Worker/Admin/Astro 骨架或业务功能。ADR-001 / 003 决定：KDoc 独立于 Tiptap；Snippet 精确已批准修订；image 用 assetId，不存最终 URL；引用 AltText 可覆写素材默认值；Publication 解析时绑定具体 Asset 版本并快照有效 AltText。字段表达由正式 Schema 任务落实，不引入私有替代合同。FAQ / API 为 Project 独立来源；API 不走 Document / FAQ 编校状态机。
 
-P0-T002 实际工具链为 Go 1.25.5、Node 24.12.0、pnpm 10.27.0、TypeScript 5.9.3。唯一版本来源分别为 `.go-version`、`.node-version`、根 `package.json#packageManager` 与精确 devDependencies；传递依赖由 `pnpm-lock.yaml` 固定，frozen install 已验证。根 package.json 是唯一 pnpm 私有入口，workspace 发现 apps/* / packages/*，子目录原先仅 README。go.work 引用 backend/go.mod，module 为 github.com/jacktea/DocFabric/backend，Go 指令 1.25.0 是最低要求，无 Go 源码或服务。
+P0-T002 实际工具链为 Go 1.25.5、Node 24.12.0、pnpm 10.27.0、TypeScript 5.9.3。唯一版本来源分别为 `.go-version`、`.node-version`、根 `package.json#packageManager` 与精确 devDependencies；传递依赖由 `pnpm-lock.yaml` 固定，frozen install 已验证。根 package.json 是唯一 pnpm 私有入口，workspace 发现 apps/_ / packages/_，子目录原先仅 README。go.work 引用 backend/go.mod，module 为 github.com/jacktea/DocFabric/backend，Go 指令 1.25.0 是最低要求，无 Go 源码或服务。
 
 P0-T003 复跑根 lint（Prettier / checkJs / Go 元数据）通过，test 7/7 仅工具链回归。build 与 validate-contracts 均显式 NOT_APPLICABLE、根 exit **2**，不是业务构建/合同验证通过。**P0-T004 一旦添加正式 Schema，必须给 validate-contracts 接入真实 validator，并让 pnpm test 覆盖合法/非法结构；不能继续沿用 NOT_APPLICABLE。** 源码无 manifest、缺动作脚本或合同出现未接 validator 必须失败。不得用永久 no-op、统一 exit 0、空测试、假 Schema、占位包或吞错让命令变绿；依照工具链真实接入规则，必要关联修改说明原因。
 
