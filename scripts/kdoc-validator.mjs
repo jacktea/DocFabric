@@ -6,6 +6,7 @@
 // The Go validator in backend/internal/kdoc implements the same layers and the
 // same message templates; scripts/kdoc-validator.test.mjs asserts both ends
 // agree on every case in packages/kdoc-schema/fixtures/cases.json.
+import { Buffer } from "node:buffer";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,9 +53,17 @@ function pointerGet(value, pointer) {
   return current;
 }
 
+/** @param {string} token */
+const escapeToken = (token) => token.replace(/~/g, "~0").replace(/\//g, "~1");
+
+/** @param {string} a @param {string} b */
+const compareUtf8 = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
+
 /**
- * JSON Pointer order: numeric segments numerically, others byte-wise, shorter
- * prefix first. Must stay identical to pathLess in backend/internal/kdoc.
+ * JSON Pointer order: digit-only segments first, by integer value, then raw
+ * token bytes for ties; other segments by UTF-8 bytes; shorter prefix first.
+ * Compare digits as strings to avoid precision loss and integer overflow.
+ * Must stay identical to comparePaths in backend/internal/kdoc.
  * @param {string} a
  * @param {string} b
  * @returns {number}
@@ -68,9 +77,16 @@ export function comparePaths(a, b) {
   for (let i = 0; i < Math.min(left.length, right.length); i += 1) {
     const x = left[i];
     const y = right[i];
-    let order;
-    if (/^\d+$/.test(x) && /^\d+$/.test(y)) order = Number(x) - Number(y);
-    else order = x < y ? -1 : x > y ? 1 : 0;
+    const xNumeric = /^\d+$/.test(x);
+    const yNumeric = /^\d+$/.test(y);
+    if (xNumeric !== yNumeric) return xNumeric ? -1 : 1;
+    let order = 0;
+    if (xNumeric && yNumeric) {
+      const px = x.replace(/^0+/, "");
+      const py = y.replace(/^0+/, "");
+      order = px.length - py.length || compareUtf8(px, py);
+    }
+    if (order === 0) order = compareUtf8(x, y);
     if (order !== 0) return order;
   }
   return left.length - right.length;
@@ -84,8 +100,8 @@ export function sortIssues(issues) {
   return issues.sort(
     (a, b) =>
       comparePaths(a.path, b.path) ||
-      (a.code < b.code ? -1 : a.code > b.code ? 1 : 0) ||
-      (a.message < b.message ? -1 : a.message > b.message ? 1 : 0),
+      compareUtf8(a.code, b.code) ||
+      compareUtf8(a.message, b.message),
   );
 }
 
@@ -111,7 +127,7 @@ function toIssue(error) {
       );
     case "additionalProperties":
       return issue(
-        `${error.instancePath}/${params.additionalProperty}`,
+        `${error.instancePath}/${escapeToken(params.additionalProperty)}`,
         "unexpected property",
       );
     case "type":

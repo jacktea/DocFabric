@@ -459,6 +459,104 @@
     {
       "file": "cases/valid-snippet-revision-boundaries.json",
       "expect": "valid"
+    },
+    {
+      "file": "cases/invalid-extra-property-pointer.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/nested~1~01",
+          "code": "schema",
+          "message": "unexpected property"
+        },
+        {
+          "path": "/x~0y",
+          "code": "schema",
+          "message": "unexpected property"
+        },
+        {
+          "path": "/x~1y",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-extra-property-unicode-order.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/",
+          "code": "schema",
+          "message": "unexpected property"
+        },
+        {
+          "path": "/𐀀",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-extra-property-numeric-order.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/0",
+          "code": "schema",
+          "message": "unexpected property"
+        },
+        {
+          "path": "/00",
+          "code": "schema",
+          "message": "unexpected property"
+        },
+        {
+          "path": "/01",
+          "code": "schema",
+          "message": "unexpected property"
+        },
+        {
+          "path": "/1",
+          "code": "schema",
+          "message": "unexpected property"
+        },
+        {
+          "path": "/2",
+          "code": "schema",
+          "message": "unexpected property"
+        },
+        {
+          "path": "/10",
+          "code": "schema",
+          "message": "unexpected property"
+        },
+        {
+          "path": "/9007199254740992",
+          "code": "schema",
+          "message": "unexpected property"
+        },
+        {
+          "path": "/9007199254740993",
+          "code": "schema",
+          "message": "unexpected property"
+        },
+        {
+          "path": "/18446744073709551616",
+          "code": "schema",
+          "message": "unexpected property"
+        },
+        {
+          "path": "/18446744073709551617",
+          "code": "schema",
+          "message": "unexpected property"
+        },
+        {
+          "path": "/1a",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
     }
   ]
 }

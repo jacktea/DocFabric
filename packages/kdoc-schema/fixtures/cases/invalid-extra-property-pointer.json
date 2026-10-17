@@ -1,0 +1,15 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "p",
+      "content": [],
+      "nested/~1": true
+    }
+  ],
+  "x/y": true,
+  "x~y": true
+}

@@ -16,7 +16,7 @@ const baseline = JSON.parse(
 const registry = JSON.parse(read("docs/issues/registry.json"));
 const target = registry.issues.find((issue) => issue.id === "P0-T005");
 assert(["In Progress", "Review", "Done"].includes(target.status));
-assert.equal(target.owner, "ZCode (GLM-5.3-Flash)");
+assert.equal(target.owner, "Codex (GPT-6)");
 assert.deepEqual(target.depends_on, ["P0-T004"]);
 assert.equal(
   registry.issues.find((issue) => issue.id === "P0-T004").status,
@@ -49,6 +49,8 @@ const allowed = new Set([
   "docs/issues/evidence/P0-T005.md",
   "docs/issues/evidence/P0-T005-commands.json",
   "docs/issues/evidence/P0-T005-audit.mjs",
+  "docs/issues/evidence/P0-T005-review-fixes.md",
+  "docs/issues/evidence/P0-T005-review-fixes-commands.json",
   "docs/issues/handoffs/P0-T005-next-session.md",
   "docs/issues/handoffs/P0-T006-next-session.md",
   "scripts/toolchain.mjs",
@@ -110,7 +112,16 @@ for (const name of caseFiles)
     referenced.has(`cases/${name}`),
     `case file not registered: cases/${name}`,
   );
-assert.ok(manifest.entries.length >= 46, "matrix lost entries");
+assert.ok(manifest.entries.length >= 49, "matrix lost entries");
+for (const name of [
+  "invalid-extra-property-pointer.json",
+  "invalid-extra-property-unicode-order.json",
+  "invalid-extra-property-numeric-order.json",
+])
+  assert.ok(
+    referenced.has(`cases/${name}`),
+    `review regression not registered: ${name}`,
+  );
 
 function anchors(file) {
   const seen = new Map();

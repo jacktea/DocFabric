@@ -20,6 +20,8 @@ Last updated: 2026-10-17
 
 ## Overall Progress
 
+2026-10-17 Codex 从干净 `f7fb9b980c80c833a11cfcdfb99ec4fe5caa506d` 接手 P0-T005 评审修正：修复额外字段的 JSON Pointer 转义、Unicode/数字 token 诊断排序，保留原 46 条并新增 3 条共享反例，当前矩阵 49 条。修正前回归明确失败，修正后根 toolchain:check / lint / test（24/24 + Go）/ build / validate-contracts 及审计均 exit 0；先 Review 再由同一修正模型单独自审通过后 Done（自审，非独立审查）。正式 Schema 与可接受结构未变，其他 Issue / Gate / Epic 未变；[修正证据](docs/issues/evidence/P0-T005-review-fixes.md)。已更新 P0-T006 交接，其仍为 Planned，P0-EXIT 未放行。
+
 2026-10-17 P0-T004 从干净 `codex/p0-t001-workspace@da62d8fe2d39cfdee70df3d94370d6ce5c9fc14b` 交付正式 KDoc V1 Schema、结构说明、最小样例及根真实校验，先 Review 再同一模型单独自审通过后提交 `952c8b8d88ac522208f1f6657d50eca8fce707ea`，并经 Gemini 4 Argon (High) 独立复核修复状态/证据文字尾差后 Done。frozen install / toolchain:check / lint / test / validate-contracts 通过，test 16/16；build 仍 NOT_APPLICABLE（exit 2），业务/TS-Go/发布未验证；其他 93 Issue、9 Gate 与 Epic 未改。[证据](docs/issues/evidence/P0-T004.md)；P0-EXIT 未放行。下一候选按实际依赖和推荐顺序选 P0-T005，仅准备交接。
 
 2026-10-17 P0-T005 从干净 `codex/p0-t001-workspace@287b8f1571b005aec8d229eb095e5d4d5e5b555e` 交付 KDoc 共享 fixture 矩阵（minimal/help-guide/rich/invalid 四基线 + 42 个参数化正反例 + `cases.json`）、TS validator（`scripts/kdoc-validator.mjs`，Ajv strict 结构层 + oneOf 分支判别降噪 + 重复块 ID 补检）与 Go validator（`backend/internal/kdoc` + `cmd/kdocvalidate`），两端对全部 46 条矩阵结论与归一化错误逐条一致，并经 TS 测试直接比对。必要关联：`link.attrs.href` 正则改为显式 ECMA-262 空白字符类（Ajv 接受语言逐字符等价，修复 ECMA `\s` 与 Go RE2 `\s` 的 U+00A0 类分叉）、toolchain validate-contracts 接管 fixtures 并双脚本调度（含防孤儿内容）、根 build 因出现 Go 源码转为真实 `go build ./...`。toolchain:check / lint / test（node 24/24 + go test）/ build / validate-contracts 全根 exit 0。其他 93 Issue、9 Gate 与 Epic 未改。[证据](docs/issues/evidence/P0-T005.md)；P0-EXIT 未放行。实现后先 Review，再由同一模型单独自审（非独立审查）后 Done。

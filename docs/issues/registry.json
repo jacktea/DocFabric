@@ -297,7 +297,7 @@
       "status": "Done",
       "specification": "execution",
       "depends_on": ["P0-T004"],
-      "owner": "ZCode (GLM-5.3-Flash)",
+      "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T005.md"
     },

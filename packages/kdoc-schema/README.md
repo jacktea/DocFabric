@@ -76,6 +76,8 @@ pnpm build       # go build ./...（backend 现有真实 Go 源码）
 pnpm validate-contracts
 ```
 
+诊断路径为 JSON Pointer，字段名中的 `~` 和 `/` 分别转义为 `~0` 和 `~1`。两端使用同一确定性排序：数字 token 优先，按整数值比较（字符串比较避免精度损失或溢出），同值按原 token 的 UTF-8 字节比较；其他 token 按 UTF-8 字节比较，短前缀优先。共享矩阵现有 49 条，含根/嵌套特殊字段名、Unicode、前导零、大整数及混合字段名回归；这只规定诊断行为，不扩大可接受的 KDoc 结构。
+
 根 [kdoc-contract.mjs](../../scripts/kdoc-contract.mjs) 使用精确固定的 Ajv 8.17.1、[2020-12 实现](https://ajv.js.org/json-schema.html#draft-2020-12-breaking)及 strict 模式校验/编译正式 Schema，不启用类型转换、填默认值或删除属性；验证不改输入。[kdoc-validator.mjs](../../scripts/kdoc-validator.mjs) 运行共享 fixture 矩阵：四份基线 fixture 与 [cases.json](fixtures/cases.json) 登记的参数化正反例逐条断言精确结论与归一化错误；Go 端经 `go test ./...` 复算同一矩阵，TS 测试再逐条比对两端结论与错误一致。`cases/` 下未登记的文件会被拒绝（防孤儿内容）。
 
 [valid.json](examples/valid.json) 与 [invalid.json](examples/invalid.json) 是 P0-T004 的最小正反样例；[fixtures/](fixtures/) 是 P0-T005 的完整矩阵，其中 [invalid-document.json](fixtures/invalid-document.json) 故意非法，拒绝才是成功。

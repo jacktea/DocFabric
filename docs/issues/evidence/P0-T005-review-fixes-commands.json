@@ -1,0 +1,201 @@
+{
+  "date": "2026-10-17",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "f7fb9b980c80c833a11cfcdfb99ec4fe5caa506d",
+  "outputPolicy": "Command output summaries, not full stdout. Initial delivery logs preserved in P0-T005-commands.json. The regression-before-fix exit 1 is expected.",
+  "records": [
+    {
+      "stage": "regression-before-fix",
+      "results": [
+        {
+          "command": "node --test scripts/kdoc-validator.test.mjs",
+          "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+          "exitCode": 1,
+          "result": [
+            "  AssertionError [ERR_ASSERTION]: cases/invalid-extra-property-pointer.json: [{\"path\":\"/content/0/nested/~1\",\"code\":\"schema\",\"message\":\"unexpected property\"},{\"path\":\"/x/y\",\"code\":\"schema\",\"message\":\"unexpected property\"},{\"path\":\"/x~y\",\"code\":\"schema\",\"message\":\"unexpected property\"}]",
+            "    code: 'ERR_ASSERTION',",
+            "  AssertionError [ERR_ASSERTION]: cases/invalid-extra-property-pointer.json",
+            "    code: 'ERR_ASSERTION',"
+          ],
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "stage": "focused-after-fix",
+      "results": [
+        {
+          "command": "node --test scripts/kdoc-validator.test.mjs",
+          "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+          "exitCode": 0,
+          "stdout": "✔ shared fixture matrix matches cases.json on the TS side (1988.637417ms)\n✔ baseline fixtures keep their planned verdicts (245.61325ms)\n✔ duplicate block IDs locate every repeat occurrence (11.301375ms)\n✔ structure failures suppress the semantic layer and locate problems (80.231375ms)\n✔ oneOf noise reduction keeps the discriminated branch's errors (76.906083ms)\n✔ unknown fixture files cannot silently join the matrix (11.821417ms)\n✔ paths sort by numeric segments then content order (0.102375ms)\n✔ Go validator reproduces every TS verdict and issue exactly (3390.044833ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 5870.536667\n",
+          "stderr": ""
+        },
+        {
+          "command": "go test ./...",
+          "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+          "exitCode": 0,
+          "stdout": "?   \tgithub.com/jacktea/DocFabric/backend/cmd/kdocvalidate\t[no test files]\nok  \tgithub.com/jacktea/DocFabric/backend/internal/kdoc\t0.311s\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "stage": "full-validation",
+      "results": [
+        {
+          "command": "node docs/issues/evidence/P0-T005-audit.mjs",
+          "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+          "exitCode": 0,
+          "summary": [
+            "  \"status\": \"In Progress\",",
+            "  \"matrixEntries\": 49,",
+            "  \"otherIssuesUnchanged\": 93,",
+            "  \"gatesUnchanged\": 9,"
+          ],
+          "tail": [
+            "    \"P0-T016\"",
+            "  ],",
+            "  \"limits\": \"Scope, inventory and documentation only; no business, authorization, approval, publication or P0-EXIT approval.\"",
+            "}",
+            ""
+          ],
+          "stderr": ""
+        },
+        {
+          "command": "pnpm toolchain:check",
+          "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+          "exitCode": 0,
+          "summary": [
+            "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+          ],
+          "tail": [
+            "> @docfabric/workspace@ toolchain:check /Users/xiaogang/github/jacktea/DocFabric",
+            "> node scripts/toolchain.mjs versions",
+            "",
+            "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            ""
+          ],
+          "stderr": ""
+        },
+        {
+          "command": "pnpm build",
+          "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+          "exitCode": 0,
+          "summary": [
+            "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "RUN go build ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)"
+          ],
+          "tail": [
+            "> node scripts/toolchain.mjs build",
+            "",
+            "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "RUN go build ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)",
+            ""
+          ],
+          "stderr": ""
+        },
+        {
+          "command": "pnpm lint",
+          "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+          "exitCode": 0,
+          "summary": [
+            "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "All matched files use Prettier code style!",
+            "RUN go work edit -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)",
+            "RUN go list -m -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)",
+            "RUN go vet ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)"
+          ],
+          "tail": [
+            "\t\"GoVersion\": \"1.25.0\"",
+            "}",
+            "RUN gofmt -l /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/kdocvalidate/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/kdoc_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/kdoc.go (cwd=/Users/xiaogang/github/jacktea/DocFabric)",
+            "RUN go vet ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)",
+            ""
+          ],
+          "stderr": ""
+        },
+        {
+          "command": "pnpm validate-contracts",
+          "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+          "exitCode": 0,
+          "summary": [
+            "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "KDoc fixture matrix: 49 entries consistent with cases.json."
+          ],
+          "tail": [
+            "KDoc cases/invalid-extra-property-pointer.json: invalid",
+            "KDoc cases/invalid-extra-property-unicode-order.json: invalid",
+            "KDoc cases/invalid-extra-property-numeric-order.json: invalid",
+            "KDoc fixture matrix: 49 entries consistent with cases.json.",
+            ""
+          ],
+          "stderr": ""
+        },
+        {
+          "command": "pnpm test",
+          "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+          "exitCode": 0,
+          "summary": [
+            "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "✔ all seven marks accept explicit text; unsupported marks/attrs/unsafe links fail (1.382291ms)",
+            "✔ root/body metadata, unknown properties, raw HTML and illegal parents fail closed (1.531667ms)",
+            "✔ workspace source without manifest and packages missing checks fail closed (1.91375ms)",
+            "✔ missing toolchain tests and unknown actions cannot succeed (0.403167ms)",
+            "ℹ tests 24",
+            "ℹ pass 24",
+            "ℹ fail 0",
+            "RUN go test ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)"
+          ],
+          "tail": [
+            "ℹ duration_ms 8347.767375",
+            "RUN go test ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)",
+            "?   \tgithub.com/jacktea/DocFabric/backend/cmd/kdocvalidate\t[no test files]",
+            "ok  \tgithub.com/jacktea/DocFabric/backend/internal/kdoc\t(cached)",
+            ""
+          ],
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "stage": "self-review-order-invariance",
+      "results": [
+        {
+          "command": "node --input-type=module -e <60 seeded field-order permutation assertions>",
+          "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+          "exitCode": 0,
+          "stdout": "60 field-order permutations: identical exact diagnostic paths\n",
+          "stderr": ""
+        }
+      ],
+      "executionSource": "```javascript\nconst cp=require('child_process');const root='/Users/xiaogang/github/jacktea/DocFabric';const code=`import assert from 'node:assert/strict';import {createKDocValidator} from './scripts/kdoc-validator.mjs';const validator=createKDocValidator();const keys=['0','00','01','1','2','10','9007199254740992','9007199254740993','18446744073709551616','18446744073709551617','1a','a','~','/','\\\\u{E000}','\\\\u{10000}'];const expected=['/0','/00','/01','/1','/2','/10','/9007199254740992','/9007199254740993','/18446744073709551616','/18446744073709551617','/1a','/a','/~0','/~1','/\\\\u{E000}','/\\\\u{10000}'];let seed=17;for(let i=0;i<60;i++){const order=[...keys];for(let j=order.length-1;j>0;j--){seed=(seed*1664525+1013904223)>>>0;const k=seed%(j+1);[order[j],order[k]]=[order[k],order[j]];}const d={schema:'kdoc',version:1,type:'document',content:[],...Object.fromEntries(order.map(k=>[k,true]))};const out=validator.validate(d);assert.equal(out.verdict,'invalid');assert.deepEqual(out.issues.map(x=>x.path),expected);}console.log('60 field-order permutations: identical exact diagnostic paths');`;const r=cp.spawnSync('node',['--input-type=module','-e',code],{cwd:root,encoding:'utf8',timeout:15000});console.log(JSON.stringify({command:'node --input-type=module -e <60 seeded field-order permutation assertions>',cwd:root,exitCode:r.status,stdout:r.stdout,stderr:r.stderr}));\n```\n\n{\"command\":\"node --input-type=module -e <60 seeded field-order permutation assertions>\",\"cwd\":\"/Users/xiaogang/github/jacktea/DocFabric\",\"exitCode\":0,\"stdout\":\"60 field-order permutations: identical exact diagnostic paths\\n\",\"stderr\":\"\"}\n"
+    },
+    {
+      "stage": "final-state-and-document-checks",
+      "results": [
+        {
+          "command": "pnpm exec prettier --check STATUS.md docs/issues/registry.json docs/issues/phase-0/P0-T005.md docs/issues/evidence/P0-T005.md docs/issues/evidence/P0-T005-review-fixes.md docs/issues/evidence/P0-T005-review-fixes-commands.json docs/issues/handoffs/P0-T006-next-session.md packages/kdoc-schema/README.md",
+          "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+          "exitCode": 0,
+          "stdout": "Checking formatting...\nAll matched files use Prettier code style!\n",
+          "stderr": ""
+        },
+        {
+          "command": "node docs/issues/evidence/P0-T005-audit.mjs",
+          "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+          "exitCode": 0,
+          "stdout": "{\n  \"cwd\": \"/Users/xiaogang/github/jacktea/DocFabric\",\n  \"baselineCommit\": \"287b8f1571b005aec8d229eb095e5d4d5e5b555e\",\n  \"status\": \"Done\",\n  \"review\": \"self_review_passed\",\n  \"changedFiles\": 72,\n  \"caseFiles\": 45,\n  \"matrixEntries\": 49,\n  \"goFiles\": 3,\n  \"localLinks\": 172,\n  \"markdownFragments\": 10,\n  \"otherIssuesUnchanged\": 93,\n  \"gatesUnchanged\": 9,\n  \"nextDependencyCandidates\": [\n    \"P0-T006\",\n    \"P0-T007\",\n    \"P0-T009\",\n    \"P0-T016\"\n  ],\n  \"limits\": \"Scope, inventory and documentation only; no business, authorization, approval, publication or P0-EXIT approval.\"\n}\n",
+          "stderr": ""
+        },
+        {
+          "command": "git diff --check",
+          "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ]
+    }
+  ]
+}

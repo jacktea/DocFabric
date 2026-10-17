@@ -433,9 +433,10 @@ func unescapeToken(token string) string {
 	return strings.ReplaceAll(strings.ReplaceAll(token, "~1", "/"), "~0", "~")
 }
 
-// comparePaths orders JSON Pointers: numeric segments numerically, others
-// byte-wise, shorter prefix first. Must stay identical to comparePaths in
-// scripts/kdoc-validator.mjs.
+// comparePaths orders JSON Pointers: digit-only segments first, by integer
+// value, then raw token bytes for ties; other segments by UTF-8 bytes; shorter
+// prefix first. Compare digits as strings to avoid integer overflow.
+// Must stay identical to comparePaths in scripts/kdoc-validator.mjs.
 func comparePaths(a, b string) int {
 	split := func(pointer string) []string {
 		if pointer == "" {
@@ -446,12 +447,23 @@ func comparePaths(a, b string) int {
 	left, right := split(a), split(b)
 	for index := 0; index < len(left) && index < len(right); index++ {
 		x, y := left[index], right[index]
+		xNumeric, yNumeric := isNumeric(x), isNumeric(y)
+		if xNumeric != yNumeric {
+			if xNumeric {
+				return -1
+			}
+			return 1
+		}
 		order := 0
-		if isNumeric(x) && isNumeric(y) {
-			px, _ := strconv.Atoi(x)
-			py, _ := strconv.Atoi(y)
-			order = px - py
-		} else {
+		if xNumeric && yNumeric {
+			px := strings.TrimLeft(x, "0")
+			py := strings.TrimLeft(y, "0")
+			order = len(px) - len(py)
+			if order == 0 {
+				order = strings.Compare(px, py)
+			}
+		}
+		if order == 0 {
 			order = strings.Compare(x, y)
 		}
 		if order != 0 {
