@@ -1,0 +1,112 @@
+{
+  "date": "2026-10-17",
+  "baseline": "da62d8fe2d39cfdee70df3d94370d6ce5c9fc14b",
+  "phase": "P0-T004 implementation and separate self-review; not independent",
+  "runs": [
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "stdout": "Lockfile is up to date, resolution step is skipped\nAlready up to date\n\nDone in 208ms using pnpm v10.27.0\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "stdout": "\n> @docfabric/workspace@ toolchain:check /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/toolchain.mjs versions\n\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "stdout": "\n> @docfabric/workspace@ lint /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/toolchain.mjs lint\n\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN pnpm exec prettier --check package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.json .prettierrc.json docs/development/toolchain.md packages/kdoc-schema/examples/invalid.json packages/kdoc-schema/examples/valid.json packages/kdoc-schema/README.md packages/kdoc-schema/schema.json scripts/kdoc-contract.mjs scripts/kdoc-contract.test.mjs scripts/toolchain.mjs scripts/toolchain.test.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nChecking formatting...\nAll matched files use Prettier code style!\nRUN pnpm exec tsc --project tsconfig.json (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nRUN go work edit -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)\n{\n\t\"Go\": \"1.25.0\",\n\t\"Use\": [\n\t\t{\n\t\t\t\"DiskPath\": \"./backend\"\n\t\t}\n\t],\n\t\"Replace\": null\n}\nRUN go list -m -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)\n{\n\t\"Path\": \"github.com/jacktea/DocFabric/backend\",\n\t\"Main\": true,\n\t\"Dir\": \"/Users/xiaogang/github/jacktea/DocFabric/backend\",\n\t\"GoMod\": \"/Users/xiaogang/github/jacktea/DocFabric/backend/go.mod\",\n\t\"GoVersion\": \"1.25.0\"\n}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "stdout": "\n> @docfabric/workspace@ test /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/toolchain.mjs test\n\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN node --test /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/toolchain.test.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nKDoc valid.json: expected valid, confirmed\nKDoc invalid.json: expected invalid, confirmed\nKDoc V1: strict 2020-12 schema compiled; minimal examples checked.\n✔ strict schema compiles and committed positive/negative examples are checked (30.19975ms)\n✔ all 30 planned node kinds work in their actual parent contexts (8.183417ms)\n✔ all seven marks accept explicit text; unsupported marks/attrs/unsafe links fail (1.273625ms)\n✔ root/body metadata, unknown properties, raw HTML and illegal parents fail closed (1.489667ms)\n✔ every block definition requires an ID and a closed property set (0.531125ms)\n✔ image AltText omission, empty override and exact override remain distinct; storage URLs/versions are rejected (0.469625ms)\n✔ references require IDs, snippet exact integer revision and no caller approval claim (0.473375ms)\n✔ embeds accept only enumerated providers and resource IDs, never arbitrary URLs/HTML (0.212959ms)\nRUN /Users/xiaogang/.nvm/versions/node/v24.12.0/bin/node -e process.exit(7) (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-0r0XEm/docfabric-toolchain-0i5VTa)\nRUN /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-0r0XEm/docfabric-toolchain-0i5VTa/missing-executable  (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-0r0XEm/docfabric-toolchain-0i5VTa)\n✔ metadata-only workspace reports build and contracts as not applicable (2.797666ms)\n✔ new contract content cannot silently retain the bootstrap skip (2.328625ms)\n✔ KDoc checks dispatch only with every real input; new contracts cannot piggyback (8.105542ms)\n✔ workspace source without manifest and packages missing checks fail closed (1.296166ms)\n✔ Go source activates actual formatter, vet, test and build commands (1.389708ms)\n✔ command failures propagate and prevent subsequent commands (21.520708ms)\n✔ runtime version drift is rejected (1.033459ms)\n✔ missing toolchain tests and unknown actions cannot succeed (0.328791ms)\nℹ tests 16\nℹ suites 0\nℹ pass 16\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 131.731333\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 2,
+      "stdout": "\n> @docfabric/workspace@ build /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/toolchain.mjs build\n\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nNo buildable Go source or workspace packages; build NOT_APPLICABLE.\n ELIFECYCLE  Command failed with exit code 2.\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "stdout": "\n> @docfabric/workspace@ validate-contracts /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/toolchain.mjs validate-contracts\n\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nKDoc valid.json: expected valid, confirmed\nKDoc invalid.json: expected invalid, confirmed\nKDoc V1: strict 2020-12 schema compiled; minimal examples checked.\n",
+      "stderr": "",
+      "error": null
+    }
+  ],
+  "reviewRuns": [
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "stdout": "\n> @docfabric/workspace@ lint /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/toolchain.mjs lint\n\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN pnpm exec prettier --check package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.json .prettierrc.json docs/development/toolchain.md packages/kdoc-schema/examples/invalid.json packages/kdoc-schema/examples/valid.json packages/kdoc-schema/README.md packages/kdoc-schema/schema.json scripts/kdoc-contract.mjs scripts/kdoc-contract.test.mjs scripts/toolchain.mjs scripts/toolchain.test.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nChecking formatting...\nAll matched files use Prettier code style!\nRUN pnpm exec tsc --project tsconfig.json (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nRUN go work edit -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)\n{\n\t\"Go\": \"1.25.0\",\n\t\"Use\": [\n\t\t{\n\t\t\t\"DiskPath\": \"./backend\"\n\t\t}\n\t],\n\t\"Replace\": null\n}\nRUN go list -m -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)\n{\n\t\"Path\": \"github.com/jacktea/DocFabric/backend\",\n\t\"Main\": true,\n\t\"Dir\": \"/Users/xiaogang/github/jacktea/DocFabric/backend\",\n\t\"GoMod\": \"/Users/xiaogang/github/jacktea/DocFabric/backend/go.mod\",\n\t\"GoVersion\": \"1.25.0\"\n}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "stdout": "\n> @docfabric/workspace@ test /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/toolchain.mjs test\n\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN node --test /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/toolchain.test.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nKDoc valid.json: expected valid, confirmed\nKDoc invalid.json: expected invalid, confirmed\nKDoc V1: strict 2020-12 schema compiled; minimal examples checked.\n✔ strict schema compiles and committed positive/negative examples are checked (29.602041ms)\n✔ all 30 planned node kinds work in their actual parent contexts (7.420917ms)\n✔ all seven marks accept explicit text; unsupported marks/attrs/unsafe links fail (1.230584ms)\n✔ root/body metadata, unknown properties, raw HTML and illegal parents fail closed (1.420625ms)\n✔ every block definition requires an ID and a closed property set (0.739041ms)\n✔ image AltText omission, empty override and exact override remain distinct; storage URLs/versions are rejected (0.441958ms)\n✔ references require IDs, snippet exact integer revision and no caller approval claim (0.740667ms)\n✔ embeds accept only enumerated providers and resource IDs, never arbitrary URLs/HTML (0.289375ms)\nRUN /Users/xiaogang/.nvm/versions/node/v24.12.0/bin/node -e process.exit(7) (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-aoi7G0/docfabric-toolchain-voRDqZ)\nRUN /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-aoi7G0/docfabric-toolchain-voRDqZ/missing-executable  (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-aoi7G0/docfabric-toolchain-voRDqZ)\n✔ metadata-only workspace reports build and contracts as not applicable (2.913709ms)\n✔ new contract content cannot silently retain the bootstrap skip (2.29425ms)\n✔ KDoc checks dispatch only with every real input; new contracts cannot piggyback (7.701083ms)\n✔ workspace source without manifest and packages missing checks fail closed (1.31275ms)\n✔ Go source activates actual formatter, vet, test and build commands (1.407666ms)\n✔ command failures propagate and prevent subsequent commands (21.482166ms)\n✔ runtime version drift is rejected (0.931584ms)\n✔ missing toolchain tests and unknown actions cannot succeed (0.428791ms)\nℹ tests 16\nℹ suites 0\nℹ pass 16\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 128.953625\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "stdout": "\n> @docfabric/workspace@ validate-contracts /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/toolchain.mjs validate-contracts\n\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nKDoc valid.json: expected valid, confirmed\nKDoc invalid.json: expected invalid, confirmed\nKDoc V1: strict 2020-12 schema compiled; minimal examples checked.\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T004-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "stdout": "{\n  \"cwd\": \"/Users/xiaogang/github/jacktea/DocFabric\",\n  \"baselineCommit\": \"da62d8fe2d39cfdee70df3d94370d6ce5c9fc14b\",\n  \"status\": \"Review\",\n  \"review\": \"self_review_pending\",\n  \"changedFiles\": 21,\n  \"nodes\": 30,\n  \"marks\": 7,\n  \"localLinks\": 137,\n  \"markdownFragments\": 10,\n  \"otherIssuesUnchanged\": 93,\n  \"gatesUnchanged\": 9,\n  \"nextDependencyCandidates\": [\n    \"P0-T005\",\n    \"P0-T007\",\n    \"P0-T009\",\n    \"P0-T016\"\n  ],\n  \"limits\": \"Scope, inventory and documentation only; no business, authorization, cross-language, UI or P0-EXIT approval.\"\n}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": "pnpm exec prettier --check docs/issues/evidence/P0-T004-audit.mjs docs/issues/evidence/P0-T004-commands.json docs/issues/evidence/P0-T004.md docs/issues/handoffs/P0-T005-next-session.md docs/adr/ADR-001-kdoc-stable-contract.md docs/adr/README.md",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "stdout": "Checking formatting...\nAll matched files use Prettier code style!\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": "git diff --check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "error": null
+    }
+  ],
+  "doneAudit": {
+    "command": "node docs/issues/evidence/P0-T004-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exit": 0,
+    "stdout": "{\n  \"cwd\": \"/Users/xiaogang/github/jacktea/DocFabric\",\n  \"baselineCommit\": \"da62d8fe2d39cfdee70df3d94370d6ce5c9fc14b\",\n  \"status\": \"Done\",\n  \"review\": \"self_review_passed\",\n  \"changedFiles\": 21,\n  \"nodes\": 30,\n  \"marks\": 7,\n  \"localLinks\": 138,\n  \"markdownFragments\": 10,\n  \"otherIssuesUnchanged\": 93,\n  \"gatesUnchanged\": 9,\n  \"nextDependencyCandidates\": [\n    \"P0-T005\",\n    \"P0-T007\",\n    \"P0-T009\",\n    \"P0-T016\"\n  ],\n  \"limits\": \"Scope, inventory and documentation only; no business, authorization, cross-language, UI or P0-EXIT approval.\"\n}\n",
+    "stderr": ""
+  }
+}

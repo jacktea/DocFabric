@@ -1,0 +1,15 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "snippetRef",
+      "id": "snippet-usage",
+      "attrs": {
+        "snippetId": "snippet-1",
+        "revision": "latest"
+      }
+    }
+  ]
+}

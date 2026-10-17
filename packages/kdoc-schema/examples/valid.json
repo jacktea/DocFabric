@@ -1,0 +1,84 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "paragraph-intro",
+      "content": [
+        {
+          "type": "text",
+          "text": "KDoc V1",
+          "marks": [
+            {
+              "type": "bold"
+            },
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.org/guide"
+              }
+            }
+          ]
+        },
+        {
+          "type": "hardBreak"
+        },
+        {
+          "type": "mention",
+          "attrs": {
+            "userId": "user-1"
+          }
+        }
+      ]
+    },
+    {
+      "type": "image",
+      "id": "image-default",
+      "attrs": {
+        "assetId": "asset-1"
+      }
+    },
+    {
+      "type": "image",
+      "id": "image-override",
+      "attrs": {
+        "assetId": "asset-1",
+        "altText": "此处的上下文说明"
+      }
+    },
+    {
+      "type": "snippetRef",
+      "id": "snippet-usage",
+      "attrs": {
+        "snippetId": "snippet-1",
+        "revision": 3
+      }
+    },
+    {
+      "type": "documentRef",
+      "id": "doc-link",
+      "attrs": {
+        "documentId": "document-1",
+        "blockId": "intro"
+      }
+    },
+    {
+      "type": "apiRef",
+      "id": "api-link",
+      "attrs": {
+        "apiDefinitionId": "api-1",
+        "operationId": "getPet"
+      }
+    },
+    {
+      "type": "embed",
+      "id": "video",
+      "attrs": {
+        "provider": "youtube",
+        "resourceId": "dQw4w9WgXcQ"
+      }
+    }
+  ]
+}

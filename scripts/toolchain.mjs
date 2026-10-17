@@ -58,10 +58,25 @@ export function plan(root, action) {
         ),
     );
   if (action === "validate-contracts") {
-    if (contractFiles.length)
+    const kdocFiles = [
+      "packages/kdoc-schema/schema.json",
+      "packages/kdoc-schema/examples/valid.json",
+      "packages/kdoc-schema/examples/invalid.json",
+    ];
+    const unowned = contractFiles.filter(
+      (p) => !kdocFiles.includes(relative(root, p)),
+    );
+    if (unowned.length)
       throw new Error(
-        `Formal contract content detected; wire its real validator before proceeding: ${contractFiles.map((p) => relative(root, p)).join(", ")}`,
+        `Formal contract content detected; wire its real validator before proceeding: ${unowned.map((p) => relative(root, p)).join(", ")}`,
       );
+    if (contractFiles.length) {
+      for (const path of [...kdocFiles, "scripts/kdoc-contract.mjs"])
+        if (!existsSync(join(root, path)))
+          throw new Error(`Missing KDoc validation input: ${path}`);
+      add("node", [join(root, "scripts/kdoc-contract.mjs")]);
+      return { steps, reason: undefined };
+    }
     return {
       steps,
       reason:
@@ -78,6 +93,9 @@ export function plan(root, action) {
       "tsconfig.json",
       ".prettierrc.json",
       "docs/development/toolchain.md",
+      ...files(join(root, "packages/kdoc-schema")).map((p) =>
+        relative(root, p),
+      ),
       ...files(join(root, "scripts")).map((p) => relative(root, p)),
     ];
     add("pnpm", [

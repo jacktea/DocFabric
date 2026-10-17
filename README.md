@@ -55,9 +55,9 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 当前阶段
 
-当前已完成 Phase 0 的本地 workspace 初始化（P0-T001）与开发工具链基线（P0-T002）。[P0-T003](./docs/issues/phase-0/P0-T003.md)本轮仅交付 [ADR-001～008](./docs/adr/README.md)及十项规则关联；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；正式 Schema、OpenAPI、Migration 与业务代码仍待后续任务，P0-EXIT 未放行。
+当前已完成 Phase 0 的本地 workspace 初始化（P0-T001）、开发工具链基线（P0-T002）与 [ADR-001～008](./docs/adr/README.md)（P0-T003）。本轮仅执行 [P0-T004](./docs/issues/phase-0/P0-T004.md)，交付 [KDoc V1 正式 Schema 与结构说明](./packages/kdoc-schema/README.md)和真实最小验证；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；完整跨端 validator、Publication Schema、OpenAPI、Migration 与业务代码仍待后续任务，P0-EXIT 未放行。
 
-[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T003，不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
+[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T004，不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
 
 52 个页面/状态模板与 10 项业务规则已获人工确认。实现以 [最终设计决策](./docs/design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)、[选定原型索引](./docs/design/REVIEW-INDEX.md)及其附带纠正为依据；早期评审记录中的待确认描述不再作为启动条件。原型批准不代替后续功能、权限、并发、发布原子性与可访问性验收。
 
@@ -71,13 +71,14 @@ go list -m
 pnpm -r list --depth -1
 ```
 
-`go.work` 当前仅引用 [backend](./backend/README.md) 的真实 `go.mod`；尚无 Go 源码或服务。根级私有 `package.json` 是 pnpm 的仓库管理入口，`pnpm-workspace.yaml` 定义 `apps/*` 与 `packages/*` 的发现范围。下列前端/共享库目录当前只有用途说明，没有子包元数据，因此不会被报告为已实现的 workspace package。
+`go.work` 当前仅引用 [backend](./backend/README.md) 的真实 `go.mod`；尚无 Go 源码或服务。根级私有 `package.json` 是 pnpm 的仓库管理入口，`pnpm-workspace.yaml` 定义 `apps/*` 与 `packages/*` 的发现范围。KDoc 目录为正式纯 JSON 合同，其余前端/共享库目录当前只有用途说明；均无子包元数据或可构建子包，不会被报告为已实现的 workspace package。
 
 | 目录 | 用途与当前交付 |
 |---|---|
 | `backend/` | Go module 元数据与说明；Server / Worker 后续交付 |
 | `apps/admin-web/`、`apps/site-renderer/` | 管理端与 Astro 站点应用的目录说明 |
-| `packages/kdoc-schema/`、`packages/publication-schema/` | 正式契约的目标目录说明；Schema 尚未生成 |
+| `packages/kdoc-schema/` | 正式 KDoc V1 JSON Schema、结构说明与最小正反样例；由根脚本验证 |
+| `packages/publication-schema/` | Publication 契约的目标目录说明；Schema 尚未生成 |
 | `packages/kdoc-tiptap/`、`packages/kdoc-renderer/`、`packages/kdoc-markdown/` | KDoc 适配与渲染的目录说明 |
 | `packages/site-sdk/`、`packages/theme-default/` | 站点 SDK 与默认主题的目录说明 |
 | `api/`、`deploy/` | OpenAPI 与部署/本地基础设施的目录说明 |
@@ -96,4 +97,4 @@ pnpm build
 pnpm validate-contracts
 ```
 
-`pnpm format` 负责格式化。当前 lint 检查根元数据、工具脚本与 Go workspace/module 解析；test 运行工具链自身回归。当前 build / validate-contracts 无适用源码或正式契约，显式返回 NOT_APPLICABLE（退出 2），未验证业务构建或契约。新增内容缺少检查配置会失败，不能把目录、空测试或根命令存在当作模块已验证。Go `go 1.25.0` 仍为语言/最低要求，运行时固定版本与之分开。
+`pnpm format` 负责格式化。当前 lint 检查根元数据、工具脚本、KDoc 合同目录与 Go workspace/module 解析；test 运行工具链回归及 KDoc 合法/非法结构测试，validate-contracts 用 Ajv strict 编译正式 Schema 并核验最小正反样例。build 无可构建源码，仍 NOT_APPLICABLE（退出 2），未验证业务构建。合同通过不证明引用已批准、授权、发布或跨端一致性。新增内容缺少检查配置会失败；Go `go 1.25.0` 为语言/最低要求，运行时固定版本与之分开。

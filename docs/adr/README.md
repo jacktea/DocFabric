@@ -55,7 +55,7 @@
 
 ## Contract Availability
 
-本次未交付正式 KDoc / Publication Schema、OpenAPI、Migration 或业务代码。现有 [KDoc 目录说明](../../packages/kdoc-schema/README.md)、[Publication 目录说明](../../packages/publication-schema/README.md)、[API 目录说明](../../api/README.md)仅为后续用途说明；不能当作可消费合同。P0-EXIT 仍需全部依赖及联合证据，ADR 完成不放行 Gate。
+P0-T003 当时只交付 ADR。后续 P0-T004 已落实 [正式 KDoc V1 Schema](../../packages/kdoc-schema/schema.json)、[结构与引用边界](../../packages/kdoc-schema/README.md)及根最小验证链路；Publication Schema、OpenAPI、Migration 与业务代码仍未交付。[Publication 目录说明](../../packages/publication-schema/README.md)、[API 目录说明](../../api/README.md)仍仅为后续用途说明，不能当作可消费合同。P0-T005 的完整 fixture / TS-Go validator 和 P0-T006 的迁移另行交付。P0-EXIT 仍需全部依赖及联合证据，ADR / KDoc 单项完成不放行 Gate。
 
 ## ADR Template
 

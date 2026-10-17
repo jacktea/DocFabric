@@ -29,7 +29,7 @@ test("metadata-only workspace reports build and contracts as not applicable", (t
 test("new contract content cannot silently retain the bootstrap skip", (t) => {
   for (const path of [
     "api/openapi.yaml",
-    "packages/kdoc-schema/schema.json",
+    "packages/kdoc-schema/unowned-schema.json",
     "packages/publication-schema/fixtures/example.json",
   ]) {
     const { root, put } = fixture(t);
@@ -39,6 +39,35 @@ test("new contract content cannot silently retain the bootstrap skip", (t) => {
       /wire its real validator/,
     );
   }
+});
+
+test("KDoc checks dispatch only with every real input; new contracts cannot piggyback", (t) => {
+  const { root, put } = fixture(t);
+  const inputs = [
+    "packages/kdoc-schema/schema.json",
+    "packages/kdoc-schema/examples/valid.json",
+    "packages/kdoc-schema/examples/invalid.json",
+    "scripts/kdoc-contract.mjs",
+  ];
+  for (const path of inputs) {
+    put(path, "dispatch fixture only");
+    if (path !== inputs.at(-1))
+      assert.throws(
+        () => plan(root, "validate-contracts"),
+        /Missing KDoc validation input/,
+      );
+  }
+  const result = plan(root, "validate-contracts");
+  assert.equal(result.reason, undefined);
+  assert.deepEqual(result.steps, [
+    { cmd: "node", args: [join(root, "scripts/kdoc-contract.mjs")], cwd: root },
+  ]);
+  assert.match(plan(root, "build").reason ?? "", /NOT_APPLICABLE/);
+  put("packages/kdoc-schema/examples/not-yet-wired.json", "{}");
+  assert.throws(
+    () => plan(root, "validate-contracts"),
+    /wire its real validator/,
+  );
 });
 
 test("workspace source without manifest and packages missing checks fail closed", (t) => {

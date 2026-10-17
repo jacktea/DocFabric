@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-10-17",
-  "scope": "Local backlog and authorized local execution; P0-T001, P0-T002, and P0-T003 completed (P0-T001/002 self-reviewed, P0-T003 self-reviewed and independently reviewed). No remote issue creation or external model dispatch performed.",
+  "scope": "Local backlog and authorized local execution; P0-T001 through P0-T004 completed (P0-T001/002/004 self-reviewed, P0-T003 self-reviewed and independently reviewed). P0-T005 is a prepared candidate only; no remote issue creation or external model dispatch performed.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",
@@ -411,13 +411,13 @@
       "phase": 0,
       "epic": "P0-E03",
       "title": "定义 KDoc V1 JSON Schema",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P0-T003"
       ],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex (GPT-6)",
+      "review": "self_review_passed",
       "path": "phase-0/P0-T004.md"
     },
     {
