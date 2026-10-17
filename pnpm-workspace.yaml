@@ -1,0 +1,5 @@
+# The private repository root is the current pnpm entry.
+# Child directories join only when their implementation adds package.json.
+packages:
+  - 'apps/*'
+  - 'packages/*'

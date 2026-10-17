@@ -55,8 +55,32 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 当前阶段
 
-当前处于 **设计基线已冻结、计划与本地任务包已准备、可启动 Phase 0**。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；当前仅 `P0-T001` 为 Ready。功能开发与 Phase 0 尚未开始；正式 Schema、OpenAPI、Migration 与 ADR 仍是 Phase 0 的待交付内容。
+当前已完成 **Phase 0 的本地 workspace 初始化（P0-T001，验收及自审通过）**。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；实时状态与证据见 [STATUS](./STATUS.md)和 [P0-T001](./docs/issues/phase-0/P0-T001.md)。正式 Schema、OpenAPI、Migration 与 ADR 仍是 Phase 0 的待交付内容。
 
-可将 [首项交接指令](./docs/issues/HANDOFF.md)交给能访问本仓库的 Gemini 等执行模型。任务状态以注册表为准，后续任务须满足依赖并复核后开放；本轮未调用外部执行模型或创建远端 Issue。
+[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。下一候选为 P0-T002，本轮不自动执行；未调用外部执行模型或创建远端 Issue。
 
 52 个页面/状态模板与 10 项业务规则已获人工确认。实现以 [最终设计决策](./docs/design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)、[选定原型索引](./docs/design/REVIEW-INDEX.md)及其附带纠正为依据；早期评审记录中的待确认描述不再作为启动条件。原型批准不代替后续功能、权限、并发、发布原子性与可访问性验收。
+
+## Workspace
+
+从仓库根目录检查当前 workspace：
+
+```sh
+go work edit -json
+go list -m
+pnpm -r list --depth -1
+```
+
+`go.work` 当前仅引用 [backend](./backend/README.md) 的真实 `go.mod`；尚无 Go 源码或服务。根级私有 `package.json` 是 pnpm 的仓库管理入口，`pnpm-workspace.yaml` 定义 `apps/*` 与 `packages/*` 的发现范围。下列前端/共享库目录当前只有用途说明，没有子包元数据，因此不会被报告为已实现的 workspace package。
+
+| 目录 | 用途与当前交付 |
+|---|---|
+| `backend/` | Go module 元数据与说明；Server / Worker 后续交付 |
+| `apps/admin-web/`、`apps/site-renderer/` | 管理端与 Astro 站点应用的目录说明 |
+| `packages/kdoc-schema/`、`packages/publication-schema/` | 正式契约的目标目录说明；Schema 尚未生成 |
+| `packages/kdoc-tiptap/`、`packages/kdoc-renderer/`、`packages/kdoc-markdown/` | KDoc 适配与渲染的目录说明 |
+| `packages/site-sdk/`、`packages/theme-default/` | 站点 SDK 与默认主题的目录说明 |
+| `api/`、`deploy/` | OpenAPI 与部署/本地基础设施的目录说明 |
+| `docs/` | 保留既有设计、计划与本地 Issue；记录执行证据 |
+
+本项不引入依赖、安装脚本或占位导出。`go` 指令使用本机 Go 1.25 系列可解析的 `1.25.0`；完整工具版本策略及根级 `lint` / `test` / `build` / `validate-contracts` 命令由 P0-T002 后续确定，目前未提供这些根命令，也不以缺少业务源码的空测试作为验收证据。

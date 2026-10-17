@@ -4,13 +4,13 @@ Last updated: 2026-10-17
 
 ## Current Stage
 
-**Design Baseline Frozen — Ready for Phase 0**
+**Phase 0 — P0-T001 Done; P0-T002 Candidate**
 
-已完成全部 52 个页面/状态模板的原型评审、交互修正与 10 项核心业务规则的人工拍板确认，设计基线正式冻结（[decisions.md](docs/design/decisions.md)）。随时可启动 `docs/plans/PHASE-0.md`。
+已完成全部 52 个页面/状态模板的原型评审、交互修正与 10 项核心业务规则的人工拍板确认，设计基线正式冻结（[decisions.md](docs/design/decisions.md)）。已按 `docs/plans/PHASE-0.md` 启动首项本地 workspace 初始化。
 
-2026-10-17 已完成现有计划校准：总体阶段依赖/验收与 10 项规则归属已对齐，Phase 0 保留 9 个 Epic / 21 个 Ticket 并补齐契约承接。正式 ADR、Schema、OpenAPI、Migration、功能实现及 CI 运行证据仍未交付；本轮未启动 Phase 0，未创建 GitHub Milestone / Issue。
+2026-10-17 已完成现有计划校准：总体阶段依赖/验收与 10 项规则归属已对齐，Phase 0 保留 9 个 Epic / 21 个 Ticket 并补齐契约承接。正式 ADR、Schema、OpenAPI、Migration、功能实现及 CI 运行证据仍未交付；计划校准时未启动 Phase 0；当前仅获授权执行 P0-T001，未创建 GitHub Milestone / Issue。
 
-2026-10-17 已准备 [本地任务包](docs/issues/README.md)：94 个 Issue、32 个 Epic（含 Phase 9 后置 Epic）、9 个退出门禁；52 个原型和 10 项冻结规则已有任务映射。Phase 0 的 21 项为完整执行规格，Phase 1 的 12 项为待正式契约复核的详细规格，Phase 2～8 为 outline，Phase 9 为 Deferred Epic。当前仅 [P0-T001](docs/issues/phase-0/P0-T001.md) Ready，其余 Issue 为 Planned；尚未实施或派发给外部模型。
+2026-10-17 已准备 [本地任务包](docs/issues/README.md)：94 个 Issue、32 个 Epic（含 Phase 9 后置 Epic）、9 个退出门禁；52 个原型和 10 项冻结规则已有任务映射。Phase 0 的 21 项为完整执行规格，Phase 1 的 12 项为待正式契约复核的详细规格，Phase 2～8 为 outline，Phase 9 为 Deferred Epic。[P0-T001](docs/issues/phase-0/P0-T001.md) 已完成 Go/pnpm workspace 与必要目录初始化，按 Review → 自审通过 → Done 交付；基线为干净的 `main@6dbd7f14cbcce21b24313322013392ce800cb8ce`，执行分支为 `codex/p0-t001-workspace`。其余 Issue 保持 Planned，未派发给外部模型。
 
 人工入口：[原型核对索引](docs/design/REVIEW-INDEX.md) · [截图画廊](docs/design/review-gallery.html) · [核对清单](docs/design/HUMAN-REVIEW-CHECKLIST.md)。
 
@@ -43,6 +43,7 @@ Last updated: 2026-10-17
 - [x] 全阶段本地 Issue 目录、依赖注册表与退出门禁
 - [x] Phase 0 执行任务包与 Phase 1 详细任务规格
 - [x] 52 个原型 / 10 项业务规则的任务覆盖与模型交接规则
+- [x] P0-T001 workspace 与必要目录初始化（验收及自审通过；[证据](docs/issues/evidence/P0-T001.md)）
 - [ ] Phase 0 执行
 - [ ] Phase 1 Knowledge Core
 
@@ -139,9 +140,9 @@ Last updated: 2026-10-17
 
 ## Immediate Next Steps
 
-设计审批前置已满足；以下为待执行顺序，不表示实施已经开始。认领 [P0-T001](docs/issues/phase-0/P0-T001.md) 前先读 [AGENTS.md](AGENTS.md)、[注册表](docs/issues/registry.json)和 [交接指令](docs/issues/HANDOFF.md)。本地 Ticket 编号不代表已创建远端 Issue；完成后经复核再开放下一项。
+设计审批前置已满足；本轮仅完成 [P0-T001](docs/issues/phase-0/P0-T001.md)，Go/pnpm 解析及目录/资产保护验收通过，已明确记录为自审。正式 Contract 和 P0-EXIT 仍待后续交付，业务/UI/权限验收不适用于本项。以下为后续阶段路线，不是批量执行授权。[P0-T002](docs/issues/phase-0/P0-T002.md) 依赖的 P0-T001 已 Done，作为下一候选保持 Planned，等待后续授权和开工复核，本轮不认领或执行。
 
-1. 启动 `docs/plans/PHASE-0.md`，初始化 Monorepo 结构与工具链基线（`P0-E01`）。
+1. 后续授权后复核并认领 P0-T002，确定工具链基线；不把预期根命令当成已有测试证据。
 2. 编写首批架构决策记录 ADR-001 ~ ADR-008（`P0-E02`）。
 3. 落地 KDoc Schema V1、Publication Schema V1、OpenAPI V1 与首批 PostgreSQL Migration（`P0-E03` ~ `P0-E06`）。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
@@ -151,7 +152,7 @@ Last updated: 2026-10-17
 
 | Phase | Status | Notes |
 |---|---|---|
-| Phase 0 Architecture Bootstrap | Not Started | 设计前置已满足；9 Epic / 21 Ticket，正式契约与工程基线待交付 |
+| Phase 0 Architecture Bootstrap | In Progress | P0-T001 Done（1/21，自审）；P0-T002 仅候选，正式契约与阶段退出证据待交付 |
 | Phase 1 Knowledge Core | Not Started | 依赖 Phase 0；含基础权限、编校与版本/归档模型 |
 | Phase 2 Editor & Admin | Not Started | 依赖 Phase 1 对应 API 与已批准原型；Adapter 可先用 Phase 0 fixture |
 | Phase 3 Publishing | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环 |
