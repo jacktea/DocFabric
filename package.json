@@ -1,5 +1,22 @@
 {
   "name": "@docfabric/workspace",
   "private": true,
-  "description": "DocFabric repository workspace root"
+  "description": "DocFabric repository workspace root",
+  "packageManager": "pnpm@10.27.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "toolchain:check": "node scripts/toolchain.mjs versions",
+    "lint": "node scripts/toolchain.mjs lint",
+    "format": "node scripts/toolchain.mjs format",
+    "test": "node scripts/toolchain.mjs test",
+    "build": "node scripts/toolchain.mjs build",
+    "validate-contracts": "node scripts/toolchain.mjs validate-contracts"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "prettier": "3.6.2",
+    "typescript": "5.9.3"
+  }
 }

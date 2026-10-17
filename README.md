@@ -55,9 +55,9 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 当前阶段
 
-当前已完成 **Phase 0 的本地 workspace 初始化（P0-T001，验收及自审通过）**。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；实时状态与证据见 [STATUS](./STATUS.md)和 [P0-T001](./docs/issues/phase-0/P0-T001.md)。正式 Schema、OpenAPI、Migration 与 ADR 仍是 Phase 0 的待交付内容。
+当前已完成 **Phase 0 的本地 workspace 初始化（P0-T001）与开发工具链基线（P0-T002）**，两项均经过 Review 和自审后 Done。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；实时状态与证据见 [STATUS](./STATUS.md)和 [P0-T002](./docs/issues/phase-0/P0-T002.md)。正式 Schema、OpenAPI、Migration 与 ADR 仍是 Phase 0 的待交付内容。
 
-[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。下一候选为 P0-T002，本轮不自动执行；未调用外部执行模型或创建远端 Issue。
+[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T002，不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
 
 52 个页面/状态模板与 10 项业务规则已获人工确认。实现以 [最终设计决策](./docs/design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)、[选定原型索引](./docs/design/REVIEW-INDEX.md)及其附带纠正为依据；早期评审记录中的待确认描述不再作为启动条件。原型批准不代替后续功能、权限、并发、发布原子性与可访问性验收。
 
@@ -83,4 +83,17 @@ pnpm -r list --depth -1
 | `api/`、`deploy/` | OpenAPI 与部署/本地基础设施的目录说明 |
 | `docs/` | 保留既有设计、计划与本地 Issue；记录执行证据 |
 
-本项不引入依赖、安装脚本或占位导出。`go` 指令使用本机 Go 1.25 系列可解析的 `1.25.0`；完整工具版本策略及根级 `lint` / `test` / `build` / `validate-contracts` 命令由 P0-T002 后续确定，目前未提供这些根命令，也不以缺少业务源码的空测试作为验收证据。
+## 开发工具链
+
+Go **1.25.5**（`.go-version`）、Node **24.12.0**（`.node-version`）、pnpm **10.27.0**（`package.json#packageManager`）、TypeScript **5.9.3**（根开发依赖）。安装方法、版本来源、未来 CI 复用要求及新模块接入规则见 [工具链说明](./docs/development/toolchain.md)。在安装所选 Go/Node/pnpm 后执行：
+
+```sh
+pnpm install --frozen-lockfile
+pnpm toolchain:check
+pnpm lint
+pnpm test
+pnpm build
+pnpm validate-contracts
+```
+
+`pnpm format` 负责格式化。当前 lint 检查根元数据、工具脚本与 Go workspace/module 解析；test 运行工具链自身回归。当前 build / validate-contracts 无适用源码或正式契约，显式返回 NOT_APPLICABLE（退出 2），未验证业务构建或契约。新增内容缺少检查配置会失败，不能把目录、空测试或根命令存在当作模块已验证。Go `go 1.25.0` 仍为语言/最低要求，运行时固定版本与之分开。

@@ -1,0 +1,120 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { plan, execute, versions } from "./toolchain.mjs";
+
+/** @param {import('node:test').TestContext} t */
+function fixture(t) {
+  const root = mkdtempSync(join(tmpdir(), "docfabric-toolchain-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  /** @param {string} path @param {string} content */
+  const put = (path, content) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  };
+  return { root, put };
+}
+
+test("metadata-only workspace reports build and contracts as not applicable", (t) => {
+  const { root, put } = fixture(t);
+  put("backend/go.mod", "module example.test/backend\n\ngo 1.25.0\n");
+  put("apps/admin-web/README.md", "planned");
+  put("packages/kdoc-schema/README.md", "planned");
+  assert.match(plan(root, "build").reason ?? "", /NOT_APPLICABLE/);
+  assert.match(plan(root, "validate-contracts").reason ?? "", /NOT_APPLICABLE/);
+});
+
+test("new contract content cannot silently retain the bootstrap skip", (t) => {
+  for (const path of [
+    "api/openapi.yaml",
+    "packages/kdoc-schema/schema.json",
+    "packages/publication-schema/fixtures/example.json",
+  ]) {
+    const { root, put } = fixture(t);
+    put(path, "intentionally invalid contract");
+    assert.throws(
+      () => plan(root, "validate-contracts"),
+      /wire its real validator/,
+    );
+  }
+});
+
+test("workspace source without manifest and packages missing checks fail closed", (t) => {
+  const { root, put } = fixture(t);
+  put("apps/admin-web/src/index.ts", "export const value = 1;");
+  assert.throws(() => plan(root, "build"), /without workspace package.json/);
+  put(
+    "apps/admin-web/package.json",
+    JSON.stringify({ name: "test", scripts: { build: "real build" } }),
+  );
+  assert.throws(() => plan(root, "lint"), /Missing lint script/);
+  assert.equal(plan(root, "build").steps[0].cmd, "pnpm");
+  assert.deepEqual(plan(root, "build").steps[0].args, [
+    "--dir",
+    join(root, "apps/admin-web"),
+    "run",
+    "build",
+  ]);
+});
+
+test("Go source activates actual formatter, vet, test and build commands", (t) => {
+  const { root, put } = fixture(t);
+  put("backend/go.mod", "module example.test/backend\n\ngo 1.25.0\n");
+  put("backend/main.go", "package main\nfunc main() {}\n");
+  put("scripts/check.test.mjs", "// fixture discovery only");
+  assert.ok(
+    plan(root, "lint").steps.some(
+      (s) => s.cmd === "gofmt" && s.args[0] === "-l",
+    ),
+  );
+  assert.ok(
+    plan(root, "lint").steps.some((s) => s.cmd === "go" && s.args[0] === "vet"),
+  );
+  assert.ok(
+    plan(root, "format").steps.some(
+      (s) => s.cmd === "gofmt" && s.args[0] === "-w",
+    ),
+  );
+  assert.ok(
+    plan(root, "test").steps.some(
+      (s) => s.cmd === "go" && s.args[0] === "test",
+    ),
+  );
+  assert.deepEqual(plan(root, "build").steps[0], {
+    cmd: "go",
+    args: ["build", "./..."],
+    cwd: join(root, "backend"),
+  });
+});
+
+test("command failures propagate and prevent subsequent commands", (t) => {
+  const { root } = fixture(t);
+  assert.equal(
+    execute([
+      { cmd: process.execPath, args: ["-e", "process.exit(7)"], cwd: root },
+      { cmd: "must-never-run", args: [], cwd: root },
+    ]),
+    7,
+  );
+  assert.throws(
+    () =>
+      execute([{ cmd: join(root, "missing-executable"), args: [], cwd: root }]),
+    /ENOENT/,
+  );
+});
+
+test("runtime version drift is rejected", (t) => {
+  const { root, put } = fixture(t);
+  put("package.json", "{}");
+  put(".node-version", "0.0.0");
+  put(".go-version", "1.25.5");
+  assert.throws(() => versions(root), /Node 0.0.0 required/);
+});
+
+test("missing toolchain tests and unknown actions cannot succeed", (t) => {
+  const { root } = fixture(t);
+  assert.throws(() => plan(root, "test"), /regression tests are missing/);
+  assert.throws(() => plan(root, "typo"), /Unknown action/);
+});
