@@ -1,0 +1,126 @@
+{
+  "kind": "prototype-example-data-only",
+  "project": {
+    "name": "AirPLM",
+    "documents": 324,
+    "faqs": 48,
+    "apiDefinitions": 8,
+    "snippets": 16,
+    "assets": 128,
+    "sites": 5,
+    "defaultProductVersion": "v3.0",
+    "defaultLocale": "zh-CN",
+    "spaces": [
+      [
+        "用户指南",
+        128
+      ],
+      [
+        "开发者知识",
+        76
+      ],
+      [
+        "内部研发",
+        68
+      ],
+      [
+        "运维交付",
+        52
+      ]
+    ]
+  },
+  "help": {
+    "activePublication": 42,
+    "activeSourceCount": 2,
+    "activeItems": {
+      "documents": 157
+    },
+    "draft": {
+      "sources": [
+        {
+          "name": "用户指南",
+          "type": "Space",
+          "candidates": 128
+        },
+        {
+          "name": "管理员指南",
+          "type": "Collection",
+          "space": "用户指南",
+          "candidates": 36
+        },
+        {
+          "name": "帮助中心精选FAQ",
+          "type": "FAQ Category",
+          "candidates": 20
+        },
+        {
+          "name": "AirPLM Public API",
+          "type": "API Definition",
+          "candidates": 1
+        }
+      ],
+      "candidateReferences": 185,
+      "uniqueEntities": 149,
+      "available": {
+        "documents": 120,
+        "faqs": 15,
+        "apiDefinitions": 1,
+        "total": 136
+      },
+      "excluded": {
+        "reason": "尚无已批准修订；不是仅因存在WorkingCopy",
+        "documents": 8,
+        "faqs": 5,
+        "total": 13
+      },
+      "navigationNodes": 14,
+      "theme": "1.4",
+      "pendingChanges": "source changes and theme changes; counts are illustrative"
+    },
+    "nextPublication": 43
+  },
+  "contentSamples": {
+    "permissionsDocument": {
+      "workingCopyBasedOn": 17,
+      "activeHelpRevision": 16,
+      "latestApprovedRevision": 17
+    },
+    "ssoDocument": {
+      "reviewRevision": 24,
+      "approvedRevision": 23,
+      "activeHelpRevision": 23
+    },
+    "ssoFAQ": {
+      "workingCopyBasedOn": 6,
+      "newRevision": 7,
+      "activeHelpRevision": 6
+    },
+    "snippet": {
+      "approvedRevision": 4,
+      "workingCopyBasedOn": 4,
+      "newRevision": 5
+    }
+  },
+  "api": {
+    "name": "AirPLM Public API",
+    "selectedRevision": 12,
+    "apiVersion": "3.2.0",
+    "openApi": "3.1",
+    "operations": 42,
+    "tags": 6,
+    "schemas": 28,
+    "deprecatedStillPresent": "DELETE /v3/legacy-users/{id}",
+    "removedFrom12": "DELETE /v3/bulk-users/{id}",
+    "diff": {
+      "added": 2,
+      "modified": 3,
+      "removed": 1
+    }
+  },
+  "developerPortal": {
+    "activePublication": 18,
+    "pinnedDefinitionRevision": 11,
+    "apiVersion": "3.1.8"
+  },
+  "note": "既有截图可代表较早草稿；最终修正稿采用本例，不能把截图不同状态当数据库实测。Public+Customer在公开站点是否允许需人工明确，分类不自动赋予权限。"
+}

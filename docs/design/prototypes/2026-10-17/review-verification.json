@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-17",
+  "selectedTemplates": 52,
+  "stitchScreenSources": 107,
+  "localStaticCorrections": 5,
+  "humanApproval": "PENDING",
+  "selectionMode": "explicit reviewed candidates",
+  "missingEvidence": [],
+  "missingIndexLinks": [],
+  "galleryBrowserCheck": {
+    "all": "52/52",
+    "apiGroup": "7/52",
+    "saveSearch": "1/52",
+    "localCorrectionCards": 5,
+    "pageErrors": []
+  },
+  "localRenderCheck": {
+    "viewport": {
+      "width": 1280,
+      "height": 1024
+    },
+    "deviceScaleFactor": 2,
+    "topBarCSSPixels": 48,
+    "sidebarCSSPixels": 240,
+    "externalRequests": "blocked",
+    "pageJavaScript": "disabled"
+  },
+  "notVerified": [
+    "product business logic",
+    "real permissions",
+    "keyboard/focus/screen-reader conformance",
+    "concurrent saving/recovery",
+    "Publication build/activation atomicity",
+    "rollback",
+    "real responsive behavior"
+  ]
+}

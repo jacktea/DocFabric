@@ -1,0 +1,37 @@
+{
+  "kind": "local-static-prototype-corrections",
+  "reason": "Stitch copy-edit batch returned fetch failed; original artifacts retained. Local static candidates contain no product business logic.",
+  "humanApproval": "PENDING",
+  "pages": [
+    {
+      "feature": "project-overview",
+      "sourceId": "48767a8c08654052b7a7f1d3e6bee3e4",
+      "slug": "project-overview",
+      "file": "local-project-overview-reviewed"
+    },
+    {
+      "feature": "onboarding",
+      "sourceId": "6ad8222f26f5413492df49823e9312d4",
+      "slug": "onboarding",
+      "file": "local-onboarding-reviewed"
+    },
+    {
+      "feature": "site-sources",
+      "sourceId": "6ce728d26c1242fc898d47a1f6b9d9c9",
+      "slug": "site-sources",
+      "file": "local-site-sources-reviewed"
+    },
+    {
+      "feature": "space-settings",
+      "sourceId": "fe3eb236c4dc46f6b843ff5a5cc600ff",
+      "slug": "space-settings",
+      "file": "local-space-settings-reviewed"
+    },
+    {
+      "feature": "editor-conflict",
+      "sourceId": "b6e1151d2e204b74982b204d931d1f32",
+      "slug": "editor-conflict",
+      "file": "local-editor-conflict-reviewed"
+    }
+  ]
+}

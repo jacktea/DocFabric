@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>DocFabric Design Baseline Candidate — Publication Rollback</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#f2f3ff",
+            "surface-variant": "#dae2fd",
+            "inverse-surface": "#283044",
+            "on-secondary-fixed-variant": "#004b73",
+            "surface-container-high": "#e2e7ff",
+            "background": "#faf8ff",
+            "on-surface-variant": "#464554",
+            "on-secondary-container": "#00476e",
+            "primary-fixed": "#e3dfff",
+            "primary-container": "#4338ca",
+            "surface-dim": "#d2d9f4",
+            "secondary-container": "#5bb8fe",
+            "on-secondary": "#ffffff",
+            "on-background": "#131b2e",
+            "surface-bright": "#faf8ff",
+            "outline-variant": "#c7c4d7",
+            "on-error": "#ffffff",
+            "surface": "#faf8ff",
+            "secondary-fixed": "#cce5ff",
+            "outline": "#777586",
+            "tertiary-container": "#005c54",
+            "on-surface": "#131b2e",
+            "on-error-container": "#93000a",
+            "error-container": "#ffdad6",
+            "tertiary": "#00423c",
+            "primary-fixed-dim": "#c3c0ff",
+            "error": "#ba1a1a",
+            "secondary-fixed-dim": "#93ccff",
+            "on-tertiary": "#ffffff",
+            "on-primary-container": "#c1beff",
+            "inverse-primary": "#c3c0ff",
+            "on-primary-fixed-variant": "#372abf",
+            "on-tertiary-fixed-variant": "#005049",
+            "secondary": "#006398",
+            "primary": "#2a14b4",
+            "on-tertiary-container": "#69d6c9",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#89f5e7",
+            "on-primary-fixed": "#100069",
+            "surface-container": "#eaedff",
+            "on-secondary-fixed": "#001d31",
+            "on-tertiary-fixed": "#00201d",
+            "surface-tint": "#5148d7",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed-dim": "#6bd8cb",
+            "inverse-on-surface": "#eef0ff",
+            "surface-container-highest": "#dae2fd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-3xs": "0.125rem",
+            "space-lg": "1rem",
+            "margin-mobile": "0.75rem",
+            "space-2xs": "0.25rem",
+            "space-2xl": "2rem",
+            "space-xl": "1.5rem",
+            "space-md": "0.75rem",
+            "space-3xl": "3rem",
+            "space-xs": "0.375rem",
+            "space-sm": "0.5rem",
+            "gutter-dense": "0.5rem",
+            "margin": "1.5rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "body-md": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "headline-sm": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "headline-xl-mobile": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "label-md": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "code-inline": [
+              "\"'JetBrains Mono', Consolas, Monaco, monospace\""
+            ],
+            "headline-lg-mobile": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "code-block": [
+              "\"'JetBrains Mono', Consolas, Monaco, monospace\""
+            ],
+            "label-sm": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "headline-lg": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "body-sm": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "body-lg": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "headline-xl": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "headline-md": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ]
+          },
+          "fontSize": {
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-sm": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "-0.005em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-xl-mobile": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "600"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "0.005em",
+                "fontWeight": "500"
+              }
+            ],
+            "code-inline": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg-mobile": [
+              "20px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "600"
+              }
+            ],
+            "code-block": [
+              "13px",
+              {
+                "lineHeight": "20px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.01em",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-lg": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "0.005em",
+                "fontWeight": "400"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-xl": [
+              "30px",
+              {
+                "lineHeight": "38px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "18px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "600"
+              }
+            ]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-block;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      -webkit-font-feature-settings: 'liga';
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f2f3ff;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #c7c4d7;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #777586;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased h-full flex flex-col overflow-hidden">
+<!-- TOP APP BAR -->
+<header class="w-full flex items-center justify-between px-4 h-12 sticky top-0 z-40 bg-surface-container-lowest border-b border-outline-variant select-none">
+<div class="flex items-center gap-3">
+<!-- DF Logo in Indigo Square -->
+<div class="w-7 h-7 rounded-lg bg-primary-container flex items-center justify-center text-on-primary font-headline-sm font-bold shadow-sm">
+        DF
+      </div>
+<!-- Breadcrumb Bar -->
+<nav class="flex items-center gap-1.5 text-label-sm font-label-sm text-on-surface-variant overflow-hidden whitespace-nowrap">
+<span class="hover:text-primary transition-colors cursor-pointer">智汇科技</span>
+<span class="text-outline-variant font-normal">/</span>
+<span class="hover:text-primary transition-colors cursor-pointer">AirPLM</span>
+<span class="text-outline-variant font-normal">/</span>
+<span class="hover:text-primary transition-colors cursor-pointer">发布站点</span>
+<span class="text-outline-variant font-normal">/</span>
+<span class="hover:text-primary transition-colors cursor-pointer">帮助中心</span>
+<span class="text-outline-variant font-normal">/</span>
+<span class="hover:text-primary transition-colors cursor-pointer">发布记录</span>
+<span class="text-outline-variant font-normal">/</span>
+<span class="text-on-surface font-headline-sm font-semibold">历史版本回滚</span>
+</nav>
+</div>
+<!-- Top Right Actions Cluster -->
+<div class="flex items-center gap-3">
+<!-- Global Search Shortcut Bar -->
+<div class="flex items-center gap-2 px-2.5 py-1 bg-surface-container-low border border-outline-variant rounded-lg text-label-sm text-on-surface-variant w-64 hover:border-outline transition-colors cursor-pointer">
+<span class="material-symbols-outlined text-[16px] text-outline">search</span>
+<span class="flex-1 font-body-sm text-outline">全局搜索页面或构建产物...</span>
+<kbd class="px-1.5 py-0.5 text-[11px] font-code-inline font-medium bg-surface-container-lowest border border-outline-variant rounded text-on-surface-variant">⌘K</kbd>
+</div>
+<!-- Action Icons -->
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors relative" title="系统通知">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-error rounded-full ring-2 ring-surface-container-lowest"></span>
+</button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors" title="帮助文档与规范">
+<span class="material-symbols-outlined">help</span>
+</button>
+<div class="h-4 w-[1px] bg-outline-variant mx-0.5"></div>
+<!-- User Profile -->
+<div class="flex items-center gap-2 pl-1 cursor-pointer">
+<div class="w-7 h-7 rounded-full bg-primary-fixed flex items-center justify-center text-on-primary-fixed font-label-sm font-semibold border border-outline-variant text-[12px]">
+          文华
+        </div>
+<div class="flex flex-col text-left">
+<div class="flex items-center gap-1.5 leading-none">
+<span class="text-label-sm font-semibold text-on-surface">李文华</span>
+<span class="px-1 py-0.2 text-[10px] font-medium bg-primary-fixed text-on-primary-fixed-variant rounded">Admin</span>
+</div>
+</div>
+</div>
+</div>
+</header>
+<div class="flex-1 flex overflow-hidden">
+<!-- SIDEBAR NAVIGATION -->
+<aside class="h-full w-[240px] bg-surface-container-low border-r border-outline-variant flex flex-col justify-between shrink-0 select-none">
+<div class="flex flex-col overflow-y-auto">
+<!-- Project Switcher Card -->
+<div class="p-3 border-b border-outline-variant bg-surface-container-lowest">
+<div class="flex items-center justify-between p-2 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer border border-outline-variant">
+<div class="flex items-center gap-2.5 overflow-hidden">
+<div class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center text-xs font-bold shrink-0">
+                PLM
+              </div>
+<div class="flex flex-col truncate">
+<span class="text-label-md font-semibold text-on-surface truncate">AirPLM v3.0</span>
+<span class="text-[11px] text-on-surface-variant truncate">智汇科技有限公司</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[16px] text-outline">unfold_more</span>
+</div>
+</div>
+<!-- Navigation Links Stack -->
+<div class="py-2.5 px-2 flex flex-col gap-4 text-label-sm font-label-sm">
+<!-- Item: 总览 -->
+<div>
+<a class="px-3 py-1.5 flex items-center gap-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined text-[17px]">dashboard</span>
+<span>总览</span>
+</a>
+</div>
+<!-- Section: 内容 -->
+<div class="flex flex-col gap-0.5">
+<div class="px-3 py-1 text-[11px] font-semibold text-outline tracking-wider">内容</div>
+<a class="px-3 py-1.5 flex items-center justify-between text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-all" href="#">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[17px]">description</span>
+<span>文档</span>
+</div>
+<span class="text-[11px] px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface-variant font-mono">324</span>
+</a>
+<a class="px-3 py-1.5 flex items-center justify-between text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-all" href="#">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[17px]">quiz</span>
+<span>FAQ</span>
+</div>
+<span class="text-[11px] px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface-variant font-mono">48</span>
+</a>
+<a class="px-3 py-1.5 flex items-center gap-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined text-[17px]">api</span>
+<span>API 文档</span>
+</a>
+<a class="px-3 py-1.5 flex items-center justify-between text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-all" href="#">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[17px]">layers</span>
+<span>复用内容</span>
+</div>
+<span class="text-[11px] px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface-variant font-mono">16</span>
+</a>
+<a class="px-3 py-1.5 flex items-center justify-between text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-all" href="#">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[17px]">photo_library</span>
+<span>素材库</span>
+</div>
+<span class="text-[11px] px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface-variant font-mono">128</span>
+</a>
+</div>
+<!-- Section: 知识与发布 -->
+<div class="flex flex-col gap-0.5">
+<div class="px-3 py-1 text-[11px] font-semibold text-outline tracking-wider">知识与发布</div>
+<a class="px-3 py-1.5 flex items-center gap-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined text-[17px]">auto_stories</span>
+<span>知识空间</span>
+</a>
+<!-- ACTIVE: 发布站点 (5) -->
+<a class="bg-surface-container text-primary font-semibold border-l-2 border-primary rounded-r-lg px-3 py-1.5 flex items-center justify-between transition-all" href="#">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[17px] text-primary">hub</span>
+<span>发布站点</span>
+</div>
+<span class="text-[11px] px-1.5 py-0.2 rounded bg-primary-fixed text-primary font-semibold font-mono">5</span>
+</a>
+<a class="px-3 py-1.5 flex items-center gap-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined text-[17px]">history_toggle_off</span>
+<span>版本管理</span>
+</a>
+</div>
+<!-- Section: 运营 -->
+<div class="flex flex-col gap-0.5">
+<div class="px-3 py-1 text-[11px] font-semibold text-outline tracking-wider">运营</div>
+<a class="px-3 py-1.5 flex items-center gap-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined text-[17px]">manage_search</span>
+<span>搜索</span>
+</a>
+<a class="px-3 py-1.5 flex items-center gap-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined text-[17px]">insights</span>
+<span>访问分析</span>
+</a>
+</div>
+<!-- Section: 管理 -->
+<div class="flex flex-col gap-0.5">
+<div class="px-3 py-1 text-[11px] font-semibold text-outline tracking-wider">管理</div>
+<a class="px-3 py-1.5 flex items-center justify-between text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-all" href="#">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[17px]">group</span>
+<span>成员与权限</span>
+</div>
+<span class="text-[11px] px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface-variant font-mono">18</span>
+</a>
+<a class="px-3 py-1.5 flex items-center gap-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-all" href="#">
+<span class="material-symbols-outlined text-[17px]">settings</span>
+<span>项目设置</span>
+</a>
+</div>
+</div>
+</div>
+<!-- Sidebar Footer -->
+<div class="p-3 border-t border-outline-variant bg-surface-container-lowest">
+<div class="flex items-center justify-between p-1.5 rounded-lg hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-2 overflow-hidden">
+<div class="w-6 h-6 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center text-[10px] font-bold">
+              李
+            </div>
+<div class="flex flex-col truncate">
+<span class="text-label-sm font-medium text-on-surface truncate">李文华</span>
+<span class="text-[11px] text-outline truncate font-mono">wenhua.li@airplm.io</span>
+</div>
+</div>
+<button class="p-1 hover:text-error text-outline transition-colors" title="登出账户">
+<span class="material-symbols-outlined text-[17px]">logout</span>
+</button>
+</div>
+</div>
+</aside>
+<!-- MAIN BODY CANVAS -->
+<main class="flex-1 flex flex-col bg-background overflow-y-auto">
+<!-- SUBHEADER / SITE CONTEXT -->
+<section class="bg-surface-container-lowest border-b border-outline-variant px-6 pt-4 pb-0 shrink-0"><!-- Back Navigation Link -->
+<div class="mb-2.5">
+<a class="inline-flex items-center gap-1.5 text-label-sm font-label-sm text-primary hover:text-on-primary-fixed-variant transition-colors group" href="#">
+<span class="material-symbols-outlined text-[16px] group-hover:-translate-x-0.5 transition-transform">arrow_back</span>
+<span>返回发布记录 (帮助中心 · <span class="font-code-inline text-[12px] underline decoration-outline-variant">help.airplm.example.com</span>)</span>
+</a>
+</div>
+<!-- Main Title & Context Status Badge Row -->
+<div class="flex items-center justify-between flex-wrap gap-4 pb-4">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-low border border-outline-variant flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]">history</span>
+</div>
+<div>
+<h1 class="text-headline-md font-headline-md font-bold text-on-surface leading-tight">
+                发布记录与版本回滚 <span class="text-on-surface-variant font-normal text-sm font-body-sm">(Publication History &amp; Rollback)</span>
+</h1>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">
+                切换回已归档的完整历史构建产物。文档源草稿与正在进行的编辑不受回滚影响。
+              </p>
+</div>
+</div>
+<!-- Dual Target Status Banner -->
+<div class="flex items-center gap-2 p-1.5 pl-3 pr-3.5 bg-surface-container-low border border-outline-variant rounded-lg shadow-sm">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="text-label-sm font-semibold text-on-surface">当前线上生效：</span>
+<span class="font-code-inline text-[12px] px-1.5 py-0.5 bg-surface-container-lowest border border-outline-variant rounded text-primary font-bold">Publication #42 (当前线上 · 157 项内容 · 14 导航)</span>
+</div>
+<span class="text-outline-variant">→</span>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="text-label-sm font-semibold text-on-surface">历史回滚目标：</span>
+<span class="font-code-inline text-[12px] px-1.5 py-0.5 bg-primary-fixed border border-primary/30 text-on-primary-fixed font-bold">Publication #41 (已归档产物 · 154 项内容 · 13 导航)</span>
+</div>
+</div>
+</div>
+<!-- Secondary Navigation Tabs -->
+<div class="flex items-center gap-6 text-label-md font-label-md border-t border-outline-variant pt-0 mt-1">
+<button class="py-2.5 px-0.5 text-on-surface-variant hover:text-on-surface border-b-2 border-transparent transition-colors">概览</button>
+<button class="py-2.5 px-0.5 text-on-surface-variant hover:text-on-surface border-b-2 border-transparent transition-colors flex items-center gap-1.5">
+<span>内容来源</span>
+<span class="text-[11px] px-1.5 py-0.2 rounded-full bg-surface-container text-on-surface-variant font-mono">4</span>
+</button>
+<button class="py-2.5 px-0.5 text-on-surface-variant hover:text-on-surface border-b-2 border-transparent transition-colors">导航</button>
+<button class="py-2.5 px-0.5 text-on-surface-variant hover:text-on-surface border-b-2 border-transparent transition-colors">主题</button>
+<button class="py-2.5 px-0.5 text-on-surface-variant hover:text-on-surface border-b-2 border-transparent transition-colors">访问与鉴权</button>
+<!-- Active Tab: 发布记录 (42) -->
+<button class="py-2.5 px-0.5 text-primary font-semibold border-b-2 border-primary transition-colors flex items-center gap-1.5">
+<span>发布记录</span>
+<span class="text-[11px] px-1.5 py-0.2 rounded-full bg-primary-fixed text-primary font-bold font-mono">42</span>
+</button>
+<button class="py-2.5 px-0.5 text-on-surface-variant hover:text-on-surface border-b-2 border-transparent transition-colors">设置</button>
+</div></section>
+<!-- DUAL-PANEL COMPARISON & EXECUTION WORKSPACE -->
+<div class="flex-1 p-6 flex gap-6 overflow-x-hidden">
+<!-- LEFT PANE (~60%): Historical Table & Comprehensive Diff -->
+<section class="w-[60%] flex flex-col gap-4"><!-- Card: Historical Publication Table / Selection List -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
+<div class="flex items-center justify-between pb-3 border-b border-outline-variant mb-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[19px]">dataset</span>
+<h2 class="text-headline-sm font-headline-sm text-on-surface">构建发布历史清单 (Publication Artifacts)</h2>
+</div>
+<span class="text-label-sm font-body-sm text-on-surface-variant">选择任一保留成功的历史构建产物作为回滚目标</span>
+</div>
+<!-- Table Rows Container -->
+<div class="flex flex-col gap-2">
+<!-- Row 1: #42 Current Active -->
+<div class="p-3 rounded-lg border border-primary/40 bg-surface-container-low/60 flex items-center justify-between transition-all">
+<div class="flex items-center gap-3">
+<div class="flex flex-col items-center">
+<span class="font-code-inline text-label-md font-bold text-primary">#42</span>
+<span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1 py-0.2 rounded mt-0.5">当前线上</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1 text-[12px] font-semibold text-emerald-800">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 构建成功
+                      </span>
+<span class="text-outline-variant">·</span>
+<span class="text-body-sm text-on-surface font-medium">157 项内容</span>
+<span class="text-outline-variant">·</span>
+<span class="text-body-sm text-on-surface">14 导航</span>
+<span class="text-outline-variant">·</span>
+<span class="text-body-sm text-on-surface">286 资源</span>
+</div>
+<div class="text-[12px] text-on-surface-variant mt-0.5 flex items-center gap-2">
+<span>发起人: <span class="text-on-surface font-medium">李文华</span></span>
+<span>·</span>
+<span class="font-mono text-[11px]">今天 09:42</span>
+<span class="text-outline-variant">|</span>
+<span class="text-primary font-medium text-[11px]">[当前运行版本]</span>
+</div>
+</div>
+</div>
+<div class="flex items-center">
+<span class="px-2.5 py-1 text-label-sm font-semibold rounded bg-surface-container-high text-primary border border-primary/20">
+                    当前版本
+                  </span>
+</div>
+</div>
+<!-- Row 2: #41 Selected Rollback Target (Highlighted border-indigo-500 bg-indigo-50/20) -->
+<div class="p-3 rounded-lg border-2 border-primary bg-primary-fixed/20 flex items-center justify-between shadow-sm relative overflow-hidden transition-all">
+<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-primary"></div>
+<div class="flex items-center gap-3 pl-1">
+<div class="flex flex-col items-center">
+<span class="font-code-inline text-label-md font-bold text-primary">#41</span>
+<span class="text-[10px] font-bold text-primary bg-primary-fixed px-1 py-0.2 rounded mt-0.5">已选目标</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1 text-[12px] font-semibold text-emerald-800">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 构建成功 · 产物保留完整
+                      </span>
+<span class="text-outline-variant">·</span>
+<span class="text-body-sm text-on-surface font-medium">154 项内容</span>
+<span class="text-outline-variant">·</span>
+<span class="text-body-sm text-on-surface">13 导航</span>
+<span class="text-outline-variant">·</span>
+<span class="text-body-sm text-on-surface">280 资源</span>
+</div>
+<div class="text-[12px] text-on-surface-variant mt-0.5 flex items-center gap-2">
+<span>发起人: <span class="text-on-surface font-medium">刘芳</span></span>
+<span>·</span>
+<span class="font-mono text-[11px]">昨天 18:40</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-container-lowest px-2.5 py-1 rounded border border-primary/30 shadow-sm">
+<span class="material-symbols-outlined text-primary text-[18px]">check_circle</span>
+<span class="text-label-sm font-bold text-primary">已选为回滚目标</span>
+</div>
+</div>
+<!-- Row 3: #40 Build Failed (Disabled) -->
+<div class="p-3 rounded-lg border border-outline-variant/60 bg-surface-container-low/40 opacity-60 flex items-center justify-between cursor-not-allowed">
+<div class="flex items-center gap-3">
+<div class="flex flex-col items-center">
+<span class="font-code-inline text-label-md font-bold text-outline">#40</span>
+<span class="text-[10px] font-medium text-error bg-error-container/50 px-1 py-0.2 rounded mt-0.5">中断</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1 text-[12px] font-medium text-error">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span> 构建中断 (路由冲突校验阻断)
+                      </span>
+<span class="text-outline-variant">·</span>
+<span class="text-body-sm text-outline">未生成产物包</span>
+</div>
+<div class="text-[12px] text-outline mt-0.5">
+<span>禁用原因: 构建失败无可用静态包</span>
+</div>
+</div>
+</div>
+<div class="flex items-center">
+<span class="text-label-sm text-outline font-medium px-2 py-0.5 bg-surface-container-high rounded border border-outline-variant/50">
+                    禁用不可回滚
+                  </span>
+</div>
+</div>
+<!-- Row 4: #39 Archived Cleaned (Disabled) -->
+<div class="p-3 rounded-lg border border-outline-variant/60 bg-surface-container-low/40 opacity-60 flex items-center justify-between cursor-not-allowed">
+<div class="flex items-center gap-3">
+<div class="flex flex-col items-center">
+<span class="font-code-inline text-label-md font-bold text-outline">#39</span>
+<span class="text-[10px] text-outline bg-surface-container px-1 py-0.2 rounded mt-0.5">冷归档</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1 text-[12px] font-medium text-on-surface-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span> 历史冷归档
+                      </span>
+<span class="text-outline-variant">·</span>
+<span class="text-body-sm text-outline">150 项内容</span>
+<span class="text-outline-variant">·</span>
+<span class="text-body-sm text-outline">12 导航</span>
+</div>
+<div class="text-[12px] text-outline mt-0.5">
+<span>禁用原因: 历史产物已清理，需重新发起构建</span>
+</div>
+</div>
+</div>
+<div class="flex items-center">
+<span class="text-label-sm text-outline font-medium px-2 py-0.5 bg-surface-container-high rounded border border-outline-variant/50">
+                    禁用不可回滚
+                  </span>
+</div>
+</div>
+</div>
+</div>
+<!-- Card: Snapshot Diff Inspector (#41 vs #42) -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between pb-2.5 border-b border-outline-variant">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[19px]">difference</span>
+<h3 class="text-headline-sm font-headline-sm text-on-surface">快照差异审查明细 (Diff: #41 目标 vs #42 当前)</h3>
+</div>
+<span class="text-[11px] font-mono px-2 py-0.5 bg-surface-container rounded text-on-surface-variant font-medium">
+                SHA: 8f9b1c2 ↔ 4a3e78d
+              </span>
+</div>
+<!-- Diff Item 1: 内容与修订差异 -->
+<div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-semibold text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[17px] text-primary">description</span>
+                  1. 内容与修订差异 (Content &amp; Revision Delta)
+                </span>
+<span class="text-label-sm font-mono text-error font-medium">-3 篇文档 / 1 篇修订回退</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant">
+                #41 包含 <strong class="text-on-surface">154 项</strong>，相比 #42 缺少 3 篇最新合并的文档：
+              </p>
+<ul class="text-label-sm text-on-surface space-y-1 pl-4 list-disc font-body-sm">
+<li><span class="text-error font-mono">[-]</span> 将移除：<code class="font-code-inline text-on-surface bg-surface-container-highest px-1 rounded">/guide/developer-auth</code> 《开发者认证指南》</li>
+<li><span class="text-error font-mono">[-]</span> 将移除：<code class="font-code-inline text-on-surface bg-surface-container-highest px-1 rounded">/api/v3/tokens</code> 《令牌生命周期说明》</li>
+<li><span class="text-amber-800 font-mono">[↺]</span> 修订回退：<code class="font-code-inline text-on-surface bg-surface-container-highest px-1 rounded">《角色权限矩阵》</code> 从修订 #14 回退至修订 #13</li>
+</ul>
+</div>
+<!-- Diff Item 2: 导航树差异 -->
+<div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-semibold text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[17px] text-secondary">account_tree</span>
+                  2. 导航与站点地图差异 (Sidebar Hierarchy Delta)
+                </span>
+<span class="text-label-sm font-mono text-on-surface-variant">14 节点 → 13 节点</span>
+</div>
+<p class="text-body-sm text-on-surface-variant">
+                主导航结构节点由 14 项减少为 13 项，站点侧边栏将移除「<span class="font-medium text-on-surface">开发者认证</span>」子分支。
+              </p>
+</div>
+<!-- Diff Item 3: 站点访问策略与主题 -->
+<div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[17px] text-emerald-600">palette</span>
+<span class="text-label-md font-semibold text-on-surface">3. 站点访问策略与主题 (Policy &amp; Theme)</span>
+</div>
+<span class="text-label-sm font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.2 rounded">策略一致</span>
+</div>
+<div class="text-body-sm text-on-surface-variant space-y-1">
+<div>• 主题：<strong class="text-on-surface font-medium">Precision Slate v1.4</strong> (两版本完全一致，无变化)</div>
+<div>• 访问策略：<strong class="text-on-surface font-medium">公开 (Public)</strong> (两版本完全一致，无需额外确认权限降级)</div>
+</div>
+<div class="p-2 bg-surface-container-lowest border border-outline-variant rounded text-[11px] text-outline leading-relaxed">
+                提示：若存在访问策略变更，系统将显式要求二次安全确认，绝不隐式降级。
+              </div>
+</div>
+</div></section>
+<!-- RIGHT PANE (~40%): Rollback Action & Authority Gate -->
+<section class="w-[40%] flex flex-col gap-4"><!-- Authority & Role Gate Card -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
+<div class="flex items-center justify-between pb-3 border-b border-outline-variant mb-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[19px]">vpn_key</span>
+<h3 class="text-headline-sm font-headline-sm text-on-surface">权限与身份校验 (Publisher Role Check)</h3>
+</div>
+<span class="text-label-sm font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded font-bold">
+                PASS
+              </span>
+</div>
+<div class="space-y-2.5">
+<div class="flex items-center justify-between text-label-sm">
+<span class="text-on-surface-variant">执行人:</span>
+<span class="font-semibold text-on-surface flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+                  李文华 (知识架构主管 · 项目管理员)
+                </span>
+</div>
+<div class="flex items-center justify-between text-label-sm">
+<span class="text-on-surface-variant">权限判定:</span>
+<span class="text-emerald-700 font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">check</span>
+                  具备「发布权限」 (符合发布者或管理员要求)
+                </span>
+</div>
+<div class="p-2.5 rounded bg-surface-container-low border border-outline-variant text-[11px] text-on-surface-variant leading-relaxed">
+                仅具备发布权限的项目成员可激活回滚。普通编辑者不可操作。当前文档草稿完全隔离，不受回滚影响。
+              </div>
+</div>
+</div>
+<!-- Rollback Confirmation Card -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex flex-col gap-4">
+<div class="flex items-center justify-between pb-2.5 border-b border-outline-variant">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[19px]">swap_horiz</span>
+<h3 class="text-headline-sm font-headline-sm text-on-surface">回滚确认面板 (Rollback Confirmation)</h3>
+</div>
+<span class="text-label-sm font-medium text-on-surface-variant">即时生效</span>
+</div>
+<!-- Status Comparison Cards -->
+<div class="p-3.5 bg-surface-container-low border border-outline-variant rounded-lg flex flex-col gap-2.5">
+<span class="text-[11px] font-semibold text-outline tracking-wide">版本对照</span>
+<div class="flex items-center justify-between gap-2 text-label-sm">
+<div class="flex flex-col items-center p-2 rounded bg-surface-container-lowest border border-outline-variant flex-1 text-center">
+<span class="text-[11px] text-on-surface-variant">当前线上</span>
+<span class="font-code-inline font-bold text-on-surface text-label-md">Pub #42</span>
+<span class="text-[11px] text-on-surface-variant mt-0.5">157 项内容</span>
+</div>
+<div class="flex flex-col items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[20px]">arrow_forward</span>
+<span class="text-[10px] text-primary font-bold">切换至</span>
+</div>
+<div class="flex flex-col items-center p-2 rounded bg-primary-fixed/20 border border-primary/40 flex-1 text-center">
+<span class="text-[11px] text-primary font-semibold">切换目标</span>
+<span class="font-code-inline font-bold text-primary text-label-md">Pub #41</span>
+<span class="text-[11px] text-on-surface-variant mt-0.5">154 项内容</span>
+</div>
+</div>
+</div>
+<!-- Rollback Reason & Remarks (Optional) -->
+<div class="flex flex-col gap-3 pt-1 border-t border-outline-variant">
+<div class="flex flex-col gap-1.5">
+<label class="text-label-sm font-semibold text-on-surface flex items-center justify-between" for="rollback-reason">
+<span>回滚原因 (选填)</span>
+<span class="text-[11px] text-outline font-normal">记录至变更历史</span>
+</label>
+<div class="relative">
+<select class="w-full h-9 px-3 text-label-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary appearance-none cursor-pointer" id="rollback-reason">
+<option selected="" value="fix_error">线上内容紧急纠错 (死链、表述不当等)</option>
+<option value="content_revoke">重要内容撤回与调整</option>
+<option value="nav_conflict">导航路径结构调整</option>
+<option value="other">其他维护演练与验证</option>
+</select>
+<span class="material-symbols-outlined text-outline text-[18px] absolute right-2.5 top-2 pointer-events-none">expand_more</span>
+</div>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="text-label-sm font-medium text-on-surface-variant" for="rollback-notes">可选备注说明</label>
+<input class="w-full h-9 px-3 text-label-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" id="rollback-notes" placeholder="请输入回滚背景或工单号 (选填)..." type="text"/>
+</div>
+</div>
+<!-- Core Action Buttons (No Red / Danger Color, No Wrapping) -->
+<div class="flex flex-col gap-2 pt-2">
+<button class="w-full py-2.5 px-4 bg-primary hover:bg-[#1f0d8a] active:scale-[0.99] text-on-primary rounded-lg font-label-md font-bold text-center shadow-sm flex items-center justify-center gap-2 transition-all whitespace-nowrap">
+<span class="material-symbols-outlined text-[18px]">history</span>
+<span>重新激活发布 #41</span>
+</button>
+<div class="flex items-center gap-2">
+<button class="flex-1 py-2 px-3 bg-surface-container-lowest border border-outline-variant hover:border-outline hover:bg-surface-container text-on-surface rounded-lg font-label-sm font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap">
+<span class="material-symbols-outlined text-[16px]">visibility</span>
+<span>预览 #41 历史渲染效果</span>
+</button>
+<button class="py-2 px-4 bg-surface-container-low border border-outline-variant hover:bg-surface-container text-on-surface rounded-lg font-label-sm font-medium transition-colors whitespace-nowrap">
+                  取消返回
+                </button>
+</div>
+</div>
+<!-- Rules & Impact Explanations -->
+<div class="pt-2 border-t border-outline-variant space-y-1.5 text-[11px] text-on-surface-variant font-body-sm leading-relaxed">
+<div class="flex items-start gap-1.5">
+<span class="text-primary font-bold">•</span>
+<span>切换后站点将即时呈现 #41 的固化快照。</span>
+</div>
+<div class="flex items-start gap-1.5">
+<span class="text-primary font-bold">•</span>
+<span>源工作区正在编辑的草稿文档与未发布的审核流完全保持独立，不会被覆盖或丢失。</span>
+</div>
+<div class="flex items-start gap-1.5">
+<span class="text-primary font-bold">•</span>
+<span>不承诺所有已移除历史 URL 均自动重定向，建议排查外部引用。</span>
+</div>
+</div>
+</div></section>
+</div>
+</main>
+</div>
+</body></html>

@@ -1,0 +1,1174 @@
+{
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "designSystem": {
+              "designSystem": {
+                "displayName": "Precision Slate",
+                "styleGuidelines": "## Brand & Style\n\n### Brand Personality & Philosophy\nThis design system is engineered for enterprise-grade knowledge architecture and multi-channel technical documentation. It addresses diverse stakeholders—product managers, technical writers, software engineers, customer support, and operational leads—who demand clarity, focus, and speed. The interface recedes into the background to elevate structured knowledge, treating text, code blocks, API specifications, and information architecture as first-class citizens.\n\nThe design philosophy balances Swiss rationalism with contemporary high-density productivity tools (inspired by GitBook, Linear, and Notion):\n- **Structured Precision**: Every pixel, divider, and token reinforces hierarchical clarity without superfluous ornament.\n- **Cognitive Quietude**: Calibrated neutral surfaces suppress visual noise during prolonged writing, reviewing, and auditing sessions.\n- **Tactile High-Density**: Compact padding, crisp 1px borders, and deliberate micro-radii maximize vertical reading real estate while maintaining touch/pointer target integrity.\n- **Enterprise Rigor**: Consistent state feedback, keyboard-first navigation patterns, deterministic layout behaviors, and strict adherence to WCAG 2.1 AA accessibility contrast standards.\n\n### Design Movement & Aesthetic Form\nThe interface adopts a **Modern Technical Enterprise** aesthetic—characterized by:\n- Subtle 1px structural grid outlines using tinted slate tones instead of heavy drop shadows.\n- Micro-radii (4px to 6px) that preserve geometric crispness across panels, chips, tabs, and modals.\n- High-performance typography with meticulous vertical metrics optimized for dual-script Latin and CJK glyph harmony (Simplified Chinese / 简体中文 UI copy).\n\n## Layout & Spacing\n\n### Layout Architecture: Three-Panel Resizable Workspace\nThis design system utilizes an enterprise-grade multi-panel layout engine:\n1. **Primary Workspace Rail / Collapsible Tree (`w-60` to `w-84`, default `260px`)**:\n   - Houses the nested document hierarchy, workspace switcher, and quick-add actions. Can be collapsed into an icon-only rail (`52px`) via `Cmd+\\` or an explicit toggle.\n2. **Center Editor Canvas (`flex-1`, max-width `840px` or full-bleed dynamic)**:\n   - For writing and viewing documentation. Fluid within a constrained reading container with centered horizontal margins (`mx-auto`).\n3. **Inspector & Context Sidebar (`w-72` to `w-80`, default `300px`)**:\n   - Resizable drawer containing metadata, SEO controls, publication destinations, version history diffs, and table of contents (TOC).\n\n### Spacing Rhythm & Density Principles\n- An **8-point base grid** with a **4-point sub-grid** governs all UI structures.\n- Structural borders are strictly 1px hairline dividers; layout panels do not rely on expansive empty space to separate context.\n- **Tree Navigation Gap**: List items use `space-2xs` (2px) vertical gaps between rows, with `space-sm` (8px) internal horizontal padding and `space-md` (12px) indentation per tree depth level.\n- **Form Controls & Modals**: Grouping uses `space-md` (12px) to `space-lg` (16px) vertical stack gaps, maintaining a compact footprint that minimizes page scrolling in modal configuration dialogues.\n\n### Responsive Breakpoints & Adaptations\n- **Desktop (>= 1280px)**: Three panels fully visible side-by-side with resizable divider drag handles.\n- **Tablet / Laptop (1024px - 1279px)**: Inspector drawer docks into an overlay sheet; editor and document tree remain visible.\n- **Mobile (< 768px)**: Single-column flow. Tree navigation transforms into a sliding off-canvas sheet; top navigation bar pins a persistent search icon triggering the Cmd+K modal, breadcrumb crumbs collapse to current page with back-arrow navigation.\n\n## Elevation & Depth\n\nVisual hierarchy is achieved through **tonal surface stacking** combined with **subtle low-contrast borders** and **whisper-quiet ambient shadows**. The system strictly avoids deep blur radii or high-opacity drop shadows that create visual mud.\n\n### Surface Tiers & Tonal Layering\n- **Level 0 (Canvas Base)**: \n  - Light: `#FFFFFF` | Dark: `#0B0F19`\n  - The foundational canvas hosting document text.\n- **Level 1 (Subtle Paneling / Recessed Rails)**: \n  - Light: `#F8FAFC` | Dark: `#111827`\n  - Used for document tree navigation sidebars, table headers, and inactive tab strips. Separated from Level 0 by a 1px border (`#E2E8F0` / `#1E293B`).\n- **Level 2 (Cards, Dropdowns & Action Bars)**: \n  - Light: `#FFFFFF` | Dark: `#1E293B`\n  - Floating toolbars (markdown floating bubble), dropdown menus, and setting cards.\n  - Border: 1px solid (`#E2E8F0` / `#334155`).\n  - Shadow: `0 1px 2px 0 rgba(15, 23, 42, 0.05), 0 2px 4px -1px rgba(15, 23, 42, 0.03)`.\n- **Level 3 (Command Palette & Modal Dialogues)**: \n  - Light: `#FFFFFF` | Dark: `#1E293B`\n  - Centered Cmd+K prompt and publication publish-confirmation modals.\n  - Shadow: `0 8px 24px -4px rgba(15, 23, 42, 0.12), 0 4px 8px -2px rgba(15, 23, 42, 0.04)`.\n  - Backdrop Scrim: `rgba(15, 23, 42, 0.40)` with `backdrop-filter: blur(4px)`.\n- **Level 4 (Toasts & Notification Pointers)**:\n  - High-contrast floating pill: Light `#0F172A` with `#F8FAFC` text; Dark `#F8FAFC` with `#0F172A` text.\n  - Shadow: `0 12px 28px -6px rgba(0, 0, 0, 0.20)`.\n\n## Components\n\n### 1. Document Tree Navigation (树形文档导航)\n- **Hierarchy & Indentation**: 12px recursive indent per depth level. Active row highlighted with `surface-subtle` background and a 2px left border accent in `primary_color_hex`.\n- **Drag & Drop Reordering**: Blue indicator line (`2px solid #4338CA`) with a 6px circular terminal dot marking the insertion index.\n- **Row Anatomy**: \n  - Left chevron (`12px`, rotates 90° on expand).\n  - File/Folder glyph or custom emoji icon.\n  - Truncated page title (`text-secondary`, active: `text-primary` font weight `500`).\n  - Right hover actions: `+` (添加子页面) and `...` (更多操作) appearing on row mouseenter.\n\n### 2. Breadcrumbs & Header Bar (面包屑导航与顶栏)\n- Located above the document canvas. Format: `工作空间名称 / 团队空间 / 目录 / 当前文档名`.\n- Trailing metadata displays the last edited timestamp (`“3 分钟前由 张伟 编辑”`) and an active collaborator presence cluster (`24px` overlapping avatars with 2px borders).\n\n### 3. Command Palette (Cmd+K 快速指令台)\n- **Modal Dimensions**: Fixed width `640px`, centered vertically at 18% viewport height.\n- **Search Input**: Full-bleed borderless 16px input with left search icon and right `ESC` badge. Placeholder: `“搜索文档、API 端点、指令或发布目标...”`.\n- **Categorized Sections**: Distinct header dividers with 11px uppercase labels (`“常用页面”`, `“快捷操作”`, `“发布渠道”`).\n- **Keyboard Navigation**: `↑` / `↓` moves active focus; `Enter` commits; right chevron hints actionable sub-menus.\n\n### 4. Buttons & Action Sets (按钮规范)\n- **Primary (主要按钮)**: Background `#4338CA`, text `#FFFFFF`, hover `#3730A3`. Active scale down `0.99`.\n- **Secondary (次要按钮)**: Background `surface-base`, border `1px solid #CBD5E1`, text `text-primary`, hover `surface-subtle`.\n- **Ghost (幽灵按钮)**: No border or background; hover `surface-subtle`. Used for toolbar icons and tree actions.\n- **Destructive (危险操作)**: Text `#E11D48`, hover `#FFE4E6` background. Confirmation modals require explicit click.\n- **Sizes**: \n  - Small: Height `28px`, text `12px`, padding `0 8px`.\n  - Medium: Height `32px`, text `13px`, padding `0 12px`.\n  - Large: Height `38px`, text `14px`, padding `0 16px`.\n\n### 5. Multi-Destination Badges & Publication Status (多端发布徽标)\nCompact 20px height capsules with 4px border-radius:\n- **帮助中心 (Help Center)**: Amber tone indicator with book icon.\n- **开发者 API (Developer API)**: Sky tone indicator with terminal/code icon.\n- **内部知识库 (Internal Wiki)**: Emerald tone indicator with lock/shield icon.\n- **应用内挂件 (Embedded In-App Widget)**: Violet tone indicator with puzzle/extension icon.\n- **状态标记 (Status Tags)**:\n  - `已发布 (Published)`: Filled solid dot (green) + normal label.\n  - `有修改未发布 (Unpublished Changes)`: Pulsing dot (amber) + warning caption.\n  - `草稿 (Draft)`: Hollow ring dot (slate) + subdued label.\n\n### 6. Markdown & Rich-Text Editor Controls (富文本编辑器控件)\n- **Floating Format Bubble**: Appears on text selection. Contains Bold (`B`), Italic (`I`), Strikethrough (`S`), Code (`` ` ``), Link (`🔗`), and Heading type dropdown. Dark slate container with crisp white icons.\n- **Slash Commands (`/` 指令菜单)**: Dynamic menu triggered at cursor. Shows categorized block options: `一级标题`, `代码块`, `Callout 提示框`, `表格`, `API 参数表`.\n- **Callout Containers**: Left border `3px solid`, subtle tinted background corresponding to type: `Note` (Blue), `Tip` (Teal), `Warning` (Amber), `Danger` (Rose).\n\n### 7. Form Inputs & Search Fields (输入控件)\n- Border `1px solid #CBD5E1` (Dark: `#334155`), background `surface-base`.\n- Focus state: Border color changes to `#4338CA`, accompanied by a `0 0 0 2px rgba(67, 56, 202, 0.15)` focus ring.\n- Disabled state: Background `#F1F5F9`, text `#94A3B8`, cursor `not-allowed`.\n\n### 8. Structured Data Tables (数据表格)\n- Header row height `32px`, background `surface-subtle`, text `12px` medium `text-secondary`, bottom border `1px solid border-subtle`.\n- Row height `38px`, text `13px` regular, border-bottom `1px solid border-subtle`. Hover row background `rgba(67, 56, 202, 0.02)`.\n- Monospace support enabled automatically for columns tagged as type, parameter, or default value.\n\n### 9. Toast Notifications (全局轻量提示)\n- Position: Bottom right corner (`bottom: 24px`, `right: 24px`).\n- Layout: Left state icon (Check, Alert, Spinner) + Message body (`13px`) + Optional right action link (`“撤销”`) + Dismiss `×`.",
+                "theme": {
+                  "bodyFont": "INTER",
+                  "bodyFontFamily": "Inter",
+                  "colorMode": "LIGHT",
+                  "colorVariant": "FIDELITY",
+                  "customColor": "#4338ca",
+                  "designMd": "---\nname: Precision Slate\ncolors:\n  surface: '#faf8ff'\n  surface-dim: '#d2d9f4'\n  surface-bright: '#faf8ff'\n  surface-container-lowest: '#ffffff'\n  surface-container-low: '#f2f3ff'\n  surface-container: '#eaedff'\n  surface-container-high: '#e2e7ff'\n  surface-container-highest: '#dae2fd'\n  on-surface: '#131b2e'\n  on-surface-variant: '#464554'\n  inverse-surface: '#283044'\n  inverse-on-surface: '#eef0ff'\n  outline: '#777586'\n  outline-variant: '#c7c4d7'\n  surface-tint: '#5148d7'\n  primary: '#2a14b4'\n  on-primary: '#ffffff'\n  primary-container: '#4338ca'\n  on-primary-container: '#c1beff'\n  inverse-primary: '#c3c0ff'\n  secondary: '#006398'\n  on-secondary: '#ffffff'\n  secondary-container: '#5bb8fe'\n  on-secondary-container: '#00476e'\n  tertiary: '#00423c'\n  on-tertiary: '#ffffff'\n  tertiary-container: '#005c54'\n  on-tertiary-container: '#69d6c9'\n  error: '#ba1a1a'\n  on-error: '#ffffff'\n  error-container: '#ffdad6'\n  on-error-container: '#93000a'\n  primary-fixed: '#e3dfff'\n  primary-fixed-dim: '#c3c0ff'\n  on-primary-fixed: '#100069'\n  on-primary-fixed-variant: '#372abf'\n  secondary-fixed: '#cce5ff'\n  secondary-fixed-dim: '#93ccff'\n  on-secondary-fixed: '#001d31'\n  on-secondary-fixed-variant: '#004b73'\n  tertiary-fixed: '#89f5e7'\n  tertiary-fixed-dim: '#6bd8cb'\n  on-tertiary-fixed: '#00201d'\n  on-tertiary-fixed-variant: '#005049'\n  background: '#faf8ff'\n  on-background: '#131b2e'\n  surface-variant: '#dae2fd'\ntypography:\n  headline-xl:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 30px\n    fontWeight: '600'\n    lineHeight: 38px\n    letterSpacing: -0.02em\n  headline-xl-mobile:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 24px\n    fontWeight: '600'\n    lineHeight: 32px\n    letterSpacing: -0.015em\n  headline-lg:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 24px\n    fontWeight: '600'\n    lineHeight: 32px\n    letterSpacing: -0.015em\n  headline-lg-mobile:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 20px\n    fontWeight: '600'\n    lineHeight: 28px\n    letterSpacing: -0.01em\n  headline-md:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 18px\n    fontWeight: '600'\n    lineHeight: 26px\n    letterSpacing: -0.01em\n  headline-sm:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 15px\n    fontWeight: '600'\n    lineHeight: 22px\n    letterSpacing: -0.005em\n  body-lg:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 16px\n    fontWeight: '400'\n    lineHeight: 26px\n    letterSpacing: 0em\n  body-md:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 14px\n    fontWeight: '400'\n    lineHeight: 22px\n    letterSpacing: 0em\n  body-sm:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 13px\n    fontWeight: '400'\n    lineHeight: 18px\n    letterSpacing: 0.005em\n  label-md:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 13px\n    fontWeight: '500'\n    lineHeight: 18px\n    letterSpacing: 0.005em\n  label-sm:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 12px\n    fontWeight: '500'\n    lineHeight: 16px\n    letterSpacing: 0.01em\n  code-inline:\n    fontFamily: '''JetBrains Mono'', Consolas, Monaco, monospace'\n    fontSize: 13px\n    fontWeight: '400'\n    lineHeight: 18px\n    letterSpacing: -0.01em\n  code-block:\n    fontFamily: '''JetBrains Mono'', Consolas, Monaco, monospace'\n    fontSize: 13px\n    fontWeight: '400'\n    lineHeight: 20px\n    letterSpacing: 0em\nrounded:\n  sm: 0.125rem\n  DEFAULT: 0.25rem\n  md: 0.375rem\n  lg: 0.5rem\n  xl: 0.75rem\n  full: 9999px\nspacing:\n  gutter: 1rem\n  gutter-dense: 0.5rem\n  margin: 1.5rem\n  margin-mobile: 0.75rem\n  space-3xs: 0.125rem\n  space-2xs: 0.25rem\n  space-xs: 0.375rem\n  space-sm: 0.5rem\n  space-md: 0.75rem\n  space-lg: 1rem\n  space-xl: 1.5rem\n  space-2xl: 2rem\n  space-3xl: 3rem\n---\n\n## Brand & Style\n\n### Brand Personality & Philosophy\nThis design system is engineered for enterprise-grade knowledge architecture and multi-channel technical documentation. It addresses diverse stakeholders—product managers, technical writers, software engineers, customer support, and operational leads—who demand clarity, focus, and speed. The interface recedes into the background to elevate structured knowledge, treating text, code blocks, API specifications, and information architecture as first-class citizens.\n\nThe design philosophy balances Swiss rationalism with contemporary high-density productivity tools (inspired by GitBook, Linear, and Notion):\n- **Structured Precision**: Every pixel, divider, and token reinforces hierarchical clarity without superfluous ornament.\n- **Cognitive Quietude**: Calibrated neutral surfaces suppress visual noise during prolonged writing, reviewing, and auditing sessions.\n- **Tactile High-Density**: Compact padding, crisp 1px borders, and deliberate micro-radii maximize vertical reading real estate while maintaining touch/pointer target integrity.\n- **Enterprise Rigor**: Consistent state feedback, keyboard-first navigation patterns, deterministic layout behaviors, and strict adherence to WCAG 2.1 AA accessibility contrast standards.\n\n### Design Movement & Aesthetic Form\nThe interface adopts a **Modern Technical Enterprise** aesthetic—characterized by:\n- Subtle 1px structural grid outlines using tinted slate tones instead of heavy drop shadows.\n- Micro-radii (4px to 6px) that preserve geometric crispness across panels, chips, tabs, and modals.\n- High-performance typography with meticulous vertical metrics optimized for dual-script Latin and CJK glyph harmony (Simplified Chinese / 简体中文 UI copy).\n\n## Colors\n\nThe color system is anchored by a high-legibility Slate/Zinc palette, a disciplined Indigo-Blue primary identity, and semantically calibrated accents for multi-channel publishing states.\n\n### Primary, Secondary & Accent Roles\n- **Primary Indigo (`#4338CA` / Light, `#6366F1` / Dark)**: Applied strictly to primary calls to action (e.g., “发布新版本”, “创建知识库”), active navigational accents, selected tree nodes, and keyboard focus halos.\n- **Secondary Sky (`#0284C7` / Light, `#38BDF8` / Dark)**: Applied to Developer API references, webhook statuses, and technical metadata callouts.\n- **Tertiary Teal (`#0D9488` / Light, `#2DD4BF` / Dark)**: Denotes live verification badges, automated syncing indicators, and embedded in-app widget targets.\n\n### Dark Mode Semantic Inversion\nThe design system enforces high-contrast parity across both modes:\n- **Light Mode**:\n  - Canvas Base (`surface-base`): `#FFFFFF`\n  - Sidebar / Panel Tier (`surface-subtle`): `#F8FAFC`\n  - Card & Active Canvas (`surface-elevated`): `#FFFFFF`\n  - Hairline Borders (`border-subtle`): `#E2E8F0`\n  - Strong Borders (`border-strong`): `#CBD5E1`\n  - Primary Text (`text-primary`): `#0F172A`\n  - Secondary Text (`text-secondary`): `#475569`\n  - Muted Text (`text-muted`): `#94A3B8`\n- **Dark Mode**:\n  - Canvas Base (`surface-base`): `#0B0F19`\n  - Sidebar / Panel Tier (`surface-subtle`): `#111827`\n  - Card & Active Canvas (`surface-elevated`): `#1E293B`\n  - Hairline Borders (`border-subtle`): `#1E293B`\n  - Strong Borders (`border-strong`): `#334155`\n  - Primary Text (`text-primary`): `#F8FAFC`\n  - Secondary Text (`text-secondary`): `#94A3B8`\n  - Muted Text (`text-muted`): `#64748B`\n\n### Destination Badges & Workflow Semantic Tokens\n- **Help Center (帮助中心)**: Warm Amber (`#D97706` text, `#FEF3C7` bg / Dark: `#FBBF24` text, `#78350F` bg-subtle).\n- **Developer API (开发者文档)**: Sky Cyan (`#0284C7` text, `#E0F2FE` bg / Dark: `#38BDF8` text, `#0C4A6E` bg-subtle).\n- **Internal Wiki (内部知识库)**: Emerald Green (`#059669` text, `#D1FAE5` bg / Dark: `#34D399` text, `#064E3B` bg-subtle).\n- **In-App Widget (应用内挂件)**: Violet Purple (`#7C3AED` text, `#EDE9FE` bg / Dark: `#A78BFA` text, `#4C1D95` bg-subtle).\n- **Draft / Staging (草稿 / 待发布)**: Zinc Slate (`#64748B` text, `#F1F5F9` bg / Dark: `#94A3B8` text, `#1E293B` bg-subtle).\n- **Error / Breaking (冲突 / 已废弃)**: Rose Red (`#E11D48` text, `#FFE4E6` bg / Dark: `#FB7185` text, `#4C0519` bg-subtle).\n\n## Typography\n\nThe typographical system is crafted specifically for long-form technical documentation, deep hierarchical content outlines, and code-rich interfaces. \n\n### Font Stack & CJK Dual-Script Alignment\n- **Primary & Interface**: `Inter, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"HarmonyOS Sans SC\", \"Microsoft YaHei\", sans-serif`\n  - Fallbacks are strictly configured so Latin glyphs maintain Inter’s clean x-height and mechanical numbers, while CJK characters render via PingFang SC (macOS/iOS) or HarmonyOS Sans SC / Microsoft YaHei (Windows/Android) without baseline misalignment.\n- **Monospaced / Code**: `'JetBrains Mono', Consolas, Monaco, 'Courier New', monospace`\n  - Features tabular numbers, distinct slashed zeros, and clear disambiguation between `0`/`O` and `1`/`l`/`I` for API parameters, payload inspector tables, and Markdown blocks.\n\n### Typography Application Rules\n1. **Chinese UI Copy & Microcopy**: All command labels, system notifications, tooltips, and status badges use Simplified Chinese (e.g. “版本对比”, “发布设置”, “分支管理”). UI labels favor 12px and 13px with medium (`500`) weight to maintain clean legibility in dense sidebars.\n2. **Editor Document Reading Hierarchy**: Long-form article reading utilizes `body-lg` (16px) with 1.625 line-height (`26px`) to reduce eye fatigue during continuous proofreading.\n3. **Monospaced Code Elements**: Inline code is rendered inside a soft background capsule (`padding: 1.5px 4px`, `border-radius: 4px`, font size `13px`).\n\n## Layout & Spacing\n\n### Layout Architecture: Three-Panel Resizable Workspace\nThis design system utilizes an enterprise-grade multi-panel layout engine:\n1. **Primary Workspace Rail / Collapsible Tree (`w-60` to `w-84`, default `260px`)**:\n   - Houses the nested document hierarchy, workspace switcher, and quick-add actions. Can be collapsed into an icon-only rail (`52px`) via `Cmd+\\` or an explicit toggle.\n2. **Center Editor Canvas (`flex-1`, max-width `840px` or full-bleed dynamic)**:\n   - For writing and viewing documentation. Fluid within a constrained reading container with centered horizontal margins (`mx-auto`).\n3. **Inspector & Context Sidebar (`w-72` to `w-80`, default `300px`)**:\n   - Resizable drawer containing metadata, SEO controls, publication destinations, version history diffs, and table of contents (TOC).\n\n### Spacing Rhythm & Density Principles\n- An **8-point base grid** with a **4-point sub-grid** governs all UI structures.\n- Structural borders are strictly 1px hairline dividers; layout panels do not rely on expansive empty space to separate context.\n- **Tree Navigation Gap**: List items use `space-2xs` (2px) vertical gaps between rows, with `space-sm` (8px) internal horizontal padding and `space-md` (12px) indentation per tree depth level.\n- **Form Controls & Modals**: Grouping uses `space-md` (12px) to `space-lg` (16px) vertical stack gaps, maintaining a compact footprint that minimizes page scrolling in modal configuration dialogues.\n\n### Responsive Breakpoints & Adaptations\n- **Desktop (>= 1280px)**: Three panels fully visible side-by-side with resizable divider drag handles.\n- **Tablet / Laptop (1024px - 1279px)**: Inspector drawer docks into an overlay sheet; editor and document tree remain visible.\n- **Mobile (< 768px)**: Single-column flow. Tree navigation transforms into a sliding off-canvas sheet; top navigation bar pins a persistent search icon triggering the Cmd+K modal, breadcrumb crumbs collapse to current page with back-arrow navigation.\n\n## Elevation & Depth\n\nVisual hierarchy is achieved through **tonal surface stacking** combined with **subtle low-contrast borders** and **whisper-quiet ambient shadows**. The system strictly avoids deep blur radii or high-opacity drop shadows that create visual mud.\n\n### Surface Tiers & Tonal Layering\n- **Level 0 (Canvas Base)**: \n  - Light: `#FFFFFF` | Dark: `#0B0F19`\n  - The foundational canvas hosting document text.\n- **Level 1 (Subtle Paneling / Recessed Rails)**: \n  - Light: `#F8FAFC` | Dark: `#111827`\n  - Used for document tree navigation sidebars, table headers, and inactive tab strips. Separated from Level 0 by a 1px border (`#E2E8F0` / `#1E293B`).\n- **Level 2 (Cards, Dropdowns & Action Bars)**: \n  - Light: `#FFFFFF` | Dark: `#1E293B`\n  - Floating toolbars (markdown floating bubble), dropdown menus, and setting cards.\n  - Border: 1px solid (`#E2E8F0` / `#334155`).\n  - Shadow: `0 1px 2px 0 rgba(15, 23, 42, 0.05), 0 2px 4px -1px rgba(15, 23, 42, 0.03)`.\n- **Level 3 (Command Palette & Modal Dialogues)**: \n  - Light: `#FFFFFF` | Dark: `#1E293B`\n  - Centered Cmd+K prompt and publication publish-confirmation modals.\n  - Shadow: `0 8px 24px -4px rgba(15, 23, 42, 0.12), 0 4px 8px -2px rgba(15, 23, 42, 0.04)`.\n  - Backdrop Scrim: `rgba(15, 23, 42, 0.40)` with `backdrop-filter: blur(4px)`.\n- **Level 4 (Toasts & Notification Pointers)**:\n  - High-contrast floating pill: Light `#0F172A` with `#F8FAFC` text; Dark `#F8FAFC` with `#0F172A` text.\n  - Shadow: `0 12px 28px -6px rgba(0, 0, 0, 0.20)`.\n\n## Shapes\n\nThe design system enforces a **micro-radii philosophy** (`roundedness: 1`) to preserve an architectural, highly efficient enterprise interface. Sharp, precise corners reinforce structure and information density.\n\n### Radius Scale & Assignment\n- **`rounded-none` (0px)**: Main panel divider handles, full-bleed table cells, code block gutter strips, and vertical scroll tracks.\n- **`rounded-xs` (2px)**: Selection indicators, small tree item hover states, checkboxes, scrollbar thumbs.\n- **`rounded-sm` (4px)**: Inline code snippets, destination status tags, table chips, input fields, icon action buttons, command menu list items.\n- **`rounded-md` (6px)**: Standard buttons, dropdown menus, alert callouts, card containers.\n- **`rounded-lg` (8px)**: Floating command palette (Cmd+K container), modal dialogues, large media embed previews.\n- **`rounded-full` (9999px)**: Avatar status dots, numerical count pips, and round icon toggles only. General buttons and badges must **never** be pill-shaped.\n\n## Components\n\n### 1. Document Tree Navigation (树形文档导航)\n- **Hierarchy & Indentation**: 12px recursive indent per depth level. Active row highlighted with `surface-subtle` background and a 2px left border accent in `primary_color_hex`.\n- **Drag & Drop Reordering**: Blue indicator line (`2px solid #4338CA`) with a 6px circular terminal dot marking the insertion index.\n- **Row Anatomy**: \n  - Left chevron (`12px`, rotates 90° on expand).\n  - File/Folder glyph or custom emoji icon.\n  - Truncated page title (`text-secondary`, active: `text-primary` font weight `500`).\n  - Right hover actions: `+` (添加子页面) and `...` (更多操作) appearing on row mouseenter.\n\n### 2. Breadcrumbs & Header Bar (面包屑导航与顶栏)\n- Located above the document canvas. Format: `工作空间名称 / 团队空间 / 目录 / 当前文档名`.\n- Trailing metadata displays the last edited timestamp (`“3 分钟前由 张伟 编辑”`) and an active collaborator presence cluster (`24px` overlapping avatars with 2px borders).\n\n### 3. Command Palette (Cmd+K 快速指令台)\n- **Modal Dimensions**: Fixed width `640px`, centered vertically at 18% viewport height.\n- **Search Input**: Full-bleed borderless 16px input with left search icon and right `ESC` badge. Placeholder: `“搜索文档、API 端点、指令或发布目标...”`.\n- **Categorized Sections**: Distinct header dividers with 11px uppercase labels (`“常用页面”`, `“快捷操作”`, `“发布渠道”`).\n- **Keyboard Navigation**: `↑` / `↓` moves active focus; `Enter` commits; right chevron hints actionable sub-menus.\n\n### 4. Buttons & Action Sets (按钮规范)\n- **Primary (主要按钮)**: Background `#4338CA`, text `#FFFFFF`, hover `#3730A3`. Active scale down `0.99`.\n- **Secondary (次要按钮)**: Background `surface-base`, border `1px solid #CBD5E1`, text `text-primary`, hover `surface-subtle`.\n- **Ghost (幽灵按钮)**: No border or background; hover `surface-subtle`. Used for toolbar icons and tree actions.\n- **Destructive (危险操作)**: Text `#E11D48`, hover `#FFE4E6` background. Confirmation modals require explicit click.\n- **Sizes**: \n  - Small: Height `28px`, text `12px`, padding `0 8px`.\n  - Medium: Height `32px`, text `13px`, padding `0 12px`.\n  - Large: Height `38px`, text `14px`, padding `0 16px`.\n\n### 5. Multi-Destination Badges & Publication Status (多端发布徽标)\nCompact 20px height capsules with 4px border-radius:\n- **帮助中心 (Help Center)**: Amber tone indicator with book icon.\n- **开发者 API (Developer API)**: Sky tone indicator with terminal/code icon.\n- **内部知识库 (Internal Wiki)**: Emerald tone indicator with lock/shield icon.\n- **应用内挂件 (Embedded In-App Widget)**: Violet tone indicator with puzzle/extension icon.\n- **状态标记 (Status Tags)**:\n  - `已发布 (Published)`: Filled solid dot (green) + normal label.\n  - `有修改未发布 (Unpublished Changes)`: Pulsing dot (amber) + warning caption.\n  - `草稿 (Draft)`: Hollow ring dot (slate) + subdued label.\n\n### 6. Markdown & Rich-Text Editor Controls (富文本编辑器控件)\n- **Floating Format Bubble**: Appears on text selection. Contains Bold (`B`), Italic (`I`), Strikethrough (`S`), Code (`` ` ``), Link (`🔗`), and Heading type dropdown. Dark slate container with crisp white icons.\n- **Slash Commands (`/` 指令菜单)**: Dynamic menu triggered at cursor. Shows categorized block options: `一级标题`, `代码块`, `Callout 提示框`, `表格`, `API 参数表`.\n- **Callout Containers**: Left border `3px solid`, subtle tinted background corresponding to type: `Note` (Blue), `Tip` (Teal), `Warning` (Amber), `Danger` (Rose).\n\n### 7. Form Inputs & Search Fields (输入控件)\n- Border `1px solid #CBD5E1` (Dark: `#334155`), background `surface-base`.\n- Focus state: Border color changes to `#4338CA`, accompanied by a `0 0 0 2px rgba(67, 56, 202, 0.15)` focus ring.\n- Disabled state: Background `#F1F5F9`, text `#94A3B8`, cursor `not-allowed`.\n\n### 8. Structured Data Tables (数据表格)\n- Header row height `32px`, background `surface-subtle`, text `12px` medium `text-secondary`, bottom border `1px solid border-subtle`.\n- Row height `38px`, text `13px` regular, border-bottom `1px solid border-subtle`. Hover row background `rgba(67, 56, 202, 0.02)`.\n- Monospace support enabled automatically for columns tagged as type, parameter, or default value.\n\n### 9. Toast Notifications (全局轻量提示)\n- Position: Bottom right corner (`bottom: 24px`, `right: 24px`).\n- Layout: Left state icon (Check, Alert, Spinner) + Message body (`13px`) + Optional right action link (`“撤销”`) + Dismiss `×`.",
+                  "font": "INTER",
+                  "headlineFont": "INTER",
+                  "headlineFontFamily": "Inter",
+                  "labelFont": "INTER",
+                  "labelFontFamily": "Inter",
+                  "namedColors": {
+                    "background": "#faf8ff",
+                    "error": "#ba1a1a",
+                    "error_container": "#ffdad6",
+                    "inverse_on_surface": "#eef0ff",
+                    "inverse_primary": "#c3c0ff",
+                    "inverse_surface": "#283044",
+                    "on_background": "#131b2e",
+                    "on_error": "#ffffff",
+                    "on_error_container": "#93000a",
+                    "on_primary": "#ffffff",
+                    "on_primary_container": "#c1beff",
+                    "on_primary_fixed": "#100069",
+                    "on_primary_fixed_variant": "#372abf",
+                    "on_secondary": "#ffffff",
+                    "on_secondary_container": "#00476e",
+                    "on_secondary_fixed": "#001d31",
+                    "on_secondary_fixed_variant": "#004b73",
+                    "on_surface": "#131b2e",
+                    "on_surface_variant": "#464554",
+                    "on_tertiary": "#ffffff",
+                    "on_tertiary_container": "#69d6c9",
+                    "on_tertiary_fixed": "#00201d",
+                    "on_tertiary_fixed_variant": "#005049",
+                    "outline": "#777586",
+                    "outline_variant": "#c7c4d7",
+                    "primary": "#2a14b4",
+                    "primary_container": "#4338ca",
+                    "primary_fixed": "#e3dfff",
+                    "primary_fixed_dim": "#c3c0ff",
+                    "secondary": "#006398",
+                    "secondary_container": "#5bb8fe",
+                    "secondary_fixed": "#cce5ff",
+                    "secondary_fixed_dim": "#93ccff",
+                    "surface": "#faf8ff",
+                    "surface_bright": "#faf8ff",
+                    "surface_container": "#eaedff",
+                    "surface_container_high": "#e2e7ff",
+                    "surface_container_highest": "#dae2fd",
+                    "surface_container_low": "#f2f3ff",
+                    "surface_container_lowest": "#ffffff",
+                    "surface_dim": "#d2d9f4",
+                    "surface_tint": "#5148d7",
+                    "surface_variant": "#dae2fd",
+                    "tertiary": "#00423c",
+                    "tertiary_container": "#005c54",
+                    "tertiary_fixed": "#89f5e7",
+                    "tertiary_fixed_dim": "#6bd8cb"
+                  },
+                  "overrideNeutralColor": "#0f172a",
+                  "overridePrimaryColor": "#4338ca",
+                  "overrideSecondaryColor": "#0284c7",
+                  "overrideTertiaryColor": "#0d9488",
+                  "roundness": "ROUND_FOUR",
+                  "spacing": {
+                    "gutter": "1rem",
+                    "gutter-dense": "0.5rem",
+                    "margin": "1.5rem",
+                    "margin-mobile": "0.75rem",
+                    "space-2xl": "2rem",
+                    "space-2xs": "0.25rem",
+                    "space-3xl": "3rem",
+                    "space-3xs": "0.125rem",
+                    "space-lg": "1rem",
+                    "space-md": "0.75rem",
+                    "space-sm": "0.5rem",
+                    "space-xl": "1.5rem",
+                    "space-xs": "0.375rem"
+                  },
+                  "spacingScale": 2,
+                  "typography": {
+                    "body-lg": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "16px",
+                      "fontWeight": "400",
+                      "letterSpacing": "0em",
+                      "lineHeight": "26px"
+                    },
+                    "body-md": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "14px",
+                      "fontWeight": "400",
+                      "letterSpacing": "0em",
+                      "lineHeight": "22px"
+                    },
+                    "body-sm": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "13px",
+                      "fontWeight": "400",
+                      "letterSpacing": "0.005em",
+                      "lineHeight": "18px"
+                    },
+                    "code-block": {
+                      "fontFamily": "'JetBrains Mono', Consolas, Monaco, monospace",
+                      "fontSize": "13px",
+                      "fontWeight": "400",
+                      "letterSpacing": "0em",
+                      "lineHeight": "20px"
+                    },
+                    "code-inline": {
+                      "fontFamily": "'JetBrains Mono', Consolas, Monaco, monospace",
+                      "fontSize": "13px",
+                      "fontWeight": "400",
+                      "letterSpacing": "-0.01em",
+                      "lineHeight": "18px"
+                    },
+                    "headline-lg": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "24px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.015em",
+                      "lineHeight": "32px"
+                    },
+                    "headline-lg-mobile": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "20px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.01em",
+                      "lineHeight": "28px"
+                    },
+                    "headline-md": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "18px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.01em",
+                      "lineHeight": "26px"
+                    },
+                    "headline-sm": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "15px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.005em",
+                      "lineHeight": "22px"
+                    },
+                    "headline-xl": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "30px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.02em",
+                      "lineHeight": "38px"
+                    },
+                    "headline-xl-mobile": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "24px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.015em",
+                      "lineHeight": "32px"
+                    },
+                    "label-md": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "13px",
+                      "fontWeight": "500",
+                      "letterSpacing": "0.005em",
+                      "lineHeight": "18px"
+                    },
+                    "label-sm": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "12px",
+                      "fontWeight": "500",
+                      "letterSpacing": "0.01em",
+                      "lineHeight": "16px"
+                    }
+                  }
+                }
+              },
+              "name": "assets/54a9cb95ff8b47d5b25c34bcb5ca940d",
+              "version": "1"
+            },
+            "deviceType": "DESKTOP",
+            "generatedBy": "figaro_agent",
+            "height": "2048",
+            "htmlCode": {
+              "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzA3YThmNDZiZTk3ODQzN2M4MGQyMzkyZjE4M2Q1ZTI0EgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=96797242",
+              "mimeType": "text/html",
+              "name": "projects/933143542166263142/files/cff11e6a94664461807d2b84eb5cd321"
+            },
+            "id": "3563282e585b4feb994196f9a7820a6f",
+            "name": "projects/933143542166263142/screens/3563282e585b4feb994196f9a7820a6f",
+            "prompt": "Strictly follow DocFabric Precision Slate design system (Indigo #4338CA, slate neutrals, 1px hairline borders, compact white panels, Inter font, desktop 1440x1000).\nTop bar: Logo DF (Indigo), Breadcrumb: 智汇科技 / AirPLM / 复用内容 / 企业安全与合规提示 (active, bold), global search (⌘K), notifications, help, avatar LW 李文华 (ADMIN). NO history button, NO Share or Quick Create buttons.\nSidebar: Organization/Project switcher showing AirPLM v3.0, 智汇科技有限公司. Nav items:\n总览\n内容: 文档 (324), FAQ (48), API 文档, 复用内容 (16, active high-contrast with indigo highlight border), 素材库\n知识与发布: 知识空间, 发布站点 (5), 版本管理\n运营: 搜索, 访问分析\n管理: 成员与权限 (18), 项目设置\nFooter: avatar LW 李文华, logout icon. NO application version in footer. NO persistent creation CTA in sidebar.\n\nScreen Title & Content: \"DocFabric Design Baseline Candidate — Reusable Content Editor\"\nSub-topbar action bar:\nLeft: \"← 返回复用片段列表\", separator, save state: \"✓ 工作副本已自动保存 (基于修订 #4)\", separator, \"状态: 草稿 (工作副本)\".\nRight: Locale selector \"简体中文 (zh-CN) ▾\", \"👁 预览\", \"提交审核\" (Primary CTA button indigo), \"历史修订\", \"更多 ︙\".\n\nMain layout: 2-pane editor\nCenter/Left pane (Editor canvas max-w-3xl mx-auto py-8):\n- Title header: Snippet Display Name \"企业安全与合规提示\", key `snippet_sec_callout_04`.\n- Type badge: \"富文本 Callout 容器\", Revision base: \"#4 批准基准\", Last edited: \"刘芳 · 8分钟前\".\n- Content Editor area: Block-first editing experience.\nA warning Callout container block with amber outline and icon:\n\"安全操作与数据合规准则: 在执行批量用户权限变更或物料清单 (BOM) 导出前，请确保当前操作人员已取得对应业务租户的双重授权 (2FA)。任何未经授权的数据调取均将被审计日志永久固化并触发风控预警。\"\nBelow the callout: block hover handle (+) and drag icon, insert slash command prompt \"/ 键入以插入知识块...\".\n- Strategy notification box (Human confirmation needed): \"引用更新策略提案 (待人工审定): 当前草稿仅保存在独立工作副本中。提交审核并获批为修订 #5 后，被引用的 4 篇文档可选择「保持固定 #4 快照」或「平滑升级至 #5」，绝无静默自动覆盖线上风险。\" (No AI tags).\n\nRight pane (Properties inspector ~320px):\n- Section: 基础属性\n  - 唯一标识: snippet_sec_callout_04 (copyable)\n  - 类型: 富文本 · Callout\n  - 适用版本: v3.0, v2.1\n  - 受众: Customer, Internal\n  - 负责人: 刘芳 (知识合规团队)\n- Section: 语言与多语变体 (Locale)\n  - 简体中文 (zh-CN) [当前编辑中]\n  - English (en-US) [+ 添加英文变体]\n- Section: 被引用情况 (Usage - 4 篇文档引用)\n  - 《用户与角色权限配置指南》 -> 引用快照: #4 固化\n  - 《BOM 批量导出与审批工作流》 -> 引用快照: #4 固化\n  - 《API 开发者网关安全访问指南》 -> 状态: #3 待升级 (可用 #4)\n  - 《第三方数据集成合规指引》 -> 引用快照: #4 固化\n- Section: 操作\n  - \"查看修订历史 (#1 ~ #4)\"\n  - \"归档此复用内容\" (No permanent delete)",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "screenType": "DESIGN",
+            "screenshot": {
+              "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1VquI0024DRx9o_15iygetnQKCjTCylX0TYqsSJC8iB_IpDd4-H8w-uRoOg6dW6h5kTODjI1ukvv55CSFl3XIUqryAlDB1ftk8gkwMqQRQbVkb0zsfiKjG0TzfH-rV5ZXy7qNrzYUIFPGQ7XjFEG57Z9mtx7ma_FWJZqRk3_mGKyNIRRPP0TlLSTeCOzzP1nA0Q-tiF-LE4Ivtm_4gYsXUgGWRP88P3HuBHwZX2kFGUqsQS30_zzZZnKQ",
+              "name": "projects/933143542166263142/files/7eae0d04646341d68889d7f0fda7d372"
+            },
+            "theme": {
+              "bodyFont": "INTER",
+              "bodyFontFamily": "Inter",
+              "colorMode": "LIGHT",
+              "colorVariant": "FIDELITY",
+              "customColor": "#4338ca",
+              "font": "INTER",
+              "headlineFont": "INTER",
+              "headlineFontFamily": "Inter",
+              "labelFont": "INTER",
+              "labelFontFamily": "Inter",
+              "namedColors": {
+                "background": "#faf8ff",
+                "error": "#ba1a1a",
+                "error_container": "#ffdad6",
+                "inverse_on_surface": "#eef0ff",
+                "inverse_primary": "#c3c0ff",
+                "inverse_surface": "#283044",
+                "on_background": "#131b2e",
+                "on_error": "#ffffff",
+                "on_error_container": "#93000a",
+                "on_primary": "#ffffff",
+                "on_primary_container": "#c1beff",
+                "on_primary_fixed": "#100069",
+                "on_primary_fixed_variant": "#372abf",
+                "on_secondary": "#ffffff",
+                "on_secondary_container": "#00476e",
+                "on_secondary_fixed": "#001d31",
+                "on_secondary_fixed_variant": "#004b73",
+                "on_surface": "#131b2e",
+                "on_surface_variant": "#464554",
+                "on_tertiary": "#ffffff",
+                "on_tertiary_container": "#69d6c9",
+                "on_tertiary_fixed": "#00201d",
+                "on_tertiary_fixed_variant": "#005049",
+                "outline": "#777586",
+                "outline_variant": "#c7c4d7",
+                "primary": "#2a14b4",
+                "primary_container": "#4338ca",
+                "primary_fixed": "#e3dfff",
+                "primary_fixed_dim": "#c3c0ff",
+                "secondary": "#006398",
+                "secondary_container": "#5bb8fe",
+                "secondary_fixed": "#cce5ff",
+                "secondary_fixed_dim": "#93ccff",
+                "surface": "#faf8ff",
+                "surface_bright": "#faf8ff",
+                "surface_container": "#eaedff",
+                "surface_container_high": "#e2e7ff",
+                "surface_container_highest": "#dae2fd",
+                "surface_container_low": "#f2f3ff",
+                "surface_container_lowest": "#ffffff",
+                "surface_dim": "#d2d9f4",
+                "surface_tint": "#5148d7",
+                "surface_variant": "#dae2fd",
+                "tertiary": "#00423c",
+                "tertiary_container": "#005c54",
+                "tertiary_fixed": "#89f5e7",
+                "tertiary_fixed_dim": "#6bd8cb"
+              },
+              "overrideNeutralColor": "#0f172a",
+              "overridePrimaryColor": "#4338ca",
+              "overrideSecondaryColor": "#0284c7",
+              "overrideTertiaryColor": "#0d9488",
+              "roundness": "ROUND_FOUR",
+              "spacing": {
+                "gutter": "1rem",
+                "gutter-dense": "0.5rem",
+                "margin": "1.5rem",
+                "margin-mobile": "0.75rem",
+                "space-2xl": "2rem",
+                "space-2xs": "0.25rem",
+                "space-3xl": "3rem",
+                "space-3xs": "0.125rem",
+                "space-lg": "1rem",
+                "space-md": "0.75rem",
+                "space-sm": "0.5rem",
+                "space-xl": "1.5rem",
+                "space-xs": "0.375rem"
+              },
+              "spacingScale": 2,
+              "typography": {
+                "body-lg": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "16px",
+                  "fontWeight": "400",
+                  "letterSpacing": "0em",
+                  "lineHeight": "26px"
+                },
+                "body-md": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "14px",
+                  "fontWeight": "400",
+                  "letterSpacing": "0em",
+                  "lineHeight": "22px"
+                },
+                "body-sm": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "letterSpacing": "0.005em",
+                  "lineHeight": "18px"
+                },
+                "code-block": {
+                  "fontFamily": "'JetBrains Mono', Consolas, Monaco, monospace",
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "letterSpacing": "0em",
+                  "lineHeight": "20px"
+                },
+                "code-inline": {
+                  "fontFamily": "'JetBrains Mono', Consolas, Monaco, monospace",
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "letterSpacing": "-0.01em",
+                  "lineHeight": "18px"
+                },
+                "headline-lg": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "24px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.015em",
+                  "lineHeight": "32px"
+                },
+                "headline-lg-mobile": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "20px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.01em",
+                  "lineHeight": "28px"
+                },
+                "headline-md": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "18px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.01em",
+                  "lineHeight": "26px"
+                },
+                "headline-sm": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "15px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.005em",
+                  "lineHeight": "22px"
+                },
+                "headline-xl": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "30px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.02em",
+                  "lineHeight": "38px"
+                },
+                "headline-xl-mobile": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "24px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.015em",
+                  "lineHeight": "32px"
+                },
+                "label-md": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "13px",
+                  "fontWeight": "500",
+                  "letterSpacing": "0.005em",
+                  "lineHeight": "18px"
+                },
+                "label-sm": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "12px",
+                  "fontWeight": "500",
+                  "letterSpacing": "0.01em",
+                  "lineHeight": "16px"
+                }
+              }
+            },
+            "title": "DocFabric Design Baseline Candidate — Reusable Content Editor",
+            "width": "2560"
+          },
+          {
+            "designSystem": {
+              "designSystem": {
+                "displayName": "Precision Slate",
+                "styleGuidelines": "## Brand & Style\n\n### Brand Personality & Philosophy\nThis design system is engineered for enterprise-grade knowledge architecture and multi-channel technical documentation. It addresses diverse stakeholders—product managers, technical writers, software engineers, customer support, and operational leads—who demand clarity, focus, and speed. The interface recedes into the background to elevate structured knowledge, treating text, code blocks, API specifications, and information architecture as first-class citizens.\n\nThe design philosophy balances Swiss rationalism with contemporary high-density productivity tools (inspired by GitBook, Linear, and Notion):\n- **Structured Precision**: Every pixel, divider, and token reinforces hierarchical clarity without superfluous ornament.\n- **Cognitive Quietude**: Calibrated neutral surfaces suppress visual noise during prolonged writing, reviewing, and auditing sessions.\n- **Tactile High-Density**: Compact padding, crisp 1px borders, and deliberate micro-radii maximize vertical reading real estate while maintaining touch/pointer target integrity.\n- **Enterprise Rigor**: Consistent state feedback, keyboard-first navigation patterns, deterministic layout behaviors, and strict adherence to WCAG 2.1 AA accessibility contrast standards.\n\n### Design Movement & Aesthetic Form\nThe interface adopts a **Modern Technical Enterprise** aesthetic—characterized by:\n- Subtle 1px structural grid outlines using tinted slate tones instead of heavy drop shadows.\n- Micro-radii (4px to 6px) that preserve geometric crispness across panels, chips, tabs, and modals.\n- High-performance typography with meticulous vertical metrics optimized for dual-script Latin and CJK glyph harmony (Simplified Chinese / 简体中文 UI copy).\n\n## Layout & Spacing\n\n### Layout Architecture: Three-Panel Resizable Workspace\nThis design system utilizes an enterprise-grade multi-panel layout engine:\n1. **Primary Workspace Rail / Collapsible Tree (`w-60` to `w-84`, default `260px`)**:\n   - Houses the nested document hierarchy, workspace switcher, and quick-add actions. Can be collapsed into an icon-only rail (`52px`) via `Cmd+\\` or an explicit toggle.\n2. **Center Editor Canvas (`flex-1`, max-width `840px` or full-bleed dynamic)**:\n   - For writing and viewing documentation. Fluid within a constrained reading container with centered horizontal margins (`mx-auto`).\n3. **Inspector & Context Sidebar (`w-72` to `w-80`, default `300px`)**:\n   - Resizable drawer containing metadata, SEO controls, publication destinations, version history diffs, and table of contents (TOC).\n\n### Spacing Rhythm & Density Principles\n- An **8-point base grid** with a **4-point sub-grid** governs all UI structures.\n- Structural borders are strictly 1px hairline dividers; layout panels do not rely on expansive empty space to separate context.\n- **Tree Navigation Gap**: List items use `space-2xs` (2px) vertical gaps between rows, with `space-sm` (8px) internal horizontal padding and `space-md` (12px) indentation per tree depth level.\n- **Form Controls & Modals**: Grouping uses `space-md` (12px) to `space-lg` (16px) vertical stack gaps, maintaining a compact footprint that minimizes page scrolling in modal configuration dialogues.\n\n### Responsive Breakpoints & Adaptations\n- **Desktop (>= 1280px)**: Three panels fully visible side-by-side with resizable divider drag handles.\n- **Tablet / Laptop (1024px - 1279px)**: Inspector drawer docks into an overlay sheet; editor and document tree remain visible.\n- **Mobile (< 768px)**: Single-column flow. Tree navigation transforms into a sliding off-canvas sheet; top navigation bar pins a persistent search icon triggering the Cmd+K modal, breadcrumb crumbs collapse to current page with back-arrow navigation.\n\n## Elevation & Depth\n\nVisual hierarchy is achieved through **tonal surface stacking** combined with **subtle low-contrast borders** and **whisper-quiet ambient shadows**. The system strictly avoids deep blur radii or high-opacity drop shadows that create visual mud.\n\n### Surface Tiers & Tonal Layering\n- **Level 0 (Canvas Base)**: \n  - Light: `#FFFFFF` | Dark: `#0B0F19`\n  - The foundational canvas hosting document text.\n- **Level 1 (Subtle Paneling / Recessed Rails)**: \n  - Light: `#F8FAFC` | Dark: `#111827`\n  - Used for document tree navigation sidebars, table headers, and inactive tab strips. Separated from Level 0 by a 1px border (`#E2E8F0` / `#1E293B`).\n- **Level 2 (Cards, Dropdowns & Action Bars)**: \n  - Light: `#FFFFFF` | Dark: `#1E293B`\n  - Floating toolbars (markdown floating bubble), dropdown menus, and setting cards.\n  - Border: 1px solid (`#E2E8F0` / `#334155`).\n  - Shadow: `0 1px 2px 0 rgba(15, 23, 42, 0.05), 0 2px 4px -1px rgba(15, 23, 42, 0.03)`.\n- **Level 3 (Command Palette & Modal Dialogues)**: \n  - Light: `#FFFFFF` | Dark: `#1E293B`\n  - Centered Cmd+K prompt and publication publish-confirmation modals.\n  - Shadow: `0 8px 24px -4px rgba(15, 23, 42, 0.12), 0 4px 8px -2px rgba(15, 23, 42, 0.04)`.\n  - Backdrop Scrim: `rgba(15, 23, 42, 0.40)` with `backdrop-filter: blur(4px)`.\n- **Level 4 (Toasts & Notification Pointers)**:\n  - High-contrast floating pill: Light `#0F172A` with `#F8FAFC` text; Dark `#F8FAFC` with `#0F172A` text.\n  - Shadow: `0 12px 28px -6px rgba(0, 0, 0, 0.20)`.\n\n## Components\n\n### 1. Document Tree Navigation (树形文档导航)\n- **Hierarchy & Indentation**: 12px recursive indent per depth level. Active row highlighted with `surface-subtle` background and a 2px left border accent in `primary_color_hex`.\n- **Drag & Drop Reordering**: Blue indicator line (`2px solid #4338CA`) with a 6px circular terminal dot marking the insertion index.\n- **Row Anatomy**: \n  - Left chevron (`12px`, rotates 90° on expand).\n  - File/Folder glyph or custom emoji icon.\n  - Truncated page title (`text-secondary`, active: `text-primary` font weight `500`).\n  - Right hover actions: `+` (添加子页面) and `...` (更多操作) appearing on row mouseenter.\n\n### 2. Breadcrumbs & Header Bar (面包屑导航与顶栏)\n- Located above the document canvas. Format: `工作空间名称 / 团队空间 / 目录 / 当前文档名`.\n- Trailing metadata displays the last edited timestamp (`“3 分钟前由 张伟 编辑”`) and an active collaborator presence cluster (`24px` overlapping avatars with 2px borders).\n\n### 3. Command Palette (Cmd+K 快速指令台)\n- **Modal Dimensions**: Fixed width `640px`, centered vertically at 18% viewport height.\n- **Search Input**: Full-bleed borderless 16px input with left search icon and right `ESC` badge. Placeholder: `“搜索文档、API 端点、指令或发布目标...”`.\n- **Categorized Sections**: Distinct header dividers with 11px uppercase labels (`“常用页面”`, `“快捷操作”`, `“发布渠道”`).\n- **Keyboard Navigation**: `↑` / `↓` moves active focus; `Enter` commits; right chevron hints actionable sub-menus.\n\n### 4. Buttons & Action Sets (按钮规范)\n- **Primary (主要按钮)**: Background `#4338CA`, text `#FFFFFF`, hover `#3730A3`. Active scale down `0.99`.\n- **Secondary (次要按钮)**: Background `surface-base`, border `1px solid #CBD5E1`, text `text-primary`, hover `surface-subtle`.\n- **Ghost (幽灵按钮)**: No border or background; hover `surface-subtle`. Used for toolbar icons and tree actions.\n- **Destructive (危险操作)**: Text `#E11D48`, hover `#FFE4E6` background. Confirmation modals require explicit click.\n- **Sizes**: \n  - Small: Height `28px`, text `12px`, padding `0 8px`.\n  - Medium: Height `32px`, text `13px`, padding `0 12px`.\n  - Large: Height `38px`, text `14px`, padding `0 16px`.\n\n### 5. Multi-Destination Badges & Publication Status (多端发布徽标)\nCompact 20px height capsules with 4px border-radius:\n- **帮助中心 (Help Center)**: Amber tone indicator with book icon.\n- **开发者 API (Developer API)**: Sky tone indicator with terminal/code icon.\n- **内部知识库 (Internal Wiki)**: Emerald tone indicator with lock/shield icon.\n- **应用内挂件 (Embedded In-App Widget)**: Violet tone indicator with puzzle/extension icon.\n- **状态标记 (Status Tags)**:\n  - `已发布 (Published)`: Filled solid dot (green) + normal label.\n  - `有修改未发布 (Unpublished Changes)`: Pulsing dot (amber) + warning caption.\n  - `草稿 (Draft)`: Hollow ring dot (slate) + subdued label.\n\n### 6. Markdown & Rich-Text Editor Controls (富文本编辑器控件)\n- **Floating Format Bubble**: Appears on text selection. Contains Bold (`B`), Italic (`I`), Strikethrough (`S`), Code (`` ` ``), Link (`🔗`), and Heading type dropdown. Dark slate container with crisp white icons.\n- **Slash Commands (`/` 指令菜单)**: Dynamic menu triggered at cursor. Shows categorized block options: `一级标题`, `代码块`, `Callout 提示框`, `表格`, `API 参数表`.\n- **Callout Containers**: Left border `3px solid`, subtle tinted background corresponding to type: `Note` (Blue), `Tip` (Teal), `Warning` (Amber), `Danger` (Rose).\n\n### 7. Form Inputs & Search Fields (输入控件)\n- Border `1px solid #CBD5E1` (Dark: `#334155`), background `surface-base`.\n- Focus state: Border color changes to `#4338CA`, accompanied by a `0 0 0 2px rgba(67, 56, 202, 0.15)` focus ring.\n- Disabled state: Background `#F1F5F9`, text `#94A3B8`, cursor `not-allowed`.\n\n### 8. Structured Data Tables (数据表格)\n- Header row height `32px`, background `surface-subtle`, text `12px` medium `text-secondary`, bottom border `1px solid border-subtle`.\n- Row height `38px`, text `13px` regular, border-bottom `1px solid border-subtle`. Hover row background `rgba(67, 56, 202, 0.02)`.\n- Monospace support enabled automatically for columns tagged as type, parameter, or default value.\n\n### 9. Toast Notifications (全局轻量提示)\n- Position: Bottom right corner (`bottom: 24px`, `right: 24px`).\n- Layout: Left state icon (Check, Alert, Spinner) + Message body (`13px`) + Optional right action link (`“撤销”`) + Dismiss `×`.",
+                "theme": {
+                  "bodyFont": "INTER",
+                  "bodyFontFamily": "Inter",
+                  "colorMode": "LIGHT",
+                  "colorVariant": "FIDELITY",
+                  "customColor": "#4338ca",
+                  "designMd": "---\nname: Precision Slate\ncolors:\n  surface: '#faf8ff'\n  surface-dim: '#d2d9f4'\n  surface-bright: '#faf8ff'\n  surface-container-lowest: '#ffffff'\n  surface-container-low: '#f2f3ff'\n  surface-container: '#eaedff'\n  surface-container-high: '#e2e7ff'\n  surface-container-highest: '#dae2fd'\n  on-surface: '#131b2e'\n  on-surface-variant: '#464554'\n  inverse-surface: '#283044'\n  inverse-on-surface: '#eef0ff'\n  outline: '#777586'\n  outline-variant: '#c7c4d7'\n  surface-tint: '#5148d7'\n  primary: '#2a14b4'\n  on-primary: '#ffffff'\n  primary-container: '#4338ca'\n  on-primary-container: '#c1beff'\n  inverse-primary: '#c3c0ff'\n  secondary: '#006398'\n  on-secondary: '#ffffff'\n  secondary-container: '#5bb8fe'\n  on-secondary-container: '#00476e'\n  tertiary: '#00423c'\n  on-tertiary: '#ffffff'\n  tertiary-container: '#005c54'\n  on-tertiary-container: '#69d6c9'\n  error: '#ba1a1a'\n  on-error: '#ffffff'\n  error-container: '#ffdad6'\n  on-error-container: '#93000a'\n  primary-fixed: '#e3dfff'\n  primary-fixed-dim: '#c3c0ff'\n  on-primary-fixed: '#100069'\n  on-primary-fixed-variant: '#372abf'\n  secondary-fixed: '#cce5ff'\n  secondary-fixed-dim: '#93ccff'\n  on-secondary-fixed: '#001d31'\n  on-secondary-fixed-variant: '#004b73'\n  tertiary-fixed: '#89f5e7'\n  tertiary-fixed-dim: '#6bd8cb'\n  on-tertiary-fixed: '#00201d'\n  on-tertiary-fixed-variant: '#005049'\n  background: '#faf8ff'\n  on-background: '#131b2e'\n  surface-variant: '#dae2fd'\ntypography:\n  headline-xl:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 30px\n    fontWeight: '600'\n    lineHeight: 38px\n    letterSpacing: -0.02em\n  headline-xl-mobile:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 24px\n    fontWeight: '600'\n    lineHeight: 32px\n    letterSpacing: -0.015em\n  headline-lg:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 24px\n    fontWeight: '600'\n    lineHeight: 32px\n    letterSpacing: -0.015em\n  headline-lg-mobile:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 20px\n    fontWeight: '600'\n    lineHeight: 28px\n    letterSpacing: -0.01em\n  headline-md:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 18px\n    fontWeight: '600'\n    lineHeight: 26px\n    letterSpacing: -0.01em\n  headline-sm:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 15px\n    fontWeight: '600'\n    lineHeight: 22px\n    letterSpacing: -0.005em\n  body-lg:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 16px\n    fontWeight: '400'\n    lineHeight: 26px\n    letterSpacing: 0em\n  body-md:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 14px\n    fontWeight: '400'\n    lineHeight: 22px\n    letterSpacing: 0em\n  body-sm:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 13px\n    fontWeight: '400'\n    lineHeight: 18px\n    letterSpacing: 0.005em\n  label-md:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 13px\n    fontWeight: '500'\n    lineHeight: 18px\n    letterSpacing: 0.005em\n  label-sm:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 12px\n    fontWeight: '500'\n    lineHeight: 16px\n    letterSpacing: 0.01em\n  code-inline:\n    fontFamily: '''JetBrains Mono'', Consolas, Monaco, monospace'\n    fontSize: 13px\n    fontWeight: '400'\n    lineHeight: 18px\n    letterSpacing: -0.01em\n  code-block:\n    fontFamily: '''JetBrains Mono'', Consolas, Monaco, monospace'\n    fontSize: 13px\n    fontWeight: '400'\n    lineHeight: 20px\n    letterSpacing: 0em\nrounded:\n  sm: 0.125rem\n  DEFAULT: 0.25rem\n  md: 0.375rem\n  lg: 0.5rem\n  xl: 0.75rem\n  full: 9999px\nspacing:\n  gutter: 1rem\n  gutter-dense: 0.5rem\n  margin: 1.5rem\n  margin-mobile: 0.75rem\n  space-3xs: 0.125rem\n  space-2xs: 0.25rem\n  space-xs: 0.375rem\n  space-sm: 0.5rem\n  space-md: 0.75rem\n  space-lg: 1rem\n  space-xl: 1.5rem\n  space-2xl: 2rem\n  space-3xl: 3rem\n---\n\n## Brand & Style\n\n### Brand Personality & Philosophy\nThis design system is engineered for enterprise-grade knowledge architecture and multi-channel technical documentation. It addresses diverse stakeholders—product managers, technical writers, software engineers, customer support, and operational leads—who demand clarity, focus, and speed. The interface recedes into the background to elevate structured knowledge, treating text, code blocks, API specifications, and information architecture as first-class citizens.\n\nThe design philosophy balances Swiss rationalism with contemporary high-density productivity tools (inspired by GitBook, Linear, and Notion):\n- **Structured Precision**: Every pixel, divider, and token reinforces hierarchical clarity without superfluous ornament.\n- **Cognitive Quietude**: Calibrated neutral surfaces suppress visual noise during prolonged writing, reviewing, and auditing sessions.\n- **Tactile High-Density**: Compact padding, crisp 1px borders, and deliberate micro-radii maximize vertical reading real estate while maintaining touch/pointer target integrity.\n- **Enterprise Rigor**: Consistent state feedback, keyboard-first navigation patterns, deterministic layout behaviors, and strict adherence to WCAG 2.1 AA accessibility contrast standards.\n\n### Design Movement & Aesthetic Form\nThe interface adopts a **Modern Technical Enterprise** aesthetic—characterized by:\n- Subtle 1px structural grid outlines using tinted slate tones instead of heavy drop shadows.\n- Micro-radii (4px to 6px) that preserve geometric crispness across panels, chips, tabs, and modals.\n- High-performance typography with meticulous vertical metrics optimized for dual-script Latin and CJK glyph harmony (Simplified Chinese / 简体中文 UI copy).\n\n## Colors\n\nThe color system is anchored by a high-legibility Slate/Zinc palette, a disciplined Indigo-Blue primary identity, and semantically calibrated accents for multi-channel publishing states.\n\n### Primary, Secondary & Accent Roles\n- **Primary Indigo (`#4338CA` / Light, `#6366F1` / Dark)**: Applied strictly to primary calls to action (e.g., “发布新版本”, “创建知识库”), active navigational accents, selected tree nodes, and keyboard focus halos.\n- **Secondary Sky (`#0284C7` / Light, `#38BDF8` / Dark)**: Applied to Developer API references, webhook statuses, and technical metadata callouts.\n- **Tertiary Teal (`#0D9488` / Light, `#2DD4BF` / Dark)**: Denotes live verification badges, automated syncing indicators, and embedded in-app widget targets.\n\n### Dark Mode Semantic Inversion\nThe design system enforces high-contrast parity across both modes:\n- **Light Mode**:\n  - Canvas Base (`surface-base`): `#FFFFFF`\n  - Sidebar / Panel Tier (`surface-subtle`): `#F8FAFC`\n  - Card & Active Canvas (`surface-elevated`): `#FFFFFF`\n  - Hairline Borders (`border-subtle`): `#E2E8F0`\n  - Strong Borders (`border-strong`): `#CBD5E1`\n  - Primary Text (`text-primary`): `#0F172A`\n  - Secondary Text (`text-secondary`): `#475569`\n  - Muted Text (`text-muted`): `#94A3B8`\n- **Dark Mode**:\n  - Canvas Base (`surface-base`): `#0B0F19`\n  - Sidebar / Panel Tier (`surface-subtle`): `#111827`\n  - Card & Active Canvas (`surface-elevated`): `#1E293B`\n  - Hairline Borders (`border-subtle`): `#1E293B`\n  - Strong Borders (`border-strong`): `#334155`\n  - Primary Text (`text-primary`): `#F8FAFC`\n  - Secondary Text (`text-secondary`): `#94A3B8`\n  - Muted Text (`text-muted`): `#64748B`\n\n### Destination Badges & Workflow Semantic Tokens\n- **Help Center (帮助中心)**: Warm Amber (`#D97706` text, `#FEF3C7` bg / Dark: `#FBBF24` text, `#78350F` bg-subtle).\n- **Developer API (开发者文档)**: Sky Cyan (`#0284C7` text, `#E0F2FE` bg / Dark: `#38BDF8` text, `#0C4A6E` bg-subtle).\n- **Internal Wiki (内部知识库)**: Emerald Green (`#059669` text, `#D1FAE5` bg / Dark: `#34D399` text, `#064E3B` bg-subtle).\n- **In-App Widget (应用内挂件)**: Violet Purple (`#7C3AED` text, `#EDE9FE` bg / Dark: `#A78BFA` text, `#4C1D95` bg-subtle).\n- **Draft / Staging (草稿 / 待发布)**: Zinc Slate (`#64748B` text, `#F1F5F9` bg / Dark: `#94A3B8` text, `#1E293B` bg-subtle).\n- **Error / Breaking (冲突 / 已废弃)**: Rose Red (`#E11D48` text, `#FFE4E6` bg / Dark: `#FB7185` text, `#4C0519` bg-subtle).\n\n## Typography\n\nThe typographical system is crafted specifically for long-form technical documentation, deep hierarchical content outlines, and code-rich interfaces. \n\n### Font Stack & CJK Dual-Script Alignment\n- **Primary & Interface**: `Inter, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"HarmonyOS Sans SC\", \"Microsoft YaHei\", sans-serif`\n  - Fallbacks are strictly configured so Latin glyphs maintain Inter’s clean x-height and mechanical numbers, while CJK characters render via PingFang SC (macOS/iOS) or HarmonyOS Sans SC / Microsoft YaHei (Windows/Android) without baseline misalignment.\n- **Monospaced / Code**: `'JetBrains Mono', Consolas, Monaco, 'Courier New', monospace`\n  - Features tabular numbers, distinct slashed zeros, and clear disambiguation between `0`/`O` and `1`/`l`/`I` for API parameters, payload inspector tables, and Markdown blocks.\n\n### Typography Application Rules\n1. **Chinese UI Copy & Microcopy**: All command labels, system notifications, tooltips, and status badges use Simplified Chinese (e.g. “版本对比”, “发布设置”, “分支管理”). UI labels favor 12px and 13px with medium (`500`) weight to maintain clean legibility in dense sidebars.\n2. **Editor Document Reading Hierarchy**: Long-form article reading utilizes `body-lg` (16px) with 1.625 line-height (`26px`) to reduce eye fatigue during continuous proofreading.\n3. **Monospaced Code Elements**: Inline code is rendered inside a soft background capsule (`padding: 1.5px 4px`, `border-radius: 4px`, font size `13px`).\n\n## Layout & Spacing\n\n### Layout Architecture: Three-Panel Resizable Workspace\nThis design system utilizes an enterprise-grade multi-panel layout engine:\n1. **Primary Workspace Rail / Collapsible Tree (`w-60` to `w-84`, default `260px`)**:\n   - Houses the nested document hierarchy, workspace switcher, and quick-add actions. Can be collapsed into an icon-only rail (`52px`) via `Cmd+\\` or an explicit toggle.\n2. **Center Editor Canvas (`flex-1`, max-width `840px` or full-bleed dynamic)**:\n   - For writing and viewing documentation. Fluid within a constrained reading container with centered horizontal margins (`mx-auto`).\n3. **Inspector & Context Sidebar (`w-72` to `w-80`, default `300px`)**:\n   - Resizable drawer containing metadata, SEO controls, publication destinations, version history diffs, and table of contents (TOC).\n\n### Spacing Rhythm & Density Principles\n- An **8-point base grid** with a **4-point sub-grid** governs all UI structures.\n- Structural borders are strictly 1px hairline dividers; layout panels do not rely on expansive empty space to separate context.\n- **Tree Navigation Gap**: List items use `space-2xs` (2px) vertical gaps between rows, with `space-sm` (8px) internal horizontal padding and `space-md` (12px) indentation per tree depth level.\n- **Form Controls & Modals**: Grouping uses `space-md` (12px) to `space-lg` (16px) vertical stack gaps, maintaining a compact footprint that minimizes page scrolling in modal configuration dialogues.\n\n### Responsive Breakpoints & Adaptations\n- **Desktop (>= 1280px)**: Three panels fully visible side-by-side with resizable divider drag handles.\n- **Tablet / Laptop (1024px - 1279px)**: Inspector drawer docks into an overlay sheet; editor and document tree remain visible.\n- **Mobile (< 768px)**: Single-column flow. Tree navigation transforms into a sliding off-canvas sheet; top navigation bar pins a persistent search icon triggering the Cmd+K modal, breadcrumb crumbs collapse to current page with back-arrow navigation.\n\n## Elevation & Depth\n\nVisual hierarchy is achieved through **tonal surface stacking** combined with **subtle low-contrast borders** and **whisper-quiet ambient shadows**. The system strictly avoids deep blur radii or high-opacity drop shadows that create visual mud.\n\n### Surface Tiers & Tonal Layering\n- **Level 0 (Canvas Base)**: \n  - Light: `#FFFFFF` | Dark: `#0B0F19`\n  - The foundational canvas hosting document text.\n- **Level 1 (Subtle Paneling / Recessed Rails)**: \n  - Light: `#F8FAFC` | Dark: `#111827`\n  - Used for document tree navigation sidebars, table headers, and inactive tab strips. Separated from Level 0 by a 1px border (`#E2E8F0` / `#1E293B`).\n- **Level 2 (Cards, Dropdowns & Action Bars)**: \n  - Light: `#FFFFFF` | Dark: `#1E293B`\n  - Floating toolbars (markdown floating bubble), dropdown menus, and setting cards.\n  - Border: 1px solid (`#E2E8F0` / `#334155`).\n  - Shadow: `0 1px 2px 0 rgba(15, 23, 42, 0.05), 0 2px 4px -1px rgba(15, 23, 42, 0.03)`.\n- **Level 3 (Command Palette & Modal Dialogues)**: \n  - Light: `#FFFFFF` | Dark: `#1E293B`\n  - Centered Cmd+K prompt and publication publish-confirmation modals.\n  - Shadow: `0 8px 24px -4px rgba(15, 23, 42, 0.12), 0 4px 8px -2px rgba(15, 23, 42, 0.04)`.\n  - Backdrop Scrim: `rgba(15, 23, 42, 0.40)` with `backdrop-filter: blur(4px)`.\n- **Level 4 (Toasts & Notification Pointers)**:\n  - High-contrast floating pill: Light `#0F172A` with `#F8FAFC` text; Dark `#F8FAFC` with `#0F172A` text.\n  - Shadow: `0 12px 28px -6px rgba(0, 0, 0, 0.20)`.\n\n## Shapes\n\nThe design system enforces a **micro-radii philosophy** (`roundedness: 1`) to preserve an architectural, highly efficient enterprise interface. Sharp, precise corners reinforce structure and information density.\n\n### Radius Scale & Assignment\n- **`rounded-none` (0px)**: Main panel divider handles, full-bleed table cells, code block gutter strips, and vertical scroll tracks.\n- **`rounded-xs` (2px)**: Selection indicators, small tree item hover states, checkboxes, scrollbar thumbs.\n- **`rounded-sm` (4px)**: Inline code snippets, destination status tags, table chips, input fields, icon action buttons, command menu list items.\n- **`rounded-md` (6px)**: Standard buttons, dropdown menus, alert callouts, card containers.\n- **`rounded-lg` (8px)**: Floating command palette (Cmd+K container), modal dialogues, large media embed previews.\n- **`rounded-full` (9999px)**: Avatar status dots, numerical count pips, and round icon toggles only. General buttons and badges must **never** be pill-shaped.\n\n## Components\n\n### 1. Document Tree Navigation (树形文档导航)\n- **Hierarchy & Indentation**: 12px recursive indent per depth level. Active row highlighted with `surface-subtle` background and a 2px left border accent in `primary_color_hex`.\n- **Drag & Drop Reordering**: Blue indicator line (`2px solid #4338CA`) with a 6px circular terminal dot marking the insertion index.\n- **Row Anatomy**: \n  - Left chevron (`12px`, rotates 90° on expand).\n  - File/Folder glyph or custom emoji icon.\n  - Truncated page title (`text-secondary`, active: `text-primary` font weight `500`).\n  - Right hover actions: `+` (添加子页面) and `...` (更多操作) appearing on row mouseenter.\n\n### 2. Breadcrumbs & Header Bar (面包屑导航与顶栏)\n- Located above the document canvas. Format: `工作空间名称 / 团队空间 / 目录 / 当前文档名`.\n- Trailing metadata displays the last edited timestamp (`“3 分钟前由 张伟 编辑”`) and an active collaborator presence cluster (`24px` overlapping avatars with 2px borders).\n\n### 3. Command Palette (Cmd+K 快速指令台)\n- **Modal Dimensions**: Fixed width `640px`, centered vertically at 18% viewport height.\n- **Search Input**: Full-bleed borderless 16px input with left search icon and right `ESC` badge. Placeholder: `“搜索文档、API 端点、指令或发布目标...”`.\n- **Categorized Sections**: Distinct header dividers with 11px uppercase labels (`“常用页面”`, `“快捷操作”`, `“发布渠道”`).\n- **Keyboard Navigation**: `↑` / `↓` moves active focus; `Enter` commits; right chevron hints actionable sub-menus.\n\n### 4. Buttons & Action Sets (按钮规范)\n- **Primary (主要按钮)**: Background `#4338CA`, text `#FFFFFF`, hover `#3730A3`. Active scale down `0.99`.\n- **Secondary (次要按钮)**: Background `surface-base`, border `1px solid #CBD5E1`, text `text-primary`, hover `surface-subtle`.\n- **Ghost (幽灵按钮)**: No border or background; hover `surface-subtle`. Used for toolbar icons and tree actions.\n- **Destructive (危险操作)**: Text `#E11D48`, hover `#FFE4E6` background. Confirmation modals require explicit click.\n- **Sizes**: \n  - Small: Height `28px`, text `12px`, padding `0 8px`.\n  - Medium: Height `32px`, text `13px`, padding `0 12px`.\n  - Large: Height `38px`, text `14px`, padding `0 16px`.\n\n### 5. Multi-Destination Badges & Publication Status (多端发布徽标)\nCompact 20px height capsules with 4px border-radius:\n- **帮助中心 (Help Center)**: Amber tone indicator with book icon.\n- **开发者 API (Developer API)**: Sky tone indicator with terminal/code icon.\n- **内部知识库 (Internal Wiki)**: Emerald tone indicator with lock/shield icon.\n- **应用内挂件 (Embedded In-App Widget)**: Violet tone indicator with puzzle/extension icon.\n- **状态标记 (Status Tags)**:\n  - `已发布 (Published)`: Filled solid dot (green) + normal label.\n  - `有修改未发布 (Unpublished Changes)`: Pulsing dot (amber) + warning caption.\n  - `草稿 (Draft)`: Hollow ring dot (slate) + subdued label.\n\n### 6. Markdown & Rich-Text Editor Controls (富文本编辑器控件)\n- **Floating Format Bubble**: Appears on text selection. Contains Bold (`B`), Italic (`I`), Strikethrough (`S`), Code (`` ` ``), Link (`🔗`), and Heading type dropdown. Dark slate container with crisp white icons.\n- **Slash Commands (`/` 指令菜单)**: Dynamic menu triggered at cursor. Shows categorized block options: `一级标题`, `代码块`, `Callout 提示框`, `表格`, `API 参数表`.\n- **Callout Containers**: Left border `3px solid`, subtle tinted background corresponding to type: `Note` (Blue), `Tip` (Teal), `Warning` (Amber), `Danger` (Rose).\n\n### 7. Form Inputs & Search Fields (输入控件)\n- Border `1px solid #CBD5E1` (Dark: `#334155`), background `surface-base`.\n- Focus state: Border color changes to `#4338CA`, accompanied by a `0 0 0 2px rgba(67, 56, 202, 0.15)` focus ring.\n- Disabled state: Background `#F1F5F9`, text `#94A3B8`, cursor `not-allowed`.\n\n### 8. Structured Data Tables (数据表格)\n- Header row height `32px`, background `surface-subtle`, text `12px` medium `text-secondary`, bottom border `1px solid border-subtle`.\n- Row height `38px`, text `13px` regular, border-bottom `1px solid border-subtle`. Hover row background `rgba(67, 56, 202, 0.02)`.\n- Monospace support enabled automatically for columns tagged as type, parameter, or default value.\n\n### 9. Toast Notifications (全局轻量提示)\n- Position: Bottom right corner (`bottom: 24px`, `right: 24px`).\n- Layout: Left state icon (Check, Alert, Spinner) + Message body (`13px`) + Optional right action link (`“撤销”`) + Dismiss `×`.",
+                  "font": "INTER",
+                  "headlineFont": "INTER",
+                  "headlineFontFamily": "Inter",
+                  "labelFont": "INTER",
+                  "labelFontFamily": "Inter",
+                  "namedColors": {
+                    "background": "#faf8ff",
+                    "error": "#ba1a1a",
+                    "error_container": "#ffdad6",
+                    "inverse_on_surface": "#eef0ff",
+                    "inverse_primary": "#c3c0ff",
+                    "inverse_surface": "#283044",
+                    "on_background": "#131b2e",
+                    "on_error": "#ffffff",
+                    "on_error_container": "#93000a",
+                    "on_primary": "#ffffff",
+                    "on_primary_container": "#c1beff",
+                    "on_primary_fixed": "#100069",
+                    "on_primary_fixed_variant": "#372abf",
+                    "on_secondary": "#ffffff",
+                    "on_secondary_container": "#00476e",
+                    "on_secondary_fixed": "#001d31",
+                    "on_secondary_fixed_variant": "#004b73",
+                    "on_surface": "#131b2e",
+                    "on_surface_variant": "#464554",
+                    "on_tertiary": "#ffffff",
+                    "on_tertiary_container": "#69d6c9",
+                    "on_tertiary_fixed": "#00201d",
+                    "on_tertiary_fixed_variant": "#005049",
+                    "outline": "#777586",
+                    "outline_variant": "#c7c4d7",
+                    "primary": "#2a14b4",
+                    "primary_container": "#4338ca",
+                    "primary_fixed": "#e3dfff",
+                    "primary_fixed_dim": "#c3c0ff",
+                    "secondary": "#006398",
+                    "secondary_container": "#5bb8fe",
+                    "secondary_fixed": "#cce5ff",
+                    "secondary_fixed_dim": "#93ccff",
+                    "surface": "#faf8ff",
+                    "surface_bright": "#faf8ff",
+                    "surface_container": "#eaedff",
+                    "surface_container_high": "#e2e7ff",
+                    "surface_container_highest": "#dae2fd",
+                    "surface_container_low": "#f2f3ff",
+                    "surface_container_lowest": "#ffffff",
+                    "surface_dim": "#d2d9f4",
+                    "surface_tint": "#5148d7",
+                    "surface_variant": "#dae2fd",
+                    "tertiary": "#00423c",
+                    "tertiary_container": "#005c54",
+                    "tertiary_fixed": "#89f5e7",
+                    "tertiary_fixed_dim": "#6bd8cb"
+                  },
+                  "overrideNeutralColor": "#0f172a",
+                  "overridePrimaryColor": "#4338ca",
+                  "overrideSecondaryColor": "#0284c7",
+                  "overrideTertiaryColor": "#0d9488",
+                  "roundness": "ROUND_FOUR",
+                  "spacing": {
+                    "gutter": "1rem",
+                    "gutter-dense": "0.5rem",
+                    "margin": "1.5rem",
+                    "margin-mobile": "0.75rem",
+                    "space-2xl": "2rem",
+                    "space-2xs": "0.25rem",
+                    "space-3xl": "3rem",
+                    "space-3xs": "0.125rem",
+                    "space-lg": "1rem",
+                    "space-md": "0.75rem",
+                    "space-sm": "0.5rem",
+                    "space-xl": "1.5rem",
+                    "space-xs": "0.375rem"
+                  },
+                  "spacingScale": 2,
+                  "typography": {
+                    "body-lg": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "16px",
+                      "fontWeight": "400",
+                      "letterSpacing": "0em",
+                      "lineHeight": "26px"
+                    },
+                    "body-md": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "14px",
+                      "fontWeight": "400",
+                      "letterSpacing": "0em",
+                      "lineHeight": "22px"
+                    },
+                    "body-sm": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "13px",
+                      "fontWeight": "400",
+                      "letterSpacing": "0.005em",
+                      "lineHeight": "18px"
+                    },
+                    "code-block": {
+                      "fontFamily": "'JetBrains Mono', Consolas, Monaco, monospace",
+                      "fontSize": "13px",
+                      "fontWeight": "400",
+                      "letterSpacing": "0em",
+                      "lineHeight": "20px"
+                    },
+                    "code-inline": {
+                      "fontFamily": "'JetBrains Mono', Consolas, Monaco, monospace",
+                      "fontSize": "13px",
+                      "fontWeight": "400",
+                      "letterSpacing": "-0.01em",
+                      "lineHeight": "18px"
+                    },
+                    "headline-lg": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "24px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.015em",
+                      "lineHeight": "32px"
+                    },
+                    "headline-lg-mobile": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "20px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.01em",
+                      "lineHeight": "28px"
+                    },
+                    "headline-md": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "18px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.01em",
+                      "lineHeight": "26px"
+                    },
+                    "headline-sm": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "15px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.005em",
+                      "lineHeight": "22px"
+                    },
+                    "headline-xl": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "30px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.02em",
+                      "lineHeight": "38px"
+                    },
+                    "headline-xl-mobile": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "24px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.015em",
+                      "lineHeight": "32px"
+                    },
+                    "label-md": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "13px",
+                      "fontWeight": "500",
+                      "letterSpacing": "0.005em",
+                      "lineHeight": "18px"
+                    },
+                    "label-sm": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "12px",
+                      "fontWeight": "500",
+                      "letterSpacing": "0.01em",
+                      "lineHeight": "16px"
+                    }
+                  }
+                }
+              },
+              "name": "assets/54a9cb95ff8b47d5b25c34bcb5ca940d",
+              "version": "1"
+            },
+            "deviceType": "DESKTOP",
+            "generatedBy": "figaro_agent",
+            "height": "2048",
+            "htmlCode": {
+              "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzk3MWUyOGYxNDNlYTQ3MmI4N2VjMGYyYTE5ZmJkMjZlEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=96797242",
+              "mimeType": "text/html",
+              "name": "projects/933143542166263142/files/02bb56e57f2746fba0cbc7353a4e2ad3"
+            },
+            "id": "d88d015db9f6432ea63e44f54926604e",
+            "name": "projects/933143542166263142/screens/d88d015db9f6432ea63e44f54926604e",
+            "prompt": "Strictly follow DocFabric Precision Slate design system (Indigo #4338CA, slate neutrals, 1px hairline borders, compact white panels, desktop 1440x1000).\nTop bar: Logo DF (Indigo), Breadcrumb: 智汇科技 / AirPLM / 素材库 (active, bold), global search (⌘K), notifications, help, avatar LW 李文华 (ADMIN). NO history button, NO Share or Quick Create buttons.\nSidebar: Organization/Project switcher showing AirPLM v3.0, 智汇科技有限公司. Nav items:\n总览\n内容: 文档 (324), FAQ (48), API 文档, 复用内容 (16), 素材库 (active high-contrast indigo highlight)\n知识与发布: 知识空间, 发布站点 (5), 版本管理\n运营: 搜索, 访问分析\n管理: 成员与权限 (18), 项目设置\nFooter: avatar LW 李文华. NO application version in footer. NO persistent creation CTA in sidebar.\n\nScreen Title & Content: \"DocFabric Design Baseline Candidate — Asset Library\"\nSub-header:\nPage Title: \"素材库\" (128 个素材)\nSubtitle: \"项目级多媒体与图表静态资产中心。已发布站点对素材建立不可变哈希版本锁定，支持同名替换生成新版本。\"\nPrimary action: \"+ 上传素材\" (Indigo button)\nSecondary action: \"批量管理\"\n\nToolbar:\nSearch input: \"搜索素材名称、标签或引用路径...\"\nFilters: \"全部类型 ▾ (图片, SVG, 架构图, PDF)\" | \"负责人 ▾\" | \"使用状态 ▾ (引用中, 未引用)\" | \"排序: 最新更新 ▾\"\nView toggles: [网格视图 (active)] [列表视图]\n\nMain Layout: 2-column view\nLeft / Center (Asset Grid & Upload Queue):\n- Top Inset: Upload progress / error simulation banner:\n  \"正在上传: system_topology_v3.png (78%) · 剩余 4 秒\" with progress bar. Beside it: \"error_log_sample.svg 上传失败 (网络超时) [重试] [取消]\".\n- Grid of Assets (4 columns cards):\n  Card 1 (Selected with indigo ring): Image thumbnail of architecture diagram, title \"system_architecture_diagram.png\", tags \"架构 / 流程\", \"PNG · 1920x1080 · 1.2 MB\", \"引用: 6 处\".\n  Card 2: Thumbnail \"auth_oauth2_flow.svg\", tags \"认证 / OpenAPI\", \"SVG · 48 KB\", \"引用: 3 处\".\n  Card 3: Thumbnail \"user_role_matrix_banner.webp\", \"WebP · 800x450 · 240 KB\", \"引用: 1 处\".\n  Card 4: Thumbnail \"database_migration_schema.png\", \"PNG · 1440x900 · 890 KB\", \"引用: 4 处\".\n  Card 5: Thumbnail \"enterprise_logo_monochrome.svg\", \"SVG · 12 KB\", \"引用: 12 处\".\n  Card 6: Thumbnail \"bom_export_sample_preview.png\", \"PNG · 1024x768 · 510 KB\", \"未使用\".\n- Bottom Left Inset: Editor Asset-Picker Overlay Modal preview (嵌入式弹窗提示: \"在文档编辑器中通过 /图片 或拖拽唤起此选择器，支持一键选入当前已批准素材\").\n\nRight Inspector (~340px for selected asset system_architecture_diagram.png):\n- Large preview thumbnail with zoom/download icons\n- Asset Metadata:\n  - 文件名: system_architecture_diagram.png\n  - 资产标识: asset_img_arch_092\n  - 当前版本: v2 (当前快照)\n  - 尺寸: 1920 × 1080 px\n  - 格式与大小: PNG · 1.2 MB\n  - 替代文本 (Alt Text): \"AirPLM 系统核心架构与微服务交互流图\" [编辑]\n  - 上传者: 王敏 (系统架构团队) · 2026-10-12\n- 站点与文档引用 (6 处):\n  - 《AirPLM 系统架构综述》 -> 锁定快照: v2\n  - 《开发者 API 接入指南》 -> 锁定快照: v2\n  - 开发者门户站点 (Publication #18) -> 锁定快照: v1\n  - 帮助中心 (Publication #42) -> 锁定快照: v2\n- Actions:\n  - Button: \"替换此素材 (生成 v3 版本)\" (说明: 替换后生成新版本，线上已发布的快照不受影响)\n  - Button outline: \"下载源文件\"\n  - Button text-danger: \"归档此素材\" (严谨标注: 仅归档，杜绝物理硬删除破坏历史引用)",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "screenType": "DESIGN",
+            "screenshot": {
+              "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1Wa4aj98ZRE8_eT_-gr6nOiFrVr1L4S7tvvbF9SaW9cjWf9Xxi03VAyj9XxJJCInNR1Qt4JcymSMaagZlG9e4zyfXeA_YW0BrDXI7TfZBbtbxvnTGUGxp9vko0f-yeetCSBZmv70VXcfJXLMVXZt09BCwIq76Hb3Iy05NvUnRMmk5FlGly4-wS4EbzM0oWFGEsbybyLwpTSGvAtiRvZdxh_CNpZOv-LEB-p3du0Q3eWpSNIhssbBxotrA",
+              "name": "projects/933143542166263142/files/a7dee42912274045906de69df7b456f6"
+            },
+            "theme": {
+              "bodyFont": "INTER",
+              "bodyFontFamily": "Inter",
+              "colorMode": "LIGHT",
+              "colorVariant": "FIDELITY",
+              "customColor": "#4338ca",
+              "font": "INTER",
+              "headlineFont": "INTER",
+              "headlineFontFamily": "Inter",
+              "labelFont": "INTER",
+              "labelFontFamily": "Inter",
+              "namedColors": {
+                "background": "#faf8ff",
+                "error": "#ba1a1a",
+                "error_container": "#ffdad6",
+                "inverse_on_surface": "#eef0ff",
+                "inverse_primary": "#c3c0ff",
+                "inverse_surface": "#283044",
+                "on_background": "#131b2e",
+                "on_error": "#ffffff",
+                "on_error_container": "#93000a",
+                "on_primary": "#ffffff",
+                "on_primary_container": "#c1beff",
+                "on_primary_fixed": "#100069",
+                "on_primary_fixed_variant": "#372abf",
+                "on_secondary": "#ffffff",
+                "on_secondary_container": "#00476e",
+                "on_secondary_fixed": "#001d31",
+                "on_secondary_fixed_variant": "#004b73",
+                "on_surface": "#131b2e",
+                "on_surface_variant": "#464554",
+                "on_tertiary": "#ffffff",
+                "on_tertiary_container": "#69d6c9",
+                "on_tertiary_fixed": "#00201d",
+                "on_tertiary_fixed_variant": "#005049",
+                "outline": "#777586",
+                "outline_variant": "#c7c4d7",
+                "primary": "#2a14b4",
+                "primary_container": "#4338ca",
+                "primary_fixed": "#e3dfff",
+                "primary_fixed_dim": "#c3c0ff",
+                "secondary": "#006398",
+                "secondary_container": "#5bb8fe",
+                "secondary_fixed": "#cce5ff",
+                "secondary_fixed_dim": "#93ccff",
+                "surface": "#faf8ff",
+                "surface_bright": "#faf8ff",
+                "surface_container": "#eaedff",
+                "surface_container_high": "#e2e7ff",
+                "surface_container_highest": "#dae2fd",
+                "surface_container_low": "#f2f3ff",
+                "surface_container_lowest": "#ffffff",
+                "surface_dim": "#d2d9f4",
+                "surface_tint": "#5148d7",
+                "surface_variant": "#dae2fd",
+                "tertiary": "#00423c",
+                "tertiary_container": "#005c54",
+                "tertiary_fixed": "#89f5e7",
+                "tertiary_fixed_dim": "#6bd8cb"
+              },
+              "overrideNeutralColor": "#0f172a",
+              "overridePrimaryColor": "#4338ca",
+              "overrideSecondaryColor": "#0284c7",
+              "overrideTertiaryColor": "#0d9488",
+              "roundness": "ROUND_FOUR",
+              "spacing": {
+                "gutter": "1rem",
+                "gutter-dense": "0.5rem",
+                "margin": "1.5rem",
+                "margin-mobile": "0.75rem",
+                "space-2xl": "2rem",
+                "space-2xs": "0.25rem",
+                "space-3xl": "3rem",
+                "space-3xs": "0.125rem",
+                "space-lg": "1rem",
+                "space-md": "0.75rem",
+                "space-sm": "0.5rem",
+                "space-xl": "1.5rem",
+                "space-xs": "0.375rem"
+              },
+              "spacingScale": 2,
+              "typography": {
+                "body-lg": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "16px",
+                  "fontWeight": "400",
+                  "letterSpacing": "0em",
+                  "lineHeight": "26px"
+                },
+                "body-md": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "14px",
+                  "fontWeight": "400",
+                  "letterSpacing": "0em",
+                  "lineHeight": "22px"
+                },
+                "body-sm": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "letterSpacing": "0.005em",
+                  "lineHeight": "18px"
+                },
+                "code-block": {
+                  "fontFamily": "'JetBrains Mono', Consolas, Monaco, monospace",
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "letterSpacing": "0em",
+                  "lineHeight": "20px"
+                },
+                "code-inline": {
+                  "fontFamily": "'JetBrains Mono', Consolas, Monaco, monospace",
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "letterSpacing": "-0.01em",
+                  "lineHeight": "18px"
+                },
+                "headline-lg": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "24px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.015em",
+                  "lineHeight": "32px"
+                },
+                "headline-lg-mobile": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "20px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.01em",
+                  "lineHeight": "28px"
+                },
+                "headline-md": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "18px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.01em",
+                  "lineHeight": "26px"
+                },
+                "headline-sm": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "15px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.005em",
+                  "lineHeight": "22px"
+                },
+                "headline-xl": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "30px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.02em",
+                  "lineHeight": "38px"
+                },
+                "headline-xl-mobile": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "24px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.015em",
+                  "lineHeight": "32px"
+                },
+                "label-md": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "13px",
+                  "fontWeight": "500",
+                  "letterSpacing": "0.005em",
+                  "lineHeight": "18px"
+                },
+                "label-sm": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "12px",
+                  "fontWeight": "500",
+                  "letterSpacing": "0.01em",
+                  "lineHeight": "16px"
+                }
+              }
+            },
+            "title": "DocFabric Design Baseline Candidate — Asset Library",
+            "width": "2560"
+          },
+          {
+            "designSystem": {
+              "designSystem": {
+                "displayName": "Precision Slate",
+                "styleGuidelines": "## Brand & Style\n\n### Brand Personality & Philosophy\nThis design system is engineered for enterprise-grade knowledge architecture and multi-channel technical documentation. It addresses diverse stakeholders—product managers, technical writers, software engineers, customer support, and operational leads—who demand clarity, focus, and speed. The interface recedes into the background to elevate structured knowledge, treating text, code blocks, API specifications, and information architecture as first-class citizens.\n\nThe design philosophy balances Swiss rationalism with contemporary high-density productivity tools (inspired by GitBook, Linear, and Notion):\n- **Structured Precision**: Every pixel, divider, and token reinforces hierarchical clarity without superfluous ornament.\n- **Cognitive Quietude**: Calibrated neutral surfaces suppress visual noise during prolonged writing, reviewing, and auditing sessions.\n- **Tactile High-Density**: Compact padding, crisp 1px borders, and deliberate micro-radii maximize vertical reading real estate while maintaining touch/pointer target integrity.\n- **Enterprise Rigor**: Consistent state feedback, keyboard-first navigation patterns, deterministic layout behaviors, and strict adherence to WCAG 2.1 AA accessibility contrast standards.\n\n### Design Movement & Aesthetic Form\nThe interface adopts a **Modern Technical Enterprise** aesthetic—characterized by:\n- Subtle 1px structural grid outlines using tinted slate tones instead of heavy drop shadows.\n- Micro-radii (4px to 6px) that preserve geometric crispness across panels, chips, tabs, and modals.\n- High-performance typography with meticulous vertical metrics optimized for dual-script Latin and CJK glyph harmony (Simplified Chinese / 简体中文 UI copy).\n\n## Layout & Spacing\n\n### Layout Architecture: Three-Panel Resizable Workspace\nThis design system utilizes an enterprise-grade multi-panel layout engine:\n1. **Primary Workspace Rail / Collapsible Tree (`w-60` to `w-84`, default `260px`)**:\n   - Houses the nested document hierarchy, workspace switcher, and quick-add actions. Can be collapsed into an icon-only rail (`52px`) via `Cmd+\\` or an explicit toggle.\n2. **Center Editor Canvas (`flex-1`, max-width `840px` or full-bleed dynamic)**:\n   - For writing and viewing documentation. Fluid within a constrained reading container with centered horizontal margins (`mx-auto`).\n3. **Inspector & Context Sidebar (`w-72` to `w-80`, default `300px`)**:\n   - Resizable drawer containing metadata, SEO controls, publication destinations, version history diffs, and table of contents (TOC).\n\n### Spacing Rhythm & Density Principles\n- An **8-point base grid** with a **4-point sub-grid** governs all UI structures.\n- Structural borders are strictly 1px hairline dividers; layout panels do not rely on expansive empty space to separate context.\n- **Tree Navigation Gap**: List items use `space-2xs` (2px) vertical gaps between rows, with `space-sm` (8px) internal horizontal padding and `space-md` (12px) indentation per tree depth level.\n- **Form Controls & Modals**: Grouping uses `space-md` (12px) to `space-lg` (16px) vertical stack gaps, maintaining a compact footprint that minimizes page scrolling in modal configuration dialogues.\n\n### Responsive Breakpoints & Adaptations\n- **Desktop (>= 1280px)**: Three panels fully visible side-by-side with resizable divider drag handles.\n- **Tablet / Laptop (1024px - 1279px)**: Inspector drawer docks into an overlay sheet; editor and document tree remain visible.\n- **Mobile (< 768px)**: Single-column flow. Tree navigation transforms into a sliding off-canvas sheet; top navigation bar pins a persistent search icon triggering the Cmd+K modal, breadcrumb crumbs collapse to current page with back-arrow navigation.\n\n## Elevation & Depth\n\nVisual hierarchy is achieved through **tonal surface stacking** combined with **subtle low-contrast borders** and **whisper-quiet ambient shadows**. The system strictly avoids deep blur radii or high-opacity drop shadows that create visual mud.\n\n### Surface Tiers & Tonal Layering\n- **Level 0 (Canvas Base)**: \n  - Light: `#FFFFFF` | Dark: `#0B0F19`\n  - The foundational canvas hosting document text.\n- **Level 1 (Subtle Paneling / Recessed Rails)**: \n  - Light: `#F8FAFC` | Dark: `#111827`\n  - Used for document tree navigation sidebars, table headers, and inactive tab strips. Separated from Level 0 by a 1px border (`#E2E8F0` / `#1E293B`).\n- **Level 2 (Cards, Dropdowns & Action Bars)**: \n  - Light: `#FFFFFF` | Dark: `#1E293B`\n  - Floating toolbars (markdown floating bubble), dropdown menus, and setting cards.\n  - Border: 1px solid (`#E2E8F0` / `#334155`).\n  - Shadow: `0 1px 2px 0 rgba(15, 23, 42, 0.05), 0 2px 4px -1px rgba(15, 23, 42, 0.03)`.\n- **Level 3 (Command Palette & Modal Dialogues)**: \n  - Light: `#FFFFFF` | Dark: `#1E293B`\n  - Centered Cmd+K prompt and publication publish-confirmation modals.\n  - Shadow: `0 8px 24px -4px rgba(15, 23, 42, 0.12), 0 4px 8px -2px rgba(15, 23, 42, 0.04)`.\n  - Backdrop Scrim: `rgba(15, 23, 42, 0.40)` with `backdrop-filter: blur(4px)`.\n- **Level 4 (Toasts & Notification Pointers)**:\n  - High-contrast floating pill: Light `#0F172A` with `#F8FAFC` text; Dark `#F8FAFC` with `#0F172A` text.\n  - Shadow: `0 12px 28px -6px rgba(0, 0, 0, 0.20)`.\n\n## Components\n\n### 1. Document Tree Navigation (树形文档导航)\n- **Hierarchy & Indentation**: 12px recursive indent per depth level. Active row highlighted with `surface-subtle` background and a 2px left border accent in `primary_color_hex`.\n- **Drag & Drop Reordering**: Blue indicator line (`2px solid #4338CA`) with a 6px circular terminal dot marking the insertion index.\n- **Row Anatomy**: \n  - Left chevron (`12px`, rotates 90° on expand).\n  - File/Folder glyph or custom emoji icon.\n  - Truncated page title (`text-secondary`, active: `text-primary` font weight `500`).\n  - Right hover actions: `+` (添加子页面) and `...` (更多操作) appearing on row mouseenter.\n\n### 2. Breadcrumbs & Header Bar (面包屑导航与顶栏)\n- Located above the document canvas. Format: `工作空间名称 / 团队空间 / 目录 / 当前文档名`.\n- Trailing metadata displays the last edited timestamp (`“3 分钟前由 张伟 编辑”`) and an active collaborator presence cluster (`24px` overlapping avatars with 2px borders).\n\n### 3. Command Palette (Cmd+K 快速指令台)\n- **Modal Dimensions**: Fixed width `640px`, centered vertically at 18% viewport height.\n- **Search Input**: Full-bleed borderless 16px input with left search icon and right `ESC` badge. Placeholder: `“搜索文档、API 端点、指令或发布目标...”`.\n- **Categorized Sections**: Distinct header dividers with 11px uppercase labels (`“常用页面”`, `“快捷操作”`, `“发布渠道”`).\n- **Keyboard Navigation**: `↑` / `↓` moves active focus; `Enter` commits; right chevron hints actionable sub-menus.\n\n### 4. Buttons & Action Sets (按钮规范)\n- **Primary (主要按钮)**: Background `#4338CA`, text `#FFFFFF`, hover `#3730A3`. Active scale down `0.99`.\n- **Secondary (次要按钮)**: Background `surface-base`, border `1px solid #CBD5E1`, text `text-primary`, hover `surface-subtle`.\n- **Ghost (幽灵按钮)**: No border or background; hover `surface-subtle`. Used for toolbar icons and tree actions.\n- **Destructive (危险操作)**: Text `#E11D48`, hover `#FFE4E6` background. Confirmation modals require explicit click.\n- **Sizes**: \n  - Small: Height `28px`, text `12px`, padding `0 8px`.\n  - Medium: Height `32px`, text `13px`, padding `0 12px`.\n  - Large: Height `38px`, text `14px`, padding `0 16px`.\n\n### 5. Multi-Destination Badges & Publication Status (多端发布徽标)\nCompact 20px height capsules with 4px border-radius:\n- **帮助中心 (Help Center)**: Amber tone indicator with book icon.\n- **开发者 API (Developer API)**: Sky tone indicator with terminal/code icon.\n- **内部知识库 (Internal Wiki)**: Emerald tone indicator with lock/shield icon.\n- **应用内挂件 (Embedded In-App Widget)**: Violet tone indicator with puzzle/extension icon.\n- **状态标记 (Status Tags)**:\n  - `已发布 (Published)`: Filled solid dot (green) + normal label.\n  - `有修改未发布 (Unpublished Changes)`: Pulsing dot (amber) + warning caption.\n  - `草稿 (Draft)`: Hollow ring dot (slate) + subdued label.\n\n### 6. Markdown & Rich-Text Editor Controls (富文本编辑器控件)\n- **Floating Format Bubble**: Appears on text selection. Contains Bold (`B`), Italic (`I`), Strikethrough (`S`), Code (`` ` ``), Link (`🔗`), and Heading type dropdown. Dark slate container with crisp white icons.\n- **Slash Commands (`/` 指令菜单)**: Dynamic menu triggered at cursor. Shows categorized block options: `一级标题`, `代码块`, `Callout 提示框`, `表格`, `API 参数表`.\n- **Callout Containers**: Left border `3px solid`, subtle tinted background corresponding to type: `Note` (Blue), `Tip` (Teal), `Warning` (Amber), `Danger` (Rose).\n\n### 7. Form Inputs & Search Fields (输入控件)\n- Border `1px solid #CBD5E1` (Dark: `#334155`), background `surface-base`.\n- Focus state: Border color changes to `#4338CA`, accompanied by a `0 0 0 2px rgba(67, 56, 202, 0.15)` focus ring.\n- Disabled state: Background `#F1F5F9`, text `#94A3B8`, cursor `not-allowed`.\n\n### 8. Structured Data Tables (数据表格)\n- Header row height `32px`, background `surface-subtle`, text `12px` medium `text-secondary`, bottom border `1px solid border-subtle`.\n- Row height `38px`, text `13px` regular, border-bottom `1px solid border-subtle`. Hover row background `rgba(67, 56, 202, 0.02)`.\n- Monospace support enabled automatically for columns tagged as type, parameter, or default value.\n\n### 9. Toast Notifications (全局轻量提示)\n- Position: Bottom right corner (`bottom: 24px`, `right: 24px`).\n- Layout: Left state icon (Check, Alert, Spinner) + Message body (`13px`) + Optional right action link (`“撤销”`) + Dismiss `×`.",
+                "theme": {
+                  "bodyFont": "INTER",
+                  "bodyFontFamily": "Inter",
+                  "colorMode": "LIGHT",
+                  "colorVariant": "FIDELITY",
+                  "customColor": "#4338ca",
+                  "designMd": "---\nname: Precision Slate\ncolors:\n  surface: '#faf8ff'\n  surface-dim: '#d2d9f4'\n  surface-bright: '#faf8ff'\n  surface-container-lowest: '#ffffff'\n  surface-container-low: '#f2f3ff'\n  surface-container: '#eaedff'\n  surface-container-high: '#e2e7ff'\n  surface-container-highest: '#dae2fd'\n  on-surface: '#131b2e'\n  on-surface-variant: '#464554'\n  inverse-surface: '#283044'\n  inverse-on-surface: '#eef0ff'\n  outline: '#777586'\n  outline-variant: '#c7c4d7'\n  surface-tint: '#5148d7'\n  primary: '#2a14b4'\n  on-primary: '#ffffff'\n  primary-container: '#4338ca'\n  on-primary-container: '#c1beff'\n  inverse-primary: '#c3c0ff'\n  secondary: '#006398'\n  on-secondary: '#ffffff'\n  secondary-container: '#5bb8fe'\n  on-secondary-container: '#00476e'\n  tertiary: '#00423c'\n  on-tertiary: '#ffffff'\n  tertiary-container: '#005c54'\n  on-tertiary-container: '#69d6c9'\n  error: '#ba1a1a'\n  on-error: '#ffffff'\n  error-container: '#ffdad6'\n  on-error-container: '#93000a'\n  primary-fixed: '#e3dfff'\n  primary-fixed-dim: '#c3c0ff'\n  on-primary-fixed: '#100069'\n  on-primary-fixed-variant: '#372abf'\n  secondary-fixed: '#cce5ff'\n  secondary-fixed-dim: '#93ccff'\n  on-secondary-fixed: '#001d31'\n  on-secondary-fixed-variant: '#004b73'\n  tertiary-fixed: '#89f5e7'\n  tertiary-fixed-dim: '#6bd8cb'\n  on-tertiary-fixed: '#00201d'\n  on-tertiary-fixed-variant: '#005049'\n  background: '#faf8ff'\n  on-background: '#131b2e'\n  surface-variant: '#dae2fd'\ntypography:\n  headline-xl:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 30px\n    fontWeight: '600'\n    lineHeight: 38px\n    letterSpacing: -0.02em\n  headline-xl-mobile:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 24px\n    fontWeight: '600'\n    lineHeight: 32px\n    letterSpacing: -0.015em\n  headline-lg:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 24px\n    fontWeight: '600'\n    lineHeight: 32px\n    letterSpacing: -0.015em\n  headline-lg-mobile:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 20px\n    fontWeight: '600'\n    lineHeight: 28px\n    letterSpacing: -0.01em\n  headline-md:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 18px\n    fontWeight: '600'\n    lineHeight: 26px\n    letterSpacing: -0.01em\n  headline-sm:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 15px\n    fontWeight: '600'\n    lineHeight: 22px\n    letterSpacing: -0.005em\n  body-lg:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 16px\n    fontWeight: '400'\n    lineHeight: 26px\n    letterSpacing: 0em\n  body-md:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 14px\n    fontWeight: '400'\n    lineHeight: 22px\n    letterSpacing: 0em\n  body-sm:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 13px\n    fontWeight: '400'\n    lineHeight: 18px\n    letterSpacing: 0.005em\n  label-md:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 13px\n    fontWeight: '500'\n    lineHeight: 18px\n    letterSpacing: 0.005em\n  label-sm:\n    fontFamily: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS\n      Sans SC', sans-serif\n    fontSize: 12px\n    fontWeight: '500'\n    lineHeight: 16px\n    letterSpacing: 0.01em\n  code-inline:\n    fontFamily: '''JetBrains Mono'', Consolas, Monaco, monospace'\n    fontSize: 13px\n    fontWeight: '400'\n    lineHeight: 18px\n    letterSpacing: -0.01em\n  code-block:\n    fontFamily: '''JetBrains Mono'', Consolas, Monaco, monospace'\n    fontSize: 13px\n    fontWeight: '400'\n    lineHeight: 20px\n    letterSpacing: 0em\nrounded:\n  sm: 0.125rem\n  DEFAULT: 0.25rem\n  md: 0.375rem\n  lg: 0.5rem\n  xl: 0.75rem\n  full: 9999px\nspacing:\n  gutter: 1rem\n  gutter-dense: 0.5rem\n  margin: 1.5rem\n  margin-mobile: 0.75rem\n  space-3xs: 0.125rem\n  space-2xs: 0.25rem\n  space-xs: 0.375rem\n  space-sm: 0.5rem\n  space-md: 0.75rem\n  space-lg: 1rem\n  space-xl: 1.5rem\n  space-2xl: 2rem\n  space-3xl: 3rem\n---\n\n## Brand & Style\n\n### Brand Personality & Philosophy\nThis design system is engineered for enterprise-grade knowledge architecture and multi-channel technical documentation. It addresses diverse stakeholders—product managers, technical writers, software engineers, customer support, and operational leads—who demand clarity, focus, and speed. The interface recedes into the background to elevate structured knowledge, treating text, code blocks, API specifications, and information architecture as first-class citizens.\n\nThe design philosophy balances Swiss rationalism with contemporary high-density productivity tools (inspired by GitBook, Linear, and Notion):\n- **Structured Precision**: Every pixel, divider, and token reinforces hierarchical clarity without superfluous ornament.\n- **Cognitive Quietude**: Calibrated neutral surfaces suppress visual noise during prolonged writing, reviewing, and auditing sessions.\n- **Tactile High-Density**: Compact padding, crisp 1px borders, and deliberate micro-radii maximize vertical reading real estate while maintaining touch/pointer target integrity.\n- **Enterprise Rigor**: Consistent state feedback, keyboard-first navigation patterns, deterministic layout behaviors, and strict adherence to WCAG 2.1 AA accessibility contrast standards.\n\n### Design Movement & Aesthetic Form\nThe interface adopts a **Modern Technical Enterprise** aesthetic—characterized by:\n- Subtle 1px structural grid outlines using tinted slate tones instead of heavy drop shadows.\n- Micro-radii (4px to 6px) that preserve geometric crispness across panels, chips, tabs, and modals.\n- High-performance typography with meticulous vertical metrics optimized for dual-script Latin and CJK glyph harmony (Simplified Chinese / 简体中文 UI copy).\n\n## Colors\n\nThe color system is anchored by a high-legibility Slate/Zinc palette, a disciplined Indigo-Blue primary identity, and semantically calibrated accents for multi-channel publishing states.\n\n### Primary, Secondary & Accent Roles\n- **Primary Indigo (`#4338CA` / Light, `#6366F1` / Dark)**: Applied strictly to primary calls to action (e.g., “发布新版本”, “创建知识库”), active navigational accents, selected tree nodes, and keyboard focus halos.\n- **Secondary Sky (`#0284C7` / Light, `#38BDF8` / Dark)**: Applied to Developer API references, webhook statuses, and technical metadata callouts.\n- **Tertiary Teal (`#0D9488` / Light, `#2DD4BF` / Dark)**: Denotes live verification badges, automated syncing indicators, and embedded in-app widget targets.\n\n### Dark Mode Semantic Inversion\nThe design system enforces high-contrast parity across both modes:\n- **Light Mode**:\n  - Canvas Base (`surface-base`): `#FFFFFF`\n  - Sidebar / Panel Tier (`surface-subtle`): `#F8FAFC`\n  - Card & Active Canvas (`surface-elevated`): `#FFFFFF`\n  - Hairline Borders (`border-subtle`): `#E2E8F0`\n  - Strong Borders (`border-strong`): `#CBD5E1`\n  - Primary Text (`text-primary`): `#0F172A`\n  - Secondary Text (`text-secondary`): `#475569`\n  - Muted Text (`text-muted`): `#94A3B8`\n- **Dark Mode**:\n  - Canvas Base (`surface-base`): `#0B0F19`\n  - Sidebar / Panel Tier (`surface-subtle`): `#111827`\n  - Card & Active Canvas (`surface-elevated`): `#1E293B`\n  - Hairline Borders (`border-subtle`): `#1E293B`\n  - Strong Borders (`border-strong`): `#334155`\n  - Primary Text (`text-primary`): `#F8FAFC`\n  - Secondary Text (`text-secondary`): `#94A3B8`\n  - Muted Text (`text-muted`): `#64748B`\n\n### Destination Badges & Workflow Semantic Tokens\n- **Help Center (帮助中心)**: Warm Amber (`#D97706` text, `#FEF3C7` bg / Dark: `#FBBF24` text, `#78350F` bg-subtle).\n- **Developer API (开发者文档)**: Sky Cyan (`#0284C7` text, `#E0F2FE` bg / Dark: `#38BDF8` text, `#0C4A6E` bg-subtle).\n- **Internal Wiki (内部知识库)**: Emerald Green (`#059669` text, `#D1FAE5` bg / Dark: `#34D399` text, `#064E3B` bg-subtle).\n- **In-App Widget (应用内挂件)**: Violet Purple (`#7C3AED` text, `#EDE9FE` bg / Dark: `#A78BFA` text, `#4C1D95` bg-subtle).\n- **Draft / Staging (草稿 / 待发布)**: Zinc Slate (`#64748B` text, `#F1F5F9` bg / Dark: `#94A3B8` text, `#1E293B` bg-subtle).\n- **Error / Breaking (冲突 / 已废弃)**: Rose Red (`#E11D48` text, `#FFE4E6` bg / Dark: `#FB7185` text, `#4C0519` bg-subtle).\n\n## Typography\n\nThe typographical system is crafted specifically for long-form technical documentation, deep hierarchical content outlines, and code-rich interfaces. \n\n### Font Stack & CJK Dual-Script Alignment\n- **Primary & Interface**: `Inter, -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"HarmonyOS Sans SC\", \"Microsoft YaHei\", sans-serif`\n  - Fallbacks are strictly configured so Latin glyphs maintain Inter’s clean x-height and mechanical numbers, while CJK characters render via PingFang SC (macOS/iOS) or HarmonyOS Sans SC / Microsoft YaHei (Windows/Android) without baseline misalignment.\n- **Monospaced / Code**: `'JetBrains Mono', Consolas, Monaco, 'Courier New', monospace`\n  - Features tabular numbers, distinct slashed zeros, and clear disambiguation between `0`/`O` and `1`/`l`/`I` for API parameters, payload inspector tables, and Markdown blocks.\n\n### Typography Application Rules\n1. **Chinese UI Copy & Microcopy**: All command labels, system notifications, tooltips, and status badges use Simplified Chinese (e.g. “版本对比”, “发布设置”, “分支管理”). UI labels favor 12px and 13px with medium (`500`) weight to maintain clean legibility in dense sidebars.\n2. **Editor Document Reading Hierarchy**: Long-form article reading utilizes `body-lg` (16px) with 1.625 line-height (`26px`) to reduce eye fatigue during continuous proofreading.\n3. **Monospaced Code Elements**: Inline code is rendered inside a soft background capsule (`padding: 1.5px 4px`, `border-radius: 4px`, font size `13px`).\n\n## Layout & Spacing\n\n### Layout Architecture: Three-Panel Resizable Workspace\nThis design system utilizes an enterprise-grade multi-panel layout engine:\n1. **Primary Workspace Rail / Collapsible Tree (`w-60` to `w-84`, default `260px`)**:\n   - Houses the nested document hierarchy, workspace switcher, and quick-add actions. Can be collapsed into an icon-only rail (`52px`) via `Cmd+\\` or an explicit toggle.\n2. **Center Editor Canvas (`flex-1`, max-width `840px` or full-bleed dynamic)**:\n   - For writing and viewing documentation. Fluid within a constrained reading container with centered horizontal margins (`mx-auto`).\n3. **Inspector & Context Sidebar (`w-72` to `w-80`, default `300px`)**:\n   - Resizable drawer containing metadata, SEO controls, publication destinations, version history diffs, and table of contents (TOC).\n\n### Spacing Rhythm & Density Principles\n- An **8-point base grid** with a **4-point sub-grid** governs all UI structures.\n- Structural borders are strictly 1px hairline dividers; layout panels do not rely on expansive empty space to separate context.\n- **Tree Navigation Gap**: List items use `space-2xs` (2px) vertical gaps between rows, with `space-sm` (8px) internal horizontal padding and `space-md` (12px) indentation per tree depth level.\n- **Form Controls & Modals**: Grouping uses `space-md` (12px) to `space-lg` (16px) vertical stack gaps, maintaining a compact footprint that minimizes page scrolling in modal configuration dialogues.\n\n### Responsive Breakpoints & Adaptations\n- **Desktop (>= 1280px)**: Three panels fully visible side-by-side with resizable divider drag handles.\n- **Tablet / Laptop (1024px - 1279px)**: Inspector drawer docks into an overlay sheet; editor and document tree remain visible.\n- **Mobile (< 768px)**: Single-column flow. Tree navigation transforms into a sliding off-canvas sheet; top navigation bar pins a persistent search icon triggering the Cmd+K modal, breadcrumb crumbs collapse to current page with back-arrow navigation.\n\n## Elevation & Depth\n\nVisual hierarchy is achieved through **tonal surface stacking** combined with **subtle low-contrast borders** and **whisper-quiet ambient shadows**. The system strictly avoids deep blur radii or high-opacity drop shadows that create visual mud.\n\n### Surface Tiers & Tonal Layering\n- **Level 0 (Canvas Base)**: \n  - Light: `#FFFFFF` | Dark: `#0B0F19`\n  - The foundational canvas hosting document text.\n- **Level 1 (Subtle Paneling / Recessed Rails)**: \n  - Light: `#F8FAFC` | Dark: `#111827`\n  - Used for document tree navigation sidebars, table headers, and inactive tab strips. Separated from Level 0 by a 1px border (`#E2E8F0` / `#1E293B`).\n- **Level 2 (Cards, Dropdowns & Action Bars)**: \n  - Light: `#FFFFFF` | Dark: `#1E293B`\n  - Floating toolbars (markdown floating bubble), dropdown menus, and setting cards.\n  - Border: 1px solid (`#E2E8F0` / `#334155`).\n  - Shadow: `0 1px 2px 0 rgba(15, 23, 42, 0.05), 0 2px 4px -1px rgba(15, 23, 42, 0.03)`.\n- **Level 3 (Command Palette & Modal Dialogues)**: \n  - Light: `#FFFFFF` | Dark: `#1E293B`\n  - Centered Cmd+K prompt and publication publish-confirmation modals.\n  - Shadow: `0 8px 24px -4px rgba(15, 23, 42, 0.12), 0 4px 8px -2px rgba(15, 23, 42, 0.04)`.\n  - Backdrop Scrim: `rgba(15, 23, 42, 0.40)` with `backdrop-filter: blur(4px)`.\n- **Level 4 (Toasts & Notification Pointers)**:\n  - High-contrast floating pill: Light `#0F172A` with `#F8FAFC` text; Dark `#F8FAFC` with `#0F172A` text.\n  - Shadow: `0 12px 28px -6px rgba(0, 0, 0, 0.20)`.\n\n## Shapes\n\nThe design system enforces a **micro-radii philosophy** (`roundedness: 1`) to preserve an architectural, highly efficient enterprise interface. Sharp, precise corners reinforce structure and information density.\n\n### Radius Scale & Assignment\n- **`rounded-none` (0px)**: Main panel divider handles, full-bleed table cells, code block gutter strips, and vertical scroll tracks.\n- **`rounded-xs` (2px)**: Selection indicators, small tree item hover states, checkboxes, scrollbar thumbs.\n- **`rounded-sm` (4px)**: Inline code snippets, destination status tags, table chips, input fields, icon action buttons, command menu list items.\n- **`rounded-md` (6px)**: Standard buttons, dropdown menus, alert callouts, card containers.\n- **`rounded-lg` (8px)**: Floating command palette (Cmd+K container), modal dialogues, large media embed previews.\n- **`rounded-full` (9999px)**: Avatar status dots, numerical count pips, and round icon toggles only. General buttons and badges must **never** be pill-shaped.\n\n## Components\n\n### 1. Document Tree Navigation (树形文档导航)\n- **Hierarchy & Indentation**: 12px recursive indent per depth level. Active row highlighted with `surface-subtle` background and a 2px left border accent in `primary_color_hex`.\n- **Drag & Drop Reordering**: Blue indicator line (`2px solid #4338CA`) with a 6px circular terminal dot marking the insertion index.\n- **Row Anatomy**: \n  - Left chevron (`12px`, rotates 90° on expand).\n  - File/Folder glyph or custom emoji icon.\n  - Truncated page title (`text-secondary`, active: `text-primary` font weight `500`).\n  - Right hover actions: `+` (添加子页面) and `...` (更多操作) appearing on row mouseenter.\n\n### 2. Breadcrumbs & Header Bar (面包屑导航与顶栏)\n- Located above the document canvas. Format: `工作空间名称 / 团队空间 / 目录 / 当前文档名`.\n- Trailing metadata displays the last edited timestamp (`“3 分钟前由 张伟 编辑”`) and an active collaborator presence cluster (`24px` overlapping avatars with 2px borders).\n\n### 3. Command Palette (Cmd+K 快速指令台)\n- **Modal Dimensions**: Fixed width `640px`, centered vertically at 18% viewport height.\n- **Search Input**: Full-bleed borderless 16px input with left search icon and right `ESC` badge. Placeholder: `“搜索文档、API 端点、指令或发布目标...”`.\n- **Categorized Sections**: Distinct header dividers with 11px uppercase labels (`“常用页面”`, `“快捷操作”`, `“发布渠道”`).\n- **Keyboard Navigation**: `↑` / `↓` moves active focus; `Enter` commits; right chevron hints actionable sub-menus.\n\n### 4. Buttons & Action Sets (按钮规范)\n- **Primary (主要按钮)**: Background `#4338CA`, text `#FFFFFF`, hover `#3730A3`. Active scale down `0.99`.\n- **Secondary (次要按钮)**: Background `surface-base`, border `1px solid #CBD5E1`, text `text-primary`, hover `surface-subtle`.\n- **Ghost (幽灵按钮)**: No border or background; hover `surface-subtle`. Used for toolbar icons and tree actions.\n- **Destructive (危险操作)**: Text `#E11D48`, hover `#FFE4E6` background. Confirmation modals require explicit click.\n- **Sizes**: \n  - Small: Height `28px`, text `12px`, padding `0 8px`.\n  - Medium: Height `32px`, text `13px`, padding `0 12px`.\n  - Large: Height `38px`, text `14px`, padding `0 16px`.\n\n### 5. Multi-Destination Badges & Publication Status (多端发布徽标)\nCompact 20px height capsules with 4px border-radius:\n- **帮助中心 (Help Center)**: Amber tone indicator with book icon.\n- **开发者 API (Developer API)**: Sky tone indicator with terminal/code icon.\n- **内部知识库 (Internal Wiki)**: Emerald tone indicator with lock/shield icon.\n- **应用内挂件 (Embedded In-App Widget)**: Violet tone indicator with puzzle/extension icon.\n- **状态标记 (Status Tags)**:\n  - `已发布 (Published)`: Filled solid dot (green) + normal label.\n  - `有修改未发布 (Unpublished Changes)`: Pulsing dot (amber) + warning caption.\n  - `草稿 (Draft)`: Hollow ring dot (slate) + subdued label.\n\n### 6. Markdown & Rich-Text Editor Controls (富文本编辑器控件)\n- **Floating Format Bubble**: Appears on text selection. Contains Bold (`B`), Italic (`I`), Strikethrough (`S`), Code (`` ` ``), Link (`🔗`), and Heading type dropdown. Dark slate container with crisp white icons.\n- **Slash Commands (`/` 指令菜单)**: Dynamic menu triggered at cursor. Shows categorized block options: `一级标题`, `代码块`, `Callout 提示框`, `表格`, `API 参数表`.\n- **Callout Containers**: Left border `3px solid`, subtle tinted background corresponding to type: `Note` (Blue), `Tip` (Teal), `Warning` (Amber), `Danger` (Rose).\n\n### 7. Form Inputs & Search Fields (输入控件)\n- Border `1px solid #CBD5E1` (Dark: `#334155`), background `surface-base`.\n- Focus state: Border color changes to `#4338CA`, accompanied by a `0 0 0 2px rgba(67, 56, 202, 0.15)` focus ring.\n- Disabled state: Background `#F1F5F9`, text `#94A3B8`, cursor `not-allowed`.\n\n### 8. Structured Data Tables (数据表格)\n- Header row height `32px`, background `surface-subtle`, text `12px` medium `text-secondary`, bottom border `1px solid border-subtle`.\n- Row height `38px`, text `13px` regular, border-bottom `1px solid border-subtle`. Hover row background `rgba(67, 56, 202, 0.02)`.\n- Monospace support enabled automatically for columns tagged as type, parameter, or default value.\n\n### 9. Toast Notifications (全局轻量提示)\n- Position: Bottom right corner (`bottom: 24px`, `right: 24px`).\n- Layout: Left state icon (Check, Alert, Spinner) + Message body (`13px`) + Optional right action link (`“撤销”`) + Dismiss `×`.",
+                  "font": "INTER",
+                  "headlineFont": "INTER",
+                  "headlineFontFamily": "Inter",
+                  "labelFont": "INTER",
+                  "labelFontFamily": "Inter",
+                  "namedColors": {
+                    "background": "#faf8ff",
+                    "error": "#ba1a1a",
+                    "error_container": "#ffdad6",
+                    "inverse_on_surface": "#eef0ff",
+                    "inverse_primary": "#c3c0ff",
+                    "inverse_surface": "#283044",
+                    "on_background": "#131b2e",
+                    "on_error": "#ffffff",
+                    "on_error_container": "#93000a",
+                    "on_primary": "#ffffff",
+                    "on_primary_container": "#c1beff",
+                    "on_primary_fixed": "#100069",
+                    "on_primary_fixed_variant": "#372abf",
+                    "on_secondary": "#ffffff",
+                    "on_secondary_container": "#00476e",
+                    "on_secondary_fixed": "#001d31",
+                    "on_secondary_fixed_variant": "#004b73",
+                    "on_surface": "#131b2e",
+                    "on_surface_variant": "#464554",
+                    "on_tertiary": "#ffffff",
+                    "on_tertiary_container": "#69d6c9",
+                    "on_tertiary_fixed": "#00201d",
+                    "on_tertiary_fixed_variant": "#005049",
+                    "outline": "#777586",
+                    "outline_variant": "#c7c4d7",
+                    "primary": "#2a14b4",
+                    "primary_container": "#4338ca",
+                    "primary_fixed": "#e3dfff",
+                    "primary_fixed_dim": "#c3c0ff",
+                    "secondary": "#006398",
+                    "secondary_container": "#5bb8fe",
+                    "secondary_fixed": "#cce5ff",
+                    "secondary_fixed_dim": "#93ccff",
+                    "surface": "#faf8ff",
+                    "surface_bright": "#faf8ff",
+                    "surface_container": "#eaedff",
+                    "surface_container_high": "#e2e7ff",
+                    "surface_container_highest": "#dae2fd",
+                    "surface_container_low": "#f2f3ff",
+                    "surface_container_lowest": "#ffffff",
+                    "surface_dim": "#d2d9f4",
+                    "surface_tint": "#5148d7",
+                    "surface_variant": "#dae2fd",
+                    "tertiary": "#00423c",
+                    "tertiary_container": "#005c54",
+                    "tertiary_fixed": "#89f5e7",
+                    "tertiary_fixed_dim": "#6bd8cb"
+                  },
+                  "overrideNeutralColor": "#0f172a",
+                  "overridePrimaryColor": "#4338ca",
+                  "overrideSecondaryColor": "#0284c7",
+                  "overrideTertiaryColor": "#0d9488",
+                  "roundness": "ROUND_FOUR",
+                  "spacing": {
+                    "gutter": "1rem",
+                    "gutter-dense": "0.5rem",
+                    "margin": "1.5rem",
+                    "margin-mobile": "0.75rem",
+                    "space-2xl": "2rem",
+                    "space-2xs": "0.25rem",
+                    "space-3xl": "3rem",
+                    "space-3xs": "0.125rem",
+                    "space-lg": "1rem",
+                    "space-md": "0.75rem",
+                    "space-sm": "0.5rem",
+                    "space-xl": "1.5rem",
+                    "space-xs": "0.375rem"
+                  },
+                  "spacingScale": 2,
+                  "typography": {
+                    "body-lg": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "16px",
+                      "fontWeight": "400",
+                      "letterSpacing": "0em",
+                      "lineHeight": "26px"
+                    },
+                    "body-md": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "14px",
+                      "fontWeight": "400",
+                      "letterSpacing": "0em",
+                      "lineHeight": "22px"
+                    },
+                    "body-sm": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "13px",
+                      "fontWeight": "400",
+                      "letterSpacing": "0.005em",
+                      "lineHeight": "18px"
+                    },
+                    "code-block": {
+                      "fontFamily": "'JetBrains Mono', Consolas, Monaco, monospace",
+                      "fontSize": "13px",
+                      "fontWeight": "400",
+                      "letterSpacing": "0em",
+                      "lineHeight": "20px"
+                    },
+                    "code-inline": {
+                      "fontFamily": "'JetBrains Mono', Consolas, Monaco, monospace",
+                      "fontSize": "13px",
+                      "fontWeight": "400",
+                      "letterSpacing": "-0.01em",
+                      "lineHeight": "18px"
+                    },
+                    "headline-lg": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "24px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.015em",
+                      "lineHeight": "32px"
+                    },
+                    "headline-lg-mobile": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "20px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.01em",
+                      "lineHeight": "28px"
+                    },
+                    "headline-md": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "18px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.01em",
+                      "lineHeight": "26px"
+                    },
+                    "headline-sm": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "15px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.005em",
+                      "lineHeight": "22px"
+                    },
+                    "headline-xl": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "30px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.02em",
+                      "lineHeight": "38px"
+                    },
+                    "headline-xl-mobile": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "24px",
+                      "fontWeight": "600",
+                      "letterSpacing": "-0.015em",
+                      "lineHeight": "32px"
+                    },
+                    "label-md": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "13px",
+                      "fontWeight": "500",
+                      "letterSpacing": "0.005em",
+                      "lineHeight": "18px"
+                    },
+                    "label-sm": {
+                      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                      "fontSize": "12px",
+                      "fontWeight": "500",
+                      "letterSpacing": "0.01em",
+                      "lineHeight": "16px"
+                    }
+                  }
+                }
+              },
+              "name": "assets/54a9cb95ff8b47d5b25c34bcb5ca940d",
+              "version": "1"
+            },
+            "deviceType": "DESKTOP",
+            "generatedBy": "figaro_agent",
+            "height": "2048",
+            "htmlCode": {
+              "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzA5OGJkYTczMzc2ZjRiNzQ4NmIzMzhmYTBjY2UzYTY2EgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=96797242",
+              "mimeType": "text/html",
+              "name": "projects/933143542166263142/files/d08521039c174133a94afbe13aac0eb7"
+            },
+            "id": "5a1c94a5704a4ed883c9e50c19b01331",
+            "name": "projects/933143542166263142/screens/5a1c94a5704a4ed883c9e50c19b01331",
+            "prompt": "Strictly follow DocFabric Precision Slate design system (Indigo #4338CA, slate neutrals, 1px hairline borders, compact white panels, desktop 1440x1000).\nTop bar: Logo DF (Indigo), Breadcrumb: 智汇科技 / AirPLM / 版本管理 (active, bold), global search (⌘K), notifications, help, avatar LW 李文华 (ADMIN). NO history button, NO Share or Quick Create buttons.\nSidebar: Organization/Project switcher showing AirPLM v3.0, 智汇科技有限公司. Nav items:\n总览\n内容: 文档 (324), FAQ (48), API 文档, 复用内容 (16), 素材库\n知识与发布: 知识空间, 发布站点 (5), 版本管理 (active high-contrast indigo highlight)\n运营: 搜索, 访问分析\n管理: 成员与权限 (18), 项目设置\nFooter: avatar LW 李文华. NO application version in footer. NO persistent creation CTA in sidebar.\n\nScreen Title & Content: \"DocFabric Design Baseline Candidate — Product Versions\"\nSub-header:\nPage Title: \"产品版本管理\"\nSubtitle: \"管理 AirPLM 项目支持的产品版本元数据。产品版本仅作为内容适用性分类维度，独立于定义修订 (Revision) 与发布快照 (Publication)。\"\nPrimary action: \"+ 新建产品版本\" (Indigo button, opens right drawer)\n\nMain content area (Split layout with Versions Table on left and New Product Version Drawer on right):\nLeft Table (~65% width):\n- Table Header: 产品版本列表 (共 3 个版本)\n- Columns: 版本标识, 显示名称, 适用状态, 默认版本, 关联文档/FAQ, 关联发布站点, 说明, 操作\n- Row 1:\n  - 标识: `v3.0`\n  - 名称: AirPLM 3.0 企业增强版\n  - 状态: [● 活跃支持]\n  - 默认: [★ 默认版本] (Chip: 新建内容默认填充)\n  - 关联内容: 284 篇文档 · 42 条 FAQ\n  - 关联站点: 开发者门户, 帮助中心\n  - 说明: 当前主线交付与维护产品版本\n  - 操作: \"编辑\" | \"设为默认\" (disabled)\n- Row 2:\n  - 标识: `v2.1`\n  - 名称: AirPLM 2.1 稳定演进版\n  - 状态: [● 维护中]\n  - 默认: -\n  - 关联内容: 40 篇差异文档 · 6 条 FAQ\n  - 关联站点: 帮助中心 (归档频道)\n  - 说明: 面向旧存量租户的技术支持版本\n  - 操作: \"编辑\" | \"设为默认\"\n- Row 3:\n  - 标识: `v2.0`\n  - 名称: AirPLM 2.0 初始发布版\n  - 状态: [○ 已归档]\n  - 默认: -\n  - 关联内容: 历史快照保留\n  - 关联站点: 仅历史发布快照引用\n  - 说明: 已下线停止维护版本\n  - 操作: \"查看详情\" | \"解除归档\"\n\n- Bottom Notice Box:\n  \"架构与语义约定:\n  1. 默认版本仅影响未来新创建文档与 FAQ 的初始默认适用值，绝不级联篡改已有历史内容的版本适用范围。\n  2. 产品版本 (Product Version) 属于元数据标签，绝非 Git 代码分支模型，无版本继承或合并机制。\n  3. 站点发布 (Publication) 按需过滤勾选对应的产品版本，互不冲突。\"\n\nRight Side: \"新建产品版本 (抽屉/Drawer 面板 ~35% width)\"\n- Drawer Header: \"新建产品版本\" (带 ✕ 关闭按钮)\n- Field 1: 版本标识 (Identifier) * -> Input: `v3.1` (提示: 英文数字及点号，用于 URL 路由与唯一引用，创建后不可更改)\n- Field 2: 显示名称 (Display Name) * -> Input: `AirPLM 3.1 智造协同版`\n- Field 3: 适用说明 (Description) -> Textarea: `面向高端装备协同制造的特性版本，重点增强协同 CAD 与多级 BOM 在线审校规范。`\n- Field 4: 设为项目默认版本 -> Switch Toggle (已开启) (注释: \"开启后，后续新建的文档与 FAQ 将默认勾选此版本\")\n- Field 5: 初始关联发布站点 -> Multi-checkbox: [☑ 开发者门户] [☑ 客户帮助中心] [☐ 内部知识库]\n- Drawer Footer:\n  - Button outline: \"取消\"\n  - Button primary indigo: \"确认创建\"",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "screenType": "DESIGN",
+            "screenshot": {
+              "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1Vx-dmI_kASSq9GiZ81Yqj9jgrcGZ2S8VUunt3ddp4IgayCF5smth5Rwdm0j14hN2OKKzuWwybdQ1PE8mumy9t1t2UM1buzq9rprFvjqv4xuBVpp8NG4amY9rs_acEQ1_9xVSy9hfxlMM-QOFCCsbBKNdMCaVXKhL-qsfmx2C5_7MPYlq6yrdYfnnoeN4eGjOY9IeT_CnrabBLJcxTGPaqJknaKciIxY4mxg84rGWk6_GVM-HuSV4Xl",
+              "name": "projects/933143542166263142/files/b1f247246e904266acbbe7f3bab14b0c"
+            },
+            "theme": {
+              "bodyFont": "INTER",
+              "bodyFontFamily": "Inter",
+              "colorMode": "LIGHT",
+              "colorVariant": "FIDELITY",
+              "customColor": "#4338ca",
+              "font": "INTER",
+              "headlineFont": "INTER",
+              "headlineFontFamily": "Inter",
+              "labelFont": "INTER",
+              "labelFontFamily": "Inter",
+              "namedColors": {
+                "background": "#faf8ff",
+                "error": "#ba1a1a",
+                "error_container": "#ffdad6",
+                "inverse_on_surface": "#eef0ff",
+                "inverse_primary": "#c3c0ff",
+                "inverse_surface": "#283044",
+                "on_background": "#131b2e",
+                "on_error": "#ffffff",
+                "on_error_container": "#93000a",
+                "on_primary": "#ffffff",
+                "on_primary_container": "#c1beff",
+                "on_primary_fixed": "#100069",
+                "on_primary_fixed_variant": "#372abf",
+                "on_secondary": "#ffffff",
+                "on_secondary_container": "#00476e",
+                "on_secondary_fixed": "#001d31",
+                "on_secondary_fixed_variant": "#004b73",
+                "on_surface": "#131b2e",
+                "on_surface_variant": "#464554",
+                "on_tertiary": "#ffffff",
+                "on_tertiary_container": "#69d6c9",
+                "on_tertiary_fixed": "#00201d",
+                "on_tertiary_fixed_variant": "#005049",
+                "outline": "#777586",
+                "outline_variant": "#c7c4d7",
+                "primary": "#2a14b4",
+                "primary_container": "#4338ca",
+                "primary_fixed": "#e3dfff",
+                "primary_fixed_dim": "#c3c0ff",
+                "secondary": "#006398",
+                "secondary_container": "#5bb8fe",
+                "secondary_fixed": "#cce5ff",
+                "secondary_fixed_dim": "#93ccff",
+                "surface": "#faf8ff",
+                "surface_bright": "#faf8ff",
+                "surface_container": "#eaedff",
+                "surface_container_high": "#e2e7ff",
+                "surface_container_highest": "#dae2fd",
+                "surface_container_low": "#f2f3ff",
+                "surface_container_lowest": "#ffffff",
+                "surface_dim": "#d2d9f4",
+                "surface_tint": "#5148d7",
+                "surface_variant": "#dae2fd",
+                "tertiary": "#00423c",
+                "tertiary_container": "#005c54",
+                "tertiary_fixed": "#89f5e7",
+                "tertiary_fixed_dim": "#6bd8cb"
+              },
+              "overrideNeutralColor": "#0f172a",
+              "overridePrimaryColor": "#4338ca",
+              "overrideSecondaryColor": "#0284c7",
+              "overrideTertiaryColor": "#0d9488",
+              "roundness": "ROUND_FOUR",
+              "spacing": {
+                "gutter": "1rem",
+                "gutter-dense": "0.5rem",
+                "margin": "1.5rem",
+                "margin-mobile": "0.75rem",
+                "space-2xl": "2rem",
+                "space-2xs": "0.25rem",
+                "space-3xl": "3rem",
+                "space-3xs": "0.125rem",
+                "space-lg": "1rem",
+                "space-md": "0.75rem",
+                "space-sm": "0.5rem",
+                "space-xl": "1.5rem",
+                "space-xs": "0.375rem"
+              },
+              "spacingScale": 2,
+              "typography": {
+                "body-lg": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "16px",
+                  "fontWeight": "400",
+                  "letterSpacing": "0em",
+                  "lineHeight": "26px"
+                },
+                "body-md": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "14px",
+                  "fontWeight": "400",
+                  "letterSpacing": "0em",
+                  "lineHeight": "22px"
+                },
+                "body-sm": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "letterSpacing": "0.005em",
+                  "lineHeight": "18px"
+                },
+                "code-block": {
+                  "fontFamily": "'JetBrains Mono', Consolas, Monaco, monospace",
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "letterSpacing": "0em",
+                  "lineHeight": "20px"
+                },
+                "code-inline": {
+                  "fontFamily": "'JetBrains Mono', Consolas, Monaco, monospace",
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "letterSpacing": "-0.01em",
+                  "lineHeight": "18px"
+                },
+                "headline-lg": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "24px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.015em",
+                  "lineHeight": "32px"
+                },
+                "headline-lg-mobile": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "20px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.01em",
+                  "lineHeight": "28px"
+                },
+                "headline-md": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "18px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.01em",
+                  "lineHeight": "26px"
+                },
+                "headline-sm": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "15px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.005em",
+                  "lineHeight": "22px"
+                },
+                "headline-xl": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "30px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.02em",
+                  "lineHeight": "38px"
+                },
+                "headline-xl-mobile": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "24px",
+                  "fontWeight": "600",
+                  "letterSpacing": "-0.015em",
+                  "lineHeight": "32px"
+                },
+                "label-md": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "13px",
+                  "fontWeight": "500",
+                  "letterSpacing": "0.005em",
+                  "lineHeight": "18px"
+                },
+                "label-sm": {
+                  "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif",
+                  "fontSize": "12px",
+                  "fontWeight": "500",
+                  "letterSpacing": "0.01em",
+                  "lineHeight": "16px"
+                }
+              }
+            },
+            "title": "DocFabric Design Baseline Candidate — Product Versions",
+            "width": "2560"
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "已为您严格按照 **DocFabric Precision Slate** 设计系统规范（Indigo `#4338CA` 强调色、Slate 冷灰阶梯、1px 细线边框、小圆角与企业级高密布局）及完全锁定的 **Project App Shell V1** 规范，完整构建并交付了 3 张全新的核心项目级界面：\n\n---\n\n### 1. 《DocFabric Design Baseline Candidate — Reusable Content Editor》 (复用内容编辑器)\n- **不可变 App Shell 继承**：顶栏纯净面包屑路径（`智汇科技 / AirPLM / 复用内容 / 企业安全与合规提示`）、全局搜索、通知与管理员头像；侧栏「复用内容 (16)」高亮激活；\n- **子顶部操作栏**：包含「← 返回复用片段列表」、保存指示器 `✓ 工作副本已自动保存 (基于修订 #4)`、多语变体切换器、`预览`、主按钮 `提交审核` 及 `历史修订`；\n- **块级就近创作画布**：展示 `企业安全与合规提示` 的富文本 Callout 容器块、块级悬停手柄与 `/` 斜杠命令提示；\n- **引用更新策略提案（待人工审定）**：显式声明当前草稿仅在独立工作副本中保存，提审批准为修订 #5 后由 4 篇引用文档自主决定是否升级，绝无静默自动篡改或覆盖线上风险；\n- **右侧属性检查器**：包含唯一标识 `snippet_sec_callout_04`、多语变体 (zh-CN/en-US)、受众分类、责任人、4 篇文档引用固化状态（如固定 #4 快照），以及安全的归档入口（杜绝物理硬删除）。\n\n---\n\n### 2. 《DocFabric Design Baseline Candidate — Asset Library》 (素材库管理与插入)\n- **资产大厅与搜索筛选**：支持按类型（图片、SVG、架构图、PDF）、使用状态（引用中、未引用）、负责人等复合多维筛选，提供网格视图与列表视图切换；\n- **上传进度与容错内嵌面板**：真实模拟 `system_topology_v3.png (78%)` 上传进度条与网络超时重试面板；\n- **富上下文检查器（以 system_architecture_diagram.png 为例）**：清晰呈现文件尺寸 (1920×1080)、大小 (1.2 MB)、替代文本 (Alt Text)、多站点引用清单（4 篇文档与 2 个站点固定快照）；\n- **版本演进与不可变保护**：支持 `替换此素材 (生成 v3 版本)`，保证已发布线上快照永远不受影响；严禁物理硬删除，仅提供归档机制；\n- **文档联动内嵌示意**：底栏嵌入编辑器中通过 `/图片` 唤起素材拾取器的交互指引。\n\n---\n\n### 3. 《DocFabric Design Baseline Candidate — Product Versions》 (产品版本管理)\n- **版本表格与语义解耦**：列表清晰展现 `v3.0`（活跃支持·默认版本）、`v2.1`（维护中）、`v2.0`（已归档）；\n- **严格架构原则声明**：明确指出产品版本仅作为内容适用性元数据标签，非 Git 分支或继承模型，默认版本仅对未来新建内容生效，绝不级联篡改历史内容或破坏发布快照；\n- **新建版本抽屉 (Drawer Panel)**：提供右侧抽屉，包含版本标识 `v3.1`（只读 URL 键名）、显示名称 `AirPLM 3.1 智造协同版`、适用说明、默认版本切换开关以及初始关联发布站点勾选。\n\n---\n所有 3 张屏幕均已生成并成功部署至画布中。"
+    },
+    {
+      "suggestion": "查看素材库的列表视图状态与批量操作抽屉"
+    },
+    {
+      "suggestion": "查看产品版本 v3.1 创建后的多端站点过滤联动效果"
+    },
+    {
+      "suggestion": "微调复用内容编辑器的块级斜杠插入面板 (Slash Menu)"
+    }
+  ],
+  "projectId": "933143542166263142",
+  "sessionId": "5487883333634318649"
+}

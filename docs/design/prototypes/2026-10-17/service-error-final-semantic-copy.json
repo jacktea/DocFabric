@@ -1,0 +1,5 @@
+{
+  "key": "final-semantic-copy",
+  "isError": true,
+  "raw": "tool call error: tool call failed for `stitch/edit_screens`\n\nCaused by:\n    Mcp error: -32000: Stitch request failed: fetch failed"
+}

@@ -1,0 +1,384 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DocFabric 版本历史与对照 - 方案二：统一单流块级内联审校模式</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 20; vertical-align: middle; }
+    .diff-badge-add { background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .diff-badge-del { background-color: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .diff-badge-mod { background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex flex-col overflow-hidden text-sm">
+
+  <!-- 顶部轻量应用栏 -->
+  <header class="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0 z-20">
+    <div class="flex items-center gap-3">
+      <button class="p-1.5 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors">
+        <span class="material-symbols-outlined text-lg">close</span>
+      </button>
+      <div class="h-4 w-px bg-slate-200"></div>
+      <div class="flex items-center gap-2">
+        <span class="w-6 h-6 rounded bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">DF</span>
+        <span class="text-xs text-slate-400">AirPLM / 用户指南 /</span>
+        <h1 class="text-sm font-semibold text-slate-900">《创建用户》修订差异审查</h1>
+        <span class="px-2 py-0.5 rounded text-[11px] bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100">
+          Rev 18 ⟷ Rev 17 对照
+        </span>
+      </div>
+    </div>
+
+    <!-- 顶部中央：业务友好的视图切换器 -->
+    <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-medium">
+      <button class="px-3 py-1 rounded-md bg-white text-indigo-700 font-semibold shadow-xs flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-sm">view_agenda</span>
+        统一审查流 (Unified Diff)
+      </button>
+      <button class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition-colors">
+        <span class="material-symbols-outlined text-sm">view_column</span>
+        并排双栏 (Side-by-Side)
+      </button>
+    </div>
+
+    <!-- 顶部快捷操作 -->
+    <div class="flex items-center gap-2.5">
+      <button class="px-3 py-1.5 text-xs text-slate-600 hover:text-slate-900 border border-slate-200 rounded-md hover:bg-slate-50 flex items-center gap-1.5 font-medium transition-colors">
+        <span class="material-symbols-outlined text-sm">share</span>
+        分享比对报告
+      </button>
+      <button class="px-3 py-1.5 text-xs text-slate-600 hover:text-slate-900 border border-slate-200 rounded-md hover:bg-slate-50 flex items-center gap-1.5 font-medium transition-colors">
+        <span class="material-symbols-outlined text-sm">content_copy</span>
+        复制差异摘要
+      </button>
+      <button class="px-3.5 py-1.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white rounded-md shadow-xs flex items-center gap-1.5 font-semibold transition-colors">
+        <span class="material-symbols-outlined text-sm">restore_page</span>
+        回滚恢复至 Rev 17
+      </button>
+    </div>
+  </header>
+
+  <!-- 主体工作区：左侧紧凑历史时间线 + 中央纯净统一 Diff 画布 + 右侧差异导航树 -->
+  <div class="flex-1 flex overflow-hidden">
+
+    <!-- 左侧：版本选择流 (260px) -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col shrink-0">
+      <div class="p-3 border-b border-slate-100 flex items-center justify-between">
+        <span class="font-semibold text-slate-800 text-xs">历史版本树</span>
+        <span class="text-[11px] text-slate-400">已选 2 项</span>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-2.5 space-y-2">
+        <!-- 头部比对锚点指示 -->
+        <div class="text-[11px] text-slate-400 px-1 font-medium">正在比较的两个基线：</div>
+
+        <!-- Rev 18 (目标新版) -->
+        <div class="p-2.5 rounded-lg border-2 border-indigo-600 bg-indigo-50/40 relative">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-bold text-xs text-indigo-900 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-indigo-600"></span> Rev 18 (最新)
+            </span>
+            <span class="text-[10px] text-slate-400">14:32</span>
+          </div>
+          <p class="text-xs text-slate-700 font-medium line-clamp-1">补充权限配置说明</p>
+          <div class="text-[11px] text-slate-500 mt-1.5 flex items-center justify-between">
+            <span>张伟 (系统架构师)</span>
+            <span class="font-semibold text-indigo-700 text-[10px]">新基线</span>
+          </div>
+        </div>
+
+        <div class="flex justify-center -my-1 text-slate-300">
+          <span class="material-symbols-outlined text-sm">swap_vert</span>
+        </div>
+
+        <!-- Rev 17 (旧版基线) -->
+        <div class="p-2.5 rounded-lg border-2 border-amber-500 bg-amber-50/40 relative">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-bold text-xs text-amber-900 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span> Rev 17
+            </span>
+            <span class="text-[10px] text-slate-400">昨日</span>
+          </div>
+          <p class="text-xs text-slate-700 font-medium line-clamp-1">更新用户创建截图</p>
+          <div class="text-[11px] text-slate-500 mt-1.5 flex items-center justify-between">
+            <span>李敏 (产品专员)</span>
+            <span class="font-semibold text-amber-700 text-[10px]">旧基准</span>
+          </div>
+        </div>
+
+        <!-- 历史里程碑 Rev 16 -->
+        <div class="pt-2 text-[11px] text-slate-400 px-1 font-medium">其他可用里程碑：</div>
+
+        <div class="p-2.5 rounded-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-colors cursor-pointer">
+          <div class="flex items-center justify-between mb-0.5">
+            <span class="font-semibold text-xs text-slate-700">Rev 16 (Published)</span>
+            <span class="text-[10px] text-slate-400">10-12</span>
+          </div>
+          <p class="text-xs text-slate-500 line-clamp-1">企业版初始化上线发布</p>
+          <div class="text-[11px] text-slate-400 mt-1 flex items-center justify-between">
+            <span>张伟</span>
+            <button class="text-indigo-600 hover:underline text-[10px]">改为对比此版</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 底部操作与帮助 -->
+      <div class="p-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500">
+        <button class="w-full py-1.5 text-center text-xs text-indigo-700 hover:bg-indigo-50 rounded font-medium border border-indigo-200 transition-colors">
+          查看全部 18 个历史版本
+        </button>
+      </div>
+    </aside>
+
+    <!-- 中央：统一单流块级 Diff 阅读器 (Max-width 860px 居中) -->
+    <main class="flex-1 overflow-y-auto p-8 bg-slate-100 flex justify-center">
+      <div class="w-full max-w-4xl bg-white rounded-xl shadow-xs border border-slate-200 p-8 space-y-6">
+
+        <!-- 文档标题与对比头栏 -->
+        <div class="border-b border-slate-200 pb-5">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="px-2 py-0.5 rounded text-xs bg-slate-100 text-slate-600 font-mono">DOC: #AIR-USR-004</span>
+            <span class="text-xs text-slate-400">·</span>
+            <span class="text-xs text-slate-500">变更时间：今日 14:32 (由 张伟 提交)</span>
+          </div>
+          <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">创建用户</h1>
+          <p class="text-sm text-slate-500 mt-1.5 leading-relaxed">
+            系统管理员可以通过用户管理功能创建新的系统用户。本指南面向所有拥有企业控制台管理权限的系统管理员。
+          </p>
+        </div>
+
+        <!-- 差异块 1：元数据属性变更 (Metadata Change Block) -->
+        <div class="rounded-lg border border-blue-200 bg-blue-50/30 overflow-hidden">
+          <div class="px-4 py-2 bg-blue-100/70 border-b border-blue-200 flex items-center justify-between text-xs font-semibold text-blue-900">
+            <span class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-sm">tune</span>
+              元数据属性变更 (Document Metadata Modified)
+            </span>
+            <span class="diff-badge-mod px-2 py-0.5 rounded text-[11px] font-bold">1 项修订</span>
+          </div>
+          <div class="p-4 grid grid-cols-2 gap-4 text-xs">
+            <div class="space-y-1">
+              <span class="text-slate-400 block text-[11px]">文档适用版本 (Applicable Versions)</span>
+              <div class="flex items-center gap-2">
+                <span class="line-through text-slate-400 bg-slate-100 px-2 py-0.5 rounded">2.1, 2.2</span>
+                <span class="material-symbols-outlined text-xs text-slate-400">arrow_forward</span>
+                <span class="text-emerald-800 bg-emerald-100 font-semibold px-2 py-0.5 rounded border border-emerald-200">
+                  2.1, 2.2, 3.0 (新增 3.0 支持)
+                </span>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <span class="text-slate-400 block text-[11px]">当前文档责任人 (Owner)</span>
+              <div class="flex items-center gap-2">
+                <span class="line-through text-slate-400">李敏</span>
+                <span class="material-symbols-outlined text-xs text-slate-400">arrow_forward</span>
+                <span class="text-slate-800 font-semibold">张伟</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 差异块 2：前置条件 (保持一致，无变动) -->
+        <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/50 flex items-start gap-3">
+          <span class="material-symbols-outlined text-slate-400 text-lg mt-0.5">info</span>
+          <div>
+            <div class="text-xs font-bold text-slate-700 mb-0.5">前置条件要求 (未修改)</div>
+            <div class="text-xs text-slate-600 leading-relaxed">
+              操作此功能需要具备“用户管理 (User:Manage)”系统管理权限，且当前企业租户尚有可用席位额度。
+            </div>
+          </div>
+        </div>
+
+        <!-- 差异块 3：安全合规警告提示（内联合并展示：展示旧删除与新插入） -->
+        <div class="rounded-lg border border-slate-300 overflow-hidden shadow-xs">
+          <div class="px-4 py-2 bg-slate-100 border-b border-slate-200 flex items-center justify-between text-xs font-semibold text-slate-700">
+            <span class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-amber-600 text-base">warning</span>
+              企业安全合规与密码审计规范 (内容块修改)
+            </span>
+            <div class="flex items-center gap-2">
+              <span class="diff-badge-del px-2 py-0.5 rounded text-[10px] font-bold">- 移除旧规</span>
+              <span class="diff-badge-add px-2 py-0.5 rounded text-[10px] font-bold">+ 扩充强制 2FA 要求</span>
+            </div>
+          </div>
+
+          <div class="p-4 space-y-3 text-xs leading-relaxed">
+            <!-- 删除内容 (原 Rev 17) -->
+            <div class="p-3 rounded bg-rose-50/70 border-l-4 border-rose-500 text-rose-900 flex items-start gap-2">
+              <span class="material-symbols-outlined text-rose-600 text-base mt-0.5">remove</span>
+              <div>
+                <span class="text-[10px] text-rose-600 font-bold block uppercase tracking-wider mb-0.5">旧版原稿 (Rev 17 - 李敏)</span>
+                <div class="line-through opacity-85">
+                  请勿为临时外包人员开启超级管理员权限；新建用户首次登录必须使用初始密码登录并在 24 小时内完成修改。
+                </div>
+              </div>
+            </div>
+
+            <!-- 新增内容 (最新 Rev 18) -->
+            <div class="p-3 rounded bg-emerald-50/80 border-l-4 border-emerald-500 text-emerald-950 flex items-start gap-2">
+              <span class="material-symbols-outlined text-emerald-600 text-base mt-0.5">add</span>
+              <div>
+                <span class="text-[10px] text-emerald-700 font-bold block uppercase tracking-wider mb-0.5">最新采纳稿 (Rev 18 - 张伟)</span>
+                <div>
+                  请勿为临时外包人员开启超级管理员权限；<strong>新建用户首次登录必须强制修改初始临时密码，并触发双因子鉴权（2FA）绑定流程</strong>。
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 差异块 4：步骤说明与文字增补 -->
+        <div class="space-y-3">
+          <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+            <span class="material-symbols-outlined text-slate-500 text-base">format_list_numbered</span>
+            标准创建步骤 (Step-by-Step Guide)
+          </h3>
+
+          <div class="space-y-2 text-xs text-slate-600 pl-1">
+            <div class="p-2 rounded bg-slate-50 border border-slate-200 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-[11px]">1</span>
+              <span><strong>打开系统管理</strong>：在全局边栏底端进入「系统配置与组织管理」模块。</span>
+            </div>
+            <div class="p-2 rounded bg-slate-50 border border-slate-200 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-[11px]">2</span>
+              <span><strong>进入用户管理</strong>：在企业空间树中定位并点击「成员与用户管理」子项。</span>
+            </div>
+            <div class="p-2 rounded bg-slate-50 border border-slate-200 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-[11px]">3</span>
+              <span><strong>单击“创建用户”</strong>：点击页面右上角高亮行动按钮「+ 新建用户 (Create User)」。</span>
+            </div>
+
+            <!-- 第4步新增块 -->
+            <div class="p-3 rounded-lg bg-emerald-50 border-l-4 border-emerald-500 border border-emerald-200 flex items-start gap-2 text-emerald-950">
+              <span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">4</span>
+              <div class="flex-1">
+                <div class="flex items-center justify-between mb-0.5">
+                  <span class="font-bold text-xs text-emerald-900">填写用户信息与分配策略 (全新扩充步骤)</span>
+                  <span class="diff-badge-add px-1.5 py-0.2 rounded text-[10px] font-bold">+ 新增操作细节</span>
+                </div>
+                <p class="leading-relaxed text-emerald-900">
+                  在弹出的非模态侧滑面板中录入工号、姓名、企业邮箱及归属部门，并绑定预设角色策略（如研发工程师、只读访客或组织管理员）。
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 差异块 5：界面截图资产替换 (Image Asset Replaced) -->
+        <div class="rounded-lg border border-slate-300 overflow-hidden">
+          <div class="px-4 py-2 bg-slate-100 border-b border-slate-200 flex items-center justify-between text-xs font-semibold text-slate-700">
+            <span class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-slate-500 text-base">image</span>
+              界面截图资产变更 (Image Asset Diff)
+            </span>
+            <span class="diff-badge-mod px-2 py-0.5 rounded text-[11px] font-bold">图片替换 (v2.2 ➔ v3.0)</span>
+          </div>
+
+          <div class="p-4 grid grid-cols-2 gap-4">
+            <!-- 旧图 -->
+            <div class="p-3 rounded-lg border border-rose-200 bg-rose-50/40 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-rose-800 flex items-center gap-1">
+                  <span class="material-symbols-outlined text-sm">remove_circle</span> 旧版图片 (Rev 17)
+                </span>
+                <span class="text-[11px] text-slate-400">已废弃</span>
+              </div>
+              <div class="h-32 rounded border border-rose-200 bg-white flex flex-col items-center justify-center text-slate-400 text-xs">
+                <span class="material-symbols-outlined text-2xl text-slate-300 mb-1">image_not_supported</span>
+                <span>创建弹窗样式 (旧版灰底)</span>
+                <span class="text-[10px] text-slate-400">尺寸: 1024x768 · 142KB</span>
+              </div>
+            </div>
+
+            <!-- 新图 -->
+            <div class="p-3 rounded-lg border-2 border-emerald-400 bg-emerald-50/40 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-emerald-900 flex items-center gap-1">
+                  <span class="material-symbols-outlined text-sm">check_circle</span> 最新替换图 (Rev 18)
+                </span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] bg-emerald-200 text-emerald-800 font-bold">当前采用</span>
+              </div>
+              <div class="h-32 rounded border border-emerald-300 bg-white shadow-xs p-2 flex flex-col justify-between">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-1 text-[11px]">
+                  <span class="font-semibold text-slate-800">新版 3.0 侧滑面板截图</span>
+                  <span class="text-indigo-600 font-mono text-[10px]">user_create_3.0.png</span>
+                </div>
+                <div class="bg-indigo-50/60 rounded p-2 text-[10px] text-indigo-900">
+                  支持多租户标签、2FA 绑定选项卡及部门级权限继承。
+                </div>
+                <div class="text-[10px] text-slate-400 flex justify-between">
+                  <span>高清 Retina · 1920x1080</span>
+                  <span class="text-emerald-700 font-semibold">校验通过</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- 右侧：差异导航与审校决策面板 (280px) -->
+    <aside class="w-72 bg-white border-l border-slate-200 flex flex-col shrink-0">
+      <div class="p-3.5 border-b border-slate-100">
+        <span class="font-semibold text-slate-800 text-xs block">差异快速索引 (Diff Inspector)</span>
+        <span class="text-[11px] text-slate-400">点击直达变更块位置</span>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-3 space-y-2 text-xs">
+        <a href="#" class="p-2.5 rounded-lg border border-blue-200 bg-blue-50/50 block hover:bg-blue-100/50 transition-colors">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-semibold text-blue-900">1. 元数据变更</span>
+            <span class="diff-badge-mod px-1.5 py-0.2 rounded text-[10px]">属性</span>
+          </div>
+          <p class="text-[11px] text-slate-600">适用版本增补 3.0；责任人变更</p>
+        </a>
+
+        <a href="#" class="p-2.5 rounded-lg border border-amber-300 bg-amber-50/50 block hover:bg-amber-100/50 transition-colors">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-semibold text-amber-900">2. 安全合规提示</span>
+            <span class="diff-badge-add px-1.5 py-0.2 rounded text-[10px]">内容修改</span>
+          </div>
+          <p class="text-[11px] text-slate-600">强制要求首次登录绑定双因子鉴权 (2FA)</p>
+        </a>
+
+        <a href="#" class="p-2.5 rounded-lg border border-emerald-300 bg-emerald-50/50 block hover:bg-emerald-100/50 transition-colors">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-semibold text-emerald-900">3. 步骤 4 录入说明</span>
+            <span class="diff-badge-add px-1.5 py-0.2 rounded text-[10px]">新增段落</span>
+          </div>
+          <p class="text-[11px] text-slate-600">补充角色预设与归属部门录入细则</p>
+        </a>
+
+        <a href="#" class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 block hover:bg-slate-100 transition-colors">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-semibold text-slate-800">4. 截图素材更替</span>
+            <span class="diff-badge-mod px-1.5 py-0.2 rounded text-[10px]">媒体</span>
+          </div>
+          <p class="text-[11px] text-slate-600">由 2.2 旧版弹窗升级为 3.0 侧滑抽屉图</p>
+        </a>
+      </div>
+
+      <!-- 底部终审与回滚决策 -->
+      <div class="p-4 border-t border-slate-200 bg-slate-50 space-y-2">
+        <div class="text-[11px] text-slate-500 mb-1">审校审批决策：</div>
+        <button class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 transition-colors">
+          <span class="material-symbols-outlined text-base">check</span>
+          批准并保持当前版本 (Rev 18)
+        </button>
+        <button class="w-full py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-md text-xs font-medium flex items-center justify-center gap-1.5 transition-colors">
+          <span class="material-symbols-outlined text-base">restore</span>
+          一键撤销并回滚至 Rev 17
+        </button>
+      </div>
+    </aside>
+
+  </div>
+
+
+
+</body></html>

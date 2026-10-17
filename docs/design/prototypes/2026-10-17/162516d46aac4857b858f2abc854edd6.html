@@ -1,0 +1,733 @@
+<!DOCTYPE html><html class="h-full" lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>DocFabric 文档编辑器 - 方案二：Notion 极简沉浸无干扰写作模式 (Zen Floating Editor)</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS with Forms and Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error": "#ba1a1a",
+            "background": "#faf8ff",
+            "surface": "#faf8ff",
+            "secondary": "#006398",
+            "on-surface-variant": "#464554",
+            "surface-tint": "#5148d7",
+            "on-error": "#ffffff",
+            "inverse-surface": "#283044",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-container": "#69d6c9",
+            "on-background": "#131b2e",
+            "outline": "#777586",
+            "on-secondary-container": "#00476e",
+            "on-primary-fixed": "#100069",
+            "on-error-container": "#93000a",
+            "tertiary-container": "#005c54",
+            "surface-container-highest": "#dae2fd",
+            "secondary-fixed-dim": "#93ccff",
+            "on-primary-fixed-variant": "#372abf",
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-on-surface": "#eef0ff",
+            "on-tertiary-fixed-variant": "#005049",
+            "on-secondary-fixed-variant": "#004b73",
+            "surface-variant": "#dae2fd",
+            "tertiary-fixed-dim": "#6bd8cb",
+            "primary": "#2a14b4",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed": "#cce5ff",
+            "primary-fixed": "#e3dfff",
+            "surface-bright": "#faf8ff",
+            "on-surface": "#131b2e",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#c7c4d7",
+            "secondary-container": "#5bb8fe",
+            "on-primary-container": "#c1beff",
+            "surface-container-high": "#e2e7ff",
+            "on-tertiary-fixed": "#00201d",
+            "surface-container-low": "#f2f3ff",
+            "tertiary-fixed": "#89f5e7",
+            "surface-dim": "#d2d9f4",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed": "#001d31",
+            "inverse-primary": "#c3c0ff",
+            "tertiary": "#00423c",
+            "surface-container": "#eaedff",
+            "primary-container": "#4338ca",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter", "-apple-system", "BlinkMacSystemFont", "'PingFang SC'", "'HarmonyOS Sans SC'", "sans-serif"],
+            "code-block": ["'JetBrains Mono'", "Consolas", "Monaco", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #c7c4d7;
+      border-radius: 4px;
+    }
+    /* Notion block hover handle simulation */
+    .zen-block {
+      position: relative;
+    }
+    .zen-handle {
+      opacity: 0;
+      transition: opacity 0.15s ease-in-out;
+    }
+    .zen-block:hover .zen-handle {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="h-full bg-[#fafaff] text-on-surface flex flex-col font-body-md text-[14px] antialiased overflow-hidden select-none">
+<!-- 1. NOTION-STYLE ULTRA-CLEAN ZEN TOPBAR -->
+<header class="w-full px-5 flex items-center justify-between border-b border-outline-variant/60 bg-surface-container-lowest/90 backdrop-blur-md h-12 shrink-0 z-30 transition-all">
+<div class="flex items-center gap-3">
+<!-- Mini Rail Expand Quick Button -->
+<button class="w-7 h-7 rounded-lg hover:bg-surface-container flex items-center justify-center text-outline hover:text-on-surface transition-colors" title="快速呼出文档目录树 (⌘\)">
+<span class="material-symbols-outlined text-[18px]">menu</span>
+</button>
+<!-- Workspace & Subtle Breadcrumbs -->
+<nav class="flex items-center gap-1.5 text-[13px]">
+<span class="font-semibold text-on-surface flex items-center gap-1.5 hover:text-primary cursor-pointer transition-colors">
+<span class="w-5 h-5 rounded bg-primary-container text-on-primary flex items-center justify-center text-[11px] font-bold">D</span>
+        AirPLM 空间
+      </span>
+<span class="text-outline/40">/</span>
+<span class="text-on-surface-variant/80 hover:text-on-surface cursor-pointer text-[12px]">用户指南</span>
+<span class="text-outline/40">/</span>
+<span class="text-on-surface-variant/80 hover:text-on-surface cursor-pointer text-[12px]">用户管理</span>
+<span class="text-outline/40">/</span>
+<span class="text-on-surface font-medium text-[13px] bg-surface-container-low px-1.5 py-0.5 rounded border border-outline-variant/40 flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px] text-primary">description</span>
+        创建用户
+      </span>
+</nav>
+<!-- Auto-Save status badge pill -->
+<div class="flex items-center gap-1.5 pl-2">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        已保存云端
+      </span>
+</div>
+</div>
+<!-- Right Actions & Zen Mode Controls -->
+<div class="flex items-center gap-2.5">
+<div class="flex items-center gap-2 text-[12px] text-outline font-mono pr-2 border-r border-outline-variant/60 hidden md:flex">
+<span>1,248 字</span>
+<span>·</span>
+<span>预计 3 分钟</span>
+</div>
+<!-- Mode Badge (Zen Mode Active) -->
+<button class="px-2.5 py-1 rounded-full text-[12px] font-medium bg-primary-fixed/60 text-primary hover:bg-primary-fixed flex items-center gap-1.5 transition-colors" title="当前处于沉浸无干扰模式">
+<span class="material-symbols-outlined text-[15px]">self_improvement</span>
+<span>沉浸模式</span>
+</button>
+<!-- Revision & Preview Icon buttons -->
+<button class="w-8 h-8 rounded-lg hover:bg-surface-container flex items-center justify-center text-outline hover:text-on-surface transition-colors" title="修订历史 (12)">
+<span class="material-symbols-outlined text-[17px]">history</span>
+</button>
+<button class="w-8 h-8 rounded-lg hover:bg-surface-container flex items-center justify-center text-outline hover:text-on-surface transition-colors" title="全屏阅读预览">
+<span class="material-symbols-outlined text-[17px]">visibility</span>
+</button>
+<!-- Main Publish Button -->
+<button class="ml-1 px-3.5 py-1 rounded-lg text-[12px] font-semibold bg-primary-container hover:bg-primary text-on-primary shadow-xs transition-all flex items-center gap-1.5 active:scale-95">
+<span class="material-symbols-outlined text-[15px]">publish</span>
+<span>发布</span>
+</button>
+<div class="pl-1.5 border-l border-outline-variant/60 flex items-center">
+<img alt="Avatar" class="w-6 h-6 rounded-full border border-outline-variant object-cover ring-1 ring-primary/20" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA5U_UuHU1evCQ_0WgkiawLxKwnzFvXS5hXGqqGmC8mHjYUbmR6UiwNlFl1ZfyetRNTABRim5DKH0W-hGDZXUmkbUjhAUsRoodmgWFaK5B8LNJIHGY9gdqFtExM42v7_lJB9kxoAr5qcd9RZhIMYiEfz-0hbngIh2zUHQEATfOo-O-wlCPjSlBRaEUvUp_Nyxl2WibjGiOs0iYyf1Rdnm4Xs0Gxv9PRoFOFHLb6dnovu4DPZjmIwvI">
+</div>
+</div>
+</header>
+<!-- Main Shell: Narrow Icon Mini-Rail + Generous Canvas + Floating Popovers -->
+<div class="flex-1 flex overflow-hidden relative">
+<!-- 2. LEFT SLEEK NARROW MINI-RAIL (48px collapsed, click/hover reveals quick tree popover) -->
+<aside class="w-12 border-r border-outline-variant/60 bg-surface-container-lowest flex flex-col justify-between items-center py-3 shrink-0 z-20">
+<div class="flex flex-col items-center gap-2">
+<!-- Doc Tree Icon with Popover Trigger -->
+<button class="w-8 h-8 rounded-lg bg-surface-container text-primary flex items-center justify-center transition-colors hover:bg-surface-container-high group relative" title="展开目录树导航">
+<span class="material-symbols-outlined text-[18px]">account_tree</span>
+<!-- Tooltip -->
+<span class="absolute left-12 px-2 py-1 bg-inverse-surface text-inverse-on-surface text-[11px] rounded shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
+          展开知识树 (AirPLM)
+        </span>
+</button>
+<button class="w-8 h-8 rounded-lg text-outline hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors group relative" title="搜索文档 (⌘P)">
+<span class="material-symbols-outlined text-[18px]">search</span>
+<span class="absolute left-12 px-2 py-1 bg-inverse-surface text-inverse-on-surface text-[11px] rounded shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
+          搜索文档
+        </span>
+</button>
+<button class="w-8 h-8 rounded-lg text-outline hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors group relative" title="大纲提纲 (Outline)">
+<span class="material-symbols-outlined text-[18px]">toc</span>
+<span class="absolute left-12 px-2 py-1 bg-inverse-surface text-inverse-on-surface text-[11px] rounded shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
+          文档大纲
+        </span>
+</button>
+<button class="w-8 h-8 rounded-lg text-outline hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors group relative" title="文档模版库">
+<span class="material-symbols-outlined text-[18px]">dashboard_customize</span>
+<span class="absolute left-12 px-2 py-1 bg-inverse-surface text-inverse-on-surface text-[11px] rounded shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
+          组件模板
+        </span>
+</button>
+</div>
+<!-- Bottom Rail Action: Add Block / Page -->
+<div class="flex flex-col items-center gap-2">
+<button class="w-8 h-8 rounded-lg border border-dashed border-outline-variant hover:border-primary text-outline hover:text-primary flex items-center justify-center transition-colors" title="快速新建同级文档">
+<span class="material-symbols-outlined text-[17px]">add</span>
+</button>
+</div>
+</aside>
+<!-- 3. CENTER ZEN CANVAS (Reading friendly max-w-[860px], Notion-like floating tools) -->
+<main class="flex-1 overflow-y-auto custom-scrollbar bg-[#fafaff] flex justify-center relative">
+<!-- FLOATING CONTEXT SELECTION TOOLBAR (Notion Bubble Toolbar simulation) -->
+<div class="fixed top-16 z-40 bg-inverse-surface text-inverse-on-surface shadow-2xl rounded-xl px-2 py-1.5 flex items-center gap-1 border border-outline/30 backdrop-blur-md animate-fade-in text-[12px]">
+<button class="px-2 py-1 rounded hover:bg-white/10 flex items-center gap-1 font-semibold text-white">
+        正文
+        <span class="material-symbols-outlined text-[13px]">arrow_drop_down</span>
+</button>
+<div class="h-3.5 w-px bg-white/20 mx-0.5"></div>
+<button class="w-6 h-6 rounded hover:bg-white/10 flex items-center justify-center font-bold text-white" title="加粗 (⌘B)">B</button>
+<button class="w-6 h-6 rounded hover:bg-white/10 flex items-center justify-center italic font-serif text-white/90" title="斜体 (⌘I)">I</button>
+<button class="w-6 h-6 rounded hover:bg-white/10 flex items-center justify-center underline text-white/90" title="下划线 (⌘U)">U</button>
+<button class="w-6 h-6 rounded hover:bg-white/10 flex items-center justify-center line-through text-white/90" title="删除线">S</button>
+<button class="w-6 h-6 rounded hover:bg-white/10 flex items-center justify-center text-white/90 font-mono text-[11px]" title="行内代码">&lt;&gt;</button>
+<div class="h-3.5 w-px bg-white/20 mx-0.5"></div>
+<button class="w-6 h-6 rounded hover:bg-white/10 flex items-center justify-center text-white/90" title="添加超链接">
+<span class="material-symbols-outlined text-[14px]">link</span>
+</button>
+<button class="w-6 h-6 rounded hover:bg-white/10 flex items-center justify-center text-white/90" title="高亮标记">
+<span class="material-symbols-outlined text-[14px]">brush</span>
+</button>
+<button class="w-6 h-6 rounded hover:bg-white/10 flex items-center justify-center text-white/90" title="批注与评论">
+<span class="material-symbols-outlined text-[14px]">chat_bubble_outline</span>
+</button>
+<div class="h-3.5 w-px bg-white/20 mx-0.5"></div>
+<span class="text-[11px] text-white/60 px-1 font-mono">⌘K</span>
+</div>
+<!-- DOCUMENT CORE CANVAS (860px max width for optimal distraction-free reading/editing) -->
+<div class="w-full max-w-[860px] px-8 py-12 space-y-7 relative">
+<!-- Cover Banner Thumbnail & Feishu/Notion Header Controls -->
+<div class="group relative rounded-2xl overflow-hidden h-36 bg-gradient-to-r from-primary-container via-indigo-600 to-secondary-container shadow-xs border border-outline-variant/30 flex items-end p-4">
+<div class="absolute inset-0 bg-black/10"></div>
+<div class="relative z-10 flex items-center justify-between w-full text-white/90 text-[11px]">
+<span class="font-mono bg-black/30 backdrop-blur-sm px-2.5 py-1 rounded-md border border-white/20">
+            AirPLM 知识空间 · 标准操作规范 (SOP)
+          </span>
+<div class="flex items-center gap-2 opacity-80 group-hover:opacity-100 transition-opacity">
+<button class="px-2 py-0.5 rounded bg-black/40 backdrop-blur hover:bg-black/60 flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">tune</span>
+              调整封面
+            </button>
+<button class="px-2 py-0.5 rounded bg-black/40 backdrop-blur hover:bg-black/60 flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">close</span>
+              移除
+            </button>
+</div>
+</div>
+</div>
+<!-- Title & Icon Meta Section -->
+<div class="zen-block space-y-3 pt-1">
+<!-- Notion Action Handle in Gutter -->
+<div class="zen-handle absolute -left-10 top-2 flex items-center gap-0.5 text-outline/60 cursor-grab">
+<span class="material-symbols-outlined text-[15px] hover:text-primary">add</span>
+<span class="material-symbols-outlined text-[15px] hover:text-on-surface">drag_indicator</span>
+</div>
+<div class="flex items-start gap-3.5">
+<div class="w-12 h-12 rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/60 flex items-center justify-center text-2xl select-none shrink-0 -mt-7 ring-4 ring-[#fafaff]">
+            👤
+          </div>
+<div class="flex-1 space-y-1.5">
+<h1 class="text-[34px] font-bold tracking-tight text-on-surface leading-tight outline-none">
+              创建用户
+            </h1>
+<div class="flex items-center gap-3 text-[12px] text-outline">
+<span class="flex items-center gap-1 text-on-surface-variant font-medium">
+<span class="w-4 h-4 rounded-full bg-primary text-on-primary text-[9px] flex items-center justify-center font-bold">张</span>
+                张伟 (系统架构师)
+              </span>
+<span>·</span>
+<span>2025-02-18 更新</span>
+<span>·</span>
+<span class="font-mono text-outline/80">DOC-ID: #AIR-USR-004</span>
+<span>·</span>
+<span class="text-emerald-700 bg-emerald-50 px-2 py-0.2 rounded border border-emerald-200 text-[11px] font-medium">已同步 CDN</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Lead Introduction Paragraph -->
+<div class="zen-block">
+<div class="zen-handle absolute -left-10 top-1 flex items-center gap-0.5 text-outline/60 cursor-grab">
+<span class="material-symbols-outlined text-[15px] hover:text-primary">add</span>
+<span class="material-symbols-outlined text-[15px] hover:text-on-surface">drag_indicator</span>
+</div>
+<p class="text-[15px] text-on-surface leading-relaxed font-normal">
+          系统管理员可以通过用户管理功能创建新的系统用户。本指南面向所有拥有企业控制台管理权限的系统管理员，指导完成账号初始开通、角色委派以及企业安全合规策略校验全流程。
+        </p>
+</div>
+<!-- Callout: Prerequisites (Soft Slate-Blue theme) -->
+<div class="zen-block">
+<div class="zen-handle absolute -left-10 top-3 flex items-center gap-0.5 text-outline/60 cursor-grab">
+<span class="material-symbols-outlined text-[15px] hover:text-primary">add</span>
+<span class="material-symbols-outlined text-[15px] hover:text-on-surface">drag_indicator</span>
+</div>
+<div class="p-4 rounded-xl bg-surface-container/70 border border-primary-fixed-dim/70 flex items-start gap-3.5 shadow-2xs">
+<div class="w-7 h-7 rounded-lg bg-primary-fixed flex items-center justify-center text-primary shrink-0 select-none">
+<span class="material-symbols-outlined text-[18px]">info</span>
+</div>
+<div class="flex-1 space-y-0.5">
+<div class="font-semibold text-[13px] text-primary">前置条件要求</div>
+<p class="text-[13px] text-on-surface-variant leading-relaxed">
+              操作此功能需要具备“用户管理 (User:Manage)”系统管理权限，且当前企业租户尚有可用席位额度。若配额不足，请先向组织商务负责人申请增购席位。
+            </p>
+</div>
+</div>
+</div>
+<!-- Callout: Warning Alert (Subtle Amber) -->
+<div class="zen-block">
+<div class="zen-handle absolute -left-10 top-3 flex items-center gap-0.5 text-outline/60 cursor-grab">
+<span class="material-symbols-outlined text-[15px] hover:text-primary">add</span>
+<span class="material-symbols-outlined text-[15px] hover:text-on-surface">drag_indicator</span>
+</div>
+<div class="p-4 rounded-xl bg-amber-50/90 border border-amber-200 text-amber-950 flex items-start gap-3.5 shadow-2xs">
+<div class="w-7 h-7 rounded-lg bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-800 shrink-0 select-none">
+<span class="material-symbols-outlined text-[18px]">warning</span>
+</div>
+<div class="flex-1 space-y-0.5">
+<div class="font-semibold text-[13px] text-amber-900">企业安全合规与密码审计规范</div>
+<p class="text-[13px] text-amber-900 leading-relaxed">
+              请勿为临时外包人员开启超级管理员权限；新建用户首次登录必须强制修改初始临时密码，并触发双因子鉴权（2FA）绑定流程。
+            </p>
+</div>
+</div>
+</div>
+<!-- Step Cards: Modern Numbered Steps (Collapsible Notion style) -->
+<div class="zen-block space-y-3 pt-1">
+<div class="zen-handle absolute -left-10 top-2 flex items-center gap-0.5 text-outline/60 cursor-grab">
+<span class="material-symbols-outlined text-[15px] hover:text-primary">add</span>
+<span class="material-symbols-outlined text-[15px] hover:text-on-surface">drag_indicator</span>
+</div>
+<h2 class="text-[18px] font-semibold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-primary">checklist</span>
+          标准创建步骤 (Step-by-Step Guide)
+        </h2>
+<div class="space-y-2.5">
+<!-- Step 1 -->
+<div class="p-3.5 rounded-xl border border-outline-variant/70 bg-surface-container-lowest hover:border-primary/50 transition-colors shadow-2xs">
+<div class="flex items-start gap-3">
+<span class="w-5 h-5 rounded-full bg-primary-container text-on-primary font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+<div class="flex-1 space-y-1">
+<div class="flex items-center justify-between">
+<span class="text-[14px] font-semibold text-on-surface">打开系统管理</span>
+<span class="text-[11px] text-outline font-mono">第 1 步 / 共 5 步</span>
+</div>
+<p class="text-[13px] text-on-surface-variant leading-relaxed">
+                  在全局侧边栏底端导航进入「系统配置与组织管理」模块，展开全局租户级治理视图。
+                </p>
+</div>
+</div>
+</div>
+<!-- Step 2 -->
+<div class="p-3.5 rounded-xl border border-outline-variant/70 bg-surface-container-lowest hover:border-primary/50 transition-colors shadow-2xs">
+<div class="flex items-start gap-3">
+<span class="w-5 h-5 rounded-full bg-primary-container text-on-primary font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+<div class="flex-1 space-y-1">
+<div class="flex items-center justify-between">
+<span class="text-[14px] font-semibold text-on-surface">进入用户管理</span>
+<span class="text-[11px] text-outline font-mono">第 2 步 / 共 5 步</span>
+</div>
+<p class="text-[13px] text-on-surface-variant leading-relaxed">
+                  在企业空间树中定位并点击「成员与用户管理」子项，系统将载入当前租户的全部用户花名册与在职状态。
+                </p>
+</div>
+</div>
+</div>
+<!-- Step 3 -->
+<div class="p-3.5 rounded-xl border border-outline-variant/70 bg-surface-container-lowest hover:border-primary/50 transition-colors shadow-2xs">
+<div class="flex items-start gap-3">
+<span class="w-5 h-5 rounded-full bg-primary-container text-on-primary font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+<div class="flex-1 space-y-1">
+<div class="flex items-center justify-between">
+<span class="text-[14px] font-semibold text-on-surface">单击“创建用户”</span>
+<span class="text-[11px] text-outline font-mono">第 3 步 / 共 5 步</span>
+</div>
+<p class="text-[13px] text-on-surface-variant leading-relaxed">
+                  点击页面右上角高亮行动按钮「+ 新建用户 (Create User)」，唤起侧边滑出的非模态创建工作面板。
+                </p>
+</div>
+</div>
+</div>
+<!-- Step 4 -->
+<div class="p-3.5 rounded-xl border border-outline-variant/70 bg-surface-container-lowest hover:border-primary/50 transition-colors shadow-2xs">
+<div class="flex items-start gap-3">
+<span class="w-5 h-5 rounded-full bg-primary-container text-on-primary font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">4</span>
+<div class="flex-1 space-y-1">
+<div class="flex items-center justify-between">
+<span class="text-[14px] font-semibold text-on-surface">填写用户信息</span>
+<span class="text-[11px] text-outline font-mono">第 4 步 / 共 5 步</span>
+</div>
+<p class="text-[13px] text-on-surface-variant leading-relaxed">
+                  在弹出的非模态侧滑面板中录入工号、姓名、企业邮箱及归属部门，并绑定预设角色策略（如研发工程师、只读访客或组织管理员）。
+                </p>
+</div>
+</div>
+</div>
+<!-- Step 5 -->
+<div class="p-3.5 rounded-xl border border-outline-variant/70 bg-surface-container-lowest hover:border-primary/50 transition-colors shadow-2xs">
+<div class="flex items-start gap-3">
+<span class="w-5 h-5 rounded-full bg-primary-container text-on-primary font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">5</span>
+<div class="flex-1 space-y-1">
+<div class="flex items-center justify-between">
+<span class="text-[14px] font-semibold text-on-surface">保存并发送激活</span>
+<span class="text-[11px] text-outline font-mono">第 5 步 / 共 5 步</span>
+</div>
+<p class="text-[13px] text-on-surface-variant leading-relaxed">
+                  核对所有字段无误后点击「保存并发送邀请邮件」。系统将向该邮箱下发附带安全令牌的一键激活链接。
+                </p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Interactive Screenshot Block with Zoom Preview -->
+<div class="zen-block space-y-2">
+<div class="zen-handle absolute -left-10 top-2 flex items-center gap-0.5 text-outline/60 cursor-grab">
+<span class="material-symbols-outlined text-[15px] hover:text-primary">add</span>
+<span class="material-symbols-outlined text-[15px] hover:text-on-surface">drag_indicator</span>
+</div>
+<div class="border border-outline-variant/80 rounded-2xl overflow-hidden bg-surface-container-low shadow-sm">
+<div class="px-4 py-2 bg-surface-container/60 border-b border-outline-variant/70 flex items-center justify-between text-[11px] text-on-surface-variant">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-red-400"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+<span class="ml-2 font-mono text-outline">airplm.internal/console/users/drawer-create</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-2 py-0.5 rounded bg-surface-container-lowest border border-outline-variant text-[11px] flex items-center gap-1 hover:border-primary text-on-surface">
+<span class="material-symbols-outlined text-[13px]">zoom_in</span>
+                点击放大查看
+              </button>
+</div>
+</div>
+<!-- Illustrated Form Drawer Mockup -->
+<div class="p-6 bg-surface-container-lowest/80 flex justify-end">
+<div class="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-xl shadow-lg p-5 space-y-3.5">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="font-semibold text-[13px] text-on-surface">新建企业用户 (Create User)</span>
+</div>
+<span class="material-symbols-outlined text-[15px] text-outline">close</span>
+</div>
+<div class="space-y-2.5 text-[12px]">
+<div>
+<label class="block text-outline font-medium mb-1">员工姓名 <span class="text-error">*</span></label>
+<div class="px-2.5 py-1.5 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface">李明 (Ming Li)</div>
+</div>
+<div>
+<label class="block text-outline font-medium mb-1">企业邮箱 <span class="text-error">*</span></label>
+<div class="px-2.5 py-1.5 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface font-mono">ming.li@airplm.corp</div>
+</div>
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-outline font-medium mb-1">工号 <span class="text-error">*</span></label>
+<div class="px-2.5 py-1.5 bg-surface-container-low border border-outline-variant rounded-lg font-mono">EMP-90241</div>
+</div>
+<div>
+<label class="block text-outline font-medium mb-1">归属部门 <span class="text-error">*</span></label>
+<div class="px-2.5 py-1.5 bg-surface-container-low border border-outline-variant rounded-lg flex items-center justify-between">
+<span>工业研发部</span>
+<span class="material-symbols-outlined text-[13px] text-outline">expand_more</span>
+</div>
+</div>
+</div>
+<div>
+<label class="block text-outline font-medium mb-1">初始角色策略绑定 <span class="text-error">*</span></label>
+<div class="p-2 bg-surface-container-low border border-outline-variant rounded-lg flex items-center justify-between text-primary font-medium">
+<span class="inline-flex items-center gap-1 text-[11px]">
+<span class="material-symbols-outlined text-[14px]">verified_user</span>
+                      产品研发工程师 (R&amp;D Engineer)
+                    </span>
+<span class="text-[10px] text-outline">默认读写</span>
+</div>
+</div>
+</div>
+<div class="pt-2.5 border-t border-outline-variant flex items-center justify-end gap-2 text-[11px]">
+<button class="px-2.5 py-1 rounded-md border border-outline-variant text-on-surface">取消</button>
+<button class="px-3 py-1 rounded-md bg-primary-container text-on-primary font-medium shadow-xs">保存并发送邀请邮件</button>
+</div>
+</div>
+</div>
+</div>
+<p class="text-center text-[12px] text-outline font-normal">
+          图 1.1：用户创建表单侧滑面板示意 (Create User Drawer)
+        </p>
+</div>
+<!-- Parameter Table: Micro-bordered Clean Table -->
+<div class="zen-block space-y-2 pt-1">
+<div class="zen-handle absolute -left-10 top-2 flex items-center gap-0.5 text-outline/60 cursor-grab">
+<span class="material-symbols-outlined text-[15px] hover:text-primary">add</span>
+<span class="material-symbols-outlined text-[15px] hover:text-on-surface">drag_indicator</span>
+</div>
+<h2 class="text-[18px] font-semibold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-primary">tune</span>
+          表单关键字段规范 (Parameters Specification)
+        </h2>
+<div class="overflow-x-auto rounded-xl border border-outline-variant/80 bg-surface-container-lowest">
+<table class="w-full text-left text-[13px] border-collapse">
+<thead class="bg-surface-container-low text-on-surface border-b border-outline-variant/70 text-[12px] font-semibold">
+<tr>
+<th class="py-2.5 px-3">字段名称</th>
+<th class="py-2.5 px-3">必填性</th>
+<th class="py-2.5 px-3">数据类型</th>
+<th class="py-2.5 px-3">业务说明与校验规则</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/40 text-on-surface-variant">
+<tr class="hover:bg-surface-container-low/50">
+<td class="py-2.5 px-3 font-medium text-on-surface">姓名 (Real Name)</td>
+<td class="py-2.5 px-3"><span class="px-1.5 py-0.5 rounded text-[11px] bg-red-50 text-red-700 font-medium">必填</span></td>
+<td class="py-2.5 px-3 font-mono text-[11px] text-outline">String(2~50)</td>
+<td class="py-2.5 px-3">支持中英文与空格，用于企业通讯录显示与协同署名</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50">
+<td class="py-2.5 px-3 font-medium text-on-surface">企业邮箱 (Email)</td>
+<td class="py-2.5 px-3"><span class="px-1.5 py-0.5 rounded text-[11px] bg-red-50 text-red-700 font-medium">必填</span></td>
+<td class="py-2.5 px-3 font-mono text-[11px] text-outline">Email</td>
+<td class="py-2.5 px-3">必须匹配租户白名单企业域名，作为主登录唯一标识</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50">
+<td class="py-2.5 px-3 font-medium text-on-surface">工号 (Employee ID)</td>
+<td class="py-2.5 px-3"><span class="px-1.5 py-0.5 rounded text-[11px] bg-red-50 text-red-700 font-medium">必填</span></td>
+<td class="py-2.5 px-3 font-mono text-[11px] text-outline">String(EMP-*)</td>
+<td class="py-2.5 px-3">全局租户唯一工号，自动关联 HR 同步主键</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50">
+<td class="py-2.5 px-3 font-medium text-on-surface">系统角色 (Role)</td>
+<td class="py-2.5 px-3"><span class="px-1.5 py-0.5 rounded text-[11px] bg-red-50 text-red-700 font-medium">必填</span></td>
+<td class="py-2.5 px-3 font-mono text-[11px] text-outline">Enum [RBAC]</td>
+<td class="py-2.5 px-3">预设策略组：<code class="font-mono bg-surface-container px-1 py-0.5 rounded text-[11px]">admin</code>、<code class="font-mono bg-surface-container px-1 py-0.5 rounded text-[11px]">editor</code>、<code class="font-mono bg-surface-container px-1 py-0.5 rounded text-[11px]">viewer</code></td>
+</tr>
+<tr class="hover:bg-surface-container-low/50">
+<td class="py-2.5 px-3 font-medium text-on-surface">归属部门 (Dept)</td>
+<td class="py-2.5 px-3"><span class="px-1.5 py-0.5 rounded text-[11px] bg-surface-container text-outline">选填</span></td>
+<td class="py-2.5 px-3 font-mono text-[11px] text-outline">UUID (NodeId)</td>
+<td class="py-2.5 px-3">绑定组织架构树节点，默认继承部门级别数据可访问范围</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Code Block: Clean JSON request preview with language switcher -->
+<div class="zen-block space-y-2 pt-1">
+<div class="zen-handle absolute -left-10 top-2 flex items-center gap-0.5 text-outline/60 cursor-grab">
+<span class="material-symbols-outlined text-[15px] hover:text-primary">add</span>
+<span class="material-symbols-outlined text-[15px] hover:text-on-surface">drag_indicator</span>
+</div>
+<h2 class="text-[18px] font-semibold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-primary">terminal</span>
+          自动化集成代码范例 (REST API Example)
+        </h2>
+<div class="rounded-xl border border-outline/30 bg-inverse-surface text-inverse-on-surface shadow-md overflow-hidden">
+<div class="px-4 py-2 bg-[#202738] border-b border-outline/20 flex items-center justify-between text-[11px]">
+<div class="flex items-center gap-2">
+<span class="font-mono font-semibold text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800">POST</span>
+<span class="font-mono text-inverse-on-surface">/api/v1/users</span>
+<div class="flex items-center gap-1 ml-3 bg-white/5 rounded p-0.5">
+<span class="px-2 py-0.5 rounded bg-primary text-white font-medium cursor-pointer">JSON</span>
+<span class="px-2 py-0.5 text-outline-variant hover:text-white cursor-pointer">cURL</span>
+</div>
+</div>
+<button class="hover:text-inverse-primary flex items-center gap-1 transition-colors text-[11px]">
+<span class="material-symbols-outlined text-[13px]">content_copy</span>
+              复制代码
+            </button>
+</div>
+<div class="p-4 font-mono text-[12px] leading-relaxed overflow-x-auto flex">
+<div class="select-none text-outline/40 pr-4 text-right space-y-0.5 border-r border-outline/20">
+<div>1</div>
+<div>2</div>
+<div>3</div>
+<div>4</div>
+<div>5</div>
+<div>6</div>
+<div>7</div>
+<div>8</div>
+<div>9</div>
+</div>
+<div class="pl-4 space-y-0.5 flex-1">
+<div>{</div>
+<div class="pl-4"><span class="text-sky-300">"username"</span>: <span class="text-emerald-300">"ming.li"</span>,</div>
+<div class="pl-4"><span class="text-sky-300">"email"</span>: <span class="text-emerald-300">"ming.li@airplm.corp"</span>,</div>
+<div class="pl-4"><span class="text-sky-300">"name"</span>: <span class="text-emerald-300">"李明"</span>,</div>
+<div class="pl-4"><span class="text-sky-300">"department_id"</span>: <span class="text-emerald-300">"dept-rd-092"</span>,</div>
+<div class="pl-4"><span class="text-sky-300">"roles"</span>: [<span class="text-emerald-300">"role_engineer_rw"</span>],</div>
+<div class="pl-4"><span class="text-sky-300">"send_invitation_email"</span>: <span class="text-amber-300">true</span></div>
+<div>}</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Notion Inline Slash Command Helper Hint -->
+<div class="py-3 px-4 rounded-xl border border-dashed border-outline-variant text-outline flex items-center justify-between text-[12px] hover:border-primary/60 transition-colors cursor-text">
+<div class="flex items-center gap-2">
+<span class="w-5 h-5 rounded bg-surface-container flex items-center justify-center font-mono text-[11px] font-bold text-primary">/</span>
+<span>键入 <code class="font-mono text-primary font-semibold">/</code> 快速唤出组件块库 (表格、代码、警告框、步骤组)...</span>
+</div>
+<span class="font-mono text-[11px] text-outline/60">ESC 关闭</span>
+</div>
+<!-- Related Documents Block -->
+<div class="zen-block space-y-3 pt-6 border-t border-outline-variant/60">
+<div class="zen-handle absolute -left-10 top-7 flex items-center gap-0.5 text-outline/60 cursor-grab">
+<span class="material-symbols-outlined text-[15px] hover:text-primary">add</span>
+<span class="material-symbols-outlined text-[15px] hover:text-on-surface">drag_indicator</span>
+</div>
+<h3 class="text-[14px] font-semibold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-[17px] text-primary">link</span>
+          关联文档与下一步指引
+        </h3>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+<a class="p-3 rounded-xl border border-outline-variant/80 bg-surface-container-lowest hover:border-primary hover:bg-surface-container-low/40 transition-all group flex flex-col justify-between" href="#">
+<div class="space-y-1">
+<span class="text-[13px] font-medium text-on-surface group-hover:text-primary transition-colors flex items-center justify-between">
+                用户列表检索与筛选
+                <span class="material-symbols-outlined text-[14px] text-outline group-hover:text-primary">arrow_forward</span>
+</span>
+<p class="text-[11px] text-outline">掌握多维度条件过滤与用户生命周期标记</p>
+</div>
+</a>
+<a class="p-3 rounded-xl border border-outline-variant/80 bg-surface-container-lowest hover:border-primary hover:bg-surface-container-low/40 transition-all group flex flex-col justify-between" href="#">
+<div class="space-y-1">
+<span class="text-[13px] font-medium text-on-surface group-hover:text-primary transition-colors flex items-center justify-between">
+                分配角色与权限管理
+                <span class="material-symbols-outlined text-[14px] text-outline group-hover:text-primary">arrow_forward</span>
+</span>
+<p class="text-[11px] text-outline">RBAC 细粒度策略与数据资产权限分配</p>
+</div>
+</a>
+<a class="p-3 rounded-xl border border-outline-variant/80 bg-surface-container-lowest hover:border-primary hover:bg-surface-container-low/40 transition-all group flex flex-col justify-between" href="#">
+<div class="space-y-1">
+<span class="text-[13px] font-medium text-on-surface group-hover:text-primary transition-colors flex items-center justify-between">
+                批量导入用户 (Excel/LDAP)
+                <span class="material-symbols-outlined text-[14px] text-outline group-hover:text-primary">arrow_forward</span>
+</span>
+<p class="text-[11px] text-outline">百人以上大规模企业花名册同步方案</p>
+</div>
+</a>
+</div>
+</div>
+<div class="h-16"></div>
+</div>
+</main>
+<!-- 4. RIGHT PROPERTIES FLOATING PILL STRIP & EXPANDABLE DRAWER -->
+<!-- Collapsed quick-info pill strip on the right margin -->
+<div class="absolute right-4 top-4 z-20 flex flex-col items-end gap-2">
+<!-- Collapsed pill badge (Click to toggle inspector) -->
+<button class="bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant shadow-md px-3 py-1.5 rounded-full flex items-center gap-2 hover:border-primary text-[12px] transition-all group">
+<span class="w-2 h-2 rounded-full bg-amber-500"></span>
+<span class="font-medium text-on-surface">草稿 (Draft)</span>
+<span class="text-outline/40">·</span>
+<span class="text-outline">张伟</span>
+<span class="text-outline/40">·</span>
+<span class="font-mono text-primary font-medium text-[11px]">v3.0</span>
+<span class="material-symbols-outlined text-[16px] text-outline group-hover:text-primary transition-colors">tune</span>
+</button>
+<!-- Expanded Popover Drawer Card (Sleek Floating Inspector) -->
+<div class="w-[300px] bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant shadow-xl rounded-2xl p-4 space-y-4 text-[12px]">
+<div class="flex items-center justify-between pb-2 border-b border-outline-variant/60">
+<div class="flex items-center gap-1.5 font-semibold text-on-surface text-[13px]">
+<span class="material-symbols-outlined text-[17px] text-primary">tune</span>
+          文档属性与合规检查
+        </div>
+<button class="w-6 h-6 rounded flex items-center justify-center text-outline hover:text-on-surface">
+<span class="material-symbols-outlined text-[15px]">close</span>
+</button>
+</div>
+<!-- Quick Metadata Grid -->
+<div class="space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="text-outline">所属空间:</span>
+<span class="font-medium text-on-surface">AirPLM 知识空间</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-outline">责任人 (Owner):</span>
+<div class="flex items-center gap-1">
+<span class="w-4 h-4 rounded-full bg-primary text-on-primary text-[9px] flex items-center justify-center font-bold">张</span>
+<span class="font-medium text-on-surface">张伟</span>
+</div>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-outline">适用版本:</span>
+<div class="flex gap-1">
+<span class="px-1.5 py-0.5 rounded bg-surface-container font-mono text-[10px]">v2.2</span>
+<span class="px-1.5 py-0.5 rounded bg-primary-container text-on-primary font-mono text-[10px]">v3.0 (最新)</span>
+</div>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-outline">受众渠道:</span>
+<span class="inline-flex items-center gap-1 text-[11px] text-on-surface font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            客户帮助中心 + Wiki
+          </span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-outline">复审计划:</span>
+<span class="text-amber-800 font-medium">2025-02-15 (待复审)</span>
+</div>
+</div>
+<!-- Tags Section -->
+<div class="space-y-1.5 pt-2 border-t border-outline-variant/60">
+<div class="text-[11px] font-semibold text-outline uppercase tracking-wider">分类标签</div>
+<div class="flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded-md bg-surface-container text-on-surface text-[11px] border border-outline-variant/60">用户体系</span>
+<span class="px-2 py-0.5 rounded-md bg-surface-container text-on-surface text-[11px] border border-outline-variant/60">账号管理</span>
+<span class="px-2 py-0.5 rounded-md bg-surface-container text-on-surface text-[11px] border border-outline-variant/60">SOP入门</span>
+<button class="px-1.5 py-0.5 rounded border border-dashed border-outline-variant text-outline hover:text-primary text-[10px]">+ 标签</button>
+</div>
+</div>
+<!-- Global Edge CDN Status Card -->
+<div class="p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/70 space-y-1 text-[11px]">
+<div class="flex items-center justify-between text-on-surface font-medium">
+<span>边缘 CDN 同步状态</span>
+<span class="text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200 text-[10px]">Active</span>
+</div>
+<div class="flex justify-between text-outline text-[10px]">
+<span>多区域缓存命中率:</span>
+<span class="font-mono text-on-surface">99.4% (全球)</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</body></html>

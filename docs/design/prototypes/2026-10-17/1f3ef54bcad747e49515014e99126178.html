@@ -1,0 +1,827 @@
+<!DOCTYPE html><html class="h-full" lang="zh-CN" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>APPROVED — DocFabric Design Baseline V1 / Space Detail / Permissions</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-surface": "#283044",
+            "surface-container-highest": "#dae2fd",
+            "primary": "#2a14b4",
+            "surface-container-low": "#f2f3ff",
+            "background": "#faf8ff",
+            "surface-dim": "#d2d9f4",
+            "on-secondary-fixed": "#001d31",
+            "on-primary-fixed-variant": "#372abf",
+            "on-primary": "#ffffff",
+            "inverse-primary": "#c3c0ff",
+            "secondary-container": "#5bb8fe",
+            "surface-container-lowest": "#ffffff",
+            "on-background": "#131b2e",
+            "on-surface": "#131b2e",
+            "secondary-fixed": "#cce5ff",
+            "surface-bright": "#faf8ff",
+            "surface-container-high": "#e2e7ff",
+            "secondary-fixed-dim": "#93ccff",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed-variant": "#004b73",
+            "on-surface-variant": "#464554",
+            "surface-variant": "#dae2fd",
+            "primary-container": "#4338ca",
+            "surface": "#faf8ff",
+            "tertiary": "#00423c",
+            "error-container": "#ffdad6",
+            "outline-variant": "#c7c4d7",
+            "tertiary-container": "#005c54",
+            "surface-tint": "#5148d7",
+            "on-tertiary-container": "#69d6c9",
+            "surface-container": "#eaedff",
+            "error": "#ba1a1a",
+            "on-error": "#ffffff",
+            "on-primary-container": "#c1beff",
+            "tertiary-fixed": "#89f5e7",
+            "outline": "#777586",
+            "tertiary-fixed-dim": "#6bd8cb",
+            "on-error-container": "#93000a",
+            "on-primary-fixed": "#100069",
+            "secondary": "#006398",
+            "on-secondary-container": "#00476e",
+            "on-tertiary-fixed": "#00201d",
+            "primary-fixed": "#e3dfff",
+            "on-tertiary-fixed-variant": "#005049",
+            "inverse-on-surface": "#eef0ff",
+            "on-tertiary": "#ffffff"
+          },
+          borderRadius: {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          spacing: {
+            "margin-mobile": "0.75rem",
+            "space-sm": "0.5rem",
+            "space-2xs": "0.25rem",
+            "space-2xl": "2rem",
+            "space-3xl": "3rem",
+            "space-md": "0.75rem",
+            "gutter-dense": "0.5rem",
+            "space-xs": "0.375rem",
+            "space-xl": "1.5rem",
+            "margin": "1.5rem",
+            "space-3xs": "0.125rem",
+            "gutter": "1rem",
+            "space-lg": "1rem"
+          },
+          fontFamily: {
+            "body-lg": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "headline-lg": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "label-md": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "headline-sm": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "code-inline": ["\"'JetBrains Mono', Consolas, Monaco, monospace\""],
+            "body-md": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "headline-lg-mobile": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "headline-xl": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "label-sm": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "headline-md": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "body-sm": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "headline-xl-mobile": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "code-block": ["\"'JetBrains Mono', Consolas, Monaco, monospace\""]
+          },
+          fontSize: {
+            "body-lg": ["16px", { lineHeight: "26px", letterSpacing: "0em", fontWeight: "400" }],
+            "headline-lg": ["24px", { lineHeight: "32px", letterSpacing: "-0.015em", fontWeight: "600" }],
+            "label-md": ["13px", { lineHeight: "18px", letterSpacing: "0.005em", fontWeight: "500" }],
+            "headline-sm": ["15px", { lineHeight: "22px", letterSpacing: "-0.005em", fontWeight: "600" }],
+            "code-inline": ["13px", { lineHeight: "18px", letterSpacing: "-0.01em", fontWeight: "400" }],
+            "body-md": ["14px", { lineHeight: "22px", letterSpacing: "0em", fontWeight: "400" }],
+            "headline-lg-mobile": ["20px", { lineHeight: "28px", letterSpacing: "-0.01em", fontWeight: "600" }],
+            "headline-xl": ["30px", { lineHeight: "38px", letterSpacing: "-0.02em", fontWeight: "600" }],
+            "label-sm": ["12px", { lineHeight: "16px", letterSpacing: "0.01em", fontWeight: "500" }],
+            "headline-md": ["18px", { lineHeight: "26px", letterSpacing: "-0.01em", fontWeight: "600" }],
+            "body-sm": ["13px", { lineHeight: "18px", letterSpacing: "0.005em", fontWeight: "400" }],
+            "headline-xl-mobile": ["24px", { lineHeight: "32px", letterSpacing: "-0.015em", fontWeight: "600" }],
+            "code-block": ["13px", { lineHeight: "20px", letterSpacing: "0em", fontWeight: "400" }]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .material-symbols-outlined.fill-icon {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", sans-serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-slate-100 text-on-surface antialiased flex flex-col overflow-hidden">
+<!-- 1. Global Top Bar (h-12 / 48px, border-b border-slate-200 bg-white) -->
+<header class="h-12 bg-white border-b border-slate-200 flex-shrink-0 z-30 px-space-lg flex items-center justify-between">
+<!-- Left: Brand square icon 'DF' & Breadcrumb -->
+<div class="flex items-center space-x-3">
+<div class="w-7 h-7 rounded bg-primary-container flex items-center justify-center text-white font-headline-sm text-headline-sm font-bold tracking-tight shadow-sm">
+        DF
+      </div>
+<div class="flex items-center space-x-1.5 font-label-md text-label-md text-slate-500">
+<span class="hover:text-slate-900 cursor-pointer transition-colors">智汇科技</span>
+<span class="text-slate-400">/</span>
+<span class="hover:text-slate-900 cursor-pointer transition-colors">AirPLM</span>
+<span class="text-slate-400">/</span>
+<span class="hover:text-slate-900 cursor-pointer transition-colors">知识空间</span>
+<span class="text-slate-400">/</span>
+<span class="text-slate-900 font-semibold">用户指南</span>
+</div>
+</div>
+<!-- Center: Search bar -->
+<div class="w-80 max-w-sm">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-2.5 text-slate-400 select-none pointer-events-none">search</span>
+<input class="w-full h-8 pl-8 pr-12 rounded bg-slate-50 border border-slate-200 font-body-sm text-body-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all" placeholder="搜索知识、FAQ、API... (⌘K)" type="text">
+<span class="absolute right-2 font-code-inline text-label-sm text-slate-400 bg-slate-100 border border-slate-200 rounded px-1">⌘K</span>
+</div>
+</div>
+<!-- Right: Actions & User avatar -->
+<div class="flex items-center space-x-3">
+<button class="w-8 h-8 rounded hover:bg-slate-100 text-slate-500 flex items-center justify-center transition-colors" title="通知">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="w-8 h-8 rounded hover:bg-slate-100 text-slate-500 flex items-center justify-center transition-colors" title="帮助">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="h-4 w-px bg-slate-200 mx-0.5"></div>
+<div class="flex items-center space-x-2 pl-1 cursor-pointer group">
+<div class="w-7 h-7 rounded-full bg-primary-container text-white font-label-sm text-label-sm font-semibold flex items-center justify-center ring-2 ring-white shadow-xs">
+          LW
+        </div>
+<span class="font-label-md text-label-md text-slate-700 group-hover:text-slate-900">李文华 (LW)</span>
+<span class="material-symbols-outlined text-slate-400">expand_more</span>
+</div>
+</div>
+</header>
+<!-- Workspace Shell: Sidebar + Content -->
+<div class="flex flex-1 overflow-hidden">
+<!-- 2. Project Sidebar (w-60 / 240px, border-r border-slate-200 bg-slate-50) -->
+<aside class="w-60 bg-slate-50 border-r border-slate-200 flex flex-col justify-between flex-shrink-0 select-none">
+<div class="p-3 flex-1 overflow-y-auto space-y-4">
+<!-- Project Context Switcher Card -->
+<div class="bg-white border border-slate-200 rounded p-2.5 shadow-2xs hover:border-slate-300 transition-all cursor-pointer">
+<div class="flex items-center justify-between">
+<div class="flex items-center space-x-2">
+<div class="w-7 h-7 rounded bg-indigo-50 border border-indigo-100 flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined fill-icon text-primary-container">hub</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-slate-900 leading-tight">AirPLM v3.0</div>
+<div class="font-label-sm text-label-sm text-slate-500">智汇科技有限公司 ▾</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-slate-400 text-sm">unfold_more</span>
+</div>
+</div>
+<!-- Navigation Groups -->
+<nav class="space-y-4 font-body-sm text-body-sm">
+<!-- 概览 -->
+<div>
+<div class="px-2 pb-1 font-label-sm text-label-sm text-slate-400 font-medium">概览</div>
+<div class="space-y-0.5">
+<a class="flex items-center px-2 py-1.5 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">
+<span class="material-symbols-outlined mr-2.5 text-slate-400">dashboard</span>
+<span class="">总览</span>
+</a>
+</div>
+</div>
+<!-- 内容 -->
+<div>
+<div class="px-2 pb-1 font-label-sm text-label-sm text-slate-400 font-medium">内容</div>
+<div class="space-y-0.5">
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">
+<div class="flex items-center">
+<span class="material-symbols-outlined mr-2.5 text-slate-400">description</span>
+<span class="">文档</span>
+</div>
+<span class="font-code-inline text-label-sm text-slate-400 bg-slate-200/60 rounded px-1.5 py-0.5">324</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">
+<div class="flex items-center">
+<span class="material-symbols-outlined mr-2.5 text-slate-400">quiz</span>
+<span class="">FAQ</span>
+</div>
+<span class="font-code-inline text-label-sm text-slate-400 bg-slate-200/60 rounded px-1.5 py-0.5">48</span>
+</a>
+<a class="flex items-center px-2 py-1.5 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">
+<span class="material-symbols-outlined mr-2.5 text-slate-400">api</span>
+<span class="">API 文档</span>
+</a>
+<a class="flex items-center px-2 py-1.5 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">
+<span class="material-symbols-outlined mr-2.5 text-slate-400">code</span>
+<span class="">复用内容</span>
+</a>
+<a class="flex items-center px-2 py-1.5 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">
+<span class="material-symbols-outlined mr-2.5 text-slate-400">folder_open</span>
+<span class="">素材库</span>
+</a>
+</div>
+</div>
+<!-- 知识与发布 (ACTIVE: 知识空间) -->
+<div>
+<div class="px-2 pb-1 font-label-sm text-label-sm text-slate-400 font-medium">知识与发布</div>
+<div class="space-y-0.5">
+<a class="flex items-center justify-between px-2.5 py-1.5 rounded-r-lg bg-surface-container-highest text-primary-container font-semibold border-l-2 border-primary-container transition-colors" href="#">
+<div class="flex items-center">
+<span class="material-symbols-outlined mr-2 text-primary-container fill-icon">hub</span>
+<span class="">知识空间</span>
+</div>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">
+<div class="flex items-center">
+<span class="material-symbols-outlined mr-2.5 text-slate-400">language</span>
+<span class="">发布站点</span>
+</div>
+<span class="font-code-inline text-label-sm text-slate-400 bg-slate-200/60 rounded px-1.5 py-0.5">5</span>
+</a>
+<a class="flex items-center px-2 py-1.5 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">
+<span class="material-symbols-outlined mr-2.5 text-slate-400">history</span>
+<span class="">版本管理</span>
+</a>
+</div>
+</div>
+<!-- 运营 -->
+<div>
+<div class="px-2 pb-1 font-label-sm text-label-sm text-slate-400 font-medium">运营</div>
+<div class="space-y-0.5">
+<a class="flex items-center px-2 py-1.5 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">
+<span class="material-symbols-outlined mr-2.5 text-slate-400">search</span>
+<span class="">搜索</span>
+</a>
+<a class="flex items-center px-2 py-1.5 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">
+<span class="material-symbols-outlined mr-2.5 text-slate-400">bar_chart</span>
+<span class="">访问分析</span>
+</a>
+</div>
+</div>
+<!-- 管理 -->
+<div>
+<div class="px-2 pb-1 font-label-sm text-label-sm text-slate-400 font-medium">管理</div>
+<div class="space-y-0.5">
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">
+<div class="flex items-center">
+<span class="material-symbols-outlined mr-2.5 text-slate-400">group</span>
+<span class="">成员与权限</span>
+</div>
+<span class="font-code-inline text-label-sm text-slate-400 bg-slate-200/60 rounded px-1.5 py-0.5">18</span>
+</a>
+<a class="flex items-center px-2 py-1.5 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">
+<span class="material-symbols-outlined mr-2.5 text-slate-400">settings</span>
+<span class="">项目设置</span>
+</a>
+</div>
+</div>
+</nav>
+</div>
+<!-- Sidebar Footer -->
+<div class="p-3 border-t border-slate-200 space-y-2 bg-slate-50">
+<a class="flex items-center px-2 py-1 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-label-md text-label-md transition-colors" href="#">
+<span class="material-symbols-outlined mr-2.5 text-slate-400">help</span>
+<span class="">帮助与文档</span>
+</a>
+<div class="bg-white border border-slate-200 rounded p-2 flex items-center space-x-2.5">
+<div class="w-8 h-8 rounded-full bg-slate-800 text-white font-label-sm text-label-sm font-semibold flex items-center justify-center">
+            LW
+          </div>
+<div class="min-w-0 flex-1">
+<div class="font-label-md text-label-md text-slate-900 truncate">李文华 (WenHua)</div>
+<div class="font-label-sm text-label-sm text-slate-400 truncate">知识架构主管 · Admin</div>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Workspace Area -->
+<main class="flex-1 overflow-y-auto bg-slate-50">
+<!-- 3. Space Header (exact same as Content Structure) -->
+<section class="bg-white border-b border-slate-200 px-space-xl pt-5 pb-0">
+<div class="max-w-6xl mx-auto">
+<div class="flex items-start justify-between pb-4">
+<div class="flex items-start space-x-3.5">
+<div class="w-10 h-10 rounded bg-blue-50 border border-blue-100 text-secondary flex items-center justify-center shadow-2xs mt-0.5">
+<span class="material-symbols-outlined fill-icon text-2xl text-secondary">menu_book</span>
+</div>
+<div class="space-y-1">
+<div class="flex items-center space-x-2.5">
+<h1 class="font-headline-lg text-headline-lg text-slate-900">用户指南</h1>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-label-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
+                    活跃
+                  </span>
+</div>
+<p class="font-body-sm text-body-sm text-slate-600">面向 AirPLM 产品用户的使用说明、操作指南与常见任务。</p>
+<div class="flex flex-wrap items-center gap-y-1 gap-x-2 text-label-sm font-label-sm text-slate-500 pt-1">
+<span class="">128 项内容</span>
+<span class="">·</span>
+<span class="">8 个集合</span>
+<span class="">·</span>
+<span class="">默认语言：简体中文</span>
+<span class="">·</span>
+<span class="inline-flex items-center px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200/70 text-[11px]">默认受众：Customer</span>
+<span class="">·</span>
+<span class="">负责人：产品知识团队 (刘芳)</span>
+</div>
+</div>
+</div>
+<!-- Top right action -->
+<div>
+<a class="inline-flex items-center px-3 py-1.5 rounded border border-slate-200 text-slate-700 font-label-md text-label-md hover:bg-slate-50 hover:text-slate-900 shadow-2xs transition-colors" href="#">
+<span class="material-symbols-outlined mr-1 text-sm">arrow_back</span>
+<span class="">返回空间列表</span>
+</a>
+</div>
+</div>
+<!-- 4. Space Tabs directly under header -->
+<div class="flex space-x-8 -mb-px">
+<a class="py-3 px-1 border-b-2 border-transparent font-label-md text-label-md text-slate-500 hover:text-slate-800 hover:border-slate-300 transition-colors" href="#">
+              概览
+            </a>
+<a class="py-3 px-1 border-b-2 border-transparent font-label-md text-label-md text-slate-500 hover:text-slate-800 hover:border-slate-300 transition-colors flex items-center space-x-1.5" href="#">
+<span class="">内容结构</span>
+<span class="font-code-inline text-label-sm text-slate-400 bg-slate-100 rounded px-1.5 py-0.5">128</span>
+</a>
+<!-- Active Tab: 权限 -->
+<a class="py-3 px-1 border-b-2 border-primary-container font-label-md text-label-md font-semibold text-primary-container flex items-center space-x-1" href="#">
+<span class="">权限</span>
+</a>
+<a class="py-3 px-1 border-b-2 border-transparent font-label-md text-label-md text-slate-500 hover:text-slate-800 hover:border-slate-300 transition-colors" href="#">
+              设置
+            </a>
+</div>
+</div>
+</section>
+<!-- PAGE CONTENT - PERMISSIONS WORKSPACE -->
+<div class="px-space-xl py-6">
+<div class="max-w-6xl mx-auto space-y-6">
+<!-- 1. Compact Summary Strip -->
+<div class="bg-white border border-slate-200 rounded p-4 shadow-2xs">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100"><div class="flex items-center space-x-3 px-2">
+<div class="w-8 h-8 rounded bg-indigo-50 text-primary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-primary-container">shield</span>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-slate-400">访问策略</div>
+<div class="font-headline-sm text-headline-sm text-slate-900 font-semibold">继承项目权限</div>
+</div>
+</div>
+<div class="flex items-center space-x-3 px-2 sm:pl-4 pt-3 sm:pt-0">
+<div class="w-8 h-8 rounded bg-blue-50 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-secondary">group</span>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-slate-400">直接授权</div>
+<div class="font-headline-sm text-headline-sm text-slate-900 font-semibold">2 个团队 · 2 位成员</div>
+</div>
+</div>
+<div class="flex items-center space-x-3 px-2 sm:pl-4 pt-3 sm:pt-0">
+<div class="w-8 h-8 rounded bg-amber-50 text-amber-600 flex items-center justify-center">
+<span class="material-symbols-outlined text-amber-600">tune</span>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-slate-400">文档级例外</div>
+<div class="font-headline-sm text-headline-sm text-slate-900 font-semibold">2 篇文档</div>
+</div>
+</div>
+<div class="flex items-center space-x-3 px-2 sm:pl-4 pt-3 sm:pt-0">
+<div class="w-8 h-8 rounded bg-emerald-50 text-emerald-700 flex items-center justify-center">
+<span class="material-symbols-outlined text-emerald-700">admin_panel_settings</span>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-slate-400">空间负责人</div>
+<div class="font-headline-sm text-headline-sm text-slate-900 font-semibold truncate">产品知识团队 (刘芳)</div>
+</div>
+</div></div>
+</div>
+<!-- 2. 空间访问策略 (Space Access Policy) -->
+<section class="bg-white border border-slate-200 rounded p-5 shadow-2xs space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center space-x-2.5">
+<h2 class="font-headline-sm text-headline-sm text-slate-900 font-semibold">空间访问策略</h2>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-label-sm font-medium bg-indigo-50 text-primary-container border border-indigo-200">
+                  当前生效：继承项目权限
+                </span>
+</div>
+<div class="font-label-sm text-label-sm text-slate-400">
+                配置空间层级的基础准入机制
+              </div>
+</div>
+<!-- Radio / Policy cards format -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><!-- Active Card: 继承项目权限 -->
+<div class="border-2 border-primary-container bg-surface-container-low rounded p-4 relative flex flex-col justify-between">
+<div class="space-y-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center space-x-2">
+<span class="w-4 h-4 rounded-full border-4 border-primary-container bg-white inline-block"></span>
+<span class="font-headline-sm text-headline-sm text-slate-900 font-semibold">继承项目权限 (推荐)</span>
+</div>
+<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-container text-white">当前生效</span>
+</div>
+<p class="font-body-sm text-body-sm text-slate-600 leading-relaxed pl-6">
+项目成员按照其项目角色获得基础访问权限，并可通过下方的空间直接授权获得额外权限。适合与项目协同一体的常规业务空间。
+</p>
+</div>
+<div class="pl-6 pt-3 flex items-center text-label-sm text-primary-container font-medium">
+<span class="material-symbols-outlined text-sm mr-1">check_circle</span>
+AirPLM 项目成员按照其项目角色继承对应的空间权限
+</div>
+</div>
+<!-- Alternative Card: 受限访问 -->
+<div class="border border-slate-200 hover:border-slate-300 bg-white rounded p-4 relative flex flex-col justify-between transition-all">
+<div class="space-y-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center space-x-2">
+<span class="w-4 h-4 rounded-full border border-slate-300 bg-white inline-block"></span>
+<span class="font-headline-sm text-headline-sm text-slate-900 font-semibold">受限访问</span>
+</div>
+<span class="px-2 py-0.5 rounded text-[11px] text-slate-500 bg-slate-100 border border-slate-200">隔离策略</span>
+</div>
+<p class="font-body-sm text-body-sm text-slate-500 leading-relaxed pl-6">
+普通项目成员不自动获得访问权限，仅保留必要的组织 / 项目治理权限，其他访问与协作权限由空间直接授权决定。
+</p>
+</div>
+<div class="pl-6 pt-3 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-slate-400"><pre dir="ltr"><code>切换访问策略属于高影响操作，需要确认后生效</code></pre></span>
+<button class="px-3 py-1 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 font-label-sm text-label-sm transition-colors">
+切换策略...
+</button>
+</div>
+</div></div>
+</section>
+<!-- 3. 空间直接授权 (Direct Grants Table) -->
+<section class="bg-white border border-slate-200 rounded shadow-2xs overflow-hidden">
+<div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-slate-900 font-semibold">空间直接授权</h2>
+<p class="font-body-sm text-body-sm text-slate-500 mt-0.5">空间直接授权用于补充继承权限，最终有效权限由所有适用权限来源共同计算。</p>
+</div>
+<div>
+<button class="inline-flex items-center px-3.5 py-1.5 rounded bg-primary-container hover:bg-indigo-700 text-white font-label-md text-label-md font-medium shadow-xs transition-colors">
+<span class="material-symbols-outlined mr-1.5 text-base">person_add</span>
+<span class="">+ 添加成员或团队</span>
+</button>
+</div>
+</div>
+<!-- Search & Filters row -->
+<div class="px-5 py-3 bg-slate-50/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center space-x-3 flex-1 min-w-[280px]">
+<div class="relative w-64">
+<span class="material-symbols-outlined absolute left-2.5 top-2 text-slate-400 text-sm">search</span>
+<input class="w-full h-8 pl-8 pr-3 bg-white border border-slate-200 rounded text-body-sm font-body-sm placeholder-slate-400 focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" placeholder="搜索成员或团队..." type="text">
+</div>
+<div class="relative">
+<select class="h-8 pl-2.5 pr-8 bg-white border border-slate-200 rounded font-label-sm text-label-sm text-slate-700 focus:outline-none focus:border-primary-container">
+<option>类型: 全部</option>
+<option>团队</option>
+<option>成员</option>
+</select>
+</div>
+<div class="relative">
+<select class="h-8 pl-2.5 pr-8 bg-white border border-slate-200 rounded font-label-sm text-label-sm text-slate-700 focus:outline-none focus:border-primary-container">
+<option>角色: 全部</option>
+<option>空间负责人</option>
+<option>编辑者</option>
+<option>审核者</option>
+<option>查看者</option>
+</select>
+</div>
+</div>
+<div class="font-code-inline text-label-sm text-slate-400">
+                共 4 条直接授权
+              </div>
+</div>
+<!-- Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-label-sm text-label-sm">
+<th class="py-2.5 px-5 font-medium">成员 / 团队</th>
+<th class="py-2.5 px-4 font-medium">类型</th>
+<th class="py-2.5 px-4 font-medium">空间角色</th>
+<th class="py-2.5 px-4 font-medium">来源</th>
+<th class="py-2.5 px-4 font-medium">授予者</th>
+<th class="py-2.5 px-4 font-medium">更新时间</th>
+<th class="py-2.5 px-5 font-medium text-right">操作</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 font-body-sm text-body-sm text-slate-700">
+<!-- Row 1: 产品知识团队 -->
+<tr class="hover:bg-slate-50/70 transition-colors">
+<td class="py-3 px-5">
+<div class="flex items-center space-x-2.5">
+<div class="w-7 h-7 rounded bg-indigo-50 border border-indigo-100 flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-sm">groups</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-slate-900 font-medium">产品知识团队</div>
+<div class="text-xs text-slate-400">airplm-doc-core@company.com</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 font-label-sm text-label-sm text-slate-600">团队 (6人)</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-indigo-50 text-primary-container border border-indigo-200">
+                        空间负责人
+                      </span>
+</td>
+<td class="py-3 px-4 text-slate-500 font-label-sm text-label-sm">直接授权</td>
+<td class="py-3 px-4 text-slate-600 font-label-sm text-label-sm">李文华</td>
+<td class="py-3 px-4 font-code-inline text-xs text-slate-400">2026-10-12</td>
+<td class="py-3 px-5 text-right space-x-2">
+<button class="font-label-sm text-label-sm text-primary-container hover:underline">更改角色</button>
+<button class="font-label-sm text-label-sm text-rose-600 hover:underline">移除授权</button>
+</td>
+</tr>
+<!-- Row 2: AirPLM 文档编辑组 -->
+<tr class="hover:bg-slate-50/70 transition-colors">
+<td class="py-3 px-5">
+<div class="flex items-center space-x-2.5">
+<div class="w-7 h-7 rounded bg-blue-50 border border-blue-100 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-sm">groups</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-slate-900 font-medium">AirPLM 文档编辑组</div>
+<div class="text-xs text-slate-400">tech-writers@company.com</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 font-label-sm text-label-sm text-slate-600">团队 (14人)</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-blue-50 text-secondary border border-blue-200">
+                        编辑者
+                      </span>
+</td>
+<td class="py-3 px-4 text-slate-500 font-label-sm text-label-sm">直接授权</td>
+<td class="py-3 px-4 text-slate-600 font-label-sm text-label-sm">李文华</td>
+<td class="py-3 px-4 font-code-inline text-xs text-slate-400">2026-10-08</td>
+<td class="py-3 px-5 text-right space-x-2">
+<button class="font-label-sm text-label-sm text-primary-container hover:underline">更改角色</button>
+<button class="font-label-sm text-label-sm text-rose-600 hover:underline">移除授权</button>
+</td>
+</tr>
+<!-- Row 3: 王敏 -->
+<tr class="hover:bg-slate-50/70 transition-colors">
+<td class="py-3 px-5">
+<div class="flex items-center space-x-2.5">
+<div class="w-7 h-7 rounded-full bg-amber-500 text-white font-label-sm text-label-sm font-semibold flex items-center justify-center">
+                          WM
+                        </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-slate-900 font-medium">王敏</div>
+<div class="text-xs text-slate-400">wangmin@company.com</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 font-label-sm text-label-sm text-slate-600">成员</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                        审核者
+                      </span>
+</td>
+<td class="py-3 px-4 text-slate-500 font-label-sm text-label-sm">直接授权</td>
+<td class="py-3 px-4 text-slate-600 font-label-sm text-label-sm">刘芳</td>
+<td class="py-3 px-4 font-code-inline text-xs text-slate-400">2026-10-10</td>
+<td class="py-3 px-5 text-right space-x-2">
+<button class="font-label-sm text-label-sm text-primary-container hover:underline">更改角色</button>
+<button class="font-label-sm text-label-sm text-rose-600 hover:underline">移除授权</button>
+</td>
+</tr>
+<!-- Row 4: 陈晨 -->
+<tr class="hover:bg-slate-50/70 transition-colors">
+<td class="py-3 px-5">
+<div class="flex items-center space-x-2.5">
+<div class="w-7 h-7 rounded-full bg-slate-600 text-white font-label-sm text-label-sm font-semibold flex items-center justify-center">
+                          CC
+                        </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-slate-900 font-medium">陈晨</div>
+<div class="text-xs text-slate-400">chenchen@company.com</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 font-label-sm text-label-sm text-slate-600">成员</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300">
+                        查看者
+                      </span>
+</td>
+<td class="py-3 px-4 text-slate-500 font-label-sm text-label-sm">直接授权</td>
+<td class="py-3 px-4 text-slate-600 font-label-sm text-label-sm">刘芳</td>
+<td class="py-3 px-4 font-code-inline text-xs text-slate-400">2026-10-13</td>
+<td class="py-3 px-5 text-right space-x-2">
+<button class="font-label-sm text-label-sm text-primary-container hover:underline">更改角色</button>
+<button class="font-label-sm text-label-sm text-rose-600 hover:underline">移除授权</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center text-label-sm font-label-sm text-slate-500">
+<span class="material-symbols-outlined text-slate-400 text-sm mr-1.5">info</span>
+<span class="">移除授权仅解除该成员/团队在当前知识空间的专属角色，不会影响其在项目及其他空间的权限。</span>
+</div>
+</section>
+<!-- 4. 从项目继承 (Inherited Permissions - Read-Only Context) -->
+<section class="bg-white border border-slate-200 rounded p-5 shadow-2xs space-y-3">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-slate-900 font-semibold">从项目继承 (AirPLM)</h2>
+<p class="font-body-sm text-body-sm text-slate-500">继承自项目全局的治理角色，在当前空间内自动生效，空间内不可直接移除</p>
+</div>
+<span class="font-label-sm text-label-sm text-slate-400 flex items-center">
+<span class="material-symbols-outlined text-sm mr-1 text-slate-400">lock</span>
+                只读基准
+              </span>
+</div>
+<!-- Subtle read-only list/grid -->
+<div class="border border-slate-200 rounded divide-y divide-slate-100 bg-slate-50/50">
+<div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div class="flex items-center space-x-3">
+<div class="w-7 h-7 rounded-full bg-slate-800 text-white font-label-sm text-label-sm font-semibold flex items-center justify-center">
+                    LW
+                  </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-slate-900">李文华</div>
+<div class="text-xs text-slate-400">项目角色：<span class="text-slate-700 font-medium">项目管理员 (Project Admin)</span></div>
+</div>
+</div>
+<div class="flex items-center space-x-4 text-body-sm font-body-sm">
+<div class="text-slate-600">
+                    空间生效：<span class="font-semibold text-slate-900">具有全部管理与写入权限</span>
+</div>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs bg-slate-200/70 text-slate-600 font-medium">
+                    AirPLM [继承]
+                  </span>
+</div>
+</div>
+<div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div class="flex items-center space-x-3">
+<div class="w-7 h-7 rounded bg-slate-200 text-slate-600 flex items-center justify-center">
+<span class="material-symbols-outlined text-sm">developer_mode</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-slate-900">研发负责人组</div>
+<div class="text-xs text-slate-400">项目角色：<span class="text-slate-700 font-medium">技术协作者</span></div>
+</div>
+</div>
+<div class="flex items-center space-x-4 text-body-sm font-body-sm">
+<div class="text-slate-600">
+                    空间生效：<span class="font-semibold text-slate-900">查看者 (Viewer)</span>
+</div>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs bg-slate-200/70 text-slate-600 font-medium">
+                    AirPLM [继承]
+                  </span>
+</div>
+</div>
+</div>
+<div class="pt-1 flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-slate-500">如需调整项目全局权限，请前往</span>
+<a class="text-primary-container hover:underline inline-flex items-center font-medium" href="#"><pre dir="ltr"><code>前往「成员与权限」 →</code></pre></a>
+</div>
+</section>
+<!-- 5. 文档级权限例外 (Document-Level Overrides) -->
+<section class="bg-white border border-slate-200 rounded shadow-2xs overflow-hidden">
+<div class="p-5 border-b border-slate-200">
+<div class="flex items-center justify-between">
+<div class="flex items-center space-x-2">
+<h2 class="font-headline-sm text-headline-sm text-slate-900 font-semibold">文档级权限例外</h2>
+<span class="font-code-inline text-label-sm text-slate-500 bg-slate-100 rounded px-1.5 py-0.5">2 / 128 篇文档</span>
+</div>
+<button class="font-label-sm text-label-sm text-slate-500 hover:text-slate-800 transition-colors">
+                  管理全部例外规则
+                </button>
+</div>
+<p class="font-body-sm text-body-sm text-slate-500 mt-0.5">
+                大多数文档默认继承「用户指南」的空间权限。仅当特定文档需要受限审校或独立安全边界时配置独立权限。
+              </p>
+</div>
+<!-- Compact Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-label-sm text-label-sm">
+<th class="py-2.5 px-5 font-medium">文档名称</th>
+<th class="py-2.5 px-4 font-medium">权限模式</th>
+<th class="py-2.5 px-4 font-medium">负责人</th>
+<th class="py-2.5 px-4 font-medium">最近更新</th>
+<th class="py-2.5 px-5 font-medium text-right">操作</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 font-body-sm text-body-sm text-slate-700">
+<tr class="hover:bg-slate-50/70 transition-colors">
+<td class="py-3 px-5 font-medium text-slate-900 flex items-center space-x-2">
+<span class="material-symbols-outlined text-slate-400 text-sm">lock</span>
+<span class="">安全审计操作手册</span>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                        自定义权限 (仅指定人员可编辑)
+                      </span>
+</td>
+<td class="py-3 px-4 font-label-sm text-label-sm text-slate-600">孙强</td>
+<td class="py-3 px-4 font-code-inline text-xs text-slate-400">昨天 16:30</td>
+<td class="py-3 px-5 text-right">
+<a class="font-label-sm text-label-sm text-primary-container hover:underline" href="#">查看详情 →</a>
+</td>
+</tr>
+<tr class="hover:bg-slate-50/70 transition-colors">
+<td class="py-3 px-5 font-medium text-slate-900 flex items-center space-x-2">
+<span class="material-symbols-outlined text-slate-400 text-sm">verified_user</span>
+<span class="">客户数据处理与合规细则</span>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
+                        自定义权限 (只读受限)
+                      </span>
+</td>
+<td class="py-3 px-4 font-label-sm text-label-sm text-slate-600">刘芳</td>
+<td class="py-3 px-4 font-code-inline text-xs text-slate-400">3 天前</td>
+<td class="py-3 px-5 text-right">
+<a class="font-label-sm text-label-sm text-primary-container hover:underline" href="#">查看详情 →</a>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="p-3.5 bg-slate-50 border-t border-slate-200 text-label-sm font-label-sm text-slate-500 flex items-center">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-2"></span>
+<span class="">全部其余 126 篇文档均正常继承当前空间权限。</span>
+</div>
+</section>
+<!-- 6. 概念澄清与继承架构说明 (Three Different Concepts & Architecture Card) -->
+<section class="border border-indigo-100 bg-indigo-50/40 rounded p-5">
+<div class="flex items-center space-x-2 mb-3">
+<span class="material-symbols-outlined text-primary-container text-base">architecture</span>
+<h3 class="font-headline-sm text-headline-sm text-slate-900 font-semibold">权限继承架构与概念界定</h3>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<!-- Block 1 -->
+<div class="bg-white border border-slate-200 rounded p-3.5 space-y-1.5 shadow-2xs">
+<div class="flex items-center space-x-1.5 text-slate-900 font-label-md text-label-md font-semibold">
+<span class="material-symbols-outlined text-sm text-primary-container">badge</span>
+<span class="">权限 (RBAC) ≠ 受众 (Audience)</span>
+</div>
+<p class="font-body-sm text-body-sm text-slate-600 leading-normal">
+                  当前默认受众：<span class="font-medium text-slate-800">Customer</span>。受众用于内容分发与受众范围标记，不决定用户在 DocFabric 中的编辑与审校权限。
+                </p>
+</div>
+<!-- Block 2 -->
+<div class="bg-white border border-slate-200 rounded p-3.5 space-y-1.5 shadow-2xs flex flex-col justify-between">
+<div>
+<div class="flex items-center space-x-1.5 text-slate-900 font-label-md text-label-md font-semibold">
+<span class="material-symbols-outlined text-sm text-secondary">public</span>
+<span class="">站点访问策略 ≠ 空间权限</span>
+</div>
+<p class="font-body-sm text-body-sm text-slate-600 leading-normal mt-1">
+                    帮助中心、内部知识库等发布站点拥有独立的鉴权机制 (如 SSO / 公开访问)，在发布站点中独立配置。
+                  </p>
+</div>
+<div class="pt-2">
+<a class="font-label-sm text-label-sm text-primary-container hover:underline inline-flex items-center" href="#">
+                    前往发布站点 →
+                  </a>
+</div>
+</div>
+<!-- Block 3 -->
+<div class="bg-white border border-slate-200 rounded p-3.5 space-y-1.5 shadow-2xs">
+<div class="flex items-center space-x-1.5 text-slate-900 font-label-md text-label-md font-semibold">
+<span class="material-symbols-outlined text-sm text-amber-600">account_tree</span>
+<span class="">集合 (Collection) 不参与权限继承</span>
+</div>
+<p class="font-body-sm text-body-sm text-slate-600 leading-normal">
+<code class="font-code-inline text-[12px] bg-slate-100 px-1 py-0.5 rounded text-slate-700">AirPLM 项目 ↓(继承) 知识空间 ↓(默认继承) 文档</code>。集合仅负责知识分类与多重归属，不具备权限边界。
+                </p>
+</div>
+</div>
+</section>
+<!-- Safe space at the bottom -->
+<div class="h-4"></div>
+</div>
+</div>
+</main>
+</div>
+
+
+</body></html>

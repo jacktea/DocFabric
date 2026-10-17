@@ -1,0 +1,54 @@
+{
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "deviceType": "DESKTOP",
+            "generatedBy": "create_datastore_entry",
+            "height": "2048",
+            "htmlCode": {
+              "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzE1NWRiNjEzOTA5MDQxMzRhOTIwMGNjMjlmYTRmMWY2EgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=96797242",
+              "mimeType": "text/html",
+              "name": "projects/933143542166263142/files/36d5339884ee47f48150d1551e4601ea"
+            },
+            "id": "fe3eb236c4dc46f6b843ff5a5cc600ff",
+            "name": "projects/933143542166263142/screens/fe3eb236c4dc46f6b843ff5a5cc600ff",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "screenType": "DESIGN",
+            "screenshot": {
+              "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1UdTFm_iqRFp5WtIlrQWDKLtty1FyE3Th0Vwf1HW7n1ta5ggVDYmh4hCvpx-6In6Nsfz2F4zKmYSQzqp0syyJo_gZbAydkaP5JgISHfcfRmNbF2Abqvmd8FfAo4TAVOua5eM0mzPXYs2vLjHmidiOpDoeoqby4T4B68l0jimJIJXOX69-hvk04FD6wk2dnRkfqunYo-Rhz9NZAj_QtYBGOp8KAjvUn9U5LxZjFm_h23v_3eb4sRrchYQg",
+              "name": "projects/933143542166263142/files/8572fe4708af483189b64c685cd5d2b4"
+            },
+            "theme": {},
+            "title": "DocFabric Design Baseline Candidate — Space Detail / Settings — Recovered",
+            "width": "2560"
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "已严格遵循 **DocFabric Project App Shell V1 — LOCKED** 不可变框架规范与 **Precision Slate (Indigo `#4338ca`)** 设计系统基准，为您完成并交付了全新高保真桌面屏幕：**`DocFabric Design Baseline Candidate — Space Detail / Settings — Recovered`**。\n\n### 核心架构与设计细节落实：\n\n1. **统一不可变 ProjectAppShell 严格继承**：\n   - **顶栏 (TopBar)**：组织 `智汇科技`、项目 `AirPLM`，面包屑清晰对齐 `智汇科技 / AirPLM / 知识与发布 / 知识空间 / 用户指南 · 设置`，右侧配备标准全局搜索（⌘K）、通知、帮助中心以及管理员 `李文华 (Admin)`；移除了多余的全局历史与快捷分享；\n   - **左侧导航栏 (SideNavBar)**：完整保留标准 13 项导航（总览；内容：文档 324、FAQ 48、API 文档 8、复用内容 16、素材库 128；知识与发布：知识空间 4 [当前激活态]、发布站点 5、版本管理；运营：搜索、访问分析；管理：成员与权限 18、项目设置）；底部常驻固化李文华身份卡；无多余常驻创建按钮。\n\n2. **空间工作台标头与上下文 (Space Header)**：\n   - 展现空间核心元数据：包含 **128 篇文档**、划分为 **8 个集合**、空间负责人 **刘芳 (知识合规团队 · 空间架构师)**；\n   - 右上角提供 **「配置空间成员与权限」** 快捷跳转入口；\n   - 四标签页导航完整呈现：`概览 (Overview)`、`内容结构 (Content Structure · 128)`、`成员与权限 (Permissions)`、**`空间设置 (Settings)`**（当前高亮激活）。\n\n3. **主设置表单与默认值范围声明 (Settings Form & Scope Guard)**：\n   - 顶部显式标注 **「空间默认属性规则说明」**：明确配置的默认值**仅影响空间后续新建文档**，空间内现有的 128 篇文档、关联集合与已批准修订**绝不自动改变**，严格保证审计可追溯性；\n   - **表单主体**：\n     - **空间基础信息**：空间名称 `用户指南`、空间描述、空间负责人 `刘芳`；\n     - **语言与新建文档默认配置**：主基准语言 `简体中文 (zh-CN)`、新建文档默认受众 `Customer (外部注册客户 / 终端用户)`、默认适用产品版本 `v3.0 (当前活跃主线交付版本)`；\n     - **高级设置与唯一标识**：折叠面板收拢展示只读全局寻址 Slug（`/spaces/user-guide`）与底层实体 ID（`space_usr_guid_0982af1`）；\n   - **底部操作栏**：次要操作 `取消` 与主要操作 `保存设置更改` 清晰可见。\n\n4. **当前发布站点引用态势卡片 (Read-only Site Reference)**：\n   - 以独立只读卡片形式展示 `AirPLM 客户帮助中心 (当前激活 Pub #42)` 的引用情况（`help.airplm.example.com`，引用本空间全部 8 个集合 128 篇文档）；\n   - 明确声明知识空间与发布站点解耦，不从空间直接编辑发布规则，并提供前往站点详情的工作流出口。\n\n5. **危险操作区 (Danger Zone · 归档二次确认)**：\n   - **绝无物理删除**：严禁物理硬删除知识资产，操作仅为「归档此空间」；\n   - 明确说明归档后空间冻结为只读，现有 128 篇文档、8 个集合及线上 Publication #42 完整保留；\n   - 显式附带设计注释：*“归档对未来站点解析构建与引用链接的具体影响，在执行时需由管理员进行人工弹窗二次确认。”*\n\n新屏幕现已部署至画布中供您随时审查与比对！"
+    },
+    {
+      "suggestion": "查看空间概览与内容结构其他Tab的对齐效果"
+    },
+    {
+      "suggestion": "模拟点击「保存设置更改」后的成功反馈提示"
+    },
+    {
+      "suggestion": "展开「归档此空间」的二次确认模态弹窗细节"
+    }
+  ],
+  "projectId": "933143542166263142",
+  "sessionId": "13848470886760730984",
+  "_reviewInput": {
+    "key": "space-settings-recovered",
+    "ids": [],
+    "prompt": "Use the existing DocFabric Precision Slate visual language, desktop 1440x1000 equivalent (project may export at 2560x2048), compact white/slate panels, indigo #4338ca, 1px borders, small radii, readable Chinese. All visible UI simplified Chinese except API identifiers/enumerated Audience. Reuse canonical ProjectAppShell from screen 56ee1707da574ef894916e0c41cb9e51, do not redesign it. Top bar organization 智汇科技, Project AirPLM, global search, notifications, help, avatar; no global History, no Share or Quick Create, no application version in footer. Sidebar MUST include 总览; 内容: 文档, FAQ, API 文档, 复用内容, 素材库; 知识与发布: 知识空间, 发布站点, 版本管理; 运营: 搜索, 访问分析; 管理: 成员与权限, 项目设置. No persistent creation CTA in sidebar. Admin content is Project scoped. Document belongs exactly one Space; 0..N Collections within Space, max one Primary, no Collection ACL. FAQ independent, 0..N categories with no Primary. Locale variant same entity. Mutable Working Copy saves without creating Revision; submit review creates immutable Revision; approval eligible for future resolution only; edits start new working copy. Editorial states 草稿/审核中/已批准/已归档, no globally Published content. Audience Public/Customer/Partner/Internal/Private is classification, separate from RBAC and Site reader access. Product Version not Revision nor Publication. Site Draft edits never change Active Publication; Preview resolves approved content and exact API revisions; immutable Publication pins navigation, theme, locale/version, assets, exact revisions. Activate successful build explicitly, rollback activates retained successful Publication without rebuilding. No AI, realtime collaboration, runtime monitoring, secret credentials, arbitrary JS or Try It. Show practical actions, not internal schemas/hashes/architecture prose.\n现在生成一张实际高保真桌面设计screen，不要仅返回说明：DocFabric Design Baseline Candidate — Space Detail / Settings — Recovered。用户指南空间设置：128篇文档/8集合/负责人刘芳；设置tab激活。主表单名称、描述、负责人、默认语言zh-CN、新建文档默认受众Customer、默认适用产品版本v3.0。默认值仅影响后续新建文档，已有文档不自动改变。保存/取消可见。当前帮助中心引用只读卡片，权限入口链接，slug在高级设置折叠。归档危险区二次确认，保留历史与文档，归档对未来解析的影响标为待人工确认设计注释。不要物理删除，不从空间编辑站点。统一Shell含总览。请直接渲染此一张screen。"
+  }
+}

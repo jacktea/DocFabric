@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AirPLM — 项目新手引导 (Onboarding)</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-dim": "#d2d9f4",
+            "surface-container-lowest": "#ffffff",
+            "secondary-container": "#5bb8fe",
+            "background": "#faf8ff",
+            "tertiary": "#00423c",
+            "outline-variant": "#c7c4d7",
+            "on-tertiary-container": "#69d6c9",
+            "error-container": "#ffdad6",
+            "on-error": "#ffffff",
+            "on-background": "#131b2e",
+            "tertiary-fixed": "#89f5e7",
+            "surface-container-highest": "#dae2fd",
+            "error": "#ba1a1a",
+            "inverse-surface": "#283044",
+            "secondary-fixed": "#cce5ff",
+            "on-primary-container": "#c1beff",
+            "on-secondary-fixed-variant": "#004b73",
+            "primary-fixed-dim": "#c3c0ff",
+            "secondary-fixed-dim": "#93ccff",
+            "on-tertiary-fixed-variant": "#005049",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#100069",
+            "on-surface": "#131b2e",
+            "on-secondary-container": "#00476e",
+            "primary": "#2a14b4",
+            "inverse-primary": "#c3c0ff",
+            "surface-bright": "#faf8ff",
+            "primary-container": "#4338ca",
+            "tertiary-fixed-dim": "#6bd8cb",
+            "inverse-on-surface": "#eef0ff",
+            "outline": "#777586",
+            "surface-container": "#eaedff",
+            "on-tertiary-fixed": "#00201d",
+            "on-secondary-fixed": "#001d31",
+            "on-surface-variant": "#464554",
+            "tertiary-container": "#005c54",
+            "surface": "#faf8ff",
+            "on-primary-fixed-variant": "#372abf",
+            "on-secondary": "#ffffff",
+            "surface-container-high": "#e2e7ff",
+            "on-error-container": "#93000a",
+            "surface-tint": "#5148d7",
+            "surface-container-low": "#f2f3ff",
+            "secondary": "#006398",
+            "surface-variant": "#dae2fd",
+            "on-tertiary": "#ffffff",
+            "primary-fixed": "#e3dfff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1rem",
+            "gutter": "1rem",
+            "space-3xs": "0.125rem",
+            "space-3xl": "3rem",
+            "margin-mobile": "0.75rem",
+            "space-2xs": "0.25rem",
+            "gutter-dense": "0.5rem",
+            "space-xs": "0.375rem",
+            "space-2xl": "2rem",
+            "space-md": "0.75rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang SC", "HarmonyOS Sans SC", "sans-serif"],
+            "code-inline": ["'JetBrains Mono'", "Consolas", "Monaco", "monospace"],
+            "body-sm": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang SC", "HarmonyOS Sans SC", "sans-serif"],
+            "code-block": ["'JetBrains Mono'", "Consolas", "Monaco", "monospace"],
+            "label-md": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang SC", "HarmonyOS Sans SC", "sans-serif"],
+            "headline-md": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang SC", "HarmonyOS Sans SC", "sans-serif"],
+            "headline-lg-mobile": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang SC", "HarmonyOS Sans SC", "sans-serif"],
+            "label-sm": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang SC", "HarmonyOS Sans SC", "sans-serif"],
+            "headline-xl-mobile": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang SC", "HarmonyOS Sans SC", "sans-serif"],
+            "body-md": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang SC", "HarmonyOS Sans SC", "sans-serif"],
+            "headline-lg": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang SC", "HarmonyOS Sans SC", "sans-serif"],
+            "headline-xl": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang SC", "HarmonyOS Sans SC", "sans-serif"],
+            "body-lg": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang SC", "HarmonyOS Sans SC", "sans-serif"]
+          },
+          "fontSize": {
+            "headline-sm": ["15px", { "lineHeight": "22px", "letterSpacing": "-0.005em", "fontWeight": "600" }],
+            "code-inline": ["13px", { "lineHeight": "18px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "letterSpacing": "0.005em", "fontWeight": "400" }],
+            "code-block": ["13px", { "lineHeight": "20px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.005em", "fontWeight": "500" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "headline-xl-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "headline-xl": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" }]
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-surface text-on-surface antialiased h-full flex flex-col font-body-md text-body-md select-none overflow-hidden">
+<!-- TOP APP BAR (Shared Components JSON Anchor translated) -->
+<header class="bg-surface-container-lowest border-b border-outline-variant h-14 w-full flex items-center justify-between px-space-lg flex-shrink-0 z-30">
+<!-- Left Cluster: Brand + Breadcrumbs -->
+<div class="flex items-center space-x-space-md">
+<!-- Monogram 'DF' -->
+<div class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-container text-surface-container-lowest font-headline-sm text-headline-sm font-semibold tracking-tight shadow-sm">
+        DF
+      </div>
+<!-- Hairline vertical separator -->
+<div class="h-4 w-[1px] bg-outline-variant"></div>
+<!-- Breadcrumbs -->
+<nav aria-label="Breadcrumb" class="flex items-center space-x-1.5 text-on-surface-variant font-label-md text-label-md">
+<span class="hover:text-on-surface cursor-pointer transition-colors duration-150">智汇科技</span>
+<span class="text-outline text-xs">/</span>
+<span class="hover:text-on-surface cursor-pointer transition-colors duration-150">AirPLM</span>
+<span class="text-outline text-xs">/</span>
+<span class="text-on-surface font-semibold flex items-center gap-1">
+<span>项目新手引导 (Onboarding)</span>
+<span class="bg-surface-container text-primary font-label-sm text-[11px] px-1.5 py-0.5 rounded tracking-normal">50%</span>
+</span>
+</nav>
+</div>
+<!-- Center/Right Search Bar (on_left in spec or centered standard) -->
+<div class="flex-1 max-w-md mx-space-xl">
+<div class="relative w-full">
+<span class="absolute inset-y-0 left-0 flex items-center pl-2.5 pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined text-[17px]" data-icon="search">search</span>
+</span>
+<input class="w-full pl-8 pr-12 py-1.5 bg-surface text-on-surface placeholder:text-outline border border-outline-variant rounded-lg font-body-sm text-body-sm focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all" placeholder="搜索文档、空间、元数据或指令... (⌘K)" type="text"/>
+<div class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
+<kbd class="font-code-inline text-[11px] bg-surface-container-low border border-outline-variant text-on-surface-variant px-1.5 py-0.5 rounded">⌘K</kbd>
+</div>
+</div>
+</div>
+<!-- Trailing Actions (Strictly Notifications, Help, User Avatar. No History, No Quick Create, No Share) -->
+<div class="flex items-center space-x-2">
+<button class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-lg transition-colors duration-150 relative" title="系统通知">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-primary-container rounded-full ring-2 ring-surface-container-lowest"></span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-lg transition-colors duration-150" title="帮助与说明文档">
+<span class="material-symbols-outlined text-[20px]" data-icon="help_outline">help_outline</span>
+</button>
+<div class="h-4 w-[1px] bg-outline-variant mx-1"></div>
+<!-- User Badge: 李文华 (Admin) -->
+<div class="flex items-center space-x-2 pl-1 pr-2 py-1 rounded-lg hover:bg-surface-container-low cursor-pointer transition-colors duration-150">
+<div class="w-7 h-7 rounded-full bg-primary-fixed text-primary flex items-center justify-center font-headline-sm text-xs font-semibold border border-outline-variant">
+          李
+        </div>
+<div class="flex flex-col text-left leading-none">
+<span class="font-label-md text-label-sm text-on-surface font-semibold">李文华</span>
+<span class="text-[10px] text-outline font-label-sm">Admin</span>
+</div>
+</div>
+</div>
+</header>
+<!-- BODY WRAPPER (Sidebar + Main Content Area) -->
+<div class="flex-1 flex overflow-hidden">
+<!-- SIDEBAR (Canonical ProjectAppShell Anchor translated from JSON) -->
+<aside class="w-64 h-full bg-surface-container-low border-r border-outline-variant flex flex-col justify-between flex-shrink-0 select-none">
+<!-- Top Section: Workspace Switcher & Categorized Tree -->
+<div class="flex flex-col flex-1 overflow-y-auto">
+<!-- Project Switcher Header -->
+<div class="p-3 border-b border-outline-variant">
+<div class="flex items-center justify-between p-2 rounded-lg bg-surface-container-lowest border border-outline-variant hover:border-outline transition-colors cursor-pointer group">
+<div class="flex items-center space-x-2.5 min-w-0">
+<div class="w-6 h-6 rounded bg-primary-container text-surface-container-lowest flex items-center justify-center text-xs font-bold">
+                智
+              </div>
+<div class="flex flex-col truncate">
+<span class="font-label-md text-label-md text-on-surface font-semibold truncate leading-tight">智汇科技</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant truncate">AirPLM v3.0</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px] group-hover:text-on-surface transition-colors" data-icon="unfold_more">unfold_more</span>
+</div>
+</div>
+<!-- Navigation Clusters (Strict canonical hierarchy: 总览 / 内容 / 知识与发布 / 运营 / 管理) -->
+<div class="px-2 py-3 space-y-4 font-label-md text-label-md">
+<!-- Category 0: Overview (ACTIVE) -->
+<div>
+<a class="bg-surface-container-highest text-primary font-semibold border-l-2 border-primary rounded-r-lg px-3 py-1.5 flex items-center justify-between" href="#">
+<div class="flex items-center space-x-2.5">
+<span class="material-symbols-outlined text-[18px]" data-icon="dashboard">dashboard</span>
+<span>总览</span>
+</div>
+<span class="text-[10px] bg-primary text-surface-container-lowest px-1.5 py-0.2 rounded font-mono">ONBOARD</span>
+</a>
+</div>
+<!-- Category 1: 内容 -->
+<div>
+<div class="px-3 pb-1 text-[11px] font-semibold text-outline tracking-wider">内容</div>
+<div class="space-y-0.5">
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container px-3 py-1.5 rounded-lg transition-colors duration-150 flex items-center space-x-2.5" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="description">description</span>
+<span>文档</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container px-3 py-1.5 rounded-lg transition-colors duration-150 flex items-center space-x-2.5" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="quiz">quiz</span>
+<span>FAQ</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container px-3 py-1.5 rounded-lg transition-colors duration-150 flex items-center space-x-2.5" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="api">api</span>
+<span>API 文档</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container px-3 py-1.5 rounded-lg transition-colors duration-150 flex items-center space-x-2.5" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="code">code</span>
+<span>复用内容</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container px-3 py-1.5 rounded-lg transition-colors duration-150 flex items-center space-x-2.5" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="folder_open">folder_open</span>
+<span>素材库</span>
+</a>
+</div>
+</div>
+<!-- Category 2: 知识与发布 -->
+<div>
+<div class="px-3 pb-1 text-[11px] font-semibold text-outline tracking-wider">知识与发布</div>
+<div class="space-y-0.5">
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container px-3 py-1.5 rounded-lg transition-colors duration-150 flex items-center space-x-2.5" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="hub">hub</span>
+<span>知识空间</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container px-3 py-1.5 rounded-lg transition-colors duration-150 flex items-center space-x-2.5" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="language">language</span>
+<span>发布站点</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container px-3 py-1.5 rounded-lg transition-colors duration-150 flex items-center space-x-2.5" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="history">history</span>
+<span>版本管理</span>
+</a>
+</div>
+</div>
+<!-- Category 3: 运营 -->
+<div>
+<div class="px-3 pb-1 text-[11px] font-semibold text-outline tracking-wider">运营</div>
+<div class="space-y-0.5">
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container px-3 py-1.5 rounded-lg transition-colors duration-150 flex items-center space-x-2.5" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="search">search</span>
+<span>搜索</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container px-3 py-1.5 rounded-lg transition-colors duration-150 flex items-center space-x-2.5" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="bar_chart">bar_chart</span>
+<span>访问分析</span>
+</a>
+</div>
+</div>
+<!-- Category 4: 管理 -->
+<div>
+<div class="px-3 pb-1 text-[11px] font-semibold text-outline tracking-wider">管理</div>
+<div class="space-y-0.5">
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container px-3 py-1.5 rounded-lg transition-colors duration-150 flex items-center space-x-2.5" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="group">group</span>
+<span>成员与权限</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container px-3 py-1.5 rounded-lg transition-colors duration-150 flex items-center space-x-2.5" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="settings">settings</span>
+<span>项目设置</span>
+</a>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom User Status Footer (No permanent creation CTA as requested) -->
+<div class="p-3 border-t border-outline-variant bg-surface-container-lowest/50">
+<div class="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-surface-container transition-colors cursor-pointer">
+<div class="flex items-center space-x-2 min-w-0">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+</span>
+<span class="font-label-sm text-label-sm text-on-surface truncate">李文华 (已在线)</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[16px]" data-icon="account_circle">account_circle</span>
+</div>
+</div>
+</aside>
+<!-- MAIN ONBOARDING CANVAS (Scrollable) -->
+<main class="flex-1 overflow-y-auto bg-slate-50 flex flex-col">
+<!-- HEADER BANNER (Precision Slate System) -->
+<section class="bg-surface-container-lowest border-b border-outline-variant px-space-xl py-space-lg flex-shrink-0">
+<div class="max-w-[1360px] mx-auto">
+<!-- Title & Skip Action Row -->
+<div class="flex items-start justify-between">
+<div class="space-y-1">
+<div class="flex items-center space-x-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-primary-fixed text-primary">
+                  首次上线向导
+                </span>
+<span class="text-xs text-outline">工程架构规范 v3.2</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">
+                欢迎来到 AirPLM 知识管理与多端发布工作台
+              </h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-3xl leading-relaxed">
+                从知识空间规划到多渠道站点原子化发布，跟随以下端到端闭环清单完成您的首次上线部署。系统会实时记录持久化进度，支持随时继续或跳过。
+              </p>
+</div>
+<!-- Skip Action Button (No fake completion) -->
+<button class="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-medium text-on-surface-variant bg-surface-container-low hover:bg-surface-container hover:text-on-surface border border-outline-variant rounded-lg transition-all duration-150">
+<span class="material-symbols-outlined text-[16px]" data-icon="logout">logout</span>
+<span>暂时跳过引导 (保留后续可在帮助中心重新开启)</span>
+</button>
+</div>
+<!-- Progress summary + Visual Bar -->
+<div class="mt-4 pt-4 border-t border-outline-variant/60">
+<div class="flex items-center justify-between text-xs font-label-md mb-2">
+<span class="text-on-surface font-semibold">
+                完成进度：5 / 10 步 (50%) <span class="mx-1.5 text-outline">·</span> <span class="text-primary-container">当前进行中：第 6 步</span>
+</span>
+<span class="font-mono text-outline">STEP 06 / 10</span>
+</div>
+<!-- Progress Bar -->
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden flex">
+<div class="h-full bg-primary-container rounded-full transition-all duration-500" style="width: 50%;"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- CENTRAL WORKSPACE: 2-COLUMN ARCHITECTURE (~62% Left / ~38% Right) -->
+<div class="flex-1 max-w-[1360px] w-full mx-auto p-space-xl grid grid-cols-12 gap-space-xl">
+<!-- LEFT COLUMN (~62% = 7.5 of 12 cols, rounded to 7 or 8) -->
+<div class="col-span-12 lg:col-span-7 xl:col-span-8 space-y-3">
+<div class="flex items-center justify-between pb-1">
+<h2 class="font-headline-sm text-headline-sm text-on-surface flex items-center space-x-2">
+<span class="material-symbols-outlined text-primary-container text-[20px]" data-icon="checklist">checklist</span>
+<span>全流程上线任务清单</span>
+</h2>
+<span class="text-xs text-outline">已固化 5 项 · 待激活 5 项</span>
+</div>
+<!-- STEP 1 [✓ 已完成] -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-3 flex items-center justify-between opacity-80 hover:opacity-100 transition-opacity">
+<div class="flex items-center space-x-3">
+<div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[16px] font-bold" data-icon="check">check</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center space-x-2">
+<span class="font-label-md text-label-md text-on-surface font-medium line-through text-outline">1. 创建项目</span>
+<span class="px-1.5 py-0.2 bg-emerald-50 text-emerald-700 text-[11px] rounded font-mono">已完成</span>
+</div>
+<span class="text-xs text-outline mt-0.5">已完成：智汇科技组织下 AirPLM 项目</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]" data-icon="lock">lock</span>
+</div>
+<!-- STEP 2 [✓ 已完成] -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-3 flex items-center justify-between opacity-80 hover:opacity-100 transition-opacity">
+<div class="flex items-center space-x-3">
+<div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[16px] font-bold" data-icon="check">check</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center space-x-2">
+<span class="font-label-md text-label-md text-on-surface font-medium line-through text-outline">2. 创建知识空间</span>
+<span class="px-1.5 py-0.2 bg-emerald-50 text-emerald-700 text-[11px] rounded font-mono">已完成</span>
+</div>
+<span class="text-xs text-outline mt-0.5">已完成：核心运维空间</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]" data-icon="lock">lock</span>
+</div>
+<!-- STEP 3 [✓ 已完成] -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-3 flex items-center justify-between opacity-80 hover:opacity-100 transition-opacity">
+<div class="flex items-center space-x-3">
+<div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[16px] font-bold" data-icon="check">check</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center space-x-2">
+<span class="font-label-md text-label-md text-on-surface font-medium line-through text-outline">3. 创建第一篇文档</span>
+<span class="px-1.5 py-0.2 bg-emerald-50 text-emerald-700 text-[11px] rounded font-mono">已完成</span>
+</div>
+<span class="text-xs text-outline mt-0.5">已完成：《用户与角色权限配置指南》</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]" data-icon="lock">lock</span>
+</div>
+<!-- STEP 4 [✓ 已完成] -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-3 flex items-center justify-between opacity-80 hover:opacity-100 transition-opacity">
+<div class="flex items-center space-x-3">
+<div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[16px] font-bold" data-icon="check">check</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center space-x-2">
+<span class="font-label-md text-label-md text-on-surface font-medium line-through text-outline">4. 编辑内容并插入图片素材</span>
+<span class="px-1.5 py-0.2 bg-emerald-50 text-emerald-700 text-[11px] rounded font-mono">已完成</span>
+</div>
+<span class="text-xs text-outline mt-0.5">已完成：上传架构图素材并固化</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]" data-icon="lock">lock</span>
+</div>
+<!-- STEP 5 [✓ 已完成] -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-3 flex items-center justify-between opacity-80 hover:opacity-100 transition-opacity">
+<div class="flex items-center space-x-3">
+<div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[16px] font-bold" data-icon="check">check</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center space-x-2">
+<span class="font-label-md text-label-md text-on-surface font-medium line-through text-outline">5. 提交修订审核并批准</span>
+<span class="px-1.5 py-0.2 bg-emerald-50 text-emerald-700 text-[11px] rounded font-mono">已完成</span>
+</div>
+<span class="text-xs text-outline mt-0.5">已完成：不可变修订 #1 获批准入</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]" data-icon="lock">lock</span>
+</div>
+<!-- STEP 6 [▶ 当前进行中] EXPANDED ACTIVE STEP CARD -->
+<div class="bg-surface-container-lowest border-2 border-primary-container rounded-xl shadow-sm overflow-hidden">
+<!-- Active Step Header -->
+<div class="bg-primary-container/5 border-b border-primary-container/20 px-5 py-3.5 flex items-center justify-between">
+<div class="flex items-center space-x-3">
+<div class="w-7 h-7 rounded-full bg-primary-container text-surface-container-lowest flex items-center justify-center font-bold text-xs shadow-sm">
+                  6
+                </div>
+<div>
+<div class="flex items-center space-x-2">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">创建帮助中心发布站点 (Site Creation)</span>
+<span class="px-2 py-0.5 bg-primary text-surface-container-lowest text-[11px] font-medium rounded-full">当前进行中</span>
+</div>
+<p class="text-xs text-on-surface-variant mt-0.5">站点独立于空间运作，面向特定受众或渠道提供定制化导航与访问呈现</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[20px]" data-icon="arrow_drop_down_circle">arrow_drop_down_circle</span>
+</div>
+<!-- Form inside card -->
+<div class="p-5 space-y-4">
+<!-- Field 1: 站点名称 -->
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface">
+                  站点名称 <span class="text-error">*</span>
+</label>
+<div class="relative">
+<input class="w-full px-3 py-2 bg-surface text-on-surface border border-outline-variant rounded-lg font-body-sm text-body-sm focus:border-primary-container focus:ring-1 focus:ring-primary-container" type="text" value="客户帮助中心 (AirPLM Help Center)"/>
+<span class="absolute right-3 top-2.5 text-xs text-outline">公开显示标识</span>
+</div>
+</div>
+<!-- Field 2: 访问基准二级域名 -->
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface">
+                  访问基准二级域名 <span class="text-error">*</span>
+</label>
+<div class="flex rounded-lg shadow-sm border border-outline-variant overflow-hidden bg-surface">
+<span class="inline-flex items-center px-3 text-xs text-outline bg-surface-container-low border-r border-outline-variant select-none">
+                    https://
+                  </span>
+<input class="flex-1 px-3 py-2 bg-surface text-on-surface font-code-inline text-code-inline border-0 focus:ring-0 focus:border-0" type="text" value="help.airplm.example.com"/>
+<span class="inline-flex items-center px-3 text-xs text-emerald-600 bg-emerald-50 border-l border-outline-variant">
+<span class="material-symbols-outlined text-[14px] mr-1" data-icon="check_circle">check_circle</span>
+                    域名可用
+                  </span>
+</div>
+</div>
+<!-- Field 3: 初始化模板选择 (Radio Cards) -->
+<div class="space-y-2 pt-1">
+<div class="flex items-center justify-between">
+<label class="block font-label-md text-label-md text-on-surface">
+                    初始化模板选择 <span class="text-outline text-xs font-normal">(仅用于初始数据与导航预设，非固定站点类型)</span>
+</label>
+<span class="text-[11px] text-primary">可随时重组</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+<!-- Radio 1: Selected -->
+<label class="relative flex flex-col p-3 rounded-lg border-2 border-primary-container bg-primary-fixed/20 cursor-pointer transition-all">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center space-x-1.5">
+<span class="w-3.5 h-3.5 rounded-full border-4 border-primary-container bg-surface-container-lowest"></span>
+<span class="font-label-md text-xs font-semibold text-on-surface">客户帮助中心模板</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[16px]" data-icon="support_agent">support_agent</span>
+</div>
+<span class="text-[11px] text-on-surface-variant leading-relaxed">
+                      预设常用 FAQ、入门教程、问题分类与服务单引导结构。
+                    </span>
+</label>
+<!-- Radio 2 -->
+<label class="relative flex flex-col p-3 rounded-lg border border-outline-variant bg-surface hover:bg-surface-container-low cursor-pointer transition-all">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center space-x-1.5">
+<span class="w-3.5 h-3.5 rounded-full border border-outline bg-surface-container-lowest"></span>
+<span class="font-label-md text-xs font-medium text-on-surface">开发者门户模板</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[16px]" data-icon="terminal">terminal</span>
+</div>
+<span class="text-[11px] text-on-surface-variant leading-relaxed">
+                      预设 OpenAPI 规约、代码示例试运行与 API Token 鉴权指南。
+                    </span>
+</label>
+<!-- Radio 3 -->
+<label class="relative flex flex-col p-3 rounded-lg border border-outline-variant bg-surface hover:bg-surface-container-low cursor-pointer transition-all">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center space-x-1.5">
+<span class="w-3.5 h-3.5 rounded-full border border-outline bg-surface-container-lowest"></span>
+<span class="font-label-md text-xs font-medium text-on-surface">内部知识库模板</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[16px]" data-icon="lock_open">lock_open</span>
+</div>
+<span class="text-[11px] text-on-surface-variant leading-relaxed">
+                      预设企业内网私有规范、敏捷冲刺备忘与员工协同目录。
+                    </span>
+</label>
+</div>
+</div>
+<!-- Field 4: 初始挂载知识空间 -->
+<div class="space-y-1.5 pt-1">
+<label class="block font-label-md text-label-md text-on-surface">
+                  初始挂载知识空间
+                </label>
+<div class="relative">
+<select class="w-full px-3 py-2 bg-surface text-on-surface border border-outline-variant rounded-lg font-body-sm text-body-sm focus:border-primary-container focus:ring-1 focus:ring-primary-container pr-10 appearance-none">
+<option selected="">核心运维空间 (已含 1 篇已批准文档)</option>
+<option>公共产品规范空间 (0 篇文档)</option>
+<option>暂不挂载 (创建后在发布树中按需绑定)</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-2.5 text-outline pointer-events-none text-[18px]" data-icon="arrow_drop_down">arrow_drop_down</span>
+</div>
+</div>
+<!-- Architectural Explanation Callout -->
+<div class="p-3 bg-surface-container rounded-lg border-l-2 border-primary-container text-xs text-on-surface-variant space-y-1 leading-relaxed">
+<div class="font-semibold text-on-surface flex items-center space-x-1.5">
+<span class="material-symbols-outlined text-[15px] text-primary" data-icon="info">info</span>
+<span>架构解耦保障</span>
+</div>
+<p>
+                  模板仅用于初始初始化配置，创建后可在站点详情中完全自由调整，绝不绑定固化站点类型。无自动激活，无需 Git/云原生部署或对象存储底层知识。
+                </p>
+</div>
+<!-- Step Action Button -->
+<div class="pt-2 flex items-center justify-between">
+<div class="text-xs text-outline">
+                  按 Enter 键也可直接触发提交
+                </div>
+<button class="px-5 py-2.5 bg-primary-container text-on-primary hover:bg-primary font-label-md text-label-md font-semibold rounded-lg shadow-sm transition-all flex items-center space-x-2 active:scale-[0.99]">
+<span>立即创建并进入导航配置</span>
+<span class="material-symbols-outlined text-[18px]" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+<!-- STEP 7 [待进行] -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-lg px-4 py-3 flex items-center justify-between text-outline">
+<div class="flex items-center space-x-3">
+<div class="w-6 h-6 rounded-full border border-outline-variant text-outline flex items-center justify-center font-mono text-xs flex-shrink-0">
+                7
+              </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">7. 配置内容来源与站点导航树 (Content Sources &amp; Navigation)</span>
+<span class="text-xs text-outline mt-0.5">从已授权空间挑选文档与层级映射，构建读者侧目录树</span>
+</div>
+</div>
+<span class="text-xs font-mono px-2 py-0.5 bg-surface-container rounded text-outline">待进行</span>
+</div>
+<!-- STEP 8 [待进行] -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-lg px-4 py-3 flex items-center justify-between text-outline">
+<div class="flex items-center space-x-3">
+<div class="w-6 h-6 rounded-full border border-outline-variant text-outline flex items-center justify-center font-mono text-xs flex-shrink-0">
+                8
+              </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">8. 选取发布主题与品牌定制 (Precision Slate Theme)</span>
+<span class="text-xs text-outline mt-0.5">配置主辅色调、企业 Logo、代码语法高亮与页脚合规版权信息</span>
+</div>
+</div>
+<span class="text-xs font-mono px-2 py-0.5 bg-surface-container rounded text-outline">待进行</span>
+</div>
+<!-- STEP 9 [待进行] -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-lg px-4 py-3 flex items-center justify-between text-outline">
+<div class="flex items-center space-x-3">
+<div class="w-6 h-6 rounded-full border border-outline-variant text-outline flex items-center justify-center font-mono text-xs flex-shrink-0">
+                9
+              </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">9. 预览草稿并验证解析一致性 (Draft Preview &amp; Resolution)</span>
+<span class="text-xs text-outline mt-0.5">全真模拟读者端多端渲染引擎，检查图片锚点与断链</span>
+</div>
+</div>
+<span class="text-xs font-mono px-2 py-0.5 bg-surface-container rounded text-outline">待进行</span>
+</div>
+<!-- STEP 10 [待进行] -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-lg px-4 py-3 flex items-center justify-between text-outline">
+<div class="flex items-center space-x-3">
+<div class="w-6 h-6 rounded-full border border-outline-variant text-outline flex items-center justify-center font-mono text-xs flex-shrink-0">
+                10
+              </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">10. 创建不可变发布构建并原子激活 (Create Publication &amp; Instant Activate)</span>
+<span class="text-xs text-outline mt-0.5">锁定版本快照哈希，零停机毫秒级切换生效</span>
+</div>
+</div>
+<span class="text-xs font-mono px-2 py-0.5 bg-surface-container rounded text-outline">待进行</span>
+</div>
+</div>
+<!-- RIGHT COLUMN (~38% = 4.5 of 12 cols, rounded to 5 or 4) -->
+<div class="col-span-12 lg:col-span-5 xl:col-span-4 space-y-4">
+<div class="flex items-center justify-between pb-1">
+<h2 class="font-headline-sm text-headline-sm text-on-surface flex items-center space-x-2">
+<span class="material-symbols-outlined text-primary text-[20px]" data-icon="schema">schema</span>
+<span>核心架构与概念模型</span>
+</h2>
+</div>
+<!-- SHEET 1: 组织与项目层级架构 (Two-Tier Scope Architecture) -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm space-y-3">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2.5">
+<span class="font-label-md text-label-md font-semibold text-on-surface flex items-center space-x-1.5">
+<span class="material-symbols-outlined text-primary text-[18px]" data-icon="corporate_fare">corporate_fare</span>
+<span>组织与项目两级作用域架构</span>
+</span>
+<span class="text-[10px] bg-surface-container text-primary font-mono px-1.5 py-0.5 rounded">Two-Tier Scope</span>
+</div>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+              AirPLM 采用扁平严格的二层模型，取消冗余的 Workspace 抽象层，降低跨部门沟通与权限穿透成本。
+            </p>
+<!-- Architecture Diagram Micro-graphic -->
+<div class="bg-surface-container-low rounded-lg p-3 border border-outline-variant space-y-2">
+<!-- Tier 1: Organization -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded p-2 flex items-center justify-between">
+<div class="flex items-center space-x-2">
+<div class="w-5 h-5 rounded bg-on-surface text-surface-container-lowest flex items-center justify-center text-[10px] font-bold">组</div>
+<span class="font-label-md text-xs font-medium text-on-surface">组织：智汇科技</span>
+</div>
+<span class="text-[10px] text-outline">企业席位 / 审计 / 计费中心</span>
+</div>
+<!-- Connecting Line Down -->
+<div class="flex justify-center -my-1">
+<span class="material-symbols-outlined text-outline text-[16px]" data-icon="south">south</span>
+</div>
+<!-- Tier 2: Project -->
+<div class="bg-primary-fixed/30 border border-primary-container/40 rounded p-2 flex items-center justify-between">
+<div class="flex items-center space-x-2">
+<div class="w-5 h-5 rounded bg-primary text-surface-container-lowest flex items-center justify-center text-[10px] font-bold">项</div>
+<span class="font-label-md text-xs font-semibold text-primary">项目：AirPLM</span>
+</div>
+<span class="text-[10px] text-primary">空间 / 站点 / 版本库边界</span>
+</div>
+</div>
+<div class="text-[11px] text-outline flex items-center space-x-1 pt-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="check_small">check_small</span>
+<span>所有生产要素天然以当前项目为最高安全沙箱隔离</span>
+</div>
+</div>
+<!-- SHEET 2: 知识空间 (Space) 与发布站点 (Site) 解耦模型 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm space-y-3">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2.5">
+<span class="font-label-md text-label-md font-semibold text-on-surface flex items-center space-x-1.5">
+<span class="material-symbols-outlined text-secondary text-[18px]" data-icon="alt_route">alt_route</span>
+<span>空间与发布站点解耦模型</span>
+</span>
+<span class="text-[10px] bg-secondary-fixed text-secondary font-mono px-1.5 py-0.5 rounded">Decoupled</span>
+</div>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+              内容生产与对外交付彻底分离。一个空间可向多个站点按需供流，一个站点也可聚合多个独立空间的内容节点。
+            </p>
+<!-- Decoupled Visual Diagram -->
+<div class="bg-surface-container-low rounded-lg p-3 border border-outline-variant">
+<div class="grid grid-cols-2 gap-2 text-center text-xs">
+<!-- Source Box -->
+<div class="bg-surface-container-lowest p-2 rounded border border-outline-variant">
+<div class="font-semibold text-primary mb-1 flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="hub">hub</span>
+<span>核心运维空间</span>
+</div>
+<div class="text-[10px] text-outline">专注生产、文档编写、不可变版本入库审核</div>
+</div>
+<!-- Decoupled Indicator -->
+<div class="bg-surface-container-lowest p-2 rounded border border-outline-variant">
+<div class="font-semibold text-secondary mb-1 flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="language">language</span>
+<span>帮助中心 / 门户</span>
+</div>
+<div class="text-[10px] text-outline">多渠道独立引用、导航树裁剪、访问鉴权</div>
+</div>
+</div>
+<!-- Relationship banner -->
+<div class="mt-2 text-center py-1 bg-surface-container-lowest border border-dashed border-outline-variant rounded text-[11px] text-on-surface-variant">
+<span>知识空间 ↛ 发布站点：多对多解耦映射引用</span>
+</div>
+</div>
+<div class="text-[11px] text-outline flex items-center space-x-1 pt-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="verified_user">verified_user</span>
+<span>空间文档草稿绝不会意外同步至公网读者端</span>
+</div>
+</div>
+<!-- PERMISSION CONTEXT NOTICE CARD (无权限/邀请管理员说明) -->
+<div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-4 space-y-3">
+<div class="flex items-start space-x-2.5">
+<span class="material-symbols-outlined text-amber-700 text-[20px] flex-shrink-0 mt-0.5" data-icon="lightbulb">lightbulb</span>
+<div class="space-y-1">
+<span class="font-label-md text-xs font-semibold text-amber-900 block">权限与协同说明</span>
+<p class="text-xs text-amber-800 leading-relaxed">
+                  若当前操作员无「新建发布站点」或「项目设置」管理权限，可点击下方「复制权限申请链接」发送给项目负责人 (<span class="font-semibold">李文华 · Admin</span>)，系统绝不自动静默发送邮件或进行任何侵入性打扰。
+                </p>
+</div>
+</div>
+<div class="pt-1 flex items-center justify-end">
+<button class="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-medium text-amber-950 bg-amber-100/80 hover:bg-amber-200/80 border border-amber-300 rounded-lg transition-colors active:scale-[0.99]" onclick="alert('权限申请链接已复制到剪贴板！');">
+<span class="material-symbols-outlined text-[15px]" data-icon="content_copy">content_copy</span>
+<span>复制权限申请链接</span>
+</button>
+</div>
+</div>
+<!-- Quick FAQ micro card -->
+<div class="px-3 py-2 text-xs text-outline flex items-center justify-between border-t border-outline-variant/60">
+<span>遇到障碍？查看《上线工程实操白皮书》</span>
+<span class="material-symbols-outlined text-[16px] text-outline hover:text-on-surface cursor-pointer" data-icon="open_in_new">open_in_new</span>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

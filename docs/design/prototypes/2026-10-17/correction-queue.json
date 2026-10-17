@@ -1,0 +1,95 @@
+[
+  {
+    "key": "api-corrected",
+    "ids": [
+      "b9254b6f6078434eba719d723975d2ac",
+      "29df38051fd0464990f3e34c5b3a6a30",
+      "16e41c3b94c3461ca1e70d8db3ef38bf",
+      "bdc1a0ea10304a38a144ef30991c87de"
+    ],
+    "file": "prompt-api-corrections.txt"
+  },
+  {
+    "key": "content-corrected",
+    "ids": [
+      "db6f724a330c4dc893a13e23eea12978",
+      "3563282e585b4feb994196f9a7820a6f",
+      "d88d015db9f6432ea63e44f54926604e",
+      "5a1c94a5704a4ed883c9e50c19b01331"
+    ],
+    "file": "prompt-content-corrections.txt"
+  },
+  {
+    "key": "search-analytics-governance-corrected",
+    "ids": [
+      "4ad5336e1c764ddd91d1e5b33423d032",
+      "315bcf794fc34f42a28c615a78938adc",
+      "c6417096c1bb46dcb6642d66345af4ab"
+    ],
+    "file": "prompt-search-governance-analytics-corrections.txt"
+  },
+  {
+    "key": "management-corrected",
+    "ids": [
+      "9f5b7e492b854e2a9ef7f4f3942c18e4",
+      "ca2ccf8c40ba4d7b89d428b8affc09da",
+      "0dae4ecb2b304bc4b85c7b6ef4f29859"
+    ],
+    "file": "prompt-management-corrections.txt"
+  },
+  {
+    "key": "publication-corrected",
+    "ids": [
+      "7eebb42e5f844b32a5d12e28089e4f50",
+      "f7e4de33b0db4697873cbf939e155428",
+      "abf4e0f43e41486998ceb862810919e4"
+    ],
+    "file": "prompt-publication-corrections.txt"
+  },
+  {
+    "key": "site-corrected",
+    "ids": [
+      "d18c7d80e9c74d07ad99bc225d035849",
+      "088cfe64c9ec4760aa6844b7f1588837",
+      "7258e35a7f6646f1940bd28be9355d5b"
+    ],
+    "file": "prompt-site-corrections.txt"
+  },
+  {
+    "key": "legacy-corrected",
+    "ids": [
+      "697292073a9b4e45acad51c5090524e3",
+      "4fed17af530f4e899a76d5de5d5910f7",
+      "5c3d9b2c34084038bd7b704dd074247c"
+    ],
+    "file": "prompt-legacy-corrections.txt"
+  },
+  {
+    "key": "faq-api-corrected",
+    "ids": [
+      "6900c86db5844de8b8cdb1733d62e811",
+      "6681271829fc49e1928348d21e584d1f",
+      "a5635439bd57441fb194c39d5ad9f2ee",
+      "3c69102a26c54bd584045968be2607ee"
+    ],
+    "file": "prompt-faq-api-corrections.txt"
+  },
+  {
+    "key": "editor-corrected",
+    "ids": [
+      "9ce48d62cdf94f6cbe674a5c207da32c",
+      "8037206d731c40ada7708f1752a18099",
+      "13423daf3b3f46449744a3821f919658"
+    ],
+    "file": "prompt-editor-corrections.txt"
+  },
+  {
+    "key": "help-center-corrected",
+    "ids": [
+      "6f25a222c460402fb0e8ec1be6c2fa6c",
+      "0cc07cb86abc404a9bc5ff179a19d250",
+      "493a80555c16466796aa3a08e74ede09"
+    ],
+    "file": "prompt-reader-corrections.txt"
+  }
+]

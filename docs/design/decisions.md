@@ -1,0 +1,342 @@
+# DocFabric UI / Information Architecture Decisions
+
+Last updated: 2026-10-16
+
+本文件记录原型阶段形成、但不属于底层技术架构 ADR 的产品信息架构与 UI/UX 决策。
+
+## 已确认的信息架构
+
+### 1. Organization 与 Project 是两个明确层级
+
+- Organization 是组织级作用域，例如“智汇科技有限公司”。
+- Project 是产品/系统级知识边界，例如 AirPLM、GateFlow、DQA、ALM。
+- 文档、FAQ、API 文档、复用内容、素材、Space、Site、Version、Search、Analytics、Project Members、Project Settings 均属于当前 Project。
+- Organization 级页面不显示 Project 内的文档、FAQ、Space、Site 等项目级导航。
+
+推荐导航心智模型：
+
+```text
+Organization
+  └─ Project Hub
+      ├─ AirPLM
+      ├─ GateFlow
+      └─ DQA
+
+进入 Project 后：
+Project Workspace
+  ├─ Content
+  ├─ Spaces
+  ├─ Sites
+  ├─ Versions
+  └─ ...
+```
+
+### 2. Project Hub 是组织级入口
+
+需要存在独立的组织级“项目中心 / Project Hub”，用于：
+
+- 浏览项目
+- 搜索项目
+- 最近访问
+- 创建项目
+- 进入项目
+- 查看项目负责人、内容数量、站点数量、最近更新时间等摘要
+
+项目创建至少有两个入口：
+
+1. Project Hub 的“新建项目”。
+2. Project Workspace 左上 Project Switcher 中的“新建项目”。
+
+Project Hub V1 原型已通过评审并冻结（APPROVED）。冻结内容包括：
+
+- Organization Scope 的独立 Sidebar。
+- “新建项目”作为一级动作。
+- 最近访问 + 全部项目。
+- 搜索、状态过滤、团队过滤、排序。
+- Grid / List 两种视图。
+- Project Card 统一展示内容数、发布站点数、知识健康度。
+- Project Template 只用于创建时初始化，不形成永久 Project Type。
+
+### 3. Project Workspace 左侧导航全部是 Project-scoped
+
+用户选中 AirPLM 后，左侧的：
+
+```text
+总览
+文档
+FAQ
+API 文档
+复用内容
+素材库
+知识空间
+发布站点
+版本管理
+搜索
+访问分析
+成员与权限
+设置
+```
+
+默认都指向 AirPLM 的资源。
+
+切换到 GateFlow 后，同一套导航自动切换到 GateFlow 的数据作用域。
+
+### 4. Space 与 Site 严格区分
+
+Space：内容组织边界，回答“知识属于哪个领域/空间”。
+
+Site：发布渠道，回答“哪些内容以什么导航、主题、权限和域名发布给谁”。
+
+```text
+Project
+  ├─ Spaces
+  │   ├─ 用户指南
+  │   ├─ API 规范
+  │   └─ 运维交付
+  │
+  └─ Sites
+      ├─ 帮助中心
+      ├─ Developer Portal
+      └─ 内部知识库
+```
+
+约束：
+
+- Site != Space。
+- 一个 Site 可以消费多个 Space。
+- 同一个 Space 可以被多个 Site 使用。
+- Site 不拥有独立的内容副本。
+
+### 5. Project Overview 上的卡片是 Site
+
+当前 Overview 中：
+
+- 帮助中心
+- Developer Portal
+- 内部知识库
+
+均为 Published Site，不是 Knowledge Space。
+
+Overview 的该区域应明确显示标题“发布站点”。
+
+### 6. Overview 不无限展开所有 Site
+
+Project 可以拥有任意数量的 Site。
+
+Overview 最多展示 3 个重点站点，不使用无限 Card 网格，也不使用 Carousel。
+
+推荐规则：
+
+- 支持“固定到总览 / Pin to Overview”。
+- 最多固定 3 个 Site。
+- 未配置 Pin 时，可按最近发布/最近访问等规则选取默认 3 个。
+- 区域提供“查看全部 N 个”进入完整 Site Management 页面。
+
+### 7. Site Management 是完整站点管理入口
+
+“发布站点”页面负责管理 Project 下全部 Site，适合使用紧凑 Table/List，而不是无限大卡片。
+
+需要支持：
+
+- 新建站点
+- 内容来源
+- 访问方式 / Auth
+- 状态
+- 最近发布
+- 负责人
+- Preview / Open
+- 配置
+- Publish
+- Publication History
+- 固定到总览
+
+具体页面布局待 Stitch 原型评审后冻结。
+
+### 8. Help Center / Developer Portal / Internal Knowledge 是 Site Template
+
+这些名称应作为创建 Site 时的模板，而不是硬编码、不可扩展的 Site Type。
+
+推荐模板：
+
+- Help Center
+- Developer Portal
+- Internal Knowledge
+- Partner Portal
+- Blank Site
+
+模板仅初始化 Navigation、Theme、Content Filters 等默认配置；创建后本质上都是统一 Site 模型。
+
+
+### 9. Project Hub V1 术语规范
+
+Project Hub 已批准，以下术语作为实现规范直接修正，无需重新生成原型：
+
+- 左侧分组“组织空间”统一改为“组织管理”，避免与 Project 内“知识空间 / Space”混淆。
+- Organization 下方不使用“企业版工作空间”作为领域名称，统一简化为“企业版”或等价套餐信息。
+- Organization / Project 聚合的 Content 统计使用“项”，例如“518 项知识内容”“324 项内容”；只有明确只统计 Document 时才使用“篇文档”。
+- Project Template 是创建辅助能力，不是 Project Type。创建后 Project 是通用长期实体。
+- Project Card 最多展示 3 个 Site 名称；超过 3 个时显示 `+N`，完整列表进入 Site Management。
+
+Project Hub V1 冻结的主要心智模型：
+
+```text
+Organization
+  └─ Project Hub
+      ├─ Recent Projects
+      ├─ All Projects
+      └─ Create Project
+           └─ Optional Project Template
+
+Project Card
+  ├─ Current Product Version
+  ├─ Content Count
+  ├─ Published Site Count
+  ├─ Knowledge Health
+  ├─ Owner Team
+  └─ Last Updated
+```
+
+## 10. Document / Space / Collection 归属模型已冻结
+
+- 一个 Document 必须且只能属于一个 Space。
+- 一个 Document 可属于同一 Space 下 `0..N` 个 Collection。
+- Document 最多有一个 Primary Collection，也可以没有。
+- Collection membership 引用同一个 Document identity，不创建副本、镜像或同步副本。
+- Collection 只负责知识组织，不是权限边界，也不是 Site Navigation。
+- Space 根节点允许直接存在 Document；Collection 不是创建 Document 的前置条件。
+- “添加已有文档”在 Collection 上表示为当前 Space 内既有 Document 新增 membership。跨 Space 迁移属于高影响操作“更改所属知识空间”。
+
+推荐心智模型：
+
+```text
+Project
+├─ Space A
+│  ├─ Collections
+│  └─ Documents
+├─ Space B
+│  ├─ Collections
+│  └─ Documents
+└─ Document Management
+   └─ Project-wide projection of all Documents
+```
+
+### 11. Document Management 是 Project-wide 管理视图
+
+Sidebar 的“文档”是管理入口，不代表 Document 在领域上脱离 Space 独立存在。
+
+- 默认一行表示一个 Document identity。
+- 多 Collection membership 在同一行中聚合展示。
+- 多语言默认聚合展示 DocumentVariant，不按 Locale 复制 Document 行。
+- Collection Filter 必须依赖 Space Filter。
+- Document editorial state 使用 `草稿 / 审核中 / 已批准 / 已归档`，禁止使用全局“已发布”。
+- Publication 由 Site 独立管理。
+
+详细基准：`docs/design/screens/document-management-v1.md`。
+
+### 12. Document Editor V2 采用 block-first 编辑模式
+
+Document Editor 默认布局：
+
+```text
+Project Sidebar | Document Editor | Document Properties
+```
+
+当前 Space 的内容结构只作为可选、可收起的上下文导航：
+
+```text
+Project Sidebar | Space Content Context | Document Editor | Document Properties
+```
+
+约束：
+
+- Space Content Context 默认收起，不是 Document Editor 自己拥有的文档树。
+- Collection 的创建、重命名、移动、排序仍由 `Space Detail / Content Structure` 管理。
+- 同一 Document 在多个 Collection 中出现时，必须区分 `Current Document` 与 `Active Structure Context`。
+- 只有 Active Context 使用强高亮，其他 occurrence 仅弱标记为同一 Document。
+- 从 Space Content Structure 进入时保留用户点击的 membership 作为 Active Context；从 Document Management 进入时优先使用 Primary Collection；无 Collection 时使用 Space root。
+- 点击当前 Document 的另一个 occurrence 只切换结构上下文，不切换 Document identity，不创建 Working Copy。
+
+编辑体验冻结为：
+
+- 顶部 Action Bar 只放 Undo / Redo / Focus、Preview Context、Submit Review、History / More。
+- Document 状态、保存状态、基准 Revision 放在 Document Header。
+- Space / Collection / Audience / Product Version / Owner / Locale 放在 Properties。
+- 每个 Block hover / focus 显示 `+` 与 block handle。
+- `+` 与 `/` 打开同一 Block Insert Menu。
+- 选中文本时显示 inline Bubble Menu。
+- Table / Image / Code / Callout / API Reference 使用 block-specific contextual toolbar。
+- Document Editor 不提供全局 Publish 按钮。
+- GlobalTopBar 继续使用锁定的 Project App Shell；修订历史属于 Editor Action Bar，不在 GlobalTopBar 重复增加入口。
+
+详细基准：`docs/design/screens/document-editor-v2.md`。
+
+### 13. V1 编辑器能力边界
+
+- Audience 固定为 `Public / Customer / Partner / Internal / Private`。
+- V1 不实现实时协同与 AI 写作；协作头像与 AI 润色只可视为未来占位，不进入 Phase 2 的必需实现。
+- Phase 9 再引入 Yjs / Collaboration / AI Writing。
+
+## 2026-10-16 原型状态（历史记录）
+
+| Screen | Status | Notes |
+|---|---|---|
+| Project Overview | REVISE | 主体已接近基准，待最后 Shell / 文案一致性收敛 |
+| Project Hub | APPROVED | Organization Scope 正式入口 |
+| Site Management | APPROVED | Site / Content Source / Publication 边界已冻结 |
+| Knowledge Space Management | REVISE | 主体方向正确，待最终 Shell / 语义收敛 |
+| Space Detail / Content Structure | APPROVED | Collection / membership / root Document 已冻结 |
+| Space Detail / Permissions | APPROVED | Project → Space → Document 权限边界已冻结 |
+| Space Detail / Settings | APPROVED | Space-owned settings 已冻结 |
+| Space Detail / Overview | APPROVED | 只聚合已冻结能力 |
+| Document Management | APPROVED | Project-wide Document 管理视图 |
+| Document Editor V2 | APPROVED | Block-first；Space Context 可选；含少量实现时微修正 |
+| Site Navigation Builder | NEXT | 下一张高风险核心原型 |
+
+## 暂不冻结的内容
+
+以下内容必须等待原型评审，不应在开发计划中提前固化：
+
+- Create Project Wizard 的步骤与字段布局
+- Project Switcher 的最终交互细节
+- Site Management 的 Table/List 视觉实现
+- Create Site Wizard 的最终步骤
+- Site Pin 的具体交互位置
+
+原型批准后，再将对应页面状态更新为 `APPROVED`。
+
+## 2026-10-17 原型补全与自动评审
+
+本轮覆盖52个页面/状态模板，选定稿与来源见 [原型核对索引](REVIEW-INDEX.md)。全部本轮候选保持人工确认PENDING，不覆盖此前的领域模型决策，也不把自动评审升级为人工批准。
+
+- 来源Stitch项目：`projects/933143542166263142`；原始Operations已评审并修正，补齐API子页、内容与管理、编校、发布闭环、读者端、首次使用与共享状态。
+- 固定候选清单：`prototypes/2026-10-17/selected-candidates.json`；截图/HTML/生成结果/问题记录保留，后续新增结果不自动替换人工核对目标。
+- Stitch最后五页文案修改遇连接错误，保留原稿并制作本地静态语义修正版：总览、首次引导、内容来源、空间设置、保存冲突。来源映射见`local-corrections.json`，未写回Stitch，也未实现业务功能。
+- API版本、定义修订、内容Revision、产品版本与Publication继续分离；API不走Document/FAQ编校审核状态机。WorkingCopy保存不生成Revision，批准只使修订具备未来解析资格。
+- 当前激活Publication不因草稿、批准新修订、API导入、素材替换或新构建完成而自动改变。构建成功、显式激活、历史制品回滚分别展示。
+- 默认角色/发布授权、复用依赖固定时机、素材版本与AltText、公开站点受众、Locale回退、归档影响、指标口径均为待人工确认提案，见人工清单。
+- 管理端按权限检索草稿是候选提案；读者端仍只搜索当前Publication，不把管理搜索与读者投影混用。
+- 键盘、焦点、读屏、权限、并发保存、发布原子性、回滚和真实响应式需要后续实现实测；静态原型不构成功能验收。
+
+## 2026-10-17 人工评审确认与设计基线冻结（APPROVED）
+
+用户已完成原型评审与 10 项核心业务规则拍板，设计基线正式冻结（后续细节可在功能实现后按模块级微调）：
+
+### A. 原型交互与视觉修正决定
+1. **Project 内不设组织切换器**：进入具体 Project 后，左侧 Sidebar 顶部只保留 **Project Switcher（项目切换入口）**，无需在项目内切换组织。
+2. **组织切换与新建入口收敛至 Project Hub**：组织的切换与新建入口统一收敛在组织级入口 **Project Hub（组织项目中心）**。
+3. **保存恢复与并发冲突（`b6e1151d2e204b74982b204d931d1f32`）视觉方案**：
+   - **视觉与布局**：采用 **Stitch 原图** 的双栏卡片高对比视觉设计（含变更块摘要与行级/块级内联代码/文本 diff 预览，基于 KDoc 块级稳定 ID 与客户端内存比对即可低成本实现，无额外架构复杂度）。
+   - **业务与文案约束**：继承本地修正版的安全语义——严格基于同一文档、同一批准基准比较本地缓存与服务器最新 `WorkingCopy`；不引入分支（Branch）实体、保存草稿不生成 `Revision`、重新加载服务器草稿前必须经过二次丢弃确认。
+4. **其余原型页面**：全部确认通过（APPROVED），进入开发基线，后期功能实现后再做模块级微调。
+
+### B. 10 项核心业务规则正式拍板
+1. **复用内容（Snippet）依赖锁定与升级**：消费文档引用 `snippetRef` 时，绑定精确的已批准 Snippet 修订号；Snippet 更新后不静默改写消费方，需在消费方草稿（WorkingCopy）中显式升级引用并重新提审。
+2. **素材（Asset）版本与 AltText 归属**：替换素材时生成新 Asset 版本，历史已激活 Publication 仍锁定旧版本不变；`AltText` 在素材库维护默认值，且允许在文档引用节点（`image` block）按上下文覆写。
+3. **默认角色与站点发布权限**：保持 4 类精简角色（管理员、编辑者、审核者、查看者），站点构建 / 激活 / 回滚权限归属“项目管理员 / 站点负责人”，不单独拆分第 5 类角色。
+4. **公开站点的 Audience 过滤边界**：`Audience`（Public / Customer / Partner / Internal / Private）仅作为内容分类与筛选标签，不与站点鉴权强绑定；当公开（匿名可访问）站点勾选了非 `Public` 标签时，UI 给出显式风险提示，由管理员确认后允许发布。
+5. **多语言（Locale）缺失与回退策略**：站点可按语言配置策略（默认“缺失目标语言已批准变体时在构建预览中告警并隐藏该未翻译文档”，可选开启“显式回退展示默认语言并标注未翻译提示”），绝不静默伪装成已翻译变体。
+6. **发布构建（Build）与激活（Activate）流程**：构建与激活默认分步执行，构建生成候选制品后需人工核对预览并显式点击“激活”；支持在触发构建时可选勾选“构建成功后若无告警则自动激活”。
+7. **Project 与 Space 归档（Archive）边界**：归档后冻结新建、编辑与新发布构建；已激活的线上站点保持原样可访问（避免生产断网，下线需在站点管理中显式执行“停用站点”）；Space 归档后，新触发的站点构建默认不再解析该 Space 内容（并在构建预览中提示）。
+8. **产品版本（Product Version）默认值变更**：切换默认产品版本仅作为后续新建内容（文档/FAQ）与新建站点的默认初始值，既有文档的适用版本与已配置站点的来源规则保持不变，不自动迁移或改写。
+9. **管理端搜索 vs 读者端搜索范围**：管理端搜索支持按用户 Space 权限检索全部状态（含草稿 `WorkingCopy` 与审核中内容）；读者端搜索严格只索引当前站点 `Active Publication` 的内容，两套索引/查询逻辑物理隔离。
+10. **访问分析（Analytics）统计口径**：PV 按页面加载计、UV 按匿名会话/用户日去重；无结果率 = 返回 0 条结果的检索次数 / 总检索次数；文档有帮助率 = 有帮助投票 / 总投票数；V1 原始明细保留 90 天，按日聚合指标长期保留。

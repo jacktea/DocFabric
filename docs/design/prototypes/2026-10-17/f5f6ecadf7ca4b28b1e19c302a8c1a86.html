@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-surface-bright" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>DocFabric Design Baseline Candidate — Asset Library — Reviewed</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter,+-apple-system,+BlinkMacSystemFont,+'PingFang+SC',+'HarmonyOS+Sans+SC',+sans-serif:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-bright": "#faf8ff",
+            "tertiary": "#00423c",
+            "on-surface": "#131b2e",
+            "secondary-container": "#5bb8fe",
+            "secondary-fixed": "#cce5ff",
+            "secondary": "#006398",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-fixed": "#001d31",
+            "secondary-fixed-dim": "#93ccff",
+            "inverse-primary": "#c3c0ff",
+            "surface": "#faf8ff",
+            "on-secondary": "#ffffff",
+            "on-background": "#131b2e",
+            "inverse-surface": "#283044",
+            "tertiary-fixed-dim": "#6bd8cb",
+            "primary-container": "#4338ca",
+            "on-error-container": "#93000a",
+            "on-error": "#ffffff",
+            "inverse-on-surface": "#eef0ff",
+            "background": "#faf8ff",
+            "surface-tint": "#5148d7",
+            "tertiary-container": "#005c54",
+            "surface-dim": "#d2d9f4",
+            "on-tertiary-container": "#69d6c9",
+            "surface-container-low": "#f2f3ff",
+            "on-secondary-fixed-variant": "#004b73",
+            "primary-fixed": "#e3dfff",
+            "surface-variant": "#dae2fd",
+            "on-secondary-container": "#00476e",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed-variant": "#372abf",
+            "surface-container-high": "#e2e7ff",
+            "on-tertiary-fixed-variant": "#005049",
+            "error": "#ba1a1a",
+            "on-tertiary-fixed": "#00201d",
+            "error-container": "#ffdad6",
+            "surface-container": "#eaedff",
+            "on-primary-fixed": "#100069",
+            "on-primary": "#ffffff",
+            "primary": "#2a14b4",
+            "on-surface-variant": "#464554",
+            "on-primary-container": "#c1beff",
+            "surface-container-highest": "#dae2fd",
+            "outline": "#777586",
+            "tertiary-fixed": "#89f5e7",
+            "outline-variant": "#c7c4d7"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-lg": "1rem",
+            "space-2xs": "0.25rem",
+            "space-3xl": "3rem",
+            "space-md": "0.75rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "margin-mobile": "0.75rem",
+            "gutter": "1rem",
+            "space-3xs": "0.125rem",
+            "gutter-dense": "0.5rem",
+            "space-xs": "0.375rem",
+            "space-2xl": "2rem"
+          },
+          "fontFamily": {
+            "label-md": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "headline-xl": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "headline-lg": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "label-sm": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "code-block": ["\"'JetBrains Mono', Consolas, Monaco, monospace\""],
+            "headline-sm": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "body-md": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "headline-md": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "headline-lg-mobile": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "code-inline": ["\"'JetBrains Mono', Consolas, Monaco, monospace\""],
+            "headline-xl-mobile": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "body-lg": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""],
+            "body-sm": ["\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""]
+          },
+          "fontSize": {
+            "label-md": ["13px", {"lineHeight": "18px", "letterSpacing": "0.005em", "fontWeight": "500"}],
+            "headline-xl": ["30px", {"lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+            "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600"}],
+            "label-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+            "code-block": ["13px", {"lineHeight": "20px", "letterSpacing": "0em", "fontWeight": "400"}],
+            "headline-sm": ["15px", {"lineHeight": "22px", "letterSpacing": "-0.005em", "fontWeight": "600"}],
+            "body-md": ["14px", {"lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400"}],
+            "headline-md": ["18px", {"lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+            "headline-lg-mobile": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+            "code-inline": ["13px", {"lineHeight": "18px", "letterSpacing": "-0.01em", "fontWeight": "400"}],
+            "headline-xl-mobile": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600"}],
+            "body-lg": ["16px", {"lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400"}],
+            "body-sm": ["13px", {"lineHeight": "18px", "letterSpacing": "0.005em", "fontWeight": "400"}]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 18px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-block;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      -webkit-font-feature-settings: 'liga';
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col bg-surface-container-lowest text-on-surface antialiased overflow-hidden font-body-sm text-body-sm">
+<!-- TOP BAR (DocFabric Precision Slate standard: 56px, 1px hairline border, logo, breadcrumbs, search, status, profile) -->
+<header class="h-14 border-b border-outline-variant/60 bg-surface-container-lowest flex items-center justify-between px-space-lg flex-shrink-0 z-30">
+<div class="flex items-center gap-space-md">
+<!-- Logo DF (Indigo) -->
+<div class="flex items-center gap-2 pr-3 border-r border-outline-variant/50">
+<div class="w-7 h-7 rounded bg-primary-container flex items-center justify-center text-white font-headline-sm text-headline-sm font-bold tracking-tight">
+          DF
+        </div>
+<span class="font-headline-sm text-headline-sm font-semibold tracking-tight text-on-surface">DocFabric</span>
+</div>
+<!-- Breadcrumbs -->
+<nav class="flex items-center gap-2 font-label-md text-label-md text-on-surface-variant">
+<span class="hover:text-on-surface cursor-pointer">智汇科技</span>
+<span class="text-outline-variant text-[11px]">/</span>
+<span class="hover:text-on-surface cursor-pointer">AirPLM</span>
+<span class="text-outline-variant text-[11px]">/</span>
+<span class="font-semibold text-primary-container">素材库</span>
+</nav>
+</div>
+<!-- Global search and actions -->
+<div class="flex items-center gap-space-md">
+<!-- Search input trigger (Cmd+K) -->
+<div class="relative flex items-center cursor-pointer group">
+<div class="w-64 h-8 bg-surface-container-low border border-outline-variant/70 rounded px-2.5 flex items-center justify-between text-on-surface-variant group-hover:border-primary-container/60 transition-colors">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-outline text-[16px]">search</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant/80">搜索文档、素材或指令...</span>
+</div>
+<kbd class="font-code-inline text-[11px] bg-surface-container-lowest border border-outline-variant/60 rounded px-1.5 py-0.5 text-outline">⌘K</kbd>
+</div>
+</div>
+<!-- Notifications & Help -->
+<div class="flex items-center gap-1 text-on-surface-variant">
+<button class="w-8 h-8 rounded flex items-center justify-center hover:bg-surface-container hover:text-on-surface transition-colors" title="通知">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="w-8 h-8 rounded flex items-center justify-center hover:bg-surface-container hover:text-on-surface transition-colors" title="帮助与文档">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+</div>
+<div class="h-4 w-px bg-outline-variant/60"></div>
+<!-- Avatar LW 李文华 (ADMIN) -->
+<div class="flex items-center gap-2 pl-1 cursor-pointer">
+<div class="w-7 h-7 rounded-full bg-primary-container text-white flex items-center justify-center font-label-sm text-label-sm font-semibold">
+          LW
+        </div>
+<div class="flex flex-col leading-none">
+<span class="font-label-md text-label-md font-medium text-on-surface">李文华</span>
+<span class="text-[10px] text-primary-container font-semibold tracking-wider">ADMIN</span>
+</div>
+</div>
+</div>
+</header>
+<!-- BODY / WORKSPACE (Three panel baseline: Left SideNavBar, Center Canvas, Right Inspector) -->
+<div class="flex flex-1 overflow-hidden">
+<!-- SIDEBAR NAV (Strictly conformant to specs: AirPLM v3.0, Categories, Active Indigo highlight on 素材库) -->
+<aside class="w-64 h-full bg-surface-container-low border-r border-outline-variant/60 flex flex-col justify-between flex-shrink-0 select-none">
+<!-- Top switcher & Nav Hierarchy -->
+<div class="flex flex-col overflow-y-auto flex-1 py-space-sm px-space-xs">
+<!-- Organization/Project switcher -->
+<div class="mx-1 mb-3 p-2 bg-surface-container-lowest border border-outline-variant/60 rounded flex items-center justify-between cursor-pointer hover:border-primary-container/40 transition-colors">
+<div class="flex items-center gap-2 overflow-hidden">
+<div class="w-6 h-6 rounded bg-primary-container/10 text-primary-container flex items-center justify-center font-label-md text-label-md font-bold">
+              PL
+            </div>
+<div class="flex flex-col truncate">
+<span class="font-headline-sm text-[13px] font-semibold text-on-surface leading-tight truncate">AirPLM v3.0</span>
+<span class="text-[11px] text-on-surface-variant truncate">智汇科技有限公司</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline text-[16px]">unfold_more</span>
+</div>
+<!-- Navigation Sections -->
+<nav class="space-y-4 px-1">
+<!-- Section: Standalone Overview -->
+<div>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[17px] text-outline">dashboard</span>
+<span>总览</span>
+</a>
+</div>
+<!-- Section: 内容 -->
+<div class="space-y-0.5">
+<div class="px-2.5 py-1 text-[11px] font-medium text-outline uppercase tracking-wider">内容</div>
+<a class="flex items-center justify-between px-2.5 py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded transition-colors font-label-md text-label-md" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[17px] text-outline">description</span>
+<span>文档</span>
+</div>
+<span class="font-code-inline text-[11px] bg-surface-container px-1.5 py-0.2 rounded text-outline">324</span>
+</a>
+<a class="flex items-center justify-between px-2.5 py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded transition-colors font-label-md text-label-md" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[17px] text-outline">quiz</span>
+<span>FAQ</span>
+</div>
+<span class="font-code-inline text-[11px] bg-surface-container px-1.5 py-0.2 rounded text-outline">48</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[17px] text-outline">api</span>
+<span>API 文档</span>
+</a>
+<a class="flex items-center justify-between px-2.5 py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded transition-colors font-label-md text-label-md" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[17px] text-outline">code</span>
+<span>复用内容</span>
+</div>
+<span class="font-code-inline text-[11px] bg-surface-container px-1.5 py-0.2 rounded text-outline">16</span>
+</a>
+<!-- Active item: 素材库 -->
+<a class="flex items-center justify-between bg-primary-container text-white font-semibold rounded px-2.5 py-1.5 shadow-sm" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[17px]">folder_open</span>
+<span>素材库</span>
+</div>
+<span class="text-[11px] bg-white/20 px-1.5 py-0.2 rounded text-white font-code-inline">128</span>
+</a>
+</div>
+<!-- Section: 知识与发布 -->
+<div class="space-y-0.5">
+<div class="px-2.5 py-1 text-[11px] font-medium text-outline uppercase tracking-wider">知识与发布</div>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[17px] text-outline">hub</span>
+<span>知识空间</span>
+</a>
+<a class="flex items-center justify-between px-2.5 py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded transition-colors font-label-md text-label-md" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[17px] text-outline">language</span>
+<span>发布站点</span>
+</div>
+<span class="font-code-inline text-[11px] bg-surface-container px-1.5 py-0.2 rounded text-outline">5</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[17px] text-outline">history</span>
+<span>版本管理</span>
+</a>
+</div>
+<!-- Section: 运营 -->
+<div class="space-y-0.5">
+<div class="px-2.5 py-1 text-[11px] font-medium text-outline uppercase tracking-wider">运营</div>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[17px] text-outline">search_insights</span>
+<span>搜索</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[17px] text-outline">bar_chart</span>
+<span>访问分析</span>
+</a>
+</div>
+<!-- Section: 管理 -->
+<div class="space-y-0.5">
+<div class="px-2.5 py-1 text-[11px] font-medium text-outline uppercase tracking-wider">管理</div>
+<a class="flex items-center justify-between px-2.5 py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded transition-colors font-label-md text-label-md" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[17px] text-outline">group</span>
+<span>成员与权限</span>
+</div>
+<span class="font-code-inline text-[11px] bg-surface-container px-1.5 py-0.2 rounded text-outline">18</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[17px] text-outline">settings</span>
+<span>项目设置</span>
+</a>
+</div>
+</nav>
+</div>
+<!-- Footer: Only avatar LW 李文华 (NO app version, NO persistent creation CTA) -->
+<div class="p-3 border-t border-outline-variant/60 bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-full bg-primary-container text-white flex items-center justify-center font-label-sm text-[11px] font-semibold">
+            LW
+          </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-medium text-on-surface leading-tight">李文华</span>
+<span class="text-[11px] text-on-surface-variant">系统管理员</span>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-on-surface p-1 rounded hover:bg-surface-container">
+<span class="material-symbols-outlined text-[16px]">more_vert</span>
+</button>
+</div>
+</aside>
+<!-- CENTER CANVAS (Asset Grid & Upload Queue) -->
+<main class="flex-1 flex flex-col bg-surface-container-lowest overflow-hidden min-w-0">
+<!-- Sub-header & Action Controls -->
+<div class="px-space-xl pt-5 pb-3 border-b border-outline-variant/50 flex-shrink-0">
+<div class="flex items-start justify-between mb-3">
+<div>
+<div class="flex items-baseline gap-2">
+<h1 class="font-headline-lg text-headline-lg font-semibold text-on-surface tracking-tight">素材库</h1>
+<span class="font-label-md text-label-md text-on-surface-variant bg-surface-container px-2 py-0.5 rounded">128 个素材</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 max-w-2xl">
+              项目级多媒体与图表静态资产中心。已发布站点对素材建立不可变哈希版本锁定，支持同名替换生成新版本。
+            </p>
+</div>
+<div class="flex items-center gap-2 flex-shrink-0">
+<button class="h-8 px-3 border border-outline-variant/80 rounded bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-md text-label-md transition-all active:scale-[0.99] flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">checklist</span>
+<span>批量管理</span>
+</button>
+<button class="h-8 px-3.5 rounded bg-primary-container hover:bg-[#3730A3] text-white font-label-md text-label-md font-medium transition-all active:scale-[0.99] flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[17px]">upload</span>
+<span>+ 上传素材</span>
+</button>
+</div>
+</div>
+<!-- Filter & Search Toolbar -->
+<div class="flex items-center justify-between gap-3 pt-2">
+<!-- Search input -->
+<div class="relative flex-1 max-w-md">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[16px]">search</span>
+<input class="w-full h-8 pl-8 pr-3 text-body-sm bg-surface-container-low/70 border border-outline-variant/70 rounded focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none transition-colors" placeholder="搜索素材名称、标签或引用路径..." type="text"/>
+</div>
+<!-- Dropdown Filter Groups -->
+<div class="flex items-center gap-2 flex-wrap">
+<div class="h-8 px-2.5 border border-outline-variant/70 rounded bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md flex items-center gap-1.5 cursor-pointer">
+<span>全部类型 (图片, SVG, 架构图, PDF)</span>
+<span class="material-symbols-outlined text-[15px] text-outline">expand_more</span>
+</div>
+<div class="h-8 px-2.5 border border-outline-variant/70 rounded bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md flex items-center gap-1.5 cursor-pointer">
+<span>负责人</span>
+<span class="material-symbols-outlined text-[15px] text-outline">expand_more</span>
+</div>
+<div class="h-8 px-2.5 border border-outline-variant/70 rounded bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md flex items-center gap-1.5 cursor-pointer">
+<span>使用状态 (引用中, 未引用)</span>
+<span class="material-symbols-outlined text-[15px] text-outline">expand_more</span>
+</div>
+<div class="h-8 px-2.5 border border-outline-variant/70 rounded bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md flex items-center gap-1.5 cursor-pointer">
+<span class="text-on-surface-variant">排序:</span>
+<span>最新更新</span>
+<span class="material-symbols-outlined text-[15px] text-outline">expand_more</span>
+</div>
+<!-- View Toggles -->
+<div class="flex items-center border border-outline-variant/70 rounded p-0.5 bg-surface-container-low ml-1">
+<button class="h-6 px-2 rounded bg-surface-container-lowest text-primary-container font-label-md text-label-md shadow-xs flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">grid_view</span>
+<span>网格</span>
+</button>
+<button class="h-6 px-2 rounded text-on-surface-variant hover:text-on-surface font-label-md text-label-md flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">format_list_bulleted</span>
+<span>列表</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Scrollable Grid Canvas & Upload Banner -->
+<div class="flex-1 overflow-y-auto px-space-xl py-space-md space-y-4">
+<!-- Top Inset: Upload Progress / Error Simulation Banner -->
+<div class="space-y-2"><div class="flex items-center justify-between text-[11px] font-semibold text-outline uppercase tracking-wider"><span>异步上传任务队列 (2 个任务)</span><span class="text-[11px] text-on-surface-variant font-normal">独立后台线程处理</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3"><div class="p-3 bg-surface-container-low border border-primary-container/30 rounded flex flex-col justify-between shadow-xs"><div class="flex items-center justify-between text-body-sm font-label-md text-label-md mb-1.5"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary-container text-[18px] animate-spin">sync</span><span class="text-on-surface font-medium truncate">上传中: system_topology_v3.png</span><span class="text-primary-container font-code-inline text-[12px]">(78%)</span></div><span class="text-outline text-label-sm">剩余 4 秒</span></div><div class="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden"><div class="bg-primary-container h-full rounded-full transition-all duration-300" style="width: 78%;"></div></div></div><div class="p-3 bg-error-container/40 border border-error/30 rounded flex items-center justify-between shadow-xs"><div class="flex items-center gap-2 overflow-hidden"><span class="material-symbols-outlined text-error text-[18px]">error</span><span class="text-on-surface font-medium text-body-sm truncate">上传失败: error_log_sample.svg (网络超时)</span></div><div class="flex items-center gap-2 flex-shrink-0"><button class="text-primary-container hover:underline font-label-sm text-label-sm font-semibold">重试</button><span class="text-outline-variant text-[11px]">|</span><button class="text-outline hover:text-on-surface font-label-sm text-label-sm">取消</button></div></div></div></div>
+<!-- Grid of Assets (4 Columns Cards) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+<!-- Card 1 (Selected with indigo ring) -->
+<div class="group relative bg-surface-container-lowest border-2 border-primary-container rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer ring-2 ring-primary-container/20">
+<div class="absolute top-2 left-2 z-10 flex items-center gap-1.5">
+<span class="h-5 px-1.5 bg-primary-container text-white rounded text-[10px] font-semibold uppercase tracking-wider">v2 选中</span>
+</div>
+<div class="absolute top-2 right-2 z-10 opacity-100 flex items-center gap-1">
+<button class="w-6 h-6 rounded bg-surface-container-lowest/90 text-on-surface hover:bg-surface-container-lowest shadow-xs flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]">more_vert</span>
+</button>
+</div>
+<!-- Thumbnail preview -->
+<div class="h-36 w-full bg-slate-900 border-b border-outline-variant/40 flex items-center justify-center p-2 overflow-hidden relative">
+<img class="w-full h-full object-cover rounded opacity-90 group-hover:scale-105 transition-transform duration-300" data-alt="A clean, highly structured technical system architecture diagram displayed on a dark slate canvas, showing microservices communicating via message queues and APIs with subtle glowing blue and violet connections, professional enterprise design language, high contrast, crisp vector elements." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDFTESScceJvHDrih7irM30mWtxVE2XCsqyn8f3GVPHPWgYE7Mjhd1wQsemBgTEJ9C8hA3d6S66Brdo8QmHfC5RRulOhKJPrUVdTG0Y2K71kOF0dtrgY7ycEMX4nDaGtCZpg5iFi6abhZFk8x_OyqwieKu2MvX1WQEQVUkKFAum7SA_r-QPi1u7f19eDhfYq2ABcKZIOWGhe__XrlavPDZRounfhZQ2DouzFIero6cXAESx7qmXwdU-LKJZS0QmEwXfwFQwunXYig"/>
+</div>
+<!-- Card Body -->
+<div class="p-3">
+<div class="flex items-start justify-between gap-1 mb-1">
+<h3 class="font-label-md text-label-md font-semibold text-on-surface truncate" title="system_architecture_diagram.png">
+                  system_architecture_diagram.png
+                </h3>
+</div>
+<div class="flex items-center gap-1.5 mb-2">
+<span class="px-1.5 py-0.2 bg-surface-container text-on-surface-variant rounded text-[11px]">架构</span>
+<span class="px-1.5 py-0.2 bg-surface-container text-on-surface-variant rounded text-[11px]">流程</span>
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-outline-variant/40 text-[11px] text-outline">
+<span class="font-code-inline">PNG · 1920x1080 · 1.2 MB</span>
+<span class="text-primary-container font-medium">引用: 6 处</span>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="group bg-surface-container-lowest border border-outline-variant/60 rounded-lg overflow-hidden hover:border-primary-container/60 hover:shadow-sm transition-all cursor-pointer">
+<div class="h-36 w-full bg-slate-950/5 border-b border-outline-variant/40 flex items-center justify-center p-3 relative">
+<img class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300" data-alt="A minimalist vector sequence flowchart illustrating OAuth2 authentication protocols with distinct stages: Client, Authorization Server, Resource Owner, and API Gateway, rendered in a crisp tech blueprint style using deep navy slate and indigo lines on light clean paper." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC0mLBoCh-sOOwYqnjrrxoYTxHkdovRuF_qywMngfWsnExyhC9klkhnPWC8J3CEkFKX-_0oSi_A23QP3pzjkwVdOXufSKhK0mkTBtY7lNNUtQ7RlhPntsW44ubwAfC1Rs6YuJnxKoIAk3qrQUUNNdDM3frRFN1EiFJydsEBtWzHCdcP9C6rjFeGIrN73w7pMi5jBFQ59poSJdhX-LZxQ5-V5bjUhatfVdTuRpuz-lkLTI_3GTE-Rs0IJ-E1D_ju1vaufLFUhwaVSQ"/>
+</div>
+<div class="p-3">
+<div class="flex items-start justify-between gap-1 mb-1">
+<h3 class="font-label-md text-label-md font-semibold text-on-surface truncate" title="auth_oauth2_flow.svg">
+                  auth_oauth2_flow.svg
+                </h3>
+</div>
+<div class="flex items-center gap-1.5 mb-2">
+<span class="px-1.5 py-0.2 bg-surface-container text-on-surface-variant rounded text-[11px]">认证</span>
+<span class="px-1.5 py-0.2 bg-surface-container text-on-surface-variant rounded text-[11px]">OpenAPI</span>
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-outline-variant/40 text-[11px] text-outline">
+<span class="font-code-inline">SVG · 48 KB</span>
+<span class="text-primary-container font-medium">引用: 3 处</span>
+</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="group bg-surface-container-lowest border border-outline-variant/60 rounded-lg overflow-hidden hover:border-primary-container/60 hover:shadow-sm transition-all cursor-pointer">
+<div class="h-36 w-full bg-surface-container-low border-b border-outline-variant/40 flex items-center justify-center overflow-hidden relative">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="An enterprise dashboard matrix header banner featuring a modern geometric grid texture with subtle glowing indigo gradients and translucent UI role permission tables, minimalist typography, soft daylight illumination, sleek corporate identity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuARdmmrrhduo-UWdSL5NSl6bYu94saP_NgYop9RUGv6uYwlshsNRac4ntKA-JsLhJIEEBPB-6pLPysC1wE7c2xKrXHrkAzRYMGreOv4xPN1bnLob8iqQIptrJqQsDy0rL79Oq1qHqLkkarvORRVifraRE3GAUfpEcIUjVBSfTX3pDW6m-6w-dfQjy5yGGDZ35B_hk_ckTeLKACfpKB5zdXo-h7pQXneKNTkzAYKyGqDPYFzXMiGBLJd6vjztl_m-xFnwu-lXgbqxQ"/>
+</div>
+<div class="p-3">
+<div class="flex items-start justify-between gap-1 mb-1">
+<h3 class="font-label-md text-label-md font-semibold text-on-surface truncate" title="user_role_matrix_banner.webp">
+                  user_role_matrix_banner.webp
+                </h3>
+</div>
+<div class="flex items-center gap-1.5 mb-2">
+<span class="px-1.5 py-0.2 bg-surface-container text-on-surface-variant rounded text-[11px]">权限系统</span>
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-outline-variant/40 text-[11px] text-outline">
+<span class="font-code-inline">WebP · 800x450 · 240 KB</span>
+<span class="text-primary-container font-medium">引用: 1 处</span>
+</div>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="group bg-surface-container-lowest border border-outline-variant/60 rounded-lg overflow-hidden hover:border-primary-container/60 hover:shadow-sm transition-all cursor-pointer">
+<div class="h-36 w-full bg-slate-900 border-b border-outline-variant/40 flex items-center justify-center p-2 overflow-hidden relative">
+<img class="w-full h-full object-contain opacity-90 group-hover:scale-105 transition-transform duration-300" data-alt="A complex relational database ER diagram displaying tables, primary foreign keys, and indexes for a PLM enterprise lifecycle platform, ultra-high resolution digital vector rendering, dark theme, crisp neon teal and slate grey line connections." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD2YrhzyuE2TtPsnY4j249-dhlZ0aYrdS2kCp3gCp6B9pF7iIf_axWJ-ClGOxLMhlh9TAvxDGo-UnwDYE1Aoh_lBuvXNq4Zt6WQuK-RWAEbeQJXC9JgIpT-te4a8YIeV14BXZLREAJ8dqOXas7Ipq0yOD2-CAyV9IkB1vZpkpcVBa5nnYQFlAa_NbpXDqHf4TkAuc5cNDYAZlrRzaHnDs7tUDlhLNSoNG1i3z_rdH_IAGy2GIFwi2x9Vd5hwETpKXAnDESorZ6erQ"/>
+</div>
+<div class="p-3">
+<div class="flex items-start justify-between gap-1 mb-1">
+<h3 class="font-label-md text-label-md font-semibold text-on-surface truncate" title="database_migration_schema.png">
+                  database_migration_schema.png
+                </h3>
+</div>
+<div class="flex items-center gap-1.5 mb-2">
+<span class="px-1.5 py-0.2 bg-surface-container text-on-surface-variant rounded text-[11px]">数据表</span>
+<span class="px-1.5 py-0.2 bg-surface-container text-on-surface-variant rounded text-[11px]">v3迁移</span>
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-outline-variant/40 text-[11px] text-outline">
+<span class="font-code-inline">PNG · 1440x900 · 890 KB</span>
+<span class="text-primary-container font-medium">引用: 4 处</span>
+</div>
+</div>
+</div>
+<!-- Card 5 -->
+<div class="group bg-surface-container-lowest border border-outline-variant/60 rounded-lg overflow-hidden hover:border-primary-container/60 hover:shadow-sm transition-all cursor-pointer">
+<div class="h-36 w-full bg-surface-container-lowest border-b border-outline-variant/40 flex items-center justify-center p-6 relative">
+<div class="w-20 h-20 rounded border border-outline-variant/40 flex items-center justify-center bg-surface-container-low group-hover:scale-105 transition-transform duration-300">
+<span class="material-symbols-outlined text-[44px] text-on-surface">polyline</span>
+</div>
+</div>
+<div class="p-3">
+<div class="flex items-start justify-between gap-1 mb-1">
+<h3 class="font-label-md text-label-md font-semibold text-on-surface truncate" title="enterprise_logo_monochrome.svg">
+                  enterprise_logo_monochrome.svg
+                </h3>
+</div>
+<div class="flex items-center gap-1.5 mb-2">
+<span class="px-1.5 py-0.2 bg-surface-container text-on-surface-variant rounded text-[11px]">品牌资产</span>
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-outline-variant/40 text-[11px] text-outline">
+<span class="font-code-inline">SVG · 12 KB</span>
+<span class="text-primary-container font-medium">引用: 12 处</span>
+</div>
+</div>
+</div>
+<!-- Card 6 -->
+<div class="group bg-surface-container-lowest border border-outline-variant/60 rounded-lg overflow-hidden hover:border-primary-container/60 hover:shadow-sm transition-all cursor-pointer">
+<div class="h-36 w-full bg-slate-900 border-b border-outline-variant/40 flex items-center justify-center p-2 overflow-hidden relative">
+<img class="w-full h-full object-contain opacity-85 group-hover:scale-105 transition-transform duration-300" data-alt="A technical CAD/BOM bill of materials preview sheet showing hierarchical part trees, serial codes, revision markers, and engineering metadata in a neat Swiss design grid format, subtle paper texture, neutral grey and high-precision monochrome aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBDBZ88r8SEwOUS-UZ1rLbxG12nVbhWokMJAfkmM7fKCNyMLLgELNkHwUIU5O6m-Cfc9438YFf72tYRbpZLClTdulbbmehTPKCBV94vIxxOy0vdXWyuqQWUWXy0wY8O3LIlbc6OLk40Dmhay9aZgDAB2H4JVgK4tTKMKbjZXV4S08z5jP7JVy2KTOour_FSXc-pJg9nPtDtzQI0cVV7iypXq3iJhOoZ-pipgkZMzJ_WxoPnYdWkabWhkEzhdTxoZzxbkJN1mBT9mQ"/>
+</div>
+<div class="p-3">
+<div class="flex items-start justify-between gap-1 mb-1">
+<h3 class="font-label-md text-label-md font-semibold text-on-surface truncate" title="bom_export_sample_preview.png">
+                  bom_export_sample_preview.png
+                </h3>
+</div>
+<div class="flex items-center gap-1.5 mb-2">
+<span class="px-1.5 py-0.2 bg-surface-container text-on-surface-variant rounded text-[11px]">BOM清单</span>
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-outline-variant/40 text-[11px] text-outline">
+<span class="font-code-inline">PNG · 1024x768 · 510 KB</span>
+<span class="text-outline font-medium">未使用</span>
+</div>
+</div>
+</div>
+</div><div class="flex items-center justify-between pt-3 pb-1 border-t border-outline-variant/50 text-body-sm font-label-md"><div class="text-on-surface-variant text-[12px]">显示 <span class="font-medium text-on-surface">1–6</span> / 共 <span class="font-medium text-on-surface">128</span> 项 · 每页 6 项 · 共 22 页</div><div class="flex items-center gap-1"><button class="h-7 px-2 border border-outline-variant/70 rounded text-[12px] text-outline cursor-not-allowed bg-surface-container-low" disabled=""><span class="material-symbols-outlined text-[14px]">chevron_left</span>上一页</button><button class="h-7 w-7 rounded bg-primary-container text-white font-medium text-[12px] flex items-center justify-center shadow-xs">1</button><button class="h-7 w-7 rounded border border-outline-variant/60 hover:bg-surface-container text-on-surface text-[12px] flex items-center justify-center">2</button><button class="h-7 w-7 rounded border border-outline-variant/60 hover:bg-surface-container text-on-surface text-[12px] flex items-center justify-center">3</button><span class="px-1 text-outline text-[12px]">…</span><button class="h-7 w-7 rounded border border-outline-variant/60 hover:bg-surface-container text-on-surface text-[12px] flex items-center justify-center">22</button><button class="h-7 px-2 border border-outline-variant/70 rounded text-[12px] text-on-surface hover:bg-surface-container bg-surface-container-lowest flex items-center gap-0.5">下一页<span class="material-symbols-outlined text-[14px]">chevron_right</span></button></div></div>
+<!-- Bottom Left Inset: Editor Asset-Picker Overlay Modal preview banner -->
+<div class="mt-6 p-4 bg-surface-container-low border border-outline-variant/70 rounded-lg space-y-3"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><div class="w-6 h-6 rounded bg-primary-container text-white flex items-center justify-center font-bold text-[12px]"><span class="material-symbols-outlined text-[15px]">preview</span></div><div><span class="font-headline-sm text-[13px] font-semibold text-on-surface">文档编辑器中插入素材浮层示例</span><span class="text-[11px] text-on-surface-variant ml-2">(输入 <code class="font-code-inline text-primary-container bg-surface-container-lowest px-1 rounded border border-outline-variant/40">/图片</code> 或拖拽时唤起的选择浮层交互态)</span></div></div><div class="flex items-center gap-2"><span class="text-[11px] bg-primary-container/10 text-primary-container px-2 py-0.5 rounded font-medium">可用素材选择模式</span><button class="h-6 px-2.5 bg-surface-container-lowest border border-outline-variant/70 rounded text-[11px] font-medium text-on-surface hover:bg-surface-container transition-colors">查看集成文档</button></div></div><div class="bg-surface-container-lowest border border-outline-variant/70 rounded-lg p-3.5 shadow-sm max-w-2xl"><div class="flex items-center justify-between pb-2.5 border-b border-outline-variant/40"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px] text-primary-container">photo_library</span><span class="font-label-md text-label-md font-semibold text-on-surface">从项目素材库插入</span></div><div class="relative w-48"><span class="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-outline text-[14px]">search</span><input class="w-full h-6 pl-6 pr-2 text-[11px] bg-surface-container-low border border-outline-variant/60 rounded outline-none focus:border-primary-container" placeholder="筛选可用素材..." type="text"/></div></div><div class="grid grid-cols-4 gap-2 py-2.5"><div class="relative p-1 rounded border-2 border-primary-container bg-primary-container/10 cursor-pointer"><div class="h-14 bg-slate-900 rounded overflow-hidden flex items-center justify-center"><span class="material-symbols-outlined text-white text-[20px]">account_tree</span></div><span class="text-[10px] text-on-surface font-medium truncate block mt-1">system_arch...png</span><span class="absolute top-1 right-1 w-3.5 h-3.5 bg-primary-container rounded-full text-white flex items-center justify-center text-[9px]"><span class="material-symbols-outlined text-[11px]">check</span></span></div><div class="p-1 rounded border border-outline-variant/50 hover:border-primary-container/60 cursor-pointer bg-surface-container-lowest"><div class="h-14 bg-surface-container-low rounded overflow-hidden flex items-center justify-center"><span class="material-symbols-outlined text-outline text-[20px]">schema</span></div><span class="text-[10px] text-on-surface-variant truncate block mt-1">auth_oauth2...svg</span></div><div class="p-1 rounded border border-outline-variant/50 hover:border-primary-container/60 cursor-pointer bg-surface-container-lowest"><div class="h-14 bg-surface-container-low rounded overflow-hidden flex items-center justify-center"><span class="material-symbols-outlined text-outline text-[20px]">table_chart</span></div><span class="text-[10px] text-on-surface-variant truncate block mt-1">user_role...webp</span></div><div class="p-1 rounded border border-outline-variant/50 hover:border-primary-container/60 cursor-pointer bg-surface-container-lowest"><div class="h-14 bg-slate-900 rounded overflow-hidden flex items-center justify-center"><span class="material-symbols-outlined text-outline text-[20px]">database</span></div><span class="text-[10px] text-on-surface-variant truncate block mt-1">db_schema...png</span></div></div><div class="pt-2 border-t border-outline-variant/40 flex items-center justify-between gap-3"><div class="flex-1 flex items-center gap-1.5 text-[11px]"><span class="text-on-surface-variant flex-shrink-0">已配 Alt:</span><input class="flex-1 h-6 px-2 text-[11px] bg-surface-container-low border border-outline-variant/60 rounded text-on-surface font-body-sm" type="text" value="AirPLM 系统核心架构与微服务交互流图"/></div><div class="flex items-center gap-2"><button class="h-6 px-2.5 rounded border border-outline-variant/70 text-[11px] text-on-surface hover:bg-surface-container">取消</button><button class="h-6 px-3 rounded bg-primary-container text-white text-[11px] font-medium hover:bg-[#3730A3] flex items-center gap-1 shadow-xs"><span class="material-symbols-outlined text-[13px]">add</span><span>插入图片</span></button></div></div></div></div>
+</div>
+</main>
+<!-- RIGHT INSPECTOR (~340px for selected asset: system_architecture_diagram.png) -->
+<aside class="w-[340px] h-full bg-surface-container-lowest border-l border-outline-variant/60 flex flex-col flex-shrink-0 z-20">
+<!-- Inspector Header -->
+<div class="h-11 px-4 border-b border-outline-variant/50 flex items-center justify-between bg-surface-container-low/40">
+<span class="font-label-md text-label-md font-semibold text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary-container">info</span>
+          素材详情与引用快照
+        </span>
+<button class="text-outline hover:text-on-surface p-1 rounded">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+<!-- Inspector Content (Scrollable) -->
+<div class="flex-1 overflow-y-auto p-4 space-y-5">
+<!-- Large Preview Thumbnail with zoom/download icons -->
+<div class="relative rounded border border-outline-variant/60 overflow-hidden bg-slate-900 group">
+<img class="w-full h-44 object-cover" data-alt="A clean, highly structured technical system architecture diagram displayed on a dark slate canvas, showing microservices communicating via message queues and APIs with subtle glowing blue and violet connections, professional enterprise design language, high contrast, crisp vector elements." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDIrmZKE0-1CPGXSqtW4cbvASgqupajBJ26PuYVLzbb37n4vCqbmQfVA1jw_7OzCH_-yeeBXstVxaHNHQzeCB-RniMdq_yWKs3rDtT1ODa3TjrcYRjBUwDhUukpTNHAU-IjPz-xkBlyVRxJRh9qV6jH5X78belA1y5bE7zVT4K8dv4MHvoT9pbko48IFfcc0t65OBwE3L9h0iOGLWAZtwQUvMPRi3ZHnKzIRCsiF4FpRBnxJfcFdFI0_-fkIQRdYJ1wrujPAZabJA"/>
+<div class="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+<button class="w-8 h-8 rounded-full bg-surface-container-lowest/90 text-on-surface hover:bg-surface-container-lowest flex items-center justify-center shadow-md" title="放大预览">
+<span class="material-symbols-outlined text-[18px]">zoom_in</span>
+</button>
+<button class="w-8 h-8 rounded-full bg-surface-container-lowest/90 text-on-surface hover:bg-surface-container-lowest flex items-center justify-center shadow-md" title="下载原件">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+</div>
+<span class="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/70 text-white rounded text-[10px] font-code-inline backdrop-blur-xs">
+            1920 × 1080
+          </span>
+</div>
+<!-- Asset Metadata Specification Table -->
+<div class="space-y-2.5">
+<h4 class="text-[11px] font-semibold text-outline uppercase tracking-wider">元数据属性</h4>
+<div class="bg-surface-container-low/50 rounded p-2.5 border border-outline-variant/50 space-y-2 text-[12px]"><div class="flex justify-between items-baseline"><span class="text-on-surface-variant">文件名:</span><span class="font-code-inline font-medium text-on-surface truncate max-w-[190px]" title="system_architecture_diagram.png">system_architecture_diagram.png</span></div><div class="flex justify-between items-center"><div class="flex items-center gap-1.5"><h4 class="text-[11px] font-semibold text-outline uppercase tracking-wider">站点与文档引用</h4><span class="text-[11px] text-on-surface font-medium">(共 6 处 / 展示 4 处)</span></div><div class="flex items-center gap-1.5"><span class="text-[10px] text-on-surface-variant bg-surface-container px-1 rounded">不可变锁定</span><button class="text-primary-container hover:underline text-[11px] font-medium">查看全部 (6)</button></div></div><div class="flex justify-between items-baseline"><span class="text-on-surface-variant">尺寸与比例:</span><span class="text-on-surface font-code-inline">1920 × 1080 px (16:9)</span></div><div class="flex justify-between items-baseline"><span class="text-on-surface-variant">格式与大小:</span><span class="text-on-surface">PNG · 1.2 MB</span></div><div class="pt-1 border-t border-outline-variant/40"><div class="flex items-center justify-between mb-1"><span class="text-on-surface-variant">替代文本 (Alt Text):</span><button class="text-primary-container hover:underline text-[11px] font-medium">[编辑]</button></div><p class="text-[11px] text-on-surface bg-surface-container-lowest p-1.5 rounded border border-outline-variant/40 leading-relaxed italic">“AirPLM 系统核心架构与微服务交互流图”</p></div><div class="flex justify-between items-baseline pt-1 border-t border-outline-variant/40 text-[11px]"><span class="text-on-surface-variant">上传者:</span><span class="text-on-surface font-medium">王敏 (系统架构团队) · 2026-10-12</span></div></div>
+</div>
+<!-- 站点与文档引用 (6 处) -->
+<div class="space-y-2">
+<div class="flex items-center justify-between"><div class="flex items-center gap-1.5"><h4 class="text-[11px] font-semibold text-outline uppercase tracking-wider">站点与文档引用</h4><span class="text-[11px] text-on-surface font-medium">(共 6 处 / 展示 4 处)</span></div><div class="flex items-center gap-1.5"><span class="text-[10px] text-on-surface-variant bg-surface-container px-1 rounded">不可变锁定</span><button class="text-primary-container hover:underline text-[11px] font-medium">查看全部 (6)</button></div></div>
+<div class="space-y-1.5">
+<!-- Reference Item 1 -->
+<div class="p-2 rounded border border-outline-variant/50 bg-surface-container-lowest hover:border-primary-container/40 transition-colors flex items-center justify-between text-[12px]">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[15px] text-outline">article</span>
+<span class="text-on-surface truncate hover:text-primary-container cursor-pointer font-medium">《AirPLM 系统架构综述》</span>
+</div>
+<span class="font-code-inline text-[11px] bg-surface-container-high px-1.5 py-0.5 rounded text-on-surface-variant flex-shrink-0">
+                锁定快照: v2
+              </span>
+</div>
+<!-- Reference Item 2 -->
+<div class="p-2 rounded border border-outline-variant/50 bg-surface-container-lowest hover:border-primary-container/40 transition-colors flex items-center justify-between text-[12px]">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[15px] text-outline">article</span>
+<span class="text-on-surface truncate hover:text-primary-container cursor-pointer font-medium">《开发者 API 接入指南》</span>
+</div>
+<span class="font-code-inline text-[11px] bg-surface-container-high px-1.5 py-0.5 rounded text-on-surface-variant flex-shrink-0">
+                锁定快照: v2
+              </span>
+</div>
+<!-- Reference Item 3 -->
+<div class="p-2 rounded border border-outline-variant/50 bg-surface-container-lowest hover:border-primary-container/40 transition-colors flex items-center justify-between text-[12px]">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[15px] text-secondary">terminal</span>
+<span class="text-on-surface truncate hover:text-primary-container cursor-pointer font-medium">开发者门户 (Pub #18)</span>
+</div>
+<span class="font-code-inline text-[11px] bg-amber-100 text-amber-900 border border-amber-200 px-1.5 py-0.5 rounded flex-shrink-0">
+                锁定快照: v1
+              </span>
+</div>
+<!-- Reference Item 4 -->
+<div class="p-2 rounded border border-outline-variant/50 bg-surface-container-lowest hover:border-primary-container/40 transition-colors flex items-center justify-between text-[12px]">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[15px] text-primary-container">support</span>
+<span class="text-on-surface truncate hover:text-primary-container cursor-pointer font-medium">帮助中心 (Pub #42)</span>
+</div>
+<span class="font-code-inline text-[11px] bg-surface-container-high px-1.5 py-0.5 rounded text-on-surface-variant flex-shrink-0">
+                锁定快照: v2
+              </span>
+</div>
+</div>
+</div>
+</div>
+<!-- Inspector Footer Action Buttons (Strict Action Set) -->
+<div class="p-4 border-t border-outline-variant/60 bg-surface-container-lowest space-y-2 flex-shrink-0">
+<!-- Primary action: Replace Asset -->
+<button class="w-full h-8 px-3 rounded bg-primary-container hover:bg-[#3730A3] text-white font-label-md text-label-md font-medium transition-all active:scale-[0.99] flex items-center justify-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">published_with_changes</span>
+<span>替换此素材 (生成 v3 版本)</span>
+</button>
+<p class="text-[11px] text-on-surface-variant leading-tight text-center">替换为 v3 版本将保留历史发布对 v1 / v2 快照的固定引用，不会破坏既有站点构建与不可变版本。</p>
+<!-- Secondary action: Download Source -->
+<button class="w-full h-8 px-3 rounded border border-outline-variant/80 hover:bg-surface-container text-on-surface font-label-md text-label-md transition-all active:scale-[0.99] flex items-center justify-center gap-1.5 shadow-xs">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">download</span>
+<span>下载源文件</span>
+</button>
+<!-- Destructive / Archive Action -->
+<div class="pt-1">
+<button class="w-full h-7 text-error hover:bg-error-container/40 rounded font-label-sm text-label-sm transition-colors flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-[15px]">archive</span>
+<span>归档此素材</span>
+</button>
+<p class="text-[10px] text-outline text-center mt-0.5">
+            严谨标注: 仅归档，杜绝物理硬删除破坏历史引用
+          </p>
+</div>
+</div>
+</aside>
+</div>
+</body></html>

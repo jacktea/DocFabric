@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>DocFabric — 组织身份集成与安全设置 (智汇科技有限公司)</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed": "#00201d",
+            "on-primary": "#ffffff",
+            "primary-container": "#4338ca",
+            "inverse-primary": "#c3c0ff",
+            "tertiary-container": "#005c54",
+            "secondary-container": "#5bb8fe",
+            "surface-container-lowest": "#ffffff",
+            "surface-tint": "#5148d7",
+            "on-secondary-fixed": "#001d31",
+            "error-container": "#ffdad6",
+            "on-error": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed": "#100069",
+            "on-background": "#131b2e",
+            "tertiary": "#00423c",
+            "surface-container": "#eaedff",
+            "primary": "#2a14b4",
+            "on-surface": "#131b2e",
+            "tertiary-fixed": "#89f5e7",
+            "secondary": "#006398",
+            "surface-container-low": "#f2f3ff",
+            "surface-bright": "#faf8ff",
+            "on-secondary-fixed-variant": "#004b73",
+            "on-tertiary-fixed-variant": "#005049",
+            "surface-variant": "#dae2fd",
+            "surface-container-high": "#e2e7ff",
+            "on-secondary-container": "#00476e",
+            "on-error-container": "#93000a",
+            "outline-variant": "#c7c4d7",
+            "surface-dim": "#d2d9f4",
+            "on-surface-variant": "#464554",
+            "surface": "#faf8ff",
+            "outline": "#777586",
+            "surface-container-highest": "#dae2fd",
+            "secondary-fixed": "#cce5ff",
+            "inverse-surface": "#283044",
+            "primary-fixed": "#e3dfff",
+            "background": "#faf8ff",
+            "tertiary-fixed-dim": "#6bd8cb",
+            "secondary-fixed-dim": "#93ccff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-tertiary-container": "#69d6c9",
+            "on-primary-container": "#c1beff",
+            "on-primary-fixed-variant": "#372abf",
+            "error": "#ba1a1a",
+            "inverse-on-surface": "#eef0ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xs": "0.375rem",
+            "space-lg": "1rem",
+            "space-3xs": "0.125rem",
+            "space-3xl": "3rem",
+            "space-md": "0.75rem",
+            "gutter": "1rem",
+            "space-2xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "margin": "1.5rem",
+            "gutter-dense": "0.5rem",
+            "space-2xl": "2rem",
+            "margin-mobile": "0.75rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "body-lg": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "headline-lg-mobile": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "label-md": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "headline-xl-mobile": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "label-sm": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "code-block": [
+              "\"'JetBrains Mono', Consolas, Monaco, monospace\""
+            ],
+            "body-md": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "code-inline": [
+              "\"'JetBrains Mono', Consolas, Monaco, monospace\""
+            ],
+            "headline-lg": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "headline-xl": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "headline-md": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "headline-sm": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ],
+            "body-sm": [
+              "\"Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', sans-serif\""
+            ]
+          },
+          "fontSize": {
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg-mobile": [
+              "20px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "600"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "0.005em",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-xl-mobile": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "600"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.01em",
+                "fontWeight": "500"
+              }
+            ],
+            "code-block": [
+              "13px",
+              {
+                "lineHeight": "20px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "code-inline": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-xl": [
+              "30px",
+              {
+                "lineHeight": "38px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "18px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "-0.005em",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "0.005em",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .material-symbols-outlined.fill-icon {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="h-full bg-background text-on-surface antialiased overflow-hidden flex flex-col font-body-md text-body-md select-none">
+<!-- ================= TOP APP BAR (Global Organization Shell) ================= -->
+<header class="h-14 w-full bg-surface shrink-0 flex justify-between items-center px-space-lg border-b border-outline-variant relative z-20"><div class="flex items-center space-x-3"><div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm"><span class="tracking-tighter font-extrabold">DF</span></div><span class="text-primary font-headline-md text-headline-md tracking-tight font-semibold">DocFabric</span><span class="text-outline-variant font-body-sm text-body-sm">/</span><nav class="flex items-center space-x-2 text-label-md font-label-md"><span class="text-on-surface-variant font-medium">智汇科技</span><span class="text-outline-variant font-body-sm text-body-sm">/</span><span class="text-primary font-semibold flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]">domain</span>组织管理</span></nav></div><div class="flex items-center space-x-space-md"><a class="text-primary hover:text-on-primary-fixed-variant font-label-md text-label-md flex items-center gap-1 px-2.5 py-1 rounded hover:bg-surface-container transition-colors duration-150" href="javascript:void(0)"><span class="material-symbols-outlined text-[15px]">arrow_back</span><span>返回项目中心</span></a><div class="h-4 w-[1px] bg-outline-variant mx-1"></div><div class="flex items-center space-x-1"><button class="w-8 h-8 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors duration-150" title="搜索"><span class="material-symbols-outlined" data-icon="search">search</span></button><button class="w-8 h-8 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors duration-150" title="帮助文档"><span class="material-symbols-outlined" data-icon="help">help</span></button><button class="w-8 h-8 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors duration-150 relative" title="通知中心"><span class="material-symbols-outlined" data-icon="notifications">notifications</span><span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-error"></span></button></div><div class="h-4 w-[1px] bg-outline-variant mx-1"></div><div class="flex items-center space-x-2.5 pl-1 py-1 rounded cursor-pointer hover:bg-surface-container transition-colors"><div class="w-7 h-7 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-label-sm text-label-sm font-semibold border border-outline-variant">李</div><div class="flex flex-col text-left"><span class="text-on-surface font-label-md text-label-md leading-tight">李文华</span><span class="text-on-surface-variant text-[11px] leading-tight">企业管理员</span></div><span class="material-symbols-outlined text-[16px] text-on-surface-variant">arrow_drop_down</span></div></div></header>
+<!-- ================= MAIN THREE-TIER WORKSPACE CONTAINER ================= -->
+<div class="flex flex-1 h-[calc(100vh-3.5rem)] overflow-hidden">
+<!-- ================= LEFT SIDEBAR (Organization Scope Shell) ================= -->
+<aside class="w-64 h-full bg-surface-container-low shrink-0 flex flex-col justify-between p-space-sm border-r border-outline-variant"><div class="flex flex-col space-y-3"><div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/60 shadow-xs"><div class="flex items-center space-x-2"><div class="w-8 h-8 rounded bg-primary-fixed text-primary flex items-center justify-center font-bold text-headline-sm font-headline-sm shrink-0 border border-outline-variant">智</div><div class="flex flex-col overflow-hidden"><span class="font-headline-sm text-headline-sm text-on-surface truncate font-semibold" title="智汇科技有限公司">智汇科技有限公司</span><span class="text-body-sm font-body-sm text-on-surface-variant text-[11px] truncate">企业组织管理</span></div></div></div><div class="px-2 pt-1 text-[11px] font-semibold text-outline uppercase tracking-wider">组织管理范围</div><nav class="flex flex-col space-y-1"><a class="flex items-center justify-between px-3 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-150" href="javascript:void(0)"><div class="flex items-center space-x-2.5"><span class="material-symbols-outlined" data-icon="folder_open">folder_open</span><span class="font-label-md text-label-md">项目</span></div><span class="text-[11px] px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant">4</span></a><a class="flex items-center justify-between px-3 py-2 bg-primary-container text-on-primary font-medium rounded-lg transition-colors duration-150 shadow-xs" href="javascript:void(0)"><div class="flex items-center space-x-2.5"><span class="material-symbols-outlined" data-icon="groups" style="font-variation-settings: 'FILL' 1;">groups</span><span class="font-label-md text-label-md font-semibold">团队</span></div><span class="text-[11px] px-1.5 py-0.5 rounded bg-primary text-on-primary font-medium">3</span></a><a class="flex items-center justify-between px-3 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-150" href="javascript:void(0)"><div class="flex items-center space-x-2.5"><span class="material-symbols-outlined" data-icon="person">person</span><span class="font-label-md text-label-md">成员</span></div><span class="text-[11px] px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant">18 席</span></a><a class="flex items-center justify-between px-3 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-150" href="javascript:void(0)"><div class="flex items-center space-x-2.5"><span class="material-symbols-outlined" data-icon="key">key</span><span class="font-label-md text-label-md">集成</span></div><span class="text-[11px] px-1.5 py-0.5 rounded font-mono bg-surface-container text-on-surface-variant font-medium">OIDC</span></a><a class="flex items-center justify-between px-3 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-150" href="javascript:void(0)"><div class="flex items-center space-x-2.5"><span class="material-symbols-outlined" data-icon="settings">settings</span><span class="font-label-md text-label-md">组织设置</span></div></a></nav></div><div class="flex flex-col space-y-1 pt-3 border-t border-outline-variant/60"><a class="flex items-center space-x-2 px-2 py-1.5 rounded text-on-surface-variant hover:text-on-surface text-label-md font-label-md hover:bg-surface-container-high transition-colors" href="javascript:void(0)"><span class="material-symbols-outlined" data-icon="help">help</span><span>帮助文档</span></a><a class="flex items-center space-x-2 px-2 py-1.5 rounded text-on-surface-variant hover:text-on-surface text-label-md font-label-md hover:bg-surface-container-high transition-colors" href="javascript:void(0)"><span class="material-symbols-outlined" data-icon="notifications">notifications</span><span>通知中心</span></a></div></aside>
+<!-- ================= CENTER WORKSPACE AREA ================= -->
+<main class="flex-1 h-full overflow-y-auto bg-surface-container-lowest flex flex-col"><div class="px-space-xl pt-space-xl pb-space-lg border-b border-outline-variant bg-surface-container-lowest"><div class="flex justify-between items-start"><div class="max-w-3xl"><div class="flex items-center gap-2 mb-1.5"><span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-fixed text-primary tracking-wide">组织级管理</span><span class="text-outline-variant">·</span><span class="text-on-surface-variant text-label-sm font-label-sm">智汇科技有限公司</span></div><h1 class="font-headline-lg text-headline-lg text-on-surface font-semibold tracking-tight">组织团队与成员管理 (Teams &amp; Members)</h1><p class="mt-1 text-on-surface-variant text-body-sm font-body-sm leading-relaxed">管理智汇科技企业组织下属的业务团队、成员席位与组织级统一身份集成。</p></div><div class="flex items-center space-x-2 shrink-0 pt-1"><button class="px-3.5 py-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md font-medium transition-colors duration-150 flex items-center space-x-1.5 shadow-sm"><span class="material-symbols-outlined text-[18px]">person_add</span><span>邀请新成员</span></button></div></div></div><div class="p-space-xl space-y-space-xl max-w-5xl"><section class="space-y-4"><div class="flex items-center justify-between"><div class="flex items-center space-x-2"><span class="material-symbols-outlined text-primary text-[20px]">groups</span><h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">关联业务团队</h2><span class="text-body-sm text-outline">(3 个业务组 · 共 18 人)</span></div></div><div class="grid grid-cols-3 gap-4"><div class="p-4 rounded-xl border-2 border-primary bg-primary-fixed/40 transition-colors cursor-pointer shadow-xs"><div class="flex items-center justify-between mb-2"><div class="flex items-center space-x-2"><span class="w-2.5 h-2.5 rounded-full bg-primary"></span><span class="font-label-md text-label-md font-bold text-on-surface">系统架构团队</span></div><span class="text-[11px] px-2 py-0.5 rounded font-semibold bg-primary text-on-primary">已选定</span></div><div class="text-[13px] text-on-surface-variant">核心基建与服务治理架构</div><div class="mt-3 pt-2 border-t border-primary/20 flex items-center justify-between text-[12px]"><span class="text-outline">团队规模</span><span class="font-semibold font-mono text-primary">6 人</span></div></div><div class="p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low transition-colors cursor-pointer"><div class="flex items-center justify-between mb-2"><div class="flex items-center space-x-2"><span class="w-2.5 h-2.5 rounded-full bg-secondary-container"></span><span class="font-label-md text-label-md font-semibold text-on-surface">开发者体验团队</span></div><span class="text-[11px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono">5 人</span></div><div class="text-[13px] text-on-surface-variant">开发者门户与流水线效能</div><div class="mt-3 pt-2 border-t border-outline-variant/60 flex items-center justify-between text-[12px]"><span class="text-outline">团队规模</span><span class="font-medium font-mono text-on-surface">5 人</span></div></div><div class="p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low transition-colors cursor-pointer"><div class="flex items-center justify-between mb-2"><div class="flex items-center space-x-2"><span class="w-2.5 h-2.5 rounded-full bg-tertiary-fixed-dim"></span><span class="font-label-md text-label-md font-semibold text-on-surface">文档与合规组</span></div><span class="text-[11px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono">7 人</span></div><div class="text-[13px] text-on-surface-variant">产品技术文档与审计规范</div><div class="mt-3 pt-2 border-t border-outline-variant/60 flex items-center justify-between text-[12px]"><span class="text-outline">团队规模</span><span class="font-medium font-mono text-on-surface">7 人</span></div></div></div></section><section class="rounded-xl border border-outline-variant bg-surface-container-lowest overflow-hidden shadow-xs"><div class="px-space-lg py-space-md bg-surface-container-low/70 border-b border-outline-variant flex items-center justify-between"><div><div class="flex items-center space-x-2"><h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">系统架构团队 · 成员列表</h3><span class="text-[12px] font-mono px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium">6 位成员</span></div><p class="text-body-sm font-body-sm text-on-surface-variant text-[12px] mt-0.5">查看并维护系统架构团队所分配的企业成员席位与组织级角色定义</p></div><div class="flex items-center space-x-2"><button class="px-3 py-1 rounded text-label-sm font-label-sm text-primary bg-primary-fixed/40 border border-primary/20 hover:bg-primary-fixed transition-colors font-medium flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">add</span><span>添加成员至团队</span></button><button class="px-3 py-1 rounded text-label-sm font-label-sm text-outline border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low hover:text-on-surface transition-colors font-medium flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">person_remove</span><span>移出团队</span></button></div></div><div class="p-space-lg"><div class="grid grid-cols-2 gap-3"><div class="p-3 rounded-lg border border-outline-variant/80 bg-surface-container-lowest flex items-center justify-between"><div class="flex items-center space-x-3"><div class="w-8 h-8 rounded-full bg-primary-fixed text-primary font-semibold text-[13px] flex items-center justify-center border border-outline-variant">李</div><div><div class="text-label-md font-label-md font-semibold text-on-surface">李文华</div><div class="text-[12px] text-on-surface-variant">系统架构主管</div></div></div><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-primary-fixed text-primary">企业管理员</span></div><div class="p-3 rounded-lg border border-outline-variant/80 bg-surface-container-lowest flex items-center justify-between"><div class="flex items-center space-x-3"><div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface font-semibold text-[13px] flex items-center justify-center border border-outline-variant">王</div><div><div class="text-label-md font-label-md font-semibold text-on-surface">王敏</div><div class="text-[12px] text-on-surface-variant">架构师</div></div></div><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-surface-container text-on-surface-variant">组织成员</span></div><div class="p-3 rounded-lg border border-outline-variant/80 bg-surface-container-lowest flex items-center justify-between"><div class="flex items-center space-x-3"><div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface font-semibold text-[13px] flex items-center justify-center border border-outline-variant">周</div><div><div class="text-label-md font-label-md font-semibold text-on-surface">周林</div><div class="text-[12px] text-on-surface-variant">资深架构师</div></div></div><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-surface-container text-on-surface-variant">组织成员</span></div><div class="p-3 rounded-lg border border-outline-variant/80 bg-surface-container-lowest flex items-center justify-between"><div class="flex items-center space-x-3"><div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface font-semibold text-[13px] flex items-center justify-center border border-outline-variant">孙</div><div><div class="text-label-md font-label-md font-semibold text-on-surface">孙晓</div><div class="text-[12px] text-on-surface-variant">数据工程师</div></div></div><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-surface-container text-on-surface-variant">组织成员</span></div><div class="p-3 rounded-lg border border-outline-variant/80 bg-surface-container-lowest flex items-center justify-between"><div class="flex items-center space-x-3"><div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface font-semibold text-[13px] flex items-center justify-center border border-outline-variant">吴</div><div><div class="text-label-md font-label-md font-semibold text-on-surface">吴浩</div><div class="text-[12px] text-on-surface-variant">安全架构师</div></div></div><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-surface-container text-on-surface-variant">组织成员</span></div><div class="p-3 rounded-lg border border-outline-variant/80 bg-surface-container-lowest flex items-center justify-between"><div class="flex items-center space-x-3"><div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface font-semibold text-[13px] flex items-center justify-center border border-outline-variant">钱</div><div><div class="text-label-md font-label-md font-semibold text-on-surface">钱程</div><div class="text-[12px] text-on-surface-variant">云原生架构师</div></div></div><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-surface-container text-on-surface-variant">组织成员</span></div></div></div></section><section class="rounded-xl border border-outline-variant bg-surface-container-lowest overflow-hidden shadow-xs"><div class="px-space-lg py-space-md bg-surface-container-low/70 border-b border-outline-variant flex items-center justify-between"><div class="flex items-center space-x-3"><div class="w-9 h-9 rounded-lg bg-white border border-outline-variant flex items-center justify-center text-primary shadow-xs"><span class="material-symbols-outlined text-[20px]">security</span></div><div><div class="flex items-center space-x-2"><h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">企业统一身份提供商 (OIDC SSO)</h3><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>已配置</span></div><p class="text-body-sm font-body-sm text-on-surface-variant text-[12px] mt-0.5">组织级身份提供商接入，单点登录直接鉴权组织成员</p></div></div><button class="px-3 py-1.5 rounded text-label-sm font-label-sm text-primary bg-primary-fixed/40 border border-primary/20 hover:bg-primary-fixed transition-colors font-medium flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">tune</span><span>管理身份集成</span></button></div><div class="p-space-lg"><div class="grid grid-cols-3 gap-4 text-body-sm font-body-sm"><div class="flex flex-col"><span class="text-on-surface-variant text-[12px] font-medium mb-1">签发者 URL (Issuer)</span><div class="bg-surface-container-low px-2.5 py-1.5 rounded border border-outline-variant font-mono text-[12px] text-on-surface truncate">https://auth.example.invalid</div></div><div class="flex flex-col"><span class="text-on-surface-variant text-[12px] font-medium mb-1">客户端标识 (Client ID)</span><div class="bg-surface-container-low px-2.5 py-1.5 rounded border border-outline-variant font-mono text-[12px] text-on-surface truncate">zh-corp-client-91823</div></div><div class="flex flex-col"><span class="text-on-surface-variant text-[12px] font-medium mb-1">验证域名 (Domain)</span><div class="flex items-center space-x-1.5 h-[34px]"><span class="font-mono text-on-surface font-semibold text-[13px]">example.invalid</span><span class="inline-flex items-center gap-0.5 text-emerald-600 text-[11px] font-medium"><span class="material-symbols-outlined text-[14px]">check_circle</span>已通过验证</span></div></div></div></div></section><section class="p-4 rounded-xl border border-outline-variant bg-surface-container-low/50 space-y-2"><div class="text-[11px] font-semibold text-outline uppercase tracking-wider mb-1">权限作用域原则说明</div><p class="text-[13px] text-on-surface-variant leading-relaxed">• 组织角色：决定企业后台管理、成员席位分配及团队归属，不自动穿透为各项目编辑权。</p><p class="text-[13px] text-on-surface-variant leading-relaxed">• 项目授权：按具体项目（如 AirPLM）独立配置编辑、审核与发布权限，受项目 RBAC 约束。</p><p class="text-[13px] text-on-surface-variant leading-relaxed">• 站点读者：独立于组织与项目管理体系，由具体发布站点面向外部公众或客户单独定义访问控制。</p></section><section class="p-space-lg rounded-xl border border-dashed border-outline-variant bg-surface-container-lowest"><div class="flex items-center space-x-2 mb-3"><span class="material-symbols-outlined text-primary text-[18px]">preview</span><h4 class="text-label-md font-label-md font-semibold text-on-surface">交互状态示例：邀请成员加入企业组织 (抽屉/弹窗原型)</h4></div><div class="grid grid-cols-3 gap-4"><div class="flex flex-col"><label class="text-[12px] text-on-surface-variant font-medium mb-1">企业邮箱地址</label><input class="w-full px-2.5 py-1.5 rounded border border-outline-variant text-[13px] bg-surface-container-low focus:border-primary focus:ring-1 focus:ring-primary outline-none" placeholder="username@example.invalid" readonly="" type="email" value="developer@example.invalid"/></div><div class="flex flex-col"><label class="text-[12px] text-on-surface-variant font-medium mb-1">指定归属团队</label><div class="w-full px-2.5 py-1.5 rounded border border-outline-variant text-[13px] bg-surface-container-low text-on-surface flex items-center justify-between"><span>系统架构团队</span><span class="material-symbols-outlined text-[16px] text-outline">expand_more</span></div></div><div class="flex flex-col"><label class="text-[12px] text-on-surface-variant font-medium mb-1">默认组织角色</label><div class="w-full px-2.5 py-1.5 rounded border border-outline-variant text-[13px] bg-surface-container-low text-on-surface flex items-center justify-between"><span>组织普通成员</span><span class="material-symbols-outlined text-[16px] text-outline">expand_more</span></div></div></div><p class="mt-3 text-[12px] text-outline leading-relaxed border-t border-outline-variant/60 pt-2">提示：添加组织成员仅建立企业席位与团队关系，不会自动授予任何具体项目的访问权限。</p></section></div></main>
+<!-- ================= RIGHT DRAWER (Team & Seat Inspector ~320px) ================= -->
+</div>
+</body></html>

@@ -1,0 +1,23 @@
+{
+  "outputComponents": [
+    {
+      "text": "已为您系统梳理并准备好交付以下两张符合 **DocFabric Precision Slate** 企业级设计规范（冷灰 Slate 阶梯、1px 细线边框、Indigo `#4338ca` 强调色、标准简体中文）的正式设计屏幕：\n\n---\n\n### 1. `DocFabric Design Baseline Candidate — Space Detail / Settings — Recovered`\n- **继承不可变 Project App Shell**：左侧常驻规范 240px 侧边栏（单卡片项目切换器 `AirPLM v3.0` + `智汇科技`，无侧栏新建按钮，高亮「知识空间」），贯穿式顶栏 `智汇科技 / AirPLM / 知识空间 / 用户指南`；\n- **空间标头与二级 Tabs**：标头保留「用户指南」、`● 活跃` 状态、紧凑元数据（128 篇文档、8 个集合、负责人刘芳、默认 zh-CN、受众 Customer），激活二级 Tab **「设置」**；\n- **表单架构与字段校验**：\n  - **基本信息**：空间名称「用户指南」、描述「面向 AirPLM 产品用户的使用说明与任务指南」、负责人团队与刘芳（带跳转至「权限」提示）；\n  - **内容默认值**：默认语言 `zh-CN`、默认受众 `Customer`（提示仅影响后续新建内容，不重写已有文档，不决定 RBAC 或站点鉴权）、新建文档默认适用版本 `v3.0`；\n  - **高级设置与危险操作**：内部标识 `spaces/user-guide` 折叠展示；危险操作区提供 **「归档知识空间」** 二次确认流程（保留文档与历史发布，杜绝物理直接删除），附带「设计注释待人工确认」说明；\n  - **显式保存状态**：底部常驻保存/取消脏状态条，无发布/部署等混淆动作。\n\n---\n\n### 2. `DocFabric Design Baseline Candidate — Responsive & Shared Interaction States`\n- **专业交互规范看板（Design Specification Board）**，设计标注与互斥说明均置于 UI 框架外部：\n  - **Frame A（1024px 紧凑桌面端编辑态）**：展示内容结构树收起时的沉浸编辑视图、右侧属性检查器抽屉、Word 长标题优雅折行与状态胶囊单行不换行；\n  - **Frame B（390px 移动端读者端视口）**：紧凑读者端标头、汉堡抽屉导航、站内检索、版本/语言切换器、16px 正文排版与代码块水平横向平滑滚动；\n  - **Frame C（列表状态矩阵）**：四项互斥状态对比——首次未创建空白态、筛选无匹配清除态、卡片骨架屏加载态、网络异常重试态；\n  - **Frame D（表单与弹窗焦点规范）**：必填校验高亮、行内错误提示、可见键盘焦圈（Focus Ring），模态弹窗默认聚焦初始目标及 Esc 键收起规范；\n  - **Frame E（鉴权与未登录异常态）**：未登录统一引导卡（含安全回调内部路由）、403 权限受限通用卡（杜绝泄露受限资源标题或内部标识）；\n  - **Frame F（共享选择器组件）**：内容源选择器（项目作用域下的文档/FAQ/API 选项卡，不可用项带灰度原因说明）与素材库图片选择器（图片网格、Alt 文本及插入操作）。\n\n由于当前会话已达到系统迭代限制，您可以随时发起新的一轮会话直接触发这两张高保真屏幕的渲染生成！"
+    },
+    {
+      "suggestion": "开始生成「Space Detail / Settings — Recovered」屏幕"
+    },
+    {
+      "suggestion": "开始生成「Responsive & Shared Interaction States」规范看板"
+    },
+    {
+      "suggestion": "查看并确认设计规范细节与配置项"
+    }
+  ],
+  "projectId": "933143542166263142",
+  "sessionId": "12971709443802437235",
+  "_reviewInput": {
+    "key": "extra-states",
+    "ids": [],
+    "file": "prompt-extra-states.txt"
+  }
+}

@@ -1,0 +1,514 @@
+{
+  "screens": [
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGY2ODVhYzcyNjUwMzc0OTk5YzAzMDAxZDFiEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/e41b45ff97e440a9b20b53388aa851a3/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/e41b45ff97e440a9b20b53388aa851a3",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1UhwUTbA2FghL9z0AfMhnmjr_GcfZiesXWBTdY3YGZjAHjGEg2HRNOKGbWXiD7cnhDkx7u1nPQgIUTwc3kjLZNyi7YCc26rp5UgyI3UDeyDcXhqlHOrq7hhJJdac5bYs9emzNQY4pfrh35pwM_Hgu8Co5oQT13UZblS-enuW3v5rl_Hl8agP8QTe4PZ9gAw869rhkqpcEz-yFMGjBGJNi0Cdr2j5bfH3F-WHdm9B7zeFgmFOF6pP54T5g",
+        "name": "projects/933143542166263142/screens/e41b45ff97e440a9b20b53388aa851a3/fileEntries/screenshot"
+      },
+      "title": "DocFabric Design Baseline Candidate — Site Detail / Settings",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGY2ZWM1Yzc0NzkwNzc5OWQ0N2FmMzU5M2JiEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/6681271829fc49e1928348d21e584d1f/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/6681271829fc49e1928348d21e584d1f",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1UBkhM3q-JPOSoi3O9ekHlyUMe6a3o5jczbW6vHsIz8LxpZFOR-8bm66xR0aEPvaZxhtr3c5rwvt60Z5mnn1KXGpSrwXEe0-braie5khhGc8f8AXr5mZ8CdoOjMdsytgC7s57ZTOs7labxco6W8VM37oxak26YpCxVgOQtWexnaZtmWQjq2Np3xU8BGOkUE6Nz8vI6hfv-fCxYr2gEvC3-c2kIocI9Bd4kz3ZLQ8JdXVOzmSesZ34a8Jw",
+        "name": "projects/933143542166263142/screens/6681271829fc49e1928348d21e584d1f/fileEntries/screenshot"
+      },
+      "title": "DocFabric Design Baseline Candidate — FAQ Editor V1",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGZlMWVjZjgwMDAwMzkyZDAzY2E0MGY1MmYzEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/cc3cd3e53c9c41ab983bd28ed1e18808/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/cc3cd3e53c9c41ab983bd28ed1e18808",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1UbtknLBkKXAc1q6r0F51AZfeRoLWRB_jVRIgV1zUnRKH6lNnnq2MLoQnbvPDUdhcNPB3N7myVOZeX06hyoUW7jal_Q9iCHnRE17_F-egNNCBDq8175YbkTl8lV5n7K9h8wSvCuiX0tS2J2AiI8z5yN-1zTfuNzkSD63NOSnh2jy-7sAGDxDugPxEJ-kbhUzNSyh96zhx5y9iI_m2hnpOHQAop8N8itb9MJdb1dqsyQcJ98pWUDSINFfg",
+        "name": "projects/933143542166263142/screens/cc3cd3e53c9c41ab983bd28ed1e18808/fileEntries/screenshot"
+      },
+      "title": "DocFabric Design Baseline Candidate — API Definition / Operations",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "0",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGRlYTI2YjNhZjYwOTEwNGZlY2ZmMWQ3MWYxEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/markdown",
+        "name": "projects/933143542166263142/screens/9564f84958de4a3c8accf1883485cbba/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/9564f84958de4a3c8accf1883485cbba",
+      "screenshot": {},
+      "title": "DocFabric DESIGN.md 设计系统规范文档",
+      "width": "0"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGYyYTE4MTZiZDcwN2M0ZTRlNmY5MTNiMTNjEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/d18c7d80e9c74d07ad99bc225d035849/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/d18c7d80e9c74d07ad99bc225d035849",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1UBshr-ul8XXbRaTChxozle9zM4TYDH0R7SrwtQ0P-FRIj3yeZ-lThF3kAgeS1ygHVvFnIfNjaMaikT6_MvxWs8WWbjiAlCRn61oly0k-erNwQaed24GR039Yhnc3CbJv1-Tj-QbFjphCJxtTDdgfwpe-cys6XST27mFwsVVnaE8K7p2KsMOe3cBH8eo8iGFAPOh0F5y9wNrynI-PPLLugICxLZ9CdWk0fEYd7yzOa6Rh1K3CTYN61J",
+        "name": "projects/933143542166263142/screens/d18c7d80e9c74d07ad99bc225d035849/fileEntries/screenshot"
+      },
+      "title": "DocFabric Design Baseline Candidate — Site Detail / Content Sources",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGVmMzU1ZWY2ZmIwNzc5YTQzNGNlMDI1MWE1EgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/16470261675287114496"
+      },
+      "name": "projects/933143542166263142/screens/fcd50070ba2c493ea4804779461d702d",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1WblgI6ZZCA-SqMezdPGeMFKC0WfJfjN3oHNx3nmA35tnRc8PDXLiztuT06_8ardC5mc_ikHhJnhttjBDDoFUpOr72MI5zIU_7AvdWGGiZ9KSML78cGTWwrJHAwI5BSVWKsSUo5lALDl_yot8PuPMKEuGKu3uN4B_1eW86gJqMIscfsgARpOJFPePaPVmbe5OhJfnKc4dF_GWTkO1HBCtbZJclcCb4p932GNGOnaQYECh29BBQyDfOs2A",
+        "name": "projects/933143542166263142/files/9561643876355206448"
+      },
+      "title": "DocFabric 发布站点管理工作台 (Design Baseline V1)",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGYxMjA4NzIwMTIwN2M0ZWNmYWM1MGIyNWExEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/1bfebb39ecba44d7bc775b4dd6c84205/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/1bfebb39ecba44d7bc775b4dd6c84205",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1VpS7N9G5sB7dWRratYMC2kCamrGwuO3ROtHq8n34IoRFgLiQZhCQ-AtN1RsBRSJwzZtk_ZZFIwCHiSZDcYNuQflyuAUMJW2SgClbi9YeqeV1yrMdXsPZMME-OxPVmcv_Ma2EbSsQtM4SgLpP1hKEhPxJ5OsZxqKGsjLM2tlZ9mqogtvB9RM7DDD9KUxocGQVUn1k-O2JAYDnxQz9-WmbGG9LGkEsjW6Ma6ypnGLrj6EWL-Ap2qyrdgUQ",
+        "name": "projects/933143542166263142/screens/1bfebb39ecba44d7bc775b4dd6c84205/fileEntries/screenshot"
+      },
+      "title": "APPROVED — DocFabric Design Baseline V1 / Document Management",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGY2OWY1OWVhZGEwMjA3YWE0ODI3Mzg4OTIzEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/088cfe64c9ec4760aa6844b7f1588837/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/088cfe64c9ec4760aa6844b7f1588837",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1XauB9snocJQHb9iF0QQpRVqPWUWUIPHBsk09crpgqqsCLDcKKVg4h5nQgA-UAAWnCy8RPmzGlyL3L0zBHEmSe014tlbkcsTatNb5nmw0rGKIrKllqcCAla01zYPUavqOPzsAYoYc0ZF8c9nj3kGH0PXstPoPk_AczwKMTsM4fNlhTcYpXAbSmSdZ5tcwlPCyJh-MLtyTVEoJZ1BxV0hfSwU3C3HJV5wwvz4LqmLihwHIniv92TkMD2",
+        "name": "projects/933143542166263142/screens/088cfe64c9ec4760aa6844b7f1588837/fileEntries/screenshot"
+      },
+      "title": "DocFabric Design Baseline Candidate — Site Detail / Overview",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGViMzk0NmE0NzgwMWE2MTQ0MjA2MmVjYzY1EgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/688284766847821258"
+      },
+      "name": "projects/933143542166263142/screens/48a7a1dc80ca4009852a10337377fe2e",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1UhRVFBC2JREBNzUxVK4kFvMcVejsNjeuf0nysVl3id3nBP7gksioSQCxSlRXMayCI8y7A5w36R_p903X97Ukizkc-RQlTcU4OhjISuFUIFKTy1XPwubJNAYYuh7h-k_i7htksfSp-28xgUJE5Ehw4Gae3zcLxeytsFumROHd1CFQEG86O8zgUg_O2LfgfzcpcrS7UEb_XuCGye2vRf4mXQ1fEbqMKZjuSOsi8xlkATwnK08cqPuY8SQQ",
+        "name": "projects/933143542166263142/files/11596911499947869283"
+      },
+      "title": "DocFabric 块级文档编辑器规范 (飞书交互风格)",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGYwMTMxMmEyZDMwMWVlNjYwYzJlMjVkZjkwEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/2511732839486825418"
+      },
+      "name": "projects/933143542166263142/screens/1677ec2b21ab4fd4b0f515b45758fb12",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1XG66MMCM2gTsGObnKAhtTWrhA07Op0u-__1LWVUqGCGGXK4tMQ-DjZJ1JRDU26vcQl5_MiQCuv_CIhG9YiDD9nO0wR-3_uWK1g-BbZH1xmKw150fPGI8OmaSHc70YZhAXIp5hpiZ7jMQNPMbJjFqhBOhc7pirgw_fsZxOS1A9dP3e7nr0LXlSdZKBSOVXGQYJKyo7eCa5VXwRBcpDQeGrdFdU3mrHMzCPv0UWCFLSKnk49b6aZ6nSV",
+        "name": "projects/933143542166263142/files/10514494967833041146"
+      },
+      "title": "DocFabric Design Baseline Candidate — Space Detail / Content Structure",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGViMzkwMGVlMTEwOTI1ZDQ2NDdiMDc2YjcxEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/11741990482781976555"
+      },
+      "name": "projects/933143542166263142/screens/162516d46aac4857b858f2abc854edd6",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1VzReG8Gf-QxVtlsIroFGXxLniIgENgounS-OCe5mGOtL8ref3qp5FZYDhPeKWwMcXx78kRGhhxRYr2shV4TotnSbOpy3839ZzrbtBm0Tijb8aCiFsuFejj9p-ySSK6t6uE08djdxGcbsyKE0qBhvr82aqWNfY3tnytjpgF8B42iEHZkGjVKJpkLN716gQ_jk_pGIJtHcCOWbqQpmlRQn3xBxBjl1qw1LOnEQBKBnASvxmz6sgWVjjwCA",
+        "name": "projects/933143542166263142/files/14239197158662210395"
+      },
+      "title": "DocFabric 文档编辑器 - 方案二：Notion 极简沉浸写作模式",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGY2Y2M5YzMxZTcwOTEwN2Y3Y2RlMzQ1MWJmEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/6900c86db5844de8b8cdb1733d62e811/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/6900c86db5844de8b8cdb1733d62e811",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1W3G_R-_e_5ZoO0JdKZ5QeLzhDM0k1KLq2Dq36PNB6YQTMYPtHCgBqee4CkD5eLp9NYoLIH5DxnYIKVEmh4NbomZE9LuefPRgjmpYZ5jbLd0NXueKVziCn05Y2peK3P4Yqkmo-63MVd7mO06MSj3n0JtDcXF7qGlePgfXkiDsiwmYDe4GHEHABvbbKl0w8jXndfWdwIHO7BMIKLsx3N4agxsKILdOcwDsuSYX52ctzdunTvON_HlcbKMg",
+        "name": "projects/933143542166263142/screens/6900c86db5844de8b8cdb1733d62e811/fileEntries/screenshot"
+      },
+      "title": "DocFabric Design Baseline Candidate — FAQ Management",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://stitch.googleapis.com/v1/projects/933143542166263142/files/9854fa27f87247a78b7270dc28a7bde1:download",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/9854fa27f87247a78b7270dc28a7bde1/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/9854fa27f87247a78b7270dc28a7bde1",
+      "screenshot": {
+        "downloadUrl": "https://stitch.googleapis.com/v1/projects/933143542166263142/files/screenshot_00065df078a6603f022d6b44f12f8bde:download",
+        "mimeType": "image/png",
+        "name": "projects/933143542166263142/screens/9854fa27f87247a78b7270dc28a7bde1/fileEntries/screenshot"
+      },
+      "title": "DocFabric Design Baseline Candidate — Space Detail / Settings",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGVjM2FhNWM5MTUwMmE5YjdhYjM0MTU0OWFjEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/2284608561045293597"
+      },
+      "name": "projects/933143542166263142/screens/697292073a9b4e45acad51c5090524e3",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1U36m9hJNJp-AimAmccT78YLHXCV2CmUOgvG4ofZs5Sxx6JMtGpztg1QjbCCIauq16I8FStcKetaomDjN-4PImrMunHR64_Q0Lpgq2rMWVK-msSt8DOh5DSajUpqEdGLjic3Wmz0WVLusK59KWS1BpF8UX9LxjdqdWJDuTCRhZBBAjvJD2EKUkZfBz5mcbVJTR6znWBNNY45EGlbDEedqk3K1R1cPIqudBJ_LKrz_dGsf9CswcZdoBI",
+        "name": "projects/933143542166263142/screens/697292073a9b4e45acad51c5090524e3/fileEntries/screenshot"
+      },
+      "title": "DocFabric 组织级项目中心 (Project Hub - Precision Slate)",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGVlZmEzMDQ2YzIwMjhmMDlhMWFiM2NiMzAzEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/17993948031656485684"
+      },
+      "name": "projects/933143542166263142/screens/4fed17af530f4e899a76d5de5d5910f7",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1WkjpKI1myvfhDxz1Q1k8UnTjtGzIUoOovyUJ8CXutGFqq1z1NsxSUpiljrhsOpu-RgMwo6Ppk16AHbKLmIukXbFh6b5r3NF1VK5aA92kMLkgu_aTX68_PCjrdx1lYVdP6FYHSN-SeFJD-8RWgM_MfoYdWlsqiPQwE-nRUJ5eoxOcp_9TB2XJcjVGhuFcYiLRCFyg1L2bLoDVLv5khyY3UFaIEm-UadEcAP78iLQq9Id1Ldo_cWLFg9ZA",
+        "name": "projects/933143542166263142/files/2650481541039240943"
+      },
+      "title": "DocFabric Project Dashboard (基于最新 Project App Shell V1)",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGYyY2RiYTE5Y2UwODlhZjc5NDkxMmI0ODY3EgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/2525022b538e46b8a9df2f23623f71f3/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/2525022b538e46b8a9df2f23623f71f3",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1W6IJ61prQooOwUq-n16QZpgy2ATZ6zBWGBqzfseh7-ubqf7qvf3X8xPqAITQIdbXtCXQaCxmZYFeQjtMGmLc10HLUbotplrnhWDKFiu0lvBP3obzu-VPtwoOQiqr6ivrKqWTB5sX7XKIZAo5MlSYEgd5HHAfb_S0CRCImBN9MFMSY07dP4DiB-F2iNBIYCvWPegugOprtK4Sq3QybhP4vOpCSWnqIxd543IDfJamYKMvNqTg",
+        "name": "projects/933143542166263142/screens/2525022b538e46b8a9df2f23623f71f3/fileEntries/screenshot"
+      },
+      "title": "DocFabric Design Baseline Candidate — Site Detail / Publication History",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGYyMzcwZmY0YWYwMzc0OWI0NDBlMTc0MmQzEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/16840609155727261876"
+      },
+      "name": "projects/933143542166263142/screens/2a1a373c9e1b44b6a5c595b7ebe21bdc",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1VEaq9waDvOTMHt1_iHsn_SHoGS1UyfGM5xeAPLde9GvXf2BjovQ84ieQSuFYUx3rgkMnNHDbbjyoP9PiqIT_w4UThwGTQYrihUiVchI57_Br2H8Kn0J6vaz6oymVcLngtrkX2afEk1-pdkEoNHRV7lj6_eNUv1cYDXeaTW35QDmYSwelcA37awFh-FmjP4ZG1vqVGDYSYdzwR8H_Q3AY_zncMb-rZvP0QtJjDFAFXqNTZzOWrGeV-Sxg",
+        "name": "projects/933143542166263142/files/4446957356466201927"
+      },
+      "title": "DocFabric Design Baseline Candidate — Document Editor V2 / Block-first",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGViMzk1OGNiZmQwN2M0ZTdkYTQyMWQxZjY2EgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/6009798395638006034"
+      },
+      "name": "projects/933143542166263142/screens/2412d85bf46d40b88356e6f8e729a637",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1UxgociOi0e7OO10p1rz9fCQ-dQqDjkcEMl07o1utXl9cQdUEBkR8609ogixDQqK0CR18Kr0QIHtjW8Np8-6a1_MwssCb8cTTefXny8g_bWbtrDZKOP1bsdzo8zbxWTlyFqPbkXUC-C1zj1ySGqhLqlABJW73oisnIN9U7SLVDFv0d-kr9FyBwOi6yyIsy8HGDarb9KoDrR8GXE34OQJExS0KyWBwGcqSgTk1B80l76Ewihf0_sqCFRRw",
+        "name": "projects/933143542166263142/screens/2412d85bf46d40b88356e6f8e729a637/fileEntries/screenshot"
+      },
+      "title": "DocFabric 版本历史与对照 - 方案二：统一单流块级内联审校模式",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGYwYWQzMTEzNDgwMzRhNGVhYzAzMjM4MTg2EgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/55434780443a4991890f936bc704e50c/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/55434780443a4991890f936bc704e50c",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1W8cCnx6631SBjocZidCoFeKG4Hb2T8XE06GgaNYglwzY_N1wYsaO1n1JEvbjQkkcahto0RtT7LUB9JwxSkpY_GMxzc4c-5hA5cXZUV6MkP7paQLUC8soiLjbY4gcb0WPYW068uM3y6iaaCY1DKiAf7xise_-2AIOUIP-VKac5wlDoX5fFUfcH6G8PcMBVghU8r0SAJZbQc6VIitNXNA-ZBzePQyKx_qgH-MM91Vk5SLsSTgLazugxZ7Q",
+        "name": "projects/933143542166263142/screens/55434780443a4991890f936bc704e50c/fileEntries/screenshot"
+      },
+      "title": "DocFabric Design Baseline Candidate — Space Detail / Overview",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGYzMjE2ZDBiZWIwMzM4NWU1YjcyMDE4MGFlEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/16802008957715527346"
+      },
+      "name": "projects/933143542166263142/screens/10b42562c1a24b8dbde7d8efa92b3d7d",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1W1o4HfZZyTDoAfO7VScjf-M0-Y2dFjsQyy8DqQrA47TIAEX_xzvWEYB4zoiu2fyxPW7sNcfPLbGrWkMdkZjgZxPt7hSaBIEt7c0bl3vp4aKK11PxGIruWy3mh1fTMzy0rF-l8ffgtwKiLHEfRzw5FlDGZ6ZcT63yjALZ39nePOmuci1-x3PcH5v8oTFaq-RIxn-ukDaLQKhmFAnEYFJsLAchVbvZJX98wwDPi29ql97iZT0KpgOmC1ew",
+        "name": "projects/933143542166263142/files/29731237990142020"
+      },
+      "title": "DocFabric Design Baseline Candidate — Site Detail / Theme",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGY3MjQ1ZDczOWIwNTNiNzUwNmY3MmZiZWM1EgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/a5635439bd57441fb194c39d5ad9f2ee/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/a5635439bd57441fb194c39d5ad9f2ee",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1VTfDM65WST4fgRhRLeKgzpA_kuYbu1zRcRyPyGesw1XOwKbC303yF8mfZKRXG6p6JZEd0aLPE7dvjtE6CPrqwIZZ-U2gz3DWrgYJ5DpUWjnqsOkR1fhkAXWKjjLkuoLKgjRi6qAmFHYUJx71cf6cScmhIkImvuhUbPN5HzXcUbkBzaxLEdCb-fDOHE2HN5hGhTGs5o5duCxLDBh9uq_DUVLb69fN0Jk9ilMdZFe0uxbPFKLRXAQf1tMg",
+        "name": "projects/933143542166263142/screens/a5635439bd57441fb194c39d5ad9f2ee/fileEntries/screenshot"
+      },
+      "title": "DocFabric Design Baseline Candidate — API Definition Detail",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGViMzkxM2IzNmQwNTNiNzUwNmY3MmZiZWM1EgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/14036104313891372794"
+      },
+      "name": "projects/933143542166263142/screens/d6b4ef8945664fa88def2703db439234",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1Wz-O1LqiJEvVFhJcl1kZMDSBauUW9A3VnpwsKdc-82cDhAoTeYYBSd99ismUKi8vmBSp1ZqQGDyN3Bz5kzvBxbiXlzJd5rLNpbJVgHxuShn2jj_AUnzgvtuIn9Hi7hnZQiGANdH6_yGc4ahbQrIet2PBzKD2d-Djra2tHS4C9DfEB3tYpX58ODMICEda-3MKlRZQ-c0mVSo4sbAqX8cw2ydvivRuD1kI5j7ApWHD1nPuej-h8ux7ByDQ",
+        "name": "projects/933143542166263142/files/16869637959986338966"
+      },
+      "title": "DocFabric 文档编辑器 - 方案一：标准三栏块级协同编辑体验",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGVmYjg3NzI2MjkwNjM5NzQyMjkwMDFjYmExEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/4303667423524505550"
+      },
+      "name": "projects/933143542166263142/screens/5c3d9b2c34084038bd7b704dd074247c",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1WZr-4fqKfr2yZnhVk4CXPkEXIFAHl5yEUUtJUzqucNH87XmYwuOLP7__GxgICM8fcqREReHcP7882YDAQXxisrJ3Cjunaj6CmVSAEvd4lSWgqwePzNdU48x1fMO2O1dCahal1jwy0TYEGiFcQbJEgseuaIXp-PuQ17xlTjyKSOyuGI8GfkIYHK4XlWIsQOePbAjuxEvbfGVl5UTa1g7nckmRYEmV3PB2jOVTcuIc14qR4VmeK6uG0h9Q",
+        "name": "projects/933143542166263142/files/9409362318191639621"
+      },
+      "title": "DocFabric Design Baseline Candidate — Knowledge Space Management",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGYwNzI1ODY2NDYwN2M0ZWNmYWM1MGIyNWExEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/1417898033931692686"
+      },
+      "name": "projects/933143542166263142/screens/1f3ef54bcad747e49515014e99126178",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1V-wyhWeG_jQvsytkRdxTmilDyZXZaDCNS9KBhmEFP9TD2GFygzQgQv6hscNQUYdIoQm93SAmx9s6p12t9v5Fqok-cL0yOV7dU-WlpHdujrxEecHzwauqNe7kFcDvVhFgn7o_viz6sKwi3p0cIgGVkm5Ufkj_YOPAL3_BIFgyt6pA-rN8VbQMpJhVRnVLvPj23VGkbnS-pJfpLSU020QD17MRPfYXyp0k1_2UmE-P7VXd9LOw5NBHhcqQ",
+        "name": "projects/933143542166263142/files/5453248884829871705"
+      },
+      "title": "APPROVED — DocFabric Design Baseline V1 / Space Detail / Permissions",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGVlYmNjYTJlM2YwN2M0ZTJhYTEyMGFlNTcwEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/8373983470063402194"
+      },
+      "name": "projects/933143542166263142/screens/56ee1707da574ef894916e0c41cb9e51",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1VdGIQCfgO1WJ0Cq-zpwiWby5fZ799at-C5emBKBaX7AiFUASwaaDJs6r4qeESR00f-BzmZfNQSy-knK-4MQXBZSpMhRGIMZKl6RYN-dFxjJ-eq_-dBlDvOH8p2qlhrZ5Lvury_ZEBw4jGlFO5itDtXOoEIuaar3B9_X9QaecJHNwN8M-QJUtUMJID-885x3UHgpGt5bSfoUD1kYJ6rb0LYtZQzjHksDMCaVT8MaF7Mp5wkzIgVaZJzRg",
+        "name": "projects/933143542166263142/files/8972781295538135579"
+      },
+      "title": "DocFabric Project App Shell V1 — LOCKED",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGViMzk2ZjQ2OGYwNTNiNzUwNmY3MmZiZWM1EgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/14036104313891371767"
+      },
+      "name": "projects/933143542166263142/screens/74a4e5a3500a4bab98d754acf33e72d7",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1XjvPcSjNUoABAX1MLLY_grsOGyimzrxPLQxTSYhEfnhwSoyqBybyKCFxAXcTISSfhmXex1a2no5tQlq8M_VUHT6BFOK6KmJSWpVsEHT5hAKM-e-xUZJ8RlDMWxowXPs8gNYVzpuNiUrY7EOeDvLLrREWpstfnKUubgZL_hp4X5xCQMAtODqNDglWdfuxMLvLUptPJYiT5JOKlbpY4LmjQYFKqptDO9BtmgjmmtXxuCXIXpi_fC1de_ww",
+        "name": "projects/933143542166263142/files/14580455110884154971"
+      },
+      "title": "DocFabric 块级文档编辑器规范 (飞书交互风格)",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGYyZTZjOTM0MjQwOTEwNGZlY2ZmMWQ3MWYxEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/7258e35a7f6646f1940bd28be9355d5b/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/7258e35a7f6646f1940bd28be9355d5b",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1XESfdC3JEh-47DT4pCVWJUBOu-s8xIlVkd8QNancOAbq-Irow8m0EmLlHtnd0Boke-8zyt1h63E3xA2n3eTx7sVhkY5aqwKg_e9Mi2hAUDZP9a3JRzV7vgjpznjLfRYK9QXSW1MZHdgA-LvBOyFx3bZ_XSMxNaNZyHs_hSGENI6MGQWvmqe2mPQ7RlfLYGSYmI-Huji0EU80I_dwaydWGJ8SIUQmzBCcmQzkh6UrJ4DDNatFgJC-kQVA",
+        "name": "projects/933143542166263142/screens/7258e35a7f6646f1940bd28be9355d5b/fileEntries/screenshot"
+      },
+      "title": "DocFabric Design Baseline Candidate — Site Detail / Access & Authentication",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGY3MGZhZmU1MWIwMzM4NWU1YjcyMDE4MGFlEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/3c69102a26c54bd584045968be2607ee/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/3c69102a26c54bd584045968be2607ee",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1VxZLBS5gin6O6CmITA2vy6nKVcIq0ytYI26k2iaJkTGgSZ7UCa9VdNL2LDsfA_F8Pq1-9zGMvCha8C5KzXU5vUqElCW7FRtOY9Mw3aXTemLoFDbDv6Km6bCKfFqKrygAu4tasn-Xch5160n8QetgHAY2u4qCxav7ddM_6kmZeu7KvGN-fqyv8KDSPJuyi_OfuCEBwACg9ArC6GdN_-ZM4MUfmK5P8wgor8NyDdqdiKsdTQMGJIMJYyvg",
+        "name": "projects/933143542166263142/screens/3c69102a26c54bd584045968be2607ee/fileEntries/screenshot"
+      },
+      "title": "DocFabric Design Baseline Candidate — API Definition Management",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGVkMzM3NjgzNzcwMWVlNjg3OTYwMTJkMWVlEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/5dd46fc9aeaf4c1b8296a782163f52b4/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/5dd46fc9aeaf4c1b8296a782163f52b4",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1Vv7jY1k4DeGvaeDEA35nmbQ0nI3N73Eyo4LNCQlU7KK08IsrmJlb08PxDQ-XwiIiAhJ8epG4MpAJAbI17R-9guvGDopjk40nEGh94rvmgNwlrn1vt56CuxszeL3bgrNaMCqLdg-7o5OdKmpJvO1iEFkFXdmHz88tT9OXJPYZYolzPXjv8aybpMUfWZUxakLBXTd6KkJxZ2dXs99QI6C6DNXJ36OkqoPSlFjkauqJxOOAIUvo5xQPWY",
+        "name": "projects/933143542166263142/screens/5dd46fc9aeaf4c1b8296a782163f52b4/fileEntries/screenshot"
+      },
+      "title": "DocFabric Project App Shell V1 — 组织切换浮层展开状态原型 (更新版)",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGYyODMyOGVhODIwMjA3YWE0ODI3Mzg4OTIzEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/86c772520df9411da6105aced3355644/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/86c772520df9411da6105aced3355644",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1Ukatb9OQPz3JoEcl3WUd95ezxz7JgvkAMaI7YEPa8jCnavGCBZq2j_ubbXtGxOsJK7UjsJYS42w_PEI6tu-FX6PQgjlvPyg1n-hgEQ73np9XJnpyJKDTUhjCrvktAgQ_QSJJ3W3C5YUH4eXCqS-pSfRM7XgIJykRCNWN8-VAO_PX8ws4oDRkdYgYPY8ZeqJzR8-WX3vmIuE2MFJnXchBdspye5dPFO_M7jkvh42lgafcOJGY5XQ9EQ9w",
+        "name": "projects/933143542166263142/screens/86c772520df9411da6105aced3355644/fileEntries/screenshot"
+      },
+      "title": "APPROVED — DocFabric Design Baseline V1 / Site Detail / Navigation Builder",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGVkMzU3OTg1NTEwMzM4NTllNmZjMDM0YWJlEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/screens/31cf40a88063478583b8063f78d5694c/fileEntries/html"
+      },
+      "name": "projects/933143542166263142/screens/31cf40a88063478583b8063f78d5694c",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1W1wdfcr_ST1wh_6VnzeJaLoY3igOjaw7OzzDDjYcD0i40C3XHFPCvHiy5WEwEiKYlC-pAHbQfHjyRw-3EMRDBwcuixwDX3kRJJvdZSatd20RhJZLvp5_o5m7VHJdQeKx_Fnr1B336Px22LIQXy8ww5Z_AaJeKho0u5I6EQkHmDDFZbFIGEu91Bpsa59VJ5jrH2iITorJd7x-pdQD0EMPDeqlmmMYKsyg_zMp4EdpJfVue32TRou32Rrg",
+        "name": "projects/933143542166263142/screens/31cf40a88063478583b8063f78d5694c/fileEntries/screenshot"
+      },
+      "title": "DocFabric Project App Shell V1 — 项目切换浮层展开状态原型 (更新版)",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ6Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpZCiVodG1sXzAwMDY1ZGViMzlhNDgxZGYwODlhZjY2MDdiMjY1NTBjEgsSBxDow4nf6AYYAZIBIgoKcHJvamVjdF9pZBIUQhI5MzMxNDM1NDIxNjYyNjMxNDI&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/933143542166263142/files/4054307809884277457"
+      },
+      "name": "projects/933143542166263142/screens/a3eb3dafe66b464ea5c89ffe7b4f6175",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1XfQuGVnix3_-HcjNd4lJzft0K_TX0H5eILe1GiA8knqABo2IVXJu5vAwDSybRzFBHHZYB_dpee0iK7VZJiEI2k84fO9tkXV5wAnRQRt3J4SHn4h8cs4NVZPaBiTq1Ugy5w0Muy95QGEEHXaOFV9LodIy6LTX232f5kDBFl7-qpvg7fcon-aS6mapwvtDi5cGt89zP98azK3-aXAIvX9G93dsm18_9OaaOCyCVR-D5Kmif5mR0uBFhj",
+        "name": "projects/933143542166263142/files/10227327927128189440"
+      },
+      "title": "DocFabric 企业级设计系统与组件规范",
+      "width": "2560"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+# Operating System Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+[Dd]esktop.ini
+
+# IDE & Editor Files
+.idea/
+*.iml
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# Environment & Sensitive Files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+
+# Node / Frontend / Monorepo
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.pnpm-store/
+.pnp/
+.pnp.js
+
+# Build Outputs & Caches
+dist/
+build/
+out/
+.next/
+.nuxt/
+.turbo/
+.cache/
+.vite/
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
+
+# Go / Backend
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+vendor/
+go.work
+go.work.sum
+__debug_bin*
+
+# Testing & Coverage
+coverage/
+.nyc_output/
+*.lcov
+
+# Temporary files & Local runtime
+tmp/
+temp/
+*.log
+uploads/
+storage/
+*.local
+
+# Antigravity / Agent Local Artifacts
+.gemini/
