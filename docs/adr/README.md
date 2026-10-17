@@ -4,22 +4,22 @@
 
 ## ADR Status
 
-当前阶段只建立索引；正式 ADR 在 Phase 0 的 P0-T003 中补齐。
+2026-10-17，P0-T003 将已冻结方向写成八份正式 ADR。`Accepted` 表示技术决策已采纳，不表示 Schema、服务、UI、权限或发布流程已经实现。任务验收与自审见 [P0-T003 证据](../issues/evidence/P0-T003.md)。
 
-2026-10-17 校准：52 个页面/状态模板与 10 项业务规则已人工确认，设计前置条件已满足。下述 `Planned` 表示 ADR 文件尚待编写，不表示已冻结方向仍待审批。业务规则以 [最终设计决策](../design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)为准，具体承接见 [P0-T003](../plans/PHASE-0.md#p0-t003-建立-adr)。
+业务语义以 [最终设计决策](../design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)为准；旧原型/状态表中的待确认提案由该最终章节覆盖。[选定稿及纠正](../design/REVIEW-INDEX.md)、[状态矩阵](../design/STATE-ACCEPTANCE-MATRIX.md)仍是后续实现验收依据。范围按 [PHASE-0 P0-T003](../plans/PHASE-0.md#p0-t003-建立-adr)承接，未重开设计审批。
 
-| ADR | Topic | Status |
-|---|---|---|
-| ADR-001 | KDoc as Stable Document Contract | Planned |
-| ADR-002 | Modular Monolith | Planned |
-| ADR-003 | Publication Snapshot / Manifest | Planned |
-| ADR-004 | Working Copy and Immutable Revision | Planned |
-| ADR-005 | Search as Rebuildable Projection | Planned |
-| ADR-006 | Optimistic Editing | Planned |
-| ADR-007 | Renderer Isolation | Planned |
-| ADR-008 | OpenAPI First | Planned |
+| ADR                                         | Topic                               | Status   |
+| ------------------------------------------- | ----------------------------------- | -------- |
+| [ADR-001](ADR-001-kdoc-stable-contract.md)  | KDoc as Stable Document Contract    | Accepted |
+| [ADR-002](ADR-002-modular-monolith.md)      | Modular Monolith                    | Accepted |
+| [ADR-003](ADR-003-publication-manifest.md)  | Publication Snapshot / Manifest     | Accepted |
+| [ADR-004](ADR-004-working-copy-revision.md) | Working Copy and Immutable Revision | Accepted |
+| [ADR-005](ADR-005-search-projection.md)     | Search as Rebuildable Projection    | Accepted |
+| [ADR-006](ADR-006-optimistic-editing.md)    | Optimistic Editing                  | Accepted |
+| [ADR-007](ADR-007-renderer-isolation.md)    | Renderer Isolation                  | Accepted |
+| [ADR-008](ADR-008-openapi-first.md)         | OpenAPI First                       | Accepted |
 
-## Frozen Direction Before Formal ADR
+## Frozen Direction
 
 - KDoc 是平台级稳定正文协议，不能依赖 Tiptap。
 - KDoc 使用 JSON Schema 和显式 schema version。
@@ -33,6 +33,29 @@
 - WorkingCopy 保存不生成 Revision；冲突保留本地输入，重新加载前明确确认丢弃，不新增 Branch。
 - API Contract 采用 OpenAPI First。
 - 四类默认角色与发布动作授权、Audience/鉴权分离、Locale 回退、默认产品版本及 Analytics 口径均继承最终决定；正式 ADR 记录技术承接，不重开已完成的产品拍板。
+
+## Ten Frozen Rules → ADR
+
+编号对应最终决定 B 节；此表关联技术决策，业务运行证据仍归后续 Issue / Gate，不能用 ADR 或 fixture 替代。
+
+| 规则                                                                           | 技术承接                                                                                                                                          | 后续交付边界                                                |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 1 Snippet 精确已批准修订；消费者显式升级草稿并重新提审                         | [001](ADR-001-kdoc-stable-contract.md)、[003](ADR-003-publication-manifest.md)、[004](ADR-004-working-copy-revision.md)                           | P0-T004 / 007 合同；Phase 1 / 2 / 3 模型、编辑与快照        |
+| 2 Asset 替换新版本；默认 AltText / 引用覆写；旧 Publication 不变               | [001](ADR-001-kdoc-stable-contract.md)、[003](ADR-003-publication-manifest.md)                                                                    | P0-T004 / 007 正式表达；Phase 1 / 2 / 3 实现                |
+| 3 四类角色；构建/激活/回滚归项目管理员或站点负责人                             | [002](ADR-002-modular-monolith.md)、[003](ADR-003-publication-manifest.md)、[008](ADR-008-openapi-first.md)                                       | Phase 1 基础授权、Phase 3 发布、Phase 7 增强；无第 5 类角色 |
+| 4 Audience 是分类；公开 Site 包含非 Public 时由管理员风险确认                  | [002](ADR-002-modular-monolith.md)、[003](ADR-003-publication-manifest.md)、[007](ADR-007-renderer-isolation.md)、[008](ADR-008-openapi-first.md) | Phase 3 来源/风险确认、Phase 7 受限访问；分类不能替代鉴权   |
+| 5 Locale 缺失默认告警隐藏；显式回退并标记未翻译                                | [001](ADR-001-kdoc-stable-contract.md)、[003](ADR-003-publication-manifest.md)                                                                    | P0-T007 / 008 合同与 fixture；Phase 3 解析/渲染             |
+| 6 构建/激活分离；事前勾选且成功无告警才自动激活                                | [003](ADR-003-publication-manifest.md)、[007](ADR-007-renderer-isolation.md)                                                                      | Phase 3 实测原子激活与历史成功制品回滚；不重建历史          |
+| 7 Project / Space 归档冻结写入/新构建；线上保留；停站显式执行                  | [002](ADR-002-modular-monolith.md)、[003](ADR-003-publication-manifest.md)、[008](ADR-008-openapi-first.md)                                       | Phase 1 写入限制、Phase 3 排除归档 Space 并提示及独立停用   |
+| 8 默认产品版本仅初始化未来新建 Document / FAQ / Site                           | [003](ADR-003-publication-manifest.md)、[004](ADR-004-working-copy-revision.md)、[008](ADR-008-openapi-first.md)                                  | Phase 1 / 2 / 3；不改既有适用版本、Site 来源与快照          |
+| 9 管理全状态按权搜索；Reader 仅当前 Site Active Publication；索引/查询物理隔离 | [005](ADR-005-search-projection.md)、[007](ADR-007-renderer-isolation.md)、[008](ADR-008-openapi-first.md)                                        | Phase 4；权限过滤覆盖标题/摘要/计数，拒绝路径不得泄露       |
+| 10 PV / UV / 无结果率 / 有帮助率及 90 天明细、日聚合长期保留                   | [005](ADR-005-search-projection.md)                                                                                                               | Phase 4 基础搜索统计沿用口径；完整 Analytics 在 Phase 8     |
+
+父计划额外要求：[001](ADR-001-kdoc-stable-contract.md) / [003](ADR-003-publication-manifest.md)明确 FAQ / API 的 Project 独立来源；[004](ADR-004-working-copy-revision.md)明确保存不生成 Revision、精确提审、批准不发布；[006](ADR-006-optimistic-editing.md)明确同文档/同批准基准冲突、保留输入、重新加载前二次确认、不新增 Branch；[002](ADR-002-modular-monolith.md) / [008](ADR-008-openapi-first.md)明确 Project / Space / Document 基础授权、继承/例外和归档边界。
+
+## Contract Availability
+
+本次未交付正式 KDoc / Publication Schema、OpenAPI、Migration 或业务代码。现有 [KDoc 目录说明](../../packages/kdoc-schema/README.md)、[Publication 目录说明](../../packages/publication-schema/README.md)、[API 目录说明](../../api/README.md)仅为后续用途说明；不能当作可消费合同。P0-EXIT 仍需全部依赖及联合证据，ADR 完成不放行 Gate。
 
 ## ADR Template
 

@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-17",
+  "phase": "P0-T003 documentation verification",
+  "runs": [
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "stdout": "\n> @docfabric/workspace@ toolchain:check /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/toolchain.mjs versions\n\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\n",
+      "stderr": ""
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "stdout": "\n> @docfabric/workspace@ lint /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/toolchain.mjs lint\n\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN pnpm exec prettier --check package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.json .prettierrc.json docs/development/toolchain.md scripts/toolchain.mjs scripts/toolchain.test.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nChecking formatting...\nAll matched files use Prettier code style!\nRUN pnpm exec tsc --project tsconfig.json (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nRUN go work edit -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)\n{\n\t\"Go\": \"1.25.0\",\n\t\"Use\": [\n\t\t{\n\t\t\t\"DiskPath\": \"./backend\"\n\t\t}\n\t],\n\t\"Replace\": null\n}\nRUN go list -m -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)\n{\n\t\"Path\": \"github.com/jacktea/DocFabric/backend\",\n\t\"Main\": true,\n\t\"Dir\": \"/Users/xiaogang/github/jacktea/DocFabric/backend\",\n\t\"GoMod\": \"/Users/xiaogang/github/jacktea/DocFabric/backend/go.mod\",\n\t\"GoVersion\": \"1.25.0\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "stdout": "\n> @docfabric/workspace@ test /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/toolchain.mjs test\n\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN node --test /Users/xiaogang/github/jacktea/DocFabric/scripts/toolchain.test.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nRUN /Users/xiaogang/.nvm/versions/node/v24.12.0/bin/node -e process.exit(7) (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-Rs9qJJ/docfabric-toolchain-1jQGCy)\nRUN /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-Rs9qJJ/docfabric-toolchain-1jQGCy/missing-executable  (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-Rs9qJJ/docfabric-toolchain-1jQGCy)\n✔ metadata-only workspace reports build and contracts as not applicable (2.40425ms)\n✔ new contract content cannot silently retain the bootstrap skip (2.301833ms)\n✔ workspace source without manifest and packages missing checks fail closed (1.501041ms)\n✔ Go source activates actual formatter, vet, test and build commands (6.035708ms)\n✔ command failures propagate and prevent subsequent commands (19.668708ms)\n✔ runtime version drift is rejected (0.755417ms)\n✔ missing toolchain tests and unknown actions cannot succeed (0.339792ms)\nℹ tests 7\nℹ suites 0\nℹ pass 7\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 65.252959\n",
+      "stderr": ""
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 2,
+      "stdout": "\n> @docfabric/workspace@ build /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/toolchain.mjs build\n\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nNo buildable Go source or workspace packages; build NOT_APPLICABLE.\n ELIFECYCLE  Command failed with exit code 2.\n",
+      "stderr": ""
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 2,
+      "stdout": "\n> @docfabric/workspace@ validate-contracts /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/toolchain.mjs validate-contracts\n\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nNo formal Schema/OpenAPI or fixtures delivered; contract validation NOT_APPLICABLE.\n ELIFECYCLE  Command failed with exit code 2.\n",
+      "stderr": ""
+    }
+  ]
+}

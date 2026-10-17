@@ -55,9 +55,9 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 当前阶段
 
-当前已完成 **Phase 0 的本地 workspace 初始化（P0-T001）与开发工具链基线（P0-T002）**，两项均经过 Review 和自审后 Done。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；实时状态与证据见 [STATUS](./STATUS.md)和 [P0-T002](./docs/issues/phase-0/P0-T002.md)。正式 Schema、OpenAPI、Migration 与 ADR 仍是 Phase 0 的待交付内容。
+当前已完成 Phase 0 的本地 workspace 初始化（P0-T001）与开发工具链基线（P0-T002）。[P0-T003](./docs/issues/phase-0/P0-T003.md)本轮仅交付 [ADR-001～008](./docs/adr/README.md)及十项规则关联；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；正式 Schema、OpenAPI、Migration 与业务代码仍待后续任务，P0-EXIT 未放行。
 
-[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T002，不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
+[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T003，不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
 
 52 个页面/状态模板与 10 项业务规则已获人工确认。实现以 [最终设计决策](./docs/design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)、[选定原型索引](./docs/design/REVIEW-INDEX.md)及其附带纠正为依据；早期评审记录中的待确认描述不再作为启动条件。原型批准不代替后续功能、权限、并发、发布原子性与可访问性验收。
 
