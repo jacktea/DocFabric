@@ -1,0 +1,21 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "heading",
+      "id": "h-1",
+      "attrs": {
+        "level": 2
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "id": "p-1",
+          "content": []
+        }
+      ]
+    }
+  ]
+}

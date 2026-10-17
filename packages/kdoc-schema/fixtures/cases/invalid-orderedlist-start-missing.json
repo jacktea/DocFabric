@@ -1,0 +1,24 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "orderedList",
+      "id": "ol-1",
+      "content": [
+        {
+          "type": "listItem",
+          "id": "li-1",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "li-1-body",
+              "content": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

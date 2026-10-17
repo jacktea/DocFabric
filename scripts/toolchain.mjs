@@ -62,6 +62,16 @@ export function plan(root, action) {
       "packages/kdoc-schema/schema.json",
       "packages/kdoc-schema/examples/valid.json",
       "packages/kdoc-schema/examples/invalid.json",
+      "packages/kdoc-schema/fixtures/minimal-document.json",
+      "packages/kdoc-schema/fixtures/help-guide.json",
+      "packages/kdoc-schema/fixtures/rich-document.json",
+      "packages/kdoc-schema/fixtures/invalid-document.json",
+      "packages/kdoc-schema/fixtures/cases.json",
+      ...files(join(root, "packages/kdoc-schema/fixtures")).map((p) =>
+        relative(root, p),
+      ),
+      "scripts/kdoc-contract.mjs",
+      "scripts/kdoc-validator.mjs",
     ];
     const unowned = contractFiles.filter(
       (p) => !kdocFiles.includes(relative(root, p)),
@@ -71,10 +81,11 @@ export function plan(root, action) {
         `Formal contract content detected; wire its real validator before proceeding: ${unowned.map((p) => relative(root, p)).join(", ")}`,
       );
     if (contractFiles.length) {
-      for (const path of [...kdocFiles, "scripts/kdoc-contract.mjs"])
+      for (const path of kdocFiles)
         if (!existsSync(join(root, path)))
           throw new Error(`Missing KDoc validation input: ${path}`);
       add("node", [join(root, "scripts/kdoc-contract.mjs")]);
+      add("node", [join(root, "scripts/kdoc-validator.mjs")]);
       return { steps, reason: undefined };
     }
     return {

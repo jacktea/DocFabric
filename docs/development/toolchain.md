@@ -1,6 +1,6 @@
 # 本地工具链基线（P0-T002）
 
-本页描述实际已交付的根工具链。P0-T004 已接入正式 KDoc V1 Schema 与最小验证；没有服务、前端应用、Publication Schema/OpenAPI、Migration 或 CI 实现；目录 README 不算模块。
+本页描述实际已交付的根工具链。P0-T004 已接入正式 KDoc V1 Schema 与最小验证；P0-T005 已交付共享 fixture 矩阵与 TS/Go validator（Go 源码位于 `backend/`，由根命令真实发现、格式化、vet、test、build）。仍没有服务、前端应用、Publication Schema/OpenAPI、Migration 或 CI 实现；目录 README 不算模块。
 
 ## 版本来源与安装
 
@@ -27,14 +27,14 @@ pnpm toolchain:check
 
 ## 根入口与当前覆盖
 
-| 命令                      | 实际行为                                                                                                              | 当前适用范围                                       |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `pnpm toolchain:check`    | 核对实际 Go、Node、pnpm 及已安装开发依赖精确版本                                                                      | 运行时与直接依赖；传递依赖由 frozen lockfile 固定  |
-| `pnpm lint`               | Prettier check + TypeScript checkJs/noEmit + Go workspace/module 解析；已有 Go 源码时 gofmt check + go vet；逐包 lint | 根元数据、工具脚本与 KDoc 合同目录；尚无业务模块   |
-| `pnpm format`             | 对相同格式范围 Prettier write；已有 Go 源码时 gofmt -w；逐包 format                                                   | 可修改文件，提交前审查差异                         |
-| `pnpm test`               | Node 原生 test runner 执行工具链回归与 KDoc 结构/引用边界测试；已有 Go 源码时 go test；逐包 test                      | 工具链调度及正式 KDoc 结构测试；不是服务业务验收   |
-| `pnpm build`              | 已有 Go 源码时 go build；逐包 build                                                                                   | 当前无可构建模块，NOT_APPLICABLE，退出 2           |
-| `pnpm validate-contracts` | Ajv strict 编译 KDoc 2020-12 Schema，检查最小合法/非法样例及合法样例重复块 ID；其余未接 validator 的合同失败          | 正式 KDoc 合同；不证明引用权限、批准状态或发布资格 |
+| 命令                      | 实际行为                                                                                                                                  | 当前适用范围                                           |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `pnpm toolchain:check`    | 核对实际 Go、Node、pnpm 及已安装开发依赖精确版本                                                                                          | 运行时与直接依赖；传递依赖由 frozen lockfile 固定      |
+| `pnpm lint`               | Prettier check + TypeScript checkJs/noEmit + Go workspace/module 解析 + gofmt check + go vet；逐包 lint                                   | 根元数据、工具脚本、KDoc 合同目录与 backend Go 源码    |
+| `pnpm format`             | 对相同格式范围 Prettier write + gofmt -w；逐包 format                                                                                     | 可修改文件，提交前审查差异                             |
+| `pnpm test`               | Node 原生 test runner 执行工具链回归、KDoc 结构测试与共享 fixture 矩阵（含 TS/Go 一致性断言）；go test ./...；逐包 test                   | 工具链调度、正式 KDoc 结构与跨端一致；不是服务业务验收 |
+| `pnpm build`              | `go build ./...`（backend Go 模块）；逐包 build                                                                                           | backend 可编译；仍无前端/服务应用可构建                |
+| `pnpm validate-contracts` | Ajv strict 编译 KDoc 2020-12 Schema，检查最小合法/非法样例，再运行共享 fixture 矩阵（46 条正反例逐条断言）；其余未接 validator 的合同失败 | 正式 KDoc 合同；不证明引用权限、批准状态或发布资格     |
 
 退出码：0 = 本次适用检查通过；1 = 配置/工具/覆盖缺失或检查失败（子命令非零原样传播）；2 = 本次无适用对象，未验证。外层 pnpm 可能将子命令非零规范化，执行证据同时记录根进程与底层码。不能把退出 2 当作测试/构建/契约通过；未来 CI 对不适用的阶段处理必须明确，不能 `|| true`。
 
@@ -46,7 +46,7 @@ pnpm toolchain:check
 
 `backend/` 出现 Go 源码后自动接入各 Go module 的格式、vet、test、build。新增源码目录、workspace glob、生成物目录或其他语言时，所属 Issue 必须同步发现/覆盖规则。Go 的 `[no test files]` 只能说明编译检查，不能声称业务测试通过。
 
-`api/`、`packages/kdoc-schema/`、`packages/publication-schema/` 的非 Markdown 合同内容必须明确接入真实 validator（只忽略 package/tsconfig 元数据及依赖/构建输出）。当前仅注册 `packages/kdoc-schema/schema.json`、`examples/valid.json`、`examples/invalid.json`，调度 `scripts/kdoc-contract.mjs`；缺少任一输入或该检查脚本失败。其余合同/样例出现即退出 1，要求所属任务扩展验证覆盖，不能因 KDoc 已接入就让新合同漏检。全部无合同时仍 NOT_APPLICABLE（exit 2）。P0-T005 的完整 fixture 和 TS/Go 一致验证仍待交付，不以本项最小链路代替。Migration 的实际校验由其所属任务交付。
+`api/`、`packages/kdoc-schema/`、`packages/publication-schema/` 的非 Markdown 合同内容必须明确接入真实 validator（只忽略 package/tsconfig 元数据及依赖/构建输出）。KDoc 当前注册 `schema.json`、`examples/valid.json`、`examples/invalid.json`、`fixtures/` 全部内容（四份基线 fixture、`cases.json` 矩阵与 `cases/` 正反例）及调度脚本 `scripts/kdoc-contract.mjs`、`scripts/kdoc-validator.mjs`；缺少任一必需输入或任一检查脚本失败即失败。其余合同/样例出现即退出 1，要求所属任务扩展验证覆盖，不能因 KDoc 已接入就让新合同漏检；`fixtures/` 目录整体由 KDoc validator 认领，未在 `cases.json` 登记的 fixture 文件由 validator 自身拒绝。全部无合同时仍 NOT_APPLICABLE（exit 2）。Migration 的实际校验由其所属任务交付。
 
 工具链测试使用临时目录模拟未来内容与失败，只验证检查分派和错误传播，不代表任何正式契约、服务或业务功能已实现。
 

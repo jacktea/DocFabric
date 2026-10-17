@@ -1,0 +1,30 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "image",
+      "id": "alt-omitted",
+      "attrs": {
+        "assetId": "asset-1"
+      }
+    },
+    {
+      "type": "image",
+      "id": "alt-empty-override",
+      "attrs": {
+        "assetId": "asset-1",
+        "altText": ""
+      }
+    },
+    {
+      "type": "image",
+      "id": "alt-context-override",
+      "attrs": {
+        "assetId": "asset-1",
+        "altText": "Screen reader text for this context"
+      }
+    }
+  ]
+}

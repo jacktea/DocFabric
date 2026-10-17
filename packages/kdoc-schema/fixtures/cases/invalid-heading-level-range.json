@@ -1,0 +1,15 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "heading",
+      "id": "h-1",
+      "attrs": {
+        "level": 7
+      },
+      "content": []
+    }
+  ]
+}

@@ -1,0 +1,578 @@
+// KDoc V1 shared validator (TS side of P0-T005).
+// Layer 1: structure via the formal schema.json compiled with Ajv (2020-12, strict).
+// Layer 2: document-local duplicate block IDs, only after the structure passes.
+// It never decides business validity: referenced entities, approval state and
+// permissions stay with later domain services.
+// The Go validator in backend/internal/kdoc implements the same layers and the
+// same message templates; scripts/kdoc-validator.test.mjs asserts both ends
+// agree on every case in packages/kdoc-schema/fixtures/cases.json.
+import { readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import { compileKDoc, schemaPath } from "./kdoc-contract.mjs";
+
+export const VERDICT_VALID = "valid";
+export const VERDICT_INVALID = "invalid";
+
+const fixturesDir = new URL(
+  "../packages/kdoc-schema/fixtures/",
+  import.meta.url,
+);
+
+/** @typedef {{path: string, code: string, message: string}} Issue */
+/** @typedef {{file: string, expect: string, issues?: Issue[]}} ManifestEntry */
+/** @typedef {{description?: string, entries: ManifestEntry[]}} Manifest */
+
+/**
+ * @param {string} pointer
+ * @returns {(issue: Issue) => Issue}
+ */
+const prefixPath = (pointer) => (issue) => ({
+  ...issue,
+  path: pointer + issue.path,
+});
+
+/**
+ * @param {any} value
+ * @param {string} pointer
+ * @returns {any}
+ */
+function pointerGet(value, pointer) {
+  if (pointer === "") return value;
+  const tokens = pointer
+    .split("/")
+    .slice(1)
+    .map((token) => token.replace(/~1/g, "/").replace(/~0/g, "~"));
+  let current = value;
+  for (const token of tokens) {
+    if (current === null || typeof current !== "object") return undefined;
+    current = current[token];
+  }
+  return current;
+}
+
+/**
+ * JSON Pointer order: numeric segments numerically, others byte-wise, shorter
+ * prefix first. Must stay identical to pathLess in backend/internal/kdoc.
+ * @param {string} a
+ * @param {string} b
+ * @returns {number}
+ */
+export function comparePaths(a, b) {
+  /** @type {(pointer: string) => string[]} */
+  const split = (pointer) =>
+    pointer === "" ? [] : pointer.slice(1).split("/");
+  const left = split(a);
+  const right = split(b);
+  for (let i = 0; i < Math.min(left.length, right.length); i += 1) {
+    const x = left[i];
+    const y = right[i];
+    let order;
+    if (/^\d+$/.test(x) && /^\d+$/.test(y)) order = Number(x) - Number(y);
+    else order = x < y ? -1 : x > y ? 1 : 0;
+    if (order !== 0) return order;
+  }
+  return left.length - right.length;
+}
+
+/**
+ * @param {Issue[]} issues
+ * @returns {Issue[]}
+ */
+export function sortIssues(issues) {
+  return issues.sort(
+    (a, b) =>
+      comparePaths(a.path, b.path) ||
+      (a.code < b.code ? -1 : a.code > b.code ? 1 : 0) ||
+      (a.message < b.message ? -1 : a.message > b.message ? 1 : 0),
+  );
+}
+
+/**
+ * Ajv error -> normalized issue. The message templates must stay identical to
+ * the Go implementation; unhandled keywords fail closed instead of guessing.
+ * @param {any} error
+ * @returns {Issue}
+ */
+function toIssue(error) {
+  const params = error.params ?? {};
+  /** @type {(path: string, message: string) => Issue} */
+  const issue = (path, message) => ({
+    path,
+    code: "schema",
+    message,
+  });
+  switch (error.keyword) {
+    case "required":
+      return issue(
+        error.instancePath,
+        `must have required property '${params.missingProperty}'`,
+      );
+    case "additionalProperties":
+      return issue(
+        `${error.instancePath}/${params.additionalProperty}`,
+        "unexpected property",
+      );
+    case "type":
+      return issue(error.instancePath, `must be ${params.type}`);
+    case "const":
+      return issue(error.instancePath, "must be equal to constant");
+    case "enum":
+      return issue(error.instancePath, "must be one of the allowed values");
+    case "pattern":
+      return issue(
+        error.instancePath,
+        `must match pattern '${params.pattern}'`,
+      );
+    case "minimum":
+      return issue(error.instancePath, `must be >= ${params.limit}`);
+    case "maximum":
+      return issue(error.instancePath, `must be <= ${params.limit}`);
+    case "minItems":
+      return issue(
+        error.instancePath,
+        `must have at least ${params.limit} items`,
+      );
+    case "minLength":
+      return issue(
+        error.instancePath,
+        `must have at least ${params.limit} characters`,
+      );
+    default:
+      throw new Error(
+        `Unhandled Ajv keyword '${error.keyword}' at '${error.instancePath}'`,
+      );
+  }
+}
+
+/**
+ * Resolve "#/$defs/name" fragment refs against the root schema.
+ * @param {any} schema
+ * @param {string} ref
+ * @returns {any}
+ */
+function resolveRef(schema, ref) {
+  if (!ref.startsWith("#/")) throw new Error(`Unsupported $ref '${ref}'`);
+  let current = schema;
+  for (const token of ref
+    .slice(2)
+    .split("/")
+    .map((t) => t.replace(/~1/g, "/").replace(/~0/g, "~"))) {
+    current = current?.[token];
+  }
+  if (current === undefined) throw new Error(`Unresolvable $ref '${ref}'`);
+  return current;
+}
+
+/**
+ * @param {any} root
+ * @param {any} branch
+ * @returns {any}
+ */
+const resolveBranch = (root, branch) =>
+  branch?.$ref ? resolveRef(root, branch.$ref) : branch;
+
+/**
+ * @param {any} resolvedBranch
+ * @returns {string | null}
+ */
+const branchDiscriminator = (resolvedBranch) => {
+  const properties = resolvedBranch?.properties ?? {};
+  if (properties.type?.const !== undefined) return "type";
+  if (properties.provider?.const !== undefined) return "provider";
+  return null;
+};
+
+/**
+ * @param {any} resolvedBranch
+ * @param {string} key
+ * @returns {any}
+ */
+const branchConst = (resolvedBranch, key) =>
+  resolvedBranch?.properties?.[key]?.const;
+
+/**
+ * All oneOf branches in schema.json discriminate on a const under "type" or
+ * "provider"; return that key when every branch carries the same one.
+ * @param {any} root
+ * @param {any[]} branches
+ * @returns {string | null}
+ */
+function discriminatorKey(root, branches) {
+  /** @type {string | null} */
+  let key = null;
+  for (const branch of branches) {
+    const branchKey = branchDiscriminator(resolveBranch(root, branch));
+    if (!branchKey || (key !== null && key !== branchKey)) return null;
+    key = branchKey;
+  }
+  return key;
+}
+
+/**
+ * Ajv reports schemaPath relative to the compiled schema root (which changes
+ * inside $refs), so oneOf sites are located by walking the schema along the
+ * instance path and the data in parallel instead. Fragment refs always
+ * resolve against the root schema.
+ * @param {any} root
+ * @param {any} start
+ * @param {any} data
+ * @param {string} instancePath
+ * @returns {any[]}
+ */
+function resolveOneOf(root, start, data, instancePath) {
+  let current = start.$ref ? resolveRef(root, start.$ref) : start;
+  let value = data;
+  const tokens =
+    instancePath === ""
+      ? []
+      : instancePath
+          .slice(1)
+          .split("/")
+          .map((t) => t.replace(/~1/g, "/").replace(/~0/g, "~"));
+  /**
+   * @param {any} schema
+   * @param {any} node
+   * @returns {any}
+   */
+  const descendOneOf = (schema, node) => {
+    const key = discriminatorKey(root, schema.oneOf);
+    if (node === null || typeof node !== "object" || !key) return undefined;
+    const wanted = node[key];
+    for (const branch of schema.oneOf) {
+      const resolved = resolveBranch(root, branch);
+      if (branchConst(resolved, key) === wanted) return branch;
+    }
+    return undefined;
+  };
+  for (const rawToken of tokens) {
+    current = current.$ref ? resolveRef(root, current.$ref) : current;
+    if (Array.isArray(current.oneOf)) {
+      const branch = descendOneOf(current, value);
+      if (branch === undefined)
+        throw new Error(
+          `Cannot descend oneOf at '${instancePath}' without a matching branch`,
+        );
+      current = branch;
+    }
+    const token = rawToken;
+    const numeric = /^\d+$/.test(token);
+    if (numeric && current.items !== undefined) {
+      current = current.items;
+      value = value?.[token];
+    } else if (!numeric && current.properties?.[token] !== undefined) {
+      current = current.properties[token];
+      value = value?.[token];
+    } else {
+      throw new Error(
+        `Cannot walk schema token '${token}' of '${instancePath}'`,
+      );
+    }
+  }
+  current = current.$ref ? resolveRef(root, current.$ref) : current;
+  if (!Array.isArray(current.oneOf))
+    throw new Error(`No oneOf at instance path '${instancePath}'`);
+  return current.oneOf;
+}
+
+/**
+ * Create a validator bound to the formal KDoc schema.
+ * @param {any} [schema]
+ */
+export function createKDocValidator(
+  schema = JSON.parse(readFileSync(schemaPath, "utf8")),
+) {
+  const validateRoot = compileKDoc(schema);
+  const branchAjv = new Ajv2020({
+    strict: true,
+    allErrors: true,
+    ownProperties: true,
+  });
+  /** @type {WeakMap<any[], any[]>} */
+  const branchCache = new WeakMap();
+
+  /**
+   * Branch validators share $defs so fragment refs keep resolving; caching by
+   * oneOf identity keeps repeated failures cheap and deterministic.
+   * @param {any[]} branches
+   * @param {number} index
+   * @returns {any}
+   */
+  function branchValidator(branches, index) {
+    let compiled = branchCache.get(branches);
+    if (!compiled) {
+      compiled = [];
+      branchCache.set(branches, compiled);
+    }
+    if (!compiled[index]) {
+      compiled[index] = branchAjv.compile({
+        $defs: schema.$defs,
+        ...branches[index],
+      });
+    }
+    return compiled[index];
+  }
+
+  /**
+   * oneOf noise reduction: replace branch spam with the discriminated
+   * branch's own errors, or a single located message for unknown nodes.
+   * @param {any} error
+   * @param {any} data
+   * @param {any} root
+   * @param {any} schemaAtPoint
+   * @returns {Issue[]}
+   */
+  function filterOneOf(error, data, root, schemaAtPoint) {
+    const subtree = pointerGet(data, error.instancePath);
+    const branches = resolveOneOf(
+      root,
+      schemaAtPoint,
+      data,
+      error.instancePath,
+    );
+    const outcomes = branches.map((branch, index) => {
+      const validate = branchValidator(branches, index);
+      const ok = validate(subtree);
+      // Snapshot: the compiled fn mutates its errors array on the next call.
+      return {
+        ok,
+        errors: /** @type {any[]} */ (validate.errors ?? []).slice(),
+        branch,
+      };
+    });
+    const passed = outcomes.filter((outcome) => outcome.ok);
+    if (passed.length === 1)
+      return normalizeErrors(
+        passed[0].errors,
+        subtree,
+        root,
+        passed[0].branch,
+      ).map(prefixPath(error.instancePath));
+    if (passed.length > 1)
+      return [
+        {
+          path: error.instancePath,
+          code: "schema",
+          message: "must match exactly one allowed schema",
+        },
+      ];
+    // Nothing passed: a node whose discriminator matches exactly one branch
+    // keeps that branch's precise errors; a type outside the whitelist or an
+    // undecidable value collapses to one located message.
+    const key = discriminatorKey(root, branches);
+    const discriminator =
+      key && subtree !== null && typeof subtree === "object"
+        ? subtree[key]
+        : undefined;
+    const matched =
+      key && discriminator !== undefined
+        ? outcomes.filter(
+            (outcome) =>
+              branchConst(resolveBranch(root, outcome.branch), key) ===
+              discriminator,
+          )
+        : [];
+    if (matched.length === 1)
+      return normalizeErrors(
+        matched[0].errors,
+        subtree,
+        root,
+        matched[0].branch,
+      ).map(prefixPath(error.instancePath));
+    if (matched.length === 0 && typeof discriminator === "string")
+      return [
+        {
+          path: error.instancePath,
+          code: "schema",
+          message: `no allowed node schema matches ${key} '${discriminator}'`,
+        },
+      ];
+    return [
+      {
+        path: error.instancePath,
+        code: "schema",
+        message: "must match one allowed node schema",
+      },
+    ];
+  }
+
+  /**
+   * @param {any[]} rawErrors
+   * @param {any} data
+   * @param {any} root
+   * @param {any} schemaAtPoint
+   * @returns {Issue[]}
+   */
+  function normalizeErrors(rawErrors, data, root, schemaAtPoint) {
+    /** @type {string[]} */
+    const oneOfPaths = [];
+    for (const error of rawErrors)
+      if (error.keyword === "oneOf") oneOfPaths.push(error.instancePath);
+    const underAny = (/** @type {string} */ path) =>
+      oneOfPaths.some((one) => path === one || path.startsWith(`${one}/`));
+    const strictlyUnderAny = (/** @type {string} */ path) =>
+      oneOfPaths.some((one) => path.startsWith(`${one}/`));
+    /** @type {Issue[]} */
+    const issues = [];
+    for (const error of rawErrors) {
+      if (error.keyword === "oneOf") {
+        // With allErrors, branches that never matched still report their own
+        // nested oneOf failures; only the top-most oneOf errors are real.
+        if (strictlyUnderAny(error.instancePath)) continue;
+        issues.push(...filterOneOf(error, data, root, schemaAtPoint));
+      } else if (!underAny(error.instancePath)) issues.push(toIssue(error));
+    }
+    return issues;
+  }
+
+  /**
+   * Whole-tree duplicate block IDs. Only called after the structure passes.
+   * Mirrors duplicateBlockIds in kdoc-contract.mjs but records exact paths.
+   * @param {any} document
+   * @returns {Issue[]}
+   */
+  function duplicateIssues(document) {
+    /** @type {Map<string, string>} */
+    const seen = new Map();
+    /** @type {Issue[]} */
+    const issues = [];
+    const visit = (/** @type {any} */ node, /** @type {string} */ path) => {
+      if (node === null || typeof node !== "object") return;
+      if (typeof node.id === "string") {
+        if (seen.has(node.id))
+          issues.push({
+            path,
+            code: "duplicate_block_id",
+            message: `duplicate block id '${node.id}'`,
+          });
+        else seen.set(node.id, path);
+      }
+      if (Array.isArray(node.content))
+        node.content.forEach(
+          (/** @type {any} */ child, /** @type {number} */ index) =>
+            visit(child, `${path}/content/${index}`),
+        );
+    };
+    visit(document, "");
+    return issues;
+  }
+
+  /**
+   * @param {any} document
+   * @returns {{verdict: string, issues: Issue[]}}
+   */
+  function validate(document) {
+    const ok = validateRoot(document);
+    const rawErrors = /** @type {any[]} */ (validateRoot.errors ?? []).slice();
+    if (!ok) {
+      return {
+        verdict: VERDICT_INVALID,
+        issues: sortIssues(
+          normalizeErrors(rawErrors, document, schema, schema),
+        ),
+      };
+    }
+    const semantic = duplicateIssues(document);
+    if (semantic.length)
+      return { verdict: VERDICT_INVALID, issues: sortIssues(semantic) };
+    return { verdict: VERDICT_VALID, issues: [] };
+  }
+
+  return { validate };
+}
+
+/**
+ * @param {string} directory
+ * @param {string} prefix
+ * @returns {string[]}
+ */
+export function collectFixtureFiles(directory, prefix = "") {
+  const names = readdirSync(directory, { withFileTypes: true }).sort((a, b) =>
+    a.name.localeCompare(b.name, "en"),
+  );
+  /** @type {string[]} */
+  const found = [];
+  for (const entry of names) {
+    if (entry.isDirectory())
+      found.push(
+        ...collectFixtureFiles(
+          join(directory, entry.name),
+          `${prefix}${entry.name}/`,
+        ),
+      );
+    else if (entry.name.endsWith(".json")) found.push(`${prefix}${entry.name}`);
+  }
+  return found;
+}
+
+/**
+ * @param {string | URL} directory
+ * @returns {string}
+ */
+const asPath = (directory) =>
+  typeof directory === "string" ? directory : fileURLToPath(directory);
+
+/**
+ * @param {string | URL} directory
+ * @returns {Manifest}
+ */
+export function loadManifest(directory) {
+  return JSON.parse(
+    readFileSync(join(asPath(directory), "cases.json"), "utf8"),
+  );
+}
+
+/**
+ * Run the shared TS/Go fixture matrix: every entry must reproduce the verdict
+ * and exact issue list recorded in cases.json, and every committed fixture
+ * file must be referenced by the manifest.
+ * @param {string | URL} directory
+ */
+export function runMatrix(directory = fixturesDir) {
+  const manifest = loadManifest(directory);
+  const validator = createKDocValidator();
+  const referenced = new Set(manifest.entries.map((entry) => entry.file));
+  for (const file of collectFixtureFiles(asPath(directory)))
+    if (file !== "cases.json" && !referenced.has(file))
+      throw new Error(`Fixture file not registered in cases.json: ${file}`);
+  /** @type {{file: string, verdict: string, issues: Issue[], matchesManifest: boolean}[]} */
+  const results = manifest.entries.map((entry) => {
+    const document = JSON.parse(
+      readFileSync(join(asPath(directory), entry.file), "utf8"),
+    );
+    const { verdict, issues } = validator.validate(document);
+    return {
+      file: entry.file,
+      verdict,
+      issues,
+      matchesManifest:
+        verdict === entry.expect &&
+        JSON.stringify(issues) === JSON.stringify(entry.issues ?? []),
+    };
+  });
+  return { results, ok: results.every((result) => result.matchesManifest) };
+}
+
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  try {
+    const report = runMatrix();
+    for (const result of report.results)
+      console.log(
+        `KDoc ${result.file}: ${result.verdict}${result.matchesManifest ? "" : " (MISMATCH)"}`,
+      );
+    if (!report.ok) {
+      console.error("Shared KDoc fixture matrix disagrees with cases.json");
+      process.exitCode = 1;
+    } else
+      console.log(
+        `KDoc fixture matrix: ${report.results.length} entries consistent with cases.json.`,
+      );
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  }
+}

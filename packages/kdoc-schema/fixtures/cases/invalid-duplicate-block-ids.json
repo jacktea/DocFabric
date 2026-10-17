@@ -1,0 +1,53 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "dup-1",
+      "content": [
+        {
+          "type": "text",
+          "text": "first"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "id": "dup-1",
+      "content": [
+        {
+          "type": "text",
+          "text": "second"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "id": "dup-1",
+      "content": [
+        {
+          "type": "text",
+          "text": "third"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "id": "dup-2",
+      "content": []
+    },
+    {
+      "type": "blockquote",
+      "id": "dup-quote",
+      "content": [
+        {
+          "type": "paragraph",
+          "id": "dup-2",
+          "content": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "image",
+      "id": "img-1",
+      "attrs": {
+        "assetId": "asset-1",
+        "src": "https://cdn.example.org/i.png"
+      }
+    }
+  ]
+}

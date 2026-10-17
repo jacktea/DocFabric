@@ -48,7 +48,7 @@
 
 仅 text 可有 Marks：`bold`、`italic`、`underline`、`strike`、`code`、`highlight` 使用 `{ "type": "bold" }` 等封闭对象；`link` 使用 `{ "type": "link", "attrs": { "href": "https://example.org" } }`。V1 highlight 使用消费者的受控默认样式，不接受颜色/CSS/任意 attrs。Marks 顺序不定义样式优先级；Schema 不负责合并重复 Marks，Adapter 必须无损处理或显式拒绝，不能静默丢弃未知结构。
 
-link 的结构白名单为小写 `http://`、`https://`、`mailto:` 或 `#块ID`，拒绝协议相对地址、javascript/data、空白、尖括号、双引号和反斜线。该检查不是完整 URL 可达性、跳转/下载安全或授权验证；后续链接消费者仍需按用途解析并安全渲染。跨文档内部引用使用 documentRef，不持久化站点路由 URL。
+link 的结构白名单为小写 `http://`、`https://`、`mailto:` 或 `#块ID`，拒绝协议相对地址、javascript/data、空白、尖括号、双引号和反斜线。空白按 [ECMA-262 WhiteSpace + LineTerminator 的精确集合](https://tc39.es/ecma262/#sec-white-space)写成显式字符类：ECMA-262 的 `\s` 与 Go RE2 的 `\s` 定义不同（如 U+00A0），显式集合让 Ajv（ECMA）与 Go（RE2）行为一致；对 Ajv 的接受语言逐字符等价，不改变合同。该检查不是完整 URL 可达性、跳转/下载安全或授权验证；后续链接消费者仍需按用途解析并安全渲染。跨文档内部引用使用 documentRef，不持久化站点路由 URL。
 
 Embed 首批白名单为 `youtube`（11 位字母/数字/`_`/`-` 的资源 ID）和 `vimeo`（1..12 位正十进制数字的字符串 ID）。这是本 Schema 任务落实的最小受控模型，此前 ADR 未指定供应商。只保存 provider + resourceId，不接受 URL、iframe、HTML、脚本、任意参数；后续 Renderer 需从受控映射生成目标并应用嵌入策略，Schema 不证明外部资源可用或有访问权。扩展白名单须显式更新合同与验证。
 
@@ -64,19 +64,22 @@ Embed 首批白名单为 `youtube`（11 位字母/数字/`_`/`-` 的资源 ID）
 
 ## 稳定 ID 与验证链路
 
-同一块在保存、移动、修改、Adapter 往返时保留 ID，新块/复制块获得新 ID；不能按数组位置重建。JSON Schema 可强制 ID 存在及词法，不能比较跨保存稳定性或递归树中 ID 唯一性。最小检查脚本的 `duplicateBlockIds` 补检单文档重复块 ID（包括嵌套项）；`compileKDoc` 只提供结构校验，调用者不得把它当作完整领域 validator。跨版本稳定性和往返仍待 P0-T005 / Adapter 消费者验证。
+同一块在保存、移动、修改、Adapter 往返时保留 ID，新块/复制块获得新 ID；不能按数组位置重建。JSON Schema 可强制 ID 存在及词法，不能比较跨保存稳定性或递归树中 ID 唯一性。[P0-T005](../../docs/issues/phase-0/P0-T005.md) 交付的共享 validator（TS 端 [scripts/kdoc-validator.mjs](../../scripts/kdoc-validator.mjs)，Go 端 `backend/internal/kdoc`）对同一 Schema 实现两层检查：结构层（Ajv strict / 同一 Schema 的封闭关键字子集解释器，含 `block`/`inline`/`mark` 等 oneOf 的分支判别降噪，错误带 JSON Pointer 路径）与语义补检层（仅在结构通过后报告整树重复块 ID 及其路径）。它不校验实体存在、归属、批准、权限或循环引用；跨保存稳定性与 Adapter 往返仍待消费者验证。
 
-从仓库根运行：
+验证链路（从仓库根）：
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm lint
-pnpm test
+pnpm test        # 含 go test ./... 与 TS/Go 对同一 fixture 矩阵的一致性断言
+pnpm build       # go build ./...（backend 现有真实 Go 源码）
 pnpm validate-contracts
 ```
 
-根脚本 [kdoc-contract.mjs](../../scripts/kdoc-contract.mjs) 使用精确固定的 Ajv 8.17.1、[2020-12 实现](https://ajv.js.org/json-schema.html#draft-2020-12-breaking)及 strict 模式校验/编译正式 Schema，不启用类型转换、填默认值或删除属性；验证不改输入。[valid.json](examples/valid.json) 与 [invalid.json](examples/invalid.json) 是本项最小正反样例，后者故意非法，拒绝才是成功。根 `test` 额外覆盖完整节点/Marks、非法属性/父子结构、引用、AltText 和 Embed 边界。
+根 [kdoc-contract.mjs](../../scripts/kdoc-contract.mjs) 使用精确固定的 Ajv 8.17.1、[2020-12 实现](https://ajv.js.org/json-schema.html#draft-2020-12-breaking)及 strict 模式校验/编译正式 Schema，不启用类型转换、填默认值或删除属性；验证不改输入。[kdoc-validator.mjs](../../scripts/kdoc-validator.mjs) 运行共享 fixture 矩阵：四份基线 fixture 与 [cases.json](fixtures/cases.json) 登记的参数化正反例逐条断言精确结论与归一化错误；Go 端经 `go test ./...` 复算同一矩阵，TS 测试再逐条比对两端结论与错误一致。`cases/` 下未登记的文件会被拒绝（防孤儿内容）。
 
-本目录为纯 JSON/说明，无 JS/TS 源码、子包或构建制品；真实最小检查在根工具入口，故未添加占位 manifest。build 目前仍 NOT_APPLICABLE（exit 2）。P0-T005 尚未执行：其四份完整 fixture、可消费 TS/Go validator 与跨语言一致性另行交付；P0-T006 迁移框架、UI/Adapter、业务授权/审批、Publication、OpenAPI、运行骨架与 CI 也不属于本项。
+[valid.json](examples/valid.json) 与 [invalid.json](examples/invalid.json) 是 P0-T004 的最小正反样例；[fixtures/](fixtures/) 是 P0-T005 的完整矩阵，其中 [invalid-document.json](fixtures/invalid-document.json) 故意非法，拒绝才是成功。
 
-依据：[P0-T004](../../docs/issues/phase-0/P0-T004.md)、[父计划](../../docs/plans/PHASE-0.md#p0-t004-定义-kdoc-v1-json-schema)、[ADR-001](../../docs/adr/ADR-001-kdoc-stable-contract.md)、[ADR-003](../../docs/adr/ADR-003-publication-manifest.md)、[ADR-004](../../docs/adr/ADR-004-working-copy-revision.md)、[ADR-008](../../docs/adr/ADR-008-openapi-first.md)。
+本目录仍是纯 JSON/说明，无 JS/TS 源码、子包或构建制品；validator 在根 `scripts/`（TS）与 `backend/`（Go），由根工具发现和调度。P0-T006 迁移框架、UI/Adapter、业务授权/审批、Publication、OpenAPI、运行骨架与 CI 不属于已交付范围。
+
+依据：[P0-T004](../../docs/issues/phase-0/P0-T004.md)、[P0-T005](../../docs/issues/phase-0/P0-T005.md)、[父计划](../../docs/plans/PHASE-0.md#p0-t004-定义-kdoc-v1-json-schema)、[ADR-001](../../docs/adr/ADR-001-kdoc-stable-contract.md)、[ADR-003](../../docs/adr/ADR-003-publication-manifest.md)、[ADR-004](../../docs/adr/ADR-004-working-copy-revision.md)、[ADR-008](../../docs/adr/ADR-008-openapi-first.md)。

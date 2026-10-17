@@ -1,0 +1,440 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "heading",
+      "id": "rich-cover",
+      "attrs": { "level": 6 },
+      "content": [
+        { "type": "text", "text": "All", "marks": [{ "type": "bold" }] },
+        { "type": "text", "text": "seven", "marks": [{ "type": "italic" }] },
+        { "type": "text", "text": "marks", "marks": [{ "type": "underline" }] },
+        { "type": "text", "text": "one", "marks": [{ "type": "strike" }] },
+        { "type": "text", "text": "run", "marks": [{ "type": "code" }] },
+        { "type": "text", "text": "each", "marks": [{ "type": "highlight" }] },
+        {
+          "type": "text",
+          "text": "link",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": { "href": "https://example.org/rich" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "id": "rich-top",
+      "attrs": { "level": 1 },
+      "content": [
+        { "type": "text", "text": "Rich document" },
+        { "type": "hardBreak" },
+        { "type": "mention", "attrs": { "userId": "user-reviewer-7" } },
+        { "type": "text", "text": " reviewed this page." }
+      ]
+    },
+    {
+      "type": "blockquote",
+      "id": "rich-quote",
+      "content": [
+        {
+          "type": "paragraph",
+          "id": "rich-quote-lead",
+          "content": [{ "type": "text", "text": "Nesting stays readable:" }]
+        },
+        {
+          "type": "bulletList",
+          "id": "rich-quote-list",
+          "content": [
+            {
+              "type": "listItem",
+              "id": "rich-quote-list-item",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "rich-quote-list-item-body",
+                  "content": [{ "type": "text", "text": "outer item" }]
+                },
+                {
+                  "type": "orderedList",
+                  "id": "rich-quote-list-item-sub",
+                  "attrs": { "start": 4 },
+                  "content": [
+                    {
+                      "type": "listItem",
+                      "id": "rich-quote-list-item-sub-item",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "id": "rich-quote-list-item-sub-body",
+                          "content": [{ "type": "text", "text": "inner item" }]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "codeBlock",
+      "id": "rich-code-plain",
+      "attrs": {},
+      "content": [
+        {
+          "type": "text",
+          "text": "<script>alert('literal, not html')</script>"
+        },
+        { "type": "text", "text": " and `backticks` stay text" }
+      ]
+    },
+    {
+      "type": "codeBlock",
+      "id": "rich-code-go",
+      "attrs": { "language": "go" },
+      "content": [{ "type": "text", "text": "fmt.Println(\"kdoc\")" }]
+    },
+    { "type": "divider", "id": "rich-divider-1" },
+    {
+      "type": "image",
+      "id": "rich-image-locale-alt",
+      "attrs": { "assetId": "asset-dashboard-cn", "altText": "产品仪表盘截图" }
+    },
+    {
+      "type": "attachment",
+      "id": "rich-spec-attachment",
+      "attrs": { "assetId": "asset-spec-v2" }
+    },
+    {
+      "type": "table",
+      "id": "rich-matrix",
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "rich-matrix-head-row",
+          "content": [
+            {
+              "type": "tableHeader",
+              "id": "rich-matrix-head-name",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "rich-matrix-head-name-body",
+                  "content": [{ "type": "text", "text": "Source" }]
+                }
+              ]
+            },
+            {
+              "type": "tableHeader",
+              "id": "rich-matrix-head-note",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "rich-matrix-head-note-body",
+                  "content": [{ "type": "text", "text": "Note" }]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "tableRow",
+          "id": "rich-matrix-callout-row",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "rich-matrix-callout-cell",
+              "content": [
+                {
+                  "type": "callout",
+                  "id": "rich-matrix-callout",
+                  "attrs": { "kind": "info" },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "rich-matrix-callout-body",
+                      "content": [
+                        { "type": "text", "text": "Cells may hold any block." }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "tableCell",
+              "id": "rich-matrix-note-cell",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "rich-matrix-note-cell-body",
+                  "content": [{ "type": "text", "text": "including callouts" }]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "tableRow",
+          "id": "rich-matrix-task-row",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "rich-matrix-task-cell",
+              "content": [
+                {
+                  "type": "taskList",
+                  "id": "rich-matrix-task-cell-list",
+                  "content": [
+                    {
+                      "type": "taskItem",
+                      "id": "rich-matrix-task-cell-item",
+                      "attrs": { "checked": false },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "id": "rich-matrix-task-cell-item-body",
+                          "content": [
+                            { "type": "text", "text": "and task lists" }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "tableCell",
+              "id": "rich-matrix-tip-cell",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "rich-matrix-tip-cell-body",
+                  "content": [{ "type": "text", "text": "still tables" }]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "id": "rich-warning",
+      "attrs": { "kind": "warning" },
+      "content": [
+        {
+          "type": "paragraph",
+          "id": "rich-warning-body",
+          "content": [
+            { "type": "text", "text": "Warnings keep their own blocks." }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "id": "rich-danger",
+      "attrs": { "kind": "danger" },
+      "content": [
+        {
+          "type": "blockquote",
+          "id": "rich-danger-quote",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "rich-danger-quote-body",
+              "content": [{ "type": "text", "text": "Danger quotes inside." }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "steps",
+      "id": "rich-steps",
+      "content": [
+        {
+          "type": "step",
+          "id": "rich-steps-tab-step",
+          "content": [
+            {
+              "type": "tabs",
+              "id": "rich-steps-tabs",
+              "content": [
+                {
+                  "type": "tab",
+                  "id": "rich-steps-tabs-images",
+                  "attrs": { "label": "With images" },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "rich-steps-tabs-images-body",
+                      "content": [
+                        { "type": "text", "text": "An image follows." }
+                      ]
+                    },
+                    {
+                      "type": "image",
+                      "id": "rich-steps-tabs-images-shot",
+                      "attrs": { "assetId": "asset-onboarding" }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "id": "rich-steps-details-step",
+          "content": [
+            {
+              "type": "details",
+              "id": "rich-steps-details",
+              "attrs": { "summary": "Advanced notes" },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "rich-steps-details-body",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Details may appear inside steps."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "details",
+      "id": "rich-sources",
+      "attrs": { "summary": "Data sources" },
+      "content": [
+        {
+          "type": "bulletList",
+          "id": "rich-sources-list",
+          "content": [
+            {
+              "type": "listItem",
+              "id": "rich-sources-list-item",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "rich-sources-list-item-body",
+                  "content": [{ "type": "text", "text": "Knowledge core" }]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "taskList",
+      "id": "rich-tasks",
+      "content": [
+        {
+          "type": "taskItem",
+          "id": "rich-tasks-parent",
+          "attrs": { "checked": true },
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "rich-tasks-parent-body",
+              "content": [{ "type": "text", "text": "Parent task" }]
+            },
+            {
+              "type": "taskList",
+              "id": "rich-tasks-child-list",
+              "content": [
+                {
+                  "type": "taskItem",
+                  "id": "rich-tasks-child",
+                  "attrs": { "checked": false },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "rich-tasks-child-body",
+                      "content": [{ "type": "text", "text": "Child task" }]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "orderedList",
+      "id": "rich-ordered",
+      "attrs": { "start": 4 },
+      "content": [
+        {
+          "type": "listItem",
+          "id": "rich-ordered-item",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "rich-ordered-item-body",
+              "content": [{ "type": "text", "text": "Starts at four" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "snippetRef",
+      "id": "rich-snippet-max-revision",
+      "attrs": {
+        "snippetId": "snippet-legal-footer",
+        "revision": 9007199254740991
+      }
+    },
+    {
+      "type": "documentRef",
+      "id": "rich-document-ref-whole",
+      "attrs": { "documentId": "document-glossary" }
+    },
+    {
+      "type": "apiRef",
+      "id": "rich-api-ref-whole",
+      "attrs": { "apiDefinitionId": "api-billing" }
+    },
+    {
+      "type": "embed",
+      "id": "rich-embed-vimeo-short",
+      "attrs": { "provider": "vimeo", "resourceId": "7" }
+    },
+    {
+      "type": "embed",
+      "id": "rich-embed-youtube",
+      "attrs": { "provider": "youtube", "resourceId": "dQw4w9WgXcQ" }
+    },
+    {
+      "type": "heading",
+      "id": "rich-anchor-heading",
+      "attrs": { "level": 3 },
+      "content": [
+        {
+          "type": "text",
+          "text": "Anchor targets work",
+          "marks": [{ "type": "link", "attrs": { "href": "#install-tabs" } }]
+        }
+      ]
+    }
+  ]
+}

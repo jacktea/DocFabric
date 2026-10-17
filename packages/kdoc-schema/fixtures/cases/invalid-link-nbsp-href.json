@@ -1,0 +1,25 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "p-1",
+      "content": [
+        {
+          "type": "text",
+          "text": "x",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.org/\u00a0x"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

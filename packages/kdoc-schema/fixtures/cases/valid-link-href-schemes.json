@@ -1,0 +1,79 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "links-https",
+      "content": [
+        {
+          "type": "text",
+          "text": "docs",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://docs.example.org/a/b?c=d#e"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "id": "links-http",
+      "content": [
+        {
+          "type": "text",
+          "text": "intranet",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "http://intranet.example.org"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "id": "links-mailto",
+      "content": [
+        {
+          "type": "text",
+          "text": "support",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "mailto:support@example.org"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "id": "links-anchor",
+      "content": [
+        {
+          "type": "text",
+          "text": "jump",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "#anchor-target-1"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

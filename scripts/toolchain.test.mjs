@@ -47,7 +47,14 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     "packages/kdoc-schema/schema.json",
     "packages/kdoc-schema/examples/valid.json",
     "packages/kdoc-schema/examples/invalid.json",
+    "packages/kdoc-schema/fixtures/minimal-document.json",
+    "packages/kdoc-schema/fixtures/help-guide.json",
+    "packages/kdoc-schema/fixtures/rich-document.json",
+    "packages/kdoc-schema/fixtures/invalid-document.json",
+    "packages/kdoc-schema/fixtures/cases.json",
+    "packages/kdoc-schema/fixtures/cases/one-invalid-case.json",
     "scripts/kdoc-contract.mjs",
+    "scripts/kdoc-validator.mjs",
   ];
   for (const path of inputs) {
     put(path, "dispatch fixture only");
@@ -61,8 +68,17 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
   assert.equal(result.reason, undefined);
   assert.deepEqual(result.steps, [
     { cmd: "node", args: [join(root, "scripts/kdoc-contract.mjs")], cwd: root },
+    {
+      cmd: "node",
+      args: [join(root, "scripts/kdoc-validator.mjs")],
+      cwd: root,
+    },
   ]);
   assert.match(plan(root, "build").reason ?? "", /NOT_APPLICABLE/);
+  // Fixture content lives under the owned fixtures/ directory; dropping an
+  // extra case file still dispatches (the validator itself rejects orphans).
+  put("packages/kdoc-schema/fixtures/cases/not-yet-registered.json", "{}");
+  assert.equal(plan(root, "validate-contracts").reason, undefined);
   put("packages/kdoc-schema/examples/not-yet-wired.json", "{}");
   assert.throws(
     () => plan(root, "validate-contracts"),

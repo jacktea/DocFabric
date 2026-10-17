@@ -1,0 +1,223 @@
+package kdoc
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+func loadSchema(t *testing.T) any {
+	t.Helper()
+	_, thisFile, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("cannot locate test file")
+	}
+	repoRoot := filepath.Join(filepath.Dir(thisFile), "..", "..", "..")
+	schemaBytes, err := os.ReadFile(filepath.Join(repoRoot, "packages", "kdoc-schema", "schema.json"))
+	if err != nil {
+		t.Fatalf("read schema.json: %v", err)
+	}
+	var schema any
+	if err := json.Unmarshal(schemaBytes, &schema); err != nil {
+		t.Fatalf("parse schema.json: %v", err)
+	}
+	return schema
+}
+
+func validate(t *testing.T, document string) (string, []Issue) {
+	t.Helper()
+	var parsed any
+	if err := json.Unmarshal([]byte(document), &parsed); err != nil {
+		t.Fatalf("parse document: %v", err)
+	}
+	return New(loadSchema(t)).Validate(parsed)
+}
+
+func doc(content string) string {
+	return `{"schema":"kdoc","version":1,"type":"document","content":[` + content + `]}`
+}
+
+// TestSharedFixtureMatrix pins the Go end to the exact verdicts and issue
+// lists recorded in the shared manifest; the TS side runs the same matrix.
+func TestSharedFixtureMatrix(t *testing.T) {
+	_, thisFile, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("cannot locate test file")
+	}
+	repoRoot := filepath.Join(filepath.Dir(thisFile), "..", "..", "..")
+	manifest := filepath.Join(repoRoot, "packages", "kdoc-schema", "fixtures", "cases.json")
+	schemaPath := filepath.Join(repoRoot, "packages", "kdoc-schema", "schema.json")
+	report, err := RunMatrix(manifest, schemaPath)
+	if err != nil {
+		t.Fatalf("RunMatrix: %v", err)
+	}
+	if len(report.Results) == 0 {
+		t.Fatal("matrix ran zero entries")
+	}
+	for _, result := range report.Results {
+		if !result.MatchesManifest {
+			t.Errorf("%s: verdict %q issues %v disagree with cases.json", result.File, result.Verdict, result.Issues)
+		}
+	}
+	if !report.OK {
+		t.Fatal("shared fixture matrix disagrees with cases.json")
+	}
+}
+
+func TestUnknownNodeCollapsesToOneLocatedIssue(t *testing.T) {
+	verdict, issues := validate(t, doc(`{"type":"html","id":"raw"}`))
+	if verdict != VerdictInvalid {
+		t.Fatalf("verdict = %q", verdict)
+	}
+	want := []Issue{{Path: "/content/0", Code: "schema",
+		Message: "no allowed node schema matches type 'html'"}}
+	if len(issues) != 1 || issues[0] != want[0] {
+		t.Fatalf("issues = %v; want %v", issues, want)
+	}
+}
+
+func TestKnownTypeWithBadAttrsKeepsPreciseErrors(t *testing.T) {
+	_, issues := validate(t, doc(`{"type":"image","id":"img","attrs":{"assetId":"a","altText":null}}`))
+	want := Issue{Path: "/content/0/attrs/altText", Code: "schema", Message: "must be string"}
+	if len(issues) != 1 || issues[0] != want {
+		t.Fatalf("issues = %v; want [%v]", issues, want)
+	}
+}
+
+func TestDuplicateBlockIDsAreSemanticLayerWithPaths(t *testing.T) {
+	document := `{"schema":"kdoc","version":1,"type":"document","content":[
+		{"type":"paragraph","id":"dup","content":[]},
+		{"type":"paragraph","id":"dup","content":[]},
+		{"type":"blockquote","id":"q","content":[
+			{"type":"paragraph","id":"dup","content":[]}
+		]}
+	]}`
+	verdict, issues := validate(t, document)
+	if verdict != VerdictInvalid {
+		t.Fatalf("verdict = %q", verdict)
+	}
+	if len(issues) != 2 ||
+		issues[0].Path != "/content/1" ||
+		issues[1].Path != "/content/2/content/0" {
+		t.Fatalf("issues = %v; want repeats at /content/1 and /content/2/content/0", issues)
+	}
+	for _, issue := range issues {
+		if issue.Code != "duplicate_block_id" ||
+			issue.Message != "duplicate block id 'dup'" {
+			t.Fatalf("issue = %v", issue)
+		}
+	}
+}
+
+// The structural layer short-circuits: duplicate IDs are only reported for
+// structurally valid documents, never mixed with schema issues.
+func TestStructureFailureSuppressesDuplicateLayer(t *testing.T) {
+	document := `{"schema":"kdoc","version":1,"type":"document","content":[
+		{"type":"html","id":"same"},
+		{"type":"paragraph","id":"same","content":[]}
+	]}`
+	_, issues := validate(t, document)
+	if len(issues) != 1 || issues[0].Code != "schema" {
+		t.Fatalf("issues = %v; want exactly one structural issue", issues)
+	}
+}
+
+// U+00A0 in href is the ECMA-262 vs RE2 \s divergence probe; both ends must
+// reject it now that schema.json spells the whitespace class out literally.
+func TestHrefNBSPRejected(t *testing.T) {
+	for _, href := range []string{
+		"https://example.org/\u00a0x",
+		"https://example.org/\u2003x",
+		"https://example.org/\ufeff",
+		"https://example.org/\u000bx",
+	} {
+		document := map[string]any{
+			"schema": "kdoc", "version": 1, "type": "document",
+			"content": []any{
+				map[string]any{
+					"type": "paragraph", "id": "p",
+					"content": []any{
+						map[string]any{
+							"type": "text", "text": "x",
+							"marks": []any{
+								map[string]any{
+									"type":  "link",
+									"attrs": map[string]any{"href": href},
+								},
+							},
+						},
+					},
+				},
+			},
+		}
+		encoded, err := json.Marshal(document)
+		if err != nil {
+			t.Fatalf("marshal document: %v", err)
+		}
+		verdict, issues := validate(t, string(encoded))
+		if verdict != VerdictInvalid {
+			t.Fatalf("href %q: verdict = %q", href, verdict)
+		}
+		if len(issues) != 1 || !strings.Contains(issues[0].Message, "must match pattern") {
+			t.Fatalf("href %q: issues = %v", href, issues)
+		}
+	}
+}
+
+func TestValidDocumentsPass(t *testing.T) {
+	verdict, issues := validate(t, doc(`{"type":"snippetRef","id":"s","attrs":{"snippetId":"snippet-1","revision":9007199254740991}}`))
+	if verdict != VerdictValid || len(issues) != 0 {
+		t.Fatalf("verdict = %q issues = %v", verdict, issues)
+	}
+	verdict, issues = validate(t, doc(`{"type":"image","id":"i","attrs":{"assetId":"asset-1","altText":""}}`))
+	if verdict != VerdictValid || len(issues) != 0 {
+		t.Fatalf("verdict = %q issues = %v", verdict, issues)
+	}
+}
+
+func TestUnsupportedSchemaKeywordFailsClosed(t *testing.T) {
+	schema := loadSchema(t)
+	if _, ok := schema.(map[string]any); !ok {
+		t.Fatal("schema root must be an object")
+	}
+	clone := deepCopyMap(schema.(map[string]any))
+	defs := clone["$defs"].(map[string]any)
+	paragraph := defs["paragraph"].(map[string]any)
+	paragraph["deprecatedKeyword"] = map[string]any{"type": "string"}
+	var parsed any
+	if err := json.Unmarshal([]byte(doc(`{"type":"paragraph","id":"p","content":[]}`)), &parsed); err != nil {
+		t.Fatal(err)
+	}
+	verdict, issues := New(clone).Validate(parsed)
+	if verdict != VerdictInvalid || len(issues) != 1 ||
+		issues[0].Message != "unsupported schema keyword 'deprecatedKeyword'" {
+		t.Fatalf("verdict = %q issues = %v; want closed failure", verdict, issues)
+	}
+}
+
+func deepCopyMap(source map[string]any) map[string]any {
+	encoded, err := json.Marshal(source)
+	if err != nil {
+		panic(err)
+	}
+	var cloned map[string]any
+	if err := json.Unmarshal(encoded, &cloned); err != nil {
+		panic(err)
+	}
+	return cloned
+}
+
+func TestComparePathsOrdersNumerically(t *testing.T) {
+	ordered := []string{"/content/2", "/content/10", "/content/10/attrs", "/title"}
+	for i := 1; i < len(ordered); i++ {
+		if comparePaths(ordered[i-1], ordered[i]) >= 0 {
+			t.Fatalf("%s should sort before %s", ordered[i-1], ordered[i])
+		}
+		if comparePaths(ordered[i], ordered[i-1]) <= 0 {
+			t.Fatalf("%s should sort after %s", ordered[i], ordered[i-1])
+		}
+	}
+}

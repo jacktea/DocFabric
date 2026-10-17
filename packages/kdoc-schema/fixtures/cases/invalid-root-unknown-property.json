@@ -1,0 +1,7 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [],
+  "title": "Business metadata must stay outside KDoc"
+}

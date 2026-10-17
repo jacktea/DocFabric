@@ -1,0 +1,30 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "html",
+      "id": "raw-html-block"
+    },
+    {
+      "type": "image",
+      "id": "banner-visual",
+      "attrs": {
+        "src": "https://cdn.example.org/banner.png"
+      }
+    },
+    {
+      "type": "snippetRef",
+      "id": "floating-snippet",
+      "attrs": {
+        "snippetId": "snippet-1",
+        "revision": "latest"
+      }
+    },
+    {
+      "type": "text",
+      "text": "orphan inline text at block position"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "html-literal-paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "<script>alert('literal')</script>"
+        }
+      ]
+    },
+    {
+      "type": "codeBlock",
+      "id": "html-literal-code",
+      "attrs": {
+        "language": "html"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "<iframe src=\"https://example.org\"></iframe>"
+        }
+      ]
+    }
+  ]
+}

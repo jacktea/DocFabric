@@ -1,0 +1,18 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "table",
+      "id": "t-1",
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "r-1",
+          "content": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "codeBlock",
+      "id": "c-1",
+      "attrs": {},
+      "content": [
+        {
+          "type": "text",
+          "text": "code",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

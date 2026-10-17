@@ -1,0 +1,417 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "heading",
+      "id": "guide-title",
+      "attrs": { "level": 1 },
+      "content": [{ "type": "text", "text": "Getting started with DocFabric" }]
+    },
+    {
+      "type": "paragraph",
+      "id": "intro",
+      "content": [
+        { "type": "text", "text": "DocFabric keeps your team's " },
+        { "type": "text", "text": "knowledge", "marks": [{ "type": "bold" }] },
+        {
+          "type": "text",
+          "text": " in one core and publishes it to every site. Start with the "
+        },
+        {
+          "type": "text",
+          "text": "sign-in guide",
+          "marks": [{ "type": "link", "attrs": { "href": "#sign-in" } }]
+        },
+        { "type": "text", "text": " or the " },
+        {
+          "type": "text",
+          "text": "release notes",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": { "href": "https://docs.example.org/release-notes" }
+            }
+          ]
+        },
+        { "type": "text", "text": ".", "marks": [{ "type": "italic" }] },
+        { "type": "hardBreak" },
+        { "type": "mention", "attrs": { "userId": "user-docs-team" } }
+      ]
+    },
+    {
+      "type": "callout",
+      "id": "tip-workspace",
+      "attrs": { "kind": "tip" },
+      "content": [
+        {
+          "type": "paragraph",
+          "id": "tip-workspace-body",
+          "content": [
+            {
+              "type": "text",
+              "text": "Spaces organize content; sites publish it.",
+              "marks": [{ "type": "highlight" }]
+            },
+            { "type": "text", "text": " One space can feed several sites." }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "id": "sign-in",
+      "attrs": { "level": 2 },
+      "content": [{ "type": "text", "text": "Sign in" }]
+    },
+    {
+      "type": "steps",
+      "id": "sign-in-steps",
+      "content": [
+        {
+          "type": "step",
+          "id": "sign-in-step-open",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "sign-in-step-open-body",
+              "content": [
+                { "type": "text", "text": "Open " },
+                {
+                  "type": "text",
+                  "text": "app.example.org",
+                  "marks": [{ "type": "code" }]
+                },
+                { "type": "text", "text": " and choose your organization." }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "id": "sign-in-step-credentials",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "sign-in-step-credentials-body",
+              "content": [
+                { "type": "text", "text": "Enter your " },
+                {
+                  "type": "text",
+                  "text": "work email",
+                  "marks": [{ "type": "bold" }, { "type": "italic" }]
+                },
+                { "type": "text", "text": " and password." }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "id": "sign-in-step-confirm",
+          "content": [
+            {
+              "type": "blockquote",
+              "id": "sign-in-step-confirm-quote",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "sign-in-step-confirm-quote-body",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Two-factor users confirm the prompt on their device."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "image",
+      "id": "screenshot-default-alt",
+      "attrs": { "assetId": "asset-dashboard" }
+    },
+    {
+      "type": "image",
+      "id": "screenshot-empty-alt",
+      "attrs": { "assetId": "asset-dashboard", "altText": "" }
+    },
+    {
+      "type": "image",
+      "id": "screenshot-context-alt",
+      "attrs": {
+        "assetId": "asset-space-overview",
+        "altText": "Space overview with three collections"
+      }
+    },
+    {
+      "type": "attachment",
+      "id": "quickstart-pdf",
+      "attrs": { "assetId": "asset-quickstart-pdf" }
+    },
+    {
+      "type": "table",
+      "id": "roles-table",
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "roles-header-row",
+          "content": [
+            {
+              "type": "tableHeader",
+              "id": "roles-header-role",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "roles-header-role-body",
+                  "content": [{ "type": "text", "text": "Role" }]
+                }
+              ]
+            },
+            {
+              "type": "tableHeader",
+              "id": "roles-header-scope",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "roles-header-scope-body",
+                  "content": [{ "type": "text", "text": "Can do" }]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "tableRow",
+          "id": "roles-admin-row",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "roles-admin-role-cell",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "roles-admin-role-cell-body",
+                  "content": [{ "type": "text", "text": "Project admin" }]
+                }
+              ]
+            },
+            {
+              "type": "tableCell",
+              "id": "roles-admin-scope-cell",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "roles-admin-scope-cell-body",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Manage members, sites and publications"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tabs",
+      "id": "install-tabs",
+      "content": [
+        {
+          "type": "tab",
+          "id": "install-tab-macos",
+          "attrs": { "label": "macOS" },
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "install-tab-macos-body",
+              "content": [{ "type": "text", "text": "Install with Homebrew:" }]
+            },
+            {
+              "type": "codeBlock",
+              "id": "install-tab-macos-code",
+              "attrs": { "language": "bash" },
+              "content": [
+                { "type": "text", "text": "brew install docfabric-cli" }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "tab",
+          "id": "install-tab-windows",
+          "attrs": { "label": "Windows" },
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "install-tab-windows-body",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Download the MSI from the admin portal."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "taskList",
+      "id": "setup-checklist",
+      "content": [
+        {
+          "type": "taskItem",
+          "id": "setup-check-project",
+          "attrs": { "checked": true },
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "setup-check-project-body",
+              "content": [{ "type": "text", "text": "Create a project" }]
+            }
+          ]
+        },
+        {
+          "type": "taskItem",
+          "id": "setup-check-reviewers",
+          "attrs": { "checked": false },
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "setup-check-reviewers-body",
+              "content": [{ "type": "text", "text": "Invite reviewers" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "details",
+      "id": "troubleshooting",
+      "attrs": { "summary": "Troubleshooting" },
+      "content": [
+        {
+          "type": "paragraph",
+          "id": "troubleshooting-body",
+          "content": [
+            { "type": "text", "text": "Run " },
+            {
+              "type": "text",
+              "text": "docfabric doctor",
+              "marks": [{ "type": "code" }]
+            },
+            { "type": "text", "text": " and attach the report." }
+          ]
+        }
+      ]
+    },
+    { "type": "divider", "id": "basics-divider" },
+    {
+      "type": "bulletList",
+      "id": "principles-list",
+      "content": [
+        {
+          "type": "listItem",
+          "id": "principles-item-core",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "principles-item-core-body",
+              "content": [{ "type": "text", "text": "One knowledge core" }]
+            }
+          ]
+        },
+        {
+          "type": "listItem",
+          "id": "principles-item-sites",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "principles-item-sites-body",
+              "content": [{ "type": "text", "text": "Many sites" }]
+            },
+            {
+              "type": "orderedList",
+              "id": "principles-item-sites-steps",
+              "attrs": { "start": 1 },
+              "content": [
+                {
+                  "type": "listItem",
+                  "id": "principles-item-sites-steps-item",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "principles-item-sites-steps-body",
+                      "content": [{ "type": "text", "text": "Draft first" }]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "snippetRef",
+      "id": "greeting-ref",
+      "attrs": { "snippetId": "snippet-greeting", "revision": 12 }
+    },
+    {
+      "type": "documentRef",
+      "id": "editor-guide-ref",
+      "attrs": {
+        "documentId": "document-editor-guide",
+        "blockId": "editor-toolbar"
+      }
+    },
+    {
+      "type": "apiRef",
+      "id": "projects-api-ref",
+      "attrs": { "apiDefinitionId": "api-core", "operationId": "listProjects" }
+    },
+    {
+      "type": "embed",
+      "id": "demo-video",
+      "attrs": { "provider": "youtube", "resourceId": "dQw4w9WgXcQ" }
+    },
+    {
+      "type": "embed",
+      "id": "webinar-video",
+      "attrs": { "provider": "vimeo", "resourceId": "108650530" }
+    },
+    {
+      "type": "paragraph",
+      "id": "contact",
+      "content": [
+        { "type": "text", "text": "Questions? Write to " },
+        {
+          "type": "text",
+          "text": "docs-team@example.org",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": { "href": "mailto:docs-team@example.org" }
+            }
+          ]
+        },
+        { "type": "text", "text": " or browse the " },
+        {
+          "type": "text",
+          "text": "FAQ",
+          "marks": [{ "type": "underline" }]
+        },
+        { "type": "text", "text": "." }
+      ]
+    }
+  ]
+}

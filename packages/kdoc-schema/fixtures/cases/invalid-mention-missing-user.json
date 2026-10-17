@@ -1,0 +1,17 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "p-1",
+      "content": [
+        {
+          "type": "mention",
+          "attrs": {}
+        }
+      ]
+    }
+  ]
+}

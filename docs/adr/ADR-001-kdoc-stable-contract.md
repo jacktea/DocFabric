@@ -1,6 +1,6 @@
 # ADR-001 — KDoc as Stable Document Contract
 
-- Status: Accepted（技术决策已采纳；KDoc V1 Schema 已由 P0-T004 交付，跨端 validator、Adapter 与运行验证尚未交付）
+- Status: Accepted（技术决策已采纳；KDoc V1 Schema 与 TS/Go 共享 validator 已由 P0-T004 / P0-T005 交付，Adapter 与运行验证尚未交付）
 - Date: 2026-10-17
 - Scope: KDoc 正文、引用与发布依赖边界
 
@@ -29,6 +29,6 @@
 
 ## Follow-ups
 
-[P0-T004](../issues/phase-0/P0-T004.md)交付正式 Schema；P0-T005 / 006 负责 fixture、validator 与 migration；[P0-T007](../issues/phase-0/P0-T007.md)固化发布依赖。后续 Adapter 往返需验证稳定 ID、引用、AltText 与不支持节点的失败路径。本次只有文档决策，没有可消费 Schema。
+[P0-T004](../issues/phase-0/P0-T004.md)交付正式 Schema；P0-T005 已交付 fixture、TS/Go validator 与跨端一致矩阵，P0-T006 负责 migration；[P0-T007](../issues/phase-0/P0-T007.md)固化发布依赖。后续 Adapter 往返需验证稳定 ID、引用、AltText 与不支持节点的失败路径。
 
 2026-10-17 P0-T004 落实：[KDoc V1 Schema](../../packages/kdoc-schema/schema.json)与[引用说明](../../packages/kdoc-schema/README.md)规定 snippetId + 精确整数 revision、image.assetId 及可省略 altText（空字符串为显式覆写）、ID 词法和 Embed provider/resourceId 白名单。KDoc 不携带 Asset 版本；构建解析绑定具体版本并快照有效文本，Manifest 字段仍待 P0-T007。结构通过不证明审批、授权或跨保存 ID 稳定性；ADR Decision 不变。

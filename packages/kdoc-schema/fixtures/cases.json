@@ -1,0 +1,464 @@
+{
+  "description": "Shared TS/Go KDoc validation matrix. Each entry pins the exact verdict and normalized issues (sorted by JSON-pointer path, then code, then message). The Go validator in backend/internal/kdoc must reproduce every line; the message templates are part of the contract between both ends.",
+  "entries": [
+    {
+      "file": "minimal-document.json",
+      "expect": "valid"
+    },
+    {
+      "file": "help-guide.json",
+      "expect": "valid"
+    },
+    {
+      "file": "rich-document.json",
+      "expect": "valid"
+    },
+    {
+      "file": "invalid-document.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0",
+          "code": "schema",
+          "message": "no allowed node schema matches type 'html'"
+        },
+        {
+          "path": "/content/1/attrs",
+          "code": "schema",
+          "message": "must have required property 'assetId'"
+        },
+        {
+          "path": "/content/1/attrs/src",
+          "code": "schema",
+          "message": "unexpected property"
+        },
+        {
+          "path": "/content/2/attrs/revision",
+          "code": "schema",
+          "message": "must be integer"
+        },
+        {
+          "path": "/content/3",
+          "code": "schema",
+          "message": "no allowed node schema matches type 'text'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-alttext-null.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/altText",
+          "code": "schema",
+          "message": "must be string"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-attachment-version-ref.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/assetVersionId",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-block-at-inline-position.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0",
+          "code": "schema",
+          "message": "no allowed node schema matches type 'paragraph'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-duplicate-block-ids.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/1",
+          "code": "duplicate_block_id",
+          "message": "duplicate block id 'dup-1'"
+        },
+        {
+          "path": "/content/2",
+          "code": "duplicate_block_id",
+          "message": "duplicate block id 'dup-1'"
+        },
+        {
+          "path": "/content/4/content/0",
+          "code": "duplicate_block_id",
+          "message": "duplicate block id 'dup-2'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-embed-unknown-provider.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs",
+          "code": "schema",
+          "message": "no allowed node schema matches provider 'custom'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-embed-url-as-resource.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/resourceId",
+          "code": "schema",
+          "message": "must match pattern '^[A-Za-z0-9_-]{11}$'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-empty-blockquote.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content",
+          "code": "schema",
+          "message": "must have at least 1 items"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-empty-table-row.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content",
+          "code": "schema",
+          "message": "must have at least 1 items"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-heading-level-range.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/level",
+          "code": "schema",
+          "message": "must be <= 6"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-html-node.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0",
+          "code": "schema",
+          "message": "no allowed node schema matches type 'html'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-id-empty.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/id",
+          "code": "schema",
+          "message": "must match pattern '^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-id-leading-hyphen.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/id",
+          "code": "schema",
+          "message": "must match pattern '^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-id-not-string.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/id",
+          "code": "schema",
+          "message": "must be string"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-id-too-long.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/id",
+          "code": "schema",
+          "message": "must match pattern '^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-iframe-node.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0",
+          "code": "schema",
+          "message": "no allowed node schema matches type 'iframe'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-image-assetid-as-url.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/assetId",
+          "code": "schema",
+          "message": "must match pattern '^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-image-src-url.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/src",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-inline-at-block-position.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0",
+          "code": "schema",
+          "message": "no allowed node schema matches type 'text'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-link-javascript-href.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0/attrs/href",
+          "code": "schema",
+          "message": "must match pattern '^(?:https?://[^ \t\n\u000b\f\r   -     　﻿<>\"\\\\]+|mailto:[^ \t\n\u000b\f\r   -     　﻿<>\"\\\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-link-nbsp-href.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0/attrs/href",
+          "code": "schema",
+          "message": "must match pattern '^(?:https?://[^ \t\n\u000b\f\r   -     　﻿<>\"\\\\]+|mailto:[^ \t\n\u000b\f\r   -     　﻿<>\"\\\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-link-protocol-relative.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0/attrs/href",
+          "code": "schema",
+          "message": "must match pattern '^(?:https?://[^ \t\n\u000b\f\r   -     　﻿<>\"\\\\]+|mailto:[^ \t\n\u000b\f\r   -     　﻿<>\"\\\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-mark-type.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0",
+          "code": "schema",
+          "message": "no allowed node schema matches type 'shadow'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-marks-on-code-text.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-mention-missing-user.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/attrs",
+          "code": "schema",
+          "message": "must have required property 'userId'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-missing-block-id.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0",
+          "code": "schema",
+          "message": "must have required property 'id'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-orderedlist-start-missing.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0",
+          "code": "schema",
+          "message": "must have required property 'attrs'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-root-unknown-property.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/title",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-root-version.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/version",
+          "code": "schema",
+          "message": "must be equal to constant"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-snippet-approved-claim.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/approved",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-snippet-revision-float.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/revision",
+          "code": "schema",
+          "message": "must be integer"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-snippet-revision-latest.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/revision",
+          "code": "schema",
+          "message": "must be integer"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-snippet-revision-missing.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs",
+          "code": "schema",
+          "message": "must have required property 'revision'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-snippet-revision-zero.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/revision",
+          "code": "schema",
+          "message": "must be >= 1"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-taskitem-checked-type.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/attrs/checked",
+          "code": "schema",
+          "message": "must be boolean"
+        }
+      ]
+    },
+    {
+      "file": "cases/valid-alttext-overrides.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/valid-empty-document.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/valid-html-literal-text.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/valid-id-boundaries.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/valid-link-href-schemes.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/valid-nested-containers.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/valid-optional-attrs-omitted.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/valid-snippet-revision-boundaries.json",
+      "expect": "valid"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "blockquote",
+      "id": "q-1",
+      "content": []
+    }
+  ]
+}

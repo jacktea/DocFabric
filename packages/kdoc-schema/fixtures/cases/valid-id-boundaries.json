@@ -1,0 +1,39 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "boundary-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "content": [
+        {
+          "type": "text",
+          "text": "max length id"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "id": "1st-block",
+      "content": [
+        {
+          "type": "text",
+          "text": "leading digit"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "id": "under_score-dash3",
+      "content": []
+    },
+    {
+      "type": "image",
+      "id": "img-9lives",
+      "attrs": {
+        "assetId": "9lives-asset"
+      }
+    }
+  ]
+}

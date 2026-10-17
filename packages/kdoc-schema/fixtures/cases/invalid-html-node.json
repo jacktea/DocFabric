@@ -1,0 +1,11 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "html",
+      "id": "h-1"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "codeBlock",
+      "id": "optional-code-lang",
+      "attrs": {},
+      "content": [
+        {
+          "type": "text",
+          "text": "plain"
+        }
+      ]
+    },
+    {
+      "type": "documentRef",
+      "id": "optional-doc-block",
+      "attrs": {
+        "documentId": "document-1"
+      }
+    },
+    {
+      "type": "apiRef",
+      "id": "optional-api-op",
+      "attrs": {
+        "apiDefinitionId": "api-1"
+      }
+    },
+    {
+      "type": "heading",
+      "id": "optional-h1",
+      "attrs": {
+        "level": 1
+      },
+      "content": []
+    },
+    {
+      "type": "heading",
+      "id": "optional-h6",
+      "attrs": {
+        "level": 6
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "deepest heading"
+        }
+      ]
+    }
+  ]
+}

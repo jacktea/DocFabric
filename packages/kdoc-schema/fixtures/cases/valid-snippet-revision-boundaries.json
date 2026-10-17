@@ -1,0 +1,23 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "snippetRef",
+      "id": "rev-min",
+      "attrs": {
+        "snippetId": "snippet-a",
+        "revision": 1
+      }
+    },
+    {
+      "type": "snippetRef",
+      "id": "rev-max",
+      "attrs": {
+        "snippetId": "snippet-b",
+        "revision": 9007199254740991
+      }
+    }
+  ]
+}

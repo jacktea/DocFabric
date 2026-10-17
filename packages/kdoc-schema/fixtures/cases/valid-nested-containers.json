@@ -1,0 +1,121 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "details",
+      "id": "deep-details",
+      "attrs": {
+        "summary": "Deep nesting"
+      },
+      "content": [
+        {
+          "type": "blockquote",
+          "id": "deep-quote",
+          "content": [
+            {
+              "type": "bulletList",
+              "id": "deep-list",
+              "content": [
+                {
+                  "type": "listItem",
+                  "id": "deep-item",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "deep-item-body",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "level four"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "orderedList",
+                      "id": "deep-ordered",
+                      "attrs": {
+                        "start": 2
+                      },
+                      "content": [
+                        {
+                          "type": "listItem",
+                          "id": "deep-ordered-item",
+                          "content": [
+                            {
+                              "type": "taskList",
+                              "id": "deep-tasks",
+                              "content": [
+                                {
+                                  "type": "taskItem",
+                                  "id": "deep-task",
+                                  "attrs": {
+                                    "checked": true
+                                  },
+                                  "content": [
+                                    {
+                                      "type": "paragraph",
+                                      "id": "deep-task-body",
+                                      "content": [
+                                        {
+                                          "type": "text",
+                                          "text": "level seven"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "id": "deep-table",
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "deep-table-row",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "deep-table-cell",
+              "content": [
+                {
+                  "type": "callout",
+                  "id": "deep-callout",
+                  "attrs": {
+                    "kind": "info"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "deep-callout-body",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "cell callout"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

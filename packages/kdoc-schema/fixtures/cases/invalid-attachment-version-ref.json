@@ -1,0 +1,15 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "attachment",
+      "id": "att-1",
+      "attrs": {
+        "assetId": "asset-1",
+        "assetVersionId": 3
+      }
+    }
+  ]
+}

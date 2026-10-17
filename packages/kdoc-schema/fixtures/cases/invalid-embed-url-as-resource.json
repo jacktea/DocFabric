@@ -1,0 +1,15 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "embed",
+      "id": "e-1",
+      "attrs": {
+        "provider": "youtube",
+        "resourceId": "https://youtu.be/dQw4w9WgXcQ"
+      }
+    }
+  ]
+}
