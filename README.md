@@ -18,7 +18,7 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 4. 文档正文采用平台自有的 KDoc AST，而不是把编辑器 JSON 直接作为长期领域格式。
 5. Product Version 与 Document Revision 严格区分。
 6. Publication 是一次完整 Site Release，发布基于不可变 Snapshot。
-7. 读者端 Search 只索引已激活 Publication，不索引 Draft；管理端按权限搜索草稿是待人工确认的设计提案。
+7. 读者端 Search 只索引当前 Site 的 Active Publication；管理端按 Space 权限检索全部编校状态（含 WorkingCopy 与审核中内容），两套索引与查询逻辑物理隔离。
 8. Search 必须 permission-aware。
 9. API 文档以 OpenAPI 结构化模型维护，不退化为普通文章。
 10. V1 采用 Modular Monolith，不提前拆微服务。
@@ -41,6 +41,12 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 - [总体开发计划](./PLAN.md)
 - [当前状态](./STATUS.md)
 - [Phase 0 启动计划](./docs/plans/PHASE-0.md)
+- [本地 Issue 总入口](./docs/issues/README.md)
+- [任务注册表](./docs/issues/registry.json)
+- [依赖与阶段门禁](./docs/issues/DEPENDENCIES.md)
+- [设计与业务规则覆盖](./docs/issues/TRACEABILITY.md)
+- [模型交接指令](./docs/issues/HANDOFF.md)
+- [Agent 执行规则](./AGENTS.md)
 - [ADR 索引](./docs/adr/README.md)
 - [UI 原型评审准则](./docs/design/PROTOTYPE-REVIEW.md)
 - [本轮原型核对索引（52个页面/状态模板）](./docs/design/REVIEW-INDEX.md)
@@ -49,6 +55,8 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 当前阶段
 
-当前处于 **原型评审完成、等待人工核对阶段**。功能开发与Phase 0尚未开始。
+当前处于 **设计基线已冻结、计划与本地任务包已准备、可启动 Phase 0**。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；当前仅 `P0-T001` 为 Ready。功能开发与 Phase 0 尚未开始；正式 Schema、OpenAPI、Migration 与 ADR 仍是 Phase 0 的待交付内容。
 
-领域模型、核心技术架构、KDoc、Revision、Publication、Search、OpenAPI First 等关键方向已基本冻结；UI/UX 通过 Google Stitch 原型继续验证，原型通过评审后再作为前端实现依据。
+可将 [首项交接指令](./docs/issues/HANDOFF.md)交给能访问本仓库的 Gemini 等执行模型。任务状态以注册表为准，后续任务须满足依赖并复核后开放；本轮未调用外部执行模型或创建远端 Issue。
+
+52 个页面/状态模板与 10 项业务规则已获人工确认。实现以 [最终设计决策](./docs/design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)、[选定原型索引](./docs/design/REVIEW-INDEX.md)及其附带纠正为依据；早期评审记录中的待确认描述不再作为启动条件。原型批准不代替后续功能、权限、并发、发布原子性与可访问性验收。

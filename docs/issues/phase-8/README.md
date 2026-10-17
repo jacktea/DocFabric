@@ -1,0 +1,25 @@
+# Phase 8 — Governance & Analytics
+
+[总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
+
+本阶段 6 个 Issue，归为 2 个 Epic。当前为 outline Backlog；进入阶段前细化，不按此目录自动批量执行。状态始终以注册表为准。
+
+## P8-E01
+
+Content Governance
+
+- [P8-T001 — 负责人、复审日期与过期规则](P8-T001.md)
+- [P8-T002 — 坏链与依赖健康检测](P8-T002.md)
+- [P8-T003 — 治理列表、详情与发起复核](P8-T003.md)
+
+## P8-E02
+
+Analytics & V1 Evidence
+
+- [P8-T004 — 访问/反馈事件与保留期](P8-T004.md)
+- [P8-T005 — Analytics 展示与统计一致性](P8-T005.md)
+- [P8-T006 — 治理/分析联调与完整 V1 证据汇总](P8-T006.md)
+
+## Exit
+
+[P8-EXIT](../GATES.md#p8-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。

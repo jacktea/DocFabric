@@ -1,0 +1,41 @@
+# Phase 1 — Knowledge Core
+
+[总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
+
+本阶段 12 个 Issue，归为 4 个 Epic。较详细执行规格已建立，但需 P0-EXIT 与正式契约交付后再次复核，均为 Planned。状态始终以注册表为准。
+
+## P1-E01
+
+Scope & Authorization
+
+- [P1-T001 — 组织/项目作用域与基础身份](P1-T001.md)
+- [P1-T002 — Space 生命周期与归档约束](P1-T002.md)
+- [P1-T010 — 四类角色与基础有效权限](P1-T010.md)
+
+## P1-E02
+
+Documents & Editorial Lifecycle
+
+- [P1-T003 — Collection membership 与结构操作](P1-T003.md)
+- [P1-T004 — Document identity、Variant 与元数据](P1-T004.md)
+- [P1-T005 — WorkingCopy 保存与乐观并发](P1-T005.md)
+- [P1-T006 — 精确 Revision 提审与批准/退回](P1-T006.md)
+
+## P1-E03
+
+Assets, Snippets & Versions
+
+- [P1-T007 — Asset 存储、版本与默认 AltText](P1-T007.md)
+- [P1-T008 — Snippet 修订与消费者引用 API](P1-T008.md)
+- [P1-T009 — 产品版本与默认初始值](P1-T009.md)
+
+## P1-E04
+
+Events & Core Acceptance
+
+- [P1-T011 — 核心变更事件与审计边界](P1-T011.md)
+- [P1-T012 — Knowledge Core API 联合验收](P1-T012.md)
+
+## Exit
+
+[P1-EXIT](../GATES.md#p1-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。

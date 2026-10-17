@@ -8,6 +8,10 @@ Last updated: 2026-10-17
 
 已完成全部 52 个页面/状态模板的原型评审、交互修正与 10 项核心业务规则的人工拍板确认，设计基线正式冻结（[decisions.md](docs/design/decisions.md)）。随时可启动 `docs/plans/PHASE-0.md`。
 
+2026-10-17 已完成现有计划校准：总体阶段依赖/验收与 10 项规则归属已对齐，Phase 0 保留 9 个 Epic / 21 个 Ticket 并补齐契约承接。正式 ADR、Schema、OpenAPI、Migration、功能实现及 CI 运行证据仍未交付；本轮未启动 Phase 0，未创建 GitHub Milestone / Issue。
+
+2026-10-17 已准备 [本地任务包](docs/issues/README.md)：94 个 Issue、32 个 Epic（含 Phase 9 后置 Epic）、9 个退出门禁；52 个原型和 10 项冻结规则已有任务映射。Phase 0 的 21 项为完整执行规格，Phase 1 的 12 项为待正式契约复核的详细规格，Phase 2～8 为 outline，Phase 9 为 Deferred Epic。当前仅 [P0-T001](docs/issues/phase-0/P0-T001.md) Ready，其余 Issue 为 Planned；尚未实施或派发给外部模型。
+
 人工入口：[原型核对索引](docs/design/REVIEW-INDEX.md) · [截图画廊](docs/design/review-gallery.html) · [核对清单](docs/design/HUMAN-REVIEW-CHECKLIST.md)。
 
 ## Overall Progress
@@ -35,6 +39,10 @@ Last updated: 2026-10-17
 - [x] Site Navigation Builder 既有稿复核（APPROVED）
 - [x] V1 52 个页面/状态模板补全与原型评审（APPROVED）
 - [x] Stitch Design Baseline 总体冻结（APPROVED，含导航切换收敛与 10 项业务规则拍板）
+- [x] 现有计划校准：README / Master Plan / Phase 0 / ADR 索引与最终设计规则对齐
+- [x] 全阶段本地 Issue 目录、依赖注册表与退出门禁
+- [x] Phase 0 执行任务包与 Phase 1 详细任务规格
+- [x] 52 个原型 / 10 项业务规则的任务覆盖与模型交接规则
 - [ ] Phase 0 执行
 - [ ] Phase 1 Knowledge Core
 
@@ -62,6 +70,7 @@ Last updated: 2026-10-17
 - Help Center / Developer Portal / Internal Knowledge 是 Site Template，而不是硬编码 Site Type。
 - Project Template 仅用于初始化，不形成永久 Project Type。
 - Project App Shell 在 Project-level 页面中必须复用同一实现；Sidebar 只承担导航与上下文，不放持久业务创建 CTA。
+- Project 内只保留 Project Switcher；组织切换与组织新建入口统一在组织级 Project Hub。
 - 一个 Document 必须且只能属于一个 Space。
 - 一个 Document 可属于同一 Space 下 `0..N` 个 Collection，最多有一个 Primary Collection。
 - Collection 只负责 Space 内知识组织，不是权限边界，也不是 Site Navigation。
@@ -69,6 +78,16 @@ Last updated: 2026-10-17
 - Document Editor 默认不常驻 Space Tree；Space Content Context 是可选、可收起的导航面板。
 - Document Editor 采用 block-first structured editing，不采用 toolbar-first rich text editing。
 - Document editorial state 统一为：草稿 / 审核中 / 已批准 / 已归档；Publication 状态属于 Site。
+- 保存 WorkingCopy 不生成 Revision；提审与批准以精确不可变 Revision 为目标，批准不自动发布。
+- Snippet 引用固定精确已批准修订，升级只修改消费者草稿并重新提审；素材替换产生新 Asset 版本，Publication 保留旧版本，引用可覆写默认 AltText。
+- 默认角色为管理员、编辑者、审核者、查看者；站点构建/激活/回滚归项目管理员或站点负责人。
+- Audience 仅为分类，与站点鉴权分离；公开站点包含非 Public 分类需显式风险提示并由管理员确认。
+- Locale 默认对缺失的目标语言已批准变体告警并隐藏，可配置显式回退且标记未翻译。
+- 构建与激活默认分步；仅在构建前主动选择且无告警时可自动激活。回滚重新激活历史成功制品。
+- Project / Space 归档冻结新建、编辑与新发布构建，不停用已有线上站点；归档 Space 默认从后续构建解析中排除并提示，停站需显式操作。
+- 默认产品版本变更只影响后续新建文档/FAQ/站点的默认初始值，不改既有适用版本与来源规则。
+- 管理搜索按 Space 权限检索全部编校状态，读者只搜索当前站点 Active Publication，两套索引与查询逻辑物理隔离。
+- Analytics 口径及明细 90 天/日聚合长期保留已确认，实施归属见总体计划规则表。
 
 详细记录见：`docs/design/decisions.md`。
 
@@ -116,38 +135,46 @@ Last updated: 2026-10-17
 
 详细基准：`docs/design/screens/document-editor-v2.md`。
 
+保存恢复/并发冲突另遵循最终决定：采用选定 Stitch 原图视觉，继承本地修正版安全语义。同文档、同批准基准比较本地缓存与服务器最新 WorkingCopy，保留/复制本地内容，重新加载前二次确认丢弃，不创建 Branch。
+
 ## Immediate Next Steps
+
+设计审批前置已满足；以下为待执行顺序，不表示实施已经开始。认领 [P0-T001](docs/issues/phase-0/P0-T001.md) 前先读 [AGENTS.md](AGENTS.md)、[注册表](docs/issues/registry.json)和 [交接指令](docs/issues/HANDOFF.md)。本地 Ticket 编号不代表已创建远端 Issue；完成后经复核再开放下一项。
 
 1. 启动 `docs/plans/PHASE-0.md`，初始化 Monorepo 结构与工具链基线（`P0-E01`）。
 2. 编写首批架构决策记录 ADR-001 ~ ADR-008（`P0-E02`）。
 3. 落地 KDoc Schema V1、Publication Schema V1、OpenAPI V1 与首批 PostgreSQL Migration（`P0-E03` ~ `P0-E06`）。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
+5. Phase 0 按 [P0-EXIT](docs/issues/GATES.md#p0-exit) 证据退出后，按正式契约复核 Phase 1 任务；Phase 2～8 在进入执行前细化 outline 并补齐实际验证命令。首个联合业务闭环为 Phase 1～4 的“创建内容 → 编辑保存 → 提审批准 → 构建预览 → 激活 → 读者检索”，不等同于完整 V1 发布。
 
 ## Phase Status
 
 | Phase | Status | Notes |
 |---|---|---|
-| Phase 0 Architecture Bootstrap | Not Started | 等待关键 UI 原型冻结后启动 |
-| Phase 1 Knowledge Core | Not Started | 依赖 Phase 0 Contracts |
-| Phase 2 Editor & Admin | Not Started | 依赖 KDoc V1 + UI 原型 |
-| Phase 3 Publishing | Not Started | 依赖 Publication Schema |
-| Phase 4 Search | Not Started | 依赖 Active Publication |
-| Phase 5 FAQ | Not Started | 依赖 Content Core |
-| Phase 6 Developer Portal | Not Started | 依赖 OpenAPI Model |
-| Phase 7 Internal Knowledge | Not Started | 依赖 RBAC/Search |
-| Phase 8 Governance | Not Started | 后置增强 |
-| Phase 9 Collaboration & AI | Not Started | 明确延后；V1 UI 不依赖该能力 |
+| Phase 0 Architecture Bootstrap | Not Started | 设计前置已满足；9 Epic / 21 Ticket，正式契约与工程基线待交付 |
+| Phase 1 Knowledge Core | Not Started | 依赖 Phase 0；含基础权限、编校与版本/归档模型 |
+| Phase 2 Editor & Admin | Not Started | 依赖 Phase 1 对应 API 与已批准原型；Adapter 可先用 Phase 0 fixture |
+| Phase 3 Publishing | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环 |
+| Phase 4 Search | Not Started | 管理搜索依赖 Core/基础权限，读者搜索依赖 Phase 3 Active Publication |
+| Phase 5 FAQ | Not Started | 依赖编辑/编校基础、Phase 3 发布与 Phase 4 搜索 |
+| Phase 6 Developer Portal | Not Started | 依赖 Publication API 扩展、Phase 4 搜索及 API 原型 |
+| Phase 7 Internal Knowledge | Not Started | 在基础权限上增强 Team / OIDC / 私有站点与受限检索 |
+| Phase 8 Governance | Not Started | 依赖内容/发布/搜索/访问模型；按冻结口径验收治理与分析 |
+| Phase 9 Collaboration & AI | Not Started | 明确延后；V1 UI 不依赖该能力，另行制定计划 |
+
+以上为阶段路线，尚未设定交付日期或完整 V1 发布批次；各阶段验收见 [PLAN.md](PLAN.md)与 [GATES.md](docs/issues/GATES.md)，任务状态以 [registry.json](docs/issues/registry.json) 为准。
 
 ## Risks / Watch Items
 
 - 不要让 Tiptap JSON 直接成为永久领域格式。
 - 不要把 Navigation 与 Collection Tree 合并。
 - 不要让 Renderer 直接访问业务数据库。
-- 读者端搜索不得索引 Draft，只消费当前 Publication。管理端按权限搜索草稿是本轮候选提案，等待人工确认，不扩展读者端索引范围。
+- 读者端搜索不得索引 Draft，只消费当前 Site 的 Active Publication；管理端全状态按权检索已经确认，不得混用读者索引或泄露无权限标题/计数。
 - 不要把 Site 与 Space 混为同一概念。
 - 不要把 Document Management 误实现为独立于 Space 的文档仓库。
 - 不要把 Collection 误实现成传统物理 Folder；多 Collection 是 membership，不是副本。
 - 不要让 Document Editor 拥有一套独立内容树；可选树只能是当前 Space 的上下文导航。
 - 不要把 Git/PR/CI 变成 DocFabric 的核心业务概念。
-- 不要在 UI 原型阶段暴露 AST、S3、Schema 等技术概念给普通作者。
+- 不要在作者操作界面暴露 AST、S3、Schema 等内部技术概念。
 - 不要因为未来 AI/协同需求提前扩大 V1 Scope。
+- 历史原型/自动评审记录中的 Pending 与提案仅作证据，不重开已拍板事项；实际实现仍须验证权限、并发、发布原子性、回滚、键盘焦点与响应式。

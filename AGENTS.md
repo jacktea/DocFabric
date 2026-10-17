@@ -1,0 +1,43 @@
+# DocFabric — Agent Execution Rules
+
+适用于在本仓库工作的任何执行模型或工具，包括 Codex、Gemini 等。规则以仓库文件为依据，不要求专用插件、隐藏会话或特定模型能力。
+
+## 开始一个任务
+
+1. 读取本文件、[README](README.md)、[STATUS](STATUS.md)、[总体计划](PLAN.md)。
+2. 读取 [Issue 执行约定](docs/issues/README.md)、[任务注册表](docs/issues/registry.json)、目标 Issue、对应 Phase Plan 和涉及的 ADR / Contract。
+3. 涉及产品行为或 UI 时，读取 [最终设计决定](docs/design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)、[选定原型及纠正](docs/design/REVIEW-INDEX.md)、[状态矩阵](docs/design/STATE-ACCEPTANCE-MATRIX.md)及 Issue 关联页面。
+4. 检查当前 Git 状态和依赖证据。保留已有修改，不 reset、覆盖或清理其他任务的工作。已有授权的分支/工作区继续使用；需要新建分支时默认使用 `codex/` 前缀。
+5. 确认目标处于 Ready、依赖与所属阶段前置门禁均已完成；认领时登记 Owner、开始状态和基线。不要把 Planned / Deferred 当成已授权执行任务。
+
+## 任务边界
+
+- 一次完成明确指定的 Issue，不自动遍历整个 Backlog。完成后报告结果和下一条可执行任务，由后续调度继续。
+- 只依赖正式 Contract；fixture/mock 可用于独立开发，但不能把 mock 通过当成业务集成完成。
+- 正式 Schema、OpenAPI、Migration 尚未生成时，不把计划中的文件或命令说成已存在。缺失前置交付不能用临时私有格式绕过。
+- 目标 Issue 指定的文件是模块边界，不是唯一可编辑文件白名单。必要关联修改可以做，说明原因；不得借机重构无关模块。
+- 发现与冻结规则或已发布契约冲突时，记录具体文件、冲突点和影响，暂停受影响的实现并报告；可继续不受影响的已授权工作，不自行发明产品规则。
+- 当前授权为本地计划/Issue 准备。未来实现以相应任务授权为准。不得仅凭本文件推断已经获准发布、推送、部署或调用其他外部执行模型。
+
+## 必须保持的产品语义
+
+- Organization / Project、Space / Site 分离；Project 内无组织切换器。
+- Document 只属于一个 Space，Collection membership 同 Space、同 identity、Primary 最多一个且可空；Collection 不形成 ACL 或发布导航。
+- Document / FAQ 编校与 Site Publication 分离。WorkingCopy 保存不生成 Revision；审核固定精确 Revision，批准不发布；API 不套用文档提审状态机。
+- KDoc 为长期领域格式，Tiptap JSON 只通过 Adapter 转换；块 ID 稳定，禁止任意 HTML。
+- Snippet 固定精确已批准修订；显式升级只改消费者草稿并重新提审。Asset 替换产生新版本，旧 Publication 固定旧版本；引用 AltText 可覆写素材默认值。
+- 四类默认角色；构建/激活/回滚归项目管理员或站点负责人。Audience 只是分类，公开站点非 Public 来源需管理员风险确认。
+- Locale 默认缺失告警并隐藏，可选显式回退。构建与激活分离；可选自动激活仅在事前勾选且无告警时发生；回滚复用历史成功制品。
+- Project / Space 归档冻结新建、编辑、新发布构建；归档 Space 默认从后续解析排除并提示，既有线上站点保留，停用需显式执行。
+- 默认产品版本只影响后续新建文档/FAQ/站点初始值，不改既有适用版本/来源规则。
+- 管理搜索按 Space 权限检索全部编校状态；读者仅检索当前 Site 的 Active Publication；两套索引和查询物理隔离，禁止无权限标题/计数泄露。
+- Analytics 遵循最终 10 项规则的口径与保留期；Phase 9 前不实现 AI/实时协同。
+
+## 验证与交付
+
+- 执行 Issue 指定的验证，并覆盖相关业务不变量、失败和权限路径；不写只重复实现的测试。
+- UI 需核对批准原型及附带纠正，实测适用的加载/空/错/鉴权、保存冲突、键盘焦点和响应式状态。截图不能证明权限或发布原子性。
+- 记录实际工作目录、命令、退出码、结果、未通过项及证据路径。工具缺失或环境不可用如实记为未验证，不写“通过”。
+- Phase 0 的根命令以 P0-T002 实际落地为准。Issue 中的预期命令在落地前是执行要求，不是现成测试证据。
+- 完成实现后先标记 Review；复核范围、差异、验证证据与依赖后才可标记 Done。无第二执行者时可由同一模型单独复核，但要注明“自审”，不得声称独立审查。
+- 同步目标 Issue 的 Execution Record、`registry.json` 状态和 `STATUS.md`；涉及契约/架构时同步 ADR/fixture。依赖门禁由相应 Gate 的证据判定，不因文档生成或测试目录存在而自动放行。

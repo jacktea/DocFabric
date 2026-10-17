@@ -1,0 +1,2020 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-10-17",
+  "scope": "Local backlog only; no implementation, remote issue creation or external model dispatch performed.",
+  "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
+  "statuses": [
+    "Planned",
+    "Ready",
+    "In Progress",
+    "Review",
+    "Done",
+    "Blocked",
+    "Deferred"
+  ],
+  "epics": [
+    {
+      "id": "P0-E01",
+      "phase": 0,
+      "title": "Repository Bootstrap",
+      "issue_ids": [
+        "P0-T001",
+        "P0-T002"
+      ],
+      "path": "phase-0/README.md#p0-e01"
+    },
+    {
+      "id": "P0-E02",
+      "phase": 0,
+      "title": "Architecture Decisions",
+      "issue_ids": [
+        "P0-T003"
+      ],
+      "path": "phase-0/README.md#p0-e02"
+    },
+    {
+      "id": "P0-E03",
+      "phase": 0,
+      "title": "KDoc Contract",
+      "issue_ids": [
+        "P0-T004",
+        "P0-T005",
+        "P0-T006"
+      ],
+      "path": "phase-0/README.md#p0-e03"
+    },
+    {
+      "id": "P0-E04",
+      "phase": 0,
+      "title": "Publication Contract",
+      "issue_ids": [
+        "P0-T007",
+        "P0-T008"
+      ],
+      "path": "phase-0/README.md#p0-e04"
+    },
+    {
+      "id": "P0-E05",
+      "phase": 0,
+      "title": "REST/OpenAPI Contract",
+      "issue_ids": [
+        "P0-T009",
+        "P0-T010",
+        "P0-T011"
+      ],
+      "path": "phase-0/README.md#p0-e05"
+    },
+    {
+      "id": "P0-E06",
+      "phase": 0,
+      "title": "Database Foundation",
+      "issue_ids": [
+        "P0-T012",
+        "P0-T013"
+      ],
+      "path": "phase-0/README.md#p0-e06"
+    },
+    {
+      "id": "P0-E07",
+      "phase": 0,
+      "title": "Runtime Foundation",
+      "issue_ids": [
+        "P0-T014",
+        "P0-T015",
+        "P0-T016",
+        "P0-T017"
+      ],
+      "path": "phase-0/README.md#p0-e07"
+    },
+    {
+      "id": "P0-E08",
+      "phase": 0,
+      "title": "Local Infrastructure",
+      "issue_ids": [
+        "P0-T018",
+        "P0-T019"
+      ],
+      "path": "phase-0/README.md#p0-e08"
+    },
+    {
+      "id": "P0-E09",
+      "phase": 0,
+      "title": "CI & Contract Tests",
+      "issue_ids": [
+        "P0-T020",
+        "P0-T021"
+      ],
+      "path": "phase-0/README.md#p0-e09"
+    },
+    {
+      "id": "P1-E01",
+      "phase": 1,
+      "title": "Scope & Authorization",
+      "issue_ids": [
+        "P1-T001",
+        "P1-T002",
+        "P1-T010"
+      ],
+      "path": "phase-1/README.md#p1-e01"
+    },
+    {
+      "id": "P1-E02",
+      "phase": 1,
+      "title": "Documents & Editorial Lifecycle",
+      "issue_ids": [
+        "P1-T003",
+        "P1-T004",
+        "P1-T005",
+        "P1-T006"
+      ],
+      "path": "phase-1/README.md#p1-e02"
+    },
+    {
+      "id": "P1-E03",
+      "phase": 1,
+      "title": "Assets, Snippets & Versions",
+      "issue_ids": [
+        "P1-T007",
+        "P1-T008",
+        "P1-T009"
+      ],
+      "path": "phase-1/README.md#p1-e03"
+    },
+    {
+      "id": "P1-E04",
+      "phase": 1,
+      "title": "Events & Core Acceptance",
+      "issue_ids": [
+        "P1-T011",
+        "P1-T012"
+      ],
+      "path": "phase-1/README.md#p1-e04"
+    },
+    {
+      "id": "P2-E01",
+      "phase": 2,
+      "title": "Shell & Content Management",
+      "issue_ids": [
+        "P2-T001",
+        "P2-T002",
+        "P2-T003",
+        "P2-T004"
+      ],
+      "path": "phase-2/README.md#p2-e01"
+    },
+    {
+      "id": "P2-E02",
+      "phase": 2,
+      "title": "Structured Editing & Recovery",
+      "issue_ids": [
+        "P2-T005",
+        "P2-T006",
+        "P2-T007",
+        "P2-T008"
+      ],
+      "path": "phase-2/README.md#p2-e02"
+    },
+    {
+      "id": "P2-E03",
+      "phase": 2,
+      "title": "Resources & Administration",
+      "issue_ids": [
+        "P2-T009",
+        "P2-T010",
+        "P2-T011",
+        "P2-T012"
+      ],
+      "path": "phase-2/README.md#p2-e03"
+    },
+    {
+      "id": "P2-E04",
+      "phase": 2,
+      "title": "Shared States & Acceptance",
+      "issue_ids": [
+        "P2-T013",
+        "P2-T014",
+        "P2-T015"
+      ],
+      "path": "phase-2/README.md#p2-e04"
+    },
+    {
+      "id": "P3-E01",
+      "phase": 3,
+      "title": "Site Configuration & Resolution",
+      "issue_ids": [
+        "P3-T001",
+        "P3-T002",
+        "P3-T003",
+        "P3-T004",
+        "P3-T005"
+      ],
+      "path": "phase-3/README.md#p3-e01"
+    },
+    {
+      "id": "P3-E02",
+      "phase": 3,
+      "title": "Build, Preview & Activation",
+      "issue_ids": [
+        "P3-T006",
+        "P3-T007",
+        "P3-T008",
+        "P3-T009"
+      ],
+      "path": "phase-3/README.md#p3-e02"
+    },
+    {
+      "id": "P3-E03",
+      "phase": 3,
+      "title": "Reader & Publishing Acceptance",
+      "issue_ids": [
+        "P3-T010",
+        "P3-T011",
+        "P3-T012",
+        "P3-T013",
+        "P3-T014"
+      ],
+      "path": "phase-3/README.md#p3-e03"
+    },
+    {
+      "id": "P4-E01",
+      "phase": 4,
+      "title": "Isolated Search Projections",
+      "issue_ids": [
+        "P4-T001",
+        "P4-T002",
+        "P4-T003",
+        "P4-T004"
+      ],
+      "path": "phase-4/README.md#p4-e01"
+    },
+    {
+      "id": "P4-E02",
+      "phase": 4,
+      "title": "Queries, Metrics & Acceptance",
+      "issue_ids": [
+        "P4-T005",
+        "P4-T006",
+        "P4-T007",
+        "P4-T008"
+      ],
+      "path": "phase-4/README.md#p4-e02"
+    },
+    {
+      "id": "P5-E01",
+      "phase": 5,
+      "title": "FAQ Content & Administration",
+      "issue_ids": [
+        "P5-T001",
+        "P5-T002",
+        "P5-T003"
+      ],
+      "path": "phase-5/README.md#p5-e01"
+    },
+    {
+      "id": "P5-E02",
+      "phase": 5,
+      "title": "Publication & Search",
+      "issue_ids": [
+        "P5-T004",
+        "P5-T005"
+      ],
+      "path": "phase-5/README.md#p5-e02"
+    },
+    {
+      "id": "P6-E01",
+      "phase": 6,
+      "title": "API Definition & Import",
+      "issue_ids": [
+        "P6-T001",
+        "P6-T002",
+        "P6-T003"
+      ],
+      "path": "phase-6/README.md#p6-e01"
+    },
+    {
+      "id": "P6-E02",
+      "phase": 6,
+      "title": "Contract Reading & Publication",
+      "issue_ids": [
+        "P6-T004",
+        "P6-T005",
+        "P6-T006"
+      ],
+      "path": "phase-6/README.md#p6-e02"
+    },
+    {
+      "id": "P6-E03",
+      "phase": 6,
+      "title": "API Search & Acceptance",
+      "issue_ids": [
+        "P6-T007"
+      ],
+      "path": "phase-6/README.md#p6-e03"
+    },
+    {
+      "id": "P7-E01",
+      "phase": 7,
+      "title": "Membership & Identity",
+      "issue_ids": [
+        "P7-T001",
+        "P7-T002",
+        "P7-T003"
+      ],
+      "path": "phase-7/README.md#p7-e01"
+    },
+    {
+      "id": "P7-E02",
+      "phase": 7,
+      "title": "Private Runtime & Acceptance",
+      "issue_ids": [
+        "P7-T004",
+        "P7-T005",
+        "P7-T006"
+      ],
+      "path": "phase-7/README.md#p7-e02"
+    },
+    {
+      "id": "P8-E01",
+      "phase": 8,
+      "title": "Content Governance",
+      "issue_ids": [
+        "P8-T001",
+        "P8-T002",
+        "P8-T003"
+      ],
+      "path": "phase-8/README.md#p8-e01"
+    },
+    {
+      "id": "P8-E02",
+      "phase": 8,
+      "title": "Analytics & V1 Evidence",
+      "issue_ids": [
+        "P8-T004",
+        "P8-T005",
+        "P8-T006"
+      ],
+      "path": "phase-8/README.md#p8-e02"
+    },
+    {
+      "id": "P9-E01",
+      "phase": 9,
+      "title": "Collaboration & AI — Deferred",
+      "issue_ids": [],
+      "status": "Deferred",
+      "specification": "outline",
+      "path": "phase-9/README.md#p9-e01"
+    }
+  ],
+  "issues": [
+    {
+      "id": "P0-T001",
+      "phase": 0,
+      "epic": "P0-E01",
+      "title": "初始化 Monorepo 结构",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": [],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T001.md"
+    },
+    {
+      "id": "P0-T002",
+      "phase": 0,
+      "epic": "P0-E01",
+      "title": "开发工具链基线",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T001"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T002.md"
+    },
+    {
+      "id": "P0-T003",
+      "phase": 0,
+      "epic": "P0-E02",
+      "title": "建立 ADR",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T002"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T003.md"
+    },
+    {
+      "id": "P0-T004",
+      "phase": 0,
+      "epic": "P0-E03",
+      "title": "定义 KDoc V1 JSON Schema",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T003"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T004.md"
+    },
+    {
+      "id": "P0-T005",
+      "phase": 0,
+      "epic": "P0-E03",
+      "title": "KDoc Fixture 与 Validator",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T004"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T005.md"
+    },
+    {
+      "id": "P0-T006",
+      "phase": 0,
+      "epic": "P0-E03",
+      "title": "KDoc Migration Framework",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T005"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T006.md"
+    },
+    {
+      "id": "P0-T007",
+      "phase": 0,
+      "epic": "P0-E04",
+      "title": "定义 Publication Schema V1",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T004"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T007.md"
+    },
+    {
+      "id": "P0-T008",
+      "phase": 0,
+      "epic": "P0-E04",
+      "title": "Publication Fixture",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T005",
+        "P0-T007"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T008.md"
+    },
+    {
+      "id": "P0-T009",
+      "phase": 0,
+      "epic": "P0-E05",
+      "title": "创建 `api/openapi.yaml`",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T003",
+        "P0-T004"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T009.md"
+    },
+    {
+      "id": "P0-T010",
+      "phase": 0,
+      "epic": "P0-E05",
+      "title": "统一错误与并发协议",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T009"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T010.md"
+    },
+    {
+      "id": "P0-T011",
+      "phase": 0,
+      "epic": "P0-E05",
+      "title": "Client/Server Codegen Spike",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T010"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T011.md"
+    },
+    {
+      "id": "P0-T012",
+      "phase": 0,
+      "epic": "P0-E06",
+      "title": "第一批 PostgreSQL Migration",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T010"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T012.md"
+    },
+    {
+      "id": "P0-T013",
+      "phase": 0,
+      "epic": "P0-E06",
+      "title": "数据约束",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T012"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T013.md"
+    },
+    {
+      "id": "P0-T014",
+      "phase": 0,
+      "epic": "P0-E07",
+      "title": "Go Server Skeleton",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T011",
+        "P0-T013"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T014.md"
+    },
+    {
+      "id": "P0-T015",
+      "phase": 0,
+      "epic": "P0-E07",
+      "title": "Worker Skeleton",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T013"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T015.md"
+    },
+    {
+      "id": "P0-T016",
+      "phase": 0,
+      "epic": "P0-E07",
+      "title": "Admin Web Skeleton",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T003"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T016.md"
+    },
+    {
+      "id": "P0-T017",
+      "phase": 0,
+      "epic": "P0-E07",
+      "title": "Astro Renderer Skeleton",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T008"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T017.md"
+    },
+    {
+      "id": "P0-T018",
+      "phase": 0,
+      "epic": "P0-E08",
+      "title": "Docker Compose",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T012"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T018.md"
+    },
+    {
+      "id": "P0-T019",
+      "phase": 0,
+      "epic": "P0-E08",
+      "title": "Local Developer Workflow",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T014",
+        "P0-T015",
+        "P0-T016",
+        "P0-T017",
+        "P0-T018"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T019.md"
+    },
+    {
+      "id": "P0-T020",
+      "phase": 0,
+      "epic": "P0-E09",
+      "title": "CI Baseline",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T019"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T020.md"
+    },
+    {
+      "id": "P0-T021",
+      "phase": 0,
+      "epic": "P0-E09",
+      "title": "Contract Compatibility Tests",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T020"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-0/P0-T021.md"
+    },
+    {
+      "id": "P1-T001",
+      "phase": 1,
+      "epic": "P1-E01",
+      "title": "组织/项目作用域与基础身份",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-EXIT"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-1/P1-T001.md"
+    },
+    {
+      "id": "P1-T002",
+      "phase": 1,
+      "epic": "P1-E01",
+      "title": "Space 生命周期与归档约束",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T001",
+        "P1-T010"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-1/P1-T002.md"
+    },
+    {
+      "id": "P1-T003",
+      "phase": 1,
+      "epic": "P1-E02",
+      "title": "Collection membership 与结构操作",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T002"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-1/P1-T003.md"
+    },
+    {
+      "id": "P1-T004",
+      "phase": 1,
+      "epic": "P1-E02",
+      "title": "Document identity、Variant 与元数据",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T003",
+        "P1-T009"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-1/P1-T004.md"
+    },
+    {
+      "id": "P1-T005",
+      "phase": 1,
+      "epic": "P1-E02",
+      "title": "WorkingCopy 保存与乐观并发",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T004"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-1/P1-T005.md"
+    },
+    {
+      "id": "P1-T006",
+      "phase": 1,
+      "epic": "P1-E02",
+      "title": "精确 Revision 提审与批准/退回",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T005",
+        "P1-T010"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-1/P1-T006.md"
+    },
+    {
+      "id": "P1-T007",
+      "phase": 1,
+      "epic": "P1-E03",
+      "title": "Asset 存储、版本与默认 AltText",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T001",
+        "P1-T010"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-1/P1-T007.md"
+    },
+    {
+      "id": "P1-T008",
+      "phase": 1,
+      "epic": "P1-E03",
+      "title": "Snippet 修订与消费者引用 API",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T006"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-1/P1-T008.md"
+    },
+    {
+      "id": "P1-T009",
+      "phase": 1,
+      "epic": "P1-E03",
+      "title": "产品版本与默认初始值",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T001",
+        "P1-T010"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-1/P1-T009.md"
+    },
+    {
+      "id": "P1-T010",
+      "phase": 1,
+      "epic": "P1-E01",
+      "title": "四类角色与基础有效权限",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T001"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-1/P1-T010.md"
+    },
+    {
+      "id": "P1-T011",
+      "phase": 1,
+      "epic": "P1-E04",
+      "title": "核心变更事件与审计边界",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T001",
+        "P1-T002",
+        "P1-T006",
+        "P1-T007",
+        "P1-T008",
+        "P1-T009",
+        "P1-T010"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-1/P1-T011.md"
+    },
+    {
+      "id": "P1-T012",
+      "phase": 1,
+      "epic": "P1-E04",
+      "title": "Knowledge Core API 联合验收",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T002",
+        "P1-T003",
+        "P1-T004",
+        "P1-T005",
+        "P1-T006",
+        "P1-T007",
+        "P1-T008",
+        "P1-T009",
+        "P1-T010",
+        "P1-T011"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-1/P1-T012.md"
+    },
+    {
+      "id": "P2-T001",
+      "phase": 2,
+      "epic": "P2-E01",
+      "title": "KDoc ↔ Tiptap Adapter",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P0-EXIT"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T001.md"
+    },
+    {
+      "id": "P2-T002",
+      "phase": 2,
+      "epic": "P2-E01",
+      "title": "Project Hub、Shell 与切换",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T002.md"
+    },
+    {
+      "id": "P2-T003",
+      "phase": 2,
+      "epic": "P2-E01",
+      "title": "文档管理聚合列表",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T002"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T003.md"
+    },
+    {
+      "id": "P2-T004",
+      "phase": 2,
+      "epic": "P2-E01",
+      "title": "Space 管理与内容结构四页",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T002"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T004.md"
+    },
+    {
+      "id": "P2-T005",
+      "phase": 2,
+      "epic": "P2-E02",
+      "title": "Block-first Document Editor",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T001",
+        "P2-T003"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T005.md"
+    },
+    {
+      "id": "P2-T006",
+      "phase": 2,
+      "epic": "P2-E02",
+      "title": "Properties、Locale 与引用编辑",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T005",
+        "P2-T004"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T006.md"
+    },
+    {
+      "id": "P2-T007",
+      "phase": 2,
+      "epic": "P2-E02",
+      "title": "自动保存、离线恢复与冲突",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T005"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T007.md"
+    },
+    {
+      "id": "P2-T008",
+      "phase": 2,
+      "epic": "P2-E02",
+      "title": "精确修订审阅与差异",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T005"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T008.md"
+    },
+    {
+      "id": "P2-T009",
+      "phase": 2,
+      "epic": "P2-E03",
+      "title": "素材库、上传与选择器",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T005"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T009.md"
+    },
+    {
+      "id": "P2-T010",
+      "phase": 2,
+      "epic": "P2-E03",
+      "title": "Snippet 管理、编辑与引用升级",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T005",
+        "P2-T008"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T010.md"
+    },
+    {
+      "id": "P2-T011",
+      "phase": 2,
+      "epic": "P2-E03",
+      "title": "产品版本与项目设置",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T002"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T011.md"
+    },
+    {
+      "id": "P2-T012",
+      "phase": 2,
+      "epic": "P2-E03",
+      "title": "基础成员与有效权限 UI",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T002",
+        "P2-T004"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T012.md"
+    },
+    {
+      "id": "P2-T013",
+      "phase": 2,
+      "epic": "P2-E04",
+      "title": "共享状态、键盘焦点与响应式",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T002"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T013.md"
+    },
+    {
+      "id": "P2-T014",
+      "phase": 2,
+      "epic": "P2-E04",
+      "title": "Project Overview 与真实聚合",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T003",
+        "P2-T004",
+        "P2-T011"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T014.md"
+    },
+    {
+      "id": "P2-T015",
+      "phase": 2,
+      "epic": "P2-E04",
+      "title": "管理端文档闭环验收",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T001",
+        "P2-T002",
+        "P2-T003",
+        "P2-T004",
+        "P2-T005",
+        "P2-T006",
+        "P2-T007",
+        "P2-T008",
+        "P2-T009",
+        "P2-T010",
+        "P2-T011",
+        "P2-T012",
+        "P2-T013",
+        "P2-T014"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T015.md"
+    },
+    {
+      "id": "P3-T001",
+      "phase": 3,
+      "epic": "P3-E01",
+      "title": "Site 管理、概览与草稿设置",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-EXIT"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T001.md"
+    },
+    {
+      "id": "P3-T002",
+      "phase": 3,
+      "epic": "P3-E01",
+      "title": "内容来源与 Locale 解析",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T001"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T002.md"
+    },
+    {
+      "id": "P3-T003",
+      "phase": 3,
+      "epic": "P3-E01",
+      "title": "独立 Site Navigation Builder",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T002"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T003.md"
+    },
+    {
+      "id": "P3-T004",
+      "phase": 3,
+      "epic": "P3-E01",
+      "title": "主题与读者呈现配置",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T001"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T004.md"
+    },
+    {
+      "id": "P3-T005",
+      "phase": 3,
+      "epic": "P3-E01",
+      "title": "不可变 Publication 快照生成",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T002",
+        "P3-T003",
+        "P3-T004"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T005.md"
+    },
+    {
+      "id": "P3-T006",
+      "phase": 3,
+      "epic": "P3-E02",
+      "title": "Outbox 构建任务与候选制品",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T005"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T006.md"
+    },
+    {
+      "id": "P3-T007",
+      "phase": 3,
+      "epic": "P3-E02",
+      "title": "草稿预览与过期检测",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T005"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T007.md"
+    },
+    {
+      "id": "P3-T008",
+      "phase": 3,
+      "epic": "P3-E02",
+      "title": "显式激活与无告警自动激活",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T006",
+        "P3-T007",
+        "P3-T011"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T008.md"
+    },
+    {
+      "id": "P3-T009",
+      "phase": 3,
+      "epic": "P3-E02",
+      "title": "发布历史与历史制品回滚",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T008"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T009.md"
+    },
+    {
+      "id": "P3-T010",
+      "phase": 3,
+      "epic": "P3-E03",
+      "title": "公开 Help Center 与文档阅读",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T004",
+        "P3-T005"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T010.md"
+    },
+    {
+      "id": "P3-T011",
+      "phase": 3,
+      "epic": "P3-E03",
+      "title": "公开访问与 Audience 风险确认",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T001",
+        "P3-T002"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T011.md"
+    },
+    {
+      "id": "P3-T012",
+      "phase": 3,
+      "epic": "P3-E03",
+      "title": "归档影响、站点停用与读者访问",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T001",
+        "P3-T006",
+        "P3-T010"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T012.md"
+    },
+    {
+      "id": "P3-T013",
+      "phase": 3,
+      "epic": "P3-E03",
+      "title": "首次使用引导闭环",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T008",
+        "P3-T010"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T013.md"
+    },
+    {
+      "id": "P3-T014",
+      "phase": 3,
+      "epic": "P3-E03",
+      "title": "发布联合验收",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T001",
+        "P3-T002",
+        "P3-T003",
+        "P3-T004",
+        "P3-T005",
+        "P3-T006",
+        "P3-T007",
+        "P3-T008",
+        "P3-T009",
+        "P3-T010",
+        "P3-T011",
+        "P3-T012",
+        "P3-T013"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T014.md"
+    },
+    {
+      "id": "P4-T001",
+      "phase": 4,
+      "epic": "P4-E01",
+      "title": "管理/读者搜索隔离契约",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-4/P4-T001.md"
+    },
+    {
+      "id": "P4-T002",
+      "phase": 4,
+      "epic": "P4-E01",
+      "title": "管理端内容投影与权限",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P4-T001"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-4/P4-T002.md"
+    },
+    {
+      "id": "P4-T003",
+      "phase": 4,
+      "epic": "P4-E01",
+      "title": "管理端搜索 API 与页面",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P1-EXIT",
+        "P4-T002"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-4/P4-T003.md"
+    },
+    {
+      "id": "P4-T004",
+      "phase": 4,
+      "epic": "P4-E01",
+      "title": "读者 Publication 索引与切换",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P3-EXIT",
+        "P4-T001"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-4/P4-T004.md"
+    },
+    {
+      "id": "P4-T005",
+      "phase": 4,
+      "epic": "P4-E02",
+      "title": "读者搜索 API 与界面",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P3-EXIT",
+        "P4-T004"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-4/P4-T005.md"
+    },
+    {
+      "id": "P4-T006",
+      "phase": 4,
+      "epic": "P4-E02",
+      "title": "基础搜索指标",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P3-EXIT",
+        "P4-T003",
+        "P4-T005"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-4/P4-T006.md"
+    },
+    {
+      "id": "P4-T007",
+      "phase": 4,
+      "epic": "P4-E02",
+      "title": "索引重建、事件重试与授权变更",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P3-EXIT",
+        "P4-T002",
+        "P4-T004"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-4/P4-T007.md"
+    },
+    {
+      "id": "P4-T008",
+      "phase": 4,
+      "epic": "P4-E02",
+      "title": "首个文档闭环与搜索联合验收",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P3-EXIT",
+        "P4-T003",
+        "P4-T005",
+        "P4-T006",
+        "P4-T007"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-4/P4-T008.md"
+    },
+    {
+      "id": "P5-T001",
+      "phase": 5,
+      "epic": "P5-E01",
+      "title": "Project 级 FAQ 与编校修订",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-5/P5-T001.md"
+    },
+    {
+      "id": "P5-T002",
+      "phase": 5,
+      "epic": "P5-E01",
+      "title": "普通多分类与关联文档",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P5-T001"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-5/P5-T002.md"
+    },
+    {
+      "id": "P5-T003",
+      "phase": 5,
+      "epic": "P5-E01",
+      "title": "FAQ 管理与结构化编辑",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P5-T002"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-5/P5-T003.md"
+    },
+    {
+      "id": "P5-T004",
+      "phase": 5,
+      "epic": "P5-E02",
+      "title": "FAQ 发布来源与读者页面",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P5-T003"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-5/P5-T004.md"
+    },
+    {
+      "id": "P5-T005",
+      "phase": 5,
+      "epic": "P5-E02",
+      "title": "FAQ 搜索与端到端验收",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P5-T004"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-5/P5-T005.md"
+    },
+    {
+      "id": "P6-T001",
+      "phase": 6,
+      "epic": "P6-E01",
+      "title": "API Definition 版本与修订模型",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-6/P6-T001.md"
+    },
+    {
+      "id": "P6-T002",
+      "phase": 6,
+      "epic": "P6-E01",
+      "title": "OpenAPI 导入与验证",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P6-T001"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-6/P6-T002.md"
+    },
+    {
+      "id": "P6-T003",
+      "phase": 6,
+      "epic": "P6-E01",
+      "title": "API 管理、概览、设置与修订",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P6-T002"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-6/P6-T003.md"
+    },
+    {
+      "id": "P6-T004",
+      "phase": 6,
+      "epic": "P6-E02",
+      "title": "接口/模型/安全契约阅读",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P6-T002"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-6/P6-T004.md"
+    },
+    {
+      "id": "P6-T005",
+      "phase": 6,
+      "epic": "P6-E02",
+      "title": "API 来源解析与精确发布",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P6-T003"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-6/P6-T005.md"
+    },
+    {
+      "id": "P6-T006",
+      "phase": 6,
+      "epic": "P6-E02",
+      "title": "Developer Portal 读者页面",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P6-T004",
+        "P6-T005"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-6/P6-T006.md"
+    },
+    {
+      "id": "P6-T007",
+      "phase": 6,
+      "epic": "P6-E03",
+      "title": "API 搜索与版本联合验收",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P6-T006"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-6/P6-T007.md"
+    },
+    {
+      "id": "P7-T001",
+      "phase": 7,
+      "epic": "P7-E01",
+      "title": "Team 与继承授权增强",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-7/P7-T001.md"
+    },
+    {
+      "id": "P7-T002",
+      "phase": 7,
+      "epic": "P7-E01",
+      "title": "成员与有效权限解释",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P7-T001"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-7/P7-T002.md"
+    },
+    {
+      "id": "P7-T003",
+      "phase": 7,
+      "epic": "P7-E01",
+      "title": "OIDC/SSO 基础身份集成",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P7-T001"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-7/P7-T003.md"
+    },
+    {
+      "id": "P7-T004",
+      "phase": 7,
+      "epic": "P7-E02",
+      "title": "Private Site SSR/Hybrid 与访问控制",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P7-T003"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-7/P7-T004.md"
+    },
+    {
+      "id": "P7-T005",
+      "phase": 7,
+      "epic": "P7-E02",
+      "title": "受限搜索与权限收回",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P7-T004"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-7/P7-T005.md"
+    },
+    {
+      "id": "P7-T006",
+      "phase": 7,
+      "epic": "P7-E02",
+      "title": "身份/授权/访问联合验收",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P7-T002",
+        "P7-T005"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-7/P7-T006.md"
+    },
+    {
+      "id": "P8-T001",
+      "phase": 8,
+      "epic": "P8-E01",
+      "title": "负责人、复审日期与过期规则",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-8/P8-T001.md"
+    },
+    {
+      "id": "P8-T002",
+      "phase": 8,
+      "epic": "P8-E01",
+      "title": "坏链与依赖健康检测",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P8-T001"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-8/P8-T002.md"
+    },
+    {
+      "id": "P8-T003",
+      "phase": 8,
+      "epic": "P8-E01",
+      "title": "治理列表、详情与发起复核",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P8-T002"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-8/P8-T003.md"
+    },
+    {
+      "id": "P8-T004",
+      "phase": 8,
+      "epic": "P8-E02",
+      "title": "访问/反馈事件与保留期",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-8/P8-T004.md"
+    },
+    {
+      "id": "P8-T005",
+      "phase": 8,
+      "epic": "P8-E02",
+      "title": "Analytics 展示与统计一致性",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P8-T004"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-8/P8-T005.md"
+    },
+    {
+      "id": "P8-T006",
+      "phase": 8,
+      "epic": "P8-E02",
+      "title": "治理/分析联调与完整 V1 证据汇总",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P4-EXIT",
+        "P8-T003",
+        "P8-T005",
+        "P5-EXIT",
+        "P6-EXIT",
+        "P7-EXIT"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-8/P8-T006.md"
+    }
+  ],
+  "gates": [
+    {
+      "id": "P0-EXIT",
+      "phase": 0,
+      "title": "Architecture Bootstrap Exit",
+      "status": "Planned",
+      "depends_on": [
+        "P0-T001",
+        "P0-T002",
+        "P0-T003",
+        "P0-T004",
+        "P0-T005",
+        "P0-T006",
+        "P0-T007",
+        "P0-T008",
+        "P0-T009",
+        "P0-T010",
+        "P0-T011",
+        "P0-T012",
+        "P0-T013",
+        "P0-T014",
+        "P0-T015",
+        "P0-T016",
+        "P0-T017",
+        "P0-T018",
+        "P0-T019",
+        "P0-T020",
+        "P0-T021"
+      ],
+      "path": "GATES.md#p0-exit",
+      "owner": null,
+      "review": "not_started"
+    },
+    {
+      "id": "P1-EXIT",
+      "phase": 1,
+      "title": "Knowledge Core Exit",
+      "status": "Planned",
+      "depends_on": [
+        "P1-T001",
+        "P1-T002",
+        "P1-T003",
+        "P1-T004",
+        "P1-T005",
+        "P1-T006",
+        "P1-T007",
+        "P1-T008",
+        "P1-T009",
+        "P1-T010",
+        "P1-T011",
+        "P1-T012"
+      ],
+      "path": "GATES.md#p1-exit",
+      "owner": null,
+      "review": "not_started"
+    },
+    {
+      "id": "P2-EXIT",
+      "phase": 2,
+      "title": "Editor & Admin Foundation Exit",
+      "status": "Planned",
+      "depends_on": [
+        "P2-T001",
+        "P2-T002",
+        "P2-T003",
+        "P2-T004",
+        "P2-T005",
+        "P2-T006",
+        "P2-T007",
+        "P2-T008",
+        "P2-T009",
+        "P2-T010",
+        "P2-T011",
+        "P2-T012",
+        "P2-T013",
+        "P2-T014",
+        "P2-T015"
+      ],
+      "path": "GATES.md#p2-exit",
+      "owner": null,
+      "review": "not_started"
+    },
+    {
+      "id": "P3-EXIT",
+      "phase": 3,
+      "title": "Publishing Exit",
+      "status": "Planned",
+      "depends_on": [
+        "P3-T001",
+        "P3-T002",
+        "P3-T003",
+        "P3-T004",
+        "P3-T005",
+        "P3-T006",
+        "P3-T007",
+        "P3-T008",
+        "P3-T009",
+        "P3-T010",
+        "P3-T011",
+        "P3-T012",
+        "P3-T013",
+        "P3-T014"
+      ],
+      "path": "GATES.md#p3-exit",
+      "owner": null,
+      "review": "not_started"
+    },
+    {
+      "id": "P4-EXIT",
+      "phase": 4,
+      "title": "Search Exit",
+      "status": "Planned",
+      "depends_on": [
+        "P4-T001",
+        "P4-T002",
+        "P4-T003",
+        "P4-T004",
+        "P4-T005",
+        "P4-T006",
+        "P4-T007",
+        "P4-T008"
+      ],
+      "path": "GATES.md#p4-exit",
+      "owner": null,
+      "review": "not_started"
+    },
+    {
+      "id": "P5-EXIT",
+      "phase": 5,
+      "title": "FAQ Exit",
+      "status": "Planned",
+      "depends_on": [
+        "P5-T001",
+        "P5-T002",
+        "P5-T003",
+        "P5-T004",
+        "P5-T005"
+      ],
+      "path": "GATES.md#p5-exit",
+      "owner": null,
+      "review": "not_started"
+    },
+    {
+      "id": "P6-EXIT",
+      "phase": 6,
+      "title": "Developer Portal / OpenAPI Exit",
+      "status": "Planned",
+      "depends_on": [
+        "P6-T001",
+        "P6-T002",
+        "P6-T003",
+        "P6-T004",
+        "P6-T005",
+        "P6-T006",
+        "P6-T007"
+      ],
+      "path": "GATES.md#p6-exit",
+      "owner": null,
+      "review": "not_started"
+    },
+    {
+      "id": "P7-EXIT",
+      "phase": 7,
+      "title": "Internal Knowledge & Access Exit",
+      "status": "Planned",
+      "depends_on": [
+        "P7-T001",
+        "P7-T002",
+        "P7-T003",
+        "P7-T004",
+        "P7-T005",
+        "P7-T006"
+      ],
+      "path": "GATES.md#p7-exit",
+      "owner": null,
+      "review": "not_started"
+    },
+    {
+      "id": "P8-EXIT",
+      "phase": 8,
+      "title": "Governance & Analytics Exit",
+      "status": "Planned",
+      "depends_on": [
+        "P8-T001",
+        "P8-T002",
+        "P8-T003",
+        "P8-T004",
+        "P8-T005",
+        "P8-T006"
+      ],
+      "path": "GATES.md#p8-exit",
+      "owner": null,
+      "review": "not_started"
+    }
+  ]
+}

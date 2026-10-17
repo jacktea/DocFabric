@@ -1,0 +1,132 @@
+# Dependency Index
+
+Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此索引与任务正文同步维护。图中 Epic 仅分组，不是隐含依赖，不能用阶段编号猜测开工资格。
+
+## 当前入口
+
+- 初始 Ready：[P0-T001](phase-0/P0-T001.md)。其余 Issue 均 Planned，Phase 9 Epic Deferred。
+- Phase 0：21 项 execution 规格；完成依赖并复核后逐项开放，不能整批标 Ready。
+- Phase 1：12 项较详细规格，全部等待 [P0-EXIT](GATES.md#p0-exit) 及各自直接依赖。
+- Phase 2～8：outline 必须先细化再开放。P2-T001 可在 P0-EXIT 后使用 fixture 开发 Adapter；其余 Phase 2 项等待对应 Core 交付/门禁。
+- 管理搜索契约/投影/页面（P4-T001～003）依赖 P1-EXIT，可先于公开发布推进；读者搜索依赖 P3-EXIT。
+- Phase 5、6、7 均依赖 P4-EXIT，不强制 FAQ 成为 API Portal 或 Private Site 的前置。
+- Phase 8 治理/统计可在 P4-EXIT 后推进，但完整 V1 证据汇总必须等待 Phase 5、6、7 的退出与本阶段全部验收。
+
+## Gate 汇总
+
+| Gate | 对应阶段 | 必须完成 |
+|---|---|---|
+| [P0-EXIT](GATES.md#p0-exit) | Architecture Bootstrap | 本阶段 21 个 Issue + Gate 联合退出标准 |
+| [P1-EXIT](GATES.md#p1-exit) | Knowledge Core | 本阶段 12 个 Issue + Gate 联合退出标准 |
+| [P2-EXIT](GATES.md#p2-exit) | Editor & Admin Foundation | 本阶段 15 个 Issue + Gate 联合退出标准 |
+| [P3-EXIT](GATES.md#p3-exit) | Publishing | 本阶段 14 个 Issue + Gate 联合退出标准 |
+| [P4-EXIT](GATES.md#p4-exit) | Search | 本阶段 8 个 Issue + Gate 联合退出标准 |
+| [P5-EXIT](GATES.md#p5-exit) | FAQ | 本阶段 5 个 Issue + Gate 联合退出标准 |
+| [P6-EXIT](GATES.md#p6-exit) | Developer Portal / OpenAPI | 本阶段 7 个 Issue + Gate 联合退出标准 |
+| [P7-EXIT](GATES.md#p7-exit) | Internal Knowledge & Access | 本阶段 6 个 Issue + Gate 联合退出标准 |
+| [P8-EXIT](GATES.md#p8-exit) | Governance & Analytics | 本阶段 6 个 Issue + Gate 联合退出标准（包含 P5/P6/P7-EXIT 的联合证据） |
+
+## Issue 邻接表
+
+Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有依赖和 Gate 退出条件都必须满足。
+
+| Issue | Phase | Specification | Depends on |
+|---|---|---|---|
+| [P0-T001](phase-0/P0-T001.md) | 0 | execution | 无 |
+| [P0-T002](phase-0/P0-T002.md) | 0 | execution | [P0-T001](phase-0/P0-T001.md) |
+| [P0-T003](phase-0/P0-T003.md) | 0 | execution | [P0-T002](phase-0/P0-T002.md) |
+| [P0-T004](phase-0/P0-T004.md) | 0 | execution | [P0-T003](phase-0/P0-T003.md) |
+| [P0-T005](phase-0/P0-T005.md) | 0 | execution | [P0-T004](phase-0/P0-T004.md) |
+| [P0-T006](phase-0/P0-T006.md) | 0 | execution | [P0-T005](phase-0/P0-T005.md) |
+| [P0-T007](phase-0/P0-T007.md) | 0 | execution | [P0-T004](phase-0/P0-T004.md) |
+| [P0-T008](phase-0/P0-T008.md) | 0 | execution | [P0-T005](phase-0/P0-T005.md), [P0-T007](phase-0/P0-T007.md) |
+| [P0-T009](phase-0/P0-T009.md) | 0 | execution | [P0-T003](phase-0/P0-T003.md), [P0-T004](phase-0/P0-T004.md) |
+| [P0-T010](phase-0/P0-T010.md) | 0 | execution | [P0-T009](phase-0/P0-T009.md) |
+| [P0-T011](phase-0/P0-T011.md) | 0 | execution | [P0-T010](phase-0/P0-T010.md) |
+| [P0-T012](phase-0/P0-T012.md) | 0 | execution | [P0-T010](phase-0/P0-T010.md) |
+| [P0-T013](phase-0/P0-T013.md) | 0 | execution | [P0-T012](phase-0/P0-T012.md) |
+| [P0-T014](phase-0/P0-T014.md) | 0 | execution | [P0-T011](phase-0/P0-T011.md), [P0-T013](phase-0/P0-T013.md) |
+| [P0-T015](phase-0/P0-T015.md) | 0 | execution | [P0-T013](phase-0/P0-T013.md) |
+| [P0-T016](phase-0/P0-T016.md) | 0 | execution | [P0-T003](phase-0/P0-T003.md) |
+| [P0-T017](phase-0/P0-T017.md) | 0 | execution | [P0-T008](phase-0/P0-T008.md) |
+| [P0-T018](phase-0/P0-T018.md) | 0 | execution | [P0-T012](phase-0/P0-T012.md) |
+| [P0-T019](phase-0/P0-T019.md) | 0 | execution | [P0-T014](phase-0/P0-T014.md), [P0-T015](phase-0/P0-T015.md), [P0-T016](phase-0/P0-T016.md), [P0-T017](phase-0/P0-T017.md), [P0-T018](phase-0/P0-T018.md) |
+| [P0-T020](phase-0/P0-T020.md) | 0 | execution | [P0-T019](phase-0/P0-T019.md) |
+| [P0-T021](phase-0/P0-T021.md) | 0 | execution | [P0-T020](phase-0/P0-T020.md) |
+| [P1-T001](phase-1/P1-T001.md) | 1 | execution | [P0-EXIT](GATES.md#p0-exit) |
+| [P1-T002](phase-1/P1-T002.md) | 1 | execution | [P0-EXIT](GATES.md#p0-exit), [P1-T001](phase-1/P1-T001.md), [P1-T010](phase-1/P1-T010.md) |
+| [P1-T003](phase-1/P1-T003.md) | 1 | execution | [P0-EXIT](GATES.md#p0-exit), [P1-T002](phase-1/P1-T002.md) |
+| [P1-T004](phase-1/P1-T004.md) | 1 | execution | [P0-EXIT](GATES.md#p0-exit), [P1-T003](phase-1/P1-T003.md), [P1-T009](phase-1/P1-T009.md) |
+| [P1-T005](phase-1/P1-T005.md) | 1 | execution | [P0-EXIT](GATES.md#p0-exit), [P1-T004](phase-1/P1-T004.md) |
+| [P1-T006](phase-1/P1-T006.md) | 1 | execution | [P0-EXIT](GATES.md#p0-exit), [P1-T005](phase-1/P1-T005.md), [P1-T010](phase-1/P1-T010.md) |
+| [P1-T007](phase-1/P1-T007.md) | 1 | execution | [P0-EXIT](GATES.md#p0-exit), [P1-T001](phase-1/P1-T001.md), [P1-T010](phase-1/P1-T010.md) |
+| [P1-T008](phase-1/P1-T008.md) | 1 | execution | [P0-EXIT](GATES.md#p0-exit), [P1-T006](phase-1/P1-T006.md) |
+| [P1-T009](phase-1/P1-T009.md) | 1 | execution | [P0-EXIT](GATES.md#p0-exit), [P1-T001](phase-1/P1-T001.md), [P1-T010](phase-1/P1-T010.md) |
+| [P1-T010](phase-1/P1-T010.md) | 1 | execution | [P0-EXIT](GATES.md#p0-exit), [P1-T001](phase-1/P1-T001.md) |
+| [P1-T011](phase-1/P1-T011.md) | 1 | execution | [P0-EXIT](GATES.md#p0-exit), [P1-T001](phase-1/P1-T001.md), [P1-T002](phase-1/P1-T002.md), [P1-T006](phase-1/P1-T006.md), [P1-T007](phase-1/P1-T007.md), [P1-T008](phase-1/P1-T008.md), [P1-T009](phase-1/P1-T009.md), [P1-T010](phase-1/P1-T010.md) |
+| [P1-T012](phase-1/P1-T012.md) | 1 | execution | [P0-EXIT](GATES.md#p0-exit), [P1-T002](phase-1/P1-T002.md), [P1-T003](phase-1/P1-T003.md), [P1-T004](phase-1/P1-T004.md), [P1-T005](phase-1/P1-T005.md), [P1-T006](phase-1/P1-T006.md), [P1-T007](phase-1/P1-T007.md), [P1-T008](phase-1/P1-T008.md), [P1-T009](phase-1/P1-T009.md), [P1-T010](phase-1/P1-T010.md), [P1-T011](phase-1/P1-T011.md) |
+| [P2-T001](phase-2/P2-T001.md) | 2 | outline | [P0-EXIT](GATES.md#p0-exit) |
+| [P2-T002](phase-2/P2-T002.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit) |
+| [P2-T003](phase-2/P2-T003.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T002](phase-2/P2-T002.md) |
+| [P2-T004](phase-2/P2-T004.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T002](phase-2/P2-T002.md) |
+| [P2-T005](phase-2/P2-T005.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T001](phase-2/P2-T001.md), [P2-T003](phase-2/P2-T003.md) |
+| [P2-T006](phase-2/P2-T006.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T005](phase-2/P2-T005.md), [P2-T004](phase-2/P2-T004.md) |
+| [P2-T007](phase-2/P2-T007.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T005](phase-2/P2-T005.md) |
+| [P2-T008](phase-2/P2-T008.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T005](phase-2/P2-T005.md) |
+| [P2-T009](phase-2/P2-T009.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T005](phase-2/P2-T005.md) |
+| [P2-T010](phase-2/P2-T010.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T005](phase-2/P2-T005.md), [P2-T008](phase-2/P2-T008.md) |
+| [P2-T011](phase-2/P2-T011.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T002](phase-2/P2-T002.md) |
+| [P2-T012](phase-2/P2-T012.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T002](phase-2/P2-T002.md), [P2-T004](phase-2/P2-T004.md) |
+| [P2-T013](phase-2/P2-T013.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T002](phase-2/P2-T002.md) |
+| [P2-T014](phase-2/P2-T014.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T003](phase-2/P2-T003.md), [P2-T004](phase-2/P2-T004.md), [P2-T011](phase-2/P2-T011.md) |
+| [P2-T015](phase-2/P2-T015.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T001](phase-2/P2-T001.md), [P2-T002](phase-2/P2-T002.md), [P2-T003](phase-2/P2-T003.md), [P2-T004](phase-2/P2-T004.md), [P2-T005](phase-2/P2-T005.md), [P2-T006](phase-2/P2-T006.md), [P2-T007](phase-2/P2-T007.md), [P2-T008](phase-2/P2-T008.md), [P2-T009](phase-2/P2-T009.md), [P2-T010](phase-2/P2-T010.md), [P2-T011](phase-2/P2-T011.md), [P2-T012](phase-2/P2-T012.md), [P2-T013](phase-2/P2-T013.md), [P2-T014](phase-2/P2-T014.md) |
+| [P3-T001](phase-3/P3-T001.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit) |
+| [P3-T002](phase-3/P3-T002.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md) |
+| [P3-T003](phase-3/P3-T003.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T002](phase-3/P3-T002.md) |
+| [P3-T004](phase-3/P3-T004.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md) |
+| [P3-T005](phase-3/P3-T005.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T002](phase-3/P3-T002.md), [P3-T003](phase-3/P3-T003.md), [P3-T004](phase-3/P3-T004.md) |
+| [P3-T006](phase-3/P3-T006.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T005](phase-3/P3-T005.md) |
+| [P3-T007](phase-3/P3-T007.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T005](phase-3/P3-T005.md) |
+| [P3-T008](phase-3/P3-T008.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T006](phase-3/P3-T006.md), [P3-T007](phase-3/P3-T007.md), [P3-T011](phase-3/P3-T011.md) |
+| [P3-T009](phase-3/P3-T009.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T008](phase-3/P3-T008.md) |
+| [P3-T010](phase-3/P3-T010.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T004](phase-3/P3-T004.md), [P3-T005](phase-3/P3-T005.md) |
+| [P3-T011](phase-3/P3-T011.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md), [P3-T002](phase-3/P3-T002.md) |
+| [P3-T012](phase-3/P3-T012.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md), [P3-T006](phase-3/P3-T006.md), [P3-T010](phase-3/P3-T010.md) |
+| [P3-T013](phase-3/P3-T013.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T008](phase-3/P3-T008.md), [P3-T010](phase-3/P3-T010.md) |
+| [P3-T014](phase-3/P3-T014.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md), [P3-T002](phase-3/P3-T002.md), [P3-T003](phase-3/P3-T003.md), [P3-T004](phase-3/P3-T004.md), [P3-T005](phase-3/P3-T005.md), [P3-T006](phase-3/P3-T006.md), [P3-T007](phase-3/P3-T007.md), [P3-T008](phase-3/P3-T008.md), [P3-T009](phase-3/P3-T009.md), [P3-T010](phase-3/P3-T010.md), [P3-T011](phase-3/P3-T011.md), [P3-T012](phase-3/P3-T012.md), [P3-T013](phase-3/P3-T013.md) |
+| [P4-T001](phase-4/P4-T001.md) | 4 | outline | [P1-EXIT](GATES.md#p1-exit) |
+| [P4-T002](phase-4/P4-T002.md) | 4 | outline | [P1-EXIT](GATES.md#p1-exit), [P4-T001](phase-4/P4-T001.md) |
+| [P4-T003](phase-4/P4-T003.md) | 4 | outline | [P1-EXIT](GATES.md#p1-exit), [P4-T002](phase-4/P4-T002.md) |
+| [P4-T004](phase-4/P4-T004.md) | 4 | outline | [P3-EXIT](GATES.md#p3-exit), [P4-T001](phase-4/P4-T001.md) |
+| [P4-T005](phase-4/P4-T005.md) | 4 | outline | [P3-EXIT](GATES.md#p3-exit), [P4-T004](phase-4/P4-T004.md) |
+| [P4-T006](phase-4/P4-T006.md) | 4 | outline | [P3-EXIT](GATES.md#p3-exit), [P4-T003](phase-4/P4-T003.md), [P4-T005](phase-4/P4-T005.md) |
+| [P4-T007](phase-4/P4-T007.md) | 4 | outline | [P3-EXIT](GATES.md#p3-exit), [P4-T002](phase-4/P4-T002.md), [P4-T004](phase-4/P4-T004.md) |
+| [P4-T008](phase-4/P4-T008.md) | 4 | outline | [P3-EXIT](GATES.md#p3-exit), [P4-T003](phase-4/P4-T003.md), [P4-T005](phase-4/P4-T005.md), [P4-T006](phase-4/P4-T006.md), [P4-T007](phase-4/P4-T007.md) |
+| [P5-T001](phase-5/P5-T001.md) | 5 | outline | [P4-EXIT](GATES.md#p4-exit) |
+| [P5-T002](phase-5/P5-T002.md) | 5 | outline | [P4-EXIT](GATES.md#p4-exit), [P5-T001](phase-5/P5-T001.md) |
+| [P5-T003](phase-5/P5-T003.md) | 5 | outline | [P4-EXIT](GATES.md#p4-exit), [P5-T002](phase-5/P5-T002.md) |
+| [P5-T004](phase-5/P5-T004.md) | 5 | outline | [P4-EXIT](GATES.md#p4-exit), [P5-T003](phase-5/P5-T003.md) |
+| [P5-T005](phase-5/P5-T005.md) | 5 | outline | [P4-EXIT](GATES.md#p4-exit), [P5-T004](phase-5/P5-T004.md) |
+| [P6-T001](phase-6/P6-T001.md) | 6 | outline | [P4-EXIT](GATES.md#p4-exit) |
+| [P6-T002](phase-6/P6-T002.md) | 6 | outline | [P4-EXIT](GATES.md#p4-exit), [P6-T001](phase-6/P6-T001.md) |
+| [P6-T003](phase-6/P6-T003.md) | 6 | outline | [P4-EXIT](GATES.md#p4-exit), [P6-T002](phase-6/P6-T002.md) |
+| [P6-T004](phase-6/P6-T004.md) | 6 | outline | [P4-EXIT](GATES.md#p4-exit), [P6-T002](phase-6/P6-T002.md) |
+| [P6-T005](phase-6/P6-T005.md) | 6 | outline | [P4-EXIT](GATES.md#p4-exit), [P6-T003](phase-6/P6-T003.md) |
+| [P6-T006](phase-6/P6-T006.md) | 6 | outline | [P4-EXIT](GATES.md#p4-exit), [P6-T004](phase-6/P6-T004.md), [P6-T005](phase-6/P6-T005.md) |
+| [P6-T007](phase-6/P6-T007.md) | 6 | outline | [P4-EXIT](GATES.md#p4-exit), [P6-T006](phase-6/P6-T006.md) |
+| [P7-T001](phase-7/P7-T001.md) | 7 | outline | [P4-EXIT](GATES.md#p4-exit) |
+| [P7-T002](phase-7/P7-T002.md) | 7 | outline | [P4-EXIT](GATES.md#p4-exit), [P7-T001](phase-7/P7-T001.md) |
+| [P7-T003](phase-7/P7-T003.md) | 7 | outline | [P4-EXIT](GATES.md#p4-exit), [P7-T001](phase-7/P7-T001.md) |
+| [P7-T004](phase-7/P7-T004.md) | 7 | outline | [P4-EXIT](GATES.md#p4-exit), [P7-T003](phase-7/P7-T003.md) |
+| [P7-T005](phase-7/P7-T005.md) | 7 | outline | [P4-EXIT](GATES.md#p4-exit), [P7-T004](phase-7/P7-T004.md) |
+| [P7-T006](phase-7/P7-T006.md) | 7 | outline | [P4-EXIT](GATES.md#p4-exit), [P7-T002](phase-7/P7-T002.md), [P7-T005](phase-7/P7-T005.md) |
+| [P8-T001](phase-8/P8-T001.md) | 8 | outline | [P4-EXIT](GATES.md#p4-exit) |
+| [P8-T002](phase-8/P8-T002.md) | 8 | outline | [P4-EXIT](GATES.md#p4-exit), [P8-T001](phase-8/P8-T001.md) |
+| [P8-T003](phase-8/P8-T003.md) | 8 | outline | [P4-EXIT](GATES.md#p4-exit), [P8-T002](phase-8/P8-T002.md) |
+| [P8-T004](phase-8/P8-T004.md) | 8 | outline | [P4-EXIT](GATES.md#p4-exit) |
+| [P8-T005](phase-8/P8-T005.md) | 8 | outline | [P4-EXIT](GATES.md#p4-exit), [P8-T004](phase-8/P8-T004.md) |
+| [P8-T006](phase-8/P8-T006.md) | 8 | outline | [P4-EXIT](GATES.md#p4-exit), [P8-T003](phase-8/P8-T003.md), [P8-T005](phase-8/P8-T005.md), [P5-EXIT](GATES.md#p5-exit), [P6-EXIT](GATES.md#p6-exit), [P7-EXIT](GATES.md#p7-exit) |
+
+## 调度与变更
+
+依赖满足不自动构成实现授权。领取明确指定的 Ready 项，记录 Owner/基线；完成后提交 Review，复核后 Done。下一任务仅列为候选。契约变化时检查直接/传递依赖的规格，更新注册表、目标任务与本表，禁止删去失败证据来放行 Gate。
