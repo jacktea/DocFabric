@@ -10,7 +10,7 @@
 
 先读 `AGENTS.md`、`README.md`、`STATUS.md`、`PLAN.md`、`docs/issues/README.md`、`docs/issues/registry.json`、`docs/issues/phase-0/P0-T005.md`、`docs/plans/PHASE-0.md`。再读 ADR 索引与八份正文（尤其 001/003/004/008）、前置 `docs/issues/phase-0/P0-T004.md`、`docs/issues/evidence/P0-T004.md`、其 commands.json / audit.mjs、`docs/development/toolchain.md`、`packages/kdoc-schema/README.md`、`schema.json`、`examples/*.json`、`scripts/kdoc-contract.mjs`、`scripts/kdoc-contract.test.mjs`、`scripts/toolchain.mjs`、`scripts/toolchain.test.mjs`。读最终设计决定、选定原型及纠正、状态矩阵、`docs/design/screens/document-editor-v2.md`；必要时回查 P0-T001/002/003 及证据。正式 Contract 以实际文件为准，不把计划路径说成现成交付。
 
-沿用已授权分支 `codex/p0-t001-workspace`。P0-T003 初次交付 `a5f21ba7e8a8f3d03c26ed9f7fc4780ee0f4d7d2`（父 `74f7aeced2d85cfab6eaa5e71b1d54434b2ff355`），复核修正 `da62d8fe2d39cfdee70df3d94370d6ce5c9fc14b`（标题 `docs: fix P0-T003 post-commit audit and registry scope`）。P0-T004 从后者干净基线开工。其交付 SHA 在前一会话最终回复中给出，也可本地定位，避免把提交自身 SHA 写进同一提交：
+沿用已授权分支 `codex/p0-t001-workspace`。P0-T003 初次交付 `a5f21ba7e8a8f3d03c26ed9f7fc4780ee0f4d7d2`（父 `74f7aeced2d85cfab6eaa5e71b1d54434b2ff355`），复核修正 `da62d8fe2d39cfdee70df3d94370d6ce5c9fc14b`（标题 `docs: fix P0-T003 post-commit audit and registry scope`）。P0-T004 从后者干净基线开工，初次交付 `952c8b8d88ac522208f1f6657d50eca8fce707ea`（标题 `feat: define KDoc V1 JSON Schema`），并经独立复核修正文档尾差。最新复核提交 SHA 可在本地定位，避免把提交自身 SHA 写进同一提交：
 
 ```sh
 git log -1 --format='%H %s' -- docs/issues/handoffs/P0-T005-next-session.md
@@ -22,7 +22,7 @@ P0-T004 提交后预期干净。新会话必须重核实际分支/HEAD/工作区
 
 ## 依赖、门禁与既有交付
 
-P0-T001/002 Review 后同一模型单独自审 Done（无独立审查）；P0-T003 自审后经 Gemini 4 Argon (High) 独立复核并修正审计提交后基线/registry scope；P0-T004 仅 **自审，非独立审查**。核验 P0-T004 实物/证据/状态后，P0-T005 的唯一依赖满足；干净交付可运行 `node docs/issues/evidence/P0-T004-audit.mjs`（固定前置基线，支持提交后复跑）。P0-T003 审计已在 P0-T004 开工前干净基线上通过，旧审计“其他 Issue 不变”作用域不适用于新任务修改，不能冒报为当前业务回归。
+P0-T001/002 Review 后同一模型单独自审 Done（无独立审查）；P0-T003/004 自审后均经 Gemini 4 Argon (High) 独立复核确认 Done。核验 P0-T004 实物/证据/状态后，P0-T005 的唯一依赖满足；干净交付可运行 `node docs/issues/evidence/P0-T004-audit.mjs`（固定前置基线，支持提交后复跑）。P0-T003 审计已在 P0-T004 开工前干净基线上通过，旧审计“其他 Issue 不变”作用域不适用于新任务修改，不能冒报为当前业务回归。
 
 当时依赖候选 P0-T005 / P0-T007 / P0-T009 / P0-T016，按 PHASE-0 推荐顺序优先 P0-T005，均仍 Planned。本提示词只授权 P0-T005；核验规格/依赖/适用门禁后才 Planned → Ready → In Progress，登记 Owner、模型、cwd 和 Git 基线。设计已冻结，不再等待原型批准；P0-EXIT 未放行。
 
@@ -39,7 +39,7 @@ Marks: bold italic underline strike code highlight link
 
 根 schema=kdoc/version=1/type=document；块 ID 稳定，封闭对象/父子结构以正式 Schema 为准。ID 为 1..128 个受限 ASCII 字符；Snippet 使用 snippetId + 精确正整数 revision，拒绝 latest/客户端 approved。documentRef / apiRef 使用 ID；API 为 Project 独立来源，不套用 Document/FAQ 编校状态机。image/attachment 用 assetId，不存 URL/assetVersionId；image.altText 省略为默认值、空串为显式空覆写、非空为上下文覆写，null 非法。Publication 解析绑定具体 Asset 版本并快照有效文本，字段仍待 P0-T007，不私设替代合同。Embed 白名单 YouTube/Vimeo provider/resourceId，不存 URL/HTML/iframe；HTML 字面量可作为文本，后续 Renderer 仍需安全转义。
 
-Schema 不证明递归 ID 唯一、跨保存稳定、实体存在/归属/已批准/权限、循环引用或发布有效。根最小脚本在结构成功后补检重复 ID；compileKDoc 仅结构验证。两端 validator 应明确且一致地实现结构与语义补检层次，不能一端偷偷增加规则或声称业务有效。表格消费者语义、资源上限等按正式说明区分。遇冻结/契约真实冲突，记录文件/冲突/影响，暂停受影响实现并报告，可继续未受影响授权工作，不发明新产品规则。
+Schema 不证明递归 ID 唯一、跨保存稳定、实体存在/归属/已批准/权限、循环引用或发布有效。根最小脚本在结构成功后补检重复 ID；compileKDoc 仅结构验证。两端 validator 应明确且一致地实现结构与语义补检层次（含树内重复块 ID 报错路径/去重一致性、针对 `block`/`inline`/`mark` 等 `oneOf` 节点内部错误定位时的分支 `const` 降噪、以及 `link.attrs.href` 正则跨 ECMA-262 与 Go RE2 的行为一致），不能一端偷偷增加规则或声称业务有效。表格消费者语义、资源上限等按正式说明区分。遇冻结/契约真实冲突，记录文件/冲突/影响，暂停受影响实现并报告，可继续未受影响授权工作，不发明新产品规则。
 
 ## 工具链与真实检查
 

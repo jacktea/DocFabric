@@ -1,6 +1,6 @@
 # ADR-001 — KDoc as Stable Document Contract
 
-- Status: Accepted（技术决策已采纳；Schema、Adapter 与运行验证尚未交付）
+- Status: Accepted（技术决策已采纳；KDoc V1 Schema 已由 P0-T004 交付，跨端 validator、Adapter 与运行验证尚未交付）
 - Date: 2026-10-17
 - Scope: KDoc 正文、引用与发布依赖边界
 
