@@ -142,7 +142,7 @@ CREATE TABLE snippet_revisions (
   approved_at timestamptz,
   approved_by core_id REFERENCES users(id),
   created_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (snippet_id, revision_no),
+  PRIMARY KEY (snippet_id, revision_no, locale),
   CHECK ((approved_at IS NULL) = (approved_by IS NULL))
 );
 CREATE TABLE outbox_events (

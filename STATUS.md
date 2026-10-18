@@ -4,17 +4,17 @@ Last updated: 2026-10-18
 
 ## Current Stage
 
-**Phase 0 — P0-T001～P0-T011 Done; P0-T012 Done**
+**Phase 0 — P0-T001～P0-T012 Done（12 / 21）**
 
-2026-10-18 本轮仅执行 P0-T012，沿用干净的 `codex/p0-t001-workspace@e41e5b7f803834efde7c4ed6a243e891f772e378`，cwd `/Users/xiaogang/github/jacktea/DocFabric`。T010 Done 依赖与 T011 兼容证据已复核，开工前旧审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner Codex（GPT-6）。[首批 PostgreSQL 迁移](backend/migrations/README.md)在真实隔离 PostgreSQL 17.2 空库按序建立 16 张核心表/3 张角色关系表与版本记录；最终 db:smoke、根 toolchain:check/lint/test（52/52 + client TS/Go）/build/validate-contracts/codegen:check 全 exit 0。已单独自审全部 21 个范围文件与证据（非独立审查），审计确认 634 份前置文件/其他 93 Issue/9 Gate/32 Epic 不变；[执行记录](docs/issues/evidence/P0-T012.md)。T013 约束深化与后续服务/发布尚未验证，P0-EXIT 未放行。
+2026-10-18 本轮先执行 P0-T012，沿用干净的 `codex/p0-t001-workspace@e41e5b7f803834efde7c4ed6a243e891f772e378`，cwd `/Users/xiaogang/github/jacktea/DocFabric`。T010 Done 依赖与 T011 兼容证据已复核，开工前旧审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner Codex（GPT-6）。随后经 Gemini 4 Argon (High) 对 P0-T006～P0-T012 及 P0-T013 交接提示词完成独立复核，修正 `0001_core.sql` 中 `snippet_revisions` 主键为 `(snippet_id, revision_no, locale)`（对齐 Publication/AirPLM 同修订多语言 Snippet 契约并在真实库 smoke 补验双语同修订共存与重复拒绝）、补强 `publication-contract.mjs` 在 `fallback-to-default` 下的隐藏拒绝与宿主语言绑定校验（统一 `examples/fallback.json` 的 `targetLocale`）、补强 `api-protocol.mjs` 对 `401/403/404` 优先于缺条件头的校验，以及同步 `registry.json#scope`、`STATUS.md` 与 `toolchain.md`。[首批 PostgreSQL 迁移](backend/migrations/README.md)在真实隔离 PostgreSQL 17.2 空库按序建立 16 张核心表/3 张角色关系表与版本记录；最终 db:smoke、根 toolchain:check/lint/test（52/52 + client TS/Go）/build/validate-contracts/codegen:check 全 exit 0；[执行记录](docs/issues/evidence/P0-T012.md)。T013 约束深化与后续服务/发布尚未验证，P0-EXIT 未放行。
 
-2026-10-18 本轮仅执行 P0-T011，实际 cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@07e5742cb1a14aae2f8c548335f1122bc743df73`。registry 依赖 T010 Done，开工前旧审计 exit 0；按 PHASE-0 顺序 Planned → Ready → In Progress，Owner Codex（GPT-6）。已完成 [可复现 Go/TS codegen spike](tools/codegen/README.md) 与全部 15 操作/158 个完整共享交换的 fixture-only HTTP 适配。本轮 frozen install、根 toolchain:check/lint/test（50/50 + client compile + Go）/真实 TS-Go build/validate-contracts/codegen:check 全部 exit 0；先 Review，再单独自审完整差异与依赖/验收/状态一致性，补强请求头/错误类型与 KDoc 引用作用域，复验通过后 Done/self_review_passed（**自审，非独立审查**）。35 个范围文件、609 份前置文件逐字节保护，其他 93 Issue/9 Gate/32 Epic 不变。[证据](docs/issues/evidence/P0-T011.md)。无业务服务/ACL/事务并发/持久化幂等/发布原子性通过声明；P0-EXIT 未放行。
+2026-10-18 本轮仅执行 P0-T011，实际 cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@07e5742cb1a14aae2f8c548335f1122bc743df73`。registry 依赖 T010 Done，开工前旧审计 exit 0；按 PHASE-0 顺序 Planned → Ready → In Progress，Owner Codex（GPT-6）。已完成 [可复现 Go/TS codegen spike](tools/codegen/README.md) 与全部 15 操作/158 个完整共享交换的 fixture-only HTTP 适配。本轮 frozen install、根 toolchain:check/lint/test（50/50 + client compile + Go）/真实 TS-Go build/validate-contracts/codegen:check 全部 exit 0；先 Review，再单独自审完整差异与依赖/验收/状态一致性，补强请求头/错误类型与 KDoc 引用作用域，复验通过后 Done/self_review_passed，并经后续独立复核确认。[证据](docs/issues/evidence/P0-T011.md)。无业务服务/ACL/事务并发/持久化幂等/发布原子性通过声明；P0-EXIT 未放行。
 
 已完成全部 52 个页面/状态模板的原型评审、交互修正与 10 项核心业务规则的人工拍板确认，设计基线正式冻结（[decisions.md](docs/design/decisions.md)）。已按 `docs/plans/PHASE-0.md` 启动首项本地 workspace 初始化。
 
-2026-10-17 已完成现有计划校准：总体阶段依赖/验收与 10 项规则归属已对齐，Phase 0 保留 9 个 Epic / 21 个 Ticket 并补齐契约承接。至当前会话已交付 KDoc、Publication、首批 OpenAPI/统一协议与 codegen spike；本轮仅授权 P0-T011。数据库 Migration、业务功能及 CI 运行证据仍未交付，未创建 GitHub Milestone / Issue。
+2026-10-17 已完成现有计划校准：总体阶段依赖/验收与 10 项规则归属已对齐，Phase 0 保留 9 个 Epic / 21 个 Ticket 并补齐契约承接。至当前会话已交付 KDoc、Publication、首批 OpenAPI/统一协议、codegen spike 与首批 PostgreSQL Migration（P0-T001～P0-T012 Done）。后续数据约束深化（P0-T013）、业务功能及 CI 运行证据仍未交付，未创建 GitHub Milestone / Issue。
 
-2026-10-17 已准备 [本地任务包](docs/issues/README.md)：94 个 Issue、32 个 Epic（含 Phase 9 后置 Epic）、9 个退出门禁；52 个原型和 10 项冻结规则已有任务映射。Phase 0 的 21 项为完整执行规格，Phase 1 的 12 项为待正式契约复核的详细规格，Phase 2～8 为 outline，Phase 9 为 Deferred Epic。[P0-T001](docs/issues/phase-0/P0-T001.md) 已完成 Go/pnpm workspace 与必要目录初始化，按 Review → 自审通过 → Done 交付；基线为干净的 `main@6dbd7f14cbcce21b24313322013392ce800cb8ce`，执行分支为 `codex/p0-t001-workspace`。P0-T002 / 003 / 004 已完成，其余 Issue 保持 Planned，未派发给外部模型。
+2026-10-17 已准备 [本地任务包](docs/issues/README.md)：94 个 Issue、32 个 Epic（含 Phase 9 后置 Epic）、9 个退出门禁；52 个原型和 10 项冻结规则已有任务映射。Phase 0 的 21 项为完整执行规格，Phase 1 的 12 项为待正式契约复核的详细规格，Phase 2～8 为 outline，Phase 9 为 Deferred Epic。[P0-T001](docs/issues/phase-0/P0-T001.md) 已完成 Go/pnpm workspace 与必要目录初始化，按 Review → 自审通过 → Done 交付；基线为干净的 `main@6dbd7f14cbcce21b24313322013392ce800cb8ce`，执行分支为 `codex/p0-t001-workspace`。P0-T002～P0-T012 已完成，其余 Issue 保持 Planned，未派发给外部模型。
 
 2026-10-17 [P0-T002](docs/issues/phase-0/P0-T002.md) 完成工具链实现与验收记录后进入 Review，再由同一模型单独自审，通过后 Done（非独立审查）。沿用干净的 `codex/p0-t001-workspace@8de5b1087159e8416cf2bbcd489f2e392dc9e46c`；Go 1.25.5、Node 24.12.0、pnpm 10.27.0、TypeScript 5.9.3 已固定。根 lint 通过、工具链测试 7/7；build/validate-contracts 显式 NOT_APPLICABLE（exit 2），业务/契约未验证。[证据](docs/issues/evidence/P0-T002.md)。
 
@@ -22,17 +22,17 @@ Last updated: 2026-10-18
 
 2026-10-17 [P0-T003](docs/issues/phase-0/P0-T003.md) 交付 [ADR-001～008 及十项规则关联](docs/adr/README.md)，Accepted 表示技术决策已采纳，非业务实现完成。沿用干净的 `codex/p0-t001-workspace@74f7aeced2d85cfab6eaa5e71b1d54434b2ff355`；先 Review 再由同一模型单独自审后提交 `a5f21ba7e8a8f3d03c26ed9f7fc4780ee0f4d7d2`，并经 Gemini 4 Argon (High) 独立复核修复审计脚本提交后复跑基线与 `registry.json#scope` 描述后 Done。该轮 lint 与工具链 7/7 通过，build / validate-contracts 均 exit 2（NOT_APPLICABLE）；正文/链接/差异检查通过，其他 Issue 与 Gate 未改。[证据](docs/issues/evidence/P0-T003.md)。当时优先候选 P0-T004，本会话获得其授权；P0-T016 仍未执行。
 
-2026-10-18 本次明确授权仅执行 P0-T010，实际 cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@99ce1c311888bae1c9da0497c192e62dbac9b2fb`。T009 Done，设计/依赖/顺序复核与开工审计通过，登记 Planned → Ready → In Progress。交付 OpenAPI 0.2.0、统一 problem+json/ETag/If-Match、409/412 分流、Cursor/POST 幂等协议和完整交换验证；[本轮证据](docs/issues/evidence/P0-T010.md)。根 toolchain:check/lint/test（48/48 + Go）/真实 build/validate-contracts 全部 exit 0。先 Review，再单独自审全部差异含新文件，补强成功响应与分页顺序验证，复验通过后 Done（**自审，非独立审查**）。固定基线审计 21 个交付文件、601 份前置文件内容不变，其他 93 Issue/9 Gate/32 Epic 不变。无运行服务、codegen 或 Gate 放行。
+2026-10-18 本次明确授权仅执行 P0-T010，实际 cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@99ce1c311888bae1c9da0497c192e62dbac9b2fb`。T009 Done，设计/依赖/顺序复核与开工审计通过，登记 Planned → Ready → In Progress。交付 OpenAPI 0.2.0、统一 problem+json/ETag/If-Match、409/412 分流、Cursor/POST 幂等协议和完整交换验证；[本轮证据](docs/issues/evidence/P0-T010.md)。根 toolchain:check/lint/test（48/48 + Go）/真实 build/validate-contracts 全部 exit 0。先 Review，再单独自审全部差异含新文件，补强成功响应与分页顺序验证，复验通过后 Done，并经后续独立复核补强 `401/403/404` 优先于缺条件头校验。无运行服务、codegen 或 Gate 放行。
 
 ## Overall Progress
 
-2026-10-18 本次明确授权仅执行 P0-T009。实际 cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@26a3368b1429db87e1227c3e5c69f50728eab23f`；依赖 T003/T004 Done、设计前置满足、T008 开工审计 exit 0，按推荐顺序 Planned → Ready → In Progress。已交付正式 OpenAPI 3.1、15 操作、56 条请求响应 fixture、授权/归档/状态与 T010 承接说明、真实根验证；根 frozen install/toolchain:check/lint/test（45/45 + Go）/真实 build/validate-contracts exit 0。实现后先 Review，再单独自审全部差异含新文件、范围、验收、前置证据与状态一致性；修正初始 Document 示例批准号及过期状态文字，复验通过后 Done（**自审，非独立审查**）。[证据](docs/issues/evidence/P0-T009.md)；固定基线审计 20 文件、132 份前置文件逐字节不变，其他 93 Issue/9 Gate/32 Epic 不变。推荐下一项 T010，T010/T016/T017 保持 Planned、未认领；P0-EXIT 未放行。
+2026-10-18 本次明确授权仅执行 P0-T009。实际 cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@26a3368b1429db87e1227c3e5c69f50728eab23f`；依赖 T003/T004 Done、设计前置满足、T008 开工审计 exit 0，按推荐顺序 Planned → Ready → In Progress。已交付正式 OpenAPI 3.1、15 操作、56 条请求响应 fixture、授权/归档/状态与 T010 承接说明、真实根验证；根 frozen install/toolchain:check/lint/test（45/45 + Go）/真实 build/validate-contracts exit 0。实现后先 Review，再单独自审全部差异含新文件、范围、验收、前置证据与状态一致性；修正初始 Document 示例批准号及过期状态文字，复验通过后 Done，并经后续独立复核确认。[证据](docs/issues/evidence/P0-T009.md)；推荐下一项 T010，T010/T016/T017 保持 Planned、未认领；P0-EXIT 未放行。
 
-2026-10-18 本次仅执行 P0-T008，Planned → Ready → In Progress → Review → 单独自审通过 → Done（**自审，非独立审查**）。Owner Codex（GPT-6），实际 cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@a6c51527484f1f561491376ffc97a6626db43f0f`。实际依赖 T005/T007 均 Done，已复读修正后的前置证据，开工 T007 审计 exit 0。AirPLM 完整三包与真实资源/摘要/预期输出已交付，根 toolchain:check/lint/test（40/40 + Go）/真实 build/validate-contracts exit 0；[证据](docs/issues/evidence/P0-T008.md)。单独自审核对全部差异含新文件/范围/验收/前置证据/状态一致性；固定基线审计 24 个范围文件，119 份 KDoc/迁移/Publication/历史证据逐字节不变，其他 93 Issue/9 Gate/32 Epic 不变。下一候选 T009（仍 Planned），T016/T017 未认领，仅准备提示词；P0-EXIT 未放行。
+2026-10-18 本次仅执行 P0-T008，Planned → Ready → In Progress → Review → 单独自审通过 → Done，并经后续独立复核确认。Owner Codex（GPT-6），实际 cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@a6c51527484f1f561491376ffc97a6626db43f0f`。实际依赖 T005/T007 均 Done，已复读修正后的前置证据，开工 T007 审计 exit 0。AirPLM 完整三包与真实资源/摘要/预期输出已交付，根 toolchain:check/lint/test（40/40 + Go）/真实 build/validate-contracts exit 0；[证据](docs/issues/evidence/P0-T008.md)。下一候选 T009（仍 Planned），T016/T017 未认领，仅准备提示词；P0-EXIT 未放行。
 
-2026-10-18 本次仅执行 P0-T007，Planned → Ready → In Progress → Review → 单独自审通过 → Done；唯一 registry 依赖 T004 Done，复读其交付与 T005 修正/T006 工具链，T006 开工审计 exit 0。Owner Codex（GPT-6），实际 cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@4ed9d78859737fd427b6505909869730db2b5562`。Publication V1 Schema、四例与固定引用/Locale/导航补检已交付，根 toolchain:check/lint/test（36/36 + Go）/真实 build/validate-contracts exit 0；[证据](docs/issues/evidence/P0-T007.md)。**自审，非独立审查**：完整差异含新文件/验收/前置证据/状态一致性复核通过；本次审计 21 个范围文件、82 份 KDoc/迁移/历史证据逐字节不变，其他 93 Issue/9 Gate/Epic 不变。下一候选 T008（仍 Planned），仅准备交接，T009 / T016 未认领，P0-EXIT 未放行。
+2026-10-18 本次仅执行 P0-T007，Planned → Ready → In Progress → Review → 单独自审通过 → Done，并经后续独立复核补强 `fallback-to-default` 隐藏拒绝与宿主语言绑定校验、统一 `examples/fallback.json` `targetLocale`；唯一 registry 依赖 T004 Done，复读其交付与 T005 修正/T006 工具链，T006 开工审计 exit 0。Owner Codex（GPT-6），实际 cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@4ed9d78859737fd427b6505909869730db2b5562`。Publication V1 Schema、四例与固定引用/Locale/导航补检已交付，根 toolchain:check/lint/test/真实 build/validate-contracts exit 0；[证据](docs/issues/evidence/P0-T007.md)。下一候选 T008（仍 Planned），仅准备交接，T009 / T016 未认领，P0-EXIT 未放行。
 
-2026-10-18 从干净基线 `codex/p0-t001-workspace@6e5c2a6bd448ebd8d05a83373ec8faa545090b5c` 仅执行 P0-T006。开工复跑修正后 P0-T005 审计 exit 0，按依赖/推荐顺序选 T006；Planned → Ready → In Progress → Review → 单独自审通过 → Done，Owner Codex（GPT-6），**自审，非独立审查**。已交付 current version=1、TS/Go migration 边界、23 条共享用例，合法 V1 无损复制/输入隔离，不支持版本明确失败、失败正文为 null。根 lint / test（29/29 + Go）/真实 build / validate-contracts exit 0；[证据](docs/issues/evidence/P0-T006.md)。自审确认 21 个交付文件在范围内、62 份前置 Schema/fixture/validator/修正证据逐字节不变，其他 93 Issue / 9 Gate / Epic 不变。下一候选 P0-T007 仍 Planned，仅准备交接；P0-EXIT 未放行。
+2026-10-18 从干净基线 `codex/p0-t001-workspace@6e5c2a6bd448ebd8d05a83373ec8faa545090b5c` 仅执行 P0-T006。开工复跑修正后 P0-T005 审计 exit 0，按依赖/推荐顺序选 T006；Planned → Ready → In Progress → Review → 单独自审通过 → Done，Owner Codex（GPT-6），并经后续独立复核确认。已交付 current version=1、TS/Go migration 边界、23 条共享用例，合法 V1 无损复制/输入隔离，不支持版本明确失败、失败正文为 null。根 lint / test（29/29 + Go）/真实 build / validate-contracts exit 0；[证据](docs/issues/evidence/P0-T006.md)。下一候选 P0-T007 仍 Planned，仅准备交接；P0-EXIT 未放行。
 
 2026-10-17 Codex 从干净 `f7fb9b980c80c833a11cfcdfb99ec4fe5caa506d` 接手 P0-T005 评审修正：修复额外字段的 JSON Pointer 转义、Unicode/数字 token 诊断排序，保留原 46 条并新增 3 条共享反例，当前矩阵 49 条。修正前回归明确失败，修正后根 toolchain:check / lint / test（24/24 + Go）/ build / validate-contracts 及审计均 exit 0；先 Review 再由同一修正模型单独自审通过后 Done（自审，非独立审查）。正式 Schema 与可接受结构未变，其他 Issue / Gate / Epic 未变；[修正证据](docs/issues/evidence/P0-T005-review-fixes.md)。已更新 P0-T006 交接，其仍为 Planned，P0-EXIT 未放行。
 
@@ -72,13 +72,13 @@ Last updated: 2026-10-18
 - [x] P0-T003 八份正式 ADR、索引与十项规则关联（验收、自审及独立复核通过；[证据](docs/issues/evidence/P0-T003.md)）
 - [x] P0-T004 正式 KDoc V1 Schema、30 节点/7 Marks、结构说明、最小正反例与真实检查（自审及独立复核通过；[证据](docs/issues/evidence/P0-T004.md)）
 - [x] P0-T005 KDoc 共享 fixture 矩阵、TS/Go validator 与跨端一致断言（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T005.md)）
-- [x] P0-T006 current-version migration 边界、TS/Go 一致的 23 条共享用例与输入保护（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T006.md)）
-- [x] P0-T007 Publication V1 Schema、固定快照/引用/Locale/访问边界与最小正反例（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T007.md)）
-- [x] P0-T008 AirPLM 完整三包、真实资源摘要与预期输出（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T008.md)）
-- [x] P0-T009 正式 OpenAPI 3.1、15 操作/56 fixture、授权/状态说明与真实校验（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T009.md)）
-- [x] P0-T010 统一 HTTP 错误/并发、Cursor/POST 幂等协议，140 个交换/22 个序列与 T009 全部示例复验（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T010.md)）
-- [x] P0-T011 Go server/strict interface 与 TS client、15 操作/158 个完整 fixture transport 交换、可复现生成/编译（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T011.md)）
-- [x] P0-T012 首批 PostgreSQL Migration、父计划 16 张核心表与必要角色关系、真实空库版本化执行及失败回滚（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T012.md)）
+- [x] P0-T006 current-version migration 边界、TS/Go 一致的 23 条共享用例与输入保护（自审及独立复核通过；[证据](docs/issues/evidence/P0-T006.md)）
+- [x] P0-T007 Publication V1 Schema、固定快照/引用/Locale/访问边界与最小正反例（自审及独立复核通过；[证据](docs/issues/evidence/P0-T007.md)）
+- [x] P0-T008 AirPLM 完整三包、真实资源摘要与预期输出（自审及独立复核通过；[证据](docs/issues/evidence/P0-T008.md)）
+- [x] P0-T009 正式 OpenAPI 3.1、15 操作/56 fixture、授权/状态说明与真实校验（自审及独立复核通过；[证据](docs/issues/evidence/P0-T009.md)）
+- [x] P0-T010 统一 HTTP 错误/并发、Cursor/POST 幂等协议，140 个交换/22 个序列与 T009 全部示例复验（自审及独立复核通过；[证据](docs/issues/evidence/P0-T010.md)）
+- [x] P0-T011 Go server/strict interface 与 TS client、15 操作/158 个完整 fixture transport 交换、可复现生成/编译（自审及独立复核通过；[证据](docs/issues/evidence/P0-T011.md)）
+- [x] P0-T012 首批 PostgreSQL Migration、父计划 16 张核心表与必要角色关系、真实空库版本化执行及失败回滚（自审及独立复核通过；[证据](docs/issues/evidence/P0-T012.md)）
 - [ ] Phase 0 执行
 - [ ] Phase 1 Knowledge Core
 
@@ -175,7 +175,7 @@ Last updated: 2026-10-18
 
 ## Immediate Next Steps
 
-设计审批前置已满足；本轮仅执行 P0-T012，建立首批 PostgreSQL Migration。正式合同和历史证据保留；T013 数据约束深化、实体/批准/权限业务校验、运行时并发、Renderer 应用和 P0-EXIT 仍待后续交付。以下是后续路线，下一项仍需新会话授权与开工复核。
+设计审批前置已满足；本轮已完成 P0-T012 及 P0-T006～P0-T012 独立复核修正。正式合同和历史证据保留；T013 数据约束深化、实体/批准/权限业务校验、运行时并发、Renderer 应用和 P0-EXIT 仍待后续交付。以下是后续路线，下一项仍需新会话授权与开工复核。
 
 1. P0-T012 完成后的实际依赖候选为 P0-T013 / P0-T016 / P0-T017 / P0-T018，按 PHASE-0 推荐顺序优先 P0-T013（数据约束）；全部保持 Planned，不自动认领。[新会话提示词](docs/issues/handoffs/P0-T013-next-session.md)只准备，包含可复现提交定位和复核要求。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
@@ -185,9 +185,9 @@ Last updated: 2026-10-18
 
 ## Phase Status
 
-| Phase                          | Status      | Notes                                                                                                                             |
-| ------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Phase 0 Architecture Bootstrap | In Progress | P0-T001～P0-T010 Done（10/21）；仅 T003/004 含独立复核，其余为自审；T010 Done，其他契约与阶段退出证据待交付 |
+| Phase                          | Status      | Notes                                                                                                                               |
+| ------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Phase 0 Architecture Bootstrap | In Progress | P0-T001～P0-T012 Done（12/21）；T003/004 及 T006～012 含独立复核，T001/002/005 修正为自审；T013 与运行/阶段退出证据待交付 |
 | Phase 1 Knowledge Core         | Not Started | 依赖 Phase 0；含基础权限、编校与版本/归档模型                                                                                     |
 | Phase 2 Editor & Admin         | Not Started | 依赖 Phase 1 对应 API 与已批准原型；Adapter 可先用 Phase 0 fixture                                                                |
 | Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                                                               |

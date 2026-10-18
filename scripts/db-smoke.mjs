@@ -155,7 +155,14 @@ UPDATE projects SET default_product_version_id='v2';
 INSERT INTO assets(id,project_id,name) VALUES ('asset','project','Image');
 INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES ('asset',1,'asset/1','image/png',1,repeat('a',64)),('asset',2,'asset/2','image/png',2,repeat('b',64));
 INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
-INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,approved_by) VALUES ('snippet',1,'en-US','${literal}',now(),'user'),('snippet',2,'en-US','${literal}',now(),'user');`);
+INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,approved_by) VALUES ('snippet',1,'en-US','${literal}',now(),'user'),('snippet',2,'en-US','${literal}',now(),'user'),('snippet',2,'zh-CN','${literal}',now(),'user');`);
+  assert.match(
+    query(
+      `INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body) VALUES ('snippet',2,'en-US','${literal}');`,
+      false,
+    ),
+    /duplicate key/,
+  );
   assert.equal(
     query(
       "SELECT applicable_product_version_ids = '[\"v1\"]'::jsonb AS preserved FROM document_revisions;",
@@ -163,7 +170,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     "t",
   );
   assert.match(query("SELECT count(*) FROM asset_versions;"), /\b2\b/);
-  assert.match(query("SELECT count(*) FROM snippet_revisions;"), /\b2\b/);
+  assert.match(query("SELECT count(*) FROM snippet_revisions;"), /\b3\b/);
   console.log(
     "PASS: empty database, 2 ordered versions, 20 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.",
   );

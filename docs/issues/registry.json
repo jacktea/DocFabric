@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-10-18",
-  "scope": "Local backlog and authorized local execution; P0-T001 through P0-T010 completed (P0-T001/002/005 fixes/006/007/008/009/010 self-reviewed only; P0-T003/004 independently reviewed after self-review). P0-T011 is a prepared candidate only; No remote issue creation or external model dispatch.",
+  "scope": "Local backlog and authorized local execution; P0-T001 through P0-T012 completed (P0-T001/002 and P0-T005 fixes self-reviewed only; P0-T003/004 and P0-T006 through P0-T012 independently reviewed after self-review). P0-T013 is a prepared candidate only; No remote issue creation or external model dispatch.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",

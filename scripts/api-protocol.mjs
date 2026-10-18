@@ -129,7 +129,7 @@ export function validateExchange(api, exchange) {
     "request",
     originalRequest,
   );
-  if (!req.valid && ![400, 422, 428].includes(response.status))
+  if (!req.valid && ![400, 401, 403, 404, 422, 428].includes(response.status))
     errors.push(...req.errors);
   if (!result.valid) return { valid: false, errors };
   const body = response.input.body;

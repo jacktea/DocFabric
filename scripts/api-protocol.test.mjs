@@ -149,4 +149,11 @@ test("one write version, case-insensitive header fields, strict conditions and c
       }).valid,
       false,
     );
+  const masked404 = structuredClone(
+    matrix().entries.find(
+      (/** @type {any} */ e) => e.id === "saveWorkingCopy-masked-404",
+    ),
+  );
+  delete masked404.request.headers;
+  assert.equal(validateExchange(api, masked404).valid, true);
 });

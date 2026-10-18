@@ -98,6 +98,10 @@ test("Locale outputs and hidden warnings cannot silently represent a translation
     (m) => (m.resolution.hidden[0].targetLocale = "en"),
     "/resolution/hidden/0",
   );
+  rejected(
+    (m) => (m.locales.missingTranslation = "fallback-to-default"),
+    "/resolution/hidden",
+  );
   rejected((m) => (m.resolution.hidden[0].targetLocale = "fr"));
   rejected((m) =>
     m.resolution.hidden.push(structuredClone(m.resolution.hidden[0])),
@@ -189,11 +193,27 @@ test("Every body reference has one matching exact binding and preserves effectiv
     "/documents/0/bindings/assets/0",
   );
   rejected((m) => (m.documents[0].bindings.snippets[0].revision = 99));
+  rejected((m) => {
+    const zhSnippet = structuredClone(m.snippets[0]);
+    zhSnippet.locale = "zh-CN";
+    m.snippets.push(zhSnippet);
+    m.documents[0].bindings.snippets[0].locale = "zh-CN";
+  }, "/documents/0/bindings/snippets/0");
   rejected((m) => (m.documents[0].bindings.apis[0].definitionRevision = 99));
   rejected((m) => (m.documents[0].body.content[3].attrs.blockId = "absent"));
   rejected(
     (m) => (m.documents[0].bindings.documents[0].documentId = "missing"),
   );
+  rejected((m) => {
+    const zhDoc = structuredClone(m.documents[0]);
+    zhDoc.locale = { target: "zh-CN", actual: "en", fallback: true };
+    zhDoc.route = "/zh-CN/guide";
+    zhDoc.bindings.documents[0].targetLocale = "en";
+    m.locales.missingTranslation = "fallback-to-default";
+    m.resolution.hidden = [];
+    m.navigation[1].items = structuredClone(m.navigation[0].items);
+    m.documents.push(zhDoc);
+  }, "/documents/1/bindings/documents/0");
   rejected((m) => (m.documents[0].bindings.assets[0].altText = "Default text"));
   for (const altText of [undefined, "", "Context override"]) {
     const m = structuredClone(example),

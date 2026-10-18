@@ -219,13 +219,24 @@ export function createPublicationValidator() {
           .map((/** @type {any} */ e) => e[idField]),
       ]);
       for (const id of ids)
-        for (const target of targets)
+        for (const target of targets) {
           if (!table.has(key(id, target)) && !hidden.has(key(kind, id, target)))
             issue(
               "/resolution/hidden",
               "selected identity is missing a locale result: " +
                 key(kind, id, target),
             );
+          if (
+            manifest.locales.missingTranslation === "fallback-to-default" &&
+            hidden.has(key(kind, id, target)) &&
+            table.has(key(id, manifest.locales.default))
+          )
+            issue(
+              "/resolution/hidden",
+              "fallback-to-default identity with default locale snapshot cannot be hidden: " +
+                key(kind, id, target),
+            );
+        }
     }
     const navLocales = new Set();
     manifest.navigation.forEach(
@@ -334,8 +345,10 @@ export function createPublicationValidator() {
                     );
                 } else if (category === "snippets") {
                   const sk = key(b.snippetId, b.revision, b.locale);
+                  const actualLocale = entry.locale?.actual ?? entry.locale;
                   if (
                     !snippets.has(sk) ||
+                    b.locale !== actualLocale ||
                     attrs.snippetId !== b.snippetId ||
                     attrs.revision !== b.revision
                   )
@@ -346,8 +359,10 @@ export function createPublicationValidator() {
                   edges.push(sk);
                 } else if (category === "documents") {
                   const d = docs.get(key(b.documentId, b.targetLocale));
+                  const targetLocale = entry.locale?.target ?? entry.locale;
                   if (
                     !d ||
+                    b.targetLocale !== targetLocale ||
                     attrs.documentId !== b.documentId ||
                     (attrs.blockId &&
                       !nodes(d.body).some((n) => n.id === attrs.blockId))

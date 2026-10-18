@@ -46,7 +46,7 @@ is trusted reviewed code; manifest names and transaction/psql controls are check
 | assets                  | Project-owned asset identity and library default AltText                                                  |
 | asset_versions          | Exact Asset/version key, unique object key, MIME/size/digest; older versions retained                     |
 | snippets                | Project-owned reuse identity                                                                              |
-| snippet_revisions       | Exact Snippet/revision key, Locale and KDoc; nullable paired approval actor/time                          |
+| snippet_revisions       | Exact Snippet/revision/Locale key and KDoc; nullable paired approval actor/time                           |
 | outbox_events           | Project/aggregate/event type/payload, retry and processing fields; no Worker implementation               |
 
 Only three additional domain tables are necessary: `project_memberships`,
@@ -77,8 +77,9 @@ matching the wire snapshot. The service must validate unique IDs and same-Projec
 version existence in a transaction; these arrays have no SQL default derived from
 the Project. JSONB body shape checks are not KDoc validation: use the existing
 formal validator. Embedded Snippet/Asset reference existence, approval, scope and
-cycle checks remain business validation. Snippet revision numbers identify a
-revision within the Snippet; its Locale is stored on that exact revision. No
+cycle checks remain business validation. Snippet revision rows are keyed by
+`(snippet_id, revision_no, locale)`, matching Publication `(snippetId, revision, locale)`
+bindings so a given Snippet revision can hold localized snapshots across locales. No
 mutable “current body” replaces historic Snippet/Asset rows. Asset object keys must
 remain version-specific; default AltText is copied/overridden into future resolved
 snapshots, and cannot change an existing Publication.
