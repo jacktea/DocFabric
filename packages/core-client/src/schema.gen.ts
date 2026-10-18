@@ -1,0 +1,1506 @@
+export interface paths {
+  "/projects": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List visible Projects in an Organization
+     * @description Organization scope is mandatory here, not a Project switcher. Only authorized Projects and counts may be returned. All lists use permission-filtered snapshot cursor pagination.
+     */
+    get: operations["listProjects"];
+    put?: never;
+    /**
+     * Create a Project in an Organization
+     * @description Requires effective Organization-level Project creation permission; a caller-supplied role is never authorization. No permanent Project type.
+     */
+    post: operations["createProject"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /** Read a visible Project */
+    get: operations["getProject"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update Project settings
+     * @description Requires effective Project administration permission. Archived Projects reject settings/content writes; archive/restore commands are out of scope. Changing defaultProductVersionId initializes only future Document/FAQ/Site objects; it never migrates existing applicability, sources or Publications.
+     */
+    patch: operations["updateProject"];
+    trace?: never;
+  };
+  "/projects/{projectId}/spaces": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /** List authorized Spaces in a Project */
+    get: operations["listSpaces"];
+    put?: never;
+    /**
+     * Create a Space owned by the path Project
+     * @description Requires effective Space creation permission; archived Project rejects creation.
+     */
+    post: operations["createSpace"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Aggregate Documents from authorized Spaces in the Project
+     * @description Management view across editorial states, not a second repository or a reader search. Filter effective Space/Document permissions before titles and counts. Collection membership grants no access. No Site Active data.
+     */
+    get: operations["listProjectDocuments"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/spaces/{spaceId}/documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    /** List authorized Documents owned by one Space */
+    get: operations["listSpaceDocuments"];
+    put?: never;
+    /**
+     * Create a Document and initial Locale WorkingCopy in the path Space
+     * @description Path spaceId is the unique owner; projectId is resolved from that Space. Requires effective creation permission in that Space and an unarchived Project/Space. No Revision is created. Membership uses the newly created identity, with Collections in the same Space; never copies the Document.
+     */
+    post: operations["createDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /** Read Document identity, membership and Locale summaries */
+    get: operations["getDocument"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update Collection membership for this identity
+     * @description Explicit T009 session requirement in addition to the parent route list. Owner Space/Project and identity are immutable through this operation. Replace the membership set atomically after effective edit permission and Project/Space archive checks. Does not save content or create a Revision. Collection is neither ACL nor publication navigation. If-Match is required for this representation; no silent overwrite is allowed.
+     */
+    patch: operations["updateDocument"];
+    trace?: never;
+  };
+  "/documents/{documentId}/draft": {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read the exact Locale WorkingCopy and approved comparison basis
+     * @description No implicit Locale fallback. Missing variant returns not found. This is a mutable WorkingCopy, not a Revision or Publication. ETag quotes workingCopyVersion exactly; approval basis is not a write lock.
+     */
+    get: operations["getWorkingCopy"];
+    /**
+     * Replace the exact Locale WorkingCopy without creating a Revision
+     * @description Requires effective edit permission and unarchived Project/Space/Document. Only the expected current WorkingCopy version may be atomically written; reject stale input even when the approved basis has not changed. Failures preserve local input. Compare only same documentId/locale/approved basis; approval mismatch forbids automatic merge. No new Branch or Revision. If-Match is the sole WorkingCopy version precondition; see PROTOCOL.md.
+     */
+    put: operations["saveWorkingCopy"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/revisions": {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List immutable Revisions for exactly one Document Locale
+     * @description Optional revision selects an exact immutable snapshot for review or comparison. Revision number is not product version, API version or DefinitionRevision. Approval is a separate record, never a mutable body.
+     */
+    get: operations["listRevisions"];
+    put?: never;
+    /**
+     * Freeze an exact saved WorkingCopy as an immutable Locale Revision
+     * @description Requires effective submission permission and unarchived Project/Space/Document. Snapshot only expectedWorkingCopyVersion, or reject stale input. No unsaved body in this request. Review/submission/approval records in Phase 1 must name the returned documentId/locale/revision exactly; never latest. Creation alone neither approves nor publishes; no Site build or activation.
+     */
+    post: operations["createRevision"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+}
+export type webhooks = Record<string, never>;
+export interface components {
+  schemas: {
+    VersionToken: string;
+    StrongETag: string;
+    CursorToken: string;
+    Id: string;
+    /** @description BCP47 shape only; producer normalizes casing, not an IANA registry validator */
+    Locale: string;
+    RevisionNumber: number;
+    /** @description Exact revision for this Document/Locale, or null when none */
+    NullableRevisionNumber: number | null;
+    NullableId: components["schemas"]["Id"] | null;
+    Name: string;
+    /**
+     * @description Classification only, never an ACL, Site access mode or public-risk confirmation
+     * @enum {string}
+     */
+    Audience: "Public" | "Customer" | "Partner" | "Internal" | "Private";
+    /** @description Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ. */
+    ProductVersionIds: components["schemas"]["Id"][];
+    /** @enum {string} */
+    Lifecycle: "active" | "archived";
+    /** @description Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1. */
+    AuthorizationContext: {
+      principalId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["NullableId"];
+      /** @enum {string} */
+      role: "administrator" | "editor" | "reviewer" | "viewer";
+    };
+    Project: {
+      projectId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      name: components["schemas"]["Name"];
+      lifecycle: components["schemas"]["Lifecycle"];
+      defaultLocale: components["schemas"]["Locale"];
+      defaultProductVersionId: components["schemas"]["NullableId"];
+      authorization: components["schemas"]["AuthorizationContext"];
+    };
+    CreateProject: {
+      organizationId: components["schemas"]["Id"];
+      name: components["schemas"]["Name"];
+      defaultLocale: components["schemas"]["Locale"];
+    };
+    UpdateProject: {
+      name?: components["schemas"]["Name"];
+      defaultLocale?: components["schemas"]["Locale"];
+      defaultProductVersionId?: components["schemas"]["NullableId"];
+    };
+    Space: {
+      spaceId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      name: components["schemas"]["Name"];
+      lifecycle: components["schemas"]["Lifecycle"];
+      authorization: components["schemas"]["AuthorizationContext"];
+    };
+    CreateSpace: {
+      name: components["schemas"]["Name"];
+    };
+    /** @description 0..N distinct Collections of the owning Space for the same Document identity. primaryCollectionId is null or exactly one member of collectionIds. The server verifies same-Space ownership/existence and membership; JSON Schema alone cannot prove these relations. No ACL or Site navigation is created by membership. No reparenting via this DTO. */
+    Membership: {
+      collectionIds: components["schemas"]["Id"][];
+      primaryCollectionId: components["schemas"]["NullableId"];
+    };
+    VariantSummary: {
+      locale: components["schemas"]["Locale"];
+      title: components["schemas"]["Name"];
+      /**
+       * @description Editorial display only; no global published state and no API-definition review state
+       * @enum {string}
+       */
+      editorialState: "draft" | "in_review" | "approved" | "archived";
+      approvedRevision: components["schemas"]["NullableRevisionNumber"];
+      /** @description Exact immutable target of an open review for this Locale; never follows WorkingCopy */
+      reviewRevision: components["schemas"]["NullableRevisionNumber"];
+    };
+    /** @description Single identity with exactly one Space; Locale variants never create extra identities or Spaces. Server enforces unique Locale entries and validates all revision references against this identity and Locale. */
+    Document: {
+      documentId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["Id"];
+      membership: components["schemas"]["Membership"];
+      variants: components["schemas"]["VariantSummary"][];
+      authorization: components["schemas"]["AuthorizationContext"];
+    };
+    CreateDocument: {
+      locale: components["schemas"]["Locale"];
+      title: components["schemas"]["Name"];
+      audience: components["schemas"]["Audience"];
+      /** @description Omitted only at creation inherits the Project default as the initial selection; null default yields []. Later default changes do not rewrite it. */
+      applicableProductVersionIds?: components["schemas"]["ProductVersionIds"];
+      body: components["schemas"]["KDoc"];
+      membership: components["schemas"]["Membership"];
+    };
+    /**
+     * KDoc V1
+     * @description Editor-independent document body. Closed nodes/attrs; references use IDs, not storage URLs. See README for semantic validation boundaries.
+     */
+    KDoc: {
+      /** @constant */
+      schema: "kdoc";
+      /** @constant */
+      version: 1;
+      /** @constant */
+      type: "document";
+      content: components["schemas"]["KDoc_block"][];
+    };
+    /** @description Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this Document/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy. */
+    WorkingCopy: {
+      documentId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      workingCopyVersion: components["schemas"]["VersionToken"];
+      approvedRevision: components["schemas"]["NullableRevisionNumber"];
+      title: components["schemas"]["Name"];
+      audience: components["schemas"]["Audience"];
+      applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
+      body: components["schemas"]["KDoc"];
+    };
+    /** @description Full content replacement for the path Document and query Locale. Client retains its unsaved input, documentId/locale and approved basis on any failure. Expected approval basis identifies comparison context and is never a substitute for the independently checked WorkingCopy version. If-Match replaces the former expectedWorkingCopyVersion body field. */
+    SaveWorkingCopy: {
+      expectedApprovedRevision: components["schemas"]["NullableRevisionNumber"];
+      title: components["schemas"]["Name"];
+      audience: components["schemas"]["Audience"];
+      applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
+      body: components["schemas"]["KDoc"];
+    };
+    CreateRevision: {
+      expectedWorkingCopyVersion: components["schemas"]["VersionToken"];
+      expectedApprovedRevision: components["schemas"]["NullableRevisionNumber"];
+    };
+    /** @description Immutable content snapshot at documentId/locale/revision. Review and approval decisions bind this exact tuple separately. Neither current WorkingCopy nor Site Active pointer can replace it. Body, metadata, applicable versions and fixed Snippet revisions remain immutable. */
+    Revision: {
+      documentId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      revision: components["schemas"]["RevisionNumber"];
+      sourceWorkingCopyVersion: components["schemas"]["VersionToken"];
+      title: components["schemas"]["Name"];
+      audience: components["schemas"]["Audience"];
+      applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
+      body: components["schemas"]["KDoc"];
+    };
+    ProjectList: {
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["Project"][];
+    };
+    SpaceList: {
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["Space"][];
+    };
+    DocumentList: {
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["Document"][];
+    };
+    RevisionList: {
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["Revision"][];
+    };
+    ConflictContext: {
+      documentId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      expectedApprovedRevision: components["schemas"]["NullableRevisionNumber"];
+      latestWorkingCopy: components["schemas"]["WorkingCopy"];
+      latestETag: components["schemas"]["StrongETag"];
+      approvedBase: components["schemas"]["Revision"] | null;
+      comparable: boolean;
+    };
+    InputIssue: {
+      pointer: string;
+      /** @enum {string} */
+      code: "required" | "invalid" | "inconsistent";
+    };
+    UnauthenticatedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:unauthenticated";
+      /** @constant */
+      title: "Authentication required";
+      /** @constant */
+      status: 401;
+      /** @constant */
+      code: "UNAUTHENTICATED";
+      traceId: components["schemas"]["Id"];
+    };
+    ForbiddenProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:forbidden";
+      /** @constant */
+      title: "Action denied";
+      /** @constant */
+      status: 403;
+      /** @constant */
+      code: "FORBIDDEN";
+      traceId: components["schemas"]["Id"];
+    };
+    NotFoundProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:not-found";
+      /** @constant */
+      title: "Resource unavailable";
+      /** @constant */
+      status: 404;
+      /** @constant */
+      code: "NOT_FOUND";
+      traceId: components["schemas"]["Id"];
+    };
+    InvalidProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:validation-failed";
+      /** @constant */
+      title: "Invalid input";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "VALIDATION_FAILED";
+      traceId: components["schemas"]["Id"];
+      errors: components["schemas"]["InputIssue"][];
+    };
+    PreconditionRequiredProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:precondition-required";
+      /** @constant */
+      title: "If-Match required";
+      /** @constant */
+      status: 428;
+      /** @constant */
+      code: "PRECONDITION_REQUIRED";
+      traceId: components["schemas"]["Id"];
+    };
+    MalformedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:malformed-request";
+      /** @constant */
+      title: "Malformed request";
+      /** @constant */
+      status: 400;
+      /** @constant */
+      code: "MALFORMED_REQUEST";
+      traceId: components["schemas"]["Id"];
+    };
+    CursorProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:invalid-cursor";
+      /** @constant */
+      title: "Cursor unavailable";
+      /** @constant */
+      status: 400;
+      /** @constant */
+      code: "INVALID_CURSOR";
+      traceId: components["schemas"]["Id"];
+    };
+    ArchivedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:archived";
+      /** @constant */
+      title: "Resource is archived";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ARCHIVED";
+      traceId: components["schemas"]["Id"];
+    };
+    ResourcePreconditionProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:resource-conflict";
+      /** @constant */
+      title: "Resource changed";
+      /** @constant */
+      status: 412;
+      /** @constant */
+      code: "RESOURCE_CONFLICT";
+      traceId: components["schemas"]["Id"];
+    };
+    KeyReusedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:idempotency-key-reused";
+      /** @constant */
+      title: "Key already used for another request";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "IDEMPOTENCY_KEY_REUSED";
+      traceId: components["schemas"]["Id"];
+    };
+    KeyPendingProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:idempotency-in-progress";
+      /** @constant */
+      title: "Request in progress";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "IDEMPOTENCY_IN_PROGRESS";
+      traceId: components["schemas"]["Id"];
+    };
+    DocumentConflict: {
+      /** @constant */
+      type: "urn:docfabric:problem:document-conflict";
+      /** @constant */
+      title: "Document changed";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "DOCUMENT_CONFLICT";
+      traceId: components["schemas"]["Id"];
+      conflict: components["schemas"]["ConflictContext"];
+    };
+    DocumentPrecondition: {
+      /** @constant */
+      type: "urn:docfabric:problem:document-conflict";
+      /** @constant */
+      title: "Document changed";
+      /** @constant */
+      status: 412;
+      /** @constant */
+      code: "DOCUMENT_CONFLICT";
+      traceId: components["schemas"]["Id"];
+      conflict: components["schemas"]["ConflictContext"];
+    };
+    BadRequestProblem:
+      | components["schemas"]["MalformedProblem"]
+      | components["schemas"]["CursorProblem"];
+    IdempotencyProblem:
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"];
+    CreationProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"];
+    RevisionProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"]
+      | components["schemas"]["DocumentConflict"];
+    DocumentWriteProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["DocumentConflict"];
+    /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
+    KDoc_id: string;
+    KDoc_block:
+      | components["schemas"]["KDoc_heading"]
+      | components["schemas"]["KDoc_paragraph"]
+      | components["schemas"]["KDoc_blockquote"]
+      | components["schemas"]["KDoc_codeBlock"]
+      | components["schemas"]["KDoc_divider"]
+      | components["schemas"]["KDoc_bulletList"]
+      | components["schemas"]["KDoc_orderedList"]
+      | components["schemas"]["KDoc_taskList"]
+      | components["schemas"]["KDoc_image"]
+      | components["schemas"]["KDoc_attachment"]
+      | components["schemas"]["KDoc_table"]
+      | components["schemas"]["KDoc_callout"]
+      | components["schemas"]["KDoc_steps"]
+      | components["schemas"]["KDoc_tabs"]
+      | components["schemas"]["KDoc_details"]
+      | components["schemas"]["KDoc_snippetRef"]
+      | components["schemas"]["KDoc_documentRef"]
+      | components["schemas"]["KDoc_apiRef"]
+      | components["schemas"]["KDoc_embed"];
+    KDoc_inline:
+      | components["schemas"]["KDoc_text"]
+      | components["schemas"]["KDoc_hardBreak"]
+      | components["schemas"]["KDoc_mention"];
+    KDoc_heading: {
+      /** @constant */
+      type: "heading";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        level: number;
+      };
+      content: components["schemas"]["KDoc_inline"][];
+    };
+    KDoc_paragraph: {
+      /** @constant */
+      type: "paragraph";
+      id: components["schemas"]["KDoc_id"];
+      content: components["schemas"]["KDoc_inline"][];
+    };
+    KDoc_blockquote: {
+      /** @constant */
+      type: "blockquote";
+      id: components["schemas"]["KDoc_id"];
+      content: components["schemas"]["KDoc_block"][];
+    };
+    KDoc_codeBlock: {
+      /** @constant */
+      type: "codeBlock";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        language?: string;
+      };
+      content: components["schemas"]["KDoc_codeText"][];
+    };
+    KDoc_codeText: {
+      /** @constant */
+      type: "text";
+      text: string;
+    };
+    KDoc_divider: {
+      /** @constant */
+      type: "divider";
+      id: components["schemas"]["KDoc_id"];
+    };
+    KDoc_bulletList: {
+      /** @constant */
+      type: "bulletList";
+      id: components["schemas"]["KDoc_id"];
+      content: components["schemas"]["KDoc_listItem"][];
+    };
+    KDoc_orderedList: {
+      /** @constant */
+      type: "orderedList";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        start: number;
+      };
+      content: components["schemas"]["KDoc_listItem"][];
+    };
+    KDoc_listItem: {
+      /** @constant */
+      type: "listItem";
+      id: components["schemas"]["KDoc_id"];
+      content: components["schemas"]["KDoc_block"][];
+    };
+    KDoc_taskList: {
+      /** @constant */
+      type: "taskList";
+      id: components["schemas"]["KDoc_id"];
+      content: components["schemas"]["KDoc_taskItem"][];
+    };
+    KDoc_taskItem: {
+      /** @constant */
+      type: "taskItem";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        checked: boolean;
+      };
+      content: components["schemas"]["KDoc_block"][];
+    };
+    KDoc_image: {
+      /** @constant */
+      type: "image";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        assetId: components["schemas"]["KDoc_id"];
+        altText?: string;
+      };
+    };
+    KDoc_attachment: {
+      /** @constant */
+      type: "attachment";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        assetId: components["schemas"]["KDoc_id"];
+      };
+    };
+    KDoc_table: {
+      /** @constant */
+      type: "table";
+      id: components["schemas"]["KDoc_id"];
+      content: components["schemas"]["KDoc_tableRow"][];
+    };
+    KDoc_tableRow: {
+      /** @constant */
+      type: "tableRow";
+      id: components["schemas"]["KDoc_id"];
+      content: (
+        | components["schemas"]["KDoc_tableCell"]
+        | components["schemas"]["KDoc_tableHeader"]
+      )[];
+    };
+    KDoc_tableCell: {
+      /** @constant */
+      type: "tableCell";
+      id: components["schemas"]["KDoc_id"];
+      content: components["schemas"]["KDoc_block"][];
+    };
+    KDoc_tableHeader: {
+      /** @constant */
+      type: "tableHeader";
+      id: components["schemas"]["KDoc_id"];
+      content: components["schemas"]["KDoc_block"][];
+    };
+    KDoc_callout: {
+      /** @constant */
+      type: "callout";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        /** @enum {unknown} */
+        kind: "info" | "tip" | "warning" | "danger";
+      };
+      content: components["schemas"]["KDoc_block"][];
+    };
+    KDoc_steps: {
+      /** @constant */
+      type: "steps";
+      id: components["schemas"]["KDoc_id"];
+      content: components["schemas"]["KDoc_step"][];
+    };
+    KDoc_step: {
+      /** @constant */
+      type: "step";
+      id: components["schemas"]["KDoc_id"];
+      content: components["schemas"]["KDoc_block"][];
+    };
+    KDoc_tabs: {
+      /** @constant */
+      type: "tabs";
+      id: components["schemas"]["KDoc_id"];
+      content: components["schemas"]["KDoc_tab"][];
+    };
+    KDoc_tab: {
+      /** @constant */
+      type: "tab";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        label: string;
+      };
+      content: components["schemas"]["KDoc_block"][];
+    };
+    KDoc_details: {
+      /** @constant */
+      type: "details";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        summary: string;
+      };
+      content: components["schemas"]["KDoc_block"][];
+    };
+    KDoc_snippetRef: {
+      /** @constant */
+      type: "snippetRef";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        snippetId: components["schemas"]["KDoc_id"];
+        /** @description Exact revision number; approved state and ownership must be checked by the service. */
+        revision: number;
+      };
+    };
+    KDoc_documentRef: {
+      /** @constant */
+      type: "documentRef";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        documentId: components["schemas"]["KDoc_id"];
+        blockId?: components["schemas"]["KDoc_id"];
+      };
+    };
+    KDoc_apiRef: {
+      /** @constant */
+      type: "apiRef";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        apiDefinitionId: components["schemas"]["KDoc_id"];
+        operationId?: string;
+      };
+    };
+    KDoc_embed: {
+      /** @constant */
+      type: "embed";
+      id: components["schemas"]["KDoc_id"];
+      attrs:
+        | {
+            /** @constant */
+            provider: "youtube";
+            resourceId: string;
+          }
+        | {
+            /** @constant */
+            provider: "vimeo";
+            resourceId: string;
+          };
+    };
+    KDoc_text: {
+      /** @constant */
+      type: "text";
+      text: string;
+      marks?: components["schemas"]["KDoc_mark"][];
+    };
+    KDoc_hardBreak: {
+      /** @constant */
+      type: "hardBreak";
+    };
+    KDoc_mention: {
+      /** @constant */
+      type: "mention";
+      attrs: {
+        userId: components["schemas"]["KDoc_id"];
+      };
+    };
+    KDoc_mark:
+      | components["schemas"]["KDoc_bold"]
+      | components["schemas"]["KDoc_italic"]
+      | components["schemas"]["KDoc_underline"]
+      | components["schemas"]["KDoc_strike"]
+      | components["schemas"]["KDoc_code"]
+      | components["schemas"]["KDoc_highlight"]
+      | components["schemas"]["KDoc_link"];
+    KDoc_bold: {
+      /** @constant */
+      type: "bold";
+    };
+    KDoc_italic: {
+      /** @constant */
+      type: "italic";
+    };
+    KDoc_underline: {
+      /** @constant */
+      type: "underline";
+    };
+    KDoc_strike: {
+      /** @constant */
+      type: "strike";
+    };
+    KDoc_code: {
+      /** @constant */
+      type: "code";
+    };
+    KDoc_highlight: {
+      /** @constant */
+      type: "highlight";
+    };
+    KDoc_link: {
+      /** @constant */
+      type: "link";
+      attrs: {
+        href: string;
+      };
+    };
+  };
+  responses: {
+    /** @description Authentication missing or invalid; no object information. */
+    Unauthenticated: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        "WWW-Authenticate": components["headers"]["Authenticate"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["UnauthenticatedProblem"];
+      };
+    };
+    /** @description Visible resource but action denied. No content or conflict context. */
+    Forbidden: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["ForbiddenProblem"];
+      };
+    };
+    /** @description Absent or invisible resource/Locale; identical masked response. */
+    NotFound: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["NotFoundProblem"];
+      };
+    };
+    /** @description Semantically invalid input; diagnostics contain no rejected values or hidden references. */
+    Invalid: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["InvalidProblem"];
+      };
+    };
+    /** @description Malformed request, unsupported condition syntax, missing key, or invalid/expired/cross-scope cursor. */
+    BadRequest: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["BadRequestProblem"];
+      };
+    };
+    /** @description Required If-Match absent; no write. */
+    PreconditionRequired: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["PreconditionRequiredProblem"];
+      };
+    };
+    /** @description Operation-specific authorized rejection; no mutation */
+    IdempotencyRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["IdempotencyProblem"];
+      };
+    };
+    /** @description Operation-specific authorized rejection; no mutation */
+    CreationRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["CreationProblem"];
+      };
+    };
+    /** @description Operation-specific authorized rejection; no mutation */
+    RevisionRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["RevisionProblem"];
+      };
+    };
+    /** @description Operation-specific authorized rejection; no mutation */
+    ArchiveRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["ArchivedProblem"];
+      };
+    };
+    /** @description Operation-specific authorized rejection; no mutation */
+    DocumentRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["DocumentWriteProblem"];
+      };
+    };
+    /** @description Operation-specific authorized rejection; no mutation */
+    DraftPreconditionFailed: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["DocumentPrecondition"];
+      };
+    };
+    /** @description Operation-specific authorized rejection; no mutation */
+    MetadataPreconditionFailed: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["ResourcePreconditionProblem"];
+      };
+    };
+  };
+  parameters: {
+    /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+    Cursor: components["schemas"]["CursorToken"];
+    Limit: number;
+    /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+    IfMatch: components["schemas"]["StrongETag"];
+    /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+    IdempotencyKey: string;
+    ProjectId: components["schemas"]["Id"];
+    SpaceId: components["schemas"]["Id"];
+    DocumentId: components["schemas"]["Id"];
+    /** @description Exact Locale variant; never silently fall back to a different variant */
+    Locale: components["schemas"]["Locale"];
+  };
+  requestBodies: never;
+  headers: {
+    /** @description Never cache authorized content, errors or replay results */
+    CacheControl: "no-store";
+    /** @description Required on tagged success responses. Strong, opaque, representation-specific; draft ETag quotes workingCopyVersion exactly. */
+    ETag: components["schemas"]["StrongETag"];
+    /** @description Bearer challenge without object information */
+    Authenticate: "Bearer";
+  };
+  pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+  listProjects: {
+    parameters: {
+      query: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        organizationId: components["schemas"]["Id"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized Projects only */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createProject: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateProject"];
+      };
+    };
+    responses: {
+      /** @description Project created */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Project"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["IdempotencyRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getProject: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Project and effective authorization context */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Project"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateProject: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateProject"];
+      };
+    };
+    responses: {
+      /** @description Updated settings */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Project"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listSpaces: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No unauthorized titles or counts */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpaceList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createSpace: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateSpace"];
+      };
+    };
+    responses: {
+      /** @description Space created */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Space"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listProjectDocuments: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized Document identities and Locale summaries */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listSpaceDocuments: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized identities only; not Collection duplicates */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createDocument: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateDocument"];
+      };
+    };
+    responses: {
+      /** @description Identity created; read /draft for its mutable content and concurrency basis */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Does not substitute latest WorkingCopy for an approved Revision */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateDocument: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Membership"];
+      };
+    };
+    responses: {
+      /** @description Updated identity membership */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  getWorkingCopy: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Server WorkingCopy; retain its version separately from approvedRevision */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WorkingCopy"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  saveWorkingCopy: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveWorkingCopy"];
+      };
+    };
+    responses: {
+      /** @description Saved WorkingCopy with new version; no Revision or publication side effect */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WorkingCopy"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["DocumentRejected"];
+      412: components["responses"]["DraftPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listRevisions: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        revision?: components["schemas"]["RevisionNumber"];
+      };
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized immutable content; missing exact revision gives an empty items array */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RevisionList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createRevision: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateRevision"];
+      };
+    };
+    responses: {
+      /** @description Immutable content snapshot; not an approval decision */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Revision"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["RevisionRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+}

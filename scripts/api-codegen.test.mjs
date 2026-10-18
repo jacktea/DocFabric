@@ -1,0 +1,259 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  readFileSync,
+  mkdtempSync,
+  writeFileSync,
+  rmSync,
+  mkdirSync,
+} from "node:fs";
+import { join, dirname } from "node:path";
+import { tmpdir } from "node:os";
+import { spawn, execFileSync } from "node:child_process";
+import { once } from "node:events";
+import { createInterface } from "node:readline";
+import SwaggerParser from "@apidevtools/swagger-parser";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import {
+  generatorView,
+  generate,
+  root,
+  inputs,
+  outputs,
+} from "./api-codegen.mjs";
+import { routes, loadOpenAPI } from "./openapi-contract.mjs";
+import { validateExchange } from "./api-protocol.mjs";
+
+test("KDoc relocation retains every definition/assertion; stale generation and missing input fail", async (t) => {
+  const raw = /** @type {any} */ (
+    await SwaggerParser.parse(join(root, "api/openapi.yaml"))
+  );
+  const kdoc = JSON.parse(
+    readFileSync(join(root, "packages/kdoc-schema/schema.json"), "utf8"),
+  );
+  const view = generatorView(raw, kdoc);
+  const restored = structuredClone(view.components.schemas.KDoc);
+  restored.$id = kdoc.$id;
+  restored.$defs = Object.fromEntries(
+    Object.keys(kdoc.$defs).map((key) => [
+      key,
+      view.components.schemas[`KDoc_${key}`],
+    ]),
+  );
+  const text = JSON.stringify(restored).replaceAll(
+    "#/components/schemas/KDoc_",
+    "#/$defs/",
+  );
+  assert.deepEqual(JSON.parse(text), kdoc);
+  const restoredAPI = structuredClone(view);
+  restoredAPI.components.schemas.KDoc = raw.components.schemas.KDoc;
+  for (const key of Object.keys(kdoc.$defs))
+    delete restoredAPI.components.schemas[`KDoc_${key}`];
+  assert.deepEqual(restoredAPI, raw);
+  assert.equal(view.openapi, "3.1.0");
+  const ajv = new Ajv2020({ strict: false });
+  // All published API assertions, including nullable unions, still appear verbatim.
+  for (const [name, schema] of Object.entries(raw.components.schemas))
+    if (name !== "KDoc")
+      assert.deepEqual(view.components.schemas[name], schema);
+  assert(
+    ajv.compile(kdoc)(
+      JSON.parse(
+        readFileSync(
+          join(root, "packages/kdoc-schema/examples/valid.json"),
+          "utf8",
+        ),
+      ),
+    ),
+  );
+  // Also compile the relocated view as JSON Schema, so a stale resource $id
+  // cannot make the new local refs unresolvable even if generators ignore it.
+  const relocated = new Ajv2020({ strict: false }).compile({
+    $ref: "#/components/schemas/KDoc",
+    components: view.components,
+  });
+  const original = new Ajv2020({ strict: false }).compile(kdoc);
+  const matrix = JSON.parse(
+    readFileSync(
+      join(root, "packages/kdoc-schema/fixtures/cases.json"),
+      "utf8",
+    ),
+  );
+  for (const entry of matrix.entries) {
+    const value = JSON.parse(
+      readFileSync(
+        join(root, "packages/kdoc-schema/fixtures", entry.file),
+        "utf8",
+      ),
+    );
+    assert.equal(
+      relocated(value),
+      original(value),
+      `relocated Schema: ${entry.file}`,
+    );
+  }
+  await generate("check");
+  const copy = mkdtempSync(join(tmpdir(), "docfabric-codegen-drift-"));
+  t.after(() => rmSync(copy, { recursive: true, force: true }));
+  for (const file of new Set([...inputs, ...outputs])) {
+    mkdirSync(dirname(join(copy, file)), { recursive: true });
+    writeFileSync(join(copy, file), readFileSync(join(root, file)));
+  }
+  writeFileSync(join(copy, outputs[0]), "// stale output\n");
+  await assert.rejects(generate("check", copy), /Codegen drift/);
+  rmSync(join(copy, "packages/kdoc-schema/schema.json"));
+  await assert.rejects(generate("check", copy), /ENOENT/);
+});
+
+test(
+  "TS fetch client and generated Go strict HTTP binding preserve complete shared exchanges",
+  { timeout: 60000 },
+  async (t) => {
+    const protocol = JSON.parse(
+      readFileSync(join(root, "api/fixtures/protocol.json"), "utf8"),
+    );
+    const cases = JSON.parse(
+      readFileSync(join(root, "api/fixtures/cases.json"), "utf8"),
+    );
+    /** @type {any[]} */
+    const exchanges = protocol.entries.filter(
+      (/** @type {any} */ e) => e.expect === "valid",
+    );
+    for (const sequence of protocol.sequences.filter(
+      (/** @type {any} */ s) => s.expect === "valid",
+    ))
+      for (const [i, exchange] of sequence.exchanges.entries())
+        exchanges.push({ ...exchange, id: `${sequence.id}-${i}` });
+    for (const [id] of Object.entries(routes)) {
+      const request = cases.entries.find(
+        (/** @type {any} */ c) =>
+          c.operationId === id &&
+          c.direction === "request" &&
+          c.expect === "valid",
+      );
+      const response = cases.entries.find(
+        (/** @type {any} */ c) =>
+          c.operationId === id &&
+          c.direction === "response" &&
+          c.expect === "valid" &&
+          c.status < 300,
+      );
+      assert(request && response, id);
+      exchanges.push({
+        id: `base-${id}`,
+        operationId: id,
+        request: request.input,
+        response: { status: response.status, input: response.input },
+      });
+    }
+    for (const e of exchanges) {
+      const [route, method] =
+        routes[/** @type {keyof typeof routes} */ (e.operationId)];
+      e.route = route;
+      e.method = method.toUpperCase();
+    }
+    const directory = mkdtempSync(join(tmpdir(), "docfabric-codegen-http-"));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const fixture = join(directory, "exchanges.json");
+    writeFileSync(fixture, JSON.stringify(exchanges));
+    const binary = join(directory, "probe");
+    execFileSync("go", ["build", "-o", binary, "./cmd/codegenspike"], {
+      cwd: join(root, "backend"),
+      env: { ...process.env, GOTOOLCHAIN: "local" },
+    });
+    const child = spawn(binary, [fixture], { stdio: ["pipe", "pipe", "pipe"] });
+    t.after(() => child.kill());
+    const lines = createInterface({ input: child.stdout });
+    const [baseUrl] = await Promise.race([
+      once(lines, "line"),
+      once(child, "exit").then(() => {
+        throw new Error("probe exited before ready");
+      }),
+    ]);
+    const { createCoreClient } = await import(
+      new URL("../packages/core-client/src/index.ts", import.meta.url).href
+    );
+    const client = createCoreClient({ baseUrl });
+    const api = await loadOpenAPI();
+    for (const e of exchanges) {
+      const result = await /** @type {any} */ (client).request(
+        e.method,
+        e.route,
+        {
+          params: {
+            path: e.request.path,
+            query: e.request.query,
+            header: e.request.headers,
+          },
+          body: e.request.body,
+          headers: {
+            "X-Spike-Case": e.id,
+            Authorization: "Bearer fixture-only",
+          },
+        },
+      );
+      assert.equal(
+        result.response.status,
+        e.response.status,
+        `${e.id}: ${JSON.stringify(result.error)}`,
+      );
+      const body = result.data ?? result.error;
+      assert.deepEqual(
+        body,
+        e.response.input.body,
+        `${e.id}: complete generated response body`,
+      );
+      for (const [name, value] of Object.entries(e.response.input.headers))
+        assert.equal(
+          result.response.headers.get(name),
+          value,
+          `${e.id}: ${name}`,
+        );
+      const actual = {
+        ...e,
+        response: {
+          status: result.response.status,
+          input: {
+            headers: Object.fromEntries(
+              Object.keys(e.response.input.headers).map((name) => [
+                name,
+                result.response.headers.get(name),
+              ]),
+            ),
+            body,
+          },
+        },
+      };
+      assert.deepEqual(
+        validateExchange(api, actual),
+        { valid: true, errors: [] },
+        e.id,
+      );
+    }
+    // A changed request must not silently receive a recorded success response.
+    const save = exchanges.find((e) => e.id === "base-saveWorkingCopy");
+    assert(save);
+    const changed = await /** @type {any} */ (client).request(
+      save.method,
+      save.route,
+      {
+        params: {
+          path: save.request.path,
+          query: save.request.query,
+          header: save.request.headers,
+        },
+        body: { ...save.request.body, title: "unexpected fixture mutation" },
+        headers: { "X-Spike-Case": save.id },
+        parseAs: "text",
+      },
+    );
+    assert.equal(changed.response.status, 500);
+    assert.match(changed.error, /wire body drift/);
+    child.stdin.end("stop\n");
+    const [exit] = await once(child, "exit");
+    assert.equal(exit, 0);
+    console.log(
+      `HTTP strict adapter: ${exchanges.length} complete exchanges, all ${Object.keys(routes).length} operations; fixture replay only`,
+    );
+  },
+);

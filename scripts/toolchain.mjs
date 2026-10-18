@@ -4,6 +4,10 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { publicationFixtureFiles } from "./publication-fixture.mjs";
 import { openapiFiles } from "./openapi-contract.mjs";
+import {
+  inputs as codegenInputs,
+  outputs as codegenOutputs,
+} from "./api-codegen.mjs";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ignored = new Set([
@@ -126,6 +130,23 @@ export function plan(root, action) {
           if (!existsSync(join(root, path)))
             throw new Error(`Missing OpenAPI validation input: ${path}`);
         add("node", [join(root, "scripts/openapi-contract.mjs")]);
+      }
+      if (
+        files(join(root, "tools/codegen")).length ||
+        existsSync(join(root, "scripts/api-codegen.mjs")) ||
+        existsSync(join(root, "packages/core-client"))
+      ) {
+        for (const path of [
+          ...codegenInputs,
+          ...codegenOutputs,
+          "packages/core-client/package.json",
+          "packages/core-client/src/index.ts",
+          "backend/internal/codegenspike/replay.go",
+          "backend/cmd/codegenspike/main.go",
+        ])
+          if (!existsSync(join(root, path)))
+            throw new Error(`Missing codegen validation input: ${path}`);
+        add("node", [join(root, "scripts/api-codegen.mjs"), "check"]);
       }
       return { steps, reason: undefined };
     }

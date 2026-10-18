@@ -1,0 +1,208 @@
+{
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baselineCommit": "07e5742cb1a14aae2f8c548335f1122bc743df73",
+  "runs": [
+    {
+      "command": "node docs/issues/evidence/P0-T010-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Before T011 changes: T010 Done/self_review_passed; 21 changed files, 601 predecessor files/93 other Issues/9 Gates/32 Epics unchanged; candidates T011/T012/T016/T017."
+    },
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "All 2 workspace projects; lockfile up to date. Exact generator/runtime/type dependencies installed."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 686,
+      "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3; installed exact direct development dependencies."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 5582,
+      "result": "Prettier, root strict checkJs/noEmit, actual client workspace tsc positive/negative checks, Go workspace/discovery/gofmt/vet passed."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 18681,
+      "result": "50/50 Node tests; client tsc --noEmit; Go tests passed. Actual client/Go strict binding compared complete 158 exchanges across all 15 operations. Original 49 validator/23 migration/56 API/140 protocol cases/22 sequences retained."
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 1844,
+      "result": "Client real tsc emits JS/declaration; backend go build ./... including generated interfaces/fixture probe."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 10120,
+      "result": "All original KDoc/Publication/AirPLM/OpenAPI/protocol validators passed; codegen regenerated temporary outputs and compared all bytes."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 676,
+      "result": "OpenAPI 0.2.0; Go/TS/fixture glue/manifest byte-for-byte reproducible."
+    }
+  ],
+  "developmentFailures": [
+    {
+      "command": "GOWORK=off GOTOOLCHAIN=local go tool oapi-codegen -config go-server.yaml -o /tmp/docfabric-t011-raw.gen.go ../../api/openapi.yaml",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/tools/codegen",
+      "rootExitCode": 1,
+      "result": "Direct formal-input generation: error converting Schema KDoc to Go type ... unexpected reference depth: 3 for ref: #/$defs/block local: true. Resolved by assertion-preserving ephemeral definition/reference relocation, not contract changes."
+    },
+    {
+      "command": "node scripts/api-codegen.mjs write",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "childExitCode": 2,
+      "result": "Initial go tool -mod flag unsupported. Set GOFLAGS=-mod=readonly instead; generator then passed."
+    },
+    {
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 2,
+      "result": "Redocly declarations lacked json-schema-to-ts; added exact 3.1.1. Corrected SwaggerParser type annotations and runtime fixture bridge typing without skipLibCheck."
+    },
+    {
+      "command": "pnpm --dir packages/core-client run lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 2,
+      "result": "Negative TS assertion directive needed placement on the rejected property. Corrected; positive/negative compile checks pass."
+    },
+    {
+      "command": "node --test scripts/api-codegen.test.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "Initial test probes found Schema description merge mismatch, readiness URL destructuring bug, and default text/plain binding errors for missing Idempotency-Key. Preserved source description, corrected readiness handling, serialized generated 400/428 problem models in fixture adapter; all full exchanges pass."
+    },
+    {
+      "command": "node --test scripts/api-codegen.test.mjs scripts/toolchain.test.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "New missing-input test originally expected only codegen/OpenAPI failures when shared KDoc source was removed; accepted the actual KDoc missing-input diagnostic. Negative input-mutation assertion was moved after client startup; rerun passed."
+    },
+    {
+      "command": "GOTOOLCHAIN=local go mod tidy",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "No go.mod at workspace root; reran go -C backend mod tidy successfully. Isolated tools module tidy also passed."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "New pnpm lockfile formatting differed; formatted only the changed lockfile, regenerated manifest and reran full roots successfully."
+    }
+  ],
+  "reviewRuns": [
+    {
+      "command": "node docs/issues/evidence/P0-T011-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Review/self_review_pending: 35 scoped files, 609 protected predecessor files, other 93 Issues/9 Gates/32 Epics unchanged; 166 local links/8 fragments."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 4210,
+      "result": "Passed after exact binding-error type and unexpected header safeguards."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 18780,
+      "result": "50/50 Node + client compile + Go passed after binding safeguards; 158 complete exchanges."
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 1828,
+      "result": "Real TS/Go compilation passed after binding safeguards."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 10095,
+      "result": "All formal inputs/fixtures and codegen passed after binding safeguards."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 673,
+      "result": "All generated bytes matched after binding safeguards."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 4058,
+      "result": "Passed after final KDoc resource-scope and reverse-comparison improvements."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 18808,
+      "result": "50/50 Node + client compile + Go passed. Full KDoc and OpenAPI reverse transformations, real relocated Ajv compilation/49 shared verdicts, drift/missing inputs and 158 complete HTTP exchanges passed."
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 1845,
+      "result": "Real TS/declaration and Go build passed after final review improvements."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 10393,
+      "result": "All original KDoc/Publication/resources/API/protocol validators plus codegen drift passed after final review improvements."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 683,
+      "result": "Final generated Go/TS/fixture glue/manifest bytes match reproducible generation."
+    },
+    {
+      "command": "git diff --check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Review diff has no whitespace errors."
+    },
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Final frozen install: both workspace projects, lockfile unchanged."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T011-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Done/self_review_passed: 35 scoped files, 609 protected predecessor files, other 93 Issues/9 Gates/32 Epics unchanged; 167 local links/8 fragments; candidates T012/T016/T017, recommended T012."
+    }
+  ],
+  "limitations": "Generator/fixture transport and compilation only. No runtime ACL, archive policy, transaction concurrency, database persistence, durable idempotency, actual permission-bound cursor snapshots, publication atomicity, UI, CI, release or Gate approval. Default Go binding errors need production adaptation after authentication/masking. Some Go const-only fields are interface{}; all runtime schema/semantic validation remains necessary. Self-review passed; not independent review."
+}

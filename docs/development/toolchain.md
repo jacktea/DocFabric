@@ -1,6 +1,6 @@
 # 本地工具链基线（P0-T002）
 
-本页描述实际已交付的根工具链。P0-T004 已接入正式 KDoc V1 Schema 与最小验证；P0-T005 已交付共享 fixture 矩阵与 TS/Go validator；P0-T006 已增加 current-version migration 边界与双端共享用例（Go 源码位于 `backend/`，由根命令真实发现、格式化、vet、test、build）。P0-T007 已接入 Publication V1 Schema、四份最小正反例与快照引用一致性补检。P0-T008 增加 AirPLM 三种 Locale 完整 fixture、真实资源摘要及预期输出检查。P0-T009 增加正式 OpenAPI 3.1 与请求响应 fixture 的真实验证。仍没有服务、前端应用、数据库 Migration 或 CI 实现；目录 README 不算模块。
+本页描述实际已交付的根工具链。P0-T004～010 已接入正式 KDoc/Publication/OpenAPI、TS/Go validator/migration、AirPLM 资源与统一 HTTP 协议验证。P0-T011 增加 [可复现 codegen](../../tools/codegen/README.md)、实际 TS 子包与 fixture-only Go strict HTTP probe。仍没有业务服务、前端应用、数据库 Migration 或 CI 实现；目录 README 不算模块。
 
 ## 版本来源与安装
 
@@ -39,11 +39,11 @@ pnpm toolchain:check
 
 退出码：0 = 本次适用检查通过；1 = 配置/工具/覆盖缺失或检查失败（子命令非零原样传播）；2 = 本次无适用对象，未验证。外层 pnpm 可能将子命令非零规范化，执行证据同时记录根进程与底层码。不能把退出 2 当作测试/构建/契约通过；未来 CI 对不适用的阶段处理必须明确，不能 `|| true`。
 
-格式范围为根 package/workspace/lockfile/tsconfig/Prettier 配置、`scripts/` 工具代码、本页及 `packages/kdoc-schema/` 与 `packages/publication-schema/` 实际文件；Publication 包内 SVG/TXT 不可变资源不交给格式工具，真实字节由 fixture 检查校验摘要。历史设计导出 HTML、原型、规划文档不批量格式化；TypeScript 检查目前只适用于工具脚本（含最小 KDoc 检查），没有向未来 React/Astro 模块强加构建配置。
+格式范围为根 package/workspace/lockfile/tsconfig/Prettier 配置、`scripts/` 工具代码、本页、API/KDoc/Publication 合同及实际子包；Publication 包内 SVG/TXT 不可变资源不交给格式工具，真实字节由 fixture 检查校验摘要。历史设计导出 HTML、原型、规划文档不批量格式化；TypeScript 检查覆盖工具脚本与 core-client 子包，没有向未来 React/Astro 模块强加构建配置。
 
 ## 新内容接入规则
 
-`apps/*`、`packages/*` 除 KDoc/Publication 纯 JSON 合同外仍只有 README。纯 JSON 无编译输出，不添加占位子包来伪造 build；其格式和真实验证直接接入根工具。新增 JS/TS/Astro/Vue/Svelte 源码而未交付 package.json 时根命令失败；新增真实子包后必须提供本次动作对应的真实 `lint/format/test/build` 脚本，缺失即失败，不使用 `--if-present`。子包按目录稳定顺序执行；需要依赖拓扑构建的任务应在交付依赖时调整调度并补验证，不得用空脚本过关。
+`packages/core-client` 是 T011 实际 TS 子包，其余应用仍只有 README；KDoc/Publication 纯 JSON 无编译输出，不添加占位子包来伪造 build。新增 JS/TS/Astro/Vue/Svelte 源码而未交付 package.json 时根命令失败；新增真实子包后必须提供本次动作对应的真实 `lint/format/test/build` 脚本，缺失即失败，不使用 `--if-present`。子包按目录稳定顺序执行；需要依赖拓扑构建的任务应在交付依赖时调整调度并补验证，不得用空脚本过关。
 
 `backend/` 出现 Go 源码后自动接入各 Go module 的格式、vet、test、build。新增源码目录、workspace glob、生成物目录或其他语言时，所属 Issue 必须同步发现/覆盖规则。Go 的 `[no test files]` 只能说明编译检查，不能声称业务测试通过。
 
@@ -80,5 +80,7 @@ P0-T010 在同一真实入口增加 `api/PROTOCOL.md`、`api/fixtures/protocol.j
 identity 一致性、分页链完整性与幂等精确响应；自动发现协议测试，保持 checkJs/
 noEmit、Go 源码发现与真实 build。没有新依赖或 Go HTTP 行为，lockfile 不变。
 这些是离线合同证据；真实事务并发、ACL、快照存储、24 小时持久化幂等仍待业务阶段。
+
+P0-T011 增加 `pnpm codegen` / `pnpm codegen:check`；后者及根 validate-contracts 会临时重生成并比较全部 Go/TS/fixture glue/manifest 字节，缺输入或漂移失败。Go 工具模块在 `tools/codegen`，版本与 sum 固定且不进入 runtime workspace；`packages/core-client` 提供实际逐包 lint/format/test/build，build 发出 JS/declaration，test 执行编译正反例。根 test 另外真实启动短暂 loopback httptest server，实际客户端与全部 15 个生成操作比较 158 个完整共享交换。原协议的 invalid 交换/序列继续由原 validator 负责。新增依赖精确固定，Redocly 缺失声明通过精确 json-schema-to-ts 补齐，未启用 skipLibCheck；checkJs/noEmit、实际 go build、缺输入/unowned/错误预期与源码发现防护保留。API/KDoc/Publication 合同与旧证据不变。生成类型、fixture replay 与编译不证明业务 ACL、事务并发、24 小时持久化幂等、发布原子性或 Gate。
 
 参考：[pnpm 安装与兼容性](https://pnpm.io/installation)、[Go toolchain 与最低版本](https://go.dev/doc/toolchain)、[TypeScript checkJs](https://www.typescriptlang.org/tsconfig/checkJs.html)、[Prettier 精确安装](https://prettier.io/docs/install)。

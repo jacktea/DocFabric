@@ -6,6 +6,10 @@ import { dirname, join } from "node:path";
 import { plan, execute, versions } from "./toolchain.mjs";
 import { publicationFixtureFiles } from "./publication-fixture.mjs";
 import { openapiFiles } from "./openapi-contract.mjs";
+import {
+  inputs as codegenInputs,
+  outputs as codegenOutputs,
+} from "./api-codegen.mjs";
 
 /** @param {import('node:test').TestContext} t */
 function fixture(t) {
@@ -148,6 +152,28 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     /wire its real validator/,
   );
   rmSync(join(root, "api/fixtures/unowned.json"));
+  const codegenFiles = [
+    ...codegenInputs,
+    ...codegenOutputs,
+    "packages/core-client/package.json",
+    "packages/core-client/src/index.ts",
+    "backend/internal/codegenspike/replay.go",
+    "backend/cmd/codegenspike/main.go",
+  ];
+  for (const path of codegenFiles) put(path, "dispatch fixture only");
+  assert.deepEqual(plan(root, "validate-contracts").steps.at(-1), {
+    cmd: "node",
+    args: [join(root, "scripts/api-codegen.mjs"), "check"],
+    cwd: root,
+  });
+  for (const path of codegenFiles) {
+    rmSync(join(root, path));
+    assert.throws(
+      () => plan(root, "validate-contracts"),
+      /Missing (codegen|OpenAPI|KDoc) validation input/,
+    );
+    put(path, "dispatch fixture only");
+  }
   put("packages/publication-schema/examples/unowned.json", "{}");
   assert.throws(
     () => plan(root, "validate-contracts"),

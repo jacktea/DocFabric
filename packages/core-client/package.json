@@ -1,0 +1,22 @@
+{
+  "name": "@docfabric/core-client",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "lint": "prettier --check package.json tsconfig.json src && tsc --noEmit",
+    "format": "prettier --write package.json tsconfig.json src",
+    "build": "tsc",
+    "test": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  }
+}

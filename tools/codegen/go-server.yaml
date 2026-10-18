@@ -1,0 +1,7 @@
+package: coreapi
+generate:
+  models: true
+  std-http-server: true
+  strict-server: true
+output-options:
+  nullable-type: true

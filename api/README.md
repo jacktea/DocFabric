@@ -1,8 +1,7 @@
 # API Contracts
 
 [openapi.yaml](openapi.yaml) 是 [P0-T009](../docs/issues/phase-0/P0-T009.md)
-交付的正式 OpenAPI 3.1.0 合同，由 T010 更新为版本 0.2.0。当前只有离线合同，无运行服务、生成
-客户端或服务端绑定；T010 已统一协议并复验首批合同，T011 才做 codegen spike。
+交付的正式 OpenAPI 3.1.0 合同，由 T010 更新为版本 0.2.0。T011 已增加 [codegen spike](../tools/codegen/README.md)：全部 15 操作的 Go server/strict interface、TS client 与 fixture-only HTTP 适配验证；仍无业务运行服务。正式合同与旧 fixture 字节保持不变。
 
 相对 server 为 `/api/v1`。父计划 14 个操作全部覆盖，T009 明确授权额外要求
 Document 更新，增加 `PATCH /documents/{documentId}`（只更新 Collection membership）。

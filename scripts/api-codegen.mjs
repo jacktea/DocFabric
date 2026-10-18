@@ -1,0 +1,227 @@
+// P0-T011: deterministic generation from the unchanged formal contracts.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import {
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+} from "node:fs";
+import { dirname, resolve, join } from "node:path";
+import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
+import SwaggerParser from "@apidevtools/swagger-parser";
+import openapiTS, { astToString } from "openapi-typescript";
+import prettier from "prettier";
+
+export const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+export const outputs = [
+  "backend/internal/coreapi/api.gen.go",
+  "packages/core-client/src/schema.gen.ts",
+  "tools/codegen/manifest.json",
+  "backend/internal/codegenspike/replay.gen.go",
+];
+export const inputs = [
+  "api/openapi.yaml",
+  "packages/kdoc-schema/schema.json",
+  "tools/codegen/go-server.yaml",
+  "tools/codegen/go.mod",
+  "tools/codegen/go.sum",
+  "package.json",
+  "packages/core-client/package.json",
+  "pnpm-lock.yaml",
+  "scripts/api-codegen.mjs",
+];
+
+/** Relocate KDoc $defs without dropping any assertion. Never a replacement contract.
+ * @param {any} raw @param {any} kdoc @returns {any} */
+export function generatorView(raw, kdoc) {
+  const view = structuredClone(raw);
+  const schemas = view.components.schemas;
+  assert.deepEqual(schemas.KDoc.$ref, "../packages/kdoc-schema/schema.json");
+  const { $defs, ...document } = structuredClone(kdoc);
+  assert($defs && Object.keys($defs).length, "Missing formal KDoc definitions");
+  /** @param {any} value */
+  function relocate(value) {
+    if (!value || typeof value !== "object") return;
+    if (typeof value.$ref === "string") {
+      assert(value.$ref.startsWith("#/$defs/"), "Unexpected KDoc reference");
+      value.$ref = value.$ref.replace("#/$defs/", "#/components/schemas/KDoc_");
+    }
+    Object.values(value).forEach(relocate);
+  }
+  relocate(document);
+  relocate($defs);
+  const { $ref: _reference, ...annotations } = schemas.KDoc;
+  schemas.KDoc = { ...annotations, ...document };
+  // Relocated refs now belong to the OpenAPI resource. Keeping KDoc's old $id
+  // would resolve them against the standalone resource under JSON Schema rules.
+  // Only this derived view loses that base URI; the source/hash remain intact.
+  delete schemas.KDoc.$id;
+  for (const [key, value] of Object.entries($defs)) {
+    assert(!schemas[`KDoc_${key}`], "KDoc definition collision");
+    schemas[`KDoc_${key}`] = value;
+  }
+  // No remote or unaccounted external references may reach either generator.
+  /** @param {any} value */
+  function localOnly(value) {
+    if (!value || typeof value !== "object") return;
+    if (value.$ref) assert(value.$ref.startsWith("#/"), value.$ref);
+    Object.values(value).forEach(localOnly);
+  }
+  localOnly(view);
+  return view;
+}
+
+/** @param {"write" | "check"} action @param {string} [repository] */
+export async function generate(action, repository = root) {
+  assert(["write", "check"].includes(action), "Use write or check");
+  const development = JSON.parse(
+    readFileSync(join(repository, "package.json"), "utf8"),
+  ).devDependencies;
+  assert.equal(development["openapi-typescript"], "7.13.0");
+  assert.equal(
+    JSON.parse(
+      readFileSync(
+        join(root, "node_modules/openapi-typescript/package.json"),
+        "utf8",
+      ),
+    ).version,
+    "7.13.0",
+  );
+  assert.equal(
+    JSON.parse(
+      readFileSync(
+        join(repository, "packages/core-client/package.json"),
+        "utf8",
+      ),
+    ).dependencies["openapi-fetch"],
+    "0.17.0",
+  );
+  assert.match(
+    readFileSync(join(repository, "tools/codegen/go.mod"), "utf8"),
+    /github\.com\/oapi-codegen\/oapi-codegen\/v2 v2\.8\.0(?:\s|$)/,
+  );
+  const raw = /** @type {any} */ (
+    await SwaggerParser.parse(join(repository, "api/openapi.yaml"))
+  );
+  const kdoc = JSON.parse(
+    readFileSync(join(repository, "packages/kdoc-schema/schema.json"), "utf8"),
+  );
+  const view = generatorView(raw, kdoc);
+  const temporary = mkdtempSync(join(tmpdir(), "docfabric-codegen-"));
+  try {
+    const source = join(temporary, "openapi.json");
+    const goOutput = join(temporary, "api.gen.go");
+    writeFileSync(source, JSON.stringify(view));
+    execFileSync(
+      "go",
+      [
+        "tool",
+        "oapi-codegen",
+        "-config",
+        "go-server.yaml",
+        "-o",
+        goOutput,
+        source,
+      ],
+      {
+        cwd: join(repository, "tools/codegen"),
+        env: {
+          ...process.env,
+          GOWORK: "off",
+          GOTOOLCHAIN: "local",
+          GOFLAGS: "-mod=readonly",
+        },
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
+    const ts = await prettier.format(astToString(await openapiTS(view)), {
+      parser: "typescript",
+    });
+    // Test-only strict adapters: use the real generated request models and response
+    // visitors for every operation/status, without implementing business behavior.
+    let replay = `// Code generated by scripts/api-codegen.mjs. DO NOT EDIT.\npackage codegenspike\nimport ("context"; "fmt"; "github.com/jacktea/DocFabric/backend/internal/coreapi")\nvar _ coreapi.StrictServerInterface = (*Server)(nil)\n`;
+    for (const item of Object.values(view.paths))
+      for (const [method, op] of Object.entries(/** @type {any} */ (item))) {
+        if (!op.operationId) continue;
+        const name = op.operationId[0].toUpperCase() + op.operationId.slice(1);
+        replay += `func (s *Server) ${name}(ctx context.Context, request coreapi.${name}RequestObject) (coreapi.${name}ResponseObject, error) {\ne, err := prepare(ctx, "${op.operationId}", request); if err != nil {return nil, err}; switch e.Response.Status {\n`;
+        for (const [status, value] of Object.entries(op.responses)) {
+          const response = /** @type {any} */ (value);
+          const definition = response.$ref
+            ? view.components.responses[response.$ref.split("/").at(-1)]
+            : response;
+          const media = Object.keys(definition.content);
+          assert.equal(media.length, 1);
+          const suffix =
+            media[0] === "application/json"
+              ? "JSONResponse"
+              : "ApplicationProblemPlusJSONResponse";
+          replay += `case ${status}: var response coreapi.${name}${status}${suffix}; return response, populate(&response, e)\n`;
+        }
+        replay += `}; return nil, fmt.Errorf("unhandled fixture status %d for ${method}", e.Response.Status)\n}\n`;
+      }
+    const replayFile = join(temporary, "replay.gen.go");
+    writeFileSync(replayFile, replay);
+    execFileSync("gofmt", ["-w", replayFile]);
+    const provenance = Object.fromEntries(
+      inputs.map((file) => [
+        file,
+        createHash("sha256")
+          .update(readFileSync(join(repository, file)))
+          .digest("hex"),
+      ]),
+    );
+    const manifest = {
+      inputVersion: raw.info.version,
+      openapi: raw.openapi,
+      generators: {
+        go: "github.com/oapi-codegen/oapi-codegen/v2@v2.8.0",
+        typescript: "openapi-typescript@7.13.0",
+        client: "openapi-fetch@0.17.0",
+      },
+      transformation:
+        "KDoc $defs relocation to KDoc_* components; clear standalone $id in derived view; assertions retained; no contract edits",
+      inputs: provenance,
+    };
+    const generated = [
+      readFileSync(goOutput, "utf8"),
+      ts,
+      JSON.stringify(manifest, null, 2) + "\n",
+      readFileSync(replayFile, "utf8"),
+    ];
+    for (const [index, file] of outputs.entries()) {
+      const target = join(repository, file);
+      if (action === "check")
+        assert.equal(
+          readFileSync(target, "utf8"),
+          generated[index],
+          `Codegen drift: ${file}`,
+        );
+      else {
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, generated[index]);
+      }
+    }
+    console.log(
+      `Codegen ${action}: ${raw.info.version}, 15 operations, Go interface / TS paths / manifest reproducible`,
+    );
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+}
+
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  try {
+    await generate(/** @type {"write" | "check"} */ (process.argv[2]));
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+  }
+}
