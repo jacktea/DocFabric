@@ -1,0 +1,110 @@
+package worker
+
+import (
+	"testing"
+	"time"
+)
+
+func env(pairs ...string) func(string) (string, bool) {
+	values := map[string]string{}
+	for i := 0; i+1 < len(pairs); i += 2 {
+		values[pairs[i]] = pairs[i+1]
+	}
+	return func(name string) (string, bool) {
+		value, ok := values[name]
+		return value, ok
+	}
+}
+
+func TestLoadConfigRequiresDatabaseVariables(t *testing.T) {
+	for _, getenv := range []func(string) (string, bool){
+		env(),
+		env("PGHOST", "  "),
+		env("PGHOST", "db.local", "PGUSER", "postgres"),
+	} {
+		if _, err := LoadConfig(getenv); err == nil {
+			t.Fatalf("expected missing database variables to fail")
+		}
+	}
+	_, err := LoadConfig(env())
+	if err == nil || err.Error() != "required database variable(s) unset or empty: PGHOST, PGUSER, PGDATABASE" {
+		t.Fatalf("unexpected error for empty environment: %v", err)
+	}
+}
+
+func TestLoadConfigDefaults(t *testing.T) {
+	cfg, err := LoadConfig(env("PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric"))
+	if err != nil {
+		t.Fatalf("defaults rejected: %v", err)
+	}
+	if cfg.PollInterval != DefaultPollInterval || cfg.MaxAttempts != DefaultMaxAttempts ||
+		cfg.RetryBackoff != DefaultRetryBackoff || cfg.ShutdownWait != DefaultShutdownWait ||
+		cfg.LogLevel != DefaultLogLevel || cfg.DatabasePort != DefaultDatabasePort ||
+		cfg.ConnectTimeout != DefaultConnectTimeout {
+		t.Fatalf("unexpected defaults: %+v", cfg)
+	}
+	if cfg.DatabaseHost != "db.local" || cfg.DatabaseUser != "postgres" || cfg.DatabaseName != "docfabric" {
+		t.Fatalf("database target not read: %+v", cfg)
+	}
+}
+
+func TestLoadConfigOverrides(t *testing.T) {
+	cfg, err := LoadConfig(env(
+		"PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"PGPORT", "6543", "PGCONNECT_TIMEOUT", "9",
+		"DOCFABRIC_WORKER_POLL_INTERVAL", "250ms",
+		"DOCFABRIC_WORKER_MAX_ATTEMPTS", "3",
+		"DOCFABRIC_WORKER_RETRY_BACKOFF", "2s",
+		"DOCFABRIC_WORKER_SHUTDOWN_TIMEOUT", "45s",
+		"DOCFABRIC_LOG_LEVEL", "WARN",
+	))
+	if err != nil {
+		t.Fatalf("valid overrides rejected: %v", err)
+	}
+	if cfg.PollInterval != 250*time.Millisecond || cfg.MaxAttempts != 3 ||
+		cfg.RetryBackoff != 2*time.Second || cfg.ShutdownWait != 45*time.Second ||
+		cfg.LogLevel != "warn" || cfg.DatabasePort != "6543" ||
+		cfg.ConnectTimeout != 9*time.Second {
+		t.Fatalf("overrides not applied: %+v", cfg)
+	}
+}
+
+func TestLoadConfigBlankOptionalsFallBack(t *testing.T) {
+	cfg, err := LoadConfig(env(
+		"PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"DOCFABRIC_WORKER_POLL_INTERVAL", "   ",
+		"DOCFABRIC_LOG_LEVEL", "",
+	))
+	if err != nil {
+		t.Fatalf("blank optionals must fall back, got: %v", err)
+	}
+	if cfg.PollInterval != DefaultPollInterval || cfg.LogLevel != DefaultLogLevel {
+		t.Fatalf("blank optionals did not fall back: %+v", cfg)
+	}
+}
+
+func TestLoadConfigRejectsInvalidValues(t *testing.T) {
+	base := env("PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric")
+	cases := [][2]string{
+		{"PGPORT", "70000"},
+		{"PGPORT", "notaport"},
+		{"PGCONNECT_TIMEOUT", "-1"},
+		{"PGCONNECT_TIMEOUT", "x"},
+		{"DOCFABRIC_WORKER_POLL_INTERVAL", "soon"},
+		{"DOCFABRIC_WORKER_MAX_ATTEMPTS", "0"},
+		{"DOCFABRIC_WORKER_RETRY_BACKOFF", "0s"},
+		{"DOCFABRIC_WORKER_SHUTDOWN_TIMEOUT", "-5s"},
+		{"DOCFABRIC_LOG_LEVEL", "chatty"},
+	}
+	for _, pair := range cases {
+		getenv := func(key string) (string, bool) {
+			if key == pair[0] {
+				return pair[1], true
+			}
+			return base(key)
+		}
+		if _, err := LoadConfig(getenv); err == nil {
+			t.Fatalf("%s=%q must be rejected", pair[0], pair[1])
+		}
+	}
+}

@@ -437,13 +437,16 @@ try {
     query(FRESH, "SELECT count(*) FROM schema_migrations;"),
     String(migrations.length),
   );
-  // Upgrade path: the delivered T012 prefix first, guards absent, then 0003 only.
+  // Upgrade path: the two T012-delivered migrations first, guards absent, then
+  // the full ordered set (0003 constraints and every later forward migration).
+  // The prefix is pinned explicitly because the manifest grows past 0003.
+  const t012Prefix = migrations.slice(0, 2);
   console.log(
-    `T012 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, -1)))}`,
+    `T012 prefix history:\n${query(UPGRADE, migrationSQL(t012Prefix))}`,
   );
   assert.equal(
     query(UPGRADE, "SELECT count(*) FROM schema_migrations;"),
-    String(migrations.length - 1),
+    String(t012Prefix.length),
   );
   assert.equal(
     query(
@@ -467,7 +470,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b20\b/, // 0003 adds constraints, not tables
+      /\b20\b/, // 0003/0004 add constraints/columns, not tables
     );
     suite(db);
     console.log(

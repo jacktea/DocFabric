@@ -1,0 +1,172 @@
+package worker
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Defaults for optional settings. As in the server, the database target has
+// no default on purpose: a worker must name its database explicitly.
+const (
+	DefaultPollInterval   = 1 * time.Second
+	DefaultMaxAttempts    = 5
+	DefaultRetryBackoff   = 1 * time.Second
+	DefaultShutdownWait   = 10 * time.Second
+	DefaultLogLevel       = "info"
+	DefaultDatabasePort   = "5432"
+	DefaultConnectTimeout = 5 * time.Second
+)
+
+// Config is the validated worker configuration. Like the server config it
+// stores no database secret: the connection pool reads the standard libpq
+// environment (PGPASSWORD, PGPASSFILE, ...) and nothing here logs those
+// values.
+type Config struct {
+	// PollInterval is how long the loop idles between claim attempts when
+	// the queue has no eligible event.
+	PollInterval time.Duration
+	// MaxAttempts bounds recorded failures per event: once attempts reaches
+	// this value the event is no longer claimed (dead-lettered in place).
+	MaxAttempts int
+	// RetryBackoff is the base delay of the exponential retry schedule.
+	RetryBackoff time.Duration
+	// ShutdownWait bounds how long a stop request may wait for the in-flight
+	// event to finish before the process reports a shutdown failure.
+	ShutdownWait time.Duration
+	LogLevel     string
+	// ConnectTimeout bounds each database connection attempt.
+	ConnectTimeout time.Duration
+	// DatabaseHost/Port/User/Name mirror the libpq variables for startup
+	// diagnostics; the pool re-reads the environment itself.
+	DatabaseHost string
+	DatabasePort string
+	DatabaseUser string
+	DatabaseName string
+}
+
+// LoadConfig reads and validates the environment. Every failure names the
+// offending variable and the reason so a bad deployment is diagnosable from
+// the exit log alone. getenv is injected for testing.
+func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
+	var cfg Config
+
+	var missing []string
+	for _, name := range []string{"PGHOST", "PGUSER", "PGDATABASE"} {
+		value, ok := getenv(name)
+		if !ok || strings.TrimSpace(value) == "" {
+			missing = append(missing, name)
+		}
+	}
+	if len(missing) > 0 {
+		return cfg, fmt.Errorf(
+			"required database variable(s) unset or empty: %s", strings.Join(missing, ", "),
+		)
+	}
+	cfg.DatabaseHost = strings.TrimSpace(mustEnv(getenv, "PGHOST"))
+	cfg.DatabaseUser = strings.TrimSpace(mustEnv(getenv, "PGUSER"))
+	cfg.DatabaseName = strings.TrimSpace(mustEnv(getenv, "PGDATABASE"))
+
+	cfg.DatabasePort = DefaultDatabasePort
+	if raw, ok := optionalEnv(getenv, "PGPORT"); ok {
+		port, err := strconv.Atoi(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("PGPORT %q is not a port number: %w", raw, err)
+		}
+		if port < 1 || port > 65535 {
+			return cfg, fmt.Errorf("PGPORT %d is outside 1..65535", port)
+		}
+		cfg.DatabasePort = raw
+	}
+
+	cfg.ConnectTimeout = DefaultConnectTimeout
+	if raw, ok := optionalEnv(getenv, "PGCONNECT_TIMEOUT"); ok {
+		seconds, err := strconv.Atoi(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("PGCONNECT_TIMEOUT %q is not a number of seconds: %w", raw, err)
+		}
+		if seconds < 0 {
+			return cfg, fmt.Errorf("PGCONNECT_TIMEOUT %d is negative", seconds)
+		}
+		cfg.ConnectTimeout = time.Duration(seconds) * time.Second
+	}
+
+	pollInterval, err := durationOrDefault(getenv, "DOCFABRIC_WORKER_POLL_INTERVAL", DefaultPollInterval)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.PollInterval = pollInterval
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_WORKER_MAX_ATTEMPTS"); ok {
+		cfg.MaxAttempts, err = strconv.Atoi(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("DOCFABRIC_WORKER_MAX_ATTEMPTS %q is not a number: %w", raw, err)
+		}
+		if cfg.MaxAttempts < 1 {
+			return cfg, fmt.Errorf("DOCFABRIC_WORKER_MAX_ATTEMPTS %d must be at least 1", cfg.MaxAttempts)
+		}
+	} else {
+		cfg.MaxAttempts = DefaultMaxAttempts
+	}
+	retryBackoff, err := durationOrDefault(getenv, "DOCFABRIC_WORKER_RETRY_BACKOFF", DefaultRetryBackoff)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.RetryBackoff = retryBackoff
+	shutdownWait, err := durationOrDefault(getenv, "DOCFABRIC_WORKER_SHUTDOWN_TIMEOUT", DefaultShutdownWait)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.ShutdownWait = shutdownWait
+
+	cfg.LogLevel = DefaultLogLevel
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_LOG_LEVEL"); ok {
+		level := strings.ToLower(raw)
+		switch level {
+		case "debug", "info", "warn", "error":
+			cfg.LogLevel = level
+		default:
+			return cfg, fmt.Errorf(
+				"DOCFABRIC_LOG_LEVEL %q is invalid: want debug, info, warn or error", raw,
+			)
+		}
+	}
+
+	return cfg, nil
+}
+
+func mustEnv(getenv func(string) (string, bool), name string) string {
+	value, _ := getenv(name)
+	return value
+}
+
+// optionalEnv trims the value; a blank value counts as unset so an exported
+// empty variable falls back to the default instead of failing downstream.
+func optionalEnv(getenv func(string) (string, bool), name string) (string, bool) {
+	value, ok := getenv(name)
+	if !ok {
+		return "", false
+	}
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return "", false
+	}
+	return trimmed, true
+}
+
+// durationOrDefault parses a positive Go duration and falls back to def when
+// the variable is unset or blank; zero and negative values are rejected.
+func durationOrDefault(getenv func(string) (string, bool), name string, def time.Duration) (time.Duration, error) {
+	raw, ok := optionalEnv(getenv, name)
+	if !ok {
+		return def, nil
+	}
+	duration, err := time.ParseDuration(raw)
+	if err != nil {
+		return 0, fmt.Errorf("%s %q is not a duration: %w", name, raw, err)
+	}
+	if duration <= 0 {
+		return 0, fmt.Errorf("%s %s must be positive", name, duration)
+	}
+	return duration, nil
+}

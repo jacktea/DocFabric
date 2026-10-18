@@ -4,7 +4,9 @@ Last updated: 2026-10-18
 
 ## Current Stage
 
-**Phase 0 — P0-T001～P0-T014 Done（14 / 21）**
+**Phase 0 — P0-T001～P0-T015 Done（15 / 21）**
+
+2026-10-18 本轮仅执行 P0-T015（Worker Skeleton），cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@67b3af26bb94abac879d6c630840b783238bc09a`（T014 交付提交）。T013 Done 依赖证据已复核，开工前复跑 T014 审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner ZCode（GLM-5.3）。交付 `backend/cmd/worker` + `internal/worker`（config/slog JSON 日志、Outbox 存储操作、领取循环；`FOR UPDATE SKIP LOCKED` 同事务领取/处理/落账，成功提交 `processed_at`、失败提交 `attempts+1`/`last_error`/指数退避 `available_at`，上限死信留在原地）与 forward migration `0004_outbox_worker.sql`（仅加 `outbox_events.last_error`）。投递明确为 at-least-once，不声称 exactly-once；唯一可完成类型 `outbox.probe` 无业务语义，未注册类型如实失败重试。无新 npm/Go 依赖（go.mod/go.sum/pnpm-lock 字节不变）。`pnpm worker:smoke` 在一次性 PostgreSQL 17.2 容器应用全部 4 份迁移后实测：配置诊断、不可达拒绝、门控真实库 Go worker 测试（领取/成功、重试+退避、死信、双池并发恰好一次）、双会话 psql 锁边界（锁定行跳过、回滚重投）、真实二进制成功/失败重试至死信稳定/双 worker 并发 8 事件各恰好一次/SIGTERM 优雅退出 0 且零残留连接。因迁移/manifest 变更复跑 db:smoke/db:constraints（T012 前缀显式固定为 0001–0002）/server:smoke 均 exit 0；最终六项根命令 + 四 smoke 全 exit 0；[执行记录](docs/issues/evidence/P0-T015.md)。业务 producer、搜索索引器、站点构建器与有效权限归 Phase 1+，P0-EXIT 未放行。
 
 2026-10-18 本轮仅执行 P0-T014（Go Server Skeleton），cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@3a8a0cc0dfaf04cc293f27fc20de83d6bc56e84d`（T013 交付提交）。T011/T013 Done 依赖证据已复核，开工前复跑 T013 审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner ZCode（GLM-5.3）。交付 `backend/cmd/server` + `internal/server`（config 校验、slog JSON 日志、`/healthz`/`/readyz`、pgxpool 数据库连接、graceful shutdown）与 `internal/core`（绑定 T011 生成 strict interface，15 操作全部如实返回 501，不伪装业务成功；绑定错误保持生成器默认 400）。新增 Go 依赖 `github.com/jackc/pgx/v5 v5.11.0`（精确固定，npm/lockfile 字节不变）。`pnpm server:smoke` 在一次性 PostgreSQL 17.2 容器（仅 127.0.0.1 随机端口）应用全部迁移后实测：配置错误诊断 exit 1、不可达数据库 exit 1、health/readyz 200、业务 501/400 分流、真实连接存在、SIGTERM 优雅退出 0、退出后 pg_stat_activity 零残留。最终 server:smoke、根 toolchain:check/lint/test（52/52 + client TS/Go server/core 测试）/build/validate-contracts/codegen:check 全 exit 0；[执行记录](docs/issues/evidence/P0-T014.md)。业务授权、problem+json/428、事务并发与发布仍未验证，P0-EXIT 未放行。
 
@@ -85,6 +87,7 @@ Last updated: 2026-10-18
 - [x] P0-T012 首批 PostgreSQL Migration、父计划 16 张核心表与必要角色关系、真实空库版本化执行及失败回滚（自审及独立复核通过；[证据](docs/issues/evidence/P0-T012.md)）
 - [x] P0-T013 数据约束：不可变历史、修订单调分配、状态精确目标、membership/Primary/variant 唯一与 WorkingCopy 乐观并发（真实库空库/升级双路径正反例；自审通过，非独立审查；[证据](docs/issues/evidence/P0-T013.md)）
 - [x] P0-T014 Go Server Skeleton：config/logging/health/数据库连接/graceful shutdown/module skeleton，生成 strict interface 对齐且业务空缺如实 501（真实容器启动/终止验收；自审通过，非独立审查；[证据](docs/issues/evidence/P0-T014.md)）
+- [x] P0-T015 Worker Skeleton：Outbox 存储操作/FOR UPDATE SKIP LOCKED 领取/attempts+last_error/指数退避重试与上限死信/关停语义（真实容器启停/重试/并发验收，at-least-once；自审通过，非独立审查；[证据](docs/issues/evidence/P0-T015.md)）
 - [ ] Phase 0 执行
 - [ ] Phase 1 Knowledge Core
 
@@ -181,9 +184,9 @@ Last updated: 2026-10-18
 
 ## Immediate Next Steps
 
-设计审批前置已满足；本轮已完成 P0-T014 Go Server 骨架。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、Renderer 应用和 P0-EXIT 仍待后续交付。以下是后续路线，下一项仍需新会话授权与开工复核。
+设计审批前置已满足；本轮已完成 P0-T015 Worker 骨架。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、Renderer 应用和 P0-EXIT 仍待后续交付。以下是后续路线，下一项仍需新会话授权与开工复核。
 
-1. P0-T014 完成后的实际依赖候选为 P0-T015 / P0-T016 / P0-T017 / P0-T018，按 PHASE-0 推荐顺序优先 P0-T015（Worker Skeleton）；全部保持 Planned，不自动认领。[新会话提示词](docs/issues/handoffs/P0-T015-next-session.md)只准备，包含可复现提交定位和复核要求。
+1. P0-T015 完成后的实际依赖候选为 P0-T016 / P0-T017 / P0-T018，按 PHASE-0 推荐顺序优先 P0-T016（Admin Web Skeleton）；全部保持 Planned，不自动认领。[新会话提示词](docs/issues/handoffs/P0-T016-next-session.md)只准备，包含可复现提交定位和复核要求。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
 3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike、首批 PostgreSQL Migration 与数据约束（`P0-E06`）已交付；有效 ACL、归档写入拒绝与真实服务事务归 Phase 1+。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
@@ -193,7 +196,7 @@ Last updated: 2026-10-18
 
 | Phase                          | Status      | Notes                                                                                                                               |
 | ------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Phase 0 Architecture Bootstrap | In Progress | P0-T001～P0-T014 Done（14/21）；T003/004 及 T006～012 含独立复核，T001/002/005/T013/T014 为自审；Worker/Admin/Renderer/Compose 与阶段退出证据待交付 |
+| Phase 0 Architecture Bootstrap | In Progress | P0-T001～P0-T015 Done（15/21）；T003/004 及 T006～012 含独立复核，T001/002/005 及 T013～T015 为自审；Admin/Renderer/Compose 与阶段退出证据待交付 |
 | Phase 1 Knowledge Core         | Not Started | 依赖 Phase 0；含基础权限、编校与版本/归档模型                                                                                     |
 | Phase 2 Editor & Admin         | Not Started | 依赖 Phase 1 对应 API 与已批准原型；Adapter 可先用 Phase 0 fixture                                                                |
 | Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                                                               |

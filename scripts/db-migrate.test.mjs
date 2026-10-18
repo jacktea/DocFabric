@@ -29,7 +29,7 @@ test("migration plan discovers exact files and uses version/checksum transaction
   const migrations = loadMigrations();
   assert.deepEqual(
     migrations.map((m) => m.version),
-    [1, 2, 3],
+    [1, 2, 3, 4],
   );
   const sql = migrationSQL(migrations);
   assert.match(sql, /pg_advisory_xact_lock/);

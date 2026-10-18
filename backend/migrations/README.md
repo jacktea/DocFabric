@@ -1,4 +1,4 @@
-# First PostgreSQL migrations — P0-T012 / P0-T013
+# First PostgreSQL migrations — P0-T012 / P0-T013 / P0-T015
 
 This is the Core storage foundation, with ordered migrations and a checksummed
 `public.schema_migrations` ledger. It is not a service or a Phase 0 exit approval.
@@ -16,9 +16,10 @@ a deployment image recommendation. No new npm or Go dependency was needed; packa
 lockfiles are unchanged.
 
 `pnpm db:constraints` (P0-T013) applies the same image controls to two databases in
-one disposable container: a fresh empty database taking the full ordered set, and an
-upgrade database that first applies the delivered T012 prefix and then upgrades
-through `0003_data_constraints.sql` only. Both databases then run the identical
+one disposable container: a fresh empty database taking the full ordered set, and
+an upgrade database that first applies the delivered T012 prefix (0001–0002,
+pinned explicitly since the manifest grew past 0003) and then upgrades through
+the full ordered set. Both databases then run the identical
 positive and negative acceptance suite described below.
 
 For a separately prepared PostgreSQL database, use `PGDATABASE=your_database
@@ -37,24 +38,24 @@ is trusted reviewed code; manifest names and transaction/psql controls are check
 
 ## Parent-plan coverage
 
-| Parent table            | Stored identity / relationships                                                                           |
-| ----------------------- | --------------------------------------------------------------------------------------------------------- |
-| organizations           | Organization identity; Project is a separate child scope                                                  |
-| users                   | Principal identity; no guessed authentication provider                                                    |
-| projects                | Organization FK, lifecycle, default Locale, nullable same-Project default product version, metadata token |
-| project_versions        | Product versions, distinct from content and API revisions                                                 |
-| spaces                  | Exactly one Project, independent of Sites, lifecycle                                                      |
-| collections             | Same-Space organization only; no ACL or publication navigation                                            |
-| collection_documents    | Existing identity membership, same Space composite FKs, optional single Primary                           |
-| documents               | One non-null Space, same Project composite FK, optional owner, metadata token                             |
-| document_variants       | Document/Locale key, editorial state, nullable exact approved/review Revision FKs                         |
-| document_working_copies | Mutable KDoc JSONB, title, Audience, explicit applicable-version snapshot, opaque version token           |
-| document_revisions      | Exact Document/Locale/revision_no key, saved-source token, complete content/metadata snapshot             |
-| assets                  | Project-owned asset identity and library default AltText                                                  |
-| asset_versions          | Exact Asset/version key, unique object key, MIME/size/digest; older versions retained                     |
-| snippets                | Project-owned reuse identity                                                                              |
-| snippet_revisions       | Exact Snippet/revision/Locale key and KDoc; nullable paired approval actor/time                           |
-| outbox_events           | Project/aggregate/event type/payload, retry and processing fields; no Worker implementation               |
+| Parent table            | Stored identity / relationships                                                                                                           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| organizations           | Organization identity; Project is a separate child scope                                                                                  |
+| users                   | Principal identity; no guessed authentication provider                                                                                    |
+| projects                | Organization FK, lifecycle, default Locale, nullable same-Project default product version, metadata token                                 |
+| project_versions        | Product versions, distinct from content and API revisions                                                                                 |
+| spaces                  | Exactly one Project, independent of Sites, lifecycle                                                                                      |
+| collections             | Same-Space organization only; no ACL or publication navigation                                                                            |
+| collection_documents    | Existing identity membership, same Space composite FKs, optional single Primary                                                           |
+| documents               | One non-null Space, same Project composite FK, optional owner, metadata token                                                             |
+| document_variants       | Document/Locale key, editorial state, nullable exact approved/review Revision FKs                                                         |
+| document_working_copies | Mutable KDoc JSONB, title, Audience, explicit applicable-version snapshot, opaque version token                                           |
+| document_revisions      | Exact Document/Locale/revision_no key, saved-source token, complete content/metadata snapshot                                             |
+| assets                  | Project-owned asset identity and library default AltText                                                                                  |
+| asset_versions          | Exact Asset/version key, unique object key, MIME/size/digest; older versions retained                                                     |
+| snippets                | Project-owned reuse identity                                                                                                              |
+| snippet_revisions       | Exact Snippet/revision/Locale key and KDoc; nullable paired approval actor/time                                                           |
+| outbox_events           | Project/aggregate/event type/payload, retry and processing fields plus `last_error` (0004); the worker lives in `backend/internal/worker` |
 
 Only three additional domain tables are necessary: `project_memberships`,
 `space_role_grants`, `document_role_grants`. Each stores a direct user/role input.
@@ -92,6 +93,12 @@ purpose: the migration runner conservatively rejects any line-leading or
 post-semicolon `BEGIN` as transaction control, and the constraint migrations keep
 that delivered guard untouched instead of relaxing it. Exceptional maintenance
 that must bypass these guards requires an explicit reviewed forward migration.
+
+`0004_outbox_worker.sql` (P0-T015) is such a forward migration: it adds
+`outbox_events.last_error` — the most recent failure reason the worker records
+on each failed attempt, cleared on success — and nothing else. The delivered
+0001–0003 bytes are untouched; dead-letter state stays derived
+(`processed_at IS NULL AND attempts >= cap`) rather than a new status column.
 
 ## Contract mapping and deferred enforcement
 

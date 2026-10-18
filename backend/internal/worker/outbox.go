@@ -1,0 +1,98 @@
+// Package worker is the outbox worker process boundary of the Go modular
+// monolith (ADR-002): it claims outbox_events rows from PostgreSQL with
+// FOR UPDATE SKIP LOCKED, records success and failure, and applies the
+// bounded retry schedule. The claim lock only guarantees that two live
+// workers never hold the same event inside their claim transaction; delivery
+// is therefore at-least-once (a crashed worker's transaction rolls back and
+// the event is redelivered), never exactly-once. No business producer,
+// search indexer or site builder exists yet; those belong to later phases.
+package worker
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// Event is one claimed outbox row. Payload stays raw JSON bytes: the worker
+// skeleton does not interpret business payloads.
+type Event struct {
+	ID          string
+	ProjectID   string
+	Type        string
+	AggregateID string
+	Payload     []byte
+	OccurredAt  time.Time
+	AvailableAt time.Time
+	Attempts    int
+}
+
+// OutboxStore holds the outbox storage operations. All of them run inside
+// the caller's claim transaction so the row lock spans the whole processing
+// attempt: the outcome commits together with the claim, or both roll back.
+type OutboxStore struct{}
+
+// NewOutboxStore returns the outbox storage operations.
+func NewOutboxStore() *OutboxStore { return &OutboxStore{} }
+
+// ClaimNext selects the oldest eligible event and locks it FOR UPDATE SKIP
+// LOCKED, so concurrent workers never block on or steal each other's
+// in-flight events. Eligible means: unprocessed, due (available_at passed)
+// and not dead (attempts below maxAttempts). It returns nil when the queue
+// has no eligible event; pgx.ErrNoRows is the only swallowed error.
+func (s *OutboxStore) ClaimNext(ctx context.Context, tx pgx.Tx, maxAttempts int) (*Event, error) {
+	event := &Event{}
+	err := tx.QueryRow(ctx, `
+SELECT id, project_id, event_type, aggregate_id, payload, occurred_at, available_at, attempts
+FROM outbox_events
+WHERE processed_at IS NULL AND available_at <= now() AND attempts < $1
+ORDER BY available_at, id
+LIMIT 1
+FOR UPDATE SKIP LOCKED`, maxAttempts).
+		Scan(&event.ID, &event.ProjectID, &event.Type, &event.AggregateID,
+			&event.Payload, &event.OccurredAt, &event.AvailableAt, &event.Attempts)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("claim next outbox event: %w", err)
+	}
+	return event, nil
+}
+
+// MarkProcessed records success: processed_at is set and a previous
+// last_error is cleared. It must affect exactly the still-unprocessed row
+// this transaction locked.
+func (s *OutboxStore) MarkProcessed(ctx context.Context, tx pgx.Tx, id string) error {
+	tag, err := tx.Exec(ctx,
+		`UPDATE outbox_events SET processed_at = now(), last_error = NULL
+WHERE id = $1 AND processed_at IS NULL`, id)
+	if err != nil {
+		return fmt.Errorf("mark outbox event processed: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return fmt.Errorf("mark outbox event processed: event %s no longer pending", id)
+	}
+	return nil
+}
+
+// MarkFailed records one failed attempt: attempts grows by one, last_error
+// keeps the most recent failure reason and available_at moves to the retry
+// deadline. Once attempts reaches the configured maximum the row is no
+// longer claimable — that is the dead-letter state, kept in place.
+func (s *OutboxStore) MarkFailed(ctx context.Context, tx pgx.Tx, id, failure string, retryAt time.Time) error {
+	tag, err := tx.Exec(ctx,
+		`UPDATE outbox_events
+SET attempts = attempts + 1, last_error = $2, available_at = $3
+WHERE id = $1 AND processed_at IS NULL`, id, failure, retryAt)
+	if err != nil {
+		return fmt.Errorf("mark outbox event failed: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return fmt.Errorf("mark outbox event failed: event %s no longer pending", id)
+	}
+	return nil
+}

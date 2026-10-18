@@ -1,0 +1,142 @@
+{
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baselineCommit": "67b3af26bb94abac879d6c630840b783238bc09a",
+  "branch": "codex/p0-t001-workspace",
+  "runs": [
+    {
+      "command": "node docs/issues/evidence/P0-T014-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Pre-work re-run of the predecessor audit on the clean T014 baseline: status Done, 3 delivered migrations byte-identical, lockfile unchanged, nextDependencyCandidates [P0-T015, P0-T016, P0-T017, P0-T018]."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "Attempt 1 (script/binary bytes before final fixes): go integration-test seeding used one $1 parameter for both core_id and text columns; PostgreSQL 42P08 'inconsistent types deduced for parameter $1'; 4 DB tests FAIL. Fixed by separate parameters in db_test.go."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "Attempt 2: two-session psql lock demo stalled — the claim statement lacked a trailing semicolon so psql kept waiting for statement completion. Fixed by terminating statements in send()."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "Attempt 3: lock-demo assertion compared full output including the psql BEGIN command tag. Fixed by taking the last output line."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "Attempt 4: waitFor attached its data listener after the worker had already printed 'worker started' (two spawns widened the race), and earlier scenarios' dead-letter events were reclaimed by later workers with a higher max-attempts. Fixed by polling the accumulated output and cleaning each scenario's seed rows, plus a finally kill for stray workers."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Attempt 5 (final logic): all PASS — config diagnostics, unreachable database, real-database Go worker tests, FOR UPDATE SKIP LOCKED two-session boundary, probe successes, unknown-type retry to dead letter, two concurrent workers exactly-once, graceful SIGTERM with zero leaked connections."
+    },
+    {
+      "command": "pnpm codegen",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Root package.json gained worker:smoke; manifest package.json digest refreshed, generated Go/TS bytes unchanged."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "First full-suite run: scripts/db-migrate.test.mjs asserted migration versions [1,2,3]; the new 0004 makes it [1,2,3,4]. Necessary related change, updated."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Second run: 52/52 Node tests pass, go test ./... pass (DB-gated worker tests skip without DOCFABRIC_WORKER_DB_TEST=1)."
+    },
+    {
+      "command": "pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Migrations changed, so the delivered acceptance was re-run: 4 ordered versions, 20 tables, replay/drift/rollback guards intact."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Upgrade-path prefix now pinned explicitly to T012-delivered 0001-0002 (was a positional slice), then the full ordered set; both databases pass the identical positive/negative suite."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Server acceptance re-run against the 4-migration manifest: health/readyz, honest 501, SIGTERM exit 0, zero leaked connections."
+    }
+  ],
+  "finalAcceptance": [
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Prettier + tsc checkJs/noEmit + go work/module + gofmt + go vet + migration input checks all pass on final bytes."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "52/52 Node tests; go test ./... across backend modules including internal/worker unit tests; DB-gated tests skip without the env flag."
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "tsc + core-client package build + go build ./... including cmd/worker."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "KDoc/Publication/AirPLM/OpenAPI/protocol/codegen and migration input validation all pass."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Codegen check: 0.2.0, 15 operations, reproducible, zero drift."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Full final-bytes run: config diagnostics, unreachable DB, gated real-DB Go worker tests (claim/success, retry+backoff, dead letter, concurrent exactly-once), SQL-level SKIP LOCKED boundary, binary success/failure/dead-letter/concurrency/graceful-shutdown scenarios all PASS; container and build dir removed."
+    },
+    {
+      "command": "pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "4 ordered versions on a fresh disposable PostgreSQL 17.2, 20 tables, replay/drift/rollback, storage round trips."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Fresh + T012-prefix-upgrade databases both pass the full positive/negative constraint suite."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Server skeleton acceptance unaffected by 0004: all scenarios PASS."
+    }
+  ],
+  "limits": "Worker skeleton on migrated PostgreSQL only; delivery is at-least-once (FOR UPDATE SKIP LOCKED claim inside one transaction), no business producer/indexer/site builder, no exactly-once claim, crash-redelivery proven at the SQL lock level, dead-letter handling beyond the cap is a later operational concern; P0-EXIT not approved."
+}
