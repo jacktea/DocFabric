@@ -1,0 +1,155 @@
+{
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/p0-t001-workspace",
+  "baselineCommit": "26a3368b1429db87e1227c3e5c69f50728eab23f",
+  "date": "2026-10-18",
+  "recording": "Actual root process exit codes and summarized output; no raw full log retained. Early implementation failures are listed separately. Historical T008 commands do not prove this run.",
+  "startup": [
+    {
+      "command": "pwd && git status --short --branch && git rev-parse HEAD && git log -1 --format='%H %s' -- docs/issues/handoffs/P0-T009-next-session.md",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Correct cwd/branch; clean at T008 26a3368b1429db87e1227c3e5c69f50728eab23f."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T008-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "24 files; 119 predecessor files unchanged; other 93 issues, 9 gates and 32 epics unchanged; candidates T009/T016/T017."
+    }
+  ],
+  "earlyFailures": [
+    {
+      "command": "node scripts/openapi-contract.mjs; pnpm exec tsc --project tsconfig.json",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 2,
+      "result": "API fixture directory absent; SwaggerParser Document union required explicit any cast before OpenAPI field access. Fixed fixture directory/input and type annotation; rerun succeeded."
+    },
+    {
+      "command": "node --test scripts/openapi-contract.test.mjs scripts/toolchain.test.mjs; pnpm exec tsc --project tsconfig.json",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 2,
+      "result": "13/13 tests passed, then TS7006 on report.results filter parameter. Added type annotation; subsequent tsc and root lint passed."
+    }
+  ],
+  "implementationRuns": [
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 227,
+      "result": "Lockfile frozen; dependency installation up to date."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 390,
+      "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3 and all exact direct dependencies matched."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 3191,
+      "result": "Prettier, strict checkJs/noEmit, Go workspace/module, gofmt and go vet passed."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 5837,
+      "result": "45/45 Node tests, 0 failures; Go tests passed. Includes original KDoc/migration complete output comparisons, Publication checks and new OpenAPI tests."
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 457,
+      "result": "Actual backend go build ./... executed; no server/frontend application build exists."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 3093,
+      "result": "KDoc 49 TS/Go exact diagnostics, 23 migration shared full outputs, T007 four examples, T008 three bundles/resources/expected outputs and OpenAPI 15 operations/56 fixtures passed."
+    }
+  ],
+  "reviewRuns": [
+    {
+      "command": "pnpm exec prettier --write api/fixtures/cases.json docs/issues/evidence/P0-T009-audit.mjs docs/issues/evidence/P0-T009-commands.json docs/issues/evidence/P0-T009.md docs/issues/handoffs/P0-T010-next-session.md docs/issues/phase-0/P0-T009.md",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 322,
+      "result": "Changed delivery artifacts formatted."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 2124,
+      "result": "All applicable formatting, checkJs/noEmit and Go checks passed."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 6533,
+      "result": "45/45 Node tests, 0 failures; Go tests passed after creation example correction."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 3081,
+      "result": "All original contracts plus OpenAPI 15 operations/56 cases passed after correction."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T009-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 1474,
+      "result": "Review/self_review_pending; 20 scope files; 132 predecessor files byte-identical; other 93 Issues/9 Gates/32 Epics unchanged; 150 links/8 anchors."
+    },
+    {
+      "command": "git diff --check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "duration_ms": 15,
+      "result": "No whitespace errors."
+    }
+  ],
+  "limits": [
+    "Offline contract only; no callable service, generated binding or business validation.",
+    "T010 error/concurrency/pagination/idempotency protocols pending; revalidate before T011.",
+    "No runtime authorization, archive write rejection, approval, publication or P0-EXIT approval.",
+    "Self-review only; not independent review."
+  ],
+  "doneRuns": [
+    {
+      "command": "pnpm exec prettier --write docs/issues/evidence/P0-T009-commands.json docs/issues/evidence/P0-T009.md docs/issues/phase-0/P0-T009.md",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Final state/evidence files formatted."
+    },
+    {
+      "command": "pnpm exec prettier --check api scripts/openapi-contract.mjs scripts/openapi-contract.test.mjs scripts/toolchain.mjs scripts/toolchain.test.mjs docs/issues/registry.json docs/development/toolchain.md docs/issues/evidence/P0-T009-audit.mjs docs/issues/evidence/P0-T009-commands.json docs/issues/evidence/P0-T009.md docs/issues/handoffs/P0-T010-next-session.md docs/issues/phase-0/P0-T009.md",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "All checked delivery artifacts formatted."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T009-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Done/self_review_passed; 20 scope files, 132 predecessor files byte-identical, other 93 Issues/9 Gates/32 Epics unchanged; 151 local links/8 Markdown fragments; next T010/T016/T017, recommend T010, all Planned/unclaimed."
+    },
+    {
+      "command": "git diff --check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Final diff whitespace check passed."
+    }
+  ]
+}

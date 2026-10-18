@@ -1,0 +1,348 @@
+// P0-T009 offline contract validation. No HTTP service, ACL or workflow implementation.
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import SwaggerParser from "@apidevtools/swagger-parser";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import { createKDocValidator } from "./kdoc-validator.mjs";
+
+export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+export const openapiFiles = [
+  "api/openapi.yaml",
+  "api/fixtures/cases.json",
+  "scripts/openapi-contract.mjs",
+];
+// Full parent list plus the explicitly authorized Document PATCH.
+export const routes = {
+  listProjects: ["/projects", "get"],
+  createProject: ["/projects", "post"],
+  getProject: ["/projects/{projectId}", "get"],
+  updateProject: ["/projects/{projectId}", "patch"],
+  listSpaces: ["/projects/{projectId}/spaces", "get"],
+  createSpace: ["/projects/{projectId}/spaces", "post"],
+  listProjectDocuments: ["/projects/{projectId}/documents", "get"],
+  listSpaceDocuments: ["/spaces/{spaceId}/documents", "get"],
+  createDocument: ["/spaces/{spaceId}/documents", "post"],
+  getDocument: ["/documents/{documentId}", "get"],
+  updateDocument: ["/documents/{documentId}", "patch"],
+  getWorkingCopy: ["/documents/{documentId}/draft", "get"],
+  saveWorkingCopy: ["/documents/{documentId}/draft", "put"],
+  createRevision: ["/documents/{documentId}/revisions", "post"],
+  listRevisions: ["/documents/{documentId}/revisions", "get"],
+};
+
+/** @param {any} value @param {(value:any)=>void} visit */
+function walk(value, visit) {
+  if (!value || typeof value !== "object") return;
+  visit(value);
+  for (const child of Object.values(value)) walk(child, visit);
+}
+
+/** Validate OAS schema and local references using the real pinned parser.
+ * @param {string} [path] @returns {Promise<any>} */
+export async function loadOpenAPI(
+  path = resolve(repoRoot, "api/openapi.yaml"),
+) {
+  const raw = /** @type {any} */ (await SwaggerParser.parse(path));
+  // Network resolution is intentionally disabled: formal contracts are local.
+  await SwaggerParser.validate(path, { resolve: { http: false } });
+  assert.equal(raw.openapi, "3.1.0");
+  assert.deepEqual(raw.servers, [
+    {
+      url: "/api/v1",
+      description: "Planned relative service root; not a running endpoint",
+    },
+  ]);
+  assert.deepEqual(raw.security, [{ bearerAuth: [] }]);
+  /** @type {Record<string, string[]>} */
+  const actual = {};
+  for (const [pathName, item] of Object.entries(
+    /** @type {any} */ (raw).paths,
+  )) {
+    for (const method of [
+      "get",
+      "post",
+      "patch",
+      "put",
+      "delete",
+      "options",
+      "head",
+      "trace",
+    ]) {
+      const op = item[method];
+      if (!op) continue;
+      assert.equal(typeof op.operationId, "string");
+      assert(!actual[op.operationId], "duplicate operationId");
+      actual[op.operationId] = [pathName, method];
+      assert.equal(op.security, undefined, "No anonymous operation override");
+      const parameters = [
+        ...(item.parameters ?? []),
+        ...(op.parameters ?? []),
+      ].map((p) =>
+        p.$ref
+          ? p.$ref
+              .slice(2)
+              .split("/")
+              .reduce(
+                (/** @type {any} */ v, /** @type {string} */ token) => v[token],
+                raw,
+              )
+          : p,
+      );
+      for (const match of pathName.matchAll(/\{([^}]+)\}/g)) {
+        assert(
+          parameters.some(
+            (p) =>
+              p.in === "path" && p.name === match[1] && p.required === true,
+          ),
+          `${op.operationId} missing required path parameter ${match[1]}`,
+        );
+      }
+      for (const status of [
+        "401",
+        "403",
+        ...(pathName.includes("{") ? ["404"] : []),
+        ...(method !== "get" ? ["422"] : []),
+        ...(["put", "patch"].includes(method) ||
+        op.operationId === "createSpace" ||
+        op.operationId === "createDocument" ||
+        op.operationId === "createRevision"
+          ? ["409"]
+          : []),
+      ]) {
+        assert(op.responses[status], `${op.operationId} missing ${status}`);
+      }
+    }
+  }
+  assert.deepEqual(
+    actual,
+    routes,
+    "Route inventory differs from PHASE-0/session scope",
+  );
+  assert.equal(
+    raw.components.schemas.KDoc.$ref,
+    "../packages/kdoc-schema/schema.json",
+  );
+  walk(raw, (node) => {
+    if (node.$ref)
+      assert(
+        node.$ref.startsWith("#/") ||
+          node.$ref === "../packages/kdoc-schema/schema.json",
+        "Unowned external reference",
+      );
+  });
+  return raw;
+}
+
+/** Compile actual OAS 3.1 schemas with Ajv 2020-12, without copying KDoc.
+ * @param {any} api */
+export function compileAPI(api) {
+  const ajv = new Ajv2020({
+    strict: true,
+    allErrors: true,
+    ownProperties: true,
+  });
+  const kdocSchema = JSON.parse(
+    readFileSync(resolve(repoRoot, "packages/kdoc-schema/schema.json"), "utf8"),
+  );
+  ajv.addSchema(kdocSchema);
+  /** Rebase only local OAS schema references for standalone Ajv compilation.
+   * @param {any} value @returns {any} */
+  const rebase = (value) => {
+    if (Array.isArray(value)) return value.map(rebase);
+    if (!value || typeof value !== "object") return value;
+    return Object.fromEntries(
+      Object.entries(value).map(([key, child]) => [
+        key,
+        key === "$ref"
+          ? child === "../packages/kdoc-schema/schema.json"
+            ? kdocSchema.$id
+            : child.replace("#/components/schemas/", "urn:docfabric:api:")
+          : rebase(child),
+      ]),
+    );
+  };
+  for (const [name, schema] of Object.entries(api.components.schemas)) {
+    ajv.addSchema({ ...rebase(schema), $id: "urn:docfabric:api:" + name });
+  }
+  // Force compilation of unused components too: unknown refs/keywords cannot hide.
+  for (const name of Object.keys(api.components.schemas))
+    ajv.getSchema("urn:docfabric:api:" + name);
+  const kdoc = createKDocValidator();
+  /** @param {any} schema @param {unknown} input */
+  function validate(schema, input) {
+    const check = ajv.compile(rebase(schema));
+    const ok = check(input);
+    const errors = (check.errors ?? []).map(
+      (e) => `${e.instancePath}: ${e.message}`,
+    );
+    if (ok)
+      walk(input, (node) => {
+        if (node.schema === "kdoc") {
+          const result = kdoc.validate(node);
+          for (const issue of result.issues)
+            errors.push(`KDoc ${issue.path}: ${issue.message}`);
+        }
+      });
+    return { valid: Boolean(ok) && errors.length === 0, errors };
+  }
+  /** @param {any} ref @returns {any} */
+  const deref = (ref) =>
+    ref?.$ref?.startsWith("#/components/")
+      ? ref.$ref
+          .slice(2)
+          .split("/")
+          .reduce(
+            (/** @type {any} */ value, /** @type {string} */ token) =>
+              value[token],
+            api,
+          )
+      : ref;
+  /** @param {string} operationId @param {'request'|'response'} direction @param {any} input @param {number} [status] */
+  function validateOperation(operationId, direction, input, status) {
+    assert(
+      Object.hasOwn(routes, operationId),
+      `Unknown operation ${operationId}`,
+    );
+    const [path, method] =
+      routes[/** @type {keyof typeof routes} */ (operationId)];
+    const item = api.paths[path],
+      op = item[method];
+    if (direction === "response") {
+      const response = deref(op.responses[String(status)]);
+      assert(response, `Unspecified response status ${status}`);
+      assert(
+        response.content?.["application/json"],
+        "T009 fixture responses cover JSON success bodies only; error payloads belong to T010",
+      );
+      return validate(response.content["application/json"].schema, input);
+    }
+    /** @type {Record<string, any>} */
+    const properties = {};
+    const required = [];
+    const parameters = [
+      ...(item.parameters ?? []),
+      ...(op.parameters ?? []),
+    ].map(deref);
+    for (const location of ["path", "query"]) {
+      const params = parameters.filter((p) => p.in === location);
+      if (!params.length) continue;
+      properties[location] = {
+        type: "object",
+        additionalProperties: false,
+        required: params.filter((p) => p.required).map((p) => p.name),
+        properties: Object.fromEntries(params.map((p) => [p.name, p.schema])),
+      };
+      if (params.some((p) => p.required)) required.push(location);
+    }
+    if (op.requestBody) {
+      properties.body = deref(op.requestBody).content[
+        "application/json"
+      ].schema;
+      if (op.requestBody.required) required.push("body");
+    }
+    return validate(
+      { type: "object", additionalProperties: false, required, properties },
+      input,
+    );
+  }
+  return { validate, validateOperation };
+}
+
+/** @param {any} api @param {any} matrix */
+export function checkCases(api, matrix) {
+  assert.deepEqual(Object.keys(matrix).sort(), ["entries", "version"]);
+  assert.equal(matrix.version, 1);
+  assert(Array.isArray(matrix.entries) && matrix.entries.length > 0);
+  const validator = compileAPI(api);
+  const ids = new Set(),
+    covered = new Set();
+  const results = matrix.entries.map((/** @type {any} */ entry) => {
+    assert.deepEqual(
+      Object.keys(entry).sort(),
+      (entry.direction === "response"
+        ? ["id", "operationId", "direction", "status", "input", "expect"]
+        : ["id", "operationId", "direction", "input", "expect"]
+      ).sort(),
+    );
+    assert.equal(typeof entry.id, "string");
+    assert(!ids.has(entry.id), "duplicate fixture id");
+    ids.add(entry.id);
+    assert(
+      ["request", "response"].includes(entry.direction),
+      "unknown fixture direction",
+    );
+    assert(
+      ["valid", "invalid"].includes(entry.expect),
+      "unknown expected verdict",
+    );
+    const result = validator.validateOperation(
+      entry.operationId,
+      entry.direction,
+      entry.input,
+      entry.status,
+    );
+    assert.equal(
+      result.valid,
+      entry.expect === "valid",
+      `${entry.id}: ${result.errors.join("; ")}`,
+    );
+    if (entry.expect === "valid")
+      covered.add(entry.operationId + ":" + entry.direction);
+    return { id: entry.id, verdict: result.valid ? "valid" : "invalid" };
+  });
+  for (const id of Object.keys(routes))
+    for (const direction of ["request", "response"])
+      assert(
+        covered.has(id + ":" + direction),
+        `Missing success fixture ${id}:${direction}`,
+      );
+  assert(
+    matrix.entries.some((/** @type {any} */ e) => e.expect === "invalid"),
+    "Missing negative fixtures",
+  );
+  return {
+    operations: Object.keys(routes).length,
+    cases: results.length,
+    results,
+  };
+}
+
+export async function checkOpenAPI() {
+  // No orphan fixture can silently escape validation.
+  assert.deepEqual(readdirSync(resolve(repoRoot, "api/fixtures")).sort(), [
+    "cases.json",
+  ]);
+  const api = await loadOpenAPI();
+  const report = checkCases(
+    api,
+    JSON.parse(
+      readFileSync(resolve(repoRoot, "api/fixtures/cases.json"), "utf8"),
+    ),
+  );
+  // Validate any examples embedded later in formal Schema Objects too.
+  const validator = compileAPI(api);
+  walk(api.components.schemas, (schema) => {
+    for (const example of [
+      ...(schema.examples ?? []),
+      ...(Object.hasOwn(schema, "example") ? [schema.example] : []),
+    ]) {
+      const { valid, errors } = validator.validate(schema, example);
+      assert(valid, `Invalid embedded example: ${errors.join("; ")}`);
+    }
+  });
+  return report;
+}
+
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  try {
+    console.log(JSON.stringify(await checkOpenAPI(), null, 2));
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  }
+}

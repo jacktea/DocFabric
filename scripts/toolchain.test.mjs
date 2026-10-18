@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { plan, execute, versions } from "./toolchain.mjs";
 import { publicationFixtureFiles } from "./publication-fixture.mjs";
+import { openapiFiles } from "./openapi-contract.mjs";
 
 /** @param {import('node:test').TestContext} t */
 function fixture(t) {
@@ -29,7 +30,7 @@ test("metadata-only workspace reports build and contracts as not applicable", (t
 
 test("new contract content cannot silently retain the bootstrap skip", (t) => {
   for (const path of [
-    "api/openapi.yaml",
+    "api/unowned.yaml",
     "packages/kdoc-schema/unowned-schema.json",
     "packages/kdoc-schema/migration/unowned.json",
     "packages/publication-schema/fixtures/example.json",
@@ -120,6 +121,33 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     args: [join(root, "scripts/publication-fixture.mjs")],
     cwd: root,
   });
+  for (const path of openapiFiles) {
+    put(path, "dispatch fixture only");
+    if (path !== openapiFiles.at(-1))
+      assert.throws(
+        () => plan(root, "validate-contracts"),
+        /Missing OpenAPI validation input/,
+      );
+  }
+  assert.deepEqual(plan(root, "validate-contracts").steps.at(-1), {
+    cmd: "node",
+    args: [join(root, "scripts/openapi-contract.mjs")],
+    cwd: root,
+  });
+  for (const path of openapiFiles) {
+    rmSync(join(root, path));
+    assert.throws(
+      () => plan(root, "validate-contracts"),
+      /Missing OpenAPI validation input/,
+    );
+    put(path, "dispatch fixture only");
+  }
+  put("api/fixtures/unowned.json", "{}");
+  assert.throws(
+    () => plan(root, "validate-contracts"),
+    /wire its real validator/,
+  );
+  rmSync(join(root, "api/fixtures/unowned.json"));
   put("packages/publication-schema/examples/unowned.json", "{}");
   assert.throws(
     () => plan(root, "validate-contracts"),

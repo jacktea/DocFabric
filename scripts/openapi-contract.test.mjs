@@ -1,0 +1,124 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { resolve, join } from "node:path";
+import {
+  checkOpenAPI,
+  loadOpenAPI,
+  compileAPI,
+  checkCases,
+  repoRoot,
+} from "./openapi-contract.mjs";
+
+const matrix = () =>
+  JSON.parse(
+    readFileSync(resolve(repoRoot, "api/fixtures/cases.json"), "utf8"),
+  );
+
+test("real OpenAPI validator, local KDoc reference and all 56 request/response cases", async () => {
+  const report = await checkOpenAPI();
+  assert.equal(report.operations, 15);
+  assert.equal(report.cases, 56);
+  assert.equal(
+    report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
+      .length,
+    24,
+  );
+});
+
+test("real validator rejects malformed OAS metadata and unresolved formal refs", async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "docfabric-openapi-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const api = await loadOpenAPI();
+  // Use an absolute local KDoc reference only inside the negative parser fixtures.
+  api.components.schemas.KDoc.$ref = resolve(
+    repoRoot,
+    "packages/kdoc-schema/schema.json",
+  );
+  const badInfo = structuredClone(api);
+  delete badInfo.info.title;
+  const metadataPath = join(directory, "bad-info.json");
+  writeFileSync(metadataPath, JSON.stringify(badInfo));
+  await assert.rejects(() => loadOpenAPI(metadataPath), /title|validation/i);
+  api.components.schemas.KDoc.$ref = join(directory, "absent-schema.json");
+  const refPath = join(directory, "bad-ref.json");
+  writeFileSync(refPath, JSON.stringify(api));
+  await assert.rejects(
+    () => loadOpenAPI(refPath),
+    /absent-schema|resolve|ENOENT/i,
+  );
+});
+
+test("route, auth failure and strict schema drift fail closed", async () => {
+  const api = await loadOpenAPI();
+  const bad = structuredClone(api);
+  bad.components.schemas.WorkingCopy.properties.body = {
+    $ref: "#/components/schemas/Absent",
+  };
+  assert.throws(() => compileAPI(bad), /resolve|Absent/i);
+  const unsafe = structuredClone(api);
+  unsafe.components.schemas.Revision.properties.revision = {
+    type: "impossible",
+  };
+  assert.throws(() => compileAPI(unsafe), /schema|type|allowed/i);
+  const validate = compileAPI(api).validateOperation;
+  const value = matrix().entries.find(
+    (/** @type {any} */ e) => e.id === "saveWorkingCopy-request",
+  ).input;
+  const snapshot = structuredClone(value);
+  assert.equal(validate("saveWorkingCopy", "request", value).valid, true);
+  assert.deepEqual(
+    value,
+    snapshot,
+    "validation must not default, coerce or mutate inputs",
+  );
+  assert.throws(
+    () => validate("notARealEndpoint", "request", {}),
+    /Unknown operation/,
+  );
+  assert.throws(
+    () => validate("saveWorkingCopy", "response", {}, 299),
+    /Unspecified/,
+  );
+  assert.throws(() => validate("saveWorkingCopy", "response", {}, 403), /T010/);
+});
+
+test("fixture expectations, coverage and identities cannot silently drift", async () => {
+  const api = await loadOpenAPI();
+  const wrong = matrix();
+  wrong.entries[0].expect = "invalid";
+  assert.throws(() => checkCases(api, wrong), /listProjects-request/);
+  const unknown = matrix();
+  unknown.entries[0].expect = "skip";
+  assert.throws(() => checkCases(api, unknown), /unknown expected verdict/);
+  const missing = matrix();
+  missing.entries = missing.entries.filter(
+    (/** @type {any} */ e) => e.id !== "getProject-response",
+  );
+  assert.throws(() => checkCases(api, missing), /Missing success fixture/);
+  const duplicate = matrix();
+  duplicate.entries.push(duplicate.entries[0]);
+  assert.throws(() => checkCases(api, duplicate), /duplicate fixture id/);
+});
+
+test("API embeds the complete existing KDoc acceptance language without a private copy", async () => {
+  const api = await loadOpenAPI();
+  const validate = compileAPI(api).validate;
+  const manifest = JSON.parse(
+    readFileSync(
+      resolve(repoRoot, "packages/kdoc-schema/fixtures/cases.json"),
+      "utf8",
+    ),
+  );
+  for (const entry of manifest.entries) {
+    const input = JSON.parse(
+      readFileSync(
+        resolve(repoRoot, "packages/kdoc-schema/fixtures", entry.file),
+        "utf8",
+      ),
+    );
+    const result = validate({ $ref: "#/components/schemas/KDoc" }, input);
+    assert.equal(result.valid, entry.expect === "valid", entry.file);
+  }
+});

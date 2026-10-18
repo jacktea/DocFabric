@@ -1,6 +1,6 @@
 # 本地工具链基线（P0-T002）
 
-本页描述实际已交付的根工具链。P0-T004 已接入正式 KDoc V1 Schema 与最小验证；P0-T005 已交付共享 fixture 矩阵与 TS/Go validator；P0-T006 已增加 current-version migration 边界与双端共享用例（Go 源码位于 `backend/`，由根命令真实发现、格式化、vet、test、build）。P0-T007 已接入 Publication V1 Schema、四份最小正反例与快照引用一致性补检。P0-T008 增加 AirPLM 三种 Locale 完整 fixture、真实资源摘要及预期输出检查。仍没有服务、前端应用、OpenAPI、数据库 Migration 或 CI 实现；目录 README 不算模块。
+本页描述实际已交付的根工具链。P0-T004 已接入正式 KDoc V1 Schema 与最小验证；P0-T005 已交付共享 fixture 矩阵与 TS/Go validator；P0-T006 已增加 current-version migration 边界与双端共享用例（Go 源码位于 `backend/`，由根命令真实发现、格式化、vet、test、build）。P0-T007 已接入 Publication V1 Schema、四份最小正反例与快照引用一致性补检。P0-T008 增加 AirPLM 三种 Locale 完整 fixture、真实资源摘要及预期输出检查。P0-T009 增加正式 OpenAPI 3.1 与请求响应 fixture 的真实验证。仍没有服务、前端应用、数据库 Migration 或 CI 实现；目录 README 不算模块。
 
 ## 版本来源与安装
 
@@ -12,6 +12,7 @@
 | TypeScript                   | 5.9.3           | 根 `package.json#devDependencies.typescript` |
 | Prettier / Node 类型         | 3.6.2 / 24.10.1 | 根 `package.json#devDependencies`            |
 | Ajv（KDoc/Publication 结构） | 8.17.1          | 根 `package.json#devDependencies.ajv`        |
+| @apidevtools/swagger-parser  | 13.1.0          | 根 `package.json#devDependencies`            |
 
 保留 P0-T001 已用运行时，不追逐 latest。新增开发依赖使用精确版本，传递依赖由 `pnpm-lock.yaml` 固定。Node 24 满足 pnpm 10.27.0 的 Node >=18.12 要求；TypeScript/Prettier 均支持此运行时，实际安装与根检查另见执行证据。`engines.node` 仅声明支持的主版本范围，精确版本由 `.node-version` 与根命令检查。Go module/workspace 的 `go 1.25.0` 是语言/最低版本要求，不是运行时安装版本；根命令使用 `GOTOOLCHAIN=local`，不隐式下载升级。
 
@@ -58,5 +59,18 @@ P0-T008 在上述 Publication 检查后要求 `scripts/publication-fixture.mjs` 
 所有缺输入、错误预期、额外内容均失败，没有目录级豁免。根 test 自动发现 fixture 测试，
 覆盖正常/隐藏/回退和失败路径，另比较 23 份嵌入 KDoc 的 TS/Go 完整结果。
 Publication 整体仍只有 Node 离线检查，未增加 Go Publication 行为或业务解析器。
+
+P0-T009 精确认领 `api/openapi.yaml`、`api/fixtures/cases.json` 与
+`scripts/openapi-contract.mjs`。出现 API 输入或检查器即要求全部输入，额外非 Markdown
+合同文件仍拒绝。根验证使用 swagger-parser 的真实 OAS 3.1 schema/ref 验证，禁用
+HTTP resolver；Ajv 2020-12 编译全部模型并验证 15 个操作的参数/请求/成功响应。
+KDoc 直接引用正式 Schema 并复用原 validator（含重复块 ID），不复制私有模型。
+根 lint/format 增加 `api/`，其余 checkJs/noEmit、源码发现和 Go build 保留；根 test
+自动发现 OpenAPI 测试，含错误元结构/引用、预期保护、缺输入/unowned 防护与
+49 条既有 KDoc 在 API 中的接受结论。56 条 fixture 只证明离线合同，真实 ACL、
+保存并发/批准/发布和完整统一错误协议不在本项通过声明内；T010 后须复验。
+
+校验器用法依据 [Swagger Parser 官方选项](https://apidevtools.com/swagger-parser/options.html)，
+实际 13.1.0 支持能力以本仓库正反例运行确认；不以旧网页标题推断 3.1 不可验证。
 
 参考：[pnpm 安装与兼容性](https://pnpm.io/installation)、[Go toolchain 与最低版本](https://go.dev/doc/toolchain)、[TypeScript checkJs](https://www.typescriptlang.org/tsconfig/checkJs.html)、[Prettier 精确安装](https://prettier.io/docs/install)。

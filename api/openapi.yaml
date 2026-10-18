@@ -1,0 +1,708 @@
+openapi: 3.1.0
+info:
+  title: DocFabric Core REST API
+  version: 0.1.0
+  description: >-
+    P0-T009 contract only; no callable service or generated SDK is delivered.
+    Organization and Project are distinct scopes; Space owns Documents, Site
+    consumes immutable Publications. /draft denotes a mutable WorkingCopy,
+    never a Draft or Branch entity. Saving does not create a Revision. Creating
+    an immutable Revision does not approve or publish it. Editorial actions
+    target an exact documentId/locale/revision in Phase 1. API DefinitionRevision
+    has its own lifecycle and is not a Document Revision. T010 must refine and
+    revalidate errors, ETag/If-Match, 409 DOCUMENT_CONFLICT, cursor pagination and
+    Idempotency-Key before codegen. No pagination wire format is frozen here.
+servers:
+  - url: /api/v1
+    description: Planned relative service root; not a running endpoint
+security:
+  - bearerAuth: []
+tags:
+  - name: Projects
+  - name: Spaces
+  - name: Documents
+paths:
+  /projects:
+    get:
+      tags: [Projects]
+      operationId: listProjects
+      summary: List visible Projects in an Organization
+      description: >-
+        Organization scope is mandatory here, not a Project switcher. Only
+        authorized Projects and counts may be returned. List completeness and
+        cursor transport are finalized by T010; items is the initial envelope.
+      parameters:
+        - name: organizationId
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+      responses:
+        "200":
+          description: Authorized Projects only
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    post:
+      tags: [Projects]
+      operationId: createProject
+      summary: Create a Project in an Organization
+      description: >-
+        Requires effective Organization-level Project creation permission;
+        a caller-supplied role is never authorization. No permanent Project type.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateProject" }
+      responses:
+        "201":
+          description: Project created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Projects]
+      operationId: getProject
+      summary: Read a visible Project
+      responses:
+        "200":
+          description: Project and effective authorization context
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Projects]
+      operationId: updateProject
+      summary: Update Project settings
+      description: >-
+        Requires effective Project administration permission. Archived Projects
+        reject settings/content writes; archive/restore commands are out of scope.
+        Changing defaultProductVersionId initializes only future Document/FAQ/Site
+        objects; it never migrates existing applicability, sources or Publications.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateProject" }
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/WriteRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/spaces:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Spaces]
+      operationId: listSpaces
+      summary: List authorized Spaces in a Project
+      responses:
+        "200":
+          description: No unauthorized titles or counts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Spaces]
+      operationId: createSpace
+      summary: Create a Space owned by the path Project
+      description: Requires effective Space creation permission; archived Project rejects creation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateSpace" }
+      responses:
+        "201":
+          description: Space created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Space" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/WriteRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/documents:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Documents]
+      operationId: listProjectDocuments
+      summary: Aggregate Documents from authorized Spaces in the Project
+      description: >-
+        Management view across editorial states, not a second repository or a
+        reader search. Filter effective Space/Document permissions before titles
+        and counts. Collection membership grants no access. No Site Active data.
+      responses:
+        "200":
+          description: Authorized Document identities and Locale summaries
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /spaces/{spaceId}/documents:
+    parameters:
+      - { $ref: "#/components/parameters/SpaceId" }
+    get:
+      tags: [Documents]
+      operationId: listSpaceDocuments
+      summary: List authorized Documents owned by one Space
+      responses:
+        "200":
+          description: Authorized identities only; not Collection duplicates
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Documents]
+      operationId: createDocument
+      summary: Create a Document and initial Locale WorkingCopy in the path Space
+      description: >-
+        Path spaceId is the unique owner; projectId is resolved from that Space.
+        Requires effective creation permission in that Space and an unarchived
+        Project/Space. No Revision is created. Membership uses the newly created
+        identity, with Collections in the same Space; never copies the Document.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateDocument" }
+      responses:
+        "201":
+          description: Identity created; read /draft for its mutable content and concurrency basis
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/WriteRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /documents/{documentId}:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    get:
+      tags: [Documents]
+      operationId: getDocument
+      summary: Read Document identity, membership and Locale summaries
+      responses:
+        "200":
+          description: Does not substitute latest WorkingCopy for an approved Revision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Documents]
+      operationId: updateDocument
+      summary: Update Collection membership for this identity
+      description: >-
+        Explicit T009 session requirement in addition to the parent route list.
+        Owner Space/Project and identity are immutable through this operation.
+        Replace the membership set atomically after effective edit permission
+        and Project/Space archive checks. Does not save content or create a Revision.
+        Collection is neither ACL nor publication navigation. T010 refines
+        concurrency for metadata updates too; no silent overwrite is authorized.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Membership" }
+      responses:
+        "200":
+          description: Updated identity membership
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/WriteRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /documents/{documentId}/draft:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - { $ref: "#/components/parameters/Locale" }
+    get:
+      tags: [Documents]
+      operationId: getWorkingCopy
+      summary: Read the exact Locale WorkingCopy and approved comparison basis
+      description: >-
+        No implicit Locale fallback. Missing variant returns not found. This is
+        a mutable WorkingCopy, not a Revision or Publication. T010 maps the
+        concurrency basis to ETag; approval basis cannot serve as a write lock.
+      responses:
+        "200":
+          description: Server WorkingCopy; retain its version separately from approvedRevision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkingCopy" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    put:
+      tags: [Documents]
+      operationId: saveWorkingCopy
+      summary: Replace the exact Locale WorkingCopy without creating a Revision
+      description: >-
+        Requires effective edit permission and unarchived Project/Space/Document.
+        Only the expected current WorkingCopy version may be atomically written;
+        reject stale input even when the approved basis has not changed. Failures
+        preserve local input. Compare only same documentId/locale/approved basis;
+        approval mismatch forbids automatic merge. No new Branch or Revision.
+        T010 must define ETag/If-Match and the recoverable conflict payload.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SaveWorkingCopy" }
+      responses:
+        "200":
+          description: Saved WorkingCopy with new version; no Revision or publication side effect
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkingCopy" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/WriteRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /documents/{documentId}/revisions:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - { $ref: "#/components/parameters/Locale" }
+    post:
+      tags: [Documents]
+      operationId: createRevision
+      summary: Freeze an exact saved WorkingCopy as an immutable Locale Revision
+      description: >-
+        Requires effective submission permission and unarchived Project/Space/Document.
+        Snapshot only expectedWorkingCopyVersion, or reject stale input. No
+        unsaved body in this request. Review/submission/approval records in Phase 1
+        must name the returned documentId/locale/revision exactly; never latest.
+        Creation alone neither approves nor publishes; no Site build or activation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateRevision" }
+      responses:
+        "201":
+          description: Immutable content snapshot; not an approval decision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Revision" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/WriteRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    get:
+      tags: [Documents]
+      operationId: listRevisions
+      summary: List immutable Revisions for exactly one Document Locale
+      description: >-
+        Optional revision selects an exact immutable snapshot for review or
+        comparison. Revision number is not product version, API version or
+        DefinitionRevision. Approval is a separate record, never a mutable body.
+      parameters:
+        - name: revision
+          in: query
+          schema: { $ref: "#/components/schemas/RevisionNumber" }
+      responses:
+        "200":
+          description: Authorized immutable content; missing exact revision gives an empty items array
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RevisionList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: >-
+        Server authenticates the principal and resolves effective Organization,
+        Project, Space and Document permissions. Token issuance/SSO is outside
+        this contract; clients cannot assert role or bypass Space ACL via Audience.
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    SpaceId:
+      name: spaceId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    DocumentId:
+      name: documentId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    Locale:
+      name: locale
+      in: query
+      required: true
+      description: Exact Locale variant; never silently fall back to a different variant
+      schema: { $ref: "#/components/schemas/Locale" }
+  responses:
+    Unauthenticated:
+      description: Authentication missing or invalid. No object content, title or count disclosed. T010 defines problem+json.
+    Forbidden:
+      description: >-
+        Effective scope permission denied or revoked. No unauthorized titles,
+        counts, latest WorkingCopy or approved basis in the response. T010
+        finalizes masking/non-disclosure and problem+json, not client role flags.
+    NotFound:
+      description: Resource or exact Locale variant unavailable. No unauthorized content disclosed; T010 finalizes problem+json.
+    Invalid:
+      description: Invalid input or inconsistent membership/reference/Locale/version. T010 defines problem+json and diagnostic shape.
+    WriteRejected:
+      description: >-
+        No write or Revision creation. Project/Space/Document archive freezes
+        content writes; stale WorkingCopy version or changed approval context is
+        a conflict. Preserve local input. T010 defines distinct problem types,
+        409 DOCUMENT_CONFLICT with authorized latest same-document/Locale
+        WorkingCopy and exact approved basis, ETag/If-Match and retry rules.
+        No conflict data if access has been revoked. No automatic Branch/Revision.
+  schemas:
+    Id:
+      type: string
+      minLength: 1
+      maxLength: 128
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    Locale:
+      type: string
+      pattern: "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+      description: BCP47 shape only; producer normalizes casing, not an IANA registry validator
+    RevisionNumber:
+      type: integer
+      minimum: 1
+      maximum: 9007199254740991
+    NullableRevisionNumber:
+      type: [integer, "null"]
+      minimum: 1
+      maximum: 9007199254740991
+      description: Exact revision for this Document/Locale, or null when none
+    NullableId:
+      anyOf:
+        - { $ref: "#/components/schemas/Id" }
+        - { type: "null" }
+    Name:
+      type: string
+      minLength: 1
+    Audience:
+      type: string
+      enum: [Public, Customer, Partner, Internal, Private]
+      description: Classification only, never an ACL, Site access mode or public-risk confirmation
+    ProductVersionIds:
+      type: array
+      uniqueItems: true
+      items: { $ref: "#/components/schemas/Id" }
+      description: >-
+        Explicit applicable product-version identities in this Project; [] means
+        no version selected, not latest. Business applicability/resolution is
+        checked in its owning phase. Revision/API/Publication versions differ.
+    Lifecycle:
+      type: string
+      enum: [active, archived]
+    AuthorizationContext:
+      type: object
+      additionalProperties: false
+      required: [principalId, organizationId, projectId, spaceId, role]
+      description: >-
+        Server-derived effective scope context, never accepted in write requests.
+        Four default roles; role label alone is not an action grant. Project/Space
+        inheritance and Document exceptions must be resolved by the server.
+        Collection has no ACL. Detailed permission matrix is Phase 1.
+      properties:
+        principalId: { $ref: "#/components/schemas/Id" }
+        organizationId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        spaceId: { $ref: "#/components/schemas/NullableId" }
+        role:
+          type: string
+          enum: [administrator, editor, reviewer, viewer]
+    Project:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          projectId,
+          organizationId,
+          name,
+          lifecycle,
+          defaultLocale,
+          defaultProductVersionId,
+          authorization,
+        ]
+      properties:
+        projectId: { $ref: "#/components/schemas/Id" }
+        organizationId: { $ref: "#/components/schemas/Id" }
+        name: { $ref: "#/components/schemas/Name" }
+        lifecycle: { $ref: "#/components/schemas/Lifecycle" }
+        defaultLocale: { $ref: "#/components/schemas/Locale" }
+        defaultProductVersionId: { $ref: "#/components/schemas/NullableId" }
+        authorization: { $ref: "#/components/schemas/AuthorizationContext" }
+    CreateProject:
+      type: object
+      additionalProperties: false
+      required: [organizationId, name, defaultLocale]
+      properties:
+        organizationId: { $ref: "#/components/schemas/Id" }
+        name: { $ref: "#/components/schemas/Name" }
+        defaultLocale: { $ref: "#/components/schemas/Locale" }
+    UpdateProject:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { $ref: "#/components/schemas/Name" }
+        defaultLocale: { $ref: "#/components/schemas/Locale" }
+        defaultProductVersionId: { $ref: "#/components/schemas/NullableId" }
+    Space:
+      type: object
+      additionalProperties: false
+      required: [spaceId, projectId, name, lifecycle, authorization]
+      properties:
+        spaceId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        name: { $ref: "#/components/schemas/Name" }
+        lifecycle: { $ref: "#/components/schemas/Lifecycle" }
+        authorization: { $ref: "#/components/schemas/AuthorizationContext" }
+    CreateSpace:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { $ref: "#/components/schemas/Name" }
+    Membership:
+      type: object
+      additionalProperties: false
+      required: [collectionIds, primaryCollectionId]
+      description: >-
+        0..N distinct Collections of the owning Space for the same Document
+        identity. primaryCollectionId is null or exactly one member of
+        collectionIds. The server verifies same-Space ownership/existence and
+        membership; JSON Schema alone cannot prove these relations. No ACL or
+        Site navigation is created by membership. No reparenting via this DTO.
+      properties:
+        collectionIds:
+          type: array
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/Id" }
+        primaryCollectionId: { $ref: "#/components/schemas/NullableId" }
+    VariantSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [locale, title, editorialState, approvedRevision, reviewRevision]
+      properties:
+        locale: { $ref: "#/components/schemas/Locale" }
+        title: { $ref: "#/components/schemas/Name" }
+        editorialState:
+          type: string
+          enum: [draft, in_review, approved, archived]
+          description: Editorial display only; no global published state and no API-definition review state
+        approvedRevision:
+          { $ref: "#/components/schemas/NullableRevisionNumber" }
+        reviewRevision:
+          $ref: "#/components/schemas/NullableRevisionNumber"
+          description: Exact immutable target of an open review for this Locale; never follows WorkingCopy
+    Document:
+      type: object
+      additionalProperties: false
+      required:
+        [documentId, projectId, spaceId, membership, variants, authorization]
+      description: >-
+        Single identity with exactly one Space; Locale variants never create
+        extra identities or Spaces. Server enforces unique Locale entries and
+        validates all revision references against this identity and Locale.
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        spaceId: { $ref: "#/components/schemas/Id" }
+        membership: { $ref: "#/components/schemas/Membership" }
+        variants:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/VariantSummary" }
+        authorization: { $ref: "#/components/schemas/AuthorizationContext" }
+    CreateDocument:
+      type: object
+      additionalProperties: false
+      required: [locale, title, audience, body, membership]
+      properties:
+        locale: { $ref: "#/components/schemas/Locale" }
+        title: { $ref: "#/components/schemas/Name" }
+        audience: { $ref: "#/components/schemas/Audience" }
+        applicableProductVersionIds:
+          $ref: "#/components/schemas/ProductVersionIds"
+          description: Omitted only at creation inherits the Project default as the initial selection; null default yields []. Later default changes do not rewrite it.
+        body: { $ref: "#/components/schemas/KDoc" }
+        membership: { $ref: "#/components/schemas/Membership" }
+    KDoc:
+      $ref: ../packages/kdoc-schema/schema.json
+      description: Formal KDoc V1 only, not Tiptap JSON or arbitrary HTML; existing validator additionally enforces stable unique block IDs
+    WorkingCopy:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          documentId,
+          locale,
+          workingCopyVersion,
+          approvedRevision,
+          title,
+          audience,
+          applicableProductVersionIds,
+          body,
+        ]
+      description: >-
+        Server current mutable value. workingCopyVersion is an opaque concurrency
+        basis, not a content Revision or approval number. approvedRevision is
+        the exact comparison basis for this Document/Locale (nullable); the
+        server returns current context after each successful save. T010 owns
+        HTTP token mapping. Same approval does not imply unchanged WorkingCopy.
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        workingCopyVersion: { $ref: "#/components/schemas/Name" }
+        approvedRevision:
+          { $ref: "#/components/schemas/NullableRevisionNumber" }
+        title: { $ref: "#/components/schemas/Name" }
+        audience: { $ref: "#/components/schemas/Audience" }
+        applicableProductVersionIds:
+          { $ref: "#/components/schemas/ProductVersionIds" }
+        body: { $ref: "#/components/schemas/KDoc" }
+    SaveWorkingCopy:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          expectedWorkingCopyVersion,
+          expectedApprovedRevision,
+          title,
+          audience,
+          applicableProductVersionIds,
+          body,
+        ]
+      description: >-
+        Full content replacement for the path Document and query Locale. Client
+        retains its unsaved input, documentId/locale and approved basis on any
+        failure. Expected approval basis identifies comparison context and is
+        never a substitute for the independently checked WorkingCopy version.
+        T010 must finalize representation with ETag/If-Match before codegen.
+      properties:
+        expectedWorkingCopyVersion: { $ref: "#/components/schemas/Name" }
+        expectedApprovedRevision:
+          { $ref: "#/components/schemas/NullableRevisionNumber" }
+        title: { $ref: "#/components/schemas/Name" }
+        audience: { $ref: "#/components/schemas/Audience" }
+        applicableProductVersionIds:
+          { $ref: "#/components/schemas/ProductVersionIds" }
+        body: { $ref: "#/components/schemas/KDoc" }
+    CreateRevision:
+      type: object
+      additionalProperties: false
+      required: [expectedWorkingCopyVersion, expectedApprovedRevision]
+      properties:
+        expectedWorkingCopyVersion: { $ref: "#/components/schemas/Name" }
+        expectedApprovedRevision:
+          { $ref: "#/components/schemas/NullableRevisionNumber" }
+    Revision:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          documentId,
+          locale,
+          revision,
+          sourceWorkingCopyVersion,
+          title,
+          audience,
+          applicableProductVersionIds,
+          body,
+        ]
+      description: >-
+        Immutable content snapshot at documentId/locale/revision. Review and
+        approval decisions bind this exact tuple separately. Neither current
+        WorkingCopy nor Site Active pointer can replace it. Body, metadata,
+        applicable versions and fixed Snippet revisions remain immutable.
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        revision: { $ref: "#/components/schemas/RevisionNumber" }
+        sourceWorkingCopyVersion: { $ref: "#/components/schemas/Name" }
+        title: { $ref: "#/components/schemas/Name" }
+        audience: { $ref: "#/components/schemas/Audience" }
+        applicableProductVersionIds:
+          { $ref: "#/components/schemas/ProductVersionIds" }
+        body: { $ref: "#/components/schemas/KDoc" }
+    ProjectList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Project" }
+    SpaceList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Space" }
+    DocumentList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Document" }
+    RevisionList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Revision" }

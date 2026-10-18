@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { publicationFixtureFiles } from "./publication-fixture.mjs";
+import { openapiFiles } from "./openapi-contract.mjs";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ignored = new Set([
@@ -93,8 +94,14 @@ export function plan(root, action) {
     const hasPublication = contractFiles.some((p) =>
       relative(root, p).startsWith("packages/publication-schema/"),
     );
+    const hasOpenAPI =
+      contractFiles.some((p) => relative(root, p).startsWith("api/")) ||
+      existsSync(join(root, "scripts/openapi-contract.mjs"));
     const unowned = contractFiles.filter(
-      (p) => ![...kdocFiles, ...publicationFiles].includes(relative(root, p)),
+      (p) =>
+        ![...kdocFiles, ...publicationFiles, ...openapiFiles].includes(
+          relative(root, p),
+        ),
     );
     if (unowned.length)
       throw new Error(
@@ -114,6 +121,12 @@ export function plan(root, action) {
         add("node", [join(root, "scripts/publication-contract.mjs")]);
         add("node", [join(root, "scripts/publication-fixture.mjs")]);
       }
+      if (hasOpenAPI) {
+        for (const path of openapiFiles)
+          if (!existsSync(join(root, path)))
+            throw new Error(`Missing OpenAPI validation input: ${path}`);
+        add("node", [join(root, "scripts/openapi-contract.mjs")]);
+      }
       return { steps, reason: undefined };
     }
     return {
@@ -132,6 +145,7 @@ export function plan(root, action) {
       "tsconfig.json",
       ".prettierrc.json",
       "docs/development/toolchain.md",
+      ...files(join(root, "api")).map((p) => relative(root, p)),
       ...files(join(root, "packages/kdoc-schema")).map((p) =>
         relative(root, p),
       ),

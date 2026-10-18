@@ -55,9 +55,9 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 当前阶段
 
-当前已完成 Phase 0 的 workspace/工具链/ADR（P0-T001～003）、[KDoc V1 Schema 与 TS/Go validator](./packages/kdoc-schema/README.md)（P0-T004/005，含诊断兼容修正）、[current-version migration](./packages/kdoc-schema/MIGRATION.md)（P0-T006）及 [Publication V1 正式合同](./packages/publication-schema/README.md)（P0-T007）。本轮仅执行 [P0-T008](./docs/issues/phase-0/P0-T008.md)，交付可离线读取的 [AirPLM 完整 fixture](./packages/publication-schema/fixtures/airplm/README.md)：正常/缺失隐藏/显式回退三包、固定依赖、真实资源摘要和预期输出，已接入根验证；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；OpenAPI、数据库 Migration、Renderer 应用与业务服务仍待后续任务，P0-EXIT 未放行。
+当前已完成 Phase 0 的 workspace/工具链/ADR（P0-T001～003）、[KDoc V1 Schema 与 TS/Go validator](./packages/kdoc-schema/README.md)（P0-T004/005，含诊断兼容修正）、[current-version migration](./packages/kdoc-schema/MIGRATION.md)（P0-T006）、[Publication V1 正式合同](./packages/publication-schema/README.md)（P0-T007）及 [AirPLM 完整 fixture](./packages/publication-schema/fixtures/airplm/README.md)（P0-T008）。本轮仅执行 [P0-T009](./docs/issues/phase-0/P0-T009.md)，交付 [正式 OpenAPI 3.1 合同与边界说明](./api/README.md)、15 个操作、请求响应 fixture 和真实根验证接入；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；统一错误/并发协议（T010）、codegen（T011）、数据库 Migration、Renderer 应用与业务服务仍待后续任务，P0-EXIT 未放行。
 
-[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T008，不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
+[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T009，不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
 
 52 个页面/状态模板与 10 项业务规则已获人工确认。实现以 [最终设计决策](./docs/design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)、[选定原型索引](./docs/design/REVIEW-INDEX.md)及其附带纠正为依据；早期评审记录中的待确认描述不再作为启动条件。原型批准不代替后续功能、权限、并发、发布原子性与可访问性验收。
 
@@ -81,7 +81,8 @@ pnpm -r list --depth -1
 | `packages/publication-schema/`                                                | Publication V1 正式 Schema、最小正反例、AirPLM 三种 Locale 完整 fixture 与匹配资源/预期输出                      |
 | `packages/kdoc-tiptap/`、`packages/kdoc-renderer/`、`packages/kdoc-markdown/` | KDoc 适配与渲染的目录说明                                                                                        |
 | `packages/site-sdk/`、`packages/theme-default/`                               | 站点 SDK 与默认主题的目录说明                                                                                    |
-| `api/`、`deploy/`                                                             | OpenAPI 与部署/本地基础设施的目录说明                                                                            |
+| `api/`                                                                        | 正式 OpenAPI 3.1、请求响应 fixture、授权/状态与 T010 承接说明；无服务或生成绑定                                     |
+| `deploy/`                                                                     | 部署/本地基础设施的目录说明                                                                                        |
 | `docs/`                                                                       | 保留既有设计、计划与本地 Issue；记录执行证据                                                                     |
 
 ## 开发工具链
@@ -97,4 +98,4 @@ pnpm build
 pnpm validate-contracts
 ```
 
-`pnpm format` 负责格式化。当前 lint 检查根元数据、工具脚本、KDoc 合同目录、backend Go 源码（gofmt + go vet）与 Go workspace/module 解析；test 运行工具链回归、KDoc 结构/边界测试、共享 fixture 矩阵与 TS/Go 一致性断言（`go test ./...`）；validate-contracts 用 Ajv strict 编译正式 Schema、核验最小正反样例并逐条断言共享 fixture 矩阵。build 现在真实执行 `go build ./...`（backend 可编译），仍无前端/服务应用可构建，未验证业务构建。合同通过不证明引用已批准、授权、发布或跨端业务一致性。新增内容缺少检查配置会失败；Go `go 1.25.0` 为语言/最低要求，运行时固定版本与之分开。
+`pnpm format` 负责格式化。当前 lint 检查根元数据、工具脚本、KDoc/Publication/API 合同目录、backend Go 源码（gofmt + go vet）与 Go workspace/module 解析；test 运行工具链回归、合同结构/边界测试、共享 fixture 矩阵与 TS/Go 一致性断言（`go test ./...`）。validate-contracts 用 Ajv strict 编译正式 Schema、核验 KDoc/迁移/Publication 及真实资源预期，并用真实 swagger-parser 验证 OpenAPI 元结构/本地引用，再按实际请求响应模型验证 fixture。build 真实执行 `go build ./...`（backend 可编译），仍无前端/服务应用可构建，未验证业务构建。合同通过不证明引用已批准、授权、发布或跨端业务一致性。新增内容缺少检查配置会失败；Go `go 1.25.0` 为语言/最低要求，运行时固定版本与之分开。

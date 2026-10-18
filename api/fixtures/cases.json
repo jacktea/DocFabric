@@ -1,0 +1,1508 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "listProjects-request",
+      "operationId": "listProjects",
+      "direction": "request",
+      "input": {
+        "query": {
+          "organizationId": "org-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjects-response",
+      "operationId": "listProjects",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "items": [
+          {
+            "projectId": "project-1",
+            "organizationId": "org-1",
+            "name": "AirPLM",
+            "lifecycle": "active",
+            "defaultLocale": "en",
+            "defaultProductVersionId": null,
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": null,
+              "role": "administrator"
+            }
+          }
+        ]
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProject-request",
+      "operationId": "createProject",
+      "direction": "request",
+      "input": {
+        "body": {
+          "organizationId": "org-1",
+          "name": "AirPLM",
+          "defaultLocale": "en"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProject-response",
+      "operationId": "createProject",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "projectId": "project-1",
+        "organizationId": "org-1",
+        "name": "AirPLM",
+        "lifecycle": "active",
+        "defaultLocale": "en",
+        "defaultProductVersionId": null,
+        "authorization": {
+          "principalId": "user-1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": null,
+          "role": "administrator"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProject-request",
+      "operationId": "getProject",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProject-response",
+      "operationId": "getProject",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "projectId": "project-1",
+        "organizationId": "org-1",
+        "name": "AirPLM",
+        "lifecycle": "active",
+        "defaultLocale": "en",
+        "defaultProductVersionId": null,
+        "authorization": {
+          "principalId": "user-1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": null,
+          "role": "administrator"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProject-request",
+      "operationId": "updateProject",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "defaultProductVersionId": "version-2"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProject-response",
+      "operationId": "updateProject",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "projectId": "project-1",
+        "organizationId": "org-1",
+        "name": "AirPLM",
+        "lifecycle": "active",
+        "defaultLocale": "en",
+        "defaultProductVersionId": "version-2",
+        "authorization": {
+          "principalId": "user-1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": null,
+          "role": "administrator"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaces-request",
+      "operationId": "listSpaces",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaces-response",
+      "operationId": "listSpaces",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "items": [
+          {
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "name": "Guides",
+            "lifecycle": "active",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        ]
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpace-request",
+      "operationId": "createSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "Guides"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpace-response",
+      "operationId": "createSpace",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "spaceId": "space-1",
+        "projectId": "project-1",
+        "name": "Guides",
+        "lifecycle": "active",
+        "authorization": {
+          "principalId": "user-1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "role": "administrator"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectDocuments-request",
+      "operationId": "listProjectDocuments",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectDocuments-response",
+      "operationId": "listProjectDocuments",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "items": [
+          {
+            "documentId": "doc-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "membership": {
+              "collectionIds": ["collection-1", "collection-2"],
+              "primaryCollectionId": null
+            },
+            "variants": [
+              {
+                "locale": "en",
+                "title": "User guide",
+                "editorialState": "draft",
+                "approvedRevision": 3,
+                "reviewRevision": null
+              }
+            ],
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        ]
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceDocuments-request",
+      "operationId": "listSpaceDocuments",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceDocuments-response",
+      "operationId": "listSpaceDocuments",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "items": [
+          {
+            "documentId": "doc-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "membership": {
+              "collectionIds": ["collection-1", "collection-2"],
+              "primaryCollectionId": null
+            },
+            "variants": [
+              {
+                "locale": "en",
+                "title": "User guide",
+                "editorialState": "draft",
+                "approvedRevision": 3,
+                "reviewRevision": null
+              }
+            ],
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        ]
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocument-request",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "locale": "en",
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          },
+          "membership": {
+            "collectionIds": ["collection-1", "collection-2"],
+            "primaryCollectionId": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocument-response",
+      "operationId": "createDocument",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "documentId": "doc-1",
+        "projectId": "project-1",
+        "spaceId": "space-1",
+        "membership": {
+          "collectionIds": ["collection-1", "collection-2"],
+          "primaryCollectionId": null
+        },
+        "variants": [
+          {
+            "locale": "en",
+            "title": "User guide",
+            "editorialState": "draft",
+            "approvedRevision": null,
+            "reviewRevision": null
+          }
+        ],
+        "authorization": {
+          "principalId": "user-1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "role": "administrator"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocument-request",
+      "operationId": "getDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocument-response",
+      "operationId": "getDocument",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "documentId": "doc-1",
+        "projectId": "project-1",
+        "spaceId": "space-1",
+        "membership": {
+          "collectionIds": ["collection-1", "collection-2"],
+          "primaryCollectionId": null
+        },
+        "variants": [
+          {
+            "locale": "en",
+            "title": "User guide",
+            "editorialState": "draft",
+            "approvedRevision": 3,
+            "reviewRevision": null
+          }
+        ],
+        "authorization": {
+          "principalId": "user-1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "role": "administrator"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocument-request",
+      "operationId": "updateDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "collectionIds": ["collection-1", "collection-2"],
+          "primaryCollectionId": "collection-2"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocument-response",
+      "operationId": "updateDocument",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "documentId": "doc-1",
+        "projectId": "project-1",
+        "spaceId": "space-1",
+        "membership": {
+          "collectionIds": ["collection-1", "collection-2"],
+          "primaryCollectionId": "collection-2"
+        },
+        "variants": [
+          {
+            "locale": "en",
+            "title": "User guide",
+            "editorialState": "draft",
+            "approvedRevision": 3,
+            "reviewRevision": null
+          }
+        ],
+        "authorization": {
+          "principalId": "user-1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "role": "administrator"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getWorkingCopy-request",
+      "operationId": "getWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getWorkingCopy-response",
+      "operationId": "getWorkingCopy",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "documentId": "doc-1",
+        "locale": "en",
+        "workingCopyVersion": "wc-8",
+        "approvedRevision": 3,
+        "title": "User guide",
+        "audience": "Customer",
+        "applicableProductVersionIds": ["version-1"],
+        "body": {
+          "schema": "kdoc",
+          "version": 1,
+          "type": "document",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "intro",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "AirPLM guide"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveWorkingCopy-request",
+      "operationId": "saveWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-7",
+          "expectedApprovedRevision": 3,
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveWorkingCopy-response",
+      "operationId": "saveWorkingCopy",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "documentId": "doc-1",
+        "locale": "en",
+        "workingCopyVersion": "wc-8",
+        "approvedRevision": 3,
+        "title": "User guide",
+        "audience": "Customer",
+        "applicableProductVersionIds": ["version-1"],
+        "body": {
+          "schema": "kdoc",
+          "version": 1,
+          "type": "document",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "intro",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "AirPLM guide"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createRevision-request",
+      "operationId": "createRevision",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-8",
+          "expectedApprovedRevision": 3
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createRevision-response",
+      "operationId": "createRevision",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "documentId": "doc-1",
+        "locale": "en",
+        "revision": 4,
+        "sourceWorkingCopyVersion": "wc-8",
+        "title": "User guide",
+        "audience": "Customer",
+        "applicableProductVersionIds": ["version-1"],
+        "body": {
+          "schema": "kdoc",
+          "version": 1,
+          "type": "document",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "intro",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "AirPLM guide"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listRevisions-request",
+      "operationId": "listRevisions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en",
+          "revision": 4
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listRevisions-response",
+      "operationId": "listRevisions",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "items": [
+          {
+            "documentId": "doc-1",
+            "locale": "en",
+            "revision": 4,
+            "sourceWorkingCopyVersion": "wc-8",
+            "title": "User guide",
+            "audience": "Customer",
+            "applicableProductVersionIds": ["version-1"],
+            "body": {
+              "schema": "kdoc",
+              "version": 1,
+              "type": "document",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "intro",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "AirPLM guide"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "save-missing-write-basis",
+      "operationId": "saveWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 3,
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "save-missing-approval-context",
+      "operationId": "saveWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-7",
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "save-moving-approval-basis",
+      "operationId": "saveWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-7",
+          "expectedApprovedRevision": "latest",
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "save-missing-locale",
+      "operationId": "saveWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-7",
+          "expectedApprovedRevision": 3,
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "save-forged-role",
+      "operationId": "saveWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-7",
+          "expectedApprovedRevision": 3,
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          },
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": null,
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "save-no-branch-entity",
+      "operationId": "saveWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-7",
+          "expectedApprovedRevision": 3,
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          },
+          "branchId": "branch-1"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "save-no-tiptap-json",
+      "operationId": "saveWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-7",
+          "expectedApprovedRevision": 3,
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "type": "doc",
+            "content": []
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "save-no-html",
+      "operationId": "saveWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-7",
+          "expectedApprovedRevision": 3,
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "html",
+                "id": "html-1",
+                "html": "<b>unsafe</b>"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "save-duplicate-block-ids",
+      "operationId": "saveWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-7",
+          "expectedApprovedRevision": 3,
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "save-duplicate-product-versions",
+      "operationId": "saveWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-7",
+          "expectedApprovedRevision": 3,
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1", "version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "save-invalid-locale",
+      "operationId": "saveWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en/../zh"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-7",
+          "expectedApprovedRevision": 3,
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "save-unsafe-revision-number",
+      "operationId": "saveWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-7",
+          "expectedApprovedRevision": 9007199254740992,
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "save-no-approved-revision-yet",
+      "operationId": "saveWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-7",
+          "expectedApprovedRevision": null,
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "create-missing-owner-space",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "body": {
+          "locale": "en",
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          },
+          "membership": {
+            "collectionIds": ["collection-1", "collection-2"],
+            "primaryCollectionId": null
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "create-no-multiple-owner-spaces",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "locale": "en",
+          "title": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          },
+          "membership": {
+            "collectionIds": ["collection-1", "collection-2"],
+            "primaryCollectionId": null
+          },
+          "spaceIds": ["space-1", "space-2"]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "create-inherit-default-zero-memberships",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "locale": "en",
+          "title": "User guide",
+          "audience": "Customer",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          },
+          "membership": {
+            "collectionIds": [],
+            "primaryCollectionId": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "membership-duplicate-collection",
+      "operationId": "updateDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "collectionIds": ["collection-1", "collection-1"],
+          "primaryCollectionId": "collection-2"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "membership-single-primary",
+      "operationId": "updateDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "collectionIds": ["collection-1", "collection-2"],
+          "primaryCollectionId": ["collection-1", "collection-2"]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "membership-no-reparent",
+      "operationId": "updateDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "collectionIds": ["collection-1", "collection-2"],
+          "primaryCollectionId": "collection-2",
+          "spaceId": "space-2"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "revision-no-unsaved-body",
+      "operationId": "createRevision",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-8",
+          "expectedApprovedRevision": 3,
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "revision-no-approval-claim",
+      "operationId": "createRevision",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "documentId": "doc-1",
+        "locale": "en",
+        "revision": 4,
+        "sourceWorkingCopyVersion": "wc-8",
+        "title": "User guide",
+        "audience": "Customer",
+        "applicableProductVersionIds": ["version-1"],
+        "body": {
+          "schema": "kdoc",
+          "version": 1,
+          "type": "document",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "intro",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "AirPLM guide"
+                }
+              ]
+            }
+          ]
+        },
+        "approved": true
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "workingcopy-no-revision-number",
+      "operationId": "getWorkingCopy",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "documentId": "doc-1",
+        "locale": "en",
+        "workingCopyVersion": "wc-8",
+        "approvedRevision": 3,
+        "title": "User guide",
+        "audience": "Customer",
+        "applicableProductVersionIds": ["version-1"],
+        "body": {
+          "schema": "kdoc",
+          "version": 1,
+          "type": "document",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "intro",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "AirPLM guide"
+                }
+              ]
+            }
+          ]
+        },
+        "revision": 8
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "document-no-global-published",
+      "operationId": "getDocument",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "documentId": "doc-1",
+        "projectId": "project-1",
+        "spaceId": "space-1",
+        "membership": {
+          "collectionIds": ["collection-1", "collection-2"],
+          "primaryCollectionId": null
+        },
+        "variants": [
+          {
+            "locale": "en",
+            "title": "User guide",
+            "editorialState": "published",
+            "approvedRevision": 3,
+            "reviewRevision": null
+          }
+        ],
+        "authorization": {
+          "principalId": "user-1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "role": "administrator"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "project-no-client-lifecycle-write",
+      "operationId": "updateProject",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "defaultProductVersionId": "version-2",
+          "lifecycle": "archived"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "projects-missing-organization-scope",
+      "operationId": "listProjects",
+      "direction": "request",
+      "input": {},
+      "expect": "invalid"
+    },
+    {
+      "id": "revisions-exact-not-latest",
+      "operationId": "listRevisions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en",
+          "revision": "latest"
+        }
+      },
+      "expect": "invalid"
+    }
+  ]
+}
