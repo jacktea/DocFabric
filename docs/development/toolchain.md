@@ -1,8 +1,10 @@
 # 本地工具链基线（P0-T002）
 
-本页描述实际已交付的根工具链。P0-T004～010 已接入正式 KDoc/Publication/OpenAPI、TS/Go validator/migration、AirPLM 资源与统一 HTTP 协议验证。P0-T011 增加 [可复现 codegen](../../tools/codegen/README.md)、实际 TS 子包与 fixture-only Go strict HTTP probe。P0-T012 新增 [PostgreSQL Migration](../../backend/migrations/README.md)；仍没有业务服务、前端应用或 CI 实现；目录 README 不算模块。
+本页描述实际已交付的根工具链。P0-T004～010 已接入正式 KDoc/Publication/OpenAPI、TS/Go validator/migration、AirPLM 资源与统一 HTTP 协议验证。P0-T011 增加 [可复现 codegen](../../tools/codegen/README.md)、实际 TS 子包与 fixture-only Go strict HTTP probe。P0-T012 新增 [PostgreSQL Migration](../../backend/migrations/README.md)；P0-T013 追加数据约束迁移与真实库约束验收；仍没有业务服务、前端应用或 CI 实现；目录 README 不算模块。
 
 P0-T012 新增 `pnpm db:migrate` / `pnpm db:smoke`。Node 标准库加现有 Docker/镜像内 psql，无新 npm/Go 依赖；PostgreSQL 17.2 及镜像摘要固定于 migration manifest。根 lint/test/build/validate-contracts 检查迁移输入归属与顺序，真实库验收单独运行 db:smoke，不能把静态输入检查当成真实数据库通过。
+
+P0-T013 新增 `pnpm db:constraints`：同一隔离容器内先建空库与"T012 已交付前缀"升级库，再对两库运行同一套正反例（归属/同 Space membership/单 Primary、Document+Locale 唯一、修订单调分配与不可变历史、Snippet 单向批准、状态精确目标、WorkingCopy 乐观并发）。约束对象由 `0003_data_constraints.sql` 追加交付，不改写已应用迁移；db:smoke 的版本/表计数改为按 manifest 推导。迁移输入检查额外约束 plpgsql 布局（块 BEGIN 与美元引号同行），避免 runner 保守事务控制扫描的误报；这不放松任何已交付检查。
 
 ## 版本来源与安装
 

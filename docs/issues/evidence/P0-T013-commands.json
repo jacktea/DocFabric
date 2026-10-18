@@ -1,0 +1,144 @@
+{
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baselineCommit": "f2cd1bea77a3ff736b4982e19b5498044485ebd3",
+  "branch": "codex/p0-t001-workspace",
+  "runs": [
+    {
+      "command": "git status --short --branch; git rev-parse HEAD; git log -1 --format='%H %s' -- docs/issues/handoffs/P0-T013-next-session.md",
+      "rootExitCode": 0,
+      "result": "Clean worktree; f2cd1bea77a3ff736b4982e19b5498044485ebd3",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T012-audit.mjs",
+      "rootExitCode": 0,
+      "result": "Before T013 changes only: T012 Done/self_review_passed; 617 protected files; other 93 Issues/9 Gates/32 Epics unchanged; candidates T013/T016/T017/T018",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "docker version --format '{{.Server.Version}}'",
+      "rootExitCode": 0,
+      "result": "Docker 29.4.0 available; same PostgreSQL 17.2 image digest as migration manifest",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "node scripts/db-migrate.mjs --check",
+      "rootExitCode": 1,
+      "attempt": 1,
+      "result": "Runner correctly rejected 0003: plpgsql block BEGIN (line-leading and post-semicolon) matched the conservative transaction-control scan; reworked function layout instead of relaxing the delivered guard",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "node scripts/db-migrate.mjs --check",
+      "rootExitCode": 0,
+      "attempt": 2,
+      "result": "Migration inputs OK: 3 ordered SQL files",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "rootExitCode": 1,
+      "attempt": 1,
+      "result": "Snippet body negative case rewrote the identical stored literal; IS DISTINCT FROM correctly allowed it — test defect; also pinned the approval-change probe to an explicit timestamp",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "rootExitCode": 0,
+      "attempt": 2,
+      "result": "Fresh and T012-upgrade databases both passed the identical constraint suite; container and anonymous volume removed",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "rootExitCode": 0,
+      "result": "Empty DB, 3 ordered versions, 20 tables, replay, drift rejection, DDL rollback, KDoc round trip, draft/revision independence, exact review target, future-only default, retained history",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm codegen",
+      "rootExitCode": 0,
+      "result": "Normal generator updates only manifest.inputs.package.json for the new db:constraints script; generated Go/TS bytes unchanged",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm exec prettier --write scripts/db-constraints.mjs scripts/db-smoke.mjs backend/migrations/manifest.json package.json docs/issues/registry.json",
+      "rootExitCode": 0,
+      "result": "db-constraints.mjs reformatted; other files already conformant",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm test",
+      "rootExitCode": 1,
+      "attempt": 1,
+      "result": "51/52: migration plan discovery correctly pinned the delivered set at [1,2] and failed closed on the third file",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm test",
+      "rootExitCode": 0,
+      "attempt": 2,
+      "result": "52/52 Node tests plus TS client compile and Go tests; 158 full fixture-only transport exchanges retained",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    }
+  ],
+  "finalAcceptance": [
+    {
+      "command": "pnpm db:constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Database preparation: container=docfabric-p0-t013-<pid>; databases=docfabric_migration_smoke(fresh full set) + docfabric_upgrade_probe(T012 delivered prefix first); network=none; no host ports/mounts\nPostgreSQL psql (PostgreSQL) 17.2 image postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3\n1|0001_core.sql|1e7d7e129081dd5086bbd1fe689a20d5dd8d00e28035b273fab10f3cecb69107\n2|0002_role_relations.sql|552e14d40bb32c49d4deff9167c8c06ade32489dba90877f30f7273b73614ce5\n3|0003_data_constraints.sql|661afd0cb5800d000bbb335fd5b56ac002d6d95746a916d59888f52def95810c\nPASS (docfabric_migration_smoke): ownership/membership/primary, variant uniqueness, monotonic revision allocation, immutable document/asset/snippet history, one-way snippet approval, exact state targets, working-copy optimistic concurrency.\nPASS (docfabric_upgrade_probe): ownership/membership/primary, variant uniqueness, monotonic revision allocation, immutable document/asset/snippet history, one-way snippet approval, exact state targets, working-copy optimistic concurrency.\nLIMIT: effective ACL/inheritance, archive write rejection, runtime transaction concurrency, durable idempotency and publication atomicity remain service/Phase 1+ obligations.\nDisposable PostgreSQL container/anonymous volume removed.",
+      "stderr": ""
+    },
+    {
+      "command": "pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "PASS: empty database, 3 ordered versions, 20 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.\nLIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.\nDisposable PostgreSQL container/anonymous volume removed.",
+      "stderr": ""
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+      "stderr": ""
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Prettier/checkJs/noEmit, client TS, gofmt and go vet passed",
+      "stderr": ""
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "tests 52; pass 52; fail 0; go test ./... ok",
+      "stderr": ""
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Real TypeScript compile and go build ./...",
+      "stderr": ""
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Migration inputs OK: 3 ordered SQL files; KDoc/Publication/AirPLM/OpenAPI 15 ops/56 cases/140 exchanges/22 sequences passed",
+      "stderr": ""
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Codegen check: 0.2.0, 15 operations, Go interface / TS paths / manifest reproducible",
+      "stderr": ""
+    }
+  ],
+  "limits": "Storage-level constraints and minimal data-access patterns only. Effective ACL/inheritance, archive write rejection, runtime transactional concurrency, token rotation policy, durable 24h idempotency and publication atomicity remain unverified. No external model or push/deployment."
+}

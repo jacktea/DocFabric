@@ -1,0 +1,483 @@
+// Real PostgreSQL only. P0-T013 constraint acceptance: fresh install and T012
+// upgrade paths in one disposable container, then positive and negative cases.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  loadMigrations,
+  migrationSQL,
+  migrationDirectory,
+} from "./db-migrate.mjs";
+const manifest = JSON.parse(
+  readFileSync(`${migrationDirectory}/manifest.json`, "utf8"),
+);
+const container = `docfabric-p0-t013-${process.pid}`;
+const FRESH = "docfabric_migration_smoke";
+const UPGRADE = "docfabric_upgrade_probe";
+const guards = [
+  "document_revisions_immutable",
+  "document_revisions_monotonic_insert",
+  "asset_versions_immutable",
+  "snippet_revisions_guard",
+  "snippet_revisions_monotonic_insert",
+];
+/** @param {string[]} args */
+function docker(args) {
+  const r = spawnSync("docker", args, { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr || String(r.error));
+  return r.stdout.trim();
+}
+/** @param {string} database @param {string} sql @param {boolean} [success] */
+function query(database, sql, success = true) {
+  const r = spawnSync(
+    "docker",
+    [
+      "exec",
+      "-i",
+      container,
+      "psql",
+      "-U",
+      "postgres",
+      "-X",
+      "-A",
+      "-t",
+      "--set",
+      "ON_ERROR_STOP=on",
+      "--dbname",
+      database,
+    ],
+    { input: sql, encoding: "utf8" },
+  );
+  assert.equal(r.status === 0, success, r.stderr || r.stdout);
+  return (success ? r.stdout : r.stderr).trim();
+}
+const body = JSON.parse(
+  readFileSync(
+    new URL("../packages/kdoc-schema/examples/valid.json", import.meta.url),
+    "utf8",
+  ),
+);
+const literal = JSON.stringify(body).replaceAll("'", "''");
+/** Shared acceptance suite; runs identically on both database paths. @param {string} db */
+function suite(db) {
+  query(
+    db,
+    `INSERT INTO organizations(id,name) VALUES ('org','Org');
+INSERT INTO users(id,display_name) VALUES ('user','User'),('user2','User 2');
+INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES ('project','org','Project','en-US','meta_1'),('project2','org','Project 2','en-US','meta_2');
+INSERT INTO project_versions(id,project_id,name) VALUES ('v1','project','V1'),('v2','project','V2'),('pv2','project2','PV2');
+UPDATE projects SET default_product_version_id='v1' WHERE id='project';
+INSERT INTO spaces(id,project_id,name) VALUES ('space','project','Space'),('space2','project','Space 2'),('space3','project2','P2 Space');
+INSERT INTO collections(id,space_id,name) VALUES ('col_a','space','A'),('col_b','space','B'),('col_c','space2','C');
+INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES ('doc','project','space','doc_1');
+INSERT INTO document_variants(document_id,locale) VALUES ('doc','en-US'),('doc','zh-CN');
+INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES ('doc','en-US','draft_1','Title','Public','["v1"]','${literal}'),('doc','zh-CN','draft_1','标题','Public','["v1"]','${literal}');
+INSERT INTO assets(id,project_id,name,default_alt_text) VALUES ('asset','project','Image','alt');
+INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');`,
+  );
+  // Ownership and scoping.
+  assert.match(
+    query(
+      db,
+      "INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES ('bad','nope','Bad','en-US','m');",
+      false,
+    ),
+    /violates foreign key/,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE projects SET default_product_version_id='pv2' WHERE id='project';",
+      false,
+    ),
+    /violates foreign key/,
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES ('doc2','project2','space','doc_2');",
+      false,
+    ),
+    /violates foreign key/,
+  );
+  // Membership: multiple same-Space memberships, at most one Primary, no cross-Space.
+  query(
+    db,
+    "INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary) VALUES ('space','col_a','doc',true),('space','col_b','doc',false);",
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO collection_documents(space_id,collection_id,document_id) VALUES ('space','col_a','doc');",
+      false,
+    ),
+    /duplicate key/,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE collection_documents SET is_primary=true WHERE collection_id='col_b';",
+      false,
+    ),
+    /collection_documents_one_primary/,
+  );
+  query(
+    db,
+    "UPDATE collection_documents SET is_primary=false WHERE collection_id='col_a';",
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO collection_documents(space_id,collection_id,document_id) VALUES ('space2','col_c','doc');",
+      false,
+    ),
+    /violates foreign key/,
+  );
+  // Variant uniqueness per Document + Locale.
+  assert.match(
+    query(
+      db,
+      "INSERT INTO document_variants(document_id,locale) VALUES ('doc','en-US');",
+      false,
+    ),
+    /duplicate key/,
+  );
+  // Monotonic document revision allocation, then immutable history.
+  assert.match(
+    query(
+      db,
+      `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES ('doc','en-US',5,'draft_1','Title','Public','["v1"]','${literal}');`,
+      false,
+    ),
+    /must be exactly the current maximum plus one/,
+  );
+  query(
+    db,
+    "INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) SELECT document_id,locale,1,version,title,audience,applicable_product_version_ids,body FROM document_working_copies WHERE document_id='doc' AND locale='en-US';",
+  );
+  assert.match(
+    query(
+      db,
+      `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES ('doc','en-US',1,'draft_1','Title','Public','["v1"]','${literal}');`,
+      false,
+    ),
+    /must be exactly the current maximum plus one/,
+  );
+  assert.match(
+    query(
+      db,
+      `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES ('doc','en-US',3,'draft_1','Title','Public','["v1"]','${literal}');`,
+      false,
+    ),
+    /must be exactly the current maximum plus one/,
+  );
+  query(
+    db,
+    "INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) SELECT document_id,locale,2,version,title,audience,applicable_product_version_ids,body FROM document_working_copies WHERE document_id='doc' AND locale='en-US';",
+  );
+  query(
+    db,
+    `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) SELECT 'doc','en-US',n,'draft_1','Title','Public','["v1"]','${literal}' FROM generate_series(3,4) AS n;`,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE document_revisions SET title='Rewritten' WHERE revision_no=1;",
+      false,
+    ),
+    /document_revisions rows are immutable/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE document_revisions SET body='${literal}' WHERE revision_no=1;`,
+      false,
+    ),
+    /document_revisions rows are immutable/,
+  );
+  assert.match(
+    query(db, "DELETE FROM document_revisions WHERE revision_no=1;", false),
+    /document_revisions rows are immutable/,
+  );
+  // Variant state must name its exact target.
+  assert.match(
+    query(
+      db,
+      "UPDATE document_variants SET editorial_state='in_review' WHERE document_id='doc' AND locale='en-US';",
+      false,
+    ),
+    /document_variants_review_state_target/,
+  );
+  query(
+    db,
+    "UPDATE document_variants SET review_revision=2 WHERE document_id='doc' AND locale='en-US';",
+  );
+  query(
+    db,
+    "UPDATE document_variants SET editorial_state='in_review' WHERE document_id='doc' AND locale='en-US';",
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE document_variants SET editorial_state='approved' WHERE document_id='doc' AND locale='en-US';",
+      false,
+    ),
+    /document_variants_approved_state_target/,
+  );
+  query(
+    db,
+    "UPDATE document_variants SET approved_revision=4, editorial_state='approved' WHERE document_id='doc' AND locale='en-US';",
+  );
+  // WorkingCopy optimistic concurrency on the opaque version token; a save never
+  // creates or rewrites a Revision.
+  query(
+    db,
+    `DO $occ$
+DECLARE
+  affected integer;
+BEGIN
+  UPDATE document_working_copies SET version='draft_3', title='Title 2'
+    WHERE document_id='doc' AND locale='en-US' AND version='draft_1';
+  GET DIAGNOSTICS affected = ROW_COUNT;
+  IF affected <> 1 THEN RAISE EXCEPTION 'current-token save must affect one row, got %', affected; END IF;
+  UPDATE document_working_copies SET title='Stale'
+    WHERE document_id='doc' AND locale='en-US' AND version='draft_1';
+  GET DIAGNOSTICS affected = ROW_COUNT;
+  IF affected <> 0 THEN RAISE EXCEPTION 'stale-token save must affect zero rows, got %', affected; END IF;
+END;
+$occ$;`,
+  );
+  assert.equal(
+    query(
+      db,
+      "SELECT version, title FROM document_working_copies WHERE document_id='doc' AND locale='en-US';",
+    ),
+    "draft_3|Title 2",
+  );
+  assert.match(query(db, "SELECT count(*) FROM document_revisions;"), /\b4\b/);
+  // Asset versions: duplicates rejected, history immutable, replacements append.
+  query(
+    db,
+    "INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES ('asset',1,'asset/1','image/png',1,repeat('a',64)),('asset',2,'asset/2','image/png',2,repeat('b',64));",
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES ('asset',2,'asset/2b','image/png',22,repeat('c',64));",
+      false,
+    ),
+    /duplicate key/,
+  );
+  query(
+    db,
+    "INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES ('asset',3,'asset/3','image/png',3,repeat('d',64));",
+  );
+  assert.match(
+    query(db, "UPDATE asset_versions SET byte_size=99 WHERE version=1;", false),
+    /asset_versions rows are immutable/,
+  );
+  assert.match(
+    query(db, "DELETE FROM asset_versions WHERE version=1;", false),
+    /asset_versions rows are immutable/,
+  );
+  assert.match(query(db, "SELECT count(*) FROM asset_versions;"), /\b3\b/);
+  // Snippet revisions: same-statement multi-locale allocation, duplicate and
+  // backfill rejection, immutable body, one-way paired approval, no deletes.
+  assert.match(
+    query(
+      db,
+      `INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body) VALUES ('snippet',5,'en-US','${literal}');`,
+      false,
+    ),
+    /must extend the current revision or open the next one/,
+  );
+  query(
+    db,
+    `INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,approved_by) VALUES ('snippet',1,'en-US','${literal}',now(),'user'),('snippet',2,'en-US','${literal}',now(),'user'),('snippet',2,'zh-CN','${literal}',now(),'user');`,
+  );
+  assert.match(
+    query(
+      db,
+      `INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body) VALUES ('snippet',2,'en-US','${literal}');`,
+      false,
+    ),
+    /duplicate key/,
+  );
+  assert.match(
+    query(
+      db,
+      `INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body) VALUES ('snippet',1,'zh-CN','${literal}');`,
+      false,
+    ),
+    /must extend the current revision or open the next one/,
+  );
+  query(
+    db,
+    `INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body) VALUES ('snippet',3,'en-US','${literal}');`,
+  );
+  assert.match(
+    query(
+      db,
+      `INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at) VALUES ('snippet',4,'en-US','${literal}',now());`,
+      false,
+    ),
+    /approved_at.*approved_by|check constraint/,
+  );
+  query(
+    db,
+    `INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body) VALUES ('snippet',4,'en-US','${literal}');`,
+  );
+  query(
+    db,
+    "UPDATE snippet_revisions SET approved_at=now(), approved_by='user2' WHERE snippet_id='snippet' AND revision_no=3 AND locale='en-US';",
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE snippet_revisions SET approved_at='2026-01-01T00:00:00Z'::timestamptz WHERE snippet_id='snippet' AND revision_no=3 AND locale='en-US';",
+      false,
+    ),
+    /snippet revision approval is terminal/,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE snippet_revisions SET approved_at=NULL, approved_by=NULL WHERE snippet_id='snippet' AND revision_no=3 AND locale='en-US';",
+      false,
+    ),
+    /snippet revision approval is terminal/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE snippet_revisions SET body = body || '{"tamper":true}'::jsonb WHERE snippet_id='snippet' AND revision_no=1 AND locale='en-US';`,
+      false,
+    ),
+    /identity, body and created_at are immutable/,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE snippet_revisions SET locale='ja-JP' WHERE snippet_id='snippet' AND revision_no=1;",
+      false,
+    ),
+    /identity, body and created_at are immutable/,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE snippet_revisions SET created_at=created_at + interval '1 hour' WHERE snippet_id='snippet' AND revision_no=1;",
+      false,
+    ),
+    /identity, body and created_at are immutable/,
+  );
+  assert.match(
+    query(db, "DELETE FROM snippet_revisions WHERE revision_no=1;", false),
+    /snippet_revisions rows cannot be deleted/,
+  );
+  assert.match(query(db, "SELECT count(*) FROM snippet_revisions;"), /\b5\b/);
+}
+try {
+  console.log(
+    `Database preparation: container=${container}; databases=${FRESH}(fresh full set) + ${UPGRADE}(T012 delivered prefix first); network=none; no host ports/mounts; cwd=${process.cwd()}`,
+  );
+  docker([
+    "run",
+    "--detach",
+    "--name",
+    container,
+    "--network",
+    "none",
+    "--env",
+    "POSTGRES_HOST_AUTH_METHOD=trust",
+    "--env",
+    `POSTGRES_DB=${FRESH}`,
+    manifest.image,
+  ]);
+  let ready = false;
+  for (let i = 0; i < 60; i++) {
+    const r = spawnSync(
+      "docker",
+      ["exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "postgres"],
+      { encoding: "utf8" },
+    );
+    if (r.status === 0) {
+      ready = true;
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  assert(ready, "PostgreSQL readiness timeout");
+  const serverVersion = docker(["exec", container, "psql", "--version"]);
+  assert.match(
+    query(FRESH, "SHOW server_version;"),
+    new RegExp(manifest.postgresVersion.replaceAll(".", "\\.")),
+  );
+  docker([
+    "exec",
+    container,
+    "psql",
+    "-U",
+    "postgres",
+    "-X",
+    "-A",
+    "-t",
+    "--set",
+    "ON_ERROR_STOP=on",
+    "--dbname",
+    "postgres",
+    "-c",
+    `CREATE DATABASE ${UPGRADE};`,
+  ]);
+  const migrations = loadMigrations();
+  console.log("PostgreSQL", serverVersion, "image", manifest.image);
+  // Fresh path: the whole ordered set applies to an empty database.
+  console.log(`Fresh path history:\n${query(FRESH, migrationSQL(migrations))}`);
+  assert.equal(
+    query(FRESH, "SELECT count(*) FROM schema_migrations;"),
+    String(migrations.length),
+  );
+  // Upgrade path: the delivered T012 prefix first, guards absent, then 0003 only.
+  console.log(
+    `T012 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, -1)))}`,
+  );
+  assert.equal(
+    query(UPGRADE, "SELECT count(*) FROM schema_migrations;"),
+    String(migrations.length - 1),
+  );
+  assert.equal(
+    query(
+      UPGRADE,
+      `SELECT count(*) FROM pg_trigger WHERE tgname = ANY(ARRAY[${guards.map((g) => `'${g}'`).join(",")}]);`,
+    ),
+    "0",
+  );
+  console.log(`Upgrade history:\n${query(UPGRADE, migrationSQL(migrations))}`);
+  assert.equal(
+    query(UPGRADE, "SELECT count(*) FROM schema_migrations;"),
+    String(migrations.length),
+  );
+  assert.equal(
+    query(
+      UPGRADE,
+      `SELECT count(*) FROM pg_trigger WHERE tgname = ANY(ARRAY[${guards.map((g) => `'${g}'`).join(",")}]);`,
+    ),
+    String(guards.length),
+  );
+  for (const db of [FRESH, UPGRADE]) {
+    assert.match(
+      query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
+      /\b20\b/, // 0003 adds constraints, not tables
+    );
+    suite(db);
+    console.log(
+      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision allocation, immutable document/asset/snippet history, one-way snippet approval, exact state targets, working-copy optimistic concurrency.`,
+    );
+  }
+  console.log(
+    "LIMIT: effective ACL/inheritance, archive write rejection, runtime transaction concurrency, durable idempotency and publication atomicity remain service/Phase 1+ obligations.",
+  );
+} finally {
+  docker(["rm", "--force", "--volumes", container]);
+  console.log("Disposable PostgreSQL container/anonymous volume removed.");
+}

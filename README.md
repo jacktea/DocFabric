@@ -55,9 +55,9 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 当前阶段
 
-当前已完成 Phase 0 的 workspace/工具链/ADR（P0-T001～003）、[KDoc V1 Schema 与 TS/Go validator](./packages/kdoc-schema/README.md)（P0-T004/005，含诊断兼容修正）、[current-version migration](./packages/kdoc-schema/MIGRATION.md)（P0-T006）、[Publication V1 正式合同](./packages/publication-schema/README.md)（P0-T007）及 [AirPLM 完整 fixture](./packages/publication-schema/fixtures/airplm/README.md)（P0-T008）。P0-T009/010 已交付 [OpenAPI 3.1 及统一 HTTP 协议](./api/README.md)；[P0-T011](./docs/issues/phase-0/P0-T011.md) 已交付 [Go server interface / TS client codegen spike](./tools/codegen/README.md)、全部 15 操作与可复现生成/真实编译/fixture-only HTTP 适配；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；P0-T012 增加首批真实 PostgreSQL Migration，Renderer 应用与业务服务仍待后续任务，P0-EXIT 未放行。
+当前已完成 Phase 0 的 workspace/工具链/ADR（P0-T001～003）、[KDoc V1 Schema 与 TS/Go validator](./packages/kdoc-schema/README.md)（P0-T004/005，含诊断兼容修正）、[current-version migration](./packages/kdoc-schema/MIGRATION.md)（P0-T006）、[Publication V1 正式合同](./packages/publication-schema/README.md)（P0-T007）及 [AirPLM 完整 fixture](./packages/publication-schema/fixtures/airplm/README.md)（P0-T008）。P0-T009/010 已交付 [OpenAPI 3.1 及统一 HTTP 协议](./api/README.md)；[P0-T011](./docs/issues/phase-0/P0-T011.md) 已交付 [Go server interface / TS client codegen spike](./tools/codegen/README.md)、全部 15 操作与可复现生成/真实编译/fixture-only HTTP 适配；P0-T012/013 已交付[首批 PostgreSQL Migration 与存储层数据约束](./backend/migrations/README.md)（不可变历史、修订单调分配、状态精确目标，真实库空库/升级双路径验收）；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；Renderer 应用与业务服务仍待后续任务，P0-EXIT 未放行。
 
-[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T012，交付 [首批 PostgreSQL Migration](./backend/migrations/README.md)，不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
+[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T013，交付数据约束迁移与真实库验收（[backend/migrations](./backend/migrations/README.md)、`pnpm db:constraints`），不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
 
 52 个页面/状态模板与 10 项业务规则已获人工确认。实现以 [最终设计决策](./docs/design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)、[选定原型索引](./docs/design/REVIEW-INDEX.md)及其附带纠正为依据；早期评审记录中的待确认描述不再作为启动条件。原型批准不代替后续功能、权限、并发、发布原子性与可访问性验收。
 

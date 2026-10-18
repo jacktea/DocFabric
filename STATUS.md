@@ -4,7 +4,9 @@ Last updated: 2026-10-18
 
 ## Current Stage
 
-**Phase 0 — P0-T001～P0-T012 Done（12 / 21）**
+**Phase 0 — P0-T001～P0-T013 Done（13 / 21）**
+
+2026-10-18 本轮仅执行 P0-T013（数据约束），cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@f2cd1bea77a3ff736b4982e19b5498044485ebd3`。T012 Done 依赖证据与交接要求已复核，开工前复跑 T012 审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner ZCode（GLM-5.3）。追加 `0003_data_constraints.sql`（不改写已交付迁移）：variant 状态精确目标 CHECK、`document_revisions`/`asset_versions` 普通 UPDATE/DELETE 拒绝、`snippet_revisions` 不可变正文/终态单向批准、Document 修订逐 `(document_id, locale)` 恰为 max+1 与 Snippet 修订 max+1/当前修订追加 locale 的单调分配触发器。`pnpm db:constraints` 在单一隔离容器对空库与 T012 升级库运行同一套正反例（归属/同 Space membership/单 Primary/可空、variant 唯一、跳号重号回填拒绝、同语句多行分配、历史篡改拒绝、状态目标、WorkingCopy 乐观并发谓词、Asset 保留、Snippet 多语言精确历史）。最终 db:constraints/db:smoke、根 toolchain:check/lint/test（52/52 + client TS/Go）/build/validate-contracts/codegen:check 全 exit 0；[执行记录](docs/issues/evidence/P0-T013.md)。有效 ACL/归档拒绝/运行时并发/持久化幂等/发布原子性仍未验证，P0-EXIT 未放行。
 
 2026-10-18 本轮先执行 P0-T012，沿用干净的 `codex/p0-t001-workspace@e41e5b7f803834efde7c4ed6a243e891f772e378`，cwd `/Users/xiaogang/github/jacktea/DocFabric`。T010 Done 依赖与 T011 兼容证据已复核，开工前旧审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner Codex（GPT-6）。随后经 Gemini 4 Argon (High) 对 P0-T006～P0-T012 及 P0-T013 交接提示词完成独立复核，修正 `0001_core.sql` 中 `snippet_revisions` 主键为 `(snippet_id, revision_no, locale)`（对齐 Publication/AirPLM 同修订多语言 Snippet 契约并在真实库 smoke 补验双语同修订共存与重复拒绝）、补强 `publication-contract.mjs` 在 `fallback-to-default` 下的隐藏拒绝与宿主语言绑定校验（统一 `examples/fallback.json` 的 `targetLocale`）、补强 `api-protocol.mjs` 对 `401/403/404` 优先于缺条件头的校验，以及同步 `registry.json#scope`、`STATUS.md` 与 `toolchain.md`。[首批 PostgreSQL 迁移](backend/migrations/README.md)在真实隔离 PostgreSQL 17.2 空库按序建立 16 张核心表/3 张角色关系表与版本记录；最终 db:smoke、根 toolchain:check/lint/test（52/52 + client TS/Go）/build/validate-contracts/codegen:check 全 exit 0；[执行记录](docs/issues/evidence/P0-T012.md)。T013 约束深化与后续服务/发布尚未验证，P0-EXIT 未放行。
 
@@ -12,7 +14,7 @@ Last updated: 2026-10-18
 
 已完成全部 52 个页面/状态模板的原型评审、交互修正与 10 项核心业务规则的人工拍板确认，设计基线正式冻结（[decisions.md](docs/design/decisions.md)）。已按 `docs/plans/PHASE-0.md` 启动首项本地 workspace 初始化。
 
-2026-10-17 已完成现有计划校准：总体阶段依赖/验收与 10 项规则归属已对齐，Phase 0 保留 9 个 Epic / 21 个 Ticket 并补齐契约承接。至当前会话已交付 KDoc、Publication、首批 OpenAPI/统一协议、codegen spike 与首批 PostgreSQL Migration（P0-T001～P0-T012 Done）。后续数据约束深化（P0-T013）、业务功能及 CI 运行证据仍未交付，未创建 GitHub Milestone / Issue。
+2026-10-17 已完成现有计划校准：总体阶段依赖/验收与 10 项规则归属已对齐，Phase 0 保留 9 个 Epic / 21 个 Ticket 并补齐契约承接。至当前会话已交付 KDoc、Publication、首批 OpenAPI/统一协议、codegen spike、首批 PostgreSQL Migration 及其数据约束（P0-T001～P0-T013 Done）。后续业务功能及 CI 运行证据仍未交付，未创建 GitHub Milestone / Issue。
 
 2026-10-17 已准备 [本地任务包](docs/issues/README.md)：94 个 Issue、32 个 Epic（含 Phase 9 后置 Epic）、9 个退出门禁；52 个原型和 10 项冻结规则已有任务映射。Phase 0 的 21 项为完整执行规格，Phase 1 的 12 项为待正式契约复核的详细规格，Phase 2～8 为 outline，Phase 9 为 Deferred Epic。[P0-T001](docs/issues/phase-0/P0-T001.md) 已完成 Go/pnpm workspace 与必要目录初始化，按 Review → 自审通过 → Done 交付；基线为干净的 `main@6dbd7f14cbcce21b24313322013392ce800cb8ce`，执行分支为 `codex/p0-t001-workspace`。P0-T002～P0-T012 已完成，其余 Issue 保持 Planned，未派发给外部模型。
 
@@ -79,6 +81,7 @@ Last updated: 2026-10-18
 - [x] P0-T010 统一 HTTP 错误/并发、Cursor/POST 幂等协议，140 个交换/22 个序列与 T009 全部示例复验（自审及独立复核通过；[证据](docs/issues/evidence/P0-T010.md)）
 - [x] P0-T011 Go server/strict interface 与 TS client、15 操作/158 个完整 fixture transport 交换、可复现生成/编译（自审及独立复核通过；[证据](docs/issues/evidence/P0-T011.md)）
 - [x] P0-T012 首批 PostgreSQL Migration、父计划 16 张核心表与必要角色关系、真实空库版本化执行及失败回滚（自审及独立复核通过；[证据](docs/issues/evidence/P0-T012.md)）
+- [x] P0-T013 数据约束：不可变历史、修订单调分配、状态精确目标、membership/Primary/variant 唯一与 WorkingCopy 乐观并发（真实库空库/升级双路径正反例；自审通过，非独立审查；[证据](docs/issues/evidence/P0-T013.md)）
 - [ ] Phase 0 执行
 - [ ] Phase 1 Knowledge Core
 
@@ -175,11 +178,11 @@ Last updated: 2026-10-18
 
 ## Immediate Next Steps
 
-设计审批前置已满足；本轮已完成 P0-T012 及 P0-T006～P0-T012 独立复核修正。正式合同和历史证据保留；T013 数据约束深化、实体/批准/权限业务校验、运行时并发、Renderer 应用和 P0-EXIT 仍待后续交付。以下是后续路线，下一项仍需新会话授权与开工复核。
+设计审批前置已满足；本轮已完成 P0-T013 数据约束。正式合同和历史证据保留；实体/批准/权限业务校验、运行时并发、Renderer 应用和 P0-EXIT 仍待后续交付。以下是后续路线，下一项仍需新会话授权与开工复核。
 
-1. P0-T012 完成后的实际依赖候选为 P0-T013 / P0-T016 / P0-T017 / P0-T018，按 PHASE-0 推荐顺序优先 P0-T013（数据约束）；全部保持 Planned，不自动认领。[新会话提示词](docs/issues/handoffs/P0-T013-next-session.md)只准备，包含可复现提交定位和复核要求。
+1. P0-T013 完成后的实际依赖候选为 P0-T014 / P0-T015 / P0-T016 / P0-T017 / P0-T018，按 PHASE-0 推荐顺序优先 P0-T014（Go Server Skeleton）；全部保持 Planned，不自动认领。[新会话提示词](docs/issues/handoffs/P0-T014-next-session.md)只准备，包含可复现提交定位和复核要求。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
-3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike 已交付；本轮落实首批 PostgreSQL Migration（`P0-E06`），后续由 T013 深化数据约束。
+3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike、首批 PostgreSQL Migration 与数据约束（`P0-E06`）已交付；有效 ACL、归档写入拒绝与真实服务事务归 Phase 1+。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
 5. Phase 0 按 [P0-EXIT](docs/issues/GATES.md#p0-exit) 证据退出后，按正式契约复核 Phase 1 任务；Phase 2～8 在进入执行前细化 outline 并补齐实际验证命令。首个联合业务闭环为 Phase 1～4 的“创建内容 → 编辑保存 → 提审批准 → 构建预览 → 激活 → 读者检索”，不等同于完整 V1 发布。
 
@@ -187,7 +190,7 @@ Last updated: 2026-10-18
 
 | Phase                          | Status      | Notes                                                                                                                               |
 | ------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Phase 0 Architecture Bootstrap | In Progress | P0-T001～P0-T012 Done（12/21）；T003/004 及 T006～012 含独立复核，T001/002/005 修正为自审；T013 与运行/阶段退出证据待交付 |
+| Phase 0 Architecture Bootstrap | In Progress | P0-T001～P0-T013 Done（13/21）；T003/004 及 T006～012 含独立复核，T001/002/005/T013 为自审；运行骨架与阶段退出证据待交付 |
 | Phase 1 Knowledge Core         | Not Started | 依赖 Phase 0；含基础权限、编校与版本/归档模型                                                                                     |
 | Phase 2 Editor & Admin         | Not Started | 依赖 Phase 1 对应 API 与已批准原型；Adapter 可先用 Phase 0 fixture                                                                |
 | Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                                                               |

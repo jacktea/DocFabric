@@ -1,18 +1,25 @@
-# First PostgreSQL migrations — P0-T012
+# First PostgreSQL migrations — P0-T012 / P0-T013
 
-This is the Core storage foundation, with two ordered migrations and a checksummed
+This is the Core storage foundation, with ordered migrations and a checksummed
 `public.schema_migrations` ledger. It is not a service or a Phase 0 exit approval.
 
 ## Run and reproduce
 
 From the repository root, `pnpm db:smoke` starts the exact PostgreSQL 17.2 image
 digest in [manifest.json](manifest.json), without network, host ports or host data
-mounts. It waits for PostgreSQL, verifies an empty database, applies both migrations,
-checks replay/drift/rollback and storage round trips, and removes its container and
-anonymous volume in `finally`. Docker is required. No production database is used.
-The existing local image was inspected before selection; its digest fixes both
-server and bundled psql. This is a reproducibility baseline, not a deployment image
-recommendation. No new npm or Go dependency was needed; package lockfiles are unchanged.
+mounts. It waits for PostgreSQL, verifies an empty database, applies every manifest
+migration, checks replay/drift/rollback and storage round trips, and removes its
+container and anonymous volume in `finally`. Docker is required. No production
+database is used. The existing local image was inspected before selection; its
+digest fixes both server and bundled psql. This is a reproducibility baseline, not
+a deployment image recommendation. No new npm or Go dependency was needed; package
+lockfiles are unchanged.
+
+`pnpm db:constraints` (P0-T013) applies the same image controls to two databases in
+one disposable container: a fresh empty database taking the full ordered set, and an
+upgrade database that first applies the delivered T012 prefix and then upgrades
+through `0003_data_constraints.sql` only. Both databases then run the identical
+positive and negative acceptance suite described below.
 
 For a separately prepared PostgreSQL database, use `PGDATABASE=your_database
 PGHOST=your_host PGUSER=your_user pnpm db:migrate` with psql available. Alternatively
@@ -60,6 +67,31 @@ complete permission policy; Document direct grants represent explicit exceptions
 as inputs, not a denial or effective-access cache. Collections carry no grants.
 
 `schema_migrations` is migration infrastructure, giving 20 public tables in total.
+`0003_data_constraints.sql` adds no tables; it appends the storage-level invariants:
+
+- `document_variants` row CHECKs tie editorial states to their exact targets:
+  `in_review` requires `review_revision`, `approved` requires `approved_revision`.
+  The reverse direction is deliberately open (a draft may already name a review
+  target), because state transitions are a Phase 1 service concern.
+- `document_revisions` and `asset_versions` reject ordinary UPDATE and DELETE
+  outright: saved history, complete snapshots and pinned Asset versions are
+  immutable at the storage layer.
+- `snippet_revisions` rejects DELETE, keeps identity/body/created_at immutable on
+  UPDATE, and allows the paired `(approved_at, approved_by)` to move only once
+  from NULL to set — approval is terminal, matching Publication's exact
+  `(snippetId, revision, locale)` bindings.
+- Monotonic allocation: `document_revisions.revision_no` must be exactly the
+  current maximum + 1 per `(document_id, locale)`; a `snippet_revisions` row must
+  either open revision maximum + 1 for its snippet or add one more locale snapshot
+  to the current maximum revision. Backfilling older snippet revisions and
+  skipping or repeating numbers are rejected; concurrent allocators still collide
+  on the primary key, which remains the final uniqueness arbiter.
+
+The plpgsql block `BEGIN` keyword shares its line with the dollar-quote opener on
+purpose: the migration runner conservatively rejects any line-leading or
+post-semicolon `BEGIN` as transaction control, and the constraint migrations keep
+that delivered guard untouched instead of relaxing it. Exceptional maintenance
+that must bypass these guards requires an explicit reviewed forward migration.
 
 ## Contract mapping and deferred enforcement
 
@@ -90,17 +122,21 @@ Space or API document-review state is introduced. FAQ and API remain independent
 Project sources; DefinitionRevision tables belong to their later tasks. Renderer
 receives Publication packages and does not connect to this database.
 
-T013 owns systematic negative data-constraint tests, monotonic revision allocation,
-ordinary UPDATE protection for immutable Revision/Snippet content, and any minimum
-data access guard needed for those invariants. T012 includes necessary PK/FK/basic
-shape relations but does not claim SQL currently prevents every historic UPDATE or
-DELETE. No cascading deletion is enabled. Phase 1/3 must enforce archive write
-rejection, authorization masking before conflicts, atomic draft/version comparisons,
-exact review/approval decisions, and future-only defaults through real service
-transactions. Review decision audit history is a later workflow concern; the nullable
-variant pointers are not that history. Cursor snapshots and 24-hour POST idempotency
-storage are likewise unimplemented service obligations. No probe here proves ACL,
-archive enforcement, concurrent requests, durable replay or publication atomicity.
+P0-T013 delivers the systematic negative data-constraint acceptance, monotonic
+revision allocation, and ordinary UPDATE/DELETE protection for immutable
+Revision/Snippet/Asset history listed above; `pnpm db:constraints` proves them on
+both a fresh database and a T012 upgrade. WorkingCopy optimistic concurrency is
+proven as the minimal data-access pattern — save with `WHERE ... AND version =
+<expected>` affecting exactly one row, stale tokens affecting zero — but rotating
+tokens per representation and mapping conflicts onto the formal problem+json/412
+protocol remains the service's job. No cascading deletion is enabled. Phase 1/3
+must still enforce archive write rejection, authorization masking before
+conflicts, exact review/approval decisions, future-only defaults and genuine
+transactional concurrency through real service transactions. Review decision
+audit history is a later workflow concern; the nullable variant pointers are not
+that history. Cursor snapshots and 24-hour POST idempotency storage are likewise
+unimplemented service obligations. No probe here proves ACL, archive enforcement,
+concurrent requests, durable replay or publication atomicity.
 
 Architecture: [ADR index](../../docs/adr/README.md),
 [OpenAPI protocol](../../api/PROTOCOL.md),

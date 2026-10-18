@@ -74,7 +74,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.match(tableCount, /\b20\b/); // 16 core + 3 direct-role relations + history
+  assert.match(tableCount, /\b20\b/); // 16 core + 3 direct-role relations + history; later migrations add constraints, not tables
   const expectedTables = [
     "organizations",
     "users",
@@ -104,7 +104,10 @@ try {
     expectedTables.sort(),
   );
   query(migrationSQL(migrations));
-  assert.equal(query("SELECT count(*) FROM schema_migrations;"), "2");
+  assert.equal(
+    query("SELECT count(*) FROM schema_migrations;"),
+    String(migrations.length),
+  );
   const drift = migrations.map((m) => ({ ...m }));
   drift[0].checksum = "0".repeat(64);
   assert.match(query(migrationSQL(drift), false), /Migration history mismatch/);
@@ -112,8 +115,8 @@ try {
   const failure = [
     ...migrations,
     {
-      version: 3,
-      name: "0003_probe.sql",
+      version: migrations.length + 1,
+      name: `${String(migrations.length + 1).padStart(4, "0")}_probe.sql`,
       checksum: "f".repeat(64),
       sql: "CREATE TABLE rollback_probe(id int); SELECT 1/0;",
     },
@@ -125,7 +128,10 @@ try {
     ),
     "t",
   );
-  assert.match(query("SELECT count(*) FROM schema_migrations;"), /\b2\b/);
+  assert.match(
+    query("SELECT count(*) FROM schema_migrations;"),
+    new RegExp(`\\b${migrations.length}\\b`),
+  );
   // Storage round trip of a real formal fixture, plus distinct historical versions.
   const body = JSON.parse(
     readFileSync(
@@ -172,10 +178,10 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   assert.match(query("SELECT count(*) FROM asset_versions;"), /\b2\b/);
   assert.match(query("SELECT count(*) FROM snippet_revisions;"), /\b3\b/);
   console.log(
-    "PASS: empty database, 2 ordered versions, 20 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.",
+    `PASS: empty database, ${migrations.length} ordered versions, 20 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.`,
   );
   console.log(
-    "LIMIT: T013 mutation constraints, effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified.",
+    "LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.",
   );
 } finally {
   docker(["rm", "--force", "--volumes", container]);
