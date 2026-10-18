@@ -1,6 +1,6 @@
 # ADR-003 — Publication Snapshot / Manifest
 
-- Status: Accepted（发布合同方向已采纳；Schema、构建及激活实现尚未交付）
+- Status: Accepted（发布合同方向已采纳；P0-T007 交付 V1 Schema，构建及激活尚未实现）
 - Date: 2026-10-17
 - Scope: Site 发布解析、快照、制品及生命周期
 
@@ -19,6 +19,29 @@
 7. Audience 为 `Public / Customer / Partner / Internal / Private` 分类标签，与站点访问鉴权分离。公开匿名站点包含非 Public 分类时，必须显式风险提示并由管理员确认，不能以站点负责人身份代替此确认，也不能把分类当成登录保障。构建、激活、回滚归项目管理员或站点负责人；来源权限与公开风险确认分别检查，见 [ADR-002](ADR-002-modular-monolith.md)。
 8. Project / Space 归档冻结相应新建、编辑与新发布构建；归档 Space 默认从后续构建解析排除并在预览提示，不能从已激活快照删除内容。Project 归档不触发新构建。现有线上站点保持原样可访问；停用站点必须显式执行。归档、批准、默认产品版本变更均不能追写不可变 Publication。
 
+## V1 Contract Boundary — P0-T007
+
+[正式 Schema](../../packages/publication-schema/schema.json) 与
+[字段/引用/兼容说明](../../packages/publication-schema/README.md)承接上述决定。
+Document/Snippet 使用正式 KDoc V1，逐块固定精确依赖与有效 AltText；FAQ/API 是
+Project 来源占位封套，API 固定独立 Definition Revision，无 Document 审核状态。
+Locale 结果包含 target/actual/fallback，hidden 与归档排除记录是告警，不是可见正文。
+Audience 与 site.access 分开；public + 非 Public 结构合法不代表管理员已确认风险。
+
+三种运行记录明确位于 Manifest 之外，后续 Phase 3 实现，不在本项发明数据库字段：
+
+- 构建候选：一次构建的上下文、进度、错误/告警和精确产物引用；失败/取消/成功待
+  激活均不改变线上指针。Snapshot 校验通过也不代表构建完成或已获发布资格。
+- 当前激活指针：受控且可变的 Site → 精确成功 Publication/制品绑定；激活原子切换
+  整套内容、路由、依赖与读者搜索上下文。不能在 Manifest 内写 active=true。
+- 历史制品：保留原 Manifest 与匹配摘要的依赖字节，成功制品可被重新激活；回滚不
+  重新解析/构建，不改旧快照或 Site Draft。资源字节缺失/摘要不符时不能宣称可回滚。
+
+自动激活选择属于构建前的明确意图；必须成功且无告警，不能由 Manifest 倒推出勾选。
+隐藏/回退/归档排除均产生需保留的告警含义。归档、批准与默认产品版本变更不改写
+既有快照；权限、风险确认、制品可用性及原子性仍须真实业务验收。Renderer 消费包内
+固定资源及安全正文，不能访问 Core 数据库补全引用。
+
 ## Consequences
 
 读者看到同一发布上下文，可按历史制品回滚；编校和发布解耦。代价是保存完整依赖快照、版本化素材和历史制品，并处理构建过期、警告、并发激活与投影切换。精确绑定只保证依赖身份，不能代替权限、风险确认与原子性验证。
@@ -31,4 +54,4 @@
 
 ## Follow-ups
 
-P0-T007 / 008 交付 Schema / fixture；Phase 3 验证来源去重、精确绑定、Locale、风险确认、授权、归档、原子激活、失败与回滚；Phase 4 验证读者投影切换。当前没有发布业务或制品验证证据。
+P0-T007 已交付 Schema 与最小合同正反例；P0-T008 后续交付完整 fixture。Phase 3 验证来源去重、精确绑定、Locale、风险确认、授权、归档、原子激活、失败与回滚；Phase 4 验证读者投影切换。当前没有发布业务或制品验证证据。

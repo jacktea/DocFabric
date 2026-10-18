@@ -1,17 +1,17 @@
 # 本地工具链基线（P0-T002）
 
-本页描述实际已交付的根工具链。P0-T004 已接入正式 KDoc V1 Schema 与最小验证；P0-T005 已交付共享 fixture 矩阵与 TS/Go validator；P0-T006 已增加 current-version migration 边界与双端共享用例（Go 源码位于 `backend/`，由根命令真实发现、格式化、vet、test、build）。仍没有服务、前端应用、Publication Schema/OpenAPI、数据库 Migration 或 CI 实现；目录 README 不算模块。
+本页描述实际已交付的根工具链。P0-T004 已接入正式 KDoc V1 Schema 与最小验证；P0-T005 已交付共享 fixture 矩阵与 TS/Go validator；P0-T006 已增加 current-version migration 边界与双端共享用例（Go 源码位于 `backend/`，由根命令真实发现、格式化、vet、test、build）。P0-T007 已接入 Publication V1 Schema、四份最小正反例与快照引用一致性补检。仍没有服务、前端应用、完整 Publication fixture、OpenAPI、数据库 Migration 或 CI 实现；目录 README 不算模块。
 
 ## 版本来源与安装
 
-| 工具                 | 固定版本        | 唯一版本来源                                 |
-| -------------------- | --------------- | -------------------------------------------- |
-| Go                   | 1.25.5          | 根 `.go-version`                             |
-| Node                 | 24.12.0         | 根 `.node-version`                           |
-| pnpm                 | 10.27.0         | 根 `package.json#packageManager`             |
-| TypeScript           | 5.9.3           | 根 `package.json#devDependencies.typescript` |
-| Prettier / Node 类型 | 3.6.2 / 24.10.1 | 根 `package.json#devDependencies`            |
-| Ajv（KDoc 结构校验） | 8.17.1          | 根 `package.json#devDependencies.ajv`        |
+| 工具                         | 固定版本        | 唯一版本来源                                 |
+| ---------------------------- | --------------- | -------------------------------------------- |
+| Go                           | 1.25.5          | 根 `.go-version`                             |
+| Node                         | 24.12.0         | 根 `.node-version`                           |
+| pnpm                         | 10.27.0         | 根 `package.json#packageManager`             |
+| TypeScript                   | 5.9.3           | 根 `package.json#devDependencies.typescript` |
+| Prettier / Node 类型         | 3.6.2 / 24.10.1 | 根 `package.json#devDependencies`            |
+| Ajv（KDoc/Publication 结构） | 8.17.1          | 根 `package.json#devDependencies.ajv`        |
 
 保留 P0-T001 已用运行时，不追逐 latest。新增开发依赖使用精确版本，传递依赖由 `pnpm-lock.yaml` 固定。Node 24 满足 pnpm 10.27.0 的 Node >=18.12 要求；TypeScript/Prettier 均支持此运行时，实际安装与根检查另见执行证据。`engines.node` 仅声明支持的主版本范围，精确版本由 `.node-version` 与根命令检查。Go module/workspace 的 `go 1.25.0` 是语言/最低版本要求，不是运行时安装版本；根命令使用 `GOTOOLCHAIN=local`，不隐式下载升级。
 
@@ -27,26 +27,28 @@ pnpm toolchain:check
 
 ## 根入口与当前覆盖
 
-| 命令                      | 实际行为                                                                                                                                           | 当前适用范围                                            |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `pnpm toolchain:check`    | 核对实际 Go、Node、pnpm 及已安装开发依赖精确版本                                                                                                   | 运行时与直接依赖；传递依赖由 frozen lockfile 固定       |
-| `pnpm lint`               | Prettier check + TypeScript checkJs/noEmit + Go workspace/module 解析 + gofmt check + go vet；逐包 lint                                            | 根元数据、工具脚本、KDoc 合同目录与 backend Go 源码     |
-| `pnpm format`             | 对相同格式范围 Prettier write + gofmt -w；逐包 format                                                                                              | 可修改文件，提交前审查差异                              |
-| `pnpm test`               | Node 原生 test runner 执行工具链、KDoc 结构及迁移测试与共享 fixture 矩阵（含 TS/Go 一致性断言）；go test ./...；逐包 test                          | 工具链、正式 KDoc 结构/迁移与跨端一致；不是服务业务验收 |
-| `pnpm build`              | `go build ./...`（backend Go 模块）；逐包 build                                                                                                    | backend 可编译；仍无前端/服务应用可构建                 |
-| `pnpm validate-contracts` | Ajv strict 编译 KDoc 2020-12 Schema，检查最小正反例、49 条 validator fixture 及 23 条迁移 fixture（TS/Go 完整报告比较）；未接 validator 的合同失败 | 正式 KDoc 合同；不证明引用权限、批准状态或发布资格      |
+| 命令                      | 实际行为                                                                                                                                                                                     | 当前适用范围                                                    |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `pnpm toolchain:check`    | 核对实际 Go、Node、pnpm 及已安装开发依赖精确版本                                                                                                                                             | 运行时与直接依赖；传递依赖由 frozen lockfile 固定               |
+| `pnpm lint`               | Prettier check + TypeScript checkJs/noEmit + Go workspace/module 解析 + gofmt check + go vet；逐包 lint                                                                                      | 根元数据、工具脚本、KDoc/Publication 合同目录与 backend Go 源码 |
+| `pnpm format`             | 对相同格式范围 Prettier write + gofmt -w；逐包 format                                                                                                                                        | 可修改文件，提交前审查差异                                      |
+| `pnpm test`               | Node 原生 test runner 执行工具链、Publication Schema/引用测试、KDoc 结构及迁移测试与共享 fixture 矩阵（含 TS/Go 一致性断言）；go test ./...；逐包 test                                       | 工具链、正式 KDoc 结构/迁移与跨端一致；不是服务业务验收         |
+| `pnpm build`              | `go build ./...`（backend Go 模块）；逐包 build                                                                                                                                              | backend 可编译；仍无前端/服务应用可构建                         |
+| `pnpm validate-contracts` | Ajv strict 编译 KDoc 2020-12 Schema，检查最小正反例、49 条 validator fixture 及 23 条迁移 fixture（TS/Go 完整报告比较），及 Publication 2020-12/四例/内部引用检查；未接 validator 的合同失败 | 正式 KDoc/Publication 合同；不证明引用权限、批准状态或发布资格  |
 
 退出码：0 = 本次适用检查通过；1 = 配置/工具/覆盖缺失或检查失败（子命令非零原样传播）；2 = 本次无适用对象，未验证。外层 pnpm 可能将子命令非零规范化，执行证据同时记录根进程与底层码。不能把退出 2 当作测试/构建/契约通过；未来 CI 对不适用的阶段处理必须明确，不能 `|| true`。
 
-格式范围为根 package/workspace/lockfile/tsconfig/Prettier 配置、`scripts/` 工具代码、本页及 `packages/kdoc-schema/` 全部实际文件。历史设计导出 HTML、原型、规划文档不批量格式化；TypeScript 检查目前只适用于工具脚本（含最小 KDoc 检查），没有向未来 React/Astro 模块强加构建配置。
+格式范围为根 package/workspace/lockfile/tsconfig/Prettier 配置、`scripts/` 工具代码、本页及 `packages/kdoc-schema/` 与 `packages/publication-schema/` 全部实际文件。历史设计导出 HTML、原型、规划文档不批量格式化；TypeScript 检查目前只适用于工具脚本（含最小 KDoc 检查），没有向未来 React/Astro 模块强加构建配置。
 
 ## 新内容接入规则
 
-`apps/*`、`packages/*` 除 KDoc 纯 JSON 合同外仍只有 README。纯 JSON 无编译输出，不添加占位子包来伪造 build；其格式和真实验证直接接入根工具。新增 JS/TS/Astro/Vue/Svelte 源码而未交付 package.json 时根命令失败；新增真实子包后必须提供本次动作对应的真实 `lint/format/test/build` 脚本，缺失即失败，不使用 `--if-present`。子包按目录稳定顺序执行；需要依赖拓扑构建的任务应在交付依赖时调整调度并补验证，不得用空脚本过关。
+`apps/*`、`packages/*` 除 KDoc/Publication 纯 JSON 合同外仍只有 README。纯 JSON 无编译输出，不添加占位子包来伪造 build；其格式和真实验证直接接入根工具。新增 JS/TS/Astro/Vue/Svelte 源码而未交付 package.json 时根命令失败；新增真实子包后必须提供本次动作对应的真实 `lint/format/test/build` 脚本，缺失即失败，不使用 `--if-present`。子包按目录稳定顺序执行；需要依赖拓扑构建的任务应在交付依赖时调整调度并补验证，不得用空脚本过关。
 
 `backend/` 出现 Go 源码后自动接入各 Go module 的格式、vet、test、build。新增源码目录、workspace glob、生成物目录或其他语言时，所属 Issue 必须同步发现/覆盖规则。Go 的 `[no test files]` 只能说明编译检查，不能声称业务测试通过。
 
 `api/`、`packages/kdoc-schema/`、`packages/publication-schema/` 的非 Markdown 合同内容必须明确接入真实 validator（只忽略 package/tsconfig 元数据及依赖/构建输出）。KDoc 当前注册 `schema.json`、`examples/valid.json`、`examples/invalid.json`、`fixtures/` 全部内容（四份基线 fixture、`cases.json` 矩阵与 `cases/` 正反例）、`migration/cases.json` 及三个调度脚本 `scripts/kdoc-contract.mjs`、`scripts/kdoc-validator.mjs`、`scripts/kdoc-migration.mjs`；还要求实际 Go 迁移实现与 `cmd/kdocmigrate/main.go`。缺任一必需输入或任一检查脚本失败即失败。迁移脚本执行 TS/Go 矩阵并逐条比较完整输出，不是发现目录即通过。其余合同/样例出现即退出 1，要求所属任务扩展覆盖；`fixtures/` 目录整体由 KDoc validator 认领，未在 `cases.json` 登记的 fixture 文件由 validator 自身拒绝。新增 `migration/` JSON 不自动接管，必须显式扩展工具链覆盖。全部无合同时仍 NOT_APPLICABLE（exit 2）。
+
+Publication 精确认领 `schema.json`、`examples/valid.json`、`examples/fallback.json`、`examples/invalid.json`、`examples/invalid-reference.json` 与 `scripts/publication-contract.mjs`。出现 Publication 合同即要求全部输入，调度真实 strict Schema 编译、KDoc 正文及固定引用/Locale/导航一致性检查；缺输入、孤儿/未接管内容、错误预期均失败。根 test 自动发现 `scripts/publication-contract.test.mjs`；Publication 本项没有新增 Go validator，不声称新增双端等价验证。KDoc 49 条及迁移 23 条双端矩阵保持不变。
 
 工具链测试使用临时目录模拟未来内容与失败，只验证检查分派和错误传播，不代表任何正式契约、服务或业务功能已实现。
 

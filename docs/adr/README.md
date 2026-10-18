@@ -55,7 +55,7 @@
 
 ## Contract Availability
 
-P0-T003 当时只交付 ADR。后续 P0-T004 已落实 [正式 KDoc V1 Schema](../../packages/kdoc-schema/schema.json)、[结构与引用边界](../../packages/kdoc-schema/README.md)及根最小验证链路；P0-T005 已交付[共享 fixture 矩阵与 TS/Go validator](../../packages/kdoc-schema/fixtures/cases.json)，两端对同一 fixture 结论一致且错误可定位；P0-T006 已交付 [current-version 迁移接口与约定](../../packages/kdoc-schema/MIGRATION.md)，合法 V1 无损复制，不支持版本失败，两端结果一致，无实际历史版本转换。Publication Schema、OpenAPI、数据库 Migration 与业务服务仍未交付。[Publication 目录说明](../../packages/publication-schema/README.md)、[API 目录说明](../../api/README.md)仍仅为后续用途说明，不能当作可消费合同。P0-EXIT 仍需全部依赖及联合证据，ADR / KDoc 单项完成不放行 Gate。
+P0-T003 当时只交付 ADR。后续 P0-T004 已落实 [正式 KDoc V1 Schema](../../packages/kdoc-schema/schema.json)、[结构与引用边界](../../packages/kdoc-schema/README.md)及根最小验证链路；P0-T005 已交付[共享 fixture 矩阵与 TS/Go validator](../../packages/kdoc-schema/fixtures/cases.json)，两端对同一 fixture 结论一致且错误可定位；P0-T006 已交付 [current-version 迁移接口与约定](../../packages/kdoc-schema/MIGRATION.md)，合法 V1 无损复制，不支持版本失败，两端结果一致，无实际历史版本转换。P0-T007 已交付 [Publication V1 Schema](../../packages/publication-schema/schema.json)、[固定快照/引用说明与最小正反例](../../packages/publication-schema/README.md)，真实接入根合同验证；构建候选/激活指针/历史制品边界见 ADR-003。完整 AirPLM fixture 仍属 P0-T008。OpenAPI、数据库 Migration 与业务服务仍未交付；[API 目录说明](../../api/README.md)仍非可消费合同。P0-EXIT 仍需全部依赖及联合证据，ADR / KDoc / Publication 单项合同完成不放行 Gate。
 
 ## ADR Template
 

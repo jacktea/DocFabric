@@ -77,8 +77,19 @@ export function plan(root, action) {
       "backend/internal/kdoc/migration.go",
       "backend/cmd/kdocmigrate/main.go",
     ];
+    const publicationFiles = [
+      "packages/publication-schema/schema.json",
+      "packages/publication-schema/examples/valid.json",
+      "packages/publication-schema/examples/fallback.json",
+      "packages/publication-schema/examples/invalid.json",
+      "packages/publication-schema/examples/invalid-reference.json",
+      "scripts/publication-contract.mjs",
+    ];
+    const hasPublication = contractFiles.some((p) =>
+      relative(root, p).startsWith("packages/publication-schema/"),
+    );
     const unowned = contractFiles.filter(
-      (p) => !kdocFiles.includes(relative(root, p)),
+      (p) => ![...kdocFiles, ...publicationFiles].includes(relative(root, p)),
     );
     if (unowned.length)
       throw new Error(
@@ -91,6 +102,12 @@ export function plan(root, action) {
       add("node", [join(root, "scripts/kdoc-contract.mjs")]);
       add("node", [join(root, "scripts/kdoc-validator.mjs")]);
       add("node", [join(root, "scripts/kdoc-migration.mjs")]);
+      if (hasPublication) {
+        for (const path of publicationFiles)
+          if (!existsSync(join(root, path)))
+            throw new Error(`Missing Publication validation input: ${path}`);
+        add("node", [join(root, "scripts/publication-contract.mjs")]);
+      }
       return { steps, reason: undefined };
     }
     return {
@@ -110,6 +127,9 @@ export function plan(root, action) {
       ".prettierrc.json",
       "docs/development/toolchain.md",
       ...files(join(root, "packages/kdoc-schema")).map((p) =>
+        relative(root, p),
+      ),
+      ...files(join(root, "packages/publication-schema")).map((p) =>
         relative(root, p),
       ),
       ...files(join(root, "scripts")).map((p) => relative(root, p)),

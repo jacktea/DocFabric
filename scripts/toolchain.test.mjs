@@ -94,6 +94,33 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
   // extra case file still dispatches (the validator itself rejects orphans).
   put("packages/kdoc-schema/fixtures/cases/not-yet-registered.json", "{}");
   assert.equal(plan(root, "validate-contracts").reason, undefined);
+  const publicationInputs = [
+    "packages/publication-schema/schema.json",
+    "packages/publication-schema/examples/valid.json",
+    "packages/publication-schema/examples/fallback.json",
+    "packages/publication-schema/examples/invalid.json",
+    "packages/publication-schema/examples/invalid-reference.json",
+    "scripts/publication-contract.mjs",
+  ];
+  for (const path of publicationInputs) {
+    put(path, "dispatch fixture only");
+    if (path !== publicationInputs.at(-1))
+      assert.throws(
+        () => plan(root, "validate-contracts"),
+        /Missing Publication validation input/,
+      );
+  }
+  assert.deepEqual(plan(root, "validate-contracts").steps.at(-1), {
+    cmd: "node",
+    args: [join(root, "scripts/publication-contract.mjs")],
+    cwd: root,
+  });
+  put("packages/publication-schema/examples/unowned.json", "{}");
+  assert.throws(
+    () => plan(root, "validate-contracts"),
+    /wire its real validator/,
+  );
+  rmSync(join(root, "packages/publication-schema/examples/unowned.json"));
   put("packages/kdoc-schema/examples/not-yet-wired.json", "{}");
   assert.throws(
     () => plan(root, "validate-contracts"),

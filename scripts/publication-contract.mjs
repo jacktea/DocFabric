@@ -1,0 +1,462 @@
+// P0-T007: offline snapshot integrity, not a resolver or business authorization.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import { schemaPath as kdocPath } from "./kdoc-contract.mjs";
+import { createKDocValidator, sortIssues } from "./kdoc-validator.mjs";
+
+export const schemaPath = new URL(
+  "../packages/publication-schema/schema.json",
+  import.meta.url,
+);
+/** @param {object} [schema] */
+export function compilePublication(
+  schema = JSON.parse(readFileSync(schemaPath, "utf8")),
+) {
+  const ajv = new Ajv2020({
+    strict: true,
+    allErrors: true,
+    ownProperties: true,
+  });
+  ajv.addSchema(JSON.parse(readFileSync(kdocPath, "utf8")));
+  return ajv.compile(schema);
+}
+
+/** JSON Pointer token escaping follows the existing KDoc diagnostic convention.
+ * @param {string} token */
+const escapeToken = (token) => token.replace(/~/g, "~0").replace(/\//g, "~1");
+/** Tuple keys preserve opaque identity boundaries. @param {...any} parts */
+const key = (...parts) => JSON.stringify(parts);
+/** @param {any} body @returns {any[]} */
+const nodes = (body) => [body, ...(body.content ?? []).flatMap(nodes)];
+
+export function createPublicationValidator() {
+  const structural = compilePublication();
+  const kdoc = createKDocValidator();
+  /** @param {unknown} input */
+  function validate(input) {
+    /** @type {{path:string, code:string, message:string}[]} */
+    const issues = [];
+    /** @param {string} path @param {string} message @param {string} [code] */
+    const issue = (path, message, code = "snapshot") =>
+      issues.push({ path, code, message });
+    const ok = structural(input);
+    if (!ok) {
+      for (const error of structural.errors ?? []) {
+        const suffix =
+          error.keyword === "additionalProperties"
+            ? "/" + escapeToken(String(error.params.additionalProperty))
+            : "";
+        issue(
+          error.instancePath + suffix,
+          error.message ?? error.keyword,
+          "schema",
+        );
+      }
+      return { verdict: "invalid", issues: sortIssues(issues) };
+    }
+    // Ajv has established the closed JSON structure before cross-field access.
+    const manifest = /** @type {any} */ (input);
+    /** @param {any[]} entries @param {(entry:any)=>string} identity @param {string} path */
+    const index = (entries, identity, path) => {
+      const found = new Map();
+      entries.forEach((entry, i) => {
+        const id = identity(entry);
+        if (found.has(id)) issue(path + "/" + i, "duplicate snapshot identity");
+        else found.set(id, entry);
+      });
+      return found;
+    };
+    const docs = index(
+      manifest.documents,
+      (e) => key(e.documentId, e.locale.target),
+      "/documents",
+    );
+    const faqs = index(
+      manifest.faqs,
+      (e) => key(e.faqId, e.locale.target),
+      "/faqs",
+    );
+    const apis = index(
+      manifest.apis,
+      (e) => key(e.apiDefinitionId, e.locale.target),
+      "/apis",
+    );
+    const snippets = index(
+      manifest.snippets,
+      (e) => key(e.snippetId, e.revision, e.locale),
+      "/snippets",
+    );
+    const assets = index(
+      manifest.assets,
+      (e) => key(e.assetId, e.version),
+      "/assets",
+    );
+    const targets = new Set(manifest.locales.targets);
+    if (!targets.has(manifest.locales.default))
+      issue("/locales/default", "default locale must be a target");
+    const routes = new Set();
+    const spaces = new Map();
+    const resourcePaths = new Map();
+    for (const collection of ["assets", "faqs", "apis"]) {
+      manifest[collection].forEach(
+        (/** @type {any} */ e, /** @type {number} */ i) => {
+          const resource = e.resource ?? e.payload;
+          const prior = resourcePaths.get(resource.path);
+          if (
+            prior &&
+            key(prior.sha256, prior.mediaType) !==
+              key(resource.sha256, resource.mediaType)
+          )
+            issue(
+              "/" + collection + "/" + i,
+              "resource path has conflicting immutable metadata",
+            );
+          resourcePaths.set(resource.path, resource);
+        },
+      );
+    }
+    for (const collection of ["documents", "faqs", "apis"]) {
+      manifest[collection].forEach(
+        (/** @type {any} */ e, /** @type {number} */ i) => {
+          const path = "/" + collection + "/" + i;
+          const l = e.locale;
+          if (!targets.has(l.target))
+            issue(path + "/locale/target", "locale is not a configured target");
+          if (l.fallback) {
+            if (
+              manifest.locales.missingTranslation !== "fallback-to-default" ||
+              l.actual !== manifest.locales.default ||
+              l.target === l.actual
+            )
+              issue(
+                path + "/locale",
+                "fallback must explicitly use a different default locale under fallback policy",
+              );
+          } else if (l.target !== l.actual)
+            issue(
+              path + "/locale",
+              "translated output must use the target locale",
+            );
+          if (
+            collection !== "documents" &&
+            e.projectId !== manifest.site.projectId
+          )
+            issue(
+              path + "/projectId",
+              "source must belong to the manifest project",
+            );
+          if (collection === "documents") {
+            if (
+              spaces.has(e.documentId) &&
+              spaces.get(e.documentId) !== e.spaceId
+            )
+              issue(
+                path + "/spaceId",
+                "one document identity must belong to one Space",
+              );
+            spaces.set(e.documentId, e.spaceId);
+            if (manifest.resolution.archivedSpaces.includes(e.spaceId))
+              issue(
+                path + "/spaceId",
+                "excluded archived Space cannot also contribute a document",
+              );
+          }
+          if (routes.has(e.route))
+            issue(path + "/route", "duplicate reader route");
+          routes.add(e.route);
+        },
+      );
+    }
+    const hidden = index(
+      manifest.resolution.hidden,
+      (e) => key(e.kind, e.documentId ?? e.faqId, e.targetLocale),
+      "/resolution/hidden",
+    );
+    for (const [i, e] of manifest.resolution.hidden.entries()) {
+      const path = "/resolution/hidden/" + i;
+      if (!targets.has(e.targetLocale))
+        issue(path + "/targetLocale", "locale is not a configured target");
+      const table = e.kind === "document" ? docs : faqs;
+      if (table.has(key(e.documentId ?? e.faqId, e.targetLocale)))
+        issue(path, "hidden output cannot also be included");
+      if (e.kind === "faq" && e.projectId !== manifest.site.projectId)
+        issue(
+          path + "/projectId",
+          "source must belong to the manifest project",
+        );
+      if (e.kind === "document") {
+        if (spaces.has(e.documentId) && spaces.get(e.documentId) !== e.spaceId)
+          issue(
+            path + "/spaceId",
+            "one document identity must belong to one Space",
+          );
+        spaces.set(e.documentId, e.spaceId);
+        if (manifest.resolution.archivedSpaces.includes(e.spaceId))
+          issue(
+            path + "/spaceId",
+            "archived Space must use the archived exclusion warning",
+          );
+      }
+    }
+    // A selected Document/FAQ identity has one resolved or hidden result per
+    // target. API translation lifecycle is deliberately outside this protocol.
+    for (const [
+      collection,
+      table,
+      idField,
+      kind,
+    ] of /** @type {[string, Map<string,any>, string, string][]} */ ([
+      ["documents", docs, "documentId", "document"],
+      ["faqs", faqs, "faqId", "faq"],
+    ])) {
+      const ids = new Set([
+        ...manifest[collection].map((/** @type {any} */ e) => e[idField]),
+        ...manifest.resolution.hidden
+          .filter((/** @type {any} */ e) => e.kind === kind)
+          .map((/** @type {any} */ e) => e[idField]),
+      ]);
+      for (const id of ids)
+        for (const target of targets)
+          if (!table.has(key(id, target)) && !hidden.has(key(kind, id, target)))
+            issue(
+              "/resolution/hidden",
+              "selected identity is missing a locale result: " +
+                key(kind, id, target),
+            );
+    }
+    const navLocales = new Set();
+    manifest.navigation.forEach(
+      (/** @type {any} */ nav, /** @type {number} */ i) => {
+        const base = "/navigation/" + i;
+        if (!targets.has(nav.targetLocale) || navLocales.has(nav.targetLocale))
+          issue(
+            base + "/targetLocale",
+            "navigation must occur once per configured target locale",
+          );
+        navLocales.add(nav.targetLocale);
+        const ids = new Set();
+        const visit = (
+          /** @type {any[]} */ entries,
+          /** @type {string} */ path,
+        ) =>
+          entries.forEach((n, j) => {
+            const p = path + "/" + j;
+            if (ids.has(n.id))
+              issue(p + "/id", "duplicate navigation node identity");
+            ids.add(n.id);
+            if (n.kind === "group") visit(n.children, p + "/children");
+            else {
+              const t = n.target;
+              const table =
+                t.kind === "document" ? docs : t.kind === "faq" ? faqs : apis;
+              if (
+                !table.has(
+                  key(
+                    t.documentId ?? t.faqId ?? t.apiDefinitionId,
+                    nav.targetLocale,
+                  ),
+                )
+              )
+                issue(
+                  p + "/target",
+                  "navigation target is absent from this locale snapshot",
+                );
+            }
+          });
+        visit(nav.items, base + "/items");
+      },
+    );
+    if (navLocales.size !== targets.size)
+      issue("/navigation", "every target locale requires a navigation tree");
+    /** @type {Map<string,string[]>} */
+    const graph = new Map();
+    for (const collection of ["documents", "snippets"]) {
+      manifest[collection].forEach(
+        (/** @type {any} */ entry, /** @type {number} */ i) => {
+          const base = "/" + collection + "/" + i;
+          const result = kdoc.validate(entry.body);
+          issues.push(
+            ...result.issues.map((e) => ({
+              ...e,
+              path: base + "/body" + e.path,
+            })),
+          );
+          if (result.verdict !== "valid") return;
+          const bodyNodes = nodes(entry.body);
+          const byId = new Map(
+            bodyNodes.filter((n) => n.id).map((n) => [n.id, n]),
+          );
+          /** @type {Map<string,any>} */
+          const bound = new Map();
+          /** @type {string[]} */
+          const edges = [];
+          for (const category of ["assets", "snippets", "documents", "apis"]) {
+            entry.bindings[category].forEach(
+              (/** @type {any} */ b, /** @type {number} */ j) => {
+                const p = base + "/bindings/" + category + "/" + j;
+                if (bound.has(b.blockId))
+                  issue(
+                    p + "/blockId",
+                    "block has multiple reference bindings",
+                  );
+                bound.set(b.blockId, b);
+                const n = byId.get(b.blockId);
+                const allowed =
+                  category === "assets"
+                    ? ["image", "attachment"]
+                    : category === "snippets"
+                      ? ["snippetRef"]
+                      : category === "documents"
+                        ? ["documentRef"]
+                        : ["apiRef"];
+                if (!n || !allowed.includes(n.type)) {
+                  issue(
+                    p + "/blockId",
+                    "binding must target a matching reference block",
+                  );
+                  return;
+                }
+                const attrs = n.attrs;
+                if (category === "assets") {
+                  const a = assets.get(key(b.assetId, b.version));
+                  if (!a || attrs.assetId !== b.assetId)
+                    issue(
+                      p,
+                      "asset binding does not resolve the exact snapshot version",
+                    );
+                  else if (b.altText !== (attrs.altText ?? a.defaultAltText))
+                    issue(
+                      p + "/altText",
+                      "effective AltText must preserve override or snapshot default",
+                    );
+                } else if (category === "snippets") {
+                  const sk = key(b.snippetId, b.revision, b.locale);
+                  if (
+                    !snippets.has(sk) ||
+                    attrs.snippetId !== b.snippetId ||
+                    attrs.revision !== b.revision
+                  )
+                    issue(
+                      p,
+                      "snippet binding does not resolve the exact KDoc revision",
+                    );
+                  edges.push(sk);
+                } else if (category === "documents") {
+                  const d = docs.get(key(b.documentId, b.targetLocale));
+                  if (
+                    !d ||
+                    attrs.documentId !== b.documentId ||
+                    (attrs.blockId &&
+                      !nodes(d.body).some((n) => n.id === attrs.blockId))
+                  )
+                    issue(
+                      p,
+                      "document binding or target block is absent from snapshot",
+                    );
+                } else {
+                  const a = apis.get(key(b.apiDefinitionId, b.targetLocale));
+                  if (
+                    !a ||
+                    attrs.apiDefinitionId !== b.apiDefinitionId ||
+                    a.definitionRevision !== b.definitionRevision
+                  )
+                    issue(
+                      p,
+                      "API binding does not resolve an exact Definition Revision",
+                    );
+                }
+              },
+            );
+          }
+          for (const n of bodyNodes)
+            if (
+              [
+                "image",
+                "attachment",
+                "snippetRef",
+                "documentRef",
+                "apiRef",
+              ].includes(n.type) &&
+              !bound.has(n.id)
+            )
+              issue(
+                base + "/bindings",
+                "reference block has no fixed binding: " + n.id,
+              );
+          if (collection === "snippets")
+            graph.set(
+              key(entry.snippetId, entry.revision, entry.locale),
+              edges,
+            );
+        },
+      );
+    }
+    const complete = new Set(),
+      visiting = new Set();
+    /** @param {string} id */
+    const visit = (id) => {
+      if (visiting.has(id)) {
+        issue("/snippets", "cyclic snippet dependency");
+        return;
+      }
+      if (complete.has(id)) return;
+      visiting.add(id);
+      for (const next of graph.get(id) ?? []) visit(next);
+      visiting.delete(id);
+      complete.add(id);
+    };
+    for (const id of graph.keys()) visit(id);
+    return {
+      verdict: issues.length ? "invalid" : "valid",
+      issues: sortIssues(issues),
+    };
+  }
+  return { validate };
+}
+
+export function checkExamples() {
+  const validator = createPublicationValidator();
+  for (const [name, expected] of [
+    ["valid", "valid"],
+    ["fallback", "valid"],
+    ["invalid", "invalid"],
+    ["invalid-reference", "invalid"],
+  ]) {
+    const value = JSON.parse(
+      readFileSync(
+        new URL(
+          "../packages/publication-schema/examples/" + name + ".json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    const before = structuredClone(value);
+    const result = validator.validate(value);
+    assert.equal(result.verdict, expected, JSON.stringify(result.issues));
+    if (name === "invalid-reference")
+      assert.deepEqual(result.issues, [
+        {
+          path: "/documents/0/bindings/assets/0",
+          code: "snapshot",
+          message: "asset binding does not resolve the exact snapshot version",
+        },
+      ]);
+    assert.deepEqual(value, before);
+    console.log("Publication " + name + ": " + result.verdict);
+  }
+}
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  try {
+    checkExamples();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  }
+}

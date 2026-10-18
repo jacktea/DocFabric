@@ -1,0 +1,131 @@
+{
+  "date": "2026-10-18",
+  "timezone": "Asia/Shanghai",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "4ed9d78859737fd427b6505909869730db2b5562",
+  "branch": "codex/p0-t001-workspace",
+  "outputPolicy": "Results are actual command summaries, not complete raw logs.",
+  "records": [
+    {
+      "stage": "readiness",
+      "command": "git log -1 --format='%H %s' -- docs/issues/handoffs/P0-T007-next-session.md",
+      "exitCode": 0,
+      "summary": "4ed9d78859737fd427b6505909869730db2b5562 feat: add shared KDoc migration boundary"
+    },
+    {
+      "stage": "readiness",
+      "command": "git status --short --branch",
+      "exitCode": 0,
+      "summary": "## codex/p0-t001-workspace (clean)"
+    },
+    {
+      "stage": "readiness",
+      "command": "git rev-parse HEAD",
+      "exitCode": 0,
+      "summary": "4ed9d78859737fd427b6505909869730db2b5562"
+    },
+    {
+      "stage": "readiness",
+      "command": "node docs/issues/evidence/P0-T006-audit.mjs",
+      "exitCode": 0,
+      "summary": "Done/self_review_passed; changedFiles 21; protected files 62; 49 validator/23 migration; other 93 Issues/9 Gates/Epics unchanged; candidates T007/T009/T016"
+    },
+    {
+      "stage": "development_formatting",
+      "command": "pnpm exec prettier --write scripts/publication-contract.mjs scripts/publication-contract.test.mjs scripts/toolchain.mjs packages/publication-schema",
+      "exitCode": 0,
+      "summary": "Format new contract/source; no previous KDoc content formatted or changed."
+    },
+    {
+      "stage": "development_formatting",
+      "command": "pnpm exec prettier --write scripts/publication-contract.mjs scripts/publication-contract.test.mjs scripts/toolchain.test.mjs packages/publication-schema docs/development/toolchain.md",
+      "exitCode": 0,
+      "summary": "Format updated source, tests, contract and toolchain documentation."
+    },
+    {
+      "stage": "development",
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "exitCode": 2,
+      "summary": "First check failed: Ajv validation narrows manifest to unknown; tuple inference and edges annotations missing. Corrected tuple/edges then retried."
+    },
+    {
+      "stage": "development",
+      "command": "node --test scripts/publication-contract.test.mjs",
+      "exitCode": 0,
+      "summary": "7/7 passed"
+    },
+    {
+      "stage": "development",
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "exitCode": 2,
+      "summary": "Second check still failed: Ajv predicate narrows input to unknown. Fixed by explicitly accessing JSON structure only after successful schema validation."
+    },
+    {
+      "stage": "development",
+      "command": "node --test scripts/toolchain.test.mjs scripts/publication-contract.test.mjs",
+      "exitCode": 0,
+      "summary": "15/15 passed"
+    },
+    {
+      "stage": "development",
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "exitCode": 0,
+      "summary": "Final targeted TypeScript check passed."
+    },
+    {
+      "stage": "implementation_validation",
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+    },
+    {
+      "stage": "implementation_validation",
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nAll matched files use Prettier code style!"
+    },
+    {
+      "stage": "implementation_validation",
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\n✔ all seven marks accept explicit text; unsupported marks/attrs/unsafe links fail (1.232208ms)\n✔ root/body metadata, unknown properties, raw HTML and illegal parents fail closed (1.478875ms)\nPublication valid: valid\nPublication fallback: valid\nPublication invalid: invalid\nPublication invalid-reference: invalid\n✔ Publication strict 2020-12 plus fixed examples and KDoc external ref compile offline (63.803417ms)\n✔ Publication diagnostic pointers retain KDoc escaping and numeric/UTF-8 ordering (0.84ms)\n✔ workspace source without manifest and packages missing checks fail closed (1.365875ms)\n✔ missing toolchain tests and unknown actions cannot succeed (0.413125ms)\nℹ tests 36\nℹ pass 36\nℹ fail 0\n?   \tgithub.com/jacktea/DocFabric/backend/cmd/kdocmigrate\t[no test files]\n?   \tgithub.com/jacktea/DocFabric/backend/cmd/kdocvalidate\t[no test files]\nok  \tgithub.com/jacktea/DocFabric/backend/internal/kdoc\t0.367s"
+    },
+    {
+      "stage": "implementation_validation",
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN go build ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)"
+    },
+    {
+      "stage": "implementation_validation",
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nKDoc fixture matrix: 49 entries consistent with cases.json.\nPublication valid: valid\nPublication fallback: valid\nPublication invalid: invalid\nPublication invalid-reference: invalid"
+    },
+    {
+      "stage": "review",
+      "command": "node docs/issues/evidence/P0-T007-audit.mjs",
+      "exitCode": 0,
+      "summary": "Review / self_review_pending. changedFiles 21; predecessorFilesUnchanged 82; otherIssuesUnchanged 93; gatesUnchanged 9; epics unchanged; localLinks 145; markdownFragments 8; candidates assuming target Done T008/T009/T016."
+    },
+    {
+      "stage": "self_review_complete_precommit",
+      "command": "node docs/issues/evidence/P0-T007-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "{\n  \"cwd\": \"/Users/xiaogang/github/jacktea/DocFabric\",\n  \"baselineCommit\": \"4ed9d78859737fd427b6505909869730db2b5562\",\n  \"status\": \"Done\",\n  \"review\": \"self_review_passed\",\n  \"changedFiles\": 21,\n  \"predecessorFilesUnchanged\": 82,\n  \"validatorCases\": 49,\n  \"migrationCases\": 23,\n  \"otherIssuesUnchanged\": 93,\n  \"gatesUnchanged\": 9,\n  \"localLinks\": 146,\n  \"markdownFragments\": 8,\n  \"nextDependencyCandidates\": [\n    \"P0-T008\",\n    \"P0-T009\",\n    \"P0-T016\"\n  ],\n  \"limits\": \"Scope/inventory/documents only; no runtime, business or P0-EXIT approval.\"\n}\n"
+    },
+    {
+      "stage": "self_review_complete_precommit",
+      "command": "git diff --check 4ed9d78859737fd427b6505909869730db2b5562",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": ""
+    }
+  ]
+}

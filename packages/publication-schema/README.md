@@ -1,5 +1,102 @@
-# Publication Schema
+# Publication Manifest V1
 
-规划中的 Publication Snapshot / Manifest 契约目录；正式交付见 [P0-T007](../../docs/issues/phase-0/P0-T007.md)。
+[schema.json](schema.json) 是正式 JSON Schema 2020-12 合同；当前版本为
+`schema: "publication", version: 1`。它是 Renderer 的固定输入，不是业务数据库
+DTO、Site 草稿或发布状态机。全对象封闭，未知字段/版本失败，不隐式迁移。
+KDoc 正文离线引用[既有 V1 Schema](../kdoc-schema/schema.json)，不复制或改写 KDoc。
+纯 JSON 合同无编译产物，不建占位 package。
 
-当前没有 Schema、Manifest、导出或 package 元数据，不构成可消费契约。
+| 字段           | 合同                                                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| publicationId  | 本次不可变快照身份，与产品版本/API 版本/内容修订分离                                                                                                  |
+| site           | Site / Project 身份、显示名、独立 access 策略快照                                                                                                     |
+| theme          | 名称、受控颜色与字体 token；无 HTML、CSS、JS 注入                                                                                                     |
+| locales        | default、非空 targets、显式 missingTranslation：hide 或 fallback-to-default                                                                           |
+| productVersion | 精确 productVersionId / label；null 表示没有产品版本筛选上下文，不表示 latest                                                                         |
+| navigation     | 每目标 Locale 一棵树；group/page，page 以种类与 identity 指向本快照可见内容，路由来自目标记录                                                         |
+| documents      | documentId、唯一所属 spaceId、精确正整数 revision、Locale 结果、Audience、title、route、KDoc body、逐块 bindings                                      |
+| snippets       | snippetId、精确 revision、实际 locale、KDoc body 与其 bindings；支持多个精确修订，拒绝循环展开                                                        |
+| faqs           | Project 独立来源占位：scope=project、projectId、faqId、精确 revision、Locale/Audience/title/route 与固定 payload                                      |
+| apis           | Project 独立来源占位：scope=project、projectId、apiDefinitionId、精确 definitionRevision、独立 apiVersion、Locale/Audience/title/route 与固定 payload |
+| assets         | assetId + 精确正整数 version、resource 与固定 defaultAltText；同一素材允许引用不同版本                                                                |
+| resolution     | hidden 中逐 identity/target 记录 missing_approved_translation 告警与隐藏；archivedSpaces 记录归档排除告警                                             |
+
+所有修订/版本号在 1..9007199254740991 内，沿用 KDoc 精确整数边界。ID 为受限 opaque
+标识，不是存储 URL；Locale 为 BCP47 形状标签（不宣称完成 IANA 注册校验，大小写须由
+生产者规范化，本合同按原字符串比较）。route 是以 / 开头的分段路径，生产者应把
+Locale/产品上下文编码到快照唯一的路由中；不接受 query、fragment、转义路径或外链。
+
+resource/payload 固定制品包内相对 path、SHA-256 和 mediaType，禁止绝对路径、URL、
+遍历或 latest 查询。消费方必须校验字节摘要并按媒体类型安全消费；这不是 Core 存储
+地址，不包含凭证。FAQ/API payload 目前只定义不可变交付封套，未定义完整正文协议、
+API operation 校验或实现导入/提审；未来消费方须有对应 payload 合同，不能猜测业务
+数据库结构。示例中的路径/摘要是**说明值**，本项未生成真实资源或业务制品。
+
+## 固定引用与 AltText
+
+每个 Document/Snippet 的 bindings 均包含 assets/snippets/documents/apis 四个数组。
+每个 KDoc image/attachment/snippetRef/documentRef/apiRef 块恰有一个匹配 binding，
+以 blockId 定位；其他块不能伪造绑定，绑定不能悬空或重复。
+
+- Asset binding 固定 assetId/version/altText；image 的 altText 是 KDoc 引用覆写值
+  （包括显式空串），缺省才采用该 Asset 版本快照的 defaultAltText。attachment
+  保留同样的有效文本字段供可访问性适配。替换素材或改默认文本不回写旧包。
+- Snippet binding 的 snippetId/revision 必须与 KDoc 完全一致，并指向本快照中指定
+  locale 的精确 Snippet 正文；不重新选择修订。升级只影响消费者草稿并重新提审。
+- Document binding 固定 documentId/targetLocale，在本快照内解析精确 revision；
+  KDoc 指定 blockId 时目标块也须存在。不让 Renderer 补查 Core/latest。
+- API binding 固定 apiDefinitionId/definitionRevision/targetLocale，匹配独立 API
+  快照。KDoc operationId 的真实存在由后续 API payload 合同/业务验证；本项不证明。
+
+Document identity 去重按 documentId + target Locale，每 identity 只属一个 Space；
+FAQ/API 按自身 identity + target Locale 去重，绝不进入 Space Document 池。Snippet
+与 Asset 的 key 包含精确修订/版本，允许不同消费者仍固定不同历史依赖。
+
+## Locale 与访问边界
+
+Document/FAQ 的每个已选择 identity 在每个 target 必须有一份可见结果或 hidden
+记录。默认 missingTranslation=hide，缺少目标语言已批准变体时必须告警并隐藏，
+hidden 没有正文、标题或可导航路由。显式 fallback-to-default 时可回退；若默认语言
+也无可用已批准变体，仍告警隐藏。可见结果总包含 locale.target/actual/fallback：
+正常 actual=target 且 fallback=false；回退必须 actual=default、不同于 target 且
+fallback=true。fallback=true **代表未翻译告警**，不可呈现为已翻译，也不能因构建
+成功抹除告警。archivedSpaces 是解析排除告警，其 Document 不得同时进入输出。
+是否存在缺失变体/已归档 Space，由 Phase 3 真实解析证明，本合同只核对结果自洽。
+
+API 也记录目标/实际语言及回退结果，但有效 Definition Revision 独立于
+Document/FAQ 批准流程；不添加 approved 或 reviewState 字段。API 缺失输出与完整
+Locale 选择流程待其业务合同；这里不把 API 伪装成已批准文档。
+
+Audience 仅为 Public/Customer/Partner/Internal/Private 分类，不能替代鉴权。
+site.access.mode=public 表达匿名配置；restricted 必须携带固定 policyId/revision，
+实际身份与访问判定由受控边界完成。Manifest 不能单独授权请求，也不能由
+restricted 或 Audience 推导具体 ACL。公开 Site 含非 Public 分类在 Schema 中可表达，
+**不表示已通过管理员风险确认**；Phase 3 检查管理员确认、来源权限及构建/激活/回滚
+执行者资格，Phase 7 承接受限站点的鉴权增强。不得把 role/approved/riskConfirmed
+等调用方声称当成授权证据。
+
+## 校验、消费与兼容
+
+[Node 检查](../../scripts/publication-contract.mjs) 先用 Ajv strict/allErrors/ownProperties
+编译 Publication + 正式 KDoc Schema，再用既有 KDoc validator 核对每份正文的重复块
+ID，并检查快照 identity/路由/资源路径一致性、Locale/隐藏结果、导航、逐块依赖和
+Snippet 无环。校验不改输入。返回 verdict 与 path/code/message；路径遵循 JSON
+Pointer 转义及既有数字 token/UTF-8 顺序。Publication 的 Schema 消息来自固定 Ajv，
+未承诺与尚不存在的 Go Publication validator 等价；嵌入 KDoc 仍沿用现有 49 条双端
+矩阵及精确诊断，KDoc/迁移实现逐字节保留。未来新增第二端须以共享用例比较完整输出。
+
+根 `pnpm validate-contracts` 真实编译并检查四份最小正反例；
+`pnpm test` 覆盖非法结构、悬空/重复引用、Locale、边界与输入保护。例子：
+[正常及默认隐藏](examples/valid.json)、[显式回退](examples/fallback.json)、
+[浮动修订反例](examples/invalid.json)、[悬空 Asset 版本反例](examples/invalid-reference.json)。
+这些是 T007 合同例子；AirPLM 完整 Publication fixture 属于 T008，未在此执行。
+
+Schema 只证明结构，补检只证明输入快照内部一致性。不证明实体/资源字节存在、
+同 Project/Space 的真实归属、批准、来源权限、风险确认、归档状态或发布原子性。
+固定包必须在业务验证后交付，Renderer 按同一包解析正文/导航/主题/素材，不能以业务
+数据库查询兜底。任意 HTML 禁令继承 KDoc；普通文本仍需转义。
+
+V1 关闭未知字段，改变必需字段、引用含义或接受集合须显式版本化、迁移/兼容评审并
+同步消费者及用例，不默默放宽验证。当前无 Publication 历史迁移。
+构建候选、激活指针、历史制品的生命周期见
+[ADR-003](../../docs/adr/ADR-003-publication-manifest.md)；Manifest 不含可变状态。

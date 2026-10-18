@@ -55,9 +55,9 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 当前阶段
 
-当前已完成 Phase 0 的本地 workspace 初始化（P0-T001）、开发工具链基线（P0-T002）、[ADR-001～008](./docs/adr/README.md)（P0-T003）、[KDoc V1 正式 Schema 与结构说明](./packages/kdoc-schema/README.md)（P0-T004）及 [KDoc 共享 fixture 矩阵与 TS/Go validator](./packages/kdoc-schema/fixtures/cases.json)（P0-T005，含诊断兼容修正）。本轮仅执行 [P0-T006](./docs/issues/phase-0/P0-T006.md)，交付 [current-version 迁移接口与约定](./packages/kdoc-schema/MIGRATION.md)：合法 V1 无损复制，不支持版本明确失败，两端结果和输入保护由根命令真实验证；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；Publication Schema、OpenAPI、数据库 Migration 与业务服务仍待后续任务，P0-EXIT 未放行。
+当前已完成 Phase 0 的本地 workspace 初始化（P0-T001）、开发工具链基线（P0-T002）、[ADR-001～008](./docs/adr/README.md)（P0-T003）、[KDoc V1 正式 Schema 与结构说明](./packages/kdoc-schema/README.md)（P0-T004）及 [KDoc 共享 fixture 矩阵与 TS/Go validator](./packages/kdoc-schema/fixtures/cases.json)（P0-T005，含诊断兼容修正）。P0-T006 已交付 [current-version 迁移接口与约定](./packages/kdoc-schema/MIGRATION.md)：合法 V1 无损复制，不支持版本明确失败，两端结果和输入保护由根命令真实验证。本轮仅执行 [P0-T007](./docs/issues/phase-0/P0-T007.md)，交付 [Publication V1 正式 Schema、固定快照说明与最小正反例](./packages/publication-schema/README.md)，并接入根真实验证；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；完整 Publication fixture、OpenAPI、数据库 Migration 与业务服务仍待后续任务，P0-EXIT 未放行。
 
-[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T004，不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
+[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T007，不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
 
 52 个页面/状态模板与 10 项业务规则已获人工确认。实现以 [最终设计决策](./docs/design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)、[选定原型索引](./docs/design/REVIEW-INDEX.md)及其附带纠正为依据；早期评审记录中的待确认描述不再作为启动条件。原型批准不代替后续功能、权限、并发、发布原子性与可访问性验收。
 
@@ -78,7 +78,7 @@ pnpm -r list --depth -1
 | `backend/`                                                                    | Go module；`internal/kdoc` 为 KDoc 共享 validator，`cmd/kdocvalidate` 输出跨端比对结果；Server / Worker 后续交付 |
 | `apps/admin-web/`、`apps/site-renderer/`                                      | 管理端与 Astro 站点应用的目录说明                                                                                |
 | `packages/kdoc-schema/`                                                       | 正式 KDoc V1 JSON Schema、结构说明、最小正反样例与共享 fixture 矩阵；由根脚本与 TS/Go validator 验证             |
-| `packages/publication-schema/`                                                | Publication 契约的目标目录说明；Schema 尚未生成                                                                  |
+| `packages/publication-schema/`                                                | Publication V1 正式 Schema、固定依赖与 Locale/访问边界说明、最小正反例                                                                  |
 | `packages/kdoc-tiptap/`、`packages/kdoc-renderer/`、`packages/kdoc-markdown/` | KDoc 适配与渲染的目录说明                                                                                        |
 | `packages/site-sdk/`、`packages/theme-default/`                               | 站点 SDK 与默认主题的目录说明                                                                                    |
 | `api/`、`deploy/`                                                             | OpenAPI 与部署/本地基础设施的目录说明                                                                            |

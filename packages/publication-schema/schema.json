@@ -1,0 +1,757 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/publication/v1/schema.json",
+  "title": "DocFabric Publication Manifest V1",
+  "description": "Immutable renderer input. Schema plus documented snapshot-integrity checks; no approval, authorization or activation assertion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "publicationId",
+    "site",
+    "theme",
+    "locales",
+    "productVersion",
+    "navigation",
+    "documents",
+    "snippets",
+    "faqs",
+    "apis",
+    "assets",
+    "resolution"
+  ],
+  "properties": {
+    "schema": {
+      "const": "publication"
+    },
+    "version": {
+      "const": 1
+    },
+    "publicationId": {
+      "$ref": "#/$defs/id"
+    },
+    "site": {
+      "$ref": "#/$defs/site"
+    },
+    "theme": {
+      "$ref": "#/$defs/theme"
+    },
+    "locales": {
+      "$ref": "#/$defs/locales"
+    },
+    "productVersion": {
+      "$ref": "#/$defs/productVersion"
+    },
+    "navigation": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/navigation"
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/document"
+      }
+    },
+    "snippets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/snippet"
+      }
+    },
+    "faqs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/faq"
+      }
+    },
+    "apis": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/api"
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/asset"
+      }
+    },
+    "resolution": {
+      "$ref": "#/$defs/resolution"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "audience": {
+      "enum": ["Public", "Customer", "Partner", "Internal", "Private"]
+    },
+    "route": {
+      "type": "string",
+      "pattern": "^/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*$"
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "mediaType"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.[A-Za-z0-9]+$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "mediaType": {
+          "type": "string",
+          "pattern": "^[a-z0-9.+-]+/[a-z0-9.+-]+$"
+        }
+      }
+    },
+    "localeResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "actual", "fallback"],
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/locale"
+        },
+        "actual": {
+          "$ref": "#/$defs/locale"
+        },
+        "fallback": {
+          "type": "boolean"
+        }
+      }
+    },
+    "access": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode"],
+          "properties": {
+            "mode": {
+              "const": "public"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "policy"],
+          "properties": {
+            "mode": {
+              "const": "restricted"
+            },
+            "policy": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["policyId", "revision"],
+              "properties": {
+                "policyId": {
+                  "$ref": "#/$defs/id"
+                },
+                "revision": {
+                  "$ref": "#/$defs/revision"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["siteId", "projectId", "name", "access"],
+      "properties": {
+        "siteId": {
+          "$ref": "#/$defs/id"
+        },
+        "projectId": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "access": {
+          "$ref": "#/$defs/access"
+        }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "tokens"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tokens": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "primaryColor",
+            "backgroundColor",
+            "textColor",
+            "fontFamily"
+          ],
+          "properties": {
+            "primaryColor": {
+              "type": "string",
+              "pattern": "^#[A-Fa-f0-9]{6}$"
+            },
+            "backgroundColor": {
+              "type": "string",
+              "pattern": "^#[A-Fa-f0-9]{6}$"
+            },
+            "textColor": {
+              "type": "string",
+              "pattern": "^#[A-Fa-f0-9]{6}$"
+            },
+            "fontFamily": {
+              "enum": ["system-sans", "system-serif", "monospace"]
+            }
+          }
+        }
+      }
+    },
+    "locales": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["default", "targets", "missingTranslation"],
+      "properties": {
+        "default": {
+          "$ref": "#/$defs/locale"
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/locale"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "missingTranslation": {
+          "enum": ["hide", "fallback-to-default"]
+        }
+      }
+    },
+    "productVersion": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["productVersionId", "label"],
+          "properties": {
+            "productVersionId": {
+              "$ref": "#/$defs/id"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "assetBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blockId", "assetId", "version", "altText"],
+      "properties": {
+        "blockId": {
+          "$ref": "#/$defs/id"
+        },
+        "assetId": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "$ref": "#/$defs/revision"
+        },
+        "altText": {
+          "type": "string"
+        }
+      }
+    },
+    "snippetBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blockId", "snippetId", "revision", "locale"],
+      "properties": {
+        "blockId": {
+          "$ref": "#/$defs/id"
+        },
+        "snippetId": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "locale": {
+          "$ref": "#/$defs/locale"
+        }
+      }
+    },
+    "documentBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blockId", "documentId", "targetLocale"],
+      "properties": {
+        "blockId": {
+          "$ref": "#/$defs/id"
+        },
+        "documentId": {
+          "$ref": "#/$defs/id"
+        },
+        "targetLocale": {
+          "$ref": "#/$defs/locale"
+        }
+      }
+    },
+    "apiBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "blockId",
+        "apiDefinitionId",
+        "definitionRevision",
+        "targetLocale"
+      ],
+      "properties": {
+        "blockId": {
+          "$ref": "#/$defs/id"
+        },
+        "apiDefinitionId": {
+          "$ref": "#/$defs/id"
+        },
+        "definitionRevision": {
+          "$ref": "#/$defs/revision"
+        },
+        "targetLocale": {
+          "$ref": "#/$defs/locale"
+        }
+      }
+    },
+    "bindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assets", "snippets", "documents", "apis"],
+      "properties": {
+        "assets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assetBinding"
+          }
+        },
+        "snippets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/snippetBinding"
+          }
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/documentBinding"
+          }
+        },
+        "apis": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/apiBinding"
+          }
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assetId", "version", "resource", "defaultAltText"],
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "$ref": "#/$defs/revision"
+        },
+        "resource": {
+          "$ref": "#/$defs/resource"
+        },
+        "defaultAltText": {
+          "type": "string"
+        }
+      }
+    },
+    "snippet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["snippetId", "revision", "locale", "body", "bindings"],
+      "properties": {
+        "snippetId": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "locale": {
+          "$ref": "#/$defs/locale"
+        },
+        "body": {
+          "$ref": "https://github.com/jacktea/DocFabric/kdoc/v1/schema.json"
+        },
+        "bindings": {
+          "$ref": "#/$defs/bindings"
+        }
+      }
+    },
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "documentId",
+        "spaceId",
+        "revision",
+        "locale",
+        "audience",
+        "title",
+        "route",
+        "body",
+        "bindings"
+      ],
+      "properties": {
+        "documentId": {
+          "$ref": "#/$defs/id"
+        },
+        "spaceId": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "locale": {
+          "$ref": "#/$defs/localeResult"
+        },
+        "audience": {
+          "$ref": "#/$defs/audience"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "route": {
+          "$ref": "#/$defs/route"
+        },
+        "body": {
+          "$ref": "https://github.com/jacktea/DocFabric/kdoc/v1/schema.json"
+        },
+        "bindings": {
+          "$ref": "#/$defs/bindings"
+        }
+      }
+    },
+    "faq": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "projectId",
+        "faqId",
+        "revision",
+        "locale",
+        "audience",
+        "title",
+        "route",
+        "payload"
+      ],
+      "properties": {
+        "scope": {
+          "const": "project"
+        },
+        "projectId": {
+          "$ref": "#/$defs/id"
+        },
+        "faqId": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "locale": {
+          "$ref": "#/$defs/localeResult"
+        },
+        "audience": {
+          "$ref": "#/$defs/audience"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "route": {
+          "$ref": "#/$defs/route"
+        },
+        "payload": {
+          "$ref": "#/$defs/resource"
+        }
+      }
+    },
+    "api": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "projectId",
+        "apiDefinitionId",
+        "definitionRevision",
+        "apiVersion",
+        "locale",
+        "audience",
+        "title",
+        "route",
+        "payload"
+      ],
+      "properties": {
+        "scope": {
+          "const": "project"
+        },
+        "projectId": {
+          "$ref": "#/$defs/id"
+        },
+        "apiDefinitionId": {
+          "$ref": "#/$defs/id"
+        },
+        "definitionRevision": {
+          "$ref": "#/$defs/revision"
+        },
+        "apiVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "locale": {
+          "$ref": "#/$defs/localeResult"
+        },
+        "audience": {
+          "$ref": "#/$defs/audience"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "route": {
+          "$ref": "#/$defs/route"
+        },
+        "payload": {
+          "$ref": "#/$defs/resource"
+        }
+      }
+    },
+    "navTarget": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "documentId"],
+          "properties": {
+            "kind": {
+              "const": "document"
+            },
+            "documentId": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "faqId"],
+          "properties": {
+            "kind": {
+              "const": "faq"
+            },
+            "faqId": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "apiDefinitionId"],
+          "properties": {
+            "kind": {
+              "const": "api"
+            },
+            "apiDefinitionId": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        }
+      ]
+    },
+    "navNode": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "id", "label", "children"],
+          "properties": {
+            "kind": {
+              "const": "group"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/navNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "id", "label", "target"],
+          "properties": {
+            "kind": {
+              "const": "page"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target": {
+              "$ref": "#/$defs/navTarget"
+            }
+          }
+        }
+      ]
+    },
+    "navigation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["targetLocale", "items"],
+      "properties": {
+        "targetLocale": {
+          "$ref": "#/$defs/locale"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/navNode"
+          }
+        }
+      }
+    },
+    "hiddenDocument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "documentId", "spaceId", "targetLocale", "reason"],
+      "properties": {
+        "kind": {
+          "const": "document"
+        },
+        "documentId": {
+          "$ref": "#/$defs/id"
+        },
+        "spaceId": {
+          "$ref": "#/$defs/id"
+        },
+        "targetLocale": {
+          "$ref": "#/$defs/locale"
+        },
+        "reason": {
+          "const": "missing_approved_translation"
+        }
+      }
+    },
+    "hiddenFaq": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "scope",
+        "projectId",
+        "faqId",
+        "targetLocale",
+        "reason"
+      ],
+      "properties": {
+        "kind": {
+          "const": "faq"
+        },
+        "scope": {
+          "const": "project"
+        },
+        "projectId": {
+          "$ref": "#/$defs/id"
+        },
+        "faqId": {
+          "$ref": "#/$defs/id"
+        },
+        "targetLocale": {
+          "$ref": "#/$defs/locale"
+        },
+        "reason": {
+          "const": "missing_approved_translation"
+        }
+      }
+    },
+    "resolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hidden", "archivedSpaces"],
+      "properties": {
+        "hidden": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/hiddenDocument"
+              },
+              {
+                "$ref": "#/$defs/hiddenFaq"
+              }
+            ]
+          }
+        },
+        "archivedSpaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}
