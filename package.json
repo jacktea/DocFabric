@@ -11,6 +11,7 @@
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:smoke": "node scripts/db-smoke.mjs",
     "db:constraints": "node scripts/db-constraints.mjs",
+    "server:smoke": "node scripts/server-smoke.mjs",
     "codegen": "node scripts/api-codegen.mjs write",
     "codegen:check": "node scripts/api-codegen.mjs check",
     "lint": "node scripts/toolchain.mjs lint",

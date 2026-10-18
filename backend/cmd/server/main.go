@@ -1,0 +1,30 @@
+// Command server runs the DocFabric Core HTTP server skeleton (P0-T014):
+// configuration, logging, health endpoints, database connectivity and
+// graceful shutdown. Core business operations report 501 until Phase 1.
+//
+// Exit codes: 0 after a clean shutdown; 1 for a configuration, database or
+// listen failure (diagnosed on stderr/stdout); 130/143 on a forced second
+// shutdown signal.
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/jacktea/DocFabric/backend/internal/server"
+)
+
+func main() {
+	cfg, err := server.LoadConfig(os.LookupEnv)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "server configuration error: %v\n", err)
+		os.Exit(1)
+	}
+	logger := server.NewLogger(cfg.LogLevel)
+	if err := server.Run(context.Background(), cfg, logger); err != nil {
+		logger.Error("server exited with error", "error", err)
+		os.Exit(1)
+	}
+	os.Exit(0)
+}

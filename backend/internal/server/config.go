@@ -1,0 +1,179 @@
+// Package server assembles the DocFabric Core HTTP server runtime:
+// configuration, logging, operational health endpoints, PostgreSQL
+// connectivity and graceful shutdown. Business operations live behind the
+// generated Core strict interface in internal/core.
+package server
+
+import (
+	"fmt"
+	"net"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Defaults for optional settings. The database target has no default on
+// purpose: a server must name its database explicitly.
+const (
+	DefaultAddr              = "127.0.0.1:8080"
+	DefaultReadHeaderTimeout = 10 * time.Second
+	DefaultShutdownTimeout   = 10 * time.Second
+	DefaultLogLevel          = "info"
+	DefaultDatabasePort      = "5432"
+	DefaultConnectTimeout    = 5 * time.Second
+)
+
+// Config is the validated server configuration. It deliberately stores no
+// database secret: the connection pool reads the standard libpq environment
+// (PGPASSWORD, PGPASSFILE, ...) directly and nothing here logs those values.
+type Config struct {
+	// Addr is the TCP listen address; port 0 picks an ephemeral port.
+	Addr              string
+	ReadHeaderTimeout time.Duration
+	ShutdownTimeout   time.Duration
+	LogLevel          string
+	// ConnectTimeout bounds each database connection attempt.
+	ConnectTimeout time.Duration
+	// DatabaseHost/Port/User/Name mirror the libpq variables for startup
+	// diagnostics; the pool re-reads the environment itself.
+	DatabaseHost string
+	DatabasePort string
+	DatabaseUser string
+	DatabaseName string
+}
+
+// LoadConfig reads and validates the environment. Every failure names the
+// offending variable and the reason so a bad deployment is diagnosable from
+// the exit log alone. getenv is injected for testing.
+func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
+	var cfg Config
+
+	var missing []string
+	for _, name := range []string{"PGHOST", "PGUSER", "PGDATABASE"} {
+		value, ok := getenv(name)
+		if !ok || strings.TrimSpace(value) == "" {
+			missing = append(missing, name)
+		}
+	}
+	if len(missing) > 0 {
+		return cfg, fmt.Errorf(
+			"required database variable(s) unset or empty: %s", strings.Join(missing, ", "),
+		)
+	}
+	cfg.DatabaseHost = strings.TrimSpace(mustEnv(getenv, "PGHOST"))
+	cfg.DatabaseUser = strings.TrimSpace(mustEnv(getenv, "PGUSER"))
+	cfg.DatabaseName = strings.TrimSpace(mustEnv(getenv, "PGDATABASE"))
+
+	cfg.DatabasePort = DefaultDatabasePort
+	if raw, ok := optionalEnv(getenv, "PGPORT"); ok {
+		port, err := strconv.Atoi(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("PGPORT %q is not a port number: %w", raw, err)
+		}
+		if port < 1 || port > 65535 {
+			return cfg, fmt.Errorf("PGPORT %d is outside 1..65535", port)
+		}
+		cfg.DatabasePort = raw
+	}
+
+	cfg.ConnectTimeout = DefaultConnectTimeout
+	if raw, ok := optionalEnv(getenv, "PGCONNECT_TIMEOUT"); ok {
+		seconds, err := strconv.Atoi(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("PGCONNECT_TIMEOUT %q is not a number of seconds: %w", raw, err)
+		}
+		if seconds < 0 {
+			return cfg, fmt.Errorf("PGCONNECT_TIMEOUT %d is negative", seconds)
+		}
+		cfg.ConnectTimeout = time.Duration(seconds) * time.Second
+	}
+
+	cfg.Addr = DefaultAddr
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_SERVER_ADDR"); ok {
+		if err := validateAddr(raw); err != nil {
+			return cfg, fmt.Errorf("DOCFABRIC_SERVER_ADDR %q is invalid: %w", raw, err)
+		}
+		cfg.Addr = raw
+	}
+
+	cfg.ReadHeaderTimeout = DefaultReadHeaderTimeout
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_SERVER_READ_HEADER_TIMEOUT"); ok {
+		duration, err := parsePositiveDuration("DOCFABRIC_SERVER_READ_HEADER_TIMEOUT", raw)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.ReadHeaderTimeout = duration
+	}
+
+	cfg.ShutdownTimeout = DefaultShutdownTimeout
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_SERVER_SHUTDOWN_TIMEOUT"); ok {
+		duration, err := parsePositiveDuration("DOCFABRIC_SERVER_SHUTDOWN_TIMEOUT", raw)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.ShutdownTimeout = duration
+	}
+
+	cfg.LogLevel = DefaultLogLevel
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_LOG_LEVEL"); ok {
+		level := strings.ToLower(raw)
+		switch level {
+		case "debug", "info", "warn", "error":
+			cfg.LogLevel = level
+		default:
+			return cfg, fmt.Errorf(
+				"DOCFABRIC_LOG_LEVEL %q is invalid: want debug, info, warn or error", raw,
+			)
+		}
+	}
+
+	return cfg, nil
+}
+
+func mustEnv(getenv func(string) (string, bool), name string) string {
+	value, _ := getenv(name)
+	return value
+}
+
+// optionalEnv trims the value; a blank value counts as unset so an exported
+// empty variable falls back to the default instead of failing downstream.
+func optionalEnv(getenv func(string) (string, bool), name string) (string, bool) {
+	value, ok := getenv(name)
+	if !ok {
+		return "", false
+	}
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return "", false
+	}
+	return trimmed, true
+}
+
+func validateAddr(addr string) error {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return fmt.Errorf("need host:port: %w", err)
+	}
+	if host == "" && port == "" {
+		return fmt.Errorf("host and port are both empty")
+	}
+	number, err := strconv.Atoi(port)
+	if err != nil {
+		return fmt.Errorf("port %q is not a number", port)
+	}
+	if number < 0 || number > 65535 {
+		return fmt.Errorf("port %d is outside 0..65535", number)
+	}
+	return nil
+}
+
+func parsePositiveDuration(name, raw string) (time.Duration, error) {
+	duration, err := time.ParseDuration(raw)
+	if err != nil {
+		return 0, fmt.Errorf("%s %q is not a duration: %w", name, raw, err)
+	}
+	if duration <= 0 {
+		return 0, fmt.Errorf("%s %s must be positive", name, duration)
+	}
+	return duration, nil
+}

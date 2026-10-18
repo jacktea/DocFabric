@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-10-18",
-  "scope": "Local backlog and authorized local execution; P0-T001 through P0-T012 completed (P0-T001/002 and P0-T005 fixes self-reviewed only; P0-T003/004 and P0-T006 through P0-T012 independently reviewed after self-review). P0-T013 is Done with self-review only, not an independent review; No remote issue creation or external model dispatch.",
+  "scope": "Local backlog and authorized local execution; P0-T001 through P0-T012 completed (P0-T001/002 and P0-T005 fixes self-reviewed only; P0-T003/004 and P0-T006 through P0-T012 independently reviewed after self-review). P0-T013 is Done with self-review only, not an independent review; P0-T014 is Done with self-review only, not an independent review; No remote issue creation or external model dispatch.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",
@@ -402,11 +402,11 @@
       "phase": 0,
       "epic": "P0-E07",
       "title": "Go Server Skeleton",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P0-T011", "P0-T013"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (GLM-5.3)",
+      "review": "self_review_passed",
       "path": "phase-0/P0-T014.md"
     },
     {

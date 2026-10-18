@@ -1,0 +1,144 @@
+package server
+
+import (
+	"strings"
+	"testing"
+	"time"
+)
+
+type env map[string]string
+
+func (e env) getenv(name string) (string, bool) {
+	value, ok := e[name]
+	return value, ok
+}
+
+func validEnv() env {
+	return env{
+		"PGHOST":     "db.internal",
+		"PGUSER":     "docfabric",
+		"PGDATABASE": "docfabric",
+	}
+}
+
+func TestLoadConfigDefaults(t *testing.T) {
+	cfg, err := LoadConfig(validEnv().getenv)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.Addr != DefaultAddr {
+		t.Errorf("Addr = %q, want %q", cfg.Addr, DefaultAddr)
+	}
+	if cfg.ReadHeaderTimeout != DefaultReadHeaderTimeout {
+		t.Errorf("ReadHeaderTimeout = %s, want %s", cfg.ReadHeaderTimeout, DefaultReadHeaderTimeout)
+	}
+	if cfg.ShutdownTimeout != DefaultShutdownTimeout {
+		t.Errorf("ShutdownTimeout = %s, want %s", cfg.ShutdownTimeout, DefaultShutdownTimeout)
+	}
+	if cfg.LogLevel != DefaultLogLevel {
+		t.Errorf("LogLevel = %q, want %q", cfg.LogLevel, DefaultLogLevel)
+	}
+	if cfg.ConnectTimeout != DefaultConnectTimeout {
+		t.Errorf("ConnectTimeout = %s, want %s", cfg.ConnectTimeout, DefaultConnectTimeout)
+	}
+	if cfg.DatabasePort != DefaultDatabasePort {
+		t.Errorf("DatabasePort = %q, want %q", cfg.DatabasePort, DefaultDatabasePort)
+	}
+	if cfg.DatabaseHost != "db.internal" || cfg.DatabaseUser != "docfabric" || cfg.DatabaseName != "docfabric" {
+		t.Errorf("database target not captured: %+v", cfg)
+	}
+}
+
+func TestLoadConfigOverrides(t *testing.T) {
+	e := validEnv()
+	e["DOCFABRIC_SERVER_ADDR"] = "127.0.0.1:0"
+	e["DOCFABRIC_SERVER_READ_HEADER_TIMEOUT"] = "3s"
+	e["DOCFABRIC_SERVER_SHUTDOWN_TIMEOUT"] = "8s"
+	e["DOCFABRIC_LOG_LEVEL"] = "DEBUG"
+	e["PGPORT"] = "5433"
+	e["PGCONNECT_TIMEOUT"] = "2"
+	cfg, err := LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.Addr != "127.0.0.1:0" {
+		t.Errorf("Addr = %q", cfg.Addr)
+	}
+	if cfg.ReadHeaderTimeout != 3*time.Second {
+		t.Errorf("ReadHeaderTimeout = %s", cfg.ReadHeaderTimeout)
+	}
+	if cfg.ShutdownTimeout != 8*time.Second {
+		t.Errorf("ShutdownTimeout = %s", cfg.ShutdownTimeout)
+	}
+	if cfg.LogLevel != "debug" {
+		t.Errorf("LogLevel = %q, want normalized %q", cfg.LogLevel, "debug")
+	}
+	if cfg.DatabasePort != "5433" {
+		t.Errorf("DatabasePort = %q", cfg.DatabasePort)
+	}
+	if cfg.ConnectTimeout != 2*time.Second {
+		t.Errorf("ConnectTimeout = %s", cfg.ConnectTimeout)
+	}
+}
+
+func TestLoadConfigBlankOptionalsFallBackToDefaults(t *testing.T) {
+	e := validEnv()
+	e["DOCFABRIC_SERVER_ADDR"] = "   "
+	e["DOCFABRIC_LOG_LEVEL"] = ""
+	cfg, err := LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("blank optional rejected: %v", err)
+	}
+	if cfg.Addr != DefaultAddr || cfg.LogLevel != DefaultLogLevel {
+		t.Errorf("blank optional did not fall back: %+v", cfg)
+	}
+}
+
+func TestLoadConfigRequiredDatabaseVariables(t *testing.T) {
+	e := validEnv()
+	delete(e, "PGHOST")
+	delete(e, "PGDATABASE")
+	e["PGUSER"] = "  "
+	_, err := LoadConfig(e.getenv)
+	if err == nil {
+		t.Fatal("missing required variables accepted")
+	}
+	for _, name := range []string{"PGHOST", "PGUSER", "PGDATABASE"} {
+		if !strings.Contains(err.Error(), name) {
+			t.Errorf("error %q does not name %s", err, name)
+		}
+	}
+}
+
+func TestLoadConfigRejectsInvalidValues(t *testing.T) {
+	cases := []struct {
+		name  string
+		value string
+		want  string
+	}{
+		{"PGPORT", "not-a-port", "PGPORT"},
+		{"PGPORT", "0", "PGPORT"},
+		{"PGPORT", "70000", "PGPORT"},
+		{"PGCONNECT_TIMEOUT", "abc", "PGCONNECT_TIMEOUT"},
+		{"PGCONNECT_TIMEOUT", "-1", "PGCONNECT_TIMEOUT"},
+		{"DOCFABRIC_SERVER_ADDR", "no-port", "DOCFABRIC_SERVER_ADDR"},
+		{"DOCFABRIC_SERVER_ADDR", "127.0.0.1:http", "DOCFABRIC_SERVER_ADDR"},
+		{"DOCFABRIC_SERVER_ADDR", "127.0.0.1:70000", "DOCFABRIC_SERVER_ADDR"},
+		{"DOCFABRIC_SERVER_READ_HEADER_TIMEOUT", "soon", "DOCFABRIC_SERVER_READ_HEADER_TIMEOUT"},
+		{"DOCFABRIC_SERVER_READ_HEADER_TIMEOUT", "0s", "DOCFABRIC_SERVER_READ_HEADER_TIMEOUT"},
+		{"DOCFABRIC_SERVER_SHUTDOWN_TIMEOUT", "-1s", "DOCFABRIC_SERVER_SHUTDOWN_TIMEOUT"},
+		{"DOCFABRIC_LOG_LEVEL", "verbose", "DOCFABRIC_LOG_LEVEL"},
+	}
+	for _, tc := range cases {
+		e := validEnv()
+		e[tc.name] = tc.value
+		_, err := LoadConfig(e.getenv)
+		if err == nil {
+			t.Errorf("%s=%q accepted", tc.name, tc.value)
+			continue
+		}
+		if !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("error %q does not name %s", err, tc.want)
+		}
+	}
+}
