@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { plan, execute, versions } from "./toolchain.mjs";
+import { publicationFixtureFiles } from "./publication-fixture.mjs";
 
 /** @param {import('node:test').TestContext} t */
 function fixture(t) {
@@ -101,6 +102,10 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     "packages/publication-schema/examples/invalid.json",
     "packages/publication-schema/examples/invalid-reference.json",
     "scripts/publication-contract.mjs",
+    "scripts/publication-fixture.mjs",
+    ...publicationFixtureFiles.map(
+      (p) => "packages/publication-schema/fixtures/" + p,
+    ),
   ];
   for (const path of publicationInputs) {
     put(path, "dispatch fixture only");
@@ -112,7 +117,7 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
   }
   assert.deepEqual(plan(root, "validate-contracts").steps.at(-1), {
     cmd: "node",
-    args: [join(root, "scripts/publication-contract.mjs")],
+    args: [join(root, "scripts/publication-fixture.mjs")],
     cwd: root,
   });
   put("packages/publication-schema/examples/unowned.json", "{}");

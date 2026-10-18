@@ -1,0 +1,879 @@
+{
+  "schema": "publication",
+  "version": 1,
+  "publicationId": "airplm-v1-hide",
+  "site": {
+    "siteId": "airplm-help-center",
+    "projectId": "airplm",
+    "name": "AirPLM Help Center",
+    "access": {
+      "mode": "public"
+    }
+  },
+  "theme": {
+    "name": "AirPLM",
+    "tokens": {
+      "primaryColor": "#2563eb",
+      "backgroundColor": "#ffffff",
+      "textColor": "#0f172a",
+      "fontFamily": "system-sans"
+    }
+  },
+  "locales": {
+    "default": "en",
+    "targets": ["en", "zh-CN"],
+    "missingTranslation": "hide"
+  },
+  "productVersion": {
+    "productVersionId": "airplm-v1",
+    "label": "AirPLM 1.0"
+  },
+  "navigation": [
+    {
+      "targetLocale": "en",
+      "items": [
+        {
+          "kind": "group",
+          "id": "start",
+          "label": "Get started",
+          "children": [
+            {
+              "kind": "page",
+              "id": "getting-started",
+              "label": "Getting Started",
+              "target": {
+                "kind": "document",
+                "documentId": "getting-started"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "group",
+          "id": "guides",
+          "label": "User Guide",
+          "children": [
+            {
+              "kind": "page",
+              "id": "user-guide",
+              "label": "User Guide",
+              "target": {
+                "kind": "document",
+                "documentId": "user-guide"
+              }
+            },
+            {
+              "kind": "page",
+              "id": "create-user",
+              "label": "Create a user",
+              "target": {
+                "kind": "document",
+                "documentId": "create-user"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "targetLocale": "zh-CN",
+      "items": [
+        {
+          "kind": "group",
+          "id": "start",
+          "label": "开始使用",
+          "children": [
+            {
+              "kind": "page",
+              "id": "getting-started",
+              "label": "入门",
+              "target": {
+                "kind": "document",
+                "documentId": "getting-started"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "group",
+          "id": "guides",
+          "label": "用户指南",
+          "children": [
+            {
+              "kind": "page",
+              "id": "user-guide",
+              "label": "用户指南",
+              "target": {
+                "kind": "document",
+                "documentId": "user-guide"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "documentId": "getting-started",
+      "spaceId": "airplm-help",
+      "revision": 4,
+      "locale": {
+        "target": "en",
+        "actual": "en",
+        "fallback": false
+      },
+      "audience": "Public",
+      "title": "Getting Started",
+      "route": "/en/v1/getting-started",
+      "body": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "heading",
+            "id": "overview",
+            "attrs": {
+              "level": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Getting Started"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "id": "welcome",
+            "content": [
+              {
+                "type": "text",
+                "text": "Welcome to AirPLM. Explore the help center and learn the basic user management workflow."
+              }
+            ]
+          },
+          {
+            "type": "callout",
+            "id": "before-start",
+            "attrs": {
+              "kind": "info"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "before-start-text",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use the table of contents to move between Getting Started and the User Guide."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "steps",
+            "id": "start-steps",
+            "content": [
+              {
+                "type": "step",
+                "id": "open-guide",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "open-guide-text",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Read the User Guide to understand the user list and role display."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "step",
+                "id": "read-create",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "read-create-text",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Follow the Create a user article to enter user details."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "snippetRef",
+            "id": "pinned-note",
+            "attrs": {
+              "snippetId": "airplm-sample-data",
+              "revision": 2
+            }
+          },
+          {
+            "type": "documentRef",
+            "id": "related-guide",
+            "attrs": {
+              "documentId": "user-guide",
+              "blockId": "overview"
+            }
+          }
+        ]
+      },
+      "bindings": {
+        "assets": [],
+        "snippets": [
+          {
+            "blockId": "pinned-note",
+            "snippetId": "airplm-sample-data",
+            "revision": 2,
+            "locale": "en"
+          }
+        ],
+        "documents": [
+          {
+            "blockId": "related-guide",
+            "documentId": "user-guide",
+            "targetLocale": "en"
+          }
+        ],
+        "apis": []
+      }
+    },
+    {
+      "documentId": "user-guide",
+      "spaceId": "airplm-help",
+      "revision": 6,
+      "locale": {
+        "target": "en",
+        "actual": "en",
+        "fallback": false
+      },
+      "audience": "Public",
+      "title": "User Guide",
+      "route": "/en/v1/user-guide",
+      "body": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "heading",
+            "id": "overview",
+            "attrs": {
+              "level": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "User Guide"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "id": "guide-intro",
+            "content": [
+              {
+                "type": "text",
+                "text": "The User Guide explains the AirPLM sample user list, role column and user details."
+              }
+            ]
+          },
+          {
+            "type": "image",
+            "id": "users-list",
+            "attrs": {
+              "assetId": "airplm-users"
+            }
+          },
+          {
+            "type": "callout",
+            "id": "role-note",
+            "attrs": {
+              "kind": "tip"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "role-note-text",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The Role column shows each member's current role alongside their details."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "documentRef",
+            "id": "related-start",
+            "attrs": {
+              "documentId": "getting-started",
+              "blockId": "overview"
+            }
+          },
+          {
+            "type": "apiRef",
+            "id": "users-api",
+            "attrs": {
+              "apiDefinitionId": "airplm-users-api"
+            }
+          }
+        ]
+      },
+      "bindings": {
+        "assets": [
+          {
+            "blockId": "users-list",
+            "assetId": "airplm-users",
+            "version": 2,
+            "altText": "AirPLM sample user management screen"
+          }
+        ],
+        "snippets": [],
+        "documents": [
+          {
+            "blockId": "related-start",
+            "documentId": "getting-started",
+            "targetLocale": "en"
+          }
+        ],
+        "apis": [
+          {
+            "blockId": "users-api",
+            "apiDefinitionId": "airplm-users-api",
+            "definitionRevision": 9,
+            "targetLocale": "en"
+          }
+        ]
+      }
+    },
+    {
+      "documentId": "create-user",
+      "spaceId": "airplm-help",
+      "revision": 3,
+      "locale": {
+        "target": "en",
+        "actual": "en",
+        "fallback": false
+      },
+      "audience": "Public",
+      "title": "Create a user",
+      "route": "/en/v1/create-user",
+      "body": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "heading",
+            "id": "overview",
+            "attrs": {
+              "level": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Create a user"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "id": "create-intro",
+            "content": [
+              {
+                "type": "text",
+                "text": "This article walks through entering a new user in the AirPLM sample."
+              }
+            ]
+          },
+          {
+            "type": "callout",
+            "id": "sample-only",
+            "attrs": {
+              "kind": "warning"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "sample-only-text",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Check the email address before saving so notifications reach the correct person."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "steps",
+            "id": "create-steps",
+            "content": [
+              {
+                "type": "step",
+                "id": "select-create",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "select-create-text",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Open the user list and select Create user."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "step",
+                "id": "enter-details",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "enter-details-text",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Enter the name Alex Example and email alex@example.test."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "step",
+                "id": "review-details",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "review-details-text",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Review the name, email and role, then select Save."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "image",
+            "id": "create-location",
+            "attrs": {
+              "assetId": "airplm-users",
+              "altText": "Create user button at the top right of the AirPLM user list"
+            }
+          },
+          {
+            "type": "snippetRef",
+            "id": "pinned-note",
+            "attrs": {
+              "snippetId": "airplm-sample-data",
+              "revision": 2
+            }
+          },
+          {
+            "type": "documentRef",
+            "id": "related-guide",
+            "attrs": {
+              "documentId": "user-guide",
+              "blockId": "overview"
+            }
+          }
+        ]
+      },
+      "bindings": {
+        "assets": [
+          {
+            "blockId": "create-location",
+            "assetId": "airplm-users",
+            "version": 2,
+            "altText": "Create user button at the top right of the AirPLM user list"
+          }
+        ],
+        "snippets": [
+          {
+            "blockId": "pinned-note",
+            "snippetId": "airplm-sample-data",
+            "revision": 2,
+            "locale": "en"
+          }
+        ],
+        "documents": [
+          {
+            "blockId": "related-guide",
+            "documentId": "user-guide",
+            "targetLocale": "en"
+          }
+        ],
+        "apis": []
+      }
+    },
+    {
+      "documentId": "getting-started",
+      "spaceId": "airplm-help",
+      "revision": 2,
+      "locale": {
+        "target": "zh-CN",
+        "actual": "zh-CN",
+        "fallback": false
+      },
+      "audience": "Public",
+      "title": "入门",
+      "route": "/zh-CN/v1/getting-started",
+      "body": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "heading",
+            "id": "overview",
+            "attrs": {
+              "level": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "入门"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "id": "welcome",
+            "content": [
+              {
+                "type": "text",
+                "text": "欢迎使用 AirPLM。本示例演示从浏览帮助到管理用户的基本工作流。"
+              }
+            ]
+          },
+          {
+            "type": "callout",
+            "id": "before-start",
+            "attrs": {
+              "kind": "info"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "before-start-text",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "可以使用目录在入门和用户指南之间切换。"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "steps",
+            "id": "start-steps",
+            "content": [
+              {
+                "type": "step",
+                "id": "open-guide",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "open-guide-text",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "阅读用户指南，了解用户列表和角色显示。"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "step",
+                "id": "read-create",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "read-create-text",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "查阅创建用户文章，按步骤填写用户资料。"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "snippetRef",
+            "id": "pinned-note",
+            "attrs": {
+              "snippetId": "airplm-sample-data",
+              "revision": 2
+            }
+          },
+          {
+            "type": "documentRef",
+            "id": "related-guide",
+            "attrs": {
+              "documentId": "user-guide",
+              "blockId": "overview"
+            }
+          }
+        ]
+      },
+      "bindings": {
+        "assets": [],
+        "snippets": [
+          {
+            "blockId": "pinned-note",
+            "snippetId": "airplm-sample-data",
+            "revision": 2,
+            "locale": "zh-CN"
+          }
+        ],
+        "documents": [
+          {
+            "blockId": "related-guide",
+            "documentId": "user-guide",
+            "targetLocale": "zh-CN"
+          }
+        ],
+        "apis": []
+      }
+    },
+    {
+      "documentId": "user-guide",
+      "spaceId": "airplm-help",
+      "revision": 5,
+      "locale": {
+        "target": "zh-CN",
+        "actual": "zh-CN",
+        "fallback": false
+      },
+      "audience": "Public",
+      "title": "用户指南",
+      "route": "/zh-CN/v1/user-guide",
+      "body": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "heading",
+            "id": "overview",
+            "attrs": {
+              "level": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "用户指南"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "id": "guide-intro",
+            "content": [
+              {
+                "type": "text",
+                "text": "用户指南介绍 AirPLM 示例中的用户列表、角色列和用户资料。"
+              }
+            ]
+          },
+          {
+            "type": "image",
+            "id": "users-list",
+            "attrs": {
+              "assetId": "airplm-users"
+            }
+          },
+          {
+            "type": "callout",
+            "id": "role-note",
+            "attrs": {
+              "kind": "tip"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "role-note-text",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "角色列显示成员当前的角色，便于核对用户资料。"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "documentRef",
+            "id": "related-start",
+            "attrs": {
+              "documentId": "getting-started",
+              "blockId": "overview"
+            }
+          },
+          {
+            "type": "apiRef",
+            "id": "users-api",
+            "attrs": {
+              "apiDefinitionId": "airplm-users-api"
+            }
+          }
+        ]
+      },
+      "bindings": {
+        "assets": [
+          {
+            "blockId": "users-list",
+            "assetId": "airplm-users",
+            "version": 2,
+            "altText": "AirPLM sample user management screen"
+          }
+        ],
+        "snippets": [],
+        "documents": [
+          {
+            "blockId": "related-start",
+            "documentId": "getting-started",
+            "targetLocale": "zh-CN"
+          }
+        ],
+        "apis": [
+          {
+            "blockId": "users-api",
+            "apiDefinitionId": "airplm-users-api",
+            "definitionRevision": 9,
+            "targetLocale": "en"
+          }
+        ]
+      }
+    }
+  ],
+  "snippets": [
+    {
+      "snippetId": "airplm-sample-data",
+      "revision": 2,
+      "locale": "en",
+      "body": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "sample-data",
+            "content": [
+              {
+                "type": "text",
+                "text": "AirPLM sample names and email addresses are fictional."
+              }
+            ]
+          }
+        ]
+      },
+      "bindings": {
+        "assets": [],
+        "snippets": [],
+        "documents": [],
+        "apis": []
+      }
+    },
+    {
+      "snippetId": "airplm-sample-data",
+      "revision": 2,
+      "locale": "zh-CN",
+      "body": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "sample-data",
+            "content": [
+              {
+                "type": "text",
+                "text": "AirPLM 示例中的姓名和邮箱均为虚构。"
+              }
+            ]
+          }
+        ]
+      },
+      "bindings": {
+        "assets": [],
+        "snippets": [],
+        "documents": [],
+        "apis": []
+      }
+    }
+  ],
+  "faqs": [],
+  "apis": [
+    {
+      "scope": "project",
+      "projectId": "airplm",
+      "apiDefinitionId": "airplm-users-api",
+      "definitionRevision": 9,
+      "apiVersion": "2026-01",
+      "locale": {
+        "target": "en",
+        "actual": "en",
+        "fallback": false
+      },
+      "audience": "Public",
+      "title": "Users API placeholder",
+      "route": "/en/v1/api-users",
+      "payload": {
+        "path": "api/airplm-users-r9.txt",
+        "sha256": "5536b96b37915cbe5c36d2cf939a45e34eb3931c03d29acb67520721fdd1e993",
+        "mediaType": "text/plain"
+      }
+    }
+  ],
+  "assets": [
+    {
+      "assetId": "airplm-users",
+      "version": 2,
+      "resource": {
+        "path": "assets/airplm-users-v2.svg",
+        "sha256": "1aab78e1ead122b128b251be41384420fb772c833c97c72e354bcd1e2710b6e5",
+        "mediaType": "image/svg+xml"
+      },
+      "defaultAltText": "AirPLM sample user management screen"
+    }
+  ],
+  "resolution": {
+    "hidden": [
+      {
+        "kind": "document",
+        "documentId": "create-user",
+        "spaceId": "airplm-help",
+        "targetLocale": "zh-CN",
+        "reason": "missing_approved_translation"
+      }
+    ],
+    "archivedSpaces": []
+  }
+}

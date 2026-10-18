@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { publicationFixtureFiles } from "./publication-fixture.mjs";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ignored = new Set([
@@ -84,6 +85,10 @@ export function plan(root, action) {
       "packages/publication-schema/examples/invalid.json",
       "packages/publication-schema/examples/invalid-reference.json",
       "scripts/publication-contract.mjs",
+      "scripts/publication-fixture.mjs",
+      ...publicationFixtureFiles.map(
+        (p) => "packages/publication-schema/fixtures/" + p,
+      ),
     ];
     const hasPublication = contractFiles.some((p) =>
       relative(root, p).startsWith("packages/publication-schema/"),
@@ -107,6 +112,7 @@ export function plan(root, action) {
           if (!existsSync(join(root, path)))
             throw new Error(`Missing Publication validation input: ${path}`);
         add("node", [join(root, "scripts/publication-contract.mjs")]);
+        add("node", [join(root, "scripts/publication-fixture.mjs")]);
       }
       return { steps, reason: undefined };
     }
@@ -129,9 +135,9 @@ export function plan(root, action) {
       ...files(join(root, "packages/kdoc-schema")).map((p) =>
         relative(root, p),
       ),
-      ...files(join(root, "packages/publication-schema")).map((p) =>
-        relative(root, p),
-      ),
+      ...files(join(root, "packages/publication-schema"))
+        .map((p) => relative(root, p))
+        .filter((p) => !/\.(svg|txt)$/.test(p)), // Immutable resource bytes are digest-checked, not formatted.
       ...files(join(root, "scripts")).map((p) => relative(root, p)),
     ];
     add("pnpm", [

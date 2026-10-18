@@ -1,0 +1,129 @@
+{
+  "issue": "P0-T008",
+  "date": "2026-10-18",
+  "timezone": "Asia/Shanghai",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/p0-t001-workspace",
+  "baselineCommit": "a6c51527484f1f561491376ffc97a6626db43f0f",
+  "outputPolicy": "Actual process exits and selected output summaries, not full raw stdout. Early failed TypeScript check retained; later root lint verifies its repair. Unit-test expected failure branches do not indicate a root-process failure.",
+  "reviewReading": "Separate Review step read all tracked diffs and all 16 new files; checked the three scenario inventories, references, AltText, locale warnings, static resource safety and every acceptance boundary. Same-model self-review, not independent.",
+  "records": [
+    {
+      "stage": "readiness",
+      "command": "git status --short --branch",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "## codex/p0-t001-workspace (clean)"
+    },
+    {
+      "stage": "readiness",
+      "command": "git rev-parse HEAD",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "a6c51527484f1f561491376ffc97a6626db43f0f"
+    },
+    {
+      "stage": "readiness",
+      "command": "git log -1 --format='%H %s' -- docs/issues/handoffs/P0-T008-next-session.md",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "a6c51527484f1f561491376ffc97a6626db43f0f feat: define Publication Manifest V1 contract"
+    },
+    {
+      "stage": "readiness",
+      "command": "node docs/issues/evidence/P0-T007-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Done/self_review_passed; 21 changed files; 82 protected files unchanged; 49 validator/23 migration; 93 other Issues/9 Gates/Epics unchanged; candidates T008/T009/T016"
+    },
+    {
+      "stage": "development",
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 2,
+      "summary": "scripts/publication-fixture.mjs(185,13): error TS7022: 'bytes' implicitly has type 'any' because it does not have a type annotation and is referenced directly or indirectly in its own initializer."
+    },
+    {
+      "stage": "development",
+      "command": "pnpm exec node --test scripts/publication-fixture.test.mjs scripts/toolchain.test.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "✔ AirPLM three complete offline packages reproduce exact expected inputs and warnings (188.707958ms)\n✔ all AirPLM embedded KDoc bodies retain exact TS/Go validator agreement (213.860084ms)\n✔ fixture validation fails for missing inputs, altered bytes, wrong expectations and orphan content (410.769542ms)\n✔ empty/duplicate indexes, traversal and symlinks cannot bypass fixture ownership (150.049833ms)\n✔ metadata-only workspace reports build and contracts as not applicable (2.269958ms)\n✔ new contract content cannot silently retain the bootstrap skip (3.151334ms)\n✔ KDoc checks dispatch only with every real input; new contracts cannot piggyback (23.922666ms)\n✔ workspace source without manifest and packages missing checks fail closed (1.386584ms)\n✔ Go source activates actual formatter, vet, test and build commands (1.271666ms)\n✔ command failures propagate and prevent subsequent commands (21.375584ms)\n✔ runtime version drift is rejected (0.793ms)\n✔ missing toolchain tests and unknown actions cannot succeed (0.440917ms)\nℹ tests 12\nℹ pass 12\nℹ fail 0"
+    },
+    {
+      "stage": "implementation_validation",
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "error": null,
+      "summary": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+    },
+    {
+      "stage": "implementation_validation",
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "error": null,
+      "summary": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN pnpm exec prettier --check <registered formatting inputs> (full argument list derivable from scripts/toolchain.mjs plan)\nAll matched files use Prettier code style!\nRUN pnpm exec tsc --project tsconfig.json (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nRUN go work edit -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nRUN go list -m -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nRUN gofmt -l /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/kdocmigrate/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/kdocvalidate/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/kdoc_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/kdoc.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/migration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/migration.go (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nRUN go vet ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)"
+    },
+    {
+      "stage": "implementation_validation",
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "error": null,
+      "summary": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN node --test /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-migration.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-validator.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-fixture.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/toolchain.test.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nKDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.\n✔ oneOf noise reduction keeps the discriminated branch's errors (92.922334ms)\nPublication valid: valid\nPublication fallback: valid\nPublication invalid: invalid\nPublication invalid-reference: invalid\n✔ Publication strict 2020-12 plus fixed examples and KDoc external ref compile offline (66.208083ms)\n✔ Publication diagnostic pointers retain KDoc escaping and numeric/UTF-8 ordering (0.643875ms)\n✔ AirPLM three complete offline packages reproduce exact expected inputs and warnings (219.194958ms)\n✔ all AirPLM embedded KDoc bodies retain exact TS/Go validator agreement (121.028125ms)\nRUN /Users/xiaogang/.nvm/versions/node/v24.12.0/bin/node -e process.exit(7) (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-a17SdE/docfabric-toolchain-NRSJad)\nRUN /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-a17SdE/docfabric-toolchain-NRSJad/missing-executable  (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-a17SdE/docfabric-toolchain-NRSJad)\nℹ tests 40\nℹ pass 40\nℹ fail 0\nRUN go test ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)\n?   \tgithub.com/jacktea/DocFabric/backend/cmd/kdocmigrate\t[no test files]\n?   \tgithub.com/jacktea/DocFabric/backend/cmd/kdocvalidate\t[no test files]\nok  \tgithub.com/jacktea/DocFabric/backend/internal/kdoc\t1.036s"
+    },
+    {
+      "stage": "implementation_validation",
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "error": null,
+      "summary": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN go build ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)"
+    },
+    {
+      "stage": "implementation_validation",
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "error": null,
+      "summary": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nRUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-validator.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nKDoc fixture matrix: 49 entries consistent with cases.json.\nRUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-migration.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nKDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.\nRUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nPublication valid: valid\nPublication fallback: valid\nPublication invalid: invalid\nPublication invalid-reference: invalid\nRUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-fixture.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nAirPLM Publication fixtures: [{\"name\":\"normal\",\"documents\":6,\"warnings\":0},{\"name\":\"hide\",\"documents\":5,\"warnings\":1},{\"name\":\"fallback\",\"documents\":6,\"warnings\":1}]"
+    },
+    {
+      "stage": "review",
+      "command": "node docs/issues/evidence/P0-T008-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "{\n  \"cwd\": \"/Users/xiaogang/github/jacktea/DocFabric\",\n  \"baselineCommit\": \"a6c51527484f1f561491376ffc97a6626db43f0f\",\n  \"status\": \"Review\",\n  \"review\": \"self_review_pending\",\n  \"changedFiles\": 24,\n  \"predecessorFilesUnchanged\": 119,\n  \"validatorCases\": 49,\n  \"migrationCases\": 23,\n  \"otherIssuesUnchanged\": 93,\n  \"gatesUnchanged\": 9,\n  \"epicsUnchanged\": 32,\n  \"localLinks\": 99,\n  \"markdownFragments\": 6,\n  \"nextDependencyCandidates\": [\n    \"P0-T009\",\n    \"P0-T016\",\n    \"P0-T017\"\n  ],\n  \"recommendedNext\": \"P0-T009\",\n  \"limits\": \"Scope/inventory/documents only; no runtime, business or P0-EXIT approval.\"\n}\n"
+    },
+    {
+      "stage": "review",
+      "command": "git diff --check a6c51527484f1f561491376ffc97a6626db43f0f",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": ""
+    },
+    {
+      "stage": "self_review_complete_precommit",
+      "command": "node docs/issues/evidence/P0-T008-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "{\n  \"cwd\": \"/Users/xiaogang/github/jacktea/DocFabric\",\n  \"baselineCommit\": \"a6c51527484f1f561491376ffc97a6626db43f0f\",\n  \"status\": \"Done\",\n  \"review\": \"self_review_passed\",\n  \"changedFiles\": 24,\n  \"predecessorFilesUnchanged\": 119,\n  \"validatorCases\": 49,\n  \"migrationCases\": 23,\n  \"otherIssuesUnchanged\": 93,\n  \"gatesUnchanged\": 9,\n  \"epicsUnchanged\": 32,\n  \"localLinks\": 99,\n  \"markdownFragments\": 6,\n  \"nextDependencyCandidates\": [\n    \"P0-T009\",\n    \"P0-T016\",\n    \"P0-T017\"\n  ],\n  \"recommendedNext\": \"P0-T009\",\n  \"limits\": \"Scope/inventory/documents only; no runtime, business or P0-EXIT approval.\"\n}\n"
+    },
+    {
+      "stage": "self_review_complete_precommit",
+      "command": "git diff --check a6c51527484f1f561491376ffc97a6626db43f0f",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": ""
+    },
+    {
+      "stage": "self_review_complete_precommit",
+      "command": "pnpm exec prettier --check README.md STATUS.md docs/development/toolchain.md docs/issues/phase-0/P0-T008.md docs/issues/registry.json docs/issues/evidence/P0-T008.md docs/issues/evidence/P0-T008-audit.mjs docs/issues/evidence/P0-T008-commands.json docs/issues/handoffs/P0-T009-next-session.md packages/publication-schema/README.md packages/publication-schema/fixtures/airplm/README.md",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Checking formatting...\nAll matched files use Prettier code style!\n"
+    }
+  ]
+}

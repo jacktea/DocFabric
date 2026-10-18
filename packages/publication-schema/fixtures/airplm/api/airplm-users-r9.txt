@@ -1,0 +1,4 @@
+AirPLM Users API — Definition Revision 9
+API version: 2026-01
+Opaque Publication V1 placeholder for independent Renderer development.
+No operation schema, import, approval or live endpoint is defined here.

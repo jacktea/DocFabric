@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "name": "normal",
+      "input": "airplm/normal.json",
+      "expected": "airplm/normal-expected.json"
+    },
+    {
+      "name": "hide",
+      "input": "airplm/hide.json",
+      "expected": "airplm/hide-expected.json"
+    },
+    {
+      "name": "fallback",
+      "input": "airplm/fallback.json",
+      "expected": "airplm/fallback-expected.json"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # 本地工具链基线（P0-T002）
 
-本页描述实际已交付的根工具链。P0-T004 已接入正式 KDoc V1 Schema 与最小验证；P0-T005 已交付共享 fixture 矩阵与 TS/Go validator；P0-T006 已增加 current-version migration 边界与双端共享用例（Go 源码位于 `backend/`，由根命令真实发现、格式化、vet、test、build）。P0-T007 已接入 Publication V1 Schema、四份最小正反例与快照引用一致性补检。仍没有服务、前端应用、完整 Publication fixture、OpenAPI、数据库 Migration 或 CI 实现；目录 README 不算模块。
+本页描述实际已交付的根工具链。P0-T004 已接入正式 KDoc V1 Schema 与最小验证；P0-T005 已交付共享 fixture 矩阵与 TS/Go validator；P0-T006 已增加 current-version migration 边界与双端共享用例（Go 源码位于 `backend/`，由根命令真实发现、格式化、vet、test、build）。P0-T007 已接入 Publication V1 Schema、四份最小正反例与快照引用一致性补检。P0-T008 增加 AirPLM 三种 Locale 完整 fixture、真实资源摘要及预期输出检查。仍没有服务、前端应用、OpenAPI、数据库 Migration 或 CI 实现；目录 README 不算模块。
 
 ## 版本来源与安装
 
@@ -38,7 +38,7 @@ pnpm toolchain:check
 
 退出码：0 = 本次适用检查通过；1 = 配置/工具/覆盖缺失或检查失败（子命令非零原样传播）；2 = 本次无适用对象，未验证。外层 pnpm 可能将子命令非零规范化，执行证据同时记录根进程与底层码。不能把退出 2 当作测试/构建/契约通过；未来 CI 对不适用的阶段处理必须明确，不能 `|| true`。
 
-格式范围为根 package/workspace/lockfile/tsconfig/Prettier 配置、`scripts/` 工具代码、本页及 `packages/kdoc-schema/` 与 `packages/publication-schema/` 全部实际文件。历史设计导出 HTML、原型、规划文档不批量格式化；TypeScript 检查目前只适用于工具脚本（含最小 KDoc 检查），没有向未来 React/Astro 模块强加构建配置。
+格式范围为根 package/workspace/lockfile/tsconfig/Prettier 配置、`scripts/` 工具代码、本页及 `packages/kdoc-schema/` 与 `packages/publication-schema/` 实际文件；Publication 包内 SVG/TXT 不可变资源不交给格式工具，真实字节由 fixture 检查校验摘要。历史设计导出 HTML、原型、规划文档不批量格式化；TypeScript 检查目前只适用于工具脚本（含最小 KDoc 检查），没有向未来 React/Astro 模块强加构建配置。
 
 ## 新内容接入规则
 
@@ -51,5 +51,12 @@ pnpm toolchain:check
 Publication 精确认领 `schema.json`、`examples/valid.json`、`examples/fallback.json`、`examples/invalid.json`、`examples/invalid-reference.json` 与 `scripts/publication-contract.mjs`。出现 Publication 合同即要求全部输入，调度真实 strict Schema 编译、KDoc 正文及固定引用/Locale/导航一致性检查；缺输入、孤儿/未接管内容、错误预期均失败。根 test 自动发现 `scripts/publication-contract.test.mjs`；Publication 本项没有新增 Go validator，不声称新增双端等价验证。KDoc 49 条及迁移 23 条双端矩阵保持不变。
 
 工具链测试使用临时目录模拟未来内容与失败，只验证检查分派和错误传播，不代表任何正式契约、服务或业务功能已实现。
+
+P0-T008 在上述 Publication 检查后要求 `scripts/publication-fixture.mjs` 与其导出的精确
+`publicationFixtureFiles` 清单（fixtures/cases.json、三个 Manifest、三个 expected、SVG/TXT）。
+根验证逐项核对原 T007 合同、资源 SHA-256、预期正文/导航/固定依赖/Locale 告警；
+所有缺输入、错误预期、额外内容均失败，没有目录级豁免。根 test 自动发现 fixture 测试，
+覆盖正常/隐藏/回退和失败路径，另比较 23 份嵌入 KDoc 的 TS/Go 完整结果。
+Publication 整体仍只有 Node 离线检查，未增加 Go Publication 行为或业务解析器。
 
 参考：[pnpm 安装与兼容性](https://pnpm.io/installation)、[Go toolchain 与最低版本](https://go.dev/doc/toolchain)、[TypeScript checkJs](https://www.typescriptlang.org/tsconfig/checkJs.html)、[Prettier 精确安装](https://prettier.io/docs/install)。

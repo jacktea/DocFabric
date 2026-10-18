@@ -30,7 +30,8 @@ resource/payload 固定制品包内相对 path、SHA-256 和 mediaType，禁止�
 遍历或 latest 查询。消费方必须校验字节摘要并按媒体类型安全消费；这不是 Core 存储
 地址，不包含凭证。FAQ/API payload 目前只定义不可变交付封套，未定义完整正文协议、
 API operation 校验或实现导入/提审；未来消费方须有对应 payload 合同，不能猜测业务
-数据库结构。示例中的路径/摘要是**说明值**，本项未生成真实资源或业务制品。
+数据库结构。T007 examples 中的路径/摘要仍是**说明值**；T008 的
+[AirPLM 完整 fixture](fixtures/airplm/README.md)另交付匹配字节与摘要的离线资源包。
 
 ## 固定引用与 AltText
 
@@ -89,7 +90,10 @@ Pointer 转义及既有数字 token/UTF-8 顺序。Publication 的 Schema 消息
 `pnpm test` 覆盖非法结构、悬空/重复引用、Locale、边界与输入保护。例子：
 [正常及默认隐藏](examples/valid.json)、[显式回退](examples/fallback.json)、
 [浮动修订反例](examples/invalid.json)、[悬空 Asset 版本反例](examples/invalid-reference.json)。
-这些是 T007 合同例子；AirPLM 完整 Publication fixture 属于 T008，未在此执行。
+这些是 T007 合同例子；T008 另交付 [AirPLM 完整 Publication fixture](fixtures/airplm/README.md)。
+根 validate-contracts 还执行 `scripts/publication-fixture.mjs`，校验三份完整 Manifest、
+真实资源摘要与全部预期输出；缺输入、错误预期或未认领内容均失败。没有新增 Go
+Publication validator；嵌入 KDoc 的现有双端验证在根 test 中复用。
 
 Schema 只证明结构，补检只证明输入快照内部一致性。不证明实体/资源字节存在、
 同 Project/Space 的真实归属、批准、来源权限、风险确认、归档状态或发布原子性。
