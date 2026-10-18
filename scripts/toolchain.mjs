@@ -72,6 +72,10 @@ export function plan(root, action) {
       ),
       "scripts/kdoc-contract.mjs",
       "scripts/kdoc-validator.mjs",
+      "packages/kdoc-schema/migration/cases.json",
+      "scripts/kdoc-migration.mjs",
+      "backend/internal/kdoc/migration.go",
+      "backend/cmd/kdocmigrate/main.go",
     ];
     const unowned = contractFiles.filter(
       (p) => !kdocFiles.includes(relative(root, p)),
@@ -86,6 +90,7 @@ export function plan(root, action) {
           throw new Error(`Missing KDoc validation input: ${path}`);
       add("node", [join(root, "scripts/kdoc-contract.mjs")]);
       add("node", [join(root, "scripts/kdoc-validator.mjs")]);
+      add("node", [join(root, "scripts/kdoc-migration.mjs")]);
       return { steps, reason: undefined };
     }
     return {

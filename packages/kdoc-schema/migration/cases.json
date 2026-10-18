@@ -1,0 +1,457 @@
+{
+  "description": "P0-T006 shared decoded-JSON migration cases. Current output must deep-equal input; any failure returns document=null. Unsupported version dispatch precedes current-schema interpretation.",
+  "entries": [
+    {
+      "name": "current-empty",
+      "input": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": []
+      },
+      "status": "current",
+      "issues": []
+    },
+    {
+      "name": "current-rich-stable-identities",
+      "input": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "para_stable",
+            "content": [
+              {
+                "type": "text",
+                "text": "保留 Unicode 😀",
+                "marks": [
+                  {
+                    "type": "bold"
+                  },
+                  {
+                    "type": "link",
+                    "attrs": {
+                      "href": "https://example.org/guide"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "snippetRef",
+            "id": "snippet_stable",
+            "attrs": {
+              "snippetId": "snippet-1",
+              "revision": 9007199254740991
+            }
+          },
+          {
+            "type": "image",
+            "id": "image_inherit",
+            "attrs": {
+              "assetId": "asset-1"
+            }
+          },
+          {
+            "type": "image",
+            "id": "image_override_empty",
+            "attrs": {
+              "assetId": "asset-1",
+              "altText": ""
+            }
+          },
+          {
+            "type": "image",
+            "id": "image_override",
+            "attrs": {
+              "assetId": "asset-2",
+              "altText": "明确覆写"
+            }
+          }
+        ]
+      },
+      "status": "current",
+      "issues": []
+    },
+    {
+      "name": "null",
+      "input": null,
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "",
+          "code": "invalid_kdoc",
+          "message": "expected KDoc document object"
+        }
+      ]
+    },
+    {
+      "name": "array",
+      "input": [],
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "",
+          "code": "invalid_kdoc",
+          "message": "expected KDoc document object"
+        }
+      ]
+    },
+    {
+      "name": "primitive",
+      "input": "kdoc",
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "",
+          "code": "invalid_kdoc",
+          "message": "expected KDoc document object"
+        }
+      ]
+    },
+    {
+      "name": "editor-json",
+      "input": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": []
+          }
+        ]
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/schema",
+          "code": "invalid_kdoc",
+          "message": "expected KDoc schema 'kdoc'"
+        }
+      ]
+    },
+    {
+      "name": "other-schema",
+      "input": {
+        "schema": "tiptap",
+        "version": 1,
+        "type": "document",
+        "content": []
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/schema",
+          "code": "invalid_kdoc",
+          "message": "expected KDoc schema 'kdoc'"
+        }
+      ]
+    },
+    {
+      "name": "schema-before-version",
+      "input": {
+        "schema": {
+          "name": "kdoc"
+        },
+        "version": 2
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/schema",
+          "code": "invalid_kdoc",
+          "message": "expected KDoc schema 'kdoc'"
+        }
+      ]
+    },
+    {
+      "name": "version-missing",
+      "input": {
+        "schema": "kdoc",
+        "type": "document",
+        "content": []
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/version",
+          "code": "invalid_version",
+          "message": "version must be a positive safe integer"
+        }
+      ]
+    },
+    {
+      "name": "version-null",
+      "input": {
+        "schema": "kdoc",
+        "version": null,
+        "type": "document",
+        "content": []
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/version",
+          "code": "invalid_version",
+          "message": "version must be a positive safe integer"
+        }
+      ]
+    },
+    {
+      "name": "version-string",
+      "input": {
+        "schema": "kdoc",
+        "version": "1",
+        "type": "document",
+        "content": []
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/version",
+          "code": "invalid_version",
+          "message": "version must be a positive safe integer"
+        }
+      ]
+    },
+    {
+      "name": "version-boolean",
+      "input": {
+        "schema": "kdoc",
+        "version": true,
+        "type": "document",
+        "content": []
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/version",
+          "code": "invalid_version",
+          "message": "version must be a positive safe integer"
+        }
+      ]
+    },
+    {
+      "name": "version-object",
+      "input": {
+        "schema": "kdoc",
+        "version": {},
+        "type": "document",
+        "content": []
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/version",
+          "code": "invalid_version",
+          "message": "version must be a positive safe integer"
+        }
+      ]
+    },
+    {
+      "name": "version-array",
+      "input": {
+        "schema": "kdoc",
+        "version": [],
+        "type": "document",
+        "content": []
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/version",
+          "code": "invalid_version",
+          "message": "version must be a positive safe integer"
+        }
+      ]
+    },
+    {
+      "name": "version-fraction",
+      "input": {
+        "schema": "kdoc",
+        "version": 1.5,
+        "type": "document",
+        "content": []
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/version",
+          "code": "invalid_version",
+          "message": "version must be a positive safe integer"
+        }
+      ]
+    },
+    {
+      "name": "version-zero",
+      "input": {
+        "schema": "kdoc",
+        "version": 0,
+        "type": "document",
+        "content": []
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/version",
+          "code": "invalid_version",
+          "message": "version must be a positive safe integer"
+        }
+      ]
+    },
+    {
+      "name": "version-negative",
+      "input": {
+        "schema": "kdoc",
+        "version": -1,
+        "type": "document",
+        "content": []
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/version",
+          "code": "invalid_version",
+          "message": "version must be a positive safe integer"
+        }
+      ]
+    },
+    {
+      "name": "version-unsafe",
+      "input": {
+        "schema": "kdoc",
+        "version": 9007199254740992,
+        "type": "document",
+        "content": []
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/version",
+          "code": "invalid_version",
+          "message": "version must be a positive safe integer"
+        }
+      ]
+    },
+    {
+      "name": "future-version-with-unknown-structure",
+      "input": {
+        "schema": "kdoc",
+        "version": 2,
+        "type": "futureDocument",
+        "future": {
+          "keep": "不得丢弃"
+        },
+        "content": [
+          {
+            "type": "futureWidget",
+            "id": "stable_future",
+            "attrs": {
+              "unknown": "retained"
+            }
+          }
+        ]
+      },
+      "status": "unsupported_version",
+      "issues": [
+        {
+          "path": "/version",
+          "code": "unsupported_version",
+          "message": "unsupported KDoc version; current version is 1"
+        }
+      ]
+    },
+    {
+      "name": "unknown-large-version",
+      "input": {
+        "schema": "kdoc",
+        "version": 9007199254740991,
+        "type": "document",
+        "content": []
+      },
+      "status": "unsupported_version",
+      "issues": [
+        {
+          "path": "/version",
+          "code": "unsupported_version",
+          "message": "unsupported KDoc version; current version is 1"
+        }
+      ]
+    },
+    {
+      "name": "current-unknown-node",
+      "input": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "futureWidget",
+            "id": "unknown",
+            "attrs": {
+              "data": "keep"
+            }
+          }
+        ]
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/content/0",
+          "code": "schema",
+          "message": "no allowed node schema matches type 'futureWidget'"
+        }
+      ]
+    },
+    {
+      "name": "current-unknown-property",
+      "input": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [],
+        "x/y": {
+          "keep": "value"
+        }
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/x~1y",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
+    },
+    {
+      "name": "current-duplicate-id",
+      "input": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "dup",
+            "content": []
+          },
+          {
+            "type": "paragraph",
+            "id": "dup",
+            "content": []
+          }
+        ]
+      },
+      "status": "invalid",
+      "issues": [
+        {
+          "path": "/content/1",
+          "code": "duplicate_block_id",
+          "message": "duplicate block id 'dup'"
+        }
+      ]
+    }
+  ]
+}

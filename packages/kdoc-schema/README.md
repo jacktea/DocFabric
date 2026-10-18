@@ -82,6 +82,8 @@ pnpm validate-contracts
 
 [valid.json](examples/valid.json) 与 [invalid.json](examples/invalid.json) 是 P0-T004 的最小正反样例；[fixtures/](fixtures/) 是 P0-T005 的完整矩阵，其中 [invalid-document.json](fixtures/invalid-document.json) 故意非法，拒绝才是成功。
 
-本目录仍是纯 JSON/说明，无 JS/TS 源码、子包或构建制品；validator 在根 `scripts/`（TS）与 `backend/`（Go），由根工具发现和调度。P0-T006 迁移框架、UI/Adapter、业务授权/审批、Publication、OpenAPI、运行骨架与 CI 不属于已交付范围。
+P0-T006 已增加 [迁移边界约定](MIGRATION.md)：两端显式 current version=1，`migrate(vN → current)` 对合法 V1 无损复制、对不支持版本明确失败；当前非法结构沿用 validator 的精确诊断。成功输出不与输入共享可变容器，失败正文为 null。23 条共享迁移 fixture 与原有 49 条 validator fixture 共同覆盖版本边界、输入保护及诊断兼容；两端报告由根 test / validate-contracts 真实比较。
+
+本目录仍是纯 JSON/说明，无 JS/TS 源码、子包或构建制品；validator 和 migration 在根 `scripts/`（TypeScript checkJs 检查的 MJS）与 `backend/`（Go），由根工具发现和调度。UI/Adapter、实际历史版本转换、业务授权/审批、Publication、OpenAPI、数据库 Migration、运行骨架与 CI 不属于已交付范围。
 
 依据：[P0-T004](../../docs/issues/phase-0/P0-T004.md)、[P0-T005](../../docs/issues/phase-0/P0-T005.md)、[父计划](../../docs/plans/PHASE-0.md#p0-t004-定义-kdoc-v1-json-schema)、[ADR-001](../../docs/adr/ADR-001-kdoc-stable-contract.md)、[ADR-003](../../docs/adr/ADR-003-publication-manifest.md)、[ADR-004](../../docs/adr/ADR-004-working-copy-revision.md)、[ADR-008](../../docs/adr/ADR-008-openapi-first.md)。

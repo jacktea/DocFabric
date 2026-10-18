@@ -1,0 +1,88 @@
+# KDoc migration boundary — P0-T006
+
+Current KDoc version is **1**, matching `schema.json#/properties/version/const`.
+This interface operates on decoded JSON values, without persistence or an editor
+representation. TS uses the repository's existing checkJs/noEmit convention;
+Go uses `encoding/json.Unmarshal` into `any` (numbers are `float64`). Parsing
+invalid JSON is the caller's responsibility. Arbitrary JS objects, Go structs,
+cyclic values and application metadata are outside this input contract.
+
+## Interfaces
+
+- TS: [CURRENT_VERSION / createKDocMigrator](../../scripts/kdoc-migration.mjs).
+  `createKDocMigrator()` returns `{currentVersion, migrate(input)}`. The default
+  loads the formal schema; an explicit schema argument is available for checks.
+- Go: [CurrentVersion / NewMigrator](../../backend/internal/kdoc/migration.go).
+  `NewMigrator(schema)` returns `(*Migrator, error)`; `Migrate(input)` returns
+  `MigrationResult`. A mismatch between the schema version and the constant
+  fails construction in both implementations.
+
+Both return `{status, document, issues}`; every issue has `{path, code, message}`.
+`document` is `null` on every failure and an independent JSON tree on success.
+Callers must branch on `status` before using the output. Calling migration never
+changes its input, writes a WorkingCopy, creates a Revision or publishes anything.
+
+## Ordered dispatch
+
+The first applicable row wins. Later checks do not run after a failure.
+
+| Input condition                                                                   | Status                | Issue path / code / message                                                           |
+| --------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------- |
+| Root is not a JSON object                                                         | `invalid`             | `""` / `invalid_kdoc` / `expected KDoc document object`                               |
+| Root `schema` is missing or not `kdoc`                                            | `invalid`             | `/schema` / `invalid_kdoc` / `expected KDoc schema 'kdoc'`                            |
+| `version` is missing, not numeric, not an integer, or outside 1..9007199254740991 | `invalid`             | `/version` / `invalid_version` / `version must be a positive safe integer`            |
+| Positive safe integer version other than 1                                        | `unsupported_version` | `/version` / `unsupported_version` / `unsupported KDoc version; current version is 1` |
+| V1 fails the existing structural or duplicate block ID validator                  | `invalid`             | Exact existing validator issues, including its layer ordering                         |
+| V1 passes both validator layers                                                   | `current`             | `issues=[]`, complete JSON value preserved                                            |
+
+In particular, version strings are not coerced, absent versions are not assumed,
+and future version bodies are not interpreted using V1. A future body may contain
+unknown data; it receives no partial output, and the original input remains intact.
+An unknown node/property under V1 is rejected rather than dropped. Tiptap JSON
+has no KDoc envelope and fails; this interface does not implement an Adapter.
+
+Current-version processing preserves stable IDs, content order, text/Marks,
+reference IDs, exact Snippet revisions, and the distinction between absent,
+empty and nonempty `altText`. It adds no defaults and filters no nodes. Output
+containers do not alias input containers; a caller can edit output without
+changing the source. Re-entry on valid current output is semantically idempotent.
+Preservation means JSON value equality, not original whitespace or object key order.
+
+Current-schema errors retain P0-T005's JSON Pointer escaping (`~0`, `~1`) and
+deterministic total order: numeric tokens first by arbitrary-precision integer
+value; equal numbers by original token UTF-8 bytes; remaining tokens by UTF-8
+bytes; shorter prefix first. No migration-specific alternative sorting exists.
+
+## Verification and future evolution
+
+[23 shared cases](migration/cases.json) pin dispatch, exact status/messages/paths,
+current output equality and input purity on both ends. They cover rich current
+content, invalid envelopes/versions, future bodies and current unknown/duplicate
+structures. TS and Go additionally run migration over all 49 unchanged validator
+fixtures, including the three diagnostic compatibility regressions. Valid current
+fixtures retain their full value; invalid current fixtures retain exact issues.
+The existing future-version validator fixture deliberately receives the migration
+interface's explicit `unsupported_version` error instead of a V1 const error.
+
+`pnpm test` discovers both test suites, tests alias isolation and version drift,
+and compares TS/Go migration reports in full. `pnpm validate-contracts` checks the
+Schema, original matrix and migration matrix, running both migration implementations
+and comparing status, output and issues. The root toolchain requires the fixture,
+TS checker, Go implementation and Go matrix command; extra migration JSON files
+are unowned and fail until explicitly wired. Empty/missing/duplicate fixture
+entries and wrong expectations fail rather than producing green evidence.
+`pnpm lint` checks the TS-checked scripts and formats/vets Go; `pnpm build` really
+compiles the backend including `cmd/kdocmigrate`. No placeholder package is needed
+for this pure JSON contract directory.
+
+There is no historical conversion registered in Phase 0 and no invented V2 schema.
+A future version change must deliver an explicit source schema, supported source
+version dispatch, transformation and shared compatibility fixtures. It must validate
+before/after each supported step, preserve IDs and all understood semantics, reject
+unrepresentable data explicitly, and return no partial document on failure. Merely
+bumping the constant cannot establish a migration from any older version.
+
+This boundary proves JSON contract behavior, not entity existence, approval,
+permissions, cross-save ID stability, Adapter round trips, production data migration
+or publication validity. The [P0-T006 evidence](../../docs/issues/evidence/P0-T006.md)
+records actual execution; P0-EXIT remains closed.

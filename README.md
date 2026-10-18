@@ -55,7 +55,7 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 当前阶段
 
-当前已完成 Phase 0 的本地 workspace 初始化（P0-T001）、开发工具链基线（P0-T002）、[ADR-001～008](./docs/adr/README.md)（P0-T003）与 [KDoc V1 正式 Schema 与结构说明](./packages/kdoc-schema/README.md)（P0-T004）。本轮仅执行 [P0-T005](./docs/issues/phase-0/P0-T005.md)，交付 [KDoc 共享 fixture 矩阵与 TS/Go validator](./packages/kdoc-schema/fixtures/cases.json)：两端对同一 fixture 结论一致、错误可定位，并由根命令真实验证；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；KDoc 迁移框架、Publication Schema、OpenAPI、Migration 与业务代码仍待后续任务，P0-EXIT 未放行。
+当前已完成 Phase 0 的本地 workspace 初始化（P0-T001）、开发工具链基线（P0-T002）、[ADR-001～008](./docs/adr/README.md)（P0-T003）、[KDoc V1 正式 Schema 与结构说明](./packages/kdoc-schema/README.md)（P0-T004）及 [KDoc 共享 fixture 矩阵与 TS/Go validator](./packages/kdoc-schema/fixtures/cases.json)（P0-T005，含诊断兼容修正）。本轮仅执行 [P0-T006](./docs/issues/phase-0/P0-T006.md)，交付 [current-version 迁移接口与约定](./packages/kdoc-schema/MIGRATION.md)：合法 V1 无损复制，不支持版本明确失败，两端结果和输入保护由根命令真实验证；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；Publication Schema、OpenAPI、数据库 Migration 与业务服务仍待后续任务，P0-EXIT 未放行。
 
 [交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T004，不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
 

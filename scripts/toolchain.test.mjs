@@ -30,6 +30,7 @@ test("new contract content cannot silently retain the bootstrap skip", (t) => {
   for (const path of [
     "api/openapi.yaml",
     "packages/kdoc-schema/unowned-schema.json",
+    "packages/kdoc-schema/migration/unowned.json",
     "packages/publication-schema/fixtures/example.json",
   ]) {
     const { root, put } = fixture(t);
@@ -43,6 +44,7 @@ test("new contract content cannot silently retain the bootstrap skip", (t) => {
 
 test("KDoc checks dispatch only with every real input; new contracts cannot piggyback", (t) => {
   const { root, put } = fixture(t);
+  put("backend/go.mod", "module example.test/backend\n\ngo 1.25.0\n");
   const inputs = [
     "packages/kdoc-schema/schema.json",
     "packages/kdoc-schema/examples/valid.json",
@@ -55,6 +57,10 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     "packages/kdoc-schema/fixtures/cases/one-invalid-case.json",
     "scripts/kdoc-contract.mjs",
     "scripts/kdoc-validator.mjs",
+    "packages/kdoc-schema/migration/cases.json",
+    "scripts/kdoc-migration.mjs",
+    "backend/internal/kdoc/migration.go",
+    "backend/cmd/kdocmigrate/main.go",
   ];
   for (const path of inputs) {
     put(path, "dispatch fixture only");
@@ -73,8 +79,17 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
       args: [join(root, "scripts/kdoc-validator.mjs")],
       cwd: root,
     },
+    {
+      cmd: "node",
+      args: [join(root, "scripts/kdoc-migration.mjs")],
+      cwd: root,
+    },
   ]);
-  assert.match(plan(root, "build").reason ?? "", /NOT_APPLICABLE/);
+  assert.deepEqual(plan(root, "build").steps[0], {
+    cmd: "go",
+    args: ["build", "./..."],
+    cwd: join(root, "backend"),
+  });
   // Fixture content lives under the owned fixtures/ directory; dropping an
   // extra case file still dispatches (the validator itself rejects orphans).
   put("packages/kdoc-schema/fixtures/cases/not-yet-registered.json", "{}");
