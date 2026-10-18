@@ -55,9 +55,9 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 当前阶段
 
-当前已完成 Phase 0 的 workspace/工具链/ADR（P0-T001～003）、[KDoc V1 Schema 与 TS/Go validator](./packages/kdoc-schema/README.md)（P0-T004/005，含诊断兼容修正）、[current-version migration](./packages/kdoc-schema/MIGRATION.md)（P0-T006）、[Publication V1 正式合同](./packages/publication-schema/README.md)（P0-T007）及 [AirPLM 完整 fixture](./packages/publication-schema/fixtures/airplm/README.md)（P0-T008）。本轮仅执行 [P0-T009](./docs/issues/phase-0/P0-T009.md)，交付 [正式 OpenAPI 3.1 合同与边界说明](./api/README.md)、15 个操作、请求响应 fixture 和真实根验证接入；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；统一错误/并发协议（T010）、codegen（T011）、数据库 Migration、Renderer 应用与业务服务仍待后续任务，P0-EXIT 未放行。
+当前已完成 Phase 0 的 workspace/工具链/ADR（P0-T001～003）、[KDoc V1 Schema 与 TS/Go validator](./packages/kdoc-schema/README.md)（P0-T004/005，含诊断兼容修正）、[current-version migration](./packages/kdoc-schema/MIGRATION.md)（P0-T006）、[Publication V1 正式合同](./packages/publication-schema/README.md)（P0-T007）及 [AirPLM 完整 fixture](./packages/publication-schema/fixtures/airplm/README.md)（P0-T008）。P0-T009 已交付首批 OpenAPI；本轮仅执行 [P0-T010](./docs/issues/phase-0/P0-T010.md)，交付 [正式 OpenAPI 3.1 合同与边界说明](./api/README.md)、15 个操作、请求响应 fixture 和真实根验证接入；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；T010 已补充统一错误/并发、Cursor/幂等协议及完整交换验证；codegen（T011）、数据库 Migration、Renderer 应用与业务服务仍待后续任务，P0-EXIT 未放行。
 
-[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T009，不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
+[交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T010，不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
 
 52 个页面/状态模板与 10 项业务规则已获人工确认。实现以 [最终设计决策](./docs/design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)、[选定原型索引](./docs/design/REVIEW-INDEX.md)及其附带纠正为依据；早期评审记录中的待确认描述不再作为启动条件。原型批准不代替后续功能、权限、并发、发布原子性与可访问性验收。
 
@@ -81,7 +81,7 @@ pnpm -r list --depth -1
 | `packages/publication-schema/`                                                | Publication V1 正式 Schema、最小正反例、AirPLM 三种 Locale 完整 fixture 与匹配资源/预期输出                      |
 | `packages/kdoc-tiptap/`、`packages/kdoc-renderer/`、`packages/kdoc-markdown/` | KDoc 适配与渲染的目录说明                                                                                        |
 | `packages/site-sdk/`、`packages/theme-default/`                               | 站点 SDK 与默认主题的目录说明                                                                                    |
-| `api/`                                                                        | 正式 OpenAPI 3.1、请求响应 fixture、授权/状态与 T010 承接说明；无服务或生成绑定                                     |
+| `api/`                                                                        | 正式 OpenAPI 3.1、请求响应 fixture、授权/状态与 T010 统一 HTTP 协议；无服务或生成绑定                                     |
 | `deploy/`                                                                     | 部署/本地基础设施的目录说明                                                                                        |
 | `docs/`                                                                       | 保留既有设计、计划与本地 Issue；记录执行证据                                                                     |
 

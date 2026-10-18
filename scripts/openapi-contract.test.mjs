@@ -81,7 +81,7 @@ test("route, auth failure and strict schema drift fail closed", async () => {
     () => validate("saveWorkingCopy", "response", {}, 299),
     /Unspecified/,
   );
-  assert.throws(() => validate("saveWorkingCopy", "response", {}, 403), /T010/);
+  assert.equal(validate("saveWorkingCopy", "response", {}, 403).valid, false);
 });
 
 test("fixture expectations, coverage and identities cannot silently drift", async () => {

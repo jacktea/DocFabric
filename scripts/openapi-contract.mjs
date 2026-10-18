@@ -6,11 +6,19 @@ import { fileURLToPath } from "node:url";
 import SwaggerParser from "@apidevtools/swagger-parser";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { createKDocValidator } from "./kdoc-validator.mjs";
+import {
+  checkResponseSemantics,
+  checkProtocolCases,
+  validateExchange,
+} from "./api-protocol.mjs";
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const openapiFiles = [
   "api/openapi.yaml",
   "api/fixtures/cases.json",
+  "api/fixtures/protocol.json",
+  "api/PROTOCOL.md",
+  "scripts/api-protocol.mjs",
   "scripts/openapi-contract.mjs",
 ];
 // Full parent list plus the explicitly authorized Document PATCH.
@@ -201,6 +209,20 @@ export function compileAPI(api) {
       : ref;
   /** @param {string} operationId @param {'request'|'response'} direction @param {any} input @param {number} [status] */
   function validateOperation(operationId, direction, input, status) {
+    // Fixture header bags model parsed HTTP fields; normalize without mutating caller data.
+    if (
+      input?.headers &&
+      typeof input.headers === "object" &&
+      !Array.isArray(input.headers)
+    ) {
+      const pairs = Object.entries(input.headers).map(([name, value]) => [
+        name.toLowerCase(),
+        value,
+      ]);
+      if (new Set(pairs.map(([name]) => name)).size !== pairs.length)
+        return { valid: false, errors: ["duplicate normalized header"] };
+      input = { ...input, headers: Object.fromEntries(pairs) };
+    }
     assert(
       Object.hasOwn(routes, operationId),
       `Unknown operation ${operationId}`,
@@ -212,11 +234,41 @@ export function compileAPI(api) {
     if (direction === "response") {
       const response = deref(op.responses[String(status)]);
       assert(response, `Unspecified response status ${status}`);
-      assert(
-        response.content?.["application/json"],
-        "T009 fixture responses cover JSON success bodies only; error payloads belong to T010",
+      const media =
+        Number(status) >= 400 ? "application/problem+json" : "application/json";
+      const properties = {
+        "content-type": { type: "string", const: media },
+        "cache-control": { type: "string", const: "no-store" },
+        ...Object.fromEntries(
+          Object.entries(response.headers ?? {}).map(([key, value]) => [
+            key.toLowerCase(),
+            deref(value).schema,
+          ]),
+        ),
+      };
+      const result = validate(
+        {
+          type: "object",
+          additionalProperties: false,
+          required: ["headers", "body"],
+          properties: {
+            headers: {
+              type: "object",
+              additionalProperties: false,
+              required: Object.keys(properties),
+              properties,
+            },
+            body: response.content[media].schema,
+          },
+        },
+        input,
       );
-      return validate(response.content["application/json"].schema, input);
+      if (result.valid)
+        result.errors.push(
+          ...checkResponseSemantics(operationId, Number(status), input),
+        );
+      result.valid = result.valid && result.errors.length === 0;
+      return result;
     }
     /** @type {Record<string, any>} */
     const properties = {};
@@ -225,8 +277,12 @@ export function compileAPI(api) {
       ...(item.parameters ?? []),
       ...(op.parameters ?? []),
     ].map(deref);
-    for (const location of ["path", "query"]) {
-      const params = parameters.filter((p) => p.in === location);
+    for (const location of ["path", "query", "headers"]) {
+      const params = parameters
+        .filter((p) => p.in === (location === "headers" ? "header" : location))
+        .map((p) =>
+          location === "headers" ? { ...p, name: p.name.toLowerCase() } : p,
+        );
       if (!params.length) continue;
       properties[location] = {
         type: "object",
@@ -313,12 +369,37 @@ export async function checkOpenAPI() {
   // No orphan fixture can silently escape validation.
   assert.deepEqual(readdirSync(resolve(repoRoot, "api/fixtures")).sort(), [
     "cases.json",
+    "protocol.json",
   ]);
   const api = await loadOpenAPI();
   const report = checkCases(
     api,
     JSON.parse(
       readFileSync(resolve(repoRoot, "api/fixtures/cases.json"), "utf8"),
+    ),
+  );
+  const matrix = JSON.parse(
+    readFileSync(resolve(repoRoot, "api/fixtures/cases.json"), "utf8"),
+  );
+  for (const operationId of Object.keys(routes)) {
+    const request = matrix.entries.find(
+      (/** @type {any} */ e) => e.id === operationId + "-request",
+    );
+    const response = matrix.entries.find(
+      (/** @type {any} */ e) => e.id === operationId + "-response",
+    );
+    assert(request && response, `Missing paired example ${operationId}`);
+    const result = validateExchange(api, {
+      operationId,
+      request: request.input,
+      response: { status: response.status, input: response.input },
+    });
+    assert(result.valid, `${operationId}: ${result.errors.join("; ")}`);
+  }
+  const protocol = checkProtocolCases(
+    api,
+    JSON.parse(
+      readFileSync(resolve(repoRoot, "api/fixtures/protocol.json"), "utf8"),
     ),
   );
   // Validate any examples embedded later in formal Schema Objects too.
@@ -332,7 +413,7 @@ export async function checkOpenAPI() {
       assert(valid, `Invalid embedded example: ${errors.join("; ")}`);
     }
   });
-  return report;
+  return { ...report, protocol };
 }
 
 if (

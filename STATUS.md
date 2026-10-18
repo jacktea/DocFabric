@@ -4,11 +4,11 @@ Last updated: 2026-10-18
 
 ## Current Stage
 
-**Phase 0 — P0-T001～P0-T008 Done; P0-T009 Done; P0-T010 Candidate**
+**Phase 0 — P0-T001～P0-T008 Done; P0-T009 Done; P0-T010 Done**
 
 已完成全部 52 个页面/状态模板的原型评审、交互修正与 10 项核心业务规则的人工拍板确认，设计基线正式冻结（[decisions.md](docs/design/decisions.md)）。已按 `docs/plans/PHASE-0.md` 启动首项本地 workspace 初始化。
 
-2026-10-17 已完成现有计划校准：总体阶段依赖/验收与 10 项规则归属已对齐，Phase 0 保留 9 个 Epic / 21 个 Ticket 并补齐契约承接。至当前会话已交付 KDoc、Publication 与首批 OpenAPI 合同；本轮仅授权 P0-T009，状态与证据见下文。统一错误/并发、codegen、数据库 Migration、功能实现及 CI 运行证据仍未交付，未创建 GitHub Milestone / Issue。
+2026-10-17 已完成现有计划校准：总体阶段依赖/验收与 10 项规则归属已对齐，Phase 0 保留 9 个 Epic / 21 个 Ticket 并补齐契约承接。至当前会话已交付 KDoc、Publication 与首批 OpenAPI 合同；本轮仅授权 P0-T010，状态与证据见下文。统一错误/并发离线合同已补齐，codegen、数据库 Migration、功能实现及 CI 运行证据仍未交付，未创建 GitHub Milestone / Issue。
 
 2026-10-17 已准备 [本地任务包](docs/issues/README.md)：94 个 Issue、32 个 Epic（含 Phase 9 后置 Epic）、9 个退出门禁；52 个原型和 10 项冻结规则已有任务映射。Phase 0 的 21 项为完整执行规格，Phase 1 的 12 项为待正式契约复核的详细规格，Phase 2～8 为 outline，Phase 9 为 Deferred Epic。[P0-T001](docs/issues/phase-0/P0-T001.md) 已完成 Go/pnpm workspace 与必要目录初始化，按 Review → 自审通过 → Done 交付；基线为干净的 `main@6dbd7f14cbcce21b24313322013392ce800cb8ce`，执行分支为 `codex/p0-t001-workspace`。P0-T002 / 003 / 004 已完成，其余 Issue 保持 Planned，未派发给外部模型。
 
@@ -17,6 +17,8 @@ Last updated: 2026-10-18
 人工入口：[原型核对索引](docs/design/REVIEW-INDEX.md) · [截图画廊](docs/design/review-gallery.html) · [核对清单](docs/design/HUMAN-REVIEW-CHECKLIST.md)。
 
 2026-10-17 [P0-T003](docs/issues/phase-0/P0-T003.md) 交付 [ADR-001～008 及十项规则关联](docs/adr/README.md)，Accepted 表示技术决策已采纳，非业务实现完成。沿用干净的 `codex/p0-t001-workspace@74f7aeced2d85cfab6eaa5e71b1d54434b2ff355`；先 Review 再由同一模型单独自审后提交 `a5f21ba7e8a8f3d03c26ed9f7fc4780ee0f4d7d2`，并经 Gemini 4 Argon (High) 独立复核修复审计脚本提交后复跑基线与 `registry.json#scope` 描述后 Done。该轮 lint 与工具链 7/7 通过，build / validate-contracts 均 exit 2（NOT_APPLICABLE）；正文/链接/差异检查通过，其他 Issue 与 Gate 未改。[证据](docs/issues/evidence/P0-T003.md)。当时优先候选 P0-T004，本会话获得其授权；P0-T016 仍未执行。
+
+2026-10-18 本次明确授权仅执行 P0-T010，实际 cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@99ce1c311888bae1c9da0497c192e62dbac9b2fb`。T009 Done，设计/依赖/顺序复核与开工审计通过，登记 Planned → Ready → In Progress。交付 OpenAPI 0.2.0、统一 problem+json/ETag/If-Match、409/412 分流、Cursor/POST 幂等协议和完整交换验证；[本轮证据](docs/issues/evidence/P0-T010.md)。根 toolchain:check/lint/test（48/48 + Go）/真实 build/validate-contracts 全部 exit 0。先 Review，再单独自审全部差异含新文件，补强成功响应与分页顺序验证，复验通过后 Done（**自审，非独立审查**）。固定基线审计 21 个交付文件、601 份前置文件内容不变，其他 93 Issue/9 Gate/32 Epic 不变。无运行服务、codegen 或 Gate 放行。
 
 ## Overall Progress
 
@@ -70,6 +72,7 @@ Last updated: 2026-10-18
 - [x] P0-T007 Publication V1 Schema、固定快照/引用/Locale/访问边界与最小正反例（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T007.md)）
 - [x] P0-T008 AirPLM 完整三包、真实资源摘要与预期输出（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T008.md)）
 - [x] P0-T009 正式 OpenAPI 3.1、15 操作/56 fixture、授权/状态说明与真实校验（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T009.md)）
+- [x] P0-T010 统一 HTTP 错误/并发、Cursor/POST 幂等协议，140 个交换/22 个序列与 T009 全部示例复验（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T010.md)）
 - [ ] Phase 0 执行
 - [ ] Phase 1 Knowledge Core
 
@@ -166,11 +169,11 @@ Last updated: 2026-10-18
 
 ## Immediate Next Steps
 
-设计审批前置已满足；本轮仅执行 P0-T009，已交付首批 OpenAPI 合同与真实离线验证。KDoc 跨端 validator/current-version migration、Publication 合同与 AirPLM 完整 fixture 保留原行为；实体存在/批准/权限等业务校验、统一错误/并发、codegen、数据库 Migration、Renderer 应用和 P0-EXIT 仍待后续交付；以下是后续路线，不是批量授权，下一项仍需新会话授权与开工复核。
+设计审批前置已满足；本轮仅执行 P0-T010，已在首批 OpenAPI 上补齐统一 HTTP 协议与真实离线验证。KDoc 跨端 validator/current-version migration、Publication 合同与 AirPLM 完整 fixture 保留原行为；实体存在/批准/权限等业务校验、运行时并发、codegen、数据库 Migration、Renderer 应用和 P0-EXIT 仍待后续交付；以下是后续路线，不是批量授权，下一项仍需新会话授权与开工复核。
 
-1. P0-T009 完成后实际依赖候选为 P0-T010 / P0-T016 / P0-T017，按 PHASE-0 推荐顺序优先 P0-T010（统一错误与并发）；全部保持 Planned，不自动认领。[新会话提示词](docs/issues/handoffs/P0-T010-next-session.md)包含可复现提交定位、依赖证据与 T009 复验要求。
+1. P0-T010 完成后的实际依赖候选为 P0-T011 / P0-T012 / P0-T016 / P0-T017，按 PHASE-0 推荐顺序优先 P0-T011（codegen spike）；全部保持 Planned，不自动认领。[新会话提示词](docs/issues/handoffs/P0-T011-next-session.md)包含可复现提交定位、依赖证据与 T009/T010 复验要求。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
-3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、首批 OpenAPI 已交付；后续落实统一错误/并发、codegen 与首批 PostgreSQL Migration（`P0-E05` ~ `P0-E06`）。
+3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、首批 OpenAPI 已交付；已补齐统一错误/并发离线协议，后续落实 codegen 与首批 PostgreSQL Migration（`P0-E05` ~ `P0-E06`）。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
 5. Phase 0 按 [P0-EXIT](docs/issues/GATES.md#p0-exit) 证据退出后，按正式契约复核 Phase 1 任务；Phase 2～8 在进入执行前细化 outline 并补齐实际验证命令。首个联合业务闭环为 Phase 1～4 的“创建内容 → 编辑保存 → 提审批准 → 构建预览 → 激活 → 读者检索”，不等同于完整 V1 发布。
 
@@ -178,7 +181,7 @@ Last updated: 2026-10-18
 
 | Phase                          | Status      | Notes                                                                                                                             |
 | ------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Phase 0 Architecture Bootstrap | In Progress | P0-T001～P0-T009 Done（9/21）；仅 T003/004 含独立复核，其余为自审；T010 候选，其他契约与阶段退出证据待交付 |
+| Phase 0 Architecture Bootstrap | In Progress | P0-T001～P0-T010 Done（10/21）；仅 T003/004 含独立复核，其余为自审；T010 Done，其他契约与阶段退出证据待交付 |
 | Phase 1 Knowledge Core         | Not Started | 依赖 Phase 0；含基础权限、编校与版本/归档模型                                                                                     |
 | Phase 2 Editor & Admin         | Not Started | 依赖 Phase 1 对应 API 与已批准原型；Adapter 可先用 Phase 0 fixture                                                                |
 | Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                                                               |

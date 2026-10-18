@@ -1,0 +1,152 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { loadOpenAPI, compileAPI, repoRoot } from "./openapi-contract.mjs";
+import {
+  checkProtocolCases,
+  validateExchange,
+  validateSequence,
+} from "./api-protocol.mjs";
+
+const matrix = () =>
+  JSON.parse(
+    readFileSync(resolve(repoRoot, "api/fixtures/protocol.json"), "utf8"),
+  );
+
+test("complete protocol exchanges and sequences preserve inputs and reject unsafe output", async () => {
+  const api = await loadOpenAPI(),
+    m = matrix(),
+    before = structuredClone(m);
+  const report = checkProtocolCases(api, m);
+  assert.equal(report.cases, 140);
+  assert.equal(report.sequences, 22);
+  assert(report.results.some((r) => r.verdict === "invalid"));
+  assert.deepEqual(m, before);
+  const reversed = structuredClone(m.sequences[0]);
+  reversed.exchanges[0].response.input.body.items[0].projectId = "project-2";
+  reversed.exchanges[1].response.input.body.items[0].projectId = "project-1";
+  assert.equal(
+    validateSequence(api, reversed).valid,
+    false,
+    "cursor ordering cannot reverse across pages",
+  );
+  const legacy = JSON.parse(
+    readFileSync(resolve(repoRoot, "api/fixtures/cases.json"), "utf8"),
+  );
+  for (const operationId of ["saveWorkingCopy", "createRevision"]) {
+    const request = legacy.entries.find(
+      (/** @type {any} */ e) => e.id === operationId + "-request",
+    ).input;
+    const response = legacy.entries.find(
+      (/** @type {any} */ e) => e.id === operationId + "-response",
+    );
+    const exchange = {
+      operationId,
+      request,
+      response: {
+        status: response.status,
+        input: structuredClone(response.input),
+      },
+    };
+    if (operationId === "createRevision")
+      exchange.response.input.body.sourceWorkingCopyVersion = "wrong-version";
+    else exchange.response.input.body.title = "different saved input";
+    assert.equal(validateExchange(api, exchange).valid, false);
+  }
+});
+
+test("protocol unknown expectations, missing failures, duplicate IDs and extra input cannot bypass validation", async () => {
+  const api = await loadOpenAPI();
+  const unknown = matrix();
+  unknown.entries[0].expect = "skip";
+  assert.throws(
+    () => checkProtocolCases(api, unknown),
+    /unknown protocol expectation/,
+  );
+  const missing = matrix();
+  missing.entries = missing.entries.filter(
+    (/** @type {any} */ e) => e.id !== "updateDocument-stale",
+  );
+  assert.throws(
+    () => checkProtocolCases(api, missing),
+    /Missing protocol error fixture updateDocument:412/,
+  );
+  const duplicate = matrix();
+  duplicate.entries.push(duplicate.entries[0]);
+  assert.throws(
+    () => checkProtocolCases(api, duplicate),
+    /duplicate\/invalid protocol id/,
+  );
+  const wrong = matrix();
+  wrong.entries[0].expect = "invalid";
+  assert.throws(() => checkProtocolCases(api, wrong), /listProjects-400/);
+  const extra = matrix().entries[0];
+  extra.response.secret = "unowned";
+  assert.throws(
+    () => validateExchange(api, extra),
+    /Unknown response envelope/,
+  );
+  const sequence = matrix().sequences[0];
+  sequence.kind = "skip";
+  assert.throws(() => validateSequence(api, sequence), /Unknown sequence kind/);
+});
+
+test("one write version, case-insensitive header fields, strict conditions and cursor limits", async () => {
+  const api = await loadOpenAPI(),
+    v = compileAPI(api);
+  const entry = matrix().entries.find(
+    (/** @type {any} */ e) => e.id === "draft-stale-same-approved",
+  );
+  const request = structuredClone(entry.request),
+    before = structuredClone(entry.request);
+  request.headers = { "If-Match": request.headers["if-match"] };
+  assert(v.validateOperation("saveWorkingCopy", "request", request).valid);
+  assert(validateExchange(api, { ...entry, request }).valid);
+  assert.deepEqual(entry.request, before);
+  request.headers["if-match"] = '"another"';
+  assert.equal(
+    v.validateOperation("saveWorkingCopy", "request", request).valid,
+    false,
+  );
+  request.headers = { "if-match": '"wc-old"' };
+  request.body.expectedWorkingCopyVersion = "wc-old";
+  assert.equal(
+    v.validateOperation("saveWorkingCopy", "request", request).valid,
+    false,
+    "no independent body lock",
+  );
+  delete request.body.expectedWorkingCopyVersion;
+  for (const tag of ['W/"old"', "*", '"a", "b"', "unquoted"]) {
+    request.headers["if-match"] = tag;
+    assert.equal(
+      v.validateOperation("saveWorkingCopy", "request", request).valid,
+      false,
+    );
+  }
+  for (const limit of [0, 101, "50", null])
+    assert.equal(
+      v.validateOperation("listProjects", "request", {
+        query: { organizationId: "org-1", limit },
+      }).valid,
+      false,
+    );
+  assert.equal(
+    v.validateOperation("listProjects", "request", {
+      query: { organizationId: "org-1", cursor: "" },
+    }).valid,
+    false,
+  );
+  for (const key of ["short", "contains spaces 0000", "x".repeat(129)])
+    assert.equal(
+      v.validateOperation("createRevision", "request", {
+        ...entry.request,
+        headers: { "idempotency-key": key },
+        body: {
+          expectedWorkingCopyVersion: "wc-old",
+          expectedApprovedRevision: 17,
+        },
+      }).valid,
+      false,
+    );
+});

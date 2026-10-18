@@ -1,0 +1,420 @@
+// Offline exchange verifier, not an HTTP server, ACL engine or persistence implementation.
+import assert from "node:assert/strict";
+import { compileAPI, routes } from "./openapi-contract.mjs";
+
+/** @param {string} operation @param {number} status @param {any} input @returns {string[]} */
+export function checkResponseSemantics(operation, status, input) {
+  /** @type {string[]} */
+  const errors = [];
+  const body = input.body;
+  const fail = (
+    /** @type {boolean} */ condition,
+    /** @type {string} */ message,
+  ) => {
+    if (!condition) errors.push(message);
+  };
+  if (status < 400) {
+    if (body.workingCopyVersion)
+      fail(
+        input.headers.etag === `"${body.workingCopyVersion}"`,
+        "draft ETag/version mismatch",
+      );
+    if (Object.hasOwn(body, "nextCursor")) {
+      fail(
+        body.nextCursor === null || body.items.length > 0,
+        "nonterminal page makes no progress",
+      );
+      const ids = body.items.map(
+        (/** @type {any} */ item) =>
+          item.revision ?? item.documentId ?? item.spaceId ?? item.projectId,
+      );
+      fail(new Set(ids).size === ids.length, "duplicate list identity");
+      fail(
+        ids.every(
+          (/** @type {string|number} */ id, /** @type {number} */ index) =>
+            index === 0 || id > ids[index - 1],
+        ),
+        "list order is not strictly ascending",
+      );
+    }
+    return errors;
+  }
+  fail(body.status === status, "problem status differs from HTTP status");
+  if (body.code === "INVALID_CURSOR")
+    fail(operation.startsWith("list"), "cursor error on non-list");
+  if (body.code.startsWith("IDEMPOTENCY_"))
+    fail(operation.startsWith("create"), "idempotency error on non-POST");
+  if (body.code === "RESOURCE_CONFLICT")
+    fail(
+      ["updateProject", "updateDocument"].includes(operation),
+      "metadata conflict on wrong operation",
+    );
+  if (body.code === "DOCUMENT_CONFLICT") {
+    fail(
+      ["saveWorkingCopy", "createRevision"].includes(operation),
+      "document conflict on wrong operation",
+    );
+    const c = body.conflict,
+      latest = c.latestWorkingCopy,
+      base = c.approvedBase;
+    fail(
+      c.documentId === latest.documentId && c.locale === latest.locale,
+      "latest identity/Locale mismatch",
+    );
+    fail(
+      c.latestETag === `"${latest.workingCopyVersion}"`,
+      "latest ETag/version mismatch",
+    );
+    fail(
+      c.comparable === (c.expectedApprovedRevision === latest.approvedRevision),
+      "false comparison basis",
+    );
+    fail(
+      latest.approvedRevision === null
+        ? base === null
+        : base !== null &&
+            base.documentId === c.documentId &&
+            base.locale === c.locale &&
+            base.revision === latest.approvedRevision,
+      "approved snapshot is not exact current basis",
+    );
+  }
+  return errors;
+}
+
+/** @param {any} api @param {any} exchange */
+export function validateExchange(api, exchange) {
+  const originalRequest = exchange.request;
+  assert.deepEqual(
+    Object.keys(exchange.response).sort(),
+    ["input", "status"],
+    "Unknown response envelope member",
+  );
+  assert(
+    Number.isInteger(exchange.response.status),
+    "Missing numeric HTTP status",
+  );
+  exchange = {
+    ...exchange,
+    request: {
+      ...exchange.request,
+      ...(exchange.request.headers
+        ? {
+            headers: Object.fromEntries(
+              Object.entries(exchange.request.headers).map(([key, value]) => [
+                key.toLowerCase(),
+                value,
+              ]),
+            ),
+          }
+        : {}),
+    },
+  };
+  const validator = compileAPI(api);
+  const { operationId, request, response } = exchange;
+  assert(Object.hasOwn(routes, operationId), "Unknown protocol operation");
+  const [path, method] =
+    routes[/** @type {keyof typeof routes} */ (operationId)];
+  if (!api.paths[path][method].responses[String(response.status)])
+    return { valid: false, errors: ["Unspecified protocol response status"] };
+  const result = validator.validateOperation(
+    operationId,
+    "response",
+    response.input,
+    response.status,
+  );
+  const errors = [...result.errors];
+  const req = validator.validateOperation(
+    operationId,
+    "request",
+    originalRequest,
+  );
+  if (!req.valid && ![400, 422, 428].includes(response.status))
+    errors.push(...req.errors);
+  if (!result.valid) return { valid: false, errors };
+  const body = response.input.body;
+  const c = body.conflict;
+  if (c) {
+    if (
+      request.path?.documentId !== c.documentId ||
+      request.query?.locale !== c.locale
+    )
+      errors.push("conflict differs from requested identity/Locale");
+    if (request.body?.expectedApprovedRevision !== c.expectedApprovedRevision)
+      errors.push("conflict does not echo request approval basis");
+    const versionMatches =
+      operationId === "saveWorkingCopy"
+        ? request.headers?.["if-match"] === c.latestETag
+        : request.body?.expectedWorkingCopyVersion ===
+          c.latestWorkingCopy.workingCopyVersion;
+    if (response.status === 412 && versionMatches)
+      errors.push("412 requires false If-Match");
+    if (
+      response.status === 409 &&
+      operationId === "saveWorkingCopy" &&
+      (!versionMatches || c.comparable)
+    )
+      errors.push(
+        "409 draft conflict requires matching version and changed approval context",
+      );
+    if (
+      response.status === 409 &&
+      operationId === "createRevision" &&
+      versionMatches &&
+      c.comparable
+    )
+      errors.push("Revision conflict has no stale basis");
+  }
+  if (response.status === 428 && request.headers?.["if-match"] !== undefined)
+    errors.push("428 requires missing If-Match");
+  if (response.status < 400) {
+    if (
+      operationId === "createRevision" &&
+      body.sourceWorkingCopyVersion !== request.body.expectedWorkingCopyVersion
+    )
+      errors.push("Revision source is not the requested saved version");
+    if (operationId === "saveWorkingCopy") {
+      for (const key of [
+        "title",
+        "audience",
+        "applicableProductVersionIds",
+        "body",
+      ])
+        if (canonical(body[key]) !== canonical(request.body[key]))
+          errors.push("saved content differs from request: " + key);
+      if (body.approvedRevision !== request.body.expectedApprovedRevision)
+        errors.push("saved approval basis differs from request");
+      if (response.input.headers.etag === request.headers?.["if-match"])
+        errors.push("successful save did not rotate version");
+    }
+    if (
+      ["getProject", "updateProject"].includes(operationId) &&
+      body.projectId !== request.path?.projectId
+    )
+      errors.push("Project response identity mismatch");
+    if (
+      ["getDocument", "updateDocument"].includes(operationId) &&
+      body.documentId !== request.path?.documentId
+    )
+      errors.push("Document response identity mismatch");
+    if (
+      operationId === "createSpace" &&
+      body.projectId !== request.path?.projectId
+    )
+      errors.push("Space parent differs from creation path");
+    if (
+      operationId === "createDocument" &&
+      body.spaceId !== request.path?.spaceId
+    )
+      errors.push("Document Space differs from creation path");
+    if (
+      operationId === "updateDocument" &&
+      canonical(body.membership) !== canonical(request.body)
+    )
+      errors.push("metadata membership differs from requested replacement");
+    if (
+      ["saveWorkingCopy", "getWorkingCopy", "createRevision"].includes(
+        operationId,
+      ) &&
+      (body.documentId !== request.path?.documentId ||
+        body.locale !== request.query?.locale)
+    )
+      errors.push("success differs from requested identity/Locale");
+    if (operationId.startsWith("list")) {
+      if (body.items.length > (request.query?.limit ?? 50))
+        errors.push("page exceeds limit");
+      for (const item of body.items) {
+        if (
+          operationId === "listProjects" &&
+          item.organizationId !== request.query?.organizationId
+        )
+          errors.push("list Organization scope mismatch");
+        if (
+          ["listSpaces", "listProjectDocuments"].includes(operationId) &&
+          item.projectId !== request.path?.projectId
+        )
+          errors.push("list Project scope mismatch");
+        if (
+          operationId === "listSpaceDocuments" &&
+          item.spaceId !== request.path?.spaceId
+        )
+          errors.push("list Space scope mismatch");
+      }
+      if (operationId === "listRevisions") {
+        for (const item of body.items)
+          if (
+            item.documentId !== request.path.documentId ||
+            item.locale !== request.query.locale ||
+            (request.query.revision !== undefined &&
+              item.revision !== request.query.revision)
+          )
+            errors.push("revision list scope/filter mismatch");
+      }
+    }
+  }
+  return { valid: errors.length === 0, errors };
+}
+
+/** Canonical JSON for comparing fixture intents, not a durable idempotency store.
+ * @param {any} value @returns {string} */
+export function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object")
+    return `{${Object.keys(value)
+      .sort()
+      .map((k) => JSON.stringify(k) + ":" + canonical(value[k]))
+      .join(",")}}`;
+  return JSON.stringify(value);
+}
+
+/** @param {any} api @param {any} sequence */
+export function validateSequence(api, sequence) {
+  assert(
+    ["cursor", "idempotency"].includes(sequence.kind),
+    "Unknown sequence kind",
+  );
+  assert(
+    Array.isArray(sequence.exchanges) && sequence.exchanges.length >= 2,
+    "Missing sequence exchanges",
+  );
+  const errors = sequence.exchanges.flatMap(
+    (/** @type {any} */ e) => validateExchange(api, e).errors,
+  );
+  const first = sequence.exchanges[0];
+  if (sequence.kind === "cursor") {
+    const seen = new Set(),
+      cursors = new Set();
+    let previousId;
+    for (let i = 0; i < sequence.exchanges.length; i++) {
+      const current = sequence.exchanges[i],
+        previous = sequence.exchanges[i - 1];
+      if (
+        !current.operationId.startsWith("list") ||
+        current.response.status !== 200
+      ) {
+        errors.push("cursor sequence must contain successful lists");
+        continue;
+      }
+      const query = { ...current.request.query };
+      delete query.cursor;
+      const initial = { ...first.request.query };
+      delete initial.cursor;
+      if (
+        current.operationId !== first.operationId ||
+        canonical(current.request.path) !== canonical(first.request.path) ||
+        canonical(query) !== canonical(initial)
+      )
+        errors.push("cursor scope/filter/limit changed");
+      if (
+        i === 0
+          ? current.request.query?.cursor !== undefined
+          : previous.response.input.body.nextCursor === null ||
+            current.request.query?.cursor !==
+              previous.response.input.body.nextCursor
+      )
+        errors.push("broken cursor continuation");
+      const page = current.response.input.body;
+      if (page.nextCursor !== null) {
+        if (cursors.has(page.nextCursor)) errors.push("cursor cycle");
+        cursors.add(page.nextCursor);
+      }
+      for (const item of page.items) {
+        const id =
+          item.revision ?? item.documentId ?? item.spaceId ?? item.projectId;
+        if (seen.has(id)) errors.push("duplicate identity across pages");
+        if (previousId !== undefined && id <= previousId)
+          errors.push("list order is not strictly ascending");
+        previousId = id;
+        seen.add(id);
+      }
+    }
+    if (sequence.exchanges.at(-1).response.input.body.nextCursor !== null)
+      errors.push("incomplete traversal");
+  } else {
+    for (const current of sequence.exchanges.slice(1)) {
+      if (
+        !first.operationId.startsWith("create") ||
+        current.operationId !== first.operationId ||
+        canonical(current.request.path) !== canonical(first.request.path) ||
+        canonical(current.request.query) !== canonical(first.request.query) ||
+        current.request.headers?.["idempotency-key"] !==
+          first.request.headers?.["idempotency-key"]
+      )
+        errors.push("replay scope/key changed");
+      const same =
+        canonical(current.request.body) === canonical(first.request.body);
+      if (
+        current.response.status < 400 &&
+        (!same ||
+          first.response.status >= 400 ||
+          canonical(current.response) !== canonical(first.response))
+      )
+        errors.push("replay differs from original success");
+      if (current.response.input.body.code === "IDEMPOTENCY_KEY_REUSED" && same)
+        errors.push("reused-key error needs different fingerprint");
+      if (
+        current.response.input.body.code === "IDEMPOTENCY_IN_PROGRESS" &&
+        !same
+      )
+        errors.push("pending-key error needs same fingerprint");
+    }
+  }
+  return { valid: errors.length === 0, errors };
+}
+
+/** @param {any} api @param {any} matrix */
+export function checkProtocolCases(api, matrix) {
+  assert.deepEqual(Object.keys(matrix).sort(), [
+    "entries",
+    "sequences",
+    "version",
+  ]);
+  assert.equal(matrix.version, 1);
+  assert(Array.isArray(matrix.entries) && matrix.entries.length > 0);
+  assert(Array.isArray(matrix.sequences) && matrix.sequences.length > 0);
+  const ids = new Set();
+  const covered = new Set();
+  const results = [];
+  for (const entry of [...matrix.entries, ...matrix.sequences]) {
+    assert.deepEqual(
+      Object.keys(entry).sort(),
+      (entry.kind
+        ? ["id", "kind", "exchanges", "expect"]
+        : ["id", "operationId", "request", "response", "expect"]
+      ).sort(),
+    );
+    assert(
+      typeof entry.id === "string" && entry.id.length > 0 && !ids.has(entry.id),
+      "duplicate/invalid protocol id",
+    );
+    ids.add(entry.id);
+    assert(
+      ["valid", "invalid"].includes(entry.expect),
+      "unknown protocol expectation",
+    );
+    const result = entry.kind
+      ? validateSequence(api, entry)
+      : validateExchange(api, entry);
+    assert.equal(
+      result.valid,
+      entry.expect === "valid",
+      `${entry.id}: ${result.errors.join("; ")}`,
+    );
+    results.push({ id: entry.id, verdict: result.valid ? "valid" : "invalid" });
+    if (!entry.kind && entry.expect === "valid")
+      covered.add(entry.operationId + ":" + entry.response.status);
+  }
+  for (const [id, [path, method]] of Object.entries(routes))
+    for (const status of Object.keys(api.paths[path][method].responses).filter(
+      (s) => Number(s) >= 400,
+    ))
+      assert(
+        covered.has(id + ":" + status),
+        `Missing protocol error fixture ${id}:${status}`,
+      );
+  return {
+    cases: matrix.entries.length,
+    sequences: matrix.sequences.length,
+    results,
+  };
+}

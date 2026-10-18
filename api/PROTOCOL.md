@@ -1,0 +1,148 @@
+# Core HTTP protocol — P0-T010
+
+Formal wire shapes are in [openapi.yaml](openapi.yaml), version 0.2.0. This is
+an offline contract, not an HTTP service. The [route inventory](README.md) still
+has 15 operations. [Protocol fixtures](fixtures/protocol.json) and the real root
+validator check complete exchanges and cross-field consistency; they do not
+prove database atomicity, authorization, durable deduplication or snapshot storage.
+
+## Problems and disclosure
+
+Every declared error uses `application/problem+json`, following
+[RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html). Required members are
+`type` (stable URN, not a fetch URL), `title` (fixed safe text), `status` (actual
+HTTP status), `code` and opaque `traceId`. No stack, arbitrary detail, rejected
+value, resource name, count or internal path is returned. 422 diagnostics use
+JSON Pointer input positions and fixed codes only. All error schemas are closed.
+
+| Status | Code                                             | Meaning                                                                         |
+| ------ | ------------------------------------------------ | ------------------------------------------------------------------------------- |
+| 400    | MALFORMED_REQUEST / INVALID_CURSOR               | Invalid syntax, missing POST key, unsupported condition, invalid/expired cursor |
+| 401    | UNAUTHENTICATED                                  | Missing/invalid identity; `WWW-Authenticate: Bearer`                            |
+| 403    | FORBIDDEN                                        | Caller may see target, but lacks the requested action                           |
+| 404    | NOT_FOUND                                        | Absent or invisible target/Locale; identical body for both                      |
+| 409    | ARCHIVED                                         | Authorized write blocked by Project/Space/Document archive                      |
+| 409    | DOCUMENT_CONFLICT                                | Approval comparison context changed, or Revision POST saved version stale       |
+| 409    | IDEMPOTENCY_KEY_REUSED / IDEMPOTENCY_IN_PROGRESS | Different intent under key / original still running                             |
+| 412    | DOCUMENT_CONFLICT / RESOURCE_CONFLICT            | False If-Match on draft / metadata representation                               |
+| 422    | VALIDATION_FAILED                                | Invalid semantic input; safe positional errors                                  |
+| 428    | PRECONDITION_REQUIRED                            | Required If-Match missing                                                       |
+
+Normal write evaluation: authenticate; resolve effective permissions and mask
+invisible/absent target as 404; deny an action on a visible target as 403; reject
+archive as 409 ARCHIVED; validate request; check POST replay; atomically check
+all write preconditions and commit. Malformed transport may fail early with a
+generic 400, never object data. A missing If-Match is 428 once authorized and
+unarchived. Authentication, permission, archive and replay cannot be bypassed
+by version tokens. Recheck permissions/archive at commit or replay. Do not infer
+an action matrix from a role, Audience, Collection or owner label.
+
+Permission failures never carry conflict data. Invisible and absent responses
+must have the same fixed shape, status and safe title; trace IDs are unrelated
+to object identity. Lists filter before titles, cursor continuation and counts;
+there is no total count. Errors, responses and tokens use `Cache-Control: no-store`
+at the service boundary; this requirement also applies to replayed results.
+
+## One concurrency basis
+
+GET Project/Document and their successful POST/PATCH return a strong ETag for
+that exact representation and principal. GET/PUT draft returns ETag equal to
+`"` + `workingCopyVersion` + `"`. Tokens are opaque URL-safe strings, bound to
+target identity/Locale and authorized representation. Any represented value,
+including approval context, changing must rotate the draft token; metadata
+ETags also change when their full returned representation changes. Tokens from
+another resource, Locale, principal or metadata/draft representation never match.
+
+PATCH Project, PATCH Document membership and PUT draft require one strong
+`If-Match`; weak tags, wildcard and lists are unsupported (400). Missing is 428.
+False is 412, as required by [RFC 9110 §13.1.1](https://www.rfc-editor.org/rfc/rfc9110.html#name-if-match).
+This refines the provisional T009 409 transport mapping. No frozen product
+rule requires violating HTTP preconditions: the 409 DOCUMENT_CONFLICT path is
+preserved for domain comparison failures. When both checks fail, 412 wins.
+
+PUT draft removes T009's `expectedWorkingCopyVersion` body member: If-Match is
+its only wire replacement, not a second lock. `expectedApprovedRevision` stays
+required and nullable. It identifies comparison context; even an unchanged
+approved Revision cannot authorize a stale WorkingCopy write. Approval mismatch
+with matching If-Match returns 409 DOCUMENT_CONFLICT. All checks/write are one
+transaction in Phase 1; a save creates no Revision.
+
+POST Revision keeps `expectedWorkingCopyVersion`, the exact **same unquoted
+draft token**, plus `expectedApprovedRevision`. It targets a Revision collection,
+so it does not misuse draft ETag as an If-Match on that different HTTP resource.
+Stale saved-version or approval comparison returns 409 DOCUMENT_CONFLICT. It
+snapshots saved content only, with no unsaved body. It neither approves nor
+publishes. Revision creation does not itself modify draft content or token.
+
+An authorized document conflict carries documentId, locale,
+expectedApprovedRevision, complete latestWorkingCopy, its exact latestETag,
+and approvedBase (complete immutable Revision with that current approved number,
+or null when none). Every nested identity/Locale must match. `comparable` is true
+iff the submitted approval basis equals the latest approved basis, including
+null=null. If false, retain input but do not present a same-basis diff or merge.
+The response echoes the request basis, never another document's context. The
+service must authorize both draft and approved snapshot before returning either;
+if the complete comparison cannot be authorized, use 403/404 without context.
+
+On every failure, keep original local input and its context. Conflict recovery
+never writes, creates a Branch/Revision or silently retries with a new token.
+The user can preserve/copy input; discarding and reloading needs the Phase 2
+confirmation flow. A deliberate new save uses the latest token and comparison
+basis after reconciliation, and can conflict again. These are protocol/UI
+obligations; no browser behavior was tested in Phase 0.
+
+## Cursor pagination
+
+All five list operations accept optional `cursor` and `limit` (default 50,
+1..100). Every response requires `items` and `nextCursor`: null means end,
+otherwise pass that opaque token with the exact same scope, filters and limit.
+Never interpret items.length as completeness. No offset or total count exists.
+An empty authorized collection returns items=[]/nextCursor=null.
+
+Within a traversal, the server fixes a snapshot and deterministic order:
+Project/Space/Document identity ascending, Revision number ascending. Each
+identity appears once; Collection membership and Locales do not duplicate rows.
+Subsequent mutations do not insert/skip/duplicate snapshot rows. Exact revision
+filter returns at most that one immutable revision. Nonterminal pages must make
+progress and cannot repeat a cursor or exceed limit.
+
+Cursors are unforgeable opaque handles, bound to principal, Organization/Project/
+Space/Document, exact Locale, filters, limit, snapshot and permission generation.
+Recheck authorization on every page; never return a stale authorized snapshot
+after revocation. Invalid, expired, altered, cross-principal/scope/filter/limit
+or changed permission generation cursors give identical 400 INVALID_CURSOR,
+without decoding or hidden counts. Handles expire 15 minutes after first page;
+restart from page one with current permissions. An invisible parent still masks
+as 404 before cursor checks. Snapshot storage/expiry are Phase 1 obligations.
+
+## POST idempotency
+
+All four POST operations require a client-generated 16..128 character
+`Idempotency-Key` (ASCII letters/digits/\_/-). Use a new random key for each
+intent; missing/malformed is 400. PUT/PATCH use conditional writes and do not
+accept an idempotency header in this contract.
+
+Deduplication scope: authenticated principal + method + normalized target path
+(including identity) + canonical query (including exact Locale) + key. The
+fingerprint includes canonical JSON body (object keys sorted recursively,
+array order and explicit absence/null preserved); authorization is re-evaluated,
+never fingerprinted into a reusable grant. Same key and same fingerprint while
+pending gives 409 IDEMPOTENCY_IN_PROGRESS; different fingerprint gives 409
+IDEMPOTENCY_KEY_REUSED. Neither mutates or leaks the original result.
+
+On atomic success, persist the success status, complete body and headers with
+the write. Identical retries within 24 hours of completion replay that exact
+success (including immutable Revision identity), after current permission and
+archive checks, before stale-version checks. An old successful Revision request
+can thus replay even if the WorkingCopy has moved. No re-execution or extra
+Revision. Deduplication and commit must be atomic across processes and crashes.
+Do not persist validation/auth/archive/precondition failures as successes or
+consume their key. Rollback releases pending reservations. Crash/timeout with
+unknown outcome requires reconciliation against the durable atomic record;
+never claim failure and silently create a second result. After 24 hours a key
+may be new: clients must reconcile before retrying an uncertain expired intent.
+
+No new business policies, FAQ/API endpoints, codegen, server, database migration,
+UI diff, publication or Gate approval are delivered here. KDoc, Publication,
+renderer isolation, four roles and frozen archive/Locale/version rules remain
+owned by their formal contracts and phases.

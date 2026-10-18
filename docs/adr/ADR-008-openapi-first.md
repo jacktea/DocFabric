@@ -1,6 +1,6 @@
 # ADR-008 — OpenAPI First
 
-- Status: Accepted（P0-T009 已交付首批 OpenAPI；统一协议、代码生成及服务尚未交付）
+- Status: Accepted（P0-T009/010 已交付首批 OpenAPI 与离线统一协议；代码生成及服务尚未交付）
 - Date: 2026-10-17
 - Scope: DocFabric REST 合同、并发错误及领域边界
 
@@ -29,4 +29,10 @@ Admin、后端、集成与测试需要共同合同；仅从实现推导文档容
 
 ## Follow-ups
 
-P0-T009 已交付首批平台合同与离线 fixture；P0-T010 / 011 后续交付统一并发错误与代码生成验证，并复验 T009。Phase 1 / 3 / 4 / 7 分别验证基础业务、发布、搜索与增强授权。P0-T003 决策记录本身不交付实现；目前仍无生成 SDK、接口服务或 API 导入功能。
+P0-T010 已更新 [统一 HTTP 协议](../../api/PROTOCOL.md)，版本 0.2.0 的正式 OpenAPI
+保留首批全部 15 操作，真实验证 problem+json、强 ETag/If-Match、409/412 分流、
+权限 masking、全部列表 Cursor 和四类 POST Idempotency-Key。T009 的 56 条示例已
+迁移并配对复验；新增协议交换/序列不是业务服务或授权/持久化通过证据。T011 只在
+该完整合同基线上做 codegen spike，仍不能据生成类型放行 P0-EXIT。
+
+P0-T009 / 010 已交付平台合同、统一协议与离线 fixture；P0-T011 后续验证代码生成，并复验 T009 / 010。Phase 1 / 3 / 4 / 7 分别验证基础业务、发布、搜索与增强授权。P0-T003 决策记录本身不交付实现；目前仍无生成 SDK、接口服务或 API 导入功能。

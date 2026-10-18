@@ -1,6 +1,6 @@
 # ADR-006 — Optimistic Editing
 
-- Status: Accepted（V1 并发与冲突恢复方向已采纳；协议和 UI 尚未实现）
+- Status: Accepted（T010 已交付离线协议；运行时并发与恢复 UI 尚未实现）
 - Date: 2026-10-17
 - Scope: WorkingCopy 乐观并发、本地恢复与冲突安全
 
@@ -28,4 +28,12 @@ V1 可用有限复杂度防止覆盖，同时保留用户输入。代价是客�
 
 ## Follow-ups
 
-P0-T009 / 010 定义并发协议；Phase 1 验证原子更新和过期拒绝；Phase 2 实测同文档/同批准基准比较、保留/复制、二次确认、再次冲突、离线与无权路径。没有运行时并发或浏览器恢复通过声明。
+P0-T010 已在 [正式协议](../../api/PROTOCOL.md)与 [OpenAPI](../../api/openapi.yaml)
+承接唯一并发映射：PUT draft 的 If-Match 替代原 expectedWorkingCopyVersion 正文字段；
+ETag 是带引号的 workingCopyVersion，批准基准独立用于比较。POST Revision 的
+expectedWorkingCopyVersion 指向同一未加引号的 draft token，不把该 ETag 当成另一个
+HTTP 资源的 If-Match。假 If-Match 按 HTTP 标准为 412；业务批准/精确保存版本冲突为
+409 DOCUMENT_CONFLICT。授权后才返回最新 WorkingCopy/精确批准快照，跨基准不可比较。
+该细化不改变上述冻结语义，不是事务/权限/UI 已完成的证明。
+
+P0-T009 / 010 已定义离线并发协议；Phase 1 验证原子更新和过期拒绝；Phase 2 实测同文档/同批准基准比较、保留/复制、二次确认、再次冲突、离线与无权路径。没有运行时并发或浏览器恢复通过声明。

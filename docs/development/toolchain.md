@@ -73,4 +73,12 @@ KDoc 直接引用正式 Schema 并复用原 validator（含重复块 ID），不
 校验器用法依据 [Swagger Parser 官方选项](https://apidevtools.com/swagger-parser/options.html)，
 实际 13.1.0 支持能力以本仓库正反例运行确认；不以旧网页标题推断 3.1 不可验证。
 
+P0-T010 在同一真实入口增加 `api/PROTOCOL.md`、`api/fixtures/protocol.json` 与
+`scripts/api-protocol.mjs` 为必需输入；未拥有文件和缺输入继续失败。原 56 条
+请求响应已迁移并按全部 15 操作配对复验；新增 140 个完整协议交换和 22 个序列。
+检查实际 OpenAPI 的请求头、错误媒体类型、强 ETag、状态/错误码、批准/Locale/
+identity 一致性、分页链完整性与幂等精确响应；自动发现协议测试，保持 checkJs/
+noEmit、Go 源码发现与真实 build。没有新依赖或 Go HTTP 行为，lockfile 不变。
+这些是离线合同证据；真实事务并发、ACL、快照存储、24 小时持久化幂等仍待业务阶段。
+
 参考：[pnpm 安装与兼容性](https://pnpm.io/installation)、[Go toolchain 与最低版本](https://go.dev/doc/toolchain)、[TypeScript checkJs](https://www.typescriptlang.org/tsconfig/checkJs.html)、[Prettier 精确安装](https://prettier.io/docs/install)。

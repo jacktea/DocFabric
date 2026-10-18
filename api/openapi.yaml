@@ -1,17 +1,16 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core REST API
-  version: 0.1.0
+  version: 0.2.0
   description: >-
-    P0-T009 contract only; no callable service or generated SDK is delivered.
+    P0-T009/T010 offline contract only; no callable service or generated SDK is delivered.
     Organization and Project are distinct scopes; Space owns Documents, Site
     consumes immutable Publications. /draft denotes a mutable WorkingCopy,
     never a Draft or Branch entity. Saving does not create a Revision. Creating
     an immutable Revision does not approve or publish it. Editorial actions
     target an exact documentId/locale/revision in Phase 1. API DefinitionRevision
-    has its own lifecycle and is not a Document Revision. T010 must refine and
-    revalidate errors, ETag/If-Match, 409 DOCUMENT_CONFLICT, cursor pagination and
-    Idempotency-Key before codegen. No pagination wire format is frozen here.
+    has its own lifecycle and is not a Document Revision. T010 defines problem+json, conditional writes, cursor pagination and POST
+    idempotency. See api/PROTOCOL.md. No runtime service or codegen is delivered.
 servers:
   - url: /api/v1
     description: Planned relative service root; not a running endpoint
@@ -29,16 +28,20 @@ paths:
       summary: List visible Projects in an Organization
       description: >-
         Organization scope is mandatory here, not a Project switcher. Only
-        authorized Projects and counts may be returned. List completeness and
-        cursor transport are finalized by T010; items is the initial envelope.
+        authorized Projects and counts may be returned. All lists use permission-filtered snapshot cursor pagination.
       parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
         - name: organizationId
           in: query
           required: true
           schema: { $ref: "#/components/schemas/Id" }
       responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
         "200":
           description: Authorized Projects only
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ProjectList" }
@@ -57,9 +60,16 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/CreateProject" }
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
       responses:
+        "409": { $ref: "#/components/responses/IdempotencyRejected" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "201":
           description: Project created
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Project" }
@@ -74,8 +84,13 @@ paths:
       operationId: getProject
       summary: Read a visible Project
       responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "200":
           description: Project and effective authorization context
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Project" }
@@ -96,16 +111,24 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/UpdateProject" }
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
       responses:
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "200":
           description: Updated settings
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Project" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/WriteRejected" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
         "422": { $ref: "#/components/responses/Invalid" }
   /projects/{projectId}/spaces:
     parameters:
@@ -114,9 +137,16 @@ paths:
       tags: [Spaces]
       operationId: listSpaces
       summary: List authorized Spaces in a Project
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
       responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "200":
           description: No unauthorized titles or counts
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SpaceList" }
@@ -133,16 +163,21 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/CreateSpace" }
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
       responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
         "201":
           description: Space created
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Space" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/WriteRejected" }
+        "409": { $ref: "#/components/responses/CreationRejected" }
         "422": { $ref: "#/components/responses/Invalid" }
   /projects/{projectId}/documents:
     parameters:
@@ -155,9 +190,16 @@ paths:
         Management view across editorial states, not a second repository or a
         reader search. Filter effective Space/Document permissions before titles
         and counts. Collection membership grants no access. No Site Active data.
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
       responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "200":
           description: Authorized Document identities and Locale summaries
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DocumentList" }
@@ -171,9 +213,16 @@ paths:
       tags: [Documents]
       operationId: listSpaceDocuments
       summary: List authorized Documents owned by one Space
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
       responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "200":
           description: Authorized identities only; not Collection duplicates
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DocumentList" }
@@ -194,16 +243,22 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/CreateDocument" }
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
       responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
         "201":
           description: Identity created; read /draft for its mutable content and concurrency basis
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Document" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/WriteRejected" }
+        "409": { $ref: "#/components/responses/CreationRejected" }
         "422": { $ref: "#/components/responses/Invalid" }
   /documents/{documentId}:
     parameters:
@@ -213,8 +268,13 @@ paths:
       operationId: getDocument
       summary: Read Document identity, membership and Locale summaries
       responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "200":
           description: Does not substitute latest WorkingCopy for an approved Revision
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Document" }
@@ -230,23 +290,30 @@ paths:
         Owner Space/Project and identity are immutable through this operation.
         Replace the membership set atomically after effective edit permission
         and Project/Space archive checks. Does not save content or create a Revision.
-        Collection is neither ACL nor publication navigation. T010 refines
-        concurrency for metadata updates too; no silent overwrite is authorized.
+        Collection is neither ACL nor publication navigation. If-Match is required for this representation; no silent overwrite is allowed.
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/Membership" }
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
       responses:
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "200":
           description: Updated identity membership
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Document" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/WriteRejected" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
         "422": { $ref: "#/components/responses/Invalid" }
   /documents/{documentId}/draft:
     parameters:
@@ -258,11 +325,14 @@ paths:
       summary: Read the exact Locale WorkingCopy and approved comparison basis
       description: >-
         No implicit Locale fallback. Missing variant returns not found. This is
-        a mutable WorkingCopy, not a Revision or Publication. T010 maps the
-        concurrency basis to ETag; approval basis cannot serve as a write lock.
+        a mutable WorkingCopy, not a Revision or Publication. ETag quotes workingCopyVersion exactly; approval basis is not a write lock.
       responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
         "200":
           description: Server WorkingCopy; retain its version separately from approvedRevision
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/WorkingCopy" }
@@ -280,22 +350,30 @@ paths:
         reject stale input even when the approved basis has not changed. Failures
         preserve local input. Compare only same documentId/locale/approved basis;
         approval mismatch forbids automatic merge. No new Branch or Revision.
-        T010 must define ETag/If-Match and the recoverable conflict payload.
+        If-Match is the sole WorkingCopy version precondition; see PROTOCOL.md.
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/SaveWorkingCopy" }
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
       responses:
+        "412": { $ref: "#/components/responses/DraftPreconditionFailed" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "200":
           description: Saved WorkingCopy with new version; no Revision or publication side effect
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/WorkingCopy" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/WriteRejected" }
+        "409": { $ref: "#/components/responses/DocumentRejected" }
         "422": { $ref: "#/components/responses/Invalid" }
   /documents/{documentId}/revisions:
     parameters:
@@ -316,16 +394,21 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/CreateRevision" }
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
       responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
         "201":
           description: Immutable content snapshot; not an approval decision
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Revision" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/WriteRejected" }
+        "409": { $ref: "#/components/responses/RevisionRejected" }
         "422": { $ref: "#/components/responses/Invalid" }
     get:
       tags: [Documents]
@@ -336,12 +419,17 @@ paths:
         comparison. Revision number is not product version, API version or
         DefinitionRevision. Approval is a separate record, never a mutable body.
       parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
         - name: revision
           in: query
           schema: { $ref: "#/components/schemas/RevisionNumber" }
       responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
         "200":
           description: Authorized immutable content; missing exact revision gives an empty items array
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/RevisionList" }
@@ -359,6 +447,33 @@ components:
         Project, Space and Document permissions. Token issuance/SSO is outside
         this contract; clients cannot assert role or bypass Space ACL via Audience.
   parameters:
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+      schema: { $ref: "#/components/schemas/CursorToken" }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+      schema: { $ref: "#/components/schemas/StrongETag" }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+      schema:
+        {
+          type: string,
+          minLength: 16,
+          maxLength: 128,
+          pattern: "^[A-Za-z0-9_-]+$",
+        }
     ProjectId:
       name: projectId
       in: path
@@ -380,27 +495,126 @@ components:
       required: true
       description: Exact Locale variant; never silently fall back to a different variant
       schema: { $ref: "#/components/schemas/Locale" }
+  headers:
+    CacheControl:
+      description: Never cache authorized content, errors or replay results
+      required: true
+      schema: { type: string, const: no-store }
+    ETag:
+      description: Required on tagged success responses. Strong, opaque, representation-specific; draft ETag quotes workingCopyVersion exactly.
+      required: true
+      schema: { $ref: "#/components/schemas/StrongETag" }
+    Authenticate:
+      description: Bearer challenge without object information
+      required: true
+      schema: { type: string, const: Bearer }
   responses:
     Unauthenticated:
-      description: Authentication missing or invalid. No object content, title or count disclosed. T010 defines problem+json.
+      description: Authentication missing or invalid; no object information.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        WWW-Authenticate: { $ref: "#/components/headers/Authenticate" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/UnauthenticatedProblem" }
     Forbidden:
-      description: >-
-        Effective scope permission denied or revoked. No unauthorized titles,
-        counts, latest WorkingCopy or approved basis in the response. T010
-        finalizes masking/non-disclosure and problem+json, not client role flags.
+      description: Visible resource but action denied. No content or conflict context.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ForbiddenProblem" }
     NotFound:
-      description: Resource or exact Locale variant unavailable. No unauthorized content disclosed; T010 finalizes problem+json.
+      description: Absent or invisible resource/Locale; identical masked response.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/NotFoundProblem" }
     Invalid:
-      description: Invalid input or inconsistent membership/reference/Locale/version. T010 defines problem+json and diagnostic shape.
-    WriteRejected:
-      description: >-
-        No write or Revision creation. Project/Space/Document archive freezes
-        content writes; stale WorkingCopy version or changed approval context is
-        a conflict. Preserve local input. T010 defines distinct problem types,
-        409 DOCUMENT_CONFLICT with authorized latest same-document/Locale
-        WorkingCopy and exact approved basis, ETag/If-Match and retry rules.
-        No conflict data if access has been revoked. No automatic Branch/Revision.
+      description: Semantically invalid input; diagnostics contain no rejected values or hidden references.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/InvalidProblem" }
+    BadRequest:
+      description: Malformed request, unsupported condition syntax, missing key, or invalid/expired/cross-scope cursor.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/BadRequestProblem" }
+    PreconditionRequired:
+      description: Required If-Match absent; no write.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/PreconditionRequiredProblem" }
+    IdempotencyRejected:
+      description: Operation-specific authorized rejection; no mutation
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/IdempotencyProblem" }
+    CreationRejected:
+      description: Operation-specific authorized rejection; no mutation
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/CreationProblem" }
+    RevisionRejected:
+      description: Operation-specific authorized rejection; no mutation
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/RevisionProblem" }
+    ArchiveRejected:
+      description: Operation-specific authorized rejection; no mutation
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ArchivedProblem" }
+    DocumentRejected:
+      description: Operation-specific authorized rejection; no mutation
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/DocumentWriteProblem" }
+    DraftPreconditionFailed:
+      description: Operation-specific authorized rejection; no mutation
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/DocumentPrecondition" }
+    MetadataPreconditionFailed:
+      description: Operation-specific authorized rejection; no mutation
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ResourcePreconditionProblem" }
   schemas:
+    VersionToken:
+      type: string
+      minLength: 1
+      maxLength: 128
+      pattern: "^[A-Za-z0-9_-]+$"
+    StrongETag:
+      type: string
+      pattern: '^"[A-Za-z0-9_-]{1,128}"$'
+    CursorToken:
+      type: string
+      minLength: 1
+      maxLength: 2048
+      pattern: "^[A-Za-z0-9_-]+$"
     Id:
       type: string
       minLength: 1
@@ -597,12 +811,12 @@ components:
         Server current mutable value. workingCopyVersion is an opaque concurrency
         basis, not a content Revision or approval number. approvedRevision is
         the exact comparison basis for this Document/Locale (nullable); the
-        server returns current context after each successful save. T010 owns
-        HTTP token mapping. Same approval does not imply unchanged WorkingCopy.
+        server returns current context after each successful save. ETag is the
+        quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy.
       properties:
         documentId: { $ref: "#/components/schemas/Id" }
         locale: { $ref: "#/components/schemas/Locale" }
-        workingCopyVersion: { $ref: "#/components/schemas/Name" }
+        workingCopyVersion: { $ref: "#/components/schemas/VersionToken" }
         approvedRevision:
           { $ref: "#/components/schemas/NullableRevisionNumber" }
         title: { $ref: "#/components/schemas/Name" }
@@ -615,7 +829,6 @@ components:
       additionalProperties: false
       required:
         [
-          expectedWorkingCopyVersion,
           expectedApprovedRevision,
           title,
           audience,
@@ -627,9 +840,8 @@ components:
         retains its unsaved input, documentId/locale and approved basis on any
         failure. Expected approval basis identifies comparison context and is
         never a substitute for the independently checked WorkingCopy version.
-        T010 must finalize representation with ETag/If-Match before codegen.
+        If-Match replaces the former expectedWorkingCopyVersion body field.
       properties:
-        expectedWorkingCopyVersion: { $ref: "#/components/schemas/Name" }
         expectedApprovedRevision:
           { $ref: "#/components/schemas/NullableRevisionNumber" }
         title: { $ref: "#/components/schemas/Name" }
@@ -642,7 +854,8 @@ components:
       additionalProperties: false
       required: [expectedWorkingCopyVersion, expectedApprovedRevision]
       properties:
-        expectedWorkingCopyVersion: { $ref: "#/components/schemas/Name" }
+        expectedWorkingCopyVersion:
+          { $ref: "#/components/schemas/VersionToken" }
         expectedApprovedRevision:
           { $ref: "#/components/schemas/NullableRevisionNumber" }
     Revision:
@@ -668,7 +881,7 @@ components:
         documentId: { $ref: "#/components/schemas/Id" }
         locale: { $ref: "#/components/schemas/Locale" }
         revision: { $ref: "#/components/schemas/RevisionNumber" }
-        sourceWorkingCopyVersion: { $ref: "#/components/schemas/Name" }
+        sourceWorkingCopyVersion: { $ref: "#/components/schemas/VersionToken" }
         title: { $ref: "#/components/schemas/Name" }
         audience: { $ref: "#/components/schemas/Audience" }
         applicableProductVersionIds:
@@ -677,32 +890,376 @@ components:
     ProjectList:
       type: object
       additionalProperties: false
-      required: [items]
+      required: [items, nextCursor]
       properties:
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
         items:
           type: array
           items: { $ref: "#/components/schemas/Project" }
     SpaceList:
       type: object
       additionalProperties: false
-      required: [items]
+      required: [items, nextCursor]
       properties:
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
         items:
           type: array
           items: { $ref: "#/components/schemas/Space" }
     DocumentList:
       type: object
       additionalProperties: false
-      required: [items]
+      required: [items, nextCursor]
       properties:
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
         items:
           type: array
           items: { $ref: "#/components/schemas/Document" }
     RevisionList:
       type: object
       additionalProperties: false
-      required: [items]
+      required: [items, nextCursor]
       properties:
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
         items:
           type: array
           items: { $ref: "#/components/schemas/Revision" }
+    ConflictContext:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "documentId",
+            "locale",
+            "expectedApprovedRevision",
+            "latestWorkingCopy",
+            "latestETag",
+            "approvedBase",
+            "comparable",
+          ],
+        "properties":
+          {
+            "documentId": { "$ref": "#/components/schemas/Id" },
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "expectedApprovedRevision":
+              { "$ref": "#/components/schemas/NullableRevisionNumber" },
+            "latestWorkingCopy": { "$ref": "#/components/schemas/WorkingCopy" },
+            "latestETag": { "$ref": "#/components/schemas/StrongETag" },
+            "approvedBase":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/Revision" },
+                    { "type": "null" },
+                  ],
+              },
+            "comparable": { "type": "boolean" },
+          },
+      }
+    InputIssue:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pointer", "code"],
+        "properties":
+          {
+            "pointer": { "type": "string", "pattern": "^(|/([^~/]|~[01])*)*$" },
+            "code":
+              {
+                "type": "string",
+                "enum": ["required", "invalid", "inconsistent"],
+              },
+          },
+      }
+    UnauthenticatedProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:unauthenticated",
+              },
+            "title": { "type": "string", "const": "Authentication required" },
+            "status": { "type": "integer", "const": 401 },
+            "code": { "type": "string", "const": "UNAUTHENTICATED" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    ForbiddenProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              { "type": "string", "const": "urn:docfabric:problem:forbidden" },
+            "title": { "type": "string", "const": "Action denied" },
+            "status": { "type": "integer", "const": 403 },
+            "code": { "type": "string", "const": "FORBIDDEN" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    NotFoundProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              { "type": "string", "const": "urn:docfabric:problem:not-found" },
+            "title": { "type": "string", "const": "Resource unavailable" },
+            "status": { "type": "integer", "const": 404 },
+            "code": { "type": "string", "const": "NOT_FOUND" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    InvalidProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId", "errors"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:validation-failed",
+              },
+            "title": { "type": "string", "const": "Invalid input" },
+            "status": { "type": "integer", "const": 422 },
+            "code": { "type": "string", "const": "VALIDATION_FAILED" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+            "errors":
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": { "$ref": "#/components/schemas/InputIssue" },
+              },
+          },
+      }
+    PreconditionRequiredProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:precondition-required",
+              },
+            "title": { "type": "string", "const": "If-Match required" },
+            "status": { "type": "integer", "const": 428 },
+            "code": { "type": "string", "const": "PRECONDITION_REQUIRED" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    MalformedProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:malformed-request",
+              },
+            "title": { "type": "string", "const": "Malformed request" },
+            "status": { "type": "integer", "const": 400 },
+            "code": { "type": "string", "const": "MALFORMED_REQUEST" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    CursorProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:invalid-cursor",
+              },
+            "title": { "type": "string", "const": "Cursor unavailable" },
+            "status": { "type": "integer", "const": 400 },
+            "code": { "type": "string", "const": "INVALID_CURSOR" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    ArchivedProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              { "type": "string", "const": "urn:docfabric:problem:archived" },
+            "title": { "type": "string", "const": "Resource is archived" },
+            "status": { "type": "integer", "const": 409 },
+            "code": { "type": "string", "const": "ARCHIVED" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    ResourcePreconditionProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:resource-conflict",
+              },
+            "title": { "type": "string", "const": "Resource changed" },
+            "status": { "type": "integer", "const": 412 },
+            "code": { "type": "string", "const": "RESOURCE_CONFLICT" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    KeyReusedProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:idempotency-key-reused",
+              },
+            "title":
+              {
+                "type": "string",
+                "const": "Key already used for another request",
+              },
+            "status": { "type": "integer", "const": 409 },
+            "code": { "type": "string", "const": "IDEMPOTENCY_KEY_REUSED" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    KeyPendingProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:idempotency-in-progress",
+              },
+            "title": { "type": "string", "const": "Request in progress" },
+            "status": { "type": "integer", "const": 409 },
+            "code": { "type": "string", "const": "IDEMPOTENCY_IN_PROGRESS" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    DocumentConflict:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId", "conflict"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:document-conflict",
+              },
+            "title": { "type": "string", "const": "Document changed" },
+            "status": { "type": "integer", "const": 409 },
+            "code": { "type": "string", "const": "DOCUMENT_CONFLICT" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+            "conflict": { "$ref": "#/components/schemas/ConflictContext" },
+          },
+      }
+    DocumentPrecondition:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId", "conflict"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:document-conflict",
+              },
+            "title": { "type": "string", "const": "Document changed" },
+            "status": { "type": "integer", "const": 412 },
+            "code": { "type": "string", "const": "DOCUMENT_CONFLICT" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+            "conflict": { "$ref": "#/components/schemas/ConflictContext" },
+          },
+      }
+    BadRequestProblem:
+      {
+        "oneOf":
+          [
+            { "$ref": "#/components/schemas/MalformedProblem" },
+            { "$ref": "#/components/schemas/CursorProblem" },
+          ],
+      }
+    IdempotencyProblem:
+      {
+        "oneOf":
+          [
+            { "$ref": "#/components/schemas/KeyReusedProblem" },
+            { "$ref": "#/components/schemas/KeyPendingProblem" },
+          ],
+      }
+    CreationProblem:
+      {
+        "oneOf":
+          [
+            { "$ref": "#/components/schemas/ArchivedProblem" },
+            { "$ref": "#/components/schemas/KeyReusedProblem" },
+            { "$ref": "#/components/schemas/KeyPendingProblem" },
+          ],
+      }
+    RevisionProblem:
+      {
+        "oneOf":
+          [
+            { "$ref": "#/components/schemas/ArchivedProblem" },
+            { "$ref": "#/components/schemas/KeyReusedProblem" },
+            { "$ref": "#/components/schemas/KeyPendingProblem" },
+            { "$ref": "#/components/schemas/DocumentConflict" },
+          ],
+      }
+    DocumentWriteProblem:
+      {
+        "oneOf":
+          [
+            { "$ref": "#/components/schemas/ArchivedProblem" },
+            { "$ref": "#/components/schemas/DocumentConflict" },
+          ],
+      }
