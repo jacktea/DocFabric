@@ -1,0 +1,211 @@
+{
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baselineCommit": "e41e5b7f803834efde7c4ed6a243e891f772e378",
+  "branch": "codex/p0-t001-workspace",
+  "runs": [
+    {
+      "command": "git status --short --branch; git rev-parse HEAD; git log -1 --format='%H %s' -- docs/issues/handoffs/P0-T012-next-session.md",
+      "rootExitCode": 0,
+      "result": "Clean worktree; e41e5b7f803834efde7c4ed6a243e891f772e378",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T011-audit.mjs",
+      "rootExitCode": 0,
+      "result": "Before T012 changes only: T011 Done/self_review_passed; 609 protected files; other 93 Issues/9 Gates/32 Epics unchanged",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "docker version --format '{{.Server.Version}}'; docker image inspect postgres:17.2 --format '{{json .RepoDigests}} {{.Id}} {{.Architecture}}'",
+      "rootExitCode": 0,
+      "result": "Docker 29.4.0; arm64 PostgreSQL 17.2 image digest recorded in migration manifest; local psql/postgres/initdb/pg_ctl absent",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "rootExitCode": 1,
+      "attempt": 1,
+      "result": "Initial socket readiness raced PostgreSQL entrypoint temporary-server shutdown; disposable container removed",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "rootExitCode": 1,
+      "attempt": 2,
+      "result": "Captured FATAL: database system is shutting down; corrected readiness to final TCP server",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "rootExitCode": 0,
+      "attempt": 3,
+      "result": "Real PostgreSQL/psql 17.2; empty DB, 2 ordered versions, 20 tables, replay, checksum rejection, DDL rollback, formal fixture, draft/revision/default-version/history tests passed; container and volume removed",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm lint",
+      "rootExitCode": 0,
+      "result": "Prettier/checkJs/noEmit, client TS, gofmt and go vet passed",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "rootExitCode": 0,
+      "result": "Go 1.25.5; Node 24.12.0; pnpm 10.27.0; TypeScript 5.9.3",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm test",
+      "rootExitCode": 1,
+      "attempt": 1,
+      "result": "51/52: codegen manifest correctly detected root package scripts digest drift",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm build",
+      "rootExitCode": 0,
+      "result": "Real TypeScript compile and go build ./...",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "rootExitCode": 1,
+      "attempt": 1,
+      "result": "Contract fixtures passed; codegen root package digest drift detected",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "rootExitCode": 1,
+      "attempt": 1,
+      "result": "Root package digest drift detected",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm codegen",
+      "rootExitCode": 0,
+      "result": "Normal generator updates only manifest.inputs.package.json; generated Go/TS bytes unchanged",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm test",
+      "rootExitCode": 0,
+      "attempt": 2,
+      "result": "52/52 Node tests plus TS client compile and Go tests; 158 full fixture-only transport exchanges retained",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "rootExitCode": 0,
+      "attempt": 2,
+      "result": "Migration input check; KDoc/Publication/AirPLM/OpenAPI 15 ops/56 cases/140 exchanges/22 sequences and codegen drift passed",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "rootExitCode": 0,
+      "attempt": 2,
+      "result": "Reproducible codegen 0.2.0, 15 operations",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Database preparation: container=docfabric-p0-t012-65371; database=docfabric_migration_smoke; network=none; no host ports/mounts; cwd=/Users/xiaogang/github/jacktea/DocFabric\nPostgreSQL psql (PostgreSQL) 17.2 (Debian 17.2-1.pgdg120+1) image postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3\n1|0001_core.sql|66b89564d87ac0c1ca1bc34107ea9d59ec401f584c703d473907f095f1af1469\n2|0002_role_relations.sql|552e14d40bb32c49d4deff9167c8c06ade32489dba90877f30f7273b73614ce5\nPASS: empty database, 2 ordered versions, 20 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.\nLIMIT: T013 mutation constraints, effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified.\nDisposable PostgreSQL container/anonymous volume removed.",
+      "stderr": "",
+      "phase": "final_acceptance_before_Review"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+      "stderr": "",
+      "phase": "final_acceptance_before_Review"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN go work edit -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nRUN go list -m -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nRUN gofmt -l /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/codegenspike/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/kdocmigrate/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/kdocvalidate/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/codegenspike/replay.gen.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/codegenspike/replay.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/coreapi/api.gen.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/kdoc_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/kdoc.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/migration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/migration.go (cwd=/Users/xiaogang/github/jacktea/DocFabric)\nRUN go vet ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)",
+      "stderr": "",
+      "phase": "final_acceptance_before_Review"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "✔ protocol unknown expectations, missing failures, duplicate IDs and extra input cannot bypass validation (9566.08175ms)\n✔ migration inputs reject missing/unowned/empty/transaction-control SQL (2.341208ms)\n✔ all seven marks accept explicit text; unsupported marks/attrs/unsafe links fail (1.071125ms)\n✔ root/body metadata, unknown properties, raw HTML and illegal parents fail closed (1.415917ms)\n✔ migration constant matches formal schema and configuration drift fails closed (47.454292ms)\n✔ structure failures suppress the semantic layer and locate problems (86.551042ms)\n✔ oneOf noise reduction keeps the discriminated branch's errors (87.35125ms)\n✔ route, auth failure and strict schema drift fail closed (79.952167ms)\n✔ fixture validation fails for missing inputs, altered bytes, wrong expectations and orphan content (562.199875ms)\n✔ empty/duplicate indexes, traversal and symlinks cannot bypass fixture ownership (176.523958ms)\n✔ workspace source without manifest and packages missing checks fail closed (1.855625ms)\n✔ command failures propagate and prevent subsequent commands (39.86575ms)\n✔ missing toolchain tests and unknown actions cannot succeed (0.344416ms)\nℹ tests 52\nℹ pass 52\nℹ fail 0\nRUN go test ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)\nok  \tgithub.com/jacktea/DocFabric/backend/internal/kdoc\t0.341s",
+      "stderr": "",
+      "phase": "final_acceptance_before_Review"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nRUN go build ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)",
+      "stderr": "",
+      "phase": "final_acceptance_before_Review"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nMigration inputs OK: 2 ordered SQL files\n  \"operations\": 15,\n    \"sequences\": 22,\n        \"id\": \"unsafe-error-detail\",\nCodegen check: 0.2.0, 15 operations, Go interface / TS paths / manifest reproducible",
+      "stderr": "",
+      "phase": "final_acceptance_before_Review"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Codegen check: 0.2.0, 15 operations, Go interface / TS paths / manifest reproducible",
+      "stderr": "",
+      "phase": "final_acceptance_before_Review"
+    }
+  ],
+  "reviewRuns": [
+    {
+      "command": "node docs/issues/evidence/P0-T012-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "Review audit correctly found actual next candidate P0-T018 in addition to T013/T016/T017; corrected audit and handoff/status/Issue/evidence candidate lists from registry."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T012-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Review/self_review_pending; 21 scope files, 634 protected predecessor files, other 93 Issues/9 Gates/32 Epics unchanged; 159 local links/9 fragments."
+    },
+    {
+      "command": "git diff --check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "No whitespace errors."
+    },
+    {
+      "command": "pnpm exec prettier --check backend/migrations/README.md backend/migrations/manifest.json docs/issues/evidence/P0-T012-audit.mjs docs/issues/evidence/P0-T012-commands.json docs/issues/evidence/P0-T012.md docs/issues/handoffs/P0-T013-next-session.md docs/issues/phase-0/P0-T012.md",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "All matched files use Prettier code style."
+    }
+  ],
+  "limits": "Migration storage only. T013 mutation/monotonicity guards, production ACL/archive/concurrency/durable idempotency/publication and P0-EXIT remain unverified. No external model or push/deployment.",
+  "doneAudit": [
+    {
+      "command": "node docs/issues/evidence/P0-T012-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "{\n  \"cwd\": \"/Users/xiaogang/github/jacktea/DocFabric\",\n  \"baselineCommit\": \"e41e5b7f803834efde7c4ed6a243e891f772e378\",\n  \"status\": \"Done\",\n  \"review\": \"self_review_passed\",\n  \"changedFiles\": 21,\n  \"predecessorFilesUnchanged\": 634,\n  \"otherIssuesUnchanged\": 93,\n  \"gatesUnchanged\": 9,\n  \"epicsUnchanged\": 32,\n  \"validatorCases\": 49,\n  \"migrationCases\": 23,\n  \"apiOperations\": 15,\n  \"apiCases\": 56,\n  \"protocolCases\": 140,\n  \"protocolSequences\": 22,\n  \"transportExchanges\": 158,\n  \"localLinks\": 160,\n  \"markdownFragments\": 9,\n  \"nextDependencyCandidates\": [\n    \"P0-T013\",\n    \"P0-T016\",\n    \"P0-T017\",\n    \"P0-T018\"\n  ],\n  \"recommendedNext\": \"P0-T013\",\n  \"limits\": \"Real PostgreSQL storage/migration only; T013 immutability/monotonic guards, service ACL/archive/concurrency/idempotency/publication and Gate approval remain outstanding.\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "command": "git diff --check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "",
+      "stderr": ""
+    }
+  ]
+}

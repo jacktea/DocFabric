@@ -4,7 +4,9 @@ Last updated: 2026-10-18
 
 ## Current Stage
 
-**Phase 0 — P0-T001～P0-T010 Done; P0-T011 Done**
+**Phase 0 — P0-T001～P0-T011 Done; P0-T012 Done**
+
+2026-10-18 本轮仅执行 P0-T012，沿用干净的 `codex/p0-t001-workspace@e41e5b7f803834efde7c4ed6a243e891f772e378`，cwd `/Users/xiaogang/github/jacktea/DocFabric`。T010 Done 依赖与 T011 兼容证据已复核，开工前旧审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner Codex（GPT-6）。[首批 PostgreSQL 迁移](backend/migrations/README.md)在真实隔离 PostgreSQL 17.2 空库按序建立 16 张核心表/3 张角色关系表与版本记录；最终 db:smoke、根 toolchain:check/lint/test（52/52 + client TS/Go）/build/validate-contracts/codegen:check 全 exit 0。已单独自审全部 21 个范围文件与证据（非独立审查），审计确认 634 份前置文件/其他 93 Issue/9 Gate/32 Epic 不变；[执行记录](docs/issues/evidence/P0-T012.md)。T013 约束深化与后续服务/发布尚未验证，P0-EXIT 未放行。
 
 2026-10-18 本轮仅执行 P0-T011，实际 cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@07e5742cb1a14aae2f8c548335f1122bc743df73`。registry 依赖 T010 Done，开工前旧审计 exit 0；按 PHASE-0 顺序 Planned → Ready → In Progress，Owner Codex（GPT-6）。已完成 [可复现 Go/TS codegen spike](tools/codegen/README.md) 与全部 15 操作/158 个完整共享交换的 fixture-only HTTP 适配。本轮 frozen install、根 toolchain:check/lint/test（50/50 + client compile + Go）/真实 TS-Go build/validate-contracts/codegen:check 全部 exit 0；先 Review，再单独自审完整差异与依赖/验收/状态一致性，补强请求头/错误类型与 KDoc 引用作用域，复验通过后 Done/self_review_passed（**自审，非独立审查**）。35 个范围文件、609 份前置文件逐字节保护，其他 93 Issue/9 Gate/32 Epic 不变。[证据](docs/issues/evidence/P0-T011.md)。无业务服务/ACL/事务并发/持久化幂等/发布原子性通过声明；P0-EXIT 未放行。
 
@@ -76,6 +78,7 @@ Last updated: 2026-10-18
 - [x] P0-T009 正式 OpenAPI 3.1、15 操作/56 fixture、授权/状态说明与真实校验（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T009.md)）
 - [x] P0-T010 统一 HTTP 错误/并发、Cursor/POST 幂等协议，140 个交换/22 个序列与 T009 全部示例复验（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T010.md)）
 - [x] P0-T011 Go server/strict interface 与 TS client、15 操作/158 个完整 fixture transport 交换、可复现生成/编译（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T011.md)）
+- [x] P0-T012 首批 PostgreSQL Migration、父计划 16 张核心表与必要角色关系、真实空库版本化执行及失败回滚（自审通过，非独立审查；[证据](docs/issues/evidence/P0-T012.md)）
 - [ ] Phase 0 执行
 - [ ] Phase 1 Knowledge Core
 
@@ -172,11 +175,11 @@ Last updated: 2026-10-18
 
 ## Immediate Next Steps
 
-设计审批前置已满足；本轮仅执行 P0-T011，在 OpenAPI 0.2.0 上验证 Go server interface 与 TS client。正式合同和历史证据保留；实体/批准/权限业务校验、运行时并发、数据库 Migration、Renderer 应用和 P0-EXIT 仍待后续交付。以下是后续路线，下一项仍需新会话授权与开工复核。
+设计审批前置已满足；本轮仅执行 P0-T012，建立首批 PostgreSQL Migration。正式合同和历史证据保留；T013 数据约束深化、实体/批准/权限业务校验、运行时并发、Renderer 应用和 P0-EXIT 仍待后续交付。以下是后续路线，下一项仍需新会话授权与开工复核。
 
-1. P0-T011 完成后的实际依赖候选为 P0-T012 / P0-T016 / P0-T017，按 PHASE-0 推荐顺序优先 P0-T012（首批 PostgreSQL Migration）；全部保持 Planned，不自动认领。[新会话提示词](docs/issues/handoffs/P0-T012-next-session.md)只准备，包含可复现提交定位和复核要求。
+1. P0-T012 完成后的实际依赖候选为 P0-T013 / P0-T016 / P0-T017 / P0-T018，按 PHASE-0 推荐顺序优先 P0-T013（数据约束）；全部保持 Planned，不自动认领。[新会话提示词](docs/issues/handoffs/P0-T013-next-session.md)只准备，包含可复现提交定位和复核要求。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
-3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike 已交付；后续落实首批 PostgreSQL Migration（`P0-E06`）。
+3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike 已交付；本轮落实首批 PostgreSQL Migration（`P0-E06`），后续由 T013 深化数据约束。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
 5. Phase 0 按 [P0-EXIT](docs/issues/GATES.md#p0-exit) 证据退出后，按正式契约复核 Phase 1 任务；Phase 2～8 在进入执行前细化 outline 并补齐实际验证命令。首个联合业务闭环为 Phase 1～4 的“创建内容 → 编辑保存 → 提审批准 → 构建预览 → 激活 → 读者检索”，不等同于完整 V1 发布。
 

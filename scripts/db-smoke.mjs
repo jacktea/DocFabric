@@ -1,0 +1,176 @@
+// Real PostgreSQL only. Disposable container, no host port or persistent volume.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  loadMigrations,
+  migrationSQL,
+  migrationDirectory,
+  psql,
+} from "./db-migrate.mjs";
+const manifest = JSON.parse(
+  readFileSync(`${migrationDirectory}/manifest.json`, "utf8"),
+);
+const container = `docfabric-p0-t012-${process.pid}`;
+/** @param {string[]} args */
+function docker(args) {
+  const r = spawnSync("docker", args, { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr || String(r.error));
+  return r.stdout.trim();
+}
+/** @param {string} sql @param {boolean} [success] */
+function query(sql, success = true) {
+  const r = psql(sql, container);
+  assert.equal(r.status === 0, success, r.stderr || r.stdout);
+  return (success ? r.stdout : r.stderr).trim();
+}
+try {
+  console.log(
+    `Database preparation: container=${container}; database=docfabric_migration_smoke; network=none; no host ports/mounts; cwd=${process.cwd()}`,
+  );
+  docker([
+    "run",
+    "--detach",
+    "--name",
+    container,
+    "--network",
+    "none",
+    "--env",
+    "POSTGRES_HOST_AUTH_METHOD=trust",
+    "--env",
+    "POSTGRES_DB=docfabric_migration_smoke",
+    manifest.image,
+  ]);
+  let ready = false;
+  for (let i = 0; i < 60; i++) {
+    const r = spawnSync(
+      "docker",
+      ["exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "postgres"],
+      { encoding: "utf8" },
+    );
+    if (r.status === 0) {
+      ready = true;
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  assert(ready, "PostgreSQL readiness timeout");
+  console.log(
+    "PostgreSQL",
+    docker(["exec", container, "psql", "--version"]),
+    "image",
+    manifest.image,
+  );
+  assert.match(
+    query("SHOW server_version;"),
+    new RegExp(manifest.postgresVersion.replaceAll(".", "\\.")),
+  );
+  assert.match(
+    query("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
+    /\b0\b/,
+  );
+  const migrations = loadMigrations();
+  console.log("Initial migration history:\n" + query(migrationSQL(migrations)));
+  const tableCount = query(
+    "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
+  );
+  assert.match(tableCount, /\b20\b/); // 16 core + 3 direct-role relations + history
+  const expectedTables = [
+    "organizations",
+    "users",
+    "projects",
+    "project_versions",
+    "spaces",
+    "collections",
+    "collection_documents",
+    "documents",
+    "document_variants",
+    "document_working_copies",
+    "document_revisions",
+    "assets",
+    "asset_versions",
+    "snippets",
+    "snippet_revisions",
+    "outbox_events",
+    "project_memberships",
+    "space_role_grants",
+    "document_role_grants",
+    "schema_migrations",
+  ];
+  assert.deepEqual(
+    query(
+      "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename;",
+    ).split("\n"),
+    expectedTables.sort(),
+  );
+  query(migrationSQL(migrations));
+  assert.equal(query("SELECT count(*) FROM schema_migrations;"), "2");
+  const drift = migrations.map((m) => ({ ...m }));
+  drift[0].checksum = "0".repeat(64);
+  assert.match(query(migrationSQL(drift), false), /Migration history mismatch/);
+  // A genuinely failing DDL transaction must leave neither a table nor a history row.
+  const failure = [
+    ...migrations,
+    {
+      version: 3,
+      name: "0003_probe.sql",
+      checksum: "f".repeat(64),
+      sql: "CREATE TABLE rollback_probe(id int); SELECT 1/0;",
+    },
+  ];
+  assert.match(query(migrationSQL(failure), false), /division by zero/);
+  assert.equal(
+    query(
+      "SELECT to_regclass('public.rollback_probe') IS NULL AS rolled_back;",
+    ),
+    "t",
+  );
+  assert.match(query("SELECT count(*) FROM schema_migrations;"), /\b2\b/);
+  // Storage round trip of a real formal fixture, plus distinct historical versions.
+  const body = JSON.parse(
+    readFileSync(
+      new URL("../packages/kdoc-schema/examples/valid.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const literal = JSON.stringify(body).replaceAll("'", "''");
+  query(`INSERT INTO organizations(id,name) VALUES ('org','Org');
+INSERT INTO users(id,display_name) VALUES ('user','User');
+INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES ('project','org','Project','en-US','meta_1');
+INSERT INTO project_versions(id,project_id,name) VALUES ('v1','project','V1'),('v2','project','V2');
+UPDATE projects SET default_product_version_id='v1';
+INSERT INTO spaces(id,project_id,name) VALUES ('space','project','Space');
+INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES ('doc','project','space','doc_1');
+INSERT INTO document_variants(document_id,locale) VALUES ('doc','en-US');
+INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES ('doc','en-US','draft_1','Title','Public','["v1"]','${literal}');
+UPDATE document_working_copies SET version='draft_2';`);
+  assert.match(query("SELECT count(*) FROM document_revisions;"), /\b0\b/);
+  assert.equal(
+    query(`SELECT body = '${literal}'::jsonb FROM document_working_copies;`),
+    "t",
+  );
+  query(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) SELECT document_id,locale,1,version,title,audience,applicable_product_version_ids,body FROM document_working_copies;
+UPDATE document_variants SET review_revision=1;
+UPDATE projects SET default_product_version_id='v2';
+INSERT INTO assets(id,project_id,name) VALUES ('asset','project','Image');
+INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES ('asset',1,'asset/1','image/png',1,repeat('a',64)),('asset',2,'asset/2','image/png',2,repeat('b',64));
+INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
+INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,approved_by) VALUES ('snippet',1,'en-US','${literal}',now(),'user'),('snippet',2,'en-US','${literal}',now(),'user');`);
+  assert.equal(
+    query(
+      "SELECT applicable_product_version_ids = '[\"v1\"]'::jsonb AS preserved FROM document_revisions;",
+    ),
+    "t",
+  );
+  assert.match(query("SELECT count(*) FROM asset_versions;"), /\b2\b/);
+  assert.match(query("SELECT count(*) FROM snippet_revisions;"), /\b2\b/);
+  console.log(
+    "PASS: empty database, 2 ordered versions, 20 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.",
+  );
+  console.log(
+    "LIMIT: T013 mutation constraints, effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified.",
+  );
+} finally {
+  docker(["rm", "--force", "--volumes", container]);
+  console.log("Disposable PostgreSQL container/anonymous volume removed.");
+}

@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { publicationFixtureFiles } from "./publication-fixture.mjs";
+import { loadMigrations } from "./db-migrate.mjs";
 import { openapiFiles } from "./openapi-contract.mjs";
 import {
   inputs as codegenInputs,
@@ -41,6 +42,11 @@ export function plan(root, action) {
   const steps = [];
   /** @param {string} cmd @param {string[]} args @param {string} [cwd] */
   const add = (cmd, args, cwd = root) => steps.push({ cmd, args, cwd });
+  if (
+    existsSync(join(root, "backend/migrations")) ||
+    existsSync(join(root, "scripts/db-migrate.mjs"))
+  )
+    loadMigrations(join(root, "backend/migrations"));
   const packages = ["apps", "packages"].flatMap((scope) => {
     const path = join(root, scope);
     return existsSync(path)
@@ -64,6 +70,8 @@ export function plan(root, action) {
         ),
     );
   if (action === "validate-contracts") {
+    if (existsSync(join(root, "backend/migrations")))
+      add("node", [join(root, "scripts/db-migrate.mjs"), "--check"]);
     const kdocFiles = [
       "packages/kdoc-schema/schema.json",
       "packages/kdoc-schema/examples/valid.json",
@@ -166,6 +174,9 @@ export function plan(root, action) {
       "tsconfig.json",
       ".prettierrc.json",
       "docs/development/toolchain.md",
+      ...files(join(root, "backend/migrations"))
+        .filter((p) => /\.(json|md)$/.test(p))
+        .map((p) => relative(root, p)),
       ...files(join(root, "api")).map((p) => relative(root, p)),
       ...files(join(root, "packages/kdoc-schema")).map((p) =>
         relative(root, p),

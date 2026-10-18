@@ -29,4 +29,10 @@ V1 需要统一 Knowledge Core、编校、发布、搜索及资源管理，且�
 
 ## Follow-ups
 
+P0-T012 存储落地：[两条 PostgreSQL Migration 与关系说明](../../backend/migrations/README.md)
+覆盖父计划 16 张核心表与 3 张直接角色输入表；有效权限仍由服务端合成，角色不自动授予
+发布动作。WorkingCopy/精确 Revision、历史 Asset/Snippet、归档字段和未来默认产品版本
+关系分离；不引入 Site/Publication 表或 Renderer 数据库访问。T013 承接不可变更新保护、
+单调修订与系统性约束测试；本次真实库迁移不证明这些服务/业务路径完成。
+
 P0-T012～015 落实 Migration / Server / Worker；Phase 1 完成基础授权、继承/例外与归档写入失败路径，Phase 3 完成发布动作边界，Phase 7 再增强。模块名、目录存在或工具链测试均不证明服务与权限已经实现。

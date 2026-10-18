@@ -13,7 +13,7 @@
     "tools/codegen/go-server.yaml": "37bf532154eb5cfa7d5efb541996df9dcbc6e503184f8436b6dfed84d85fa425",
     "tools/codegen/go.mod": "fb4eef4dee831150b83f953002e6f5e687f446b8d8e530f5522e66dbb69a0ac8",
     "tools/codegen/go.sum": "a7d735a736538478c64c990e3d15e11115654b0e5fb0f022f29e37c78e14996a",
-    "package.json": "2c9c36f67680f484404fc78317d12632ce360525de365a6b942c14f5ca3286c0",
+    "package.json": "a7a29ffa18a9773c4c203997ef70233143b24bfea843d23a17820073d941530b",
     "packages/core-client/package.json": "6d767ef7f0db419ad05b963c1c74cc86a5613a04260c22aaf4f6f1d34a510961",
     "pnpm-lock.yaml": "5c1ce6e42d28a535d5f5e68318434c2d7b537e1c46b3df20daf579b5f8443b9b",
     "scripts/api-codegen.mjs": "ad6ad132f6bd216e6dc09fb013c4915e097685aaa46746abcd93762472892326"

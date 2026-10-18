@@ -1,6 +1,8 @@
 # 本地工具链基线（P0-T002）
 
-本页描述实际已交付的根工具链。P0-T004～010 已接入正式 KDoc/Publication/OpenAPI、TS/Go validator/migration、AirPLM 资源与统一 HTTP 协议验证。P0-T011 增加 [可复现 codegen](../../tools/codegen/README.md)、实际 TS 子包与 fixture-only Go strict HTTP probe。仍没有业务服务、前端应用、数据库 Migration 或 CI 实现；目录 README 不算模块。
+本页描述实际已交付的根工具链。P0-T004～010 已接入正式 KDoc/Publication/OpenAPI、TS/Go validator/migration、AirPLM 资源与统一 HTTP 协议验证。P0-T011 增加 [可复现 codegen](../../tools/codegen/README.md)、实际 TS 子包与 fixture-only Go strict HTTP probe。P0-T012 新增 [PostgreSQL Migration](../../backend/migrations/README.md)；仍没有业务服务、前端应用或 CI 实现；目录 README 不算模块。
+
+P0-T012 新增 `pnpm db:migrate` / `pnpm db:smoke`。Node 标准库加现有 Docker/镜像内 psql，无新 npm/Go 依赖；PostgreSQL 17.2 及镜像摘要固定于 migration manifest。根 lint/test/build/validate-contracts 检查迁移输入归属与顺序，真实库验收单独运行 db:smoke，不能把静态输入检查当成真实数据库通过。
 
 ## 版本来源与安装
 
