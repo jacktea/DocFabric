@@ -26,7 +26,11 @@ export function checkResponseSemantics(operation, status, input) {
       );
       const ids = body.items.map(
         (/** @type {any} */ item) =>
-          item.revision ?? item.documentId ?? item.spaceId ?? item.projectId,
+          item.revision ??
+          item.documentId ??
+          item.collectionId ??
+          item.spaceId ??
+          item.projectId,
       );
       fail(new Set(ids).size === ids.length, "duplicate list identity");
       fail(
@@ -53,6 +57,7 @@ export function checkResponseSemantics(operation, status, input) {
       [
         "updateProject",
         "updateSpace",
+        "updateCollection",
         "updateDocument",
         "updatePermissions",
       ].includes(operation),
@@ -207,6 +212,16 @@ export function validateExchange(api, exchange) {
     )
       errors.push("Space response identity mismatch");
     if (
+      ["getCollection", "updateCollection"].includes(operationId) &&
+      body.collectionId !== request.path?.collectionId
+    )
+      errors.push("Collection response identity mismatch");
+    if (
+      operationId === "createCollection" &&
+      body.spaceId !== request.path?.spaceId
+    )
+      errors.push("Collection parent differs from creation path");
+    if (
       ["getDocument", "updateDocument"].includes(operationId) &&
       body.documentId !== request.path?.documentId
     )
@@ -249,7 +264,7 @@ export function validateExchange(api, exchange) {
         )
           errors.push("list Project scope mismatch");
         if (
-          operationId === "listSpaceDocuments" &&
+          ["listCollections", "listSpaceDocuments"].includes(operationId) &&
           item.spaceId !== request.path?.spaceId
         )
           errors.push("list Space scope mismatch");
@@ -334,7 +349,11 @@ export function validateSequence(api, sequence) {
       }
       for (const item of page.items) {
         const id =
-          item.revision ?? item.documentId ?? item.spaceId ?? item.projectId;
+          item.revision ??
+          item.documentId ??
+          item.collectionId ??
+          item.spaceId ??
+          item.projectId;
         if (seen.has(id)) errors.push("duplicate identity across pages");
         if (previousId !== undefined && id <= previousId)
           errors.push("list order is not strictly ascending");

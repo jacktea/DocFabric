@@ -1990,6 +1990,301 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "listCollections-request",
+      "operationId": "listCollections",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listCollections-response",
+      "operationId": "listCollections",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "collectionId": "col-1",
+              "spaceId": "space-1",
+              "projectId": "project-1",
+              "parentId": null,
+              "name": "Getting Started",
+              "position": 1,
+              "authorization": {
+                "principalId": "user-1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "spaceId": "space-1",
+                "role": "administrator"
+              }
+            },
+            {
+              "collectionId": "col-2",
+              "spaceId": "space-1",
+              "projectId": "project-1",
+              "parentId": "col-1",
+              "name": "Advanced Guides",
+              "position": 2,
+              "authorization": {
+                "principalId": "user-1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "spaceId": "space-1",
+                "role": "administrator"
+              }
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listCollections-bad-limit",
+      "operationId": "listCollections",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "query": {
+          "limit": 0
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createCollection-request",
+      "operationId": "createCollection",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000010"
+        },
+        "body": {
+          "name": "Advanced Guides",
+          "parentId": "col-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createCollection-response",
+      "operationId": "createCollection",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"metadata-1\""
+        },
+        "body": {
+          "collectionId": "col-2",
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "parentId": "col-1",
+          "name": "Advanced Guides",
+          "position": 1,
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createCollection-missing-name",
+      "operationId": "createCollection",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000010"
+        },
+        "body": {
+          "parentId": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createCollection-bad-parent-type",
+      "operationId": "createCollection",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000010"
+        },
+        "body": {
+          "name": "Guides",
+          "parentId": 5
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getCollection-request",
+      "operationId": "getCollection",
+      "direction": "request",
+      "input": {
+        "path": {
+          "collectionId": "col-2"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getCollection-response",
+      "operationId": "getCollection",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"metadata-1\""
+        },
+        "body": {
+          "collectionId": "col-2",
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "parentId": "col-1",
+          "name": "Advanced Guides",
+          "position": 1,
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateCollection-request",
+      "operationId": "updateCollection",
+      "direction": "request",
+      "input": {
+        "path": {
+          "collectionId": "col-2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "parentId": null,
+          "position": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateCollection-response",
+      "operationId": "updateCollection",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"metadata-2\""
+        },
+        "body": {
+          "collectionId": "col-2",
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "parentId": null,
+          "name": "Advanced Guides",
+          "position": 1,
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateCollection-empty-body",
+      "operationId": "updateCollection",
+      "direction": "request",
+      "input": {
+        "path": {
+          "collectionId": "col-2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {}
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateCollection-position-zero",
+      "operationId": "updateCollection",
+      "direction": "request",
+      "input": {
+        "path": {
+          "collectionId": "col-2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "position": 0
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateCollection-extra-field",
+      "operationId": "updateCollection",
+      "direction": "request",
+      "input": {
+        "path": {
+          "collectionId": "col-2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "name": "Guides",
+          "description": "x"
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

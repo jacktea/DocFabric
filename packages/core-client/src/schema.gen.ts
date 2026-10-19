@@ -114,6 +114,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/spaces/{spaceId}/collections": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List authorized Collections of one Space
+     * @description Flat snapshot-cursor listing of every Collection in the path Space, ordered by collectionId ascending; clients rebuild the tree from parentId/position. Collection grants no access and no navigation, so visibility is exactly the Space's; restricted-Space masking still applies. No unauthorized titles or counts.
+     */
+    get: operations["listCollections"];
+    put?: never;
+    /**
+     * Create a Collection in the path Space
+     * @description Requires effective Project administration (manage_project semantics, ADR-010/011/012); Space direct grants never confer structure governance. Archived Project or Space rejects creation. Optional parentId places the Collection under an existing same-Space parent; omitted or null means root level. The new Collection appends at the end of its sibling order; identity and owner Space are immutable afterwards. A Collection organizes references only: it is neither an ACL nor a Site navigation and copies no Document.
+     */
+    post: operations["createCollection"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/collections/{collectionId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        collectionId: components["parameters"]["CollectionId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one visible Collection
+     * @description Owner Space and Project are resolved server-side. Invisible, cross-Project and absent targets share one masked 404. Archived Spaces stay readable; the representation is the If-Match basis for updateCollection.
+     */
+    get: operations["getCollection"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Rename, move and/or sort one Collection
+     * @description Requires effective Project administration (structure governance, ADR-010/011/012). Archived Project or Space rejects the write. parentId moves the Collection inside the same Space (null = root); a parent that is absent, in another Space, the Collection itself or its descendant is rejected as invalid input without disclosing other Spaces. position is the 1-based target slot among the resulting siblings; omitted with a move it appends at the end. The server renumbers both affected sibling groups densely in the same transaction and rotates the concurrency basis of every Collection whose represented parent/position changed, so any stale If-Match on those representations fails. identity and owner Space are immutable. Membership rows are never rewritten by structure operations.
+     */
+    patch: operations["updateCollection"];
+    trace?: never;
+  };
   "/documents/{documentId}": {
     parameters: {
       query?: never;
@@ -418,6 +470,29 @@ export interface components {
       collectionIds: components["schemas"]["Id"][];
       primaryCollectionId: components["schemas"]["NullableId"];
     };
+    /** @description One structural node of exactly one Space; a reference organizer, never an ACL, Site navigation or physical folder. parentId null means root level; position is the dense 1-based slot among the current siblings of the same parent. Structure governance belongs to Project administrators (ADR-010/011/012). */
+    Collection: {
+      collectionId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      parentId: components["schemas"]["NullableId"];
+      name: components["schemas"]["Name"];
+      /** @description Dense 1-based sibling slot under the same parent */
+      position: number;
+      authorization: components["schemas"]["AuthorizationContext"];
+    };
+    /** @description New Collection in the path Space. Omitted or null parentId creates at root level; a present parentId must reference an existing Collection of the same Space. The Collection appends at the end of its sibling order; ordering and moving are updateCollection inputs. */
+    CreateCollection: {
+      name: components["schemas"]["Name"];
+      parentId?: components["schemas"]["NullableId"];
+    };
+    /** @description At least one of rename (name), move (parentId) or sort (position). identity and owner Space are immutable. Moving renumbers both affected sibling groups and rotates their concurrency bases atomically; see updateCollection. */
+    UpdateCollection: {
+      name?: components["schemas"]["Name"];
+      parentId?: components["schemas"]["NullableId"];
+      /** @description 1-based target slot among the resulting siblings */
+      position?: number;
+    };
     VariantSummary: {
       locale: components["schemas"]["Locale"];
       title: components["schemas"]["Name"];
@@ -502,6 +577,10 @@ export interface components {
     SpaceList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["Space"][];
+    };
+    CollectionList: {
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["Collection"][];
     };
     DocumentList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
@@ -1125,6 +1204,7 @@ export interface components {
     IdempotencyKey: string;
     ProjectId: components["schemas"]["Id"];
     SpaceId: components["schemas"]["Id"];
+    CollectionId: components["schemas"]["Id"];
     DocumentId: components["schemas"]["Id"];
     /** @description Exact Locale variant; never silently fall back to a different variant */
     Locale: components["schemas"]["Locale"];
@@ -1444,6 +1524,143 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["CreationRejected"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  listCollections: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Collection structure of the authorized Space */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CollectionList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createCollection: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateCollection"];
+      };
+    };
+    responses: {
+      /** @description Collection created */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Collection"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getCollection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        collectionId: components["parameters"]["CollectionId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Collection detail with sibling position */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Collection"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateCollection: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        collectionId: components["parameters"]["CollectionId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateCollection"];
+      };
+    };
+    responses: {
+      /** @description Updated Collection representation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Collection"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
   getDocument: {

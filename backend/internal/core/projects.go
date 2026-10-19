@@ -89,6 +89,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 	if operation == "space-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
+	if operation == "collection-list" {
+		allowed = map[string]bool{"cursor": true, "limit": true}
+	}
 	if operation == "permissions" || operation == "permissions-update" {
 		allowed = map[string]bool{"spaceId": true, "documentId": true}
 		if operation == "permissions" {
@@ -124,6 +127,18 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 		response, err = s.archiveSpace(id)
 	case "project-archive":
 		response, err = s.archiveProject(id)
+	case "collection-list":
+		response, err = s.listCollections(id, query)
+	case "collection-create":
+		response, err = s.createCollection(id)
+	case "collection-get":
+		response, err = s.getCollection(id)
+	case "collection-update":
+		response, err = s.updateCollection(id)
+	case "document-get":
+		response, err = s.document(id, false)
+	case "document-update":
+		response, err = s.document(id, true)
 	default:
 		response, err = s.project(id, operation == "update")
 	}

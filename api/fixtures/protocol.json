@@ -8183,6 +8183,1014 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "listCollections-200",
+      "operationId": "listCollections",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "collectionId": "col-1",
+                "spaceId": "space-1",
+                "projectId": "project-1",
+                "parentId": null,
+                "name": "Getting Started",
+                "position": 1,
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              },
+              {
+                "collectionId": "col-2",
+                "spaceId": "space-1",
+                "projectId": "project-1",
+                "parentId": "col-1",
+                "name": "Advanced Guides",
+                "position": 2,
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listCollections-400",
+      "operationId": "listCollections",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listCollections-401",
+      "operationId": "listCollections",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listCollections-403",
+      "operationId": "listCollections",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listCollections-masked-404",
+      "operationId": "listCollections",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listCollections-422",
+      "operationId": "listCollections",
+      "request": {
+        "path": {
+          "spaceId": "bad id"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/spaceId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listCollections-invalid-cursor",
+      "operationId": "listCollections",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "query": {
+          "cursor": "expired-token-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:invalid-cursor",
+            "title": "Cursor unavailable",
+            "status": 400,
+            "code": "INVALID_CURSOR",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createCollection-201",
+      "operationId": "createCollection",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000010"
+        },
+        "body": {
+          "name": "Advanced Guides",
+          "parentId": "col-1"
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-1\""
+          },
+          "body": {
+            "collectionId": "col-2",
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "parentId": "col-1",
+            "name": "Advanced Guides",
+            "position": 1,
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createCollection-400",
+      "operationId": "createCollection",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "name": "Advanced Guides"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createCollection-401",
+      "operationId": "createCollection",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000010"
+        },
+        "body": {
+          "name": "Advanced Guides",
+          "parentId": "col-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createCollection-403",
+      "operationId": "createCollection",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000010"
+        },
+        "body": {
+          "name": "Advanced Guides",
+          "parentId": "col-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createCollection-masked-404",
+      "operationId": "createCollection",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000010"
+        },
+        "body": {
+          "name": "Advanced Guides",
+          "parentId": "col-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createCollection-archived-409",
+      "operationId": "createCollection",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000010"
+        },
+        "body": {
+          "name": "Advanced Guides",
+          "parentId": "col-1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createCollection-key-reused",
+      "operationId": "createCollection",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000010"
+        },
+        "body": {
+          "name": "Advanced Guides",
+          "parentId": "col-1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createCollection-key-pending",
+      "operationId": "createCollection",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000010"
+        },
+        "body": {
+          "name": "Advanced Guides",
+          "parentId": "col-1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createCollection-422",
+      "operationId": "createCollection",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000010"
+        },
+        "body": {
+          "name": "",
+          "parentId": null
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/name",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getCollection-200",
+      "operationId": "getCollection",
+      "request": {
+        "path": {
+          "collectionId": "col-2"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-1\""
+          },
+          "body": {
+            "collectionId": "col-2",
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "parentId": "col-1",
+            "name": "Advanced Guides",
+            "position": 1,
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getCollection-400",
+      "operationId": "getCollection",
+      "request": {
+        "path": {
+          "collectionId": "col-2"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getCollection-401",
+      "operationId": "getCollection",
+      "request": {
+        "path": {
+          "collectionId": "col-2"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getCollection-403",
+      "operationId": "getCollection",
+      "request": {
+        "path": {
+          "collectionId": "col-2"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getCollection-masked-404",
+      "operationId": "getCollection",
+      "request": {
+        "path": {
+          "collectionId": "col-2"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getCollection-422",
+      "operationId": "getCollection",
+      "request": {
+        "path": {
+          "collectionId": "bad id"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/collectionId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateCollection-200",
+      "operationId": "updateCollection",
+      "request": {
+        "path": {
+          "collectionId": "col-2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "parentId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-2\""
+          },
+          "body": {
+            "collectionId": "col-2",
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "parentId": null,
+            "name": "Advanced Guides",
+            "position": 1,
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateCollection-400",
+      "operationId": "updateCollection",
+      "request": {
+        "path": {
+          "collectionId": "col-2"
+        },
+        "headers": {
+          "if-match": "W/\"m\""
+        },
+        "body": {
+          "name": "Advanced Guides"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateCollection-401",
+      "operationId": "updateCollection",
+      "request": {
+        "path": {
+          "collectionId": "col-2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "parentId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateCollection-403",
+      "operationId": "updateCollection",
+      "request": {
+        "path": {
+          "collectionId": "col-2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "parentId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateCollection-masked-404",
+      "operationId": "updateCollection",
+      "request": {
+        "path": {
+          "collectionId": "col-2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "parentId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateCollection-archived-409",
+      "operationId": "updateCollection",
+      "request": {
+        "path": {
+          "collectionId": "col-2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "parentId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateCollection-stale-412",
+      "operationId": "updateCollection",
+      "request": {
+        "path": {
+          "collectionId": "col-2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "parentId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateCollection-422",
+      "operationId": "updateCollection",
+      "request": {
+        "path": {
+          "collectionId": "col-2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "position": 0
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/position",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateCollection-missing-condition",
+      "operationId": "updateCollection",
+      "request": {
+        "path": {
+          "collectionId": "col-2"
+        },
+        "body": {
+          "name": "Advanced Guides"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [
@@ -10460,6 +11468,181 @@
           }
         }
       ]
+    },
+    {
+      "id": "createCollection-same-key-replay",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "operationId": "createCollection",
+          "request": {
+            "path": {
+              "spaceId": "space-1"
+            },
+            "headers": {
+              "idempotency-key": "intent-0000000010"
+            },
+            "body": {
+              "name": "Advanced Guides",
+              "parentId": "col-1"
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"metadata-1\""
+              },
+              "body": {
+                "collectionId": "col-2",
+                "spaceId": "space-1",
+                "projectId": "project-1",
+                "parentId": "col-1",
+                "name": "Advanced Guides",
+                "position": 1,
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        },
+        {
+          "operationId": "createCollection",
+          "request": {
+            "path": {
+              "spaceId": "space-1"
+            },
+            "headers": {
+              "idempotency-key": "intent-0000000010"
+            },
+            "body": {
+              "name": "Advanced Guides",
+              "parentId": "col-1"
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"metadata-1\""
+              },
+              "body": {
+                "collectionId": "col-2",
+                "spaceId": "space-1",
+                "projectId": "project-1",
+                "parentId": "col-1",
+                "name": "Advanced Guides",
+                "position": 1,
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "listCollections-cursor-complete",
+      "kind": "cursor",
+      "exchanges": [
+        {
+          "operationId": "listCollections",
+          "request": {
+            "path": {
+              "spaceId": "space-1"
+            },
+            "query": {
+              "limit": 1
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "items": [
+                  {
+                    "collectionId": "col-1",
+                    "spaceId": "space-1",
+                    "projectId": "project-1",
+                    "parentId": null,
+                    "name": "Getting Started",
+                    "position": 1,
+                    "authorization": {
+                      "principalId": "user-1",
+                      "organizationId": "org-1",
+                      "projectId": "project-1",
+                      "spaceId": "space-1",
+                      "role": "administrator"
+                    }
+                  }
+                ],
+                "nextCursor": "cursor-1"
+              }
+            }
+          }
+        },
+        {
+          "operationId": "listCollections",
+          "request": {
+            "path": {
+              "spaceId": "space-1"
+            },
+            "query": {
+              "limit": 1,
+              "cursor": "cursor-1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "items": [
+                  {
+                    "collectionId": "col-2",
+                    "spaceId": "space-1",
+                    "projectId": "project-1",
+                    "parentId": "col-1",
+                    "name": "Advanced Guides",
+                    "position": 1,
+                    "authorization": {
+                      "principalId": "user-1",
+                      "organizationId": "org-1",
+                      "projectId": "project-1",
+                      "spaceId": "space-1",
+                      "role": "administrator"
+                    }
+                  }
+                ],
+                "nextCursor": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
     }
   ]
 }

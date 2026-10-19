@@ -47,24 +47,24 @@ is trusted reviewed code; manifest names and transaction/psql controls are check
 
 ## Parent-plan coverage
 
-| Parent table            | Stored identity / relationships                                                                                                           |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| organizations           | Organization identity; Project is a separate child scope                                                                                  |
-| users                   | Principal identity; no guessed authentication provider                                                                                    |
-| projects                | Organization FK, lifecycle, default Locale, nullable same-Project default product version, metadata token                                 |
-| project_versions        | Product versions, distinct from content and API revisions                                                                                 |
-| spaces                  | Exactly one Project, independent of Sites, lifecycle, per-write metadata concurrency token (0007)                                         |
-| collections             | Same-Space organization only; no ACL or publication navigation                                                                            |
-| collection_documents    | Existing identity membership, same Space composite FKs, optional single Primary                                                           |
-| documents               | One non-null Space, same Project composite FK, optional owner, metadata token                                                             |
-| document_variants       | Document/Locale key, editorial state, nullable exact approved/review Revision FKs                                                         |
-| document_working_copies | Mutable KDoc JSONB, title, Audience, explicit applicable-version snapshot, opaque version token                                           |
-| document_revisions      | Exact Document/Locale/revision_no key, saved-source token, complete content/metadata snapshot                                             |
-| assets                  | Project-owned asset identity and library default AltText                                                                                  |
-| asset_versions          | Exact Asset/version key, unique object key, MIME/size/digest; older versions retained                                                     |
-| snippets                | Project-owned reuse identity                                                                                                              |
-| snippet_revisions       | Exact Snippet/revision/Locale key and KDoc; nullable paired approval actor/time                                                           |
-| outbox_events           | Project/aggregate/event type/payload, retry and processing fields plus `last_error` (0004); the worker lives in `backend/internal/worker` |
+| Parent table            | Stored identity / relationships                                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| organizations           | Organization identity; Project is a separate child scope                                                                                               |
+| users                   | Principal identity; no guessed authentication provider                                                                                                 |
+| projects                | Organization FK, lifecycle, default Locale, nullable same-Project default product version, metadata token                                              |
+| project_versions        | Product versions, distinct from content and API revisions                                                                                              |
+| spaces                  | Exactly one Project, independent of Sites, lifecycle, per-write metadata concurrency token (0007)                                                      |
+| collections             | Same-Space organization only; no ACL or publication navigation; nullable same-Space parent, dense sibling position and per-write metadata token (0008) |
+| collection_documents    | Existing identity membership, same Space composite FKs, optional single Primary                                                                        |
+| documents               | One non-null Space, same Project composite FK, optional owner, metadata token                                                                          |
+| document_variants       | Document/Locale key, editorial state, nullable exact approved/review Revision FKs                                                                      |
+| document_working_copies | Mutable KDoc JSONB, title, Audience, explicit applicable-version snapshot, opaque version token                                                        |
+| document_revisions      | Exact Document/Locale/revision_no key, saved-source token, complete content/metadata snapshot                                                          |
+| assets                  | Project-owned asset identity and library default AltText                                                                                               |
+| asset_versions          | Exact Asset/version key, unique object key, MIME/size/digest; older versions retained                                                                  |
+| snippets                | Project-owned reuse identity                                                                                                                           |
+| snippet_revisions       | Exact Snippet/revision/Locale key and KDoc; nullable paired approval actor/time                                                                        |
+| outbox_events           | Project/aggregate/event type/payload, retry and processing fields plus `last_error` (0004); the worker lives in `backend/internal/worker`              |
 
 Only three additional domain tables are necessary: `project_memberships`,
 `space_role_grants`, `document_role_grants`. Each stores a direct user/role input.
@@ -161,3 +161,7 @@ Architecture: [ADR index](../../docs/adr/README.md),
 ## P1-T010 forward permission migration
 
 `0006_effective_permissions.sql` adds Space `inherit/restricted` and Document `inherit/custom` modes with existing rows defaulting to inheritance. It does not create a new table (24 public tables including migration history). Direct grant/mode mutations advance the Organization generation; grant keys and parent scopes are immutable. Project/Organization membership guards prevent removing the last eligible Project administrator, counting only administrators with Organization admission membership. Historical orphaned Projects remain repairable by trusted operators and are not assigned synthetic members. Credential revocation remains available for emergencies. `pnpm core:integration` tests fresh and prior-version migration replay, last-admin rejection and live policy composition; migrations 0001–0005 remain unchanged.
+
+## P1-T003 forward collection structure migration
+
+`0008_collection_structure.sql` gives `collections` a nullable same-Space `parent_id` (root when null), a dense 1-based `position` backfilled per `(space_id, parent_id)` in id order, and a per-write `metadata_version` token starting at `migrated` for existing rows. It adds `collection_create_requests` (24-hour durable exact replay of `createCollection`, scoped to principal + path Space + key) and `collection_list_snapshots` (15-minute permission-generation-bound snapshot cursors for `listCollections`). Sibling renumbering, cycle prevention, membership same-Space validation and archive rejection stay service-transaction obligations (ADR-012); migrations 0001–0007 remain unchanged. `pnpm db:smoke`/`pnpm db:constraints` cover the upgraded 28-table shape on both fresh and upgrade databases.

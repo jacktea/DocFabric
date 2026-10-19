@@ -7,8 +7,9 @@
 
 相对 server 为 `/api/v1`。父计划 14 个操作全部覆盖，T009 明确授权额外要求
 Document 更新，增加 `PATCH /documents/{documentId}`（只更新 Collection membership）。
-P1-T010 增加权限读改，P1-T002 增加 Space 详情/设置与显式归档命令。
-共 12 条路径、21 个操作：
+P1-T010 增加权限读改，P1-T002 增加 Space 详情/设置与显式归档命令，
+P1-T003 增加 Collection 结构操作（列表/创建/详情/改名-移动-排序）。
+共 14 条路径、25 个操作：
 
 | 路径（省略 /api/v1）              | 操作        | 含义                                                     |
 | --------------------------------- | ----------- | -------------------------------------------------------- |
@@ -19,6 +20,8 @@ P1-T010 增加权限读改，P1-T002 增加 Space 详情/设置与显式归档�
 | /projects/{projectId}/documents   | GET         | Project 聚合文档管理视图                                 |
 | /spaces/{spaceId}                 | GET / PATCH | Space 详情（设置/概览数据）/ 改名（If-Match）            |
 | /spaces/{spaceId}/archive         | POST        | 显式归档 Space（幂等键必填，无正文）                     |
+| /spaces/{spaceId}/collections     | GET / POST  | Space 内 Collection 列表（快照 cursor）/ 创建（幂等键）  |
+| /collections/{collectionId}       | GET / PATCH | Collection 详情（If-Match 基准）/ 改名-移动-排序         |
 | /spaces/{spaceId}/documents       | GET / POST  | 单 Space 文档列表 / 创建 identity 与初始 WorkingCopy     |
 | /documents/{documentId}           | GET / PATCH | 唯一归属、membership、Locale 概览 / membership 更新      |
 | /documents/{documentId}/draft     | GET / PUT   | 精确 Locale WorkingCopy 读取 / 替换保存                  |
@@ -35,7 +38,8 @@ Document 只属于一个 Space；membership 的 collectionIds 为同 Space、同
 的 0..N 个组织位置，primaryCollectionId 可为 null，否则须为集合中的唯一一个。
 PATCH 原子替换 membership，不改变 Document identity/Space。Collection 不是 ACL
 也不构成 Site 导航。JSON Schema 检查结构、重复 ID、单值/null；同 Space、实体存在、
-Primary 属于集合、Locale 唯一与引用归属由 Phase 1 服务验证，当前未验证。
+Primary 属于集合与引用归属由服务在事务内验证（P1-T003 起真实执行）；Locale 唯一
+由 P1-T004 创建路径落实。
 
 title、Audience、适用版本和 KDoc 正文属于 Locale WorkingCopy；Document 详情列出
 各 Locale 编校状态、精确 reviewRevision/approvedRevision。/draft 与 /revisions
@@ -72,18 +76,18 @@ masking、归档拒绝、412 HTTP 条件失败与 409 DOCUMENT_CONFLICT 领域�
 授权后才返回同 Document/Locale 最新 WorkingCopy 与精确批准快照；基准变化不能
 伪造同源比较。Project/Space 归档冻结新建与内容写入，保留当前线上站点。
 metadata PATCH 要求同目标的强 If-Match，未携带为 428；不支持弱标签、通配或标签列表。
-五类列表有 cursor/limit 与必填 nextCursor（null 才是结束）；权限过滤的快照遍历
-不泄露计数。四类 POST 均要求 Idempotency-Key，同意图成功在 24 小时内精确重放，
+六类列表有 cursor/limit 与必填 nextCursor（null 才是结束）；权限过滤的快照遍历
+不泄露计数。五类 POST 均要求 Idempotency-Key，同意图成功在 24 小时内精确重放，
 变更输入/仍在执行分别拒绝；权限与归档重验不因重放绕过。具体顺序、期限、绑定、
 恢复与运行时义务以正式协议为准。T010 不交付服务、UI 或 codegen，也不放行 P0-EXIT。
 
-[fixture 矩阵](fixtures/cases.json) 是离线测试索引，不是新 API wire format；56 条
+[fixture 矩阵](fixtures/cases.json) 是离线测试索引，不是新 API wire format；83 条
 已按 T010 迁移的显式输入，覆盖每个 operation 的 request/response 成功形状及 24 条反例。
 包含 nullable 批准基准、零 membership/默认初始化输入、缺 Space/Locale/保存基准、
 伪造授权、多个 Primary、重复版本、HTML/Tiptap、重复块 ID 和 moving latest。
 反例只证明合同拒绝，不证明服务端真实拒绝、批准、并发事务或发布原子性。
 
-[协议矩阵](fixtures/protocol.json)另有 140 个完整交换和 22 个序列，覆盖各操作全部
+[协议矩阵](fixtures/protocol.json)另有 219 个完整交换和 26 个序列，覆盖各操作全部
 声明错误状态、冲突/批准/Locale 一致性、受限信息泄露反例、分页完整性与幂等重放。
 矩阵的 request/input.headers 为解析后的 HTTP 字段包（大小写不敏感，重复拒绝），
 response.input 为 headers/body；Bearer 身份由传输层提供，不在 fixture 存令牌。
@@ -103,3 +107,7 @@ OpenAPI 0.4.0 defines 17 operations: the existing four Project operations, two r
 ## P1-T002 Space lifecycle and archive
 
 OpenAPI 0.5.0 grows to 21 operations by adding `getSpace`, `updateSpace`, `archiveProject` and `archiveSpace`, and implements all six Space lifecycle operations (list/create/read/rename/archive plus Project archive) against real PostgreSQL per [ADR-011](../docs/adr/ADR-011-space-lifecycle.md). Space visibility and the represented `authorization.role` follow ADR-010 (admission plus inherit/restricted/grant; the highest applicable source labels the unioned actions). `createSpace` deduplicates on principal+path+key with a 24-hour durable exact replay; `listSpaces` uses 15-minute permission-generation-bound snapshot cursors. `updateSpace` accepts `name` only and requires the current strong If-Match over the `spaces.metadata_version` representation. The two archive commands are body-less POSTs with a mandatory Idempotency-Key: they freeze creation/edits and later builds, keep Revisions/Publications/live Sites untouched, reject an archived parent (Space case) and treat an already archived target as an authorized no-op whose stable representation is the replay. Restore is out of scope until a formal contract defines it.
+
+## P1-T003 Collection structure and membership
+
+OpenAPI 0.6.0 grows to 25 operations by adding `listCollections`, `createCollection`, `getCollection` and `updateCollection`, and implements them plus `getDocument`/`updateDocument` against real PostgreSQL per [ADR-012](../docs/adr/ADR-012-collection-structure-membership.md). Collections organize same-Space references only: no ACL, no Site navigation, no copies, and no delete operation (none is specified). Structure governance follows `manage_project` semantics — Project administrators only; Space direct grants never confer it — and archived Project/Space rejects writes with 409 while reads/lists stay available. Collection ETags digest `collections.metadata_version` plus the full representation; `updateCollection` renumbers both affected sibling groups densely in one transaction and rotates every changed sibling's concurrency basis, so cross-item reorders surface as stale If-Matches. `createCollection` deduplicates on principal+path Space+key with 24-hour exact replay; `listCollections` uses 15-minute permission-generation-bound snapshot cursors and masks an invisible restricted Space as 404. `updateDocument` replaces the complete membership set atomically after the Document-scope edit action, same-Space existence/duplicate/Primary checks and Project/Space archive checks, under one strong If-Match over the `documents.metadata_version` representation; removing every membership keeps the identity and variants untouched. Document creation and the aggregation lists remain 501 and belong to P1-T004.

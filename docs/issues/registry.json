@@ -522,11 +522,11 @@
       "phase": 1,
       "epic": "P1-E02",
       "title": "Collection membership 与结构操作",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": ["P0-EXIT", "P1-T002"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (GLM-5.3)",
+      "review": "self_review_pending",
       "path": "phase-1/P1-T003.md"
     },
     {

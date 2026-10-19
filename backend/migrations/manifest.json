@@ -8,6 +8,7 @@
     "0004_outbox_worker.sql",
     "0005_identity_projects.sql",
     "0006_effective_permissions.sql",
-    "0007_space_lifecycle.sql"
+    "0007_space_lifecycle.sql",
+    "0008_collection_structure.sql"
   ]
 }

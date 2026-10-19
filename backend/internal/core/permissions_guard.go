@@ -43,8 +43,10 @@ func (a *API) pendingHandler(w http.ResponseWriter, r *http.Request, fallback ht
 			t.action = "edit"
 		}
 	} else if len(p) >= 2 && p[0] == "documents" {
+		// Document identity read and membership replacement moved to their own
+		// business implementation in P1-T003; only draft/revisions remain here.
 		t.document = p[1]
-		matched = len(p) == 2 && (r.Method == "GET" || r.Method == "PATCH") || len(p) == 3 && (p[2] == "draft" && (r.Method == "GET" || r.Method == "PUT") || p[2] == "revisions" && (r.Method == "GET" || r.Method == "POST"))
+		matched = len(p) == 3 && (p[2] == "draft" && (r.Method == "GET" || r.Method == "PUT") || p[2] == "revisions" && (r.Method == "GET" || r.Method == "POST"))
 		if t.write {
 			t.action = "edit"
 		}

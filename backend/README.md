@@ -4,20 +4,20 @@ Go Modular Monolith 的 module 入口为 `github.com/jacktea/DocFabric/backend`�
 
 ## 目录与模块边界
 
-| 目录                                                         | 用途与当前交付                                                                                                                                                                                                   |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cmd/server/`                                                | Core HTTP Server 进程入口（P0-T014 骨架）：配置、日志、health、数据库连接与优雅退出                                                                                                                              |
-| `cmd/worker/`                                                | Outbox Worker 进程入口（P0-T015 骨架）：领取/成功/失败记录、重试与关停                                                                                                                                           |
-| `internal/server/`                                           | Server 运行时：config 加载/校验、slog JSON 日志、`/healthz` `/readyz`、pgxpool 连接、路由组装、信号驱动的 graceful shutdown                                                                                      |
-| `internal/worker/`                                           | Worker 运行时：config 加载/校验、slog JSON 日志、Outbox 存储操作（`FOR UPDATE SKIP LOCKED` 领取、processed/attempts/last_error 记录）、领取循环与 probe handler                                                  |
-| `internal/core/`                                             | Knowledge Core 模块边界（ADR-002）：绑定 T011 生成的 Core strict interface，P1-T001 实现四个 Project 操作与真实身份/组织隔离，P1-T010 权限读改，P1-T002 六个 Space 生命周期操作，其余 9 操作仍为 not implemented |
-| `internal/coreapi/`                                          | T011 生成的 Core OpenAPI 绑定（严格接口、模型与路由），字节由 `pnpm codegen:check` 保护，不手改                                                                                                                  |
-| `internal/kdoc/`                                             | KDoc 共享 validator 与 current-version migration                                                                                                                                                                 |
-| `internal/codegenspike/`                                     | T011 的 fixture-only transport probe（非业务服务）                                                                                                                                                               |
-| `cmd/kdocvalidate/`、`cmd/kdocmigrate/`、`cmd/codegenspike/` | KDoc/迁移跨端比对与 codegen spike 入口                                                                                                                                                                           |
-| `migrations/`                                                | 首批 PostgreSQL Migration 与存储层数据约束（P0-T012/T013）及 outbox `last_error` 列（P0-T015 `0004_outbox_worker.sql`）                                                                                          |
+| 目录                                                         | 用途与当前交付                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cmd/server/`                                                | Core HTTP Server 进程入口（P0-T014 骨架）：配置、日志、health、数据库连接与优雅退出                                                                                                                                                                                                      |
+| `cmd/worker/`                                                | Outbox Worker 进程入口（P0-T015 骨架）：领取/成功/失败记录、重试与关停                                                                                                                                                                                                                   |
+| `internal/server/`                                           | Server 运行时：config 加载/校验、slog JSON 日志、`/healthz` `/readyz`、pgxpool 连接、路由组装、信号驱动的 graceful shutdown                                                                                                                                                              |
+| `internal/worker/`                                           | Worker 运行时：config 加载/校验、slog JSON 日志、Outbox 存储操作（`FOR UPDATE SKIP LOCKED` 领取、processed/attempts/last_error 记录）、领取循环与 probe handler                                                                                                                          |
+| `internal/core/`                                             | Knowledge Core 模块边界（ADR-002）：绑定 T011 生成的 Core strict interface，P1-T001 实现四个 Project 操作与真实身份/组织隔离，P1-T010 权限读改，P1-T002 六个 Space 生命周期操作，P1-T003 四个 Collection 结构操作与 Document membership 读改（ADR-012），其余 7 操作仍为 not implemented |
+| `internal/coreapi/`                                          | T011 生成的 Core OpenAPI 绑定（严格接口、模型与路由），字节由 `pnpm codegen:check` 保护，不手改                                                                                                                                                                                          |
+| `internal/kdoc/`                                             | KDoc 共享 validator 与 current-version migration                                                                                                                                                                                                                                         |
+| `internal/codegenspike/`                                     | T011 的 fixture-only transport probe（非业务服务）                                                                                                                                                                                                                                       |
+| `cmd/kdocvalidate/`、`cmd/kdocmigrate/`、`cmd/codegenspike/` | KDoc/迁移跨端比对与 codegen spike 入口                                                                                                                                                                                                                                                   |
+| `migrations/`                                                | 首批 PostgreSQL Migration 与存储层数据约束（P0-T012/T013）及 outbox `last_error` 列（P0-T015 `0004_outbox_worker.sql`）                                                                                                                                                                  |
 
-P1-T001 的项目 API 已交付；P1-T010 已补齐 Space/Document 有效权限；P1-T002 交付 Space 生命周期与 Project/Space 显式归档（ADR-011），发布与内容业务仍归后续 Issue。
+P1-T001 的项目 API 已交付；P1-T010 已补齐 Space/Document 有效权限；P1-T002 交付 Space 生命周期与 Project/Space 显式归档（ADR-011）；P1-T003 交付 Collection 结构操作与 Document membership 读改（ADR-012），Document 创建/编辑/审核与发布仍归后续 Issue。
 
 ## Server 骨架（P0-T014）
 
@@ -39,7 +39,7 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=docfabric \
 - 日志为 stdout 的 slog JSON；启动输出监听地址，连接/关闭事件可追溯。
 - 路由：`GET /healthz`（存活，不触库）、`GET /readyz`（就绪，实测数据库 ping）、
   `/api/v1/*` 挂载 T011 生成的 Core strict handler（OpenAPI server base path）。
-- P1-T001 的四个 Project 操作使用真实 PostgreSQL 身份、授权、problem+json、ETag、cursor 和幂等状态；P1-T010 另实现两个权限操作；P1-T002 实现六个 Space 生命周期操作（列表/创建/详情/改名/双归档），其余 9 操作鉴权后经生成 handler 返回 501。无 pool 的 P0 兼容测试保持骨架行为，不是生产模式。
+- P1-T001 的四个 Project 操作使用真实 PostgreSQL 身份、授权、problem+json、ETag、cursor 和幂等状态；P1-T010 另实现两个权限操作；P1-T002 实现六个 Space 生命周期操作（列表/创建/详情/改名/双归档）；P1-T003 实现四个 Collection 结构操作与 `getDocument`/`updateDocument` membership 替换，其余 7 操作鉴权后经生成 handler 返回 501。无 pool 的 P0 兼容测试保持骨架行为，不是生产模式。
 - 退出：SIGINT/SIGTERM 触发有限时长的排水并关闭数据库连接池，正常退出 0；再次信号强制退出
   130/143；配置/连接失败 1。
 
@@ -117,4 +117,8 @@ health 处理器与 strict interface 适配，随 `pnpm test` 执行。
 
 按 [ADR-010](../docs/adr/ADR-010-effective-permissions.md)，四角色对应动作在服务端合成；Space 为 inherit/restricted，Document 为 inherit/custom，Project 管理员始终保留治理。组织角色不会自动成为项目角色。GET `/api/v1/projects/{projectId}/permissions` 返回请求者的直接/继承来源和动作；可带 spaceId、documentId 及 action。PUT 同路径仅接受 userId、role（null 移除直接角色）和可选 mode；需要有效管理权限、未归档范围和 GET 返回的 If-Match。赋予角色前目标须有 Organization admission；Space/Document 授权另须有该 Project membership。移除失效授权不要求目标仍为成员。最后合资格 Project 管理员的移除/降权由真实数据库保护，撤销 credential 仍可运维执行。数据库不把新旧历史项目自动补成有管理员。
 
-权限事务以 Organization generation 行锁串行，保守保证 cursor、ETag 与授权变更一致；这不是性能或大规模吞吐验证。仍未实现的 11 个业务操作在拒绝路径执行同一策略，允许路径仍返回 501。将来业务实现必须在自己的提交事务内复用策略，不能把预检查当成授权凭据。`pnpm core:integration` 运行实际 HTTP、两实例和一次性 PostgreSQL 正反例；编辑、审核流程、Space CRUD、UI、Team/SSO 和真实发布由各自任务完成。
+权限事务以 Organization generation 行锁串行，保守保证 cursor、ETag 与授权变更一致；这不是性能或大规模吞吐验证。仍未实现的 7 个业务操作在拒绝路径执行同一策略，允许路径仍返回 501。将来业务实现必须在自己的提交事务内复用策略，不能把预检查当成授权凭据。`pnpm core:integration` 运行实际 HTTP、双实例和一次性 PostgreSQL 正反例（P1-T003 后 424 条真实响应经正式 OpenAPI 校验）；WorkingCopy/Revision 编辑审核、Document 创建与聚合列表、UI、Team/SSO 和真实发布由各自任务完成。
+
+## P1-T003 Collection 结构与 membership
+
+`internal/core/collections.go` 实现四个 Collection 结构操作与 Document membership 读改（[ADR-012](../docs/adr/ADR-012-collection-structure-membership.md)）：`listCollections`（15 分钟权限 generation 快照 cursor，受限 Space 同形 404）、`createCollection`（Idempotency-Key + 24 小时路径去重重放，`collection_create_requests`）、`getCollection`/`updateCollection`（强 If-Match 绑定 `collections.metadata_version` 表示；改名/移动/排序在一个事务内密集重排受影响兄弟组并轮换其令牌；环/跨 Space 父级统一 422）、`getDocument`/`updateDocument`（Document 作用域 read/edit + 同 Space/Primary 校验 + `documents.metadata_version` If-Match 整集替换 membership；清空 membership 不触碰 identity）。结构治理为 Project administrator 专属；归档 Space/Project 冻结结构写与 membership 写、读取保持。迁移 0008 见 [migrations README](migrations/README.md#p1-t003-forward-collection-structure-migration)。P1-T004 拥有 Document 创建/列表/聚合。

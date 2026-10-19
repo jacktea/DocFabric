@@ -1,15 +1,17 @@
 # Core HTTP protocol — P0-T010
 
-Formal wire shapes are in [openapi.yaml](openapi.yaml), version 0.5.0. P1-T001
+Formal wire shapes are in [openapi.yaml](openapi.yaml), version 0.6.0. P1-T001
 implements the four Project operations against PostgreSQL; P1-T010 adds the two
 permission operations; P1-T002 implements the six Space lifecycle operations
-(list/create/read/rename plus Project/Space archive). The [route inventory](README.md)
-now has 21 operations. [Protocol fixtures](fixtures/protocol.json) and the real root
+(list/create/read/rename plus Project/Space archive); P1-T003 implements the
+four Collection structure operations plus Document membership read/replace.
+The [route inventory](README.md)
+now has 25 operations. [Protocol fixtures](fixtures/protocol.json) and the real root
 validator check complete exchanges and cross-field consistency; they do not
 prove database atomicity, authorization, durable deduplication or snapshot storage.
 For the implemented operations, real runtime evidence is recorded in
-[P1-T001](../docs/issues/evidence/P1-T001.md), [P1-T010](../docs/issues/evidence/P1-T010-implementation.md)
-and [P1-T002](../docs/issues/evidence/P1-T002.md); the other operations remain 501.
+[P1-T001](../docs/issues/evidence/P1-T001.md), [P1-T010](../docs/issues/evidence/P1-T010-implementation.md),
+[P1-T002](../docs/issues/evidence/P1-T002.md) and [P1-T003](../docs/issues/evidence/P1-T003.md); the other operations remain 501.
 
 Initial bearer credentials, explicit Organization and Project memberships and
 the limited Project action table are defined in [ADR-009](../docs/adr/ADR-009-initial-identity.md).
@@ -106,15 +108,16 @@ obligations; no browser behavior was tested in Phase 0.
 
 ## Cursor pagination
 
-All five list operations accept optional `cursor` and `limit` (default 50,
+All six list operations accept optional `cursor` and `limit` (default 50,
 1..100). Every response requires `items` and `nextCursor`: null means end,
 otherwise pass that opaque token with the exact same scope, filters and limit.
 Never interpret items.length as completeness. No offset or total count exists.
 An empty authorized collection returns items=[]/nextCursor=null.
 
 Within a traversal, the server fixes a snapshot and deterministic order:
-Project/Space/Document identity ascending, Revision number ascending. Each
-identity appears once; Collection membership and Locales do not duplicate rows.
+Project/Space/Collection/Document identity ascending, Revision number ascending.
+Each identity appears once; Collection membership and Locales do not duplicate
+rows.
 Subsequent mutations do not insert/skip/duplicate snapshot rows. Exact revision
 filter returns at most that one immutable revision. Nonterminal pages must make
 progress and cannot repeat a cursor or exceed limit.
@@ -130,15 +133,17 @@ as 404 before cursor checks. Snapshot storage/expiry are Phase 1 obligations.
 
 ## POST idempotency
 
-All six POST operations require a client-generated 16..128 character
-`Idempotency-Key` (ASCII letters/digits/\_/-): the four creations and the two
+All seven POST operations require a client-generated 16..128 character
+`Idempotency-Key` (ASCII letters/digits/\_/-): the five creations
+(Project/Space/Collection/Document/Revision) and the two
 explicit archive commands. Use a new random key for each intent; missing/malformed
 is 400. PUT/PATCH use conditional writes and do not accept an idempotency header
 in this contract.
 
 Deduplication scope: authenticated principal + method + normalized target path
 (including identity) + canonical query (including exact Locale) + key. For
-`createSpace` the path Project is therefore part of the durable record scope. The
+`createSpace`/`createCollection` the path parent (Project/Space) is therefore
+part of the durable record scope. The
 fingerprint includes canonical JSON body (object keys sorted recursively,
 array order and explicit absence/null preserved); authorization is re-evaluated,
 never fingerprinted into a reusable grant. Same key and same fingerprint while
@@ -182,3 +187,32 @@ archived target as an authorized no-op returning the current stable representati
 the terminal freeze makes natural re-execution the exact replay, so no separate durable record
 is kept for the commands themselves. Concurrent same-key execution still reports 409
 IDEMPOTENCY_IN_PROGRESS via the transaction try-lock. Restore stays out of scope.
+
+## P1-T003 Collection structure and membership
+
+OpenAPI 0.6.0 adds `listCollections`/`createCollection` on
+`/spaces/{spaceId}/collections` and `getCollection`/`updateCollection` on
+`/collections/{collectionId}`, and implements them plus `getDocument` and the
+membership-replacing `updateDocument` against real PostgreSQL per
+[ADR-012](../docs/adr/ADR-012-collection-structure-membership.md). Collection
+structure governance is Project-administrator-only (`manage_project`
+semantics): Space direct grants never confer it, and archived Project or Space
+rejects create/update with 409 while reads and lists stay available. An
+invisible restricted Space masks `listCollections` as the same 404 as an
+absent one. Collection ETags digest `collections.metadata_version` plus the
+complete representation (parentId/position included) and rotate on every
+successful write. `updateCollection` applies rename/move/sort atomically: the
+referenced parent must belong to the same Space (absent, foreign, self and
+descendant parents are uniform 422 input errors), position is the 1-based
+target slot, both affected sibling groups are renumbered densely in one
+transaction, and every Collection whose represented parent/position changed
+has its concurrency basis rotated so stale If-Matches fail. `createCollection`
+persists a 24-hour exact replay scoped to principal + path Space + key,
+reauthorizing governance, parent archive and the represented role on replay;
+`listCollections` uses 15-minute permission-generation-bound snapshot cursors
+with the same locking order as the Space list. `updateDocument` replaces the
+whole membership set (same-Space existence, distinct IDs, Primary null or one
+member) after the Document-scope edit action and Project/Space archive checks
+under one strong If-Match over the `documents.metadata_version`
+representation; removing every membership keeps the identity and its variants
+untouched, and the optional Primary moves atomically with the replacement.

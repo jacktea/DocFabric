@@ -1,26 +1,29 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core REST API
-  version: 0.5.0
+  version: 0.6.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
-    by P1-T010 with effective permissions, and by P1-T002 with the Space
-    lifecycle (list/create/read/rename, explicit Project/Space archive).
+    by P1-T010 with effective permissions, by P1-T002 with the Space
+    lifecycle (list/create/read/rename, explicit Project/Space archive), and
+    by P1-T003 with Collection structure operations (list/create/read,
+    rename/move/sort) plus Document membership read/replace.
     Organization and Project are distinct scopes; Space owns Documents, Site
     consumes immutable Publications. /draft denotes a mutable WorkingCopy,
     never a Draft or Branch entity. Saving does not create a Revision. Creating
     an immutable Revision does not approve or publish it. Editorial actions
     target an exact documentId/locale/revision in Phase 1. API DefinitionRevision
     has its own lifecycle and is not a Document Revision. T010 defines problem+json, conditional writes, cursor pagination and POST
-    idempotency. See api/PROTOCOL.md and ADR-009/010/011 for implemented scope and initial bearer identity.
+    idempotency. See api/PROTOCOL.md and ADR-009/010/011/012 for implemented scope and initial bearer identity.
 servers:
   - url: /api/v1
-    description: Relative service root; Project, permission and Space lifecycle operations implemented, remaining business operations return 501
+    description: Relative service root; Project, permission, Space lifecycle and Collection structure operations implemented, remaining business operations return 501
 security:
   - bearerAuth: []
 tags:
   - name: Projects
   - name: Spaces
+  - name: Collections
   - name: Documents
 paths:
   /projects:
@@ -268,6 +271,137 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/CreationRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /spaces/{spaceId}/collections:
+    parameters:
+      - { $ref: "#/components/parameters/SpaceId" }
+    get:
+      tags: [Collections]
+      operationId: listCollections
+      summary: List authorized Collections of one Space
+      description: >-
+        Flat snapshot-cursor listing of every Collection in the path Space,
+        ordered by collectionId ascending; clients rebuild the tree from
+        parentId/position. Collection grants no access and no navigation, so
+        visibility is exactly the Space's; restricted-Space masking still
+        applies. No unauthorized titles or counts.
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Collection structure of the authorized Space
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CollectionList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Collections]
+      operationId: createCollection
+      summary: Create a Collection in the path Space
+      description: >-
+        Requires effective Project administration (manage_project semantics,
+        ADR-010/011/012); Space direct grants never confer structure
+        governance. Archived Project or Space rejects creation. Optional
+        parentId places the Collection under an existing same-Space parent;
+        omitted or null means root level. The new Collection appends at the
+        end of its sibling order; identity and owner Space are immutable
+        afterwards. A Collection organizes references only: it is neither an
+        ACL nor a Site navigation and copies no Document.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateCollection" }
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "201":
+          description: Collection created
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Collection" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/CreationRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /collections/{collectionId}:
+    parameters:
+      - { $ref: "#/components/parameters/CollectionId" }
+    get:
+      tags: [Collections]
+      operationId: getCollection
+      summary: Read one visible Collection
+      description: >-
+        Owner Space and Project are resolved server-side. Invisible,
+        cross-Project and absent targets share one masked 404. Archived
+        Spaces stay readable; the representation is the If-Match basis for
+        updateCollection.
+      responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Collection detail with sibling position
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Collection" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Collections]
+      operationId: updateCollection
+      summary: Rename, move and/or sort one Collection
+      description: >-
+        Requires effective Project administration (structure governance,
+        ADR-010/011/012). Archived Project or Space rejects the write.
+        parentId moves the Collection inside the same Space (null = root);
+        a parent that is absent, in another Space, the Collection itself or
+        its descendant is rejected as invalid input without disclosing other
+        Spaces. position is the 1-based target slot among the resulting
+        siblings; omitted with a move it appends at the end. The server
+        renumbers both affected sibling groups densely in the same
+        transaction and rotates the concurrency basis of every Collection
+        whose represented parent/position changed, so any stale If-Match on
+        those representations fails. identity and owner Space are immutable.
+        Membership rows are never rewritten by structure operations.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateCollection" }
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      responses:
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Updated Collection representation
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Collection" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
         "422": { $ref: "#/components/responses/Invalid" }
   /documents/{documentId}:
     parameters:
@@ -706,6 +840,11 @@ components:
       in: path
       required: true
       schema: { $ref: "#/components/schemas/Id" }
+    CollectionId:
+      name: collectionId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
     DocumentId:
       name: documentId
       in: path
@@ -1054,6 +1193,64 @@ components:
           uniqueItems: true
           items: { $ref: "#/components/schemas/Id" }
         primaryCollectionId: { $ref: "#/components/schemas/NullableId" }
+    Collection:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          collectionId,
+          spaceId,
+          projectId,
+          parentId,
+          name,
+          position,
+          authorization,
+        ]
+      description: >-
+        One structural node of exactly one Space; a reference organizer, never
+        an ACL, Site navigation or physical folder. parentId null means root
+        level; position is the dense 1-based slot among the current siblings
+        of the same parent. Structure governance belongs to Project
+        administrators (ADR-010/011/012).
+      properties:
+        collectionId: { $ref: "#/components/schemas/Id" }
+        spaceId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        parentId: { $ref: "#/components/schemas/NullableId" }
+        name: { $ref: "#/components/schemas/Name" }
+        position:
+          type: integer
+          minimum: 1
+          description: Dense 1-based sibling slot under the same parent
+        authorization: { $ref: "#/components/schemas/AuthorizationContext" }
+    CreateCollection:
+      type: object
+      additionalProperties: false
+      required: [name]
+      description: >-
+        New Collection in the path Space. Omitted or null parentId creates at
+        root level; a present parentId must reference an existing Collection
+        of the same Space. The Collection appends at the end of its sibling
+        order; ordering and moving are updateCollection inputs.
+      properties:
+        name: { $ref: "#/components/schemas/Name" }
+        parentId: { $ref: "#/components/schemas/NullableId" }
+    UpdateCollection:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: >-
+        At least one of rename (name), move (parentId) or sort (position).
+        identity and owner Space are immutable. Moving renumbers both affected
+        sibling groups and rotates their concurrency bases atomically; see
+        updateCollection.
+      properties:
+        name: { $ref: "#/components/schemas/Name" }
+        parentId: { $ref: "#/components/schemas/NullableId" }
+        position:
+          type: integer
+          minimum: 1
+          description: 1-based target slot among the resulting siblings
     VariantSummary:
       type: object
       additionalProperties: false
@@ -1224,6 +1421,18 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/Space" }
+    CollectionList:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Collection" }
     DocumentList:
       type: object
       additionalProperties: false

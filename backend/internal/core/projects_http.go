@@ -20,9 +20,9 @@ type projectWire struct {
 	body    map[string]json.RawMessage
 }
 
-// ProjectHandler mounts the Project, permission and Space lifecycle
-// operations. Remaining generated business routes share the policy boundary
-// and retain honest 501s.
+// ProjectHandler mounts the Project, permission, Space lifecycle and
+// Collection structure operations. Remaining generated business routes share
+// the policy boundary and retain honest 501s.
 func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 	if a.db == nil {
 		return fallback
@@ -37,7 +37,11 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		projectSpaces := len(segment) == 3 && segment[0] == "projects" && segment[2] == "spaces" && (r.Method == "GET" || r.Method == "POST")
 		spaceSingle := strings.HasPrefix(path, "/spaces/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		spaceArchive := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "archive" && r.Method == "POST"
-		if !(permission || projectArchive || projectSpaces || spaceSingle || spaceArchive ||
+		spaceCollections := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "collections" && (r.Method == "GET" || r.Method == "POST")
+		collectionSingle := strings.HasPrefix(path, "/collections/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
+		documentSingle := strings.HasPrefix(path, "/documents/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
+		if !(permission || projectArchive || projectSpaces || spaceSingle || spaceArchive || spaceCollections ||
+			collectionSingle || documentSingle ||
 			collection && (r.Method == "GET" || r.Method == "POST") ||
 			single && (r.Method == "GET" || r.Method == "PATCH")) {
 			a.pendingHandler(w, r, fallback)
@@ -116,6 +120,42 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			err = e
 			if err == nil {
 				err = result.VisitArchiveSpaceResponse(w)
+			}
+		case spaceCollections && r.Method == "GET":
+			result, e := a.ListCollections(ctx, coreapi.ListCollectionsRequestObject{SpaceId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitListCollectionsResponse(w)
+			}
+		case spaceCollections:
+			result, e := a.CreateCollection(ctx, coreapi.CreateCollectionRequestObject{SpaceId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateCollectionResponse(w)
+			}
+		case collectionSingle && r.Method == "GET":
+			result, e := a.GetCollection(ctx, coreapi.GetCollectionRequestObject{CollectionId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetCollectionResponse(w)
+			}
+		case collectionSingle:
+			result, e := a.UpdateCollection(ctx, coreapi.UpdateCollectionRequestObject{CollectionId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitUpdateCollectionResponse(w)
+			}
+		case documentSingle && r.Method == "GET":
+			result, e := a.GetDocument(ctx, coreapi.GetDocumentRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetDocumentResponse(w)
+			}
+		case documentSingle:
+			result, e := a.UpdateDocument(ctx, coreapi.UpdateDocumentRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitUpdateDocumentResponse(w)
 			}
 		case projectSpaces && r.Method == "GET":
 			result, e := a.ListSpaces(ctx, coreapi.ListSpacesRequestObject{ProjectId: segment[1]})
@@ -211,6 +251,22 @@ func (p *projectResponse) VisitCreateSpaceResponse(w http.ResponseWriter) error 
 func (p *projectResponse) VisitGetSpaceResponse(w http.ResponseWriter) error    { return p.write(w) }
 func (p *projectResponse) VisitUpdateSpaceResponse(w http.ResponseWriter) error { return p.write(w) }
 func (p *projectResponse) VisitArchiveSpaceResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitListCollectionsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitCreateCollectionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetCollectionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetDocumentResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 
