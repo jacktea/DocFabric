@@ -8,17 +8,18 @@ Phase 0 — Architecture Bootstrap
 
 ### Exit Criteria
 
-- [ ] 全套正式 ADR、KDoc/Publication Schema 与 fixture、OpenAPI/代码生成和首批 Migration 均已交付。
-- [ ] Go Server/Worker/Admin/Renderer 及 PostgreSQL/MinIO/Meilisearch 按 README 可启动。
-- [ ] 根 lint/test/build/validate-contracts、迁移 smoke 与跨端兼容验证有实际结果；十项规则已承接到契约，业务验证留后续。
+- [x] 全套正式 ADR、KDoc/Publication Schema 与 fixture、OpenAPI/代码生成和首批 Migration 均已交付。
+- [x] Go Server/Worker/Admin/Renderer 及 PostgreSQL/RustFS（S3 兼容）/Meilisearch 按 README 可启动（沿用 T018 已批准的 MinIO 替代决定，见 ADR-002）。
+- [x] 根 lint/test/build/validate-contracts、迁移 smoke 与跨端兼容验证有实际结果；十项规则已承接到契约，业务验证留后续。
+- [ ] CI 实际执行结果齐备（显式承接 [PHASE-0 Exit Criteria](../plans/PHASE-0.md#exit-criteria)；本地同命令通过不等于 GitHub Actions 运行通过）。
 
 ### Evidence Record
 
-- Owner / environment / baseline: 未开始
-- Completed dependencies and review: 未验证
-- Actual commands / cwd / exit codes: 未执行
-- Evidence paths / limitations: 未记录
-- Gate review: 未审查；复核通过后更新注册表，不自动部署/发布。
+- Owner / environment / baseline: Codex（GPT-6），2026-10-19；cwd `/Users/xiaogang/github/jacktea/DocFabric`；干净基线 `codex/p0-t001-workspace@07b11042175e6f78a7d9ffbeb36fd43562926a51`。
+- Completed dependencies and review: 21 项依赖 Done，已核对各 Issue 验收、Execution Record、自审与证据链接；Planned → Ready → In Progress → Review → 单独自审 → Blocked，仅授权本地 Gate 复核。
+- Actual commands / cwd / exit codes: 开工前 T021 审计、frozen install、六项根检查及四项 Docker smoke 均 exit 0；cwd 同上，见 [本轮命令](evidence/P0-EXIT-commands.json)。
+- Evidence paths / limitations: [退出标准逐项证据与恢复条件](evidence/P0-EXIT.md)、[固定实际基线审计](evidence/P0-EXIT-audit.mjs)。完整启停沿用 T018/T019，相关交付字节未变，本轮未重启持久 Compose 栈。远端 CI 未运行，无 run URL/runner 结果，不能凭本地检查替代。
+- Gate review: **Blocked / self_review_passed**（本地材料已单独自审，非独立审查；不表示退出通过）。CI 缺口未关闭，未放行，不启动 Phase 1。恢复需另行远端授权或提供确切候选提交的实际 CI 证据，记录 run URL/head SHA/runner 与两个 job 结果，复核通过后才可 Done；见[后续提示词](handoffs/P0-EXIT-continue-next-session.md)。
 
 ## P1-EXIT
 

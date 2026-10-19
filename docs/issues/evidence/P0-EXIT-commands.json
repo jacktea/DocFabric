@@ -1,0 +1,160 @@
+{
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/p0-t001-workspace",
+  "baselineCommit": "07b11042175e6f78a7d9ffbeb36fd43562926a51",
+  "date": "2026-10-19",
+  "timezone": "Asia/Shanghai",
+  "owner": "Codex (GPT-6)",
+  "remoteCiExecuted": false,
+  "remoteCiNote": "No push/remote execution authorization; no run URL or runner result. Local commands are not remote CI evidence.",
+  "persistentStackRestarted": false,
+  "startupEvidence": [
+    "P0-T018.md",
+    "P0-T018-commands.json",
+    "P0-T019.md",
+    "P0-T019-commands.json"
+  ],
+  "runs": [
+    {
+      "command": "git status --short --branch; git rev-parse HEAD; git log -1 --format='%H %s' -- docs/issues/evidence/P0-T021.md",
+      "rootExitCode": 0,
+      "result": "Clean codex/p0-t001-workspace; HEAD and T021 delivery both 07b11042175e6f78a7d9ffbeb36fd43562926a51."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T021-audit.mjs",
+      "rootExitCode": 0,
+      "result": "Run before changes only: T021 Done/self_review_passed; 772 predecessor files byte-identical; 93 other Issues, 9 Gates and 32 Epics unchanged."
+    },
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "rootExitCode": 0,
+      "durationMs": 330,
+      "result": "Lockfile up to date; resolution skipped; pnpm 10.27.0."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "rootExitCode": 0,
+      "durationMs": 648,
+      "result": "Go 1.25.5; Node 24.12.0; pnpm 10.27.0; TypeScript 5.9.3."
+    },
+    {
+      "command": "pnpm lint",
+      "rootExitCode": 0,
+      "durationMs": 8869,
+      "result": "Root lint passed at In Progress before final review documents."
+    },
+    {
+      "command": "pnpm test",
+      "rootExitCode": 0,
+      "durationMs": 23991,
+      "result": "Node root 56/56, Admin 3/3, Renderer 9/9; no skipped Node tests; client and Go tests passed."
+    },
+    {
+      "command": "pnpm build",
+      "rootExitCode": 0,
+      "durationMs": 5637,
+      "result": "Root build passed; Vite bundle and 8 Astro pages built."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "rootExitCode": 0,
+      "durationMs": 10128,
+      "result": "Formal contract validation passed; 23 KDoc migration cases agree exactly in TS/Go. AirPLM normal 6/0, hide 5/1, fallback 6/1 documents/warnings."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "rootExitCode": 0,
+      "durationMs": 660,
+      "result": "Generated bindings current."
+    },
+    {
+      "command": "pnpm db:smoke",
+      "environment": { "PGDATABASE": "docfabric_migration_smoke" },
+      "rootExitCode": 0,
+      "durationMs": 3258,
+      "result": "Disposable PostgreSQL: 4 ordered migrations, 20 tables; replay, drift rejection, transactional DDL rollback, KDoc round trip, draft/revision separation, exact review target, future-only defaults, retained histories passed. Not service authorization/concurrency/publication."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "rootExitCode": 0,
+      "durationMs": 6829,
+      "result": "Fresh and upgrade databases passed ownership/membership/primary, variant uniqueness, monotonic revision allocation, immutable history, one-way snippet approval, exact targets and working-copy SQL concurrency checks. Service ACL/archive/idempotency/publication remain future obligations."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "rootExitCode": 0,
+      "durationMs": 4285,
+      "result": "Real isolated PostgreSQL and server binary: config/unreachable diagnostics, health/readiness 200, honest business 501/generated 400, real connections, SIGTERM exit 0 and zero leaked connections passed."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "rootExitCode": 0,
+      "durationMs": 13664,
+      "result": "Real isolated PostgreSQL and worker binary: config/unreachable diagnostics, claim/success/retry/backoff/dead-letter, SKIP LOCKED/rollback redelivery, two workers eight probe events, SIGTERM exit 0 and zero leaked connections passed. At-least-once delivery only."
+    },
+    {
+      "command": "pnpm exec prettier --check docs/issues/evidence/P0-EXIT-audit.mjs docs/issues/evidence/P0-EXIT-commands.json",
+      "rootExitCode": 1,
+      "result": "Initial check reported formatting drift in the two new files; subsequently formatted through native patch edits."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-EXIT-audit.mjs",
+      "rootExitCode": 1,
+      "result": "Initial new audit compared untrimmed current Gate text with trimmed git-show text, falsely reporting the final newline after other Gates. Confirmed diff touches P0-EXIT only; changed old-Gates read to preserve exact bytes."
+    },
+    {
+      "command": "git diff --check",
+      "rootExitCode": 0,
+      "result": "No whitespace errors in Review material."
+    }
+  ],
+  "finalReview": [
+    {
+      "command": "pnpm exec prettier --check docs/issues/evidence/P0-EXIT-audit.mjs docs/issues/evidence/P0-EXIT-commands.json",
+      "rootExitCode": 0,
+      "durationMs": 288,
+      "result": "Review phase: both new files use Prettier code style."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-EXIT-audit.mjs",
+      "rootExitCode": 0,
+      "durationMs": 288,
+      "result": "Review/self_review_pending: 7 scoped files, 778 predecessor files byte-identical, 21 dependencies Done, 94 Issues/8 other Gates/32 Epics unchanged. Remote CI false; Gate not approved."
+    },
+    {
+      "command": "pnpm lint",
+      "rootExitCode": 0,
+      "durationMs": 6823,
+      "result": "Review material root lint passed."
+    },
+    {
+      "command": "git diff --check",
+      "rootExitCode": 0,
+      "result": "Review material has no whitespace errors."
+    },
+    {
+      "command": "pnpm lint",
+      "rootExitCode": 0,
+      "durationMs": 6856,
+      "result": "Final Blocked/self_review_passed documents: root lint passed with fixed toolchain."
+    },
+    {
+      "command": "pnpm exec prettier --check docs/issues/evidence/P0-EXIT-audit.mjs docs/issues/evidence/P0-EXIT-commands.json",
+      "rootExitCode": 0,
+      "durationMs": 217,
+      "result": "Final Blocked material: both new files formatted."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-EXIT-audit.mjs",
+      "rootExitCode": 0,
+      "durationMs": 263,
+      "result": "Blocked/self_review_passed: 7 scoped files, 778 predecessor files byte-identical, 21 dependencies Done, 94 Issues/8 other Gates/32 Epics unchanged. Remote CI false; Gate not approved."
+    },
+    {
+      "command": "git diff --check",
+      "rootExitCode": 0,
+      "durationMs": 15,
+      "result": "Final Blocked material has no whitespace errors."
+    }
+  ]
+}
