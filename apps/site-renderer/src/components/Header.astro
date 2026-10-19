@@ -1,0 +1,82 @@
+---
+import type { PublicationManifest } from "../types";
+
+interface Props {
+  manifest: PublicationManifest;
+  currentLocale: string;
+  currentRoute: string;
+}
+
+const { manifest, currentLocale, currentRoute } = Astro.props;
+const siteName = manifest.site.name || "AirPLM";
+const versionLabel = manifest.productVersion?.label || "AirPLM 1.0";
+const locales = manifest.locales.targets || ["en"];
+
+// Find current document ID if possible to provide smart locale switching
+const currentDoc = manifest.documents.find((d) => d.route === currentRoute);
+const docId = currentDoc?.documentId;
+
+function getLocaleTargetUrl(targetLoc: string): string {
+  if (docId) {
+    const targetDoc = manifest.documents.find(
+      (d) => d.documentId === docId && d.locale.target === targetLoc,
+    );
+    if (targetDoc) return targetDoc.route;
+  }
+  // Fallback to first document in target locale
+  const firstDoc = manifest.documents.find(
+    (d) => d.locale.target === targetLoc,
+  );
+  return firstDoc?.route || `/${targetLoc}`;
+}
+---
+
+<header class="site-header">
+  <div style="display: flex; align-items: center; gap: 1.5rem;">
+    <a href={manifest.documents[0]?.route || "/"} class="header-brand">
+      <div class="brand-icon">A</div>
+      <span>{siteName}</span>
+    </a>
+    <nav class="header-nav">
+      <a href="#" class="nav-link active">
+        帮助中心
+      </a>
+      <a href="#" class="nav-link">
+        产品文档
+      </a>
+      <a href="#" class="nav-link">
+        API参考
+      </a>
+      <a href="#" class="nav-link">
+        FAQ
+      </a>
+    </nav>
+  </div>
+
+  <div class="header-actions">
+    <div class="search-box">
+      <span>🔍</span>
+      <span>搜索文档、API 术语...</span>
+      <kbd>⌘K</kbd>
+    </div>
+
+    {versionLabel && <span class="version-badge">{versionLabel}</span>}
+
+    <div class="locale-switcher">
+      <span style="font-size: 0.875rem;">🌐</span>
+      {locales.map((loc) => {
+        const isActive = loc === currentLocale;
+        const href = isActive ? "#" : getLocaleTargetUrl(loc);
+        return (
+          <a
+            href={href}
+            class={isActive ? "active" : ""}
+            title={`Switch to ${loc}`}
+          >
+            {loc === "zh-CN" ? "中文" : loc.toUpperCase()}
+          </a>
+        );
+      })}
+    </div>
+  </div>
+</header>

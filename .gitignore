@@ -50,6 +50,8 @@ out/
 .turbo/
 .cache/
 .vite/
+.astro/
+apps/site-renderer/public/
 *.tsbuildinfo
 .eslintcache
 .stylelintcache

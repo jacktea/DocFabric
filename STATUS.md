@@ -4,7 +4,9 @@ Last updated: 2026-10-19
 
 ## Current Stage
 
-**Phase 0 — P0-T001～P0-T016 Done（16 / 21）**
+**Phase 0 — P0-T001～P0-T017 Done（17 / 21）**
+
+2026-10-19 本轮仅执行 P0-T017（Astro Renderer Skeleton），cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@0f7c3d4f0c1743c8a2c99c409aca83ca8dfb2d89`（T016 交付提交）。T008 Done 依赖证据已复核，开工前复跑 T016 审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner Codex（Gemini 3.8 Flash）。交付 `apps/site-renderer/` 独立前端子包（Astro 5.4.2 + TypeScript + Prettier，锁定依赖精确版本，并通过 `@types/js-yaml@4.0.9` 保持类型合规），遵循 ADR-005/ADR-007 严格实现渲染器隔离与纯离线静态生成（SSG）：以 `packages/publication-schema/fixtures/airplm/` 为纯离线静态输入，强校验 SVG 素材与 API payload 的 SHA-256 摘要（构建前自动同步至 `public/` 并由 Astro 拷贝至 `dist/`，产物摘要逐字节一致）；支持 normal、hide、fallback 三套包，实现 8 个静态页面完整构建；对齐选定原型 `556b55bfc8d04c4eb12c7f54b39b5832` 实现三栏式读者端布局、离线 CSS 系统与多语言切换；受控支持 KDoc Heading/Paragraph/Callout/Steps 及 Image（AltText 覆写与缺省）、SnippetRef（内联精准修订）、DocumentRef 与 ApiRef 节点；多语言未翻译页面醒目顶置回退告警 Banner 且绝不伪装已翻译；交付 9 组自动化单元/集成测试（测试 9/9 全绿）；交付自动化无头 Chrome 截图脚本生成 7 个全景场景高清截图与 report.json。逐包命令与根六项命令（toolchain:check/lint/test/build/validate-contracts/codegen:check）全部 exit 0；[执行记录](docs/issues/evidence/P0-T017.md)。渲染输入仅来自离线静态资产，绝无数据库连接，未连接草稿或最新修订，真实动态构建与发布编排归 Phase 1+，P0-EXIT 未放行。
 
 2026-10-19 本轮仅执行 P0-T016（Admin Web Skeleton），cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@cea9ee3345bbfcf542cd2988079967d3d59e26c8`（T015 交付提交）。T003 Done 依赖证据已复核，开工前复跑 T015 审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner Codex（Gemini 3.8 Flash）。交付 `apps/admin-web/` 独立前端子包（React 19 + TypeScript + Vite + Tailwind CSS，锁定依赖精确版本），遵循设计冻结决定 A.1 严格实现组织级 Project Hub 与统一 Project App Shell 分离：项目内无组织切换器，顶栏仅设单一 Project Switcher（项目名称为第一视觉要素，所属组织次要展示，支持搜索过滤与星标）；组织切换与新建项目统一收敛在 Hub 主页；侧边栏仅承担导航与上下文，绝无持久创建 CTA 与 AI/实时协作占位；工作区插槽展示锁定的 `● SHELL_LOCKED` 声明及几何约束指标；封装自包含离线矢量 SVG 图标组件（40+ 路径，无外网依赖）；交付 3 组自动化测试断言导航隔离与状态矩阵不变量；交付自动化无头 Chrome 截图脚本生成 7 个全景场景高清截图与 report.json。逐包命令与根六项命令（toolchain:check/lint/test/build/validate-contracts/codegen:check）全部 exit 0；[执行记录](docs/issues/evidence/P0-T016.md)。骨架使用开发 fixture 并声明边界，后端 Core 15 操作如实保持 501，无真实数据库连接，业务编校与发布归 Phase 1+，P0-EXIT 未放行。
 

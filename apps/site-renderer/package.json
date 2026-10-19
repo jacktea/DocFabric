@@ -1,0 +1,23 @@
+{
+  "name": "@docfabric/site-renderer",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "lint": "prettier --plugin=prettier-plugin-astro --check \"package.json\" \"tsconfig.json\" \"astro.config.mjs\" \"README.md\" \"src/**/*.{ts,astro,css}\" && tsc --noEmit",
+    "format": "prettier --plugin=prettier-plugin-astro --write \"package.json\" \"tsconfig.json\" \"astro.config.mjs\" \"README.md\" \"src/**/*.{ts,astro,css}\"",
+    "test": "node --experimental-strip-types --test src/tests/*.test.ts"
+  },
+  "dependencies": {
+    "astro": "5.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "prettier": "3.6.2",
+    "prettier-plugin-astro": "1.1.1",
+    "typescript": "5.9.3"
+  }
+}

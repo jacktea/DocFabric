@@ -1,0 +1,111 @@
+---
+import type { PublicationManifest } from "../types";
+import Header from "../components/Header.astro";
+import NavTree from "../components/NavTree.astro";
+import TOC from "../components/TOC.astro";
+import Footer from "../components/Footer.astro";
+import "../styles/reader.css";
+
+interface HeadingItem {
+  id: string;
+  text: string;
+  level: number;
+}
+
+interface BreadcrumbItem {
+  label: string;
+  href?: string;
+}
+
+interface Props {
+  title: string;
+  manifest: PublicationManifest;
+  currentLocale: string;
+  currentRoute: string;
+  headings?: HeadingItem[];
+  breadcrumbs?: BreadcrumbItem[];
+  isFallback?: boolean;
+  targetLocale?: string;
+  actualLocale?: string;
+}
+
+const {
+  title,
+  manifest,
+  currentLocale,
+  currentRoute,
+  headings = [],
+  breadcrumbs = [],
+  isFallback = false,
+  targetLocale = currentLocale,
+  actualLocale = currentLocale,
+} = Astro.props;
+
+const siteName = manifest.site.name || "AirPLM";
+const pageTitle = `${title} - ${siteName}`;
+---
+
+<!doctype html>
+<html lang={actualLocale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{pageTitle}</title>
+  </head>
+  <body>
+    <Header
+      manifest={manifest}
+      currentLocale={currentLocale}
+      currentRoute={currentRoute}
+    />
+
+    <div class="layout-container">
+      <NavTree
+        manifest={manifest}
+        currentLocale={currentLocale}
+        currentRoute={currentRoute}
+      />
+
+      <main class="main-content">
+        <div class="article-container">
+          {breadcrumbs.length > 0 && (
+            <nav aria-label="Breadcrumbs" class="breadcrumbs">
+              <a href={manifest.documents[0]?.route || "/"}>帮助中心</a>
+              {breadcrumbs.map((crumb, idx) => (
+                <>
+                  <span class="separator">/</span>
+                  {crumb.href && idx < breadcrumbs.length - 1 ? (
+                    <a href={crumb.href}>{crumb.label}</a>
+                  ) : (
+                    <span class="current">{crumb.label}</span>
+                  )}
+                </>
+              ))}
+            </nav>
+          )}
+
+          {isFallback && (
+            <div class="fallback-alert" data-test="fallback-alert">
+              <div class="fallback-alert-title">
+                <span>⚠️</span>
+                <span>未翻译内容（显式回退）</span>
+              </div>
+              <div class="fallback-alert-desc">
+                当前文档在目标语言（<strong>{targetLocale}</strong>
+                ）下暂无已批准修订，已显式回退至默认语言（
+                <strong>{actualLocale}</strong>
+                ）版本呈现。该标记表达未翻译状态，不代表已完成多语言翻译。
+              </div>
+            </div>
+          )}
+
+          <slot />
+        </div>
+      </main>
+
+      <TOC headings={headings} />
+    </div>
+
+    <Footer manifest={manifest} />
+  </body>
+</html>

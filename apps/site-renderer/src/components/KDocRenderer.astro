@@ -1,0 +1,232 @@
+---
+import type { PublicationManifest, Bindings, KDocNode } from "../types";
+import {
+  resolveAsset,
+  resolveSnippet,
+  resolveDocumentRef,
+  resolveApiRef,
+} from "../lib/loader";
+import KDocRenderer from "./KDocRenderer.astro";
+
+interface Props {
+  nodes: KDocNode[];
+  manifest: PublicationManifest;
+  bindings: Bindings;
+}
+
+const { nodes, manifest, bindings } = Astro.props;
+
+function renderText(node: KDocNode): string {
+  let text = node.text || "";
+  // Basic HTML entity escaping
+  text = text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+
+  if (node.marks) {
+    for (const mark of node.marks) {
+      if (mark.type === "bold" || mark.type === "strong") {
+        text = `<strong>${text}</strong>`;
+      } else if (mark.type === "italic" || mark.type === "em") {
+        text = `<em>${text}</em>`;
+      } else if (mark.type === "code") {
+        text = `<code>${text}</code>`;
+      } else if (mark.type === "link") {
+        const href = (mark.attrs?.href as string) || "#";
+        text = `<a href="${href}">${text}</a>`;
+      }
+    }
+  }
+  return text;
+}
+---
+
+{nodes.map((node) => {
+  switch (node.type) {
+    case "heading": {
+      const level = (node.attrs?.level as number) || 2;
+      const id = node.id;
+      const inlineHtml = (node.content || []).map(renderText).join("");
+      if (level === 1) {
+        return <h1 id={id} set:html={inlineHtml} />;
+      } else if (level === 2) {
+        return <h2 id={id} set:html={inlineHtml} />;
+      } else if (level === 3) {
+        return <h3 id={id} set:html={inlineHtml} />;
+      } else if (level === 4) {
+        return <h4 id={id} set:html={inlineHtml} />;
+      }
+      return <h5 id={id} set:html={inlineHtml} />;
+    }
+
+    case "paragraph": {
+      const inlineHtml = (node.content || []).map(renderText).join("");
+      return <p id={node.id} set:html={inlineHtml} />;
+    }
+
+    case "callout": {
+      const kind = (node.attrs?.kind as string) || "info";
+      return (
+        <div id={node.id} class="kdoc-callout" data-kind={kind}>
+          <div style="font-weight: 700; font-size: 0.875rem; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.35rem;">
+            <span>{kind === "warning" ? "⚠️ 警告" : "💡 说明"}</span>
+          </div>
+          {node.content && (
+            <KDocRenderer
+              nodes={node.content}
+              manifest={manifest}
+              bindings={bindings}
+            />
+          )}
+        </div>
+      );
+    }
+
+    case "steps": {
+      return (
+        <ol id={node.id} class="kdoc-steps">
+          {node.content?.map((stepNode) => (
+            <li id={stepNode.id} class="kdoc-step">
+              {stepNode.content && (
+                <KDocRenderer
+                  nodes={stepNode.content}
+                  manifest={manifest}
+                  bindings={bindings}
+                />
+              )}
+            </li>
+          ))}
+        </ol>
+      );
+    }
+
+    case "image": {
+      const assetBinding = bindings.assets.find((b) => b.blockId === node.id);
+      if (!assetBinding) {
+        return (
+          <div class="kdoc-image-figure error">[缺失素材绑定: {node.id}]</div>
+        );
+      }
+      const { src, effectiveAltText } = resolveAsset(manifest, assetBinding);
+      return (
+        <figure id={node.id} class="kdoc-image-figure">
+          <img
+            src={src}
+            alt={effectiveAltText}
+            data-asset-id={assetBinding.assetId}
+            data-asset-version={assetBinding.version}
+          />
+          {effectiveAltText && <figcaption>{effectiveAltText}</figcaption>}
+        </figure>
+      );
+    }
+
+    case "snippetRef": {
+      const snippetBinding = bindings.snippets.find(
+        (b) => b.blockId === node.id,
+      );
+      if (!snippetBinding) {
+        return (
+          <div class="kdoc-snippet-card error">[缺失片段绑定: {node.id}]</div>
+        );
+      }
+      const snippet = resolveSnippet(manifest, snippetBinding);
+      return (
+        <div
+          id={node.id}
+          class="kdoc-snippet-card"
+          data-snippet-id={snippet.snippetId}
+          data-snippet-revision={snippet.revision}
+        >
+          <div class="snippet-header">
+            <span class="snippet-title">
+              <span>📌</span>
+              <span>{snippet.title || snippet.snippetId}</span>
+            </span>
+            <span class="snippet-badge">
+              r{snippet.revision} · {snippet.locale}
+            </span>
+          </div>
+          <div class="snippet-body">
+            <KDocRenderer
+              nodes={snippet.body.content}
+              manifest={manifest}
+              bindings={snippet.bindings}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    case "documentRef": {
+      const docBinding = bindings.documents.find((b) => b.blockId === node.id);
+      if (!docBinding) {
+        return (
+          <div class="kdoc-reference-card error">
+            [缺失文档引用绑定: {node.id}]
+          </div>
+        );
+      }
+      const targetBlockId = node.attrs?.blockId as string | undefined;
+      const target = resolveDocumentRef(manifest, docBinding, targetBlockId);
+      if (!target) {
+        return (
+          <div class="kdoc-reference-card missing">
+            [目标文档未包含在本次发布快照中: {docBinding.documentId}]
+          </div>
+        );
+      }
+      return (
+        <a
+          id={node.id}
+          href={target.route}
+          class="kdoc-reference-card"
+          data-target-document-id={docBinding.documentId}
+        >
+          <div class="ref-info">
+            <span class="ref-type-badge">相关文档</span>
+            <span class="ref-title">{target.title}</span>
+          </div>
+          <span style="color: var(--primary); font-weight: bold;">→</span>
+        </a>
+      );
+    }
+
+    case "apiRef": {
+      const apiBinding = bindings.apis.find((b) => b.blockId === node.id);
+      if (!apiBinding) {
+        return (
+          <div class="kdoc-reference-card error">[缺失API绑定: {node.id}]</div>
+        );
+      }
+      const target = resolveApiRef(manifest, apiBinding);
+      if (!target) {
+        return (
+          <div class="kdoc-reference-card missing">
+            [目标API未包含在本次发布快照中: {apiBinding.apiDefinitionId}]
+          </div>
+        );
+      }
+      return (
+        <a
+          id={node.id}
+          href={target.route}
+          class="kdoc-reference-card"
+          data-target-api-id={apiBinding.apiDefinitionId}
+        >
+          <div class="ref-info">
+            <span class="ref-type-badge">API 参考</span>
+            <span class="ref-title">{target.title}</span>
+          </div>
+          <span style="color: var(--primary); font-weight: bold;">→</span>
+        </a>
+      );
+    }
+
+    default:
+      return null;
+  }
+})}

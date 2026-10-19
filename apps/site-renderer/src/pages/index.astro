@@ -1,0 +1,23 @@
+---
+import { loadPublicationFixture, syncVerifiedAssets } from "../lib/loader";
+
+const manifest = loadPublicationFixture();
+syncVerifiedAssets();
+
+const firstDoc = manifest.documents[0];
+const targetUrl = firstDoc ? firstDoc.route : "/en/v1/getting-started";
+---
+
+<!doctype html>
+<html lang={manifest.locales.default}>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="refresh" content={`0;url=${targetUrl}`} />
+    <title>Redirecting to Help Center...</title>
+  </head>
+  <body>
+    <p>
+      Redirecting to <a href={targetUrl}>{targetUrl}</a>...
+    </p>
+  </body>
+</html>

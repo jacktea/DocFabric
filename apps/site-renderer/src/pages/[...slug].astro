@@ -1,0 +1,198 @@
+---
+import type {
+  PublicationManifest,
+  PublicationDocument,
+  PublicationApi,
+  KDocNode,
+} from "../types";
+import {
+  loadPublicationFixture,
+  syncVerifiedAssets,
+  verifyAndReadResource,
+} from "../lib/loader";
+import ReaderLayout from "../layouts/ReaderLayout.astro";
+import KDocRenderer from "../components/KDocRenderer.astro";
+
+export async function getStaticPaths() {
+  const manifest = loadPublicationFixture();
+  syncVerifiedAssets();
+
+  const paths = [];
+
+  for (const doc of manifest.documents) {
+    const slug = doc.route.replace(/^\//, "");
+    paths.push({
+      params: { slug },
+      props: {
+        kind: "document" as const,
+        doc,
+        manifest,
+      },
+    });
+  }
+
+  for (const api of manifest.apis) {
+    const slug = api.route.replace(/^\//, "");
+    paths.push({
+      params: { slug },
+      props: {
+        kind: "api" as const,
+        api,
+        manifest,
+      },
+    });
+  }
+
+  return paths;
+}
+
+type Props =
+  | {
+      kind: "document";
+      doc: PublicationDocument;
+      manifest: PublicationManifest;
+    }
+  | {
+      kind: "api";
+      api: PublicationApi;
+      manifest: PublicationManifest;
+    };
+
+const props = Astro.props as Props;
+const { kind, manifest } = props;
+
+function extractHeadings(nodes: KDocNode[]): Array<{
+  id: string;
+  text: string;
+  level: number;
+}> {
+  const headings: Array<{ id: string; text: string; level: number }> = [];
+  for (const node of nodes) {
+    if (node.type === "heading" && node.id) {
+      const text = (node.content || []).map((c) => c.text || "").join("");
+      headings.push({
+        id: node.id,
+        text,
+        level: (node.attrs?.level as number) || 2,
+      });
+    }
+  }
+  return headings;
+}
+
+function findNavGroup(
+  docId: string,
+  targetLoc: string,
+): { id: string; label: string } | null {
+  const navTree = manifest.navigation.find((n) => n.targetLocale === targetLoc);
+  if (!navTree) return null;
+  for (const group of navTree.items) {
+    if (group.children.some((c) => c.target.documentId === docId)) {
+      return { id: group.id, label: group.label };
+    }
+  }
+  return null;
+}
+---
+
+{kind === "document" && (
+  <ReaderLayout
+    title={props.doc.title}
+    manifest={manifest}
+    currentLocale={props.doc.locale.target}
+    currentRoute={props.doc.route}
+    isFallback={props.doc.locale.fallback}
+    targetLocale={props.doc.locale.target}
+    actualLocale={props.doc.locale.actual}
+    headings={extractHeadings(props.doc.body.content)}
+    breadcrumbs={[
+      ...(findNavGroup(props.doc.documentId, props.doc.locale.target)
+        ? [
+            {
+              label:
+                findNavGroup(props.doc.documentId, props.doc.locale.target)
+                  ?.label || "",
+            },
+          ]
+        : []),
+      { label: props.doc.title },
+    ]}
+  >
+    <article
+      class="article-view"
+      data-document-id={props.doc.documentId}
+      data-revision={props.doc.revision}
+    >
+      <header class="article-header">
+        <div class="article-meta">
+          <span class="meta-tag">文档</span>
+          <span>•</span>
+          <span>语言: {props.doc.locale.actual}</span>
+          <span>•</span>
+          <span>修订: r{props.doc.revision}</span>
+          {manifest.productVersion && (
+            <>
+              <span>•</span>
+              <span class="version-badge">{manifest.productVersion.label}</span>
+            </>
+          )}
+        </div>
+        <h1 class="article-title">{props.doc.title}</h1>
+      </header>
+
+      <div class="kdoc-body">
+        <KDocRenderer
+          nodes={props.doc.body.content}
+          manifest={manifest}
+          bindings={props.doc.bindings}
+        />
+      </div>
+    </article>
+  </ReaderLayout>
+)}
+
+{kind === "api" && (
+  <ReaderLayout
+    title={props.api.title}
+    manifest={manifest}
+    currentLocale={props.api.locale.target}
+    currentRoute={props.api.route}
+    isFallback={props.api.locale.fallback}
+    targetLocale={props.api.locale.target}
+    actualLocale={props.api.locale.actual}
+    headings={[{ id: "api-payload", text: "API Payload", level: 2 }]}
+    breadcrumbs={[{ label: "API 参考" }, { label: props.api.title }]}
+  >
+    <article
+      class="article-view"
+      data-api-id={props.api.apiDefinitionId}
+      data-api-revision={props.api.definitionRevision}
+    >
+      <header class="article-header">
+        <div class="article-meta">
+          <span class="meta-tag">API</span>
+          <span>•</span>
+          <span>API 版本: {props.api.apiVersion}</span>
+          <span>•</span>
+          <span>修订: r{props.api.definitionRevision}</span>
+          <span>•</span>
+          <span>语言: {props.api.locale.actual}</span>
+        </div>
+        <h1 class="article-title">{props.api.title}</h1>
+      </header>
+
+      <div class="kdoc-body">
+        <h2 id="api-payload">API Payload 规格</h2>
+        <pre
+          style="background: var(--surface-container); padding: 1.25rem; border-radius: 6px; border: 1px solid var(--border); overflow-x: auto; font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.5;"
+          data-test="api-payload"
+        >
+            {verifyAndReadResource(
+              props.api.payload.path,
+              props.api.payload.sha256
+            ).toString('utf8')}
+          </pre>
+      </div>
+    </article>
+  </ReaderLayout>
+)}

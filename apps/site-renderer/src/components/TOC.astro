@@ -1,0 +1,31 @@
+---
+interface HeadingItem {
+  id: string;
+  text: string;
+  level: number;
+}
+
+interface Props {
+  headings: HeadingItem[];
+}
+
+const { headings } = Astro.props;
+---
+
+<aside class="sidebar-right">
+  <div class="toc-title">本页内容</div>
+  {headings.length === 0 ? (
+    <p style="font-size: 0.8125rem; color: var(--text-subtle);">无目录标题</p>
+  ) : (
+    <ul class="toc-list">
+      {headings.map((h) => (
+        <li
+          class="toc-item"
+          style={{ paddingLeft: `${Math.max(0, (h.level - 1) * 0.75)}rem` }}
+        >
+          <a href={`#${h.id}`}>{h.text}</a>
+        </li>
+      ))}
+    </ul>
+  )}
+</aside>

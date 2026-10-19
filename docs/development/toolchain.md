@@ -1,6 +1,6 @@
 # 本地工具链基线（P0-T002）
 
-本页描述实际已交付的根工具链。P0-T004～010 已接入正式 KDoc/Publication/OpenAPI、TS/Go validator/migration、AirPLM 资源与统一 HTTP 协议验证。P0-T011 增加 [可复现 codegen](../../tools/codegen/README.md)、实际 TS 子包与 fixture-only Go strict HTTP probe。P0-T012 新增 [PostgreSQL Migration](../../backend/migrations/README.md)；P0-T013 追加数据约束迁移与真实库约束验收；P0-T014 交付 [Go Server 骨架](../../backend/README.md)；P0-T015 交付 Outbox Worker 骨架（含 `0004` forward migration）；仍没有业务端点、前端应用或 CI 实现；目录 README 不算模块。
+本页描述实际已交付的根工具链。P0-T004～010 已接入正式 KDoc/Publication/OpenAPI、TS/Go validator/migration、AirPLM 资源与统一 HTTP 协议验证。P0-T011 增加 [可复现 codegen](../../tools/codegen/README.md)、实际 TS 子包与 fixture-only Go strict HTTP probe。P0-T012 新增 [PostgreSQL Migration](../../backend/migrations/README.md)；P0-T013 追加数据约束迁移与真实库约束验收；P0-T014 交付 [Go Server 骨架](../../backend/README.md)；P0-T015 交付 Outbox Worker 骨架（含 `0004` forward migration）；P0-T016 交付 [Admin Web 前端应用骨架](../../apps/admin-web/README.md)；P0-T017 交付 [Astro 读者端静态渲染器骨架](../../apps/site-renderer/README.md)；仍没有 CI 实现；目录 README 不算模块。
 
 P0-T012 新增 `pnpm db:migrate` / `pnpm db:smoke`。Node 标准库加现有 Docker/镜像内 psql，无新 npm/Go 依赖；PostgreSQL 17.2 及镜像摘要固定于 migration manifest。根 lint/test/build/validate-contracts 检查迁移输入归属与顺序，真实库验收单独运行 db:smoke，不能把静态输入检查当成真实数据库通过。
 
@@ -21,6 +21,7 @@ P0-T015 新增 `pnpm worker:smoke` 与 `0004_outbox_worker.sql`（forward migrat
 | Prettier / Node 类型         | 3.6.2 / 24.10.1 | 根 `package.json#devDependencies`            |
 | Ajv（KDoc/Publication 结构） | 8.17.1          | 根 `package.json#devDependencies.ajv`        |
 | @apidevtools/swagger-parser  | 13.1.0          | 根 `package.json#devDependencies`            |
+| @types/js-yaml               | 4.0.9           | 根 `package.json#devDependencies`            |
 
 保留 P0-T001 已用运行时，不追逐 latest。新增开发依赖使用精确版本，传递依赖由 `pnpm-lock.yaml` 固定。Node 24 满足 pnpm 10.27.0 的 Node >=18.12 要求；TypeScript/Prettier 均支持此运行时，实际安装与根检查另见执行证据。`engines.node` 仅声明支持的主版本范围，精确版本由 `.node-version` 与根命令检查。Go module/workspace 的 `go 1.25.0` 是语言/最低版本要求，不是运行时安装版本；根命令使用 `GOTOOLCHAIN=local`，不隐式下载升级。
 

@@ -1,0 +1,99 @@
+{
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baselineCommit": "0f7c3d4f0c1743c8a2c99c409aca83ca8dfb2d89",
+  "branch": "codex/p0-t001-workspace",
+  "runs": [
+    {
+      "command": "node docs/issues/evidence/P0-T016-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Pre-work verification of predecessor T016 audit on clean baseline: all invariant assertions pass."
+    },
+    {
+      "command": "pnpm install",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Installed dependencies for @docfabric/site-renderer (astro@5.4.2, prettier-plugin-astro@1.1.1, @types/node@24.10.1, prettier@3.6.2, typescript@5.9.3) and @types/js-yaml@4.0.9; updated pnpm-lock.yaml."
+    },
+    {
+      "command": "pnpm --dir apps/site-renderer run build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Astro production SSG build succeeds, synchronizing verified fixture assets and generating 8 static pages in dist/."
+    },
+    {
+      "command": "pnpm --dir apps/site-renderer run test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Executed 9 unit and integration tests across manifest-loader and renderer-ssg; 9/9 pass."
+    },
+    {
+      "command": "pnpm --dir apps/site-renderer run format",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Prettier code style check and write across apps/site-renderer configuration and Astro/TypeScript source files."
+    },
+    {
+      "command": "pnpm --dir apps/site-renderer run lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Prettier formatting check and tsc --noEmit pass cleanly with zero errors."
+    },
+    {
+      "command": "node scripts/site-renderer-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Automated headless Chrome captured 7 crisp screenshots covering desktop getting-started, user-guide, create-user zh, api-users, tablet (1024x768), mobile (390x844), and fallback warning banner, recorded in docs/issues/evidence/screenshots/P0-T017-report.json."
+    },
+    {
+      "command": "pnpm codegen",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Updated tools/codegen/manifest.json to reflect new package.json and pnpm-lock.yaml sha256 digests."
+    }
+  ],
+  "finalAcceptance": [
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Prettier check, tsc checkJs/noEmit, gofmt check, go vet, and per-package lint all exit 0."
+    },
+    {
+      "command": "pnpm format",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Formatted all modified files and per-package format with exit code 0."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Root toolchain/KDoc/Publication/OpenAPI/Protocol tests (52/52), admin-web tests (3/3), site-renderer tests (9/9), core-client compilation, and backend go test all pass with exit code 0."
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Builds admin-web (Vite), site-renderer (Astro SSG 8 pages), core-client (tsc), and backend Go modules with exit code 0."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Validates KDoc (49 cases), Publication (4 examples + 3 AirPLM fixtures + digests), OpenAPI (56 cases), HTTP Protocol (140 exchanges), codegen zero drift, and migration inputs with exit code 0."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Zero drift confirmed for all 15 operations, Go interface, TS paths, and manifest."
+    }
+  ]
+}
