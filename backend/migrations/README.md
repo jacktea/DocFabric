@@ -53,7 +53,7 @@ is trusted reviewed code; manifest names and transaction/psql controls are check
 | users                   | Principal identity; no guessed authentication provider                                                                                    |
 | projects                | Organization FK, lifecycle, default Locale, nullable same-Project default product version, metadata token                                 |
 | project_versions        | Product versions, distinct from content and API revisions                                                                                 |
-| spaces                  | Exactly one Project, independent of Sites, lifecycle                                                                                      |
+| spaces                  | Exactly one Project, independent of Sites, lifecycle, per-write metadata concurrency token (0007)                                         |
 | collections             | Same-Space organization only; no ACL or publication navigation                                                                            |
 | collection_documents    | Existing identity membership, same Space composite FKs, optional single Primary                                                           |
 | documents               | One non-null Space, same Project composite FK, optional owner, metadata token                                                             |

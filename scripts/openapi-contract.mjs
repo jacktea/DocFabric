@@ -21,14 +21,19 @@ export const openapiFiles = [
   "scripts/api-protocol.mjs",
   "scripts/openapi-contract.mjs",
 ];
-// Full parent list plus the explicitly authorized Document PATCH.
+// Full parent list plus the explicitly authorized Document PATCH, the P1-T010
+// permission operations and the P1-T002 Space lifecycle/archive operations.
 export const routes = {
   listProjects: ["/projects", "get"],
   createProject: ["/projects", "post"],
   getProject: ["/projects/{projectId}", "get"],
   updateProject: ["/projects/{projectId}", "patch"],
+  archiveProject: ["/projects/{projectId}/archive", "post"],
   listSpaces: ["/projects/{projectId}/spaces", "get"],
   createSpace: ["/projects/{projectId}/spaces", "post"],
+  getSpace: ["/spaces/{spaceId}", "get"],
+  updateSpace: ["/spaces/{spaceId}", "patch"],
+  archiveSpace: ["/spaces/{spaceId}/archive", "post"],
   listProjectDocuments: ["/projects/{projectId}/documents", "get"],
   listSpaceDocuments: ["/spaces/{spaceId}/documents", "get"],
   createDocument: ["/spaces/{spaceId}/documents", "post"],
@@ -62,7 +67,7 @@ export async function loadOpenAPI(
     {
       url: "/api/v1",
       description:
-        "Relative service root; Project and permission operations implemented, remaining business operations return 501",
+        "Relative service root; Project, permission and Space lifecycle operations implemented, remaining business operations return 501",
     },
   ]);
   assert.deepEqual(raw.security, [{ bearerAuth: [] }]);

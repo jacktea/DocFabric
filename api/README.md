@@ -7,18 +7,23 @@
 
 相对 server 为 `/api/v1`。父计划 14 个操作全部覆盖，T009 明确授权额外要求
 Document 更新，增加 `PATCH /documents/{documentId}`（只更新 Collection membership）。
-共 8 条路径、15 个操作：
+P1-T010 增加权限读改，P1-T002 增加 Space 详情/设置与显式归档命令。
+共 12 条路径、21 个操作：
 
 | 路径（省略 /api/v1）              | 操作        | 含义                                                     |
 | --------------------------------- | ----------- | -------------------------------------------------------- |
 | /projects                         | GET / POST  | Organization 内可见项目列表 / 创建                       |
 | /projects/{projectId}             | GET / PATCH | 项目详情 / 设置更新                                      |
+| /projects/{projectId}/archive     | POST        | 显式归档项目（幂等键必填，无正文）                       |
 | /projects/{projectId}/spaces      | GET / POST  | 可见 Space 列表 / 创建                                   |
 | /projects/{projectId}/documents   | GET         | Project 聚合文档管理视图                                 |
+| /spaces/{spaceId}                 | GET / PATCH | Space 详情（设置/概览数据）/ 改名（If-Match）            |
+| /spaces/{spaceId}/archive         | POST        | 显式归档 Space（幂等键必填，无正文）                     |
 | /spaces/{spaceId}/documents       | GET / POST  | 单 Space 文档列表 / 创建 identity 与初始 WorkingCopy     |
 | /documents/{documentId}           | GET / PATCH | 唯一归属、membership、Locale 概览 / membership 更新      |
 | /documents/{documentId}/draft     | GET / PUT   | 精确 Locale WorkingCopy 读取 / 替换保存                  |
 | /documents/{documentId}/revisions | POST / GET  | 固定保存版本为不可变 Revision / 列表或精确 revision 筛选 |
+| /projects/{projectId}/permissions | GET / PUT   | 有效权限解释 / 单直接角色与模式变更                      |
 
 Project Hub 的 GET query / POST body 显式携带 organizationId，Project 内不重新
 选择组织。Space/Document 的上级归属由路径及服务端解析，不接受客户端伪造多个
@@ -94,3 +99,7 @@ validator 或双端 API 行为；原 TS/Go 诊断与迁移完整输出比较保�
 ## P1-T010 permissions
 
 OpenAPI 0.4.0 defines 17 operations: the existing four Project operations, two running permission operations, and 11 business operations still awaiting their owning Issues. GET/PUT `/projects/{projectId}/permissions` use generated Go/TS models, real PostgreSQL grants and the [ADR-010](../docs/adr/ADR-010-effective-permissions.md) matrix. GET may check one action; it returns only the actor's sources/actions. PUT sets/removes a direct grant and optionally changes Space/Document mode, with explicit If-Match, archive and last-administrator protection. Optional scope IDs cannot cross Project or parent Space. Unimplemented business routes now reject unauthorized requests before their 501. [PROTOCOL](PROTOCOL.md) describes generation, replay and errors; `pnpm core:integration` exercises live HTTP/DB behavior separately from offline fixtures. No edit/review/publication completion is claimed by a permission check.
+
+## P1-T002 Space lifecycle and archive
+
+OpenAPI 0.5.0 grows to 21 operations by adding `getSpace`, `updateSpace`, `archiveProject` and `archiveSpace`, and implements all six Space lifecycle operations (list/create/read/rename/archive plus Project archive) against real PostgreSQL per [ADR-011](../docs/adr/ADR-011-space-lifecycle.md). Space visibility and the represented `authorization.role` follow ADR-010 (admission plus inherit/restricted/grant; the highest applicable source labels the unioned actions). `createSpace` deduplicates on principal+path+key with a 24-hour durable exact replay; `listSpaces` uses 15-minute permission-generation-bound snapshot cursors. `updateSpace` accepts `name` only and requires the current strong If-Match over the `spaces.metadata_version` representation. The two archive commands are body-less POSTs with a mandatory Idempotency-Key: they freeze creation/edits and later builds, keep Revisions/Publications/live Sites untouched, reject an archived parent (Space case) and treat an already archived target as an authorized no-op whose stable representation is the replay. Restore is out of scope until a formal contract defines it.

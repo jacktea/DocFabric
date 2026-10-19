@@ -7198,6 +7198,991 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "getSpace-200",
+      "operationId": "getSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-1\""
+          },
+          "body": {
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "name": "Guides",
+            "lifecycle": "active",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpace-400",
+      "operationId": "getSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpace-401",
+      "operationId": "getSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpace-403",
+      "operationId": "getSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpace-masked-404",
+      "operationId": "getSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpace-422",
+      "operationId": "getSpace",
+      "request": {
+        "path": {
+          "spaceId": "bad id"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/spaceId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-200",
+      "operationId": "updateSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "name": "Guides v2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-2\""
+          },
+          "body": {
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "name": "Guides v2",
+            "lifecycle": "active",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-400",
+      "operationId": "updateSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "name": "Guides v2"
+        },
+        "headers": {
+          "if-match": "W/\"m\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-401",
+      "operationId": "updateSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "name": "Guides v2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-403",
+      "operationId": "updateSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "name": "Guides v2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-masked-404",
+      "operationId": "updateSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "name": "Guides v2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-archived-409",
+      "operationId": "updateSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "name": "Guides v2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-stale-412",
+      "operationId": "updateSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "name": "Guides v2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-422",
+      "operationId": "updateSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "name": ""
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/name",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-missing-condition",
+      "operationId": "updateSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "name": "Guides v2"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveProject-200",
+      "operationId": "archiveProject",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-2\""
+          },
+          "body": {
+            "projectId": "project-1",
+            "organizationId": "org-1",
+            "name": "AirPLM",
+            "lifecycle": "archived",
+            "defaultLocale": "en",
+            "defaultProductVersionId": null,
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": null,
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveProject-400",
+      "operationId": "archiveProject",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveProject-401",
+      "operationId": "archiveProject",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveProject-403",
+      "operationId": "archiveProject",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveProject-masked-404",
+      "operationId": "archiveProject",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveProject-key-pending",
+      "operationId": "archiveProject",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveProject-422",
+      "operationId": "archiveProject",
+      "request": {
+        "path": {
+          "projectId": "bad id"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/projectId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSpace-200",
+      "operationId": "archiveSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000002"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-2\""
+          },
+          "body": {
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "name": "Guides",
+            "lifecycle": "archived",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSpace-archived-noop-200",
+      "operationId": "archiveSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000003"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-2\""
+          },
+          "body": {
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "name": "Guides",
+            "lifecycle": "archived",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSpace-400",
+      "operationId": "archiveSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSpace-401",
+      "operationId": "archiveSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000002"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSpace-403",
+      "operationId": "archiveSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000002"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSpace-masked-404",
+      "operationId": "archiveSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000002"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSpace-parent-archived-409",
+      "operationId": "archiveSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000002"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSpace-422",
+      "operationId": "archiveSpace",
+      "request": {
+        "path": {
+          "spaceId": "bad id"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000002"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/spaceId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaces-200",
+      "operationId": "listSpaces",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "spaceId": "space-1",
+                "projectId": "project-1",
+                "name": "Guides",
+                "lifecycle": "active",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              },
+              {
+                "spaceId": "space-2",
+                "projectId": "project-1",
+                "name": "API",
+                "lifecycle": "active",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-2",
+                  "role": "administrator"
+                }
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [
@@ -8041,7 +9026,8 @@
             "input": {
               "headers": {
                 "content-type": "application/json",
-                "cache-control": "no-store"
+                "cache-control": "no-store",
+                "etag": "\"metadata-1\""
               },
               "body": {
                 "spaceId": "space-1",
@@ -8077,7 +9063,8 @@
             "input": {
               "headers": {
                 "content-type": "application/json",
-                "cache-control": "no-store"
+                "cache-control": "no-store",
+                "etag": "\"metadata-1\""
               },
               "body": {
                 "spaceId": "space-1",
@@ -8120,7 +9107,8 @@
             "input": {
               "headers": {
                 "content-type": "application/json",
-                "cache-control": "no-store"
+                "cache-control": "no-store",
+                "etag": "\"metadata-1\""
               },
               "body": {
                 "spaceId": "space-1",
@@ -8156,7 +9144,8 @@
             "input": {
               "headers": {
                 "content-type": "application/json",
-                "cache-control": "no-store"
+                "cache-control": "no-store",
+                "etag": "\"metadata-1\""
               },
               "body": {
                 "spaceId": "another",
@@ -8199,7 +9188,8 @@
             "input": {
               "headers": {
                 "content-type": "application/json",
-                "cache-control": "no-store"
+                "cache-control": "no-store",
+                "etag": "\"metadata-1\""
               },
               "body": {
                 "spaceId": "space-1",
@@ -8272,7 +9262,8 @@
             "input": {
               "headers": {
                 "content-type": "application/json",
-                "cache-control": "no-store"
+                "cache-control": "no-store",
+                "etag": "\"metadata-1\""
               },
               "body": {
                 "spaceId": "space-1",
@@ -9310,6 +10301,165 @@
         }
       ],
       "expect": "valid"
+    },
+    {
+      "id": "archiveSpace-same-key-replay",
+      "kind": "idempotency",
+      "expect": "valid",
+      "exchanges": [
+        {
+          "operationId": "archiveSpace",
+          "request": {
+            "path": {
+              "spaceId": "space-1"
+            },
+            "headers": {
+              "idempotency-key": "intent-0000000002"
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"metadata-2\""
+              },
+              "body": {
+                "spaceId": "space-1",
+                "projectId": "project-1",
+                "name": "Guides",
+                "lifecycle": "archived",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        },
+        {
+          "operationId": "archiveSpace",
+          "request": {
+            "path": {
+              "spaceId": "space-1"
+            },
+            "headers": {
+              "idempotency-key": "intent-0000000002"
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"metadata-2\""
+              },
+              "body": {
+                "spaceId": "space-1",
+                "projectId": "project-1",
+                "name": "Guides",
+                "lifecycle": "archived",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "listSpaces-cursor-complete",
+      "kind": "cursor",
+      "expect": "valid",
+      "exchanges": [
+        {
+          "operationId": "listSpaces",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "query": {
+              "limit": 1
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "items": [
+                  {
+                    "spaceId": "space-1",
+                    "projectId": "project-1",
+                    "name": "Guides",
+                    "lifecycle": "active",
+                    "authorization": {
+                      "principalId": "user-1",
+                      "organizationId": "org-1",
+                      "projectId": "project-1",
+                      "spaceId": "space-1",
+                      "role": "administrator"
+                    }
+                  }
+                ],
+                "nextCursor": "cursor-1"
+              }
+            }
+          }
+        },
+        {
+          "operationId": "listSpaces",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "query": {
+              "limit": 1,
+              "cursor": "cursor-1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "items": [
+                  {
+                    "spaceId": "space-2",
+                    "projectId": "project-1",
+                    "name": "API",
+                    "lifecycle": "active",
+                    "authorization": {
+                      "principalId": "user-1",
+                      "organizationId": "org-1",
+                      "projectId": "project-1",
+                      "spaceId": "space-2",
+                      "role": "administrator"
+                    }
+                  }
+                ],
+                "nextCursor": null
+              }
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -243,7 +243,8 @@
       "input": {
         "headers": {
           "content-type": "application/json",
-          "cache-control": "no-store"
+          "cache-control": "no-store",
+          "etag": "\"metadata-1\""
         },
         "body": {
           "spaceId": "space-1",
@@ -1805,6 +1806,190 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "getSpace-request",
+      "operationId": "getSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpace-response",
+      "operationId": "getSpace",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"metadata-1\""
+        },
+        "body": {
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "name": "Guides",
+          "lifecycle": "active",
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-request",
+      "operationId": "updateSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "name": "Guides v2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-response",
+      "operationId": "updateSpace",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"metadata-2\""
+        },
+        "body": {
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "name": "Guides v2",
+          "lifecycle": "active",
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveProject-request",
+      "operationId": "archiveProject",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveProject-response",
+      "operationId": "archiveProject",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"metadata-2\""
+        },
+        "body": {
+          "projectId": "project-1",
+          "organizationId": "org-1",
+          "name": "AirPLM",
+          "lifecycle": "archived",
+          "defaultLocale": "en",
+          "defaultProductVersionId": null,
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": null,
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSpace-request",
+      "operationId": "archiveSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000002"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSpace-response",
+      "operationId": "archiveSpace",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"metadata-2\""
+        },
+        "body": {
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "name": "Guides",
+          "lifecycle": "archived",
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-extra-field",
+      "operationId": "updateSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "name": "Guides",
+          "audience": "Public"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

@@ -510,11 +510,11 @@
       "phase": 1,
       "epic": "P1-E01",
       "title": "Space 生命周期与归档约束",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": ["P0-EXIT", "P1-T001", "P1-T010"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (GLM-5.3)",
+      "review": "self_review_pending",
       "path": "phase-1/P1-T002.md"
     },
     {

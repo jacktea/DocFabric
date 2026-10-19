@@ -1,12 +1,15 @@
 # Core HTTP protocol — P0-T010
 
-Formal wire shapes are in [openapi.yaml](openapi.yaml), version 0.3.0. P1-T001
-implements the four Project operations against PostgreSQL. The [route inventory](README.md) still
-has 15 operations. [Protocol fixtures](fixtures/protocol.json) and the real root
+Formal wire shapes are in [openapi.yaml](openapi.yaml), version 0.5.0. P1-T001
+implements the four Project operations against PostgreSQL; P1-T010 adds the two
+permission operations; P1-T002 implements the six Space lifecycle operations
+(list/create/read/rename plus Project/Space archive). The [route inventory](README.md)
+now has 21 operations. [Protocol fixtures](fixtures/protocol.json) and the real root
 validator check complete exchanges and cross-field consistency; they do not
 prove database atomicity, authorization, durable deduplication or snapshot storage.
-For those four operations, real runtime evidence is recorded in
-[P1-T001](../docs/issues/evidence/P1-T001.md); the other operations remain 501.
+For the implemented operations, real runtime evidence is recorded in
+[P1-T001](../docs/issues/evidence/P1-T001.md), [P1-T010](../docs/issues/evidence/P1-T010-implementation.md)
+and [P1-T002](../docs/issues/evidence/P1-T002.md); the other operations remain 501.
 
 Initial bearer credentials, explicit Organization and Project memberships and
 the limited Project action table are defined in [ADR-009](../docs/adr/ADR-009-initial-identity.md).
@@ -127,13 +130,15 @@ as 404 before cursor checks. Snapshot storage/expiry are Phase 1 obligations.
 
 ## POST idempotency
 
-All four POST operations require a client-generated 16..128 character
-`Idempotency-Key` (ASCII letters/digits/\_/-). Use a new random key for each
-intent; missing/malformed is 400. PUT/PATCH use conditional writes and do not
-accept an idempotency header in this contract.
+All six POST operations require a client-generated 16..128 character
+`Idempotency-Key` (ASCII letters/digits/\_/-): the four creations and the two
+explicit archive commands. Use a new random key for each intent; missing/malformed
+is 400. PUT/PATCH use conditional writes and do not accept an idempotency header
+in this contract.
 
 Deduplication scope: authenticated principal + method + normalized target path
-(including identity) + canonical query (including exact Locale) + key. The
+(including identity) + canonical query (including exact Locale) + key. For
+`createSpace` the path Project is therefore part of the durable record scope. The
 fingerprint includes canonical JSON body (object keys sorted recursively,
 array order and explicit absence/null preserved); authorization is re-evaluated,
 never fingerprinted into a reusable grant. Same key and same fingerprint while
@@ -160,3 +165,20 @@ owned by their formal contracts and phases.
 ## P1-T010 effective permissions
 
 OpenAPI 0.4.0 adds GET/PUT `/projects/{projectId}/permissions`, with optional Space/Document scope. [ADR-010](../docs/adr/ADR-010-effective-permissions.md) defines the user-confirmed inheritance/custom rule and exact action matrix. PUT requires current strong If-Match; errors remain closed problem+json. `409 LAST_ADMINISTRATOR` is distinct from `ARCHIVED`, with no object data. Permission ETags include Organization generation and the complete principal view. Project ETags still cover the full Project authorization representation; Project creation replay refreshes authorization if the role has changed. Space/Document grants and modes invalidate Project list snapshots, including revoke/regrant. Empty actions in a successful self-removal acknowledgement are not a subsequent access grant. Existing unimplemented business routes apply the policy first, then return honest 501 for an allowed request; successful policy checks do not execute editing, review or publishing.
+
+## P1-T002 Space lifecycle and archive
+
+OpenAPI 0.5.0 adds `getSpace`/`updateSpace` and the two explicit archive commands, and
+implements all six Space lifecycle operations ([ADR-011](../docs/adr/ADR-011-space-lifecycle.md)).
+Space ETags digest `spaces.metadata_version` plus the complete returned representation and rotate
+on every successful write; `updateSpace` accepts `name` only under one strong If-Match.
+`listSpaces` uses permission-generation-bound snapshot cursors with the same 15-minute expiry
+and locking order as the Project list. `createSpace` persists a 24-hour exact replay scoped to
+principal + path Project + key, reauthorizing admission, the archived parent and the represented
+role on replay. `archiveProject`/`archiveSpace` are body-less POSTs requiring an Idempotency-Key;
+they freeze creation/edits and later builds without touching Revisions, Publications or live
+Sites, reject an archived parent (Space command) with 409 ARCHIVED, and treat an already
+archived target as an authorized no-op returning the current stable representation and ETag —
+the terminal freeze makes natural re-execution the exact replay, so no separate durable record
+is kept for the commands themselves. Concurrent same-key execution still reports 409
+IDEMPOTENCY_IN_PROGRESS via the transaction try-lock. Restore stays out of scope.

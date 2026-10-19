@@ -42,13 +42,20 @@ export function checkResponseSemantics(operation, status, input) {
   fail(body.status === status, "problem status differs from HTTP status");
   if (body.code === "INVALID_CURSOR")
     fail(operation.startsWith("list"), "cursor error on non-list");
+  // Idempotency keys belong to POST creation/archive commands only.
   if (body.code.startsWith("IDEMPOTENCY_"))
-    fail(operation.startsWith("create"), "idempotency error on non-POST");
+    fail(
+      operation.startsWith("create") || operation.startsWith("archive"),
+      "idempotency error on non-POST",
+    );
   if (body.code === "RESOURCE_CONFLICT")
     fail(
-      ["updateProject", "updateDocument", "updatePermissions"].includes(
-        operation,
-      ),
+      [
+        "updateProject",
+        "updateSpace",
+        "updateDocument",
+        "updatePermissions",
+      ].includes(operation),
       "metadata conflict on wrong operation",
     );
   if (body.code === "DOCUMENT_CONFLICT") {
@@ -190,10 +197,15 @@ export function validateExchange(api, exchange) {
         errors.push("successful save did not rotate version");
     }
     if (
-      ["getProject", "updateProject"].includes(operationId) &&
+      ["getProject", "updateProject", "archiveProject"].includes(operationId) &&
       body.projectId !== request.path?.projectId
     )
       errors.push("Project response identity mismatch");
+    if (
+      ["getSpace", "updateSpace", "archiveSpace"].includes(operationId) &&
+      body.spaceId !== request.path?.spaceId
+    )
+      errors.push("Space response identity mismatch");
     if (
       ["getDocument", "updateDocument"].includes(operationId) &&
       body.documentId !== request.path?.documentId
@@ -335,7 +347,10 @@ export function validateSequence(api, sequence) {
   } else {
     for (const current of sequence.exchanges.slice(1)) {
       if (
-        !first.operationId.startsWith("create") ||
+        !(
+          first.operationId.startsWith("create") ||
+          first.operationId.startsWith("archive")
+        ) ||
         current.operationId !== first.operationId ||
         canonical(current.request.path) !== canonical(first.request.path) ||
         canonical(current.request.query) !== canonical(first.request.query) ||

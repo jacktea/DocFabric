@@ -41,7 +41,7 @@ export interface paths {
     head?: never;
     /**
      * Update Project settings
-     * @description Requires effective Project administration permission. Archived Projects reject settings/content writes; archive/restore commands are out of scope. Changing defaultProductVersionId initializes only future Document/FAQ/Site objects; it never migrates existing applicability, sources or Publications.
+     * @description Requires effective Project administration permission. Archived Projects reject settings/content writes; the explicit archive command is POST /projects/{projectId}/archive and restore stays out of scope. Changing defaultProductVersionId initializes only future Document/FAQ/Site objects; it never migrates existing applicability, sources or Publications.
      */
     patch: operations["updateProject"];
     trace?: never;
@@ -60,7 +60,7 @@ export interface paths {
     put?: never;
     /**
      * Create a Space owned by the path Project
-     * @description Requires effective Space creation permission; archived Project rejects creation.
+     * @description Requires effective Space creation permission (Project administration); archived Project rejects creation. The path Project is the single owner; later requests cannot reparent the Space.
      */
     post: operations["createSpace"];
     delete?: never;
@@ -224,6 +224,76 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/spaces/{spaceId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one visible Space
+     * @description Owner Project is resolved server-side from the Space; a client cannot move a Space across Projects. Invisible, cross-Project and absent targets share one masked 404. Archived Spaces stay readable; the lifecycle field feeds later source resolution without touching any Publication.
+     */
+    get: operations["getSpace"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update Space-owned settings
+     * @description Requires effective Project administration permission; Project administrators govern Space lifecycle and settings, Space direct grants never confer them. Owner Project/identity are immutable. Archived Project or Space rejects the write; existing Revisions, Publications and Site data are never rewritten. If-Match is required for this representation; no silent overwrite is allowed.
+     */
+    patch: operations["updateSpace"];
+    trace?: never;
+  };
+  "/projects/{projectId}/archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Archive the Project explicitly
+     * @description Requires effective Project administration permission and an Idempotency-Key. Freezes new creation, edits and future publication builds; existing Revisions, Publications and live Sites are preserved and site deactivation stays a separate explicit operation. Archiving an already archived Project is an authorized no-op returning the current representation; restore is out of scope. The command carries no body.
+     */
+    post: operations["archiveProject"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/spaces/{spaceId}/archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Archive the Space explicitly
+     * @description Requires effective Project administration permission and an Idempotency-Key. Freezes new creation and edits inside the Space and removes it from later build source resolution; Documents, Revisions and Publications are preserved and existing Sites stay untouched. An archived parent Project rejects the command; archiving an already archived Space is an authorized no-op returning the current representation. Restore is out of scope. The command carries no body.
+     */
+    post: operations["archiveSpace"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -338,6 +408,10 @@ export interface components {
     };
     CreateSpace: {
       name: components["schemas"]["Name"];
+    };
+    /** @description Space-owned settings only. Lifecycle changes use the explicit archive command; owner Project, identity and permission inputs are immutable through this operation. */
+    UpdateSpace: {
+      name?: components["schemas"]["Name"];
     };
     /** @description 0..N distinct Collections of the owning Space for the same Document identity. primaryCollectionId is null or exactly one member of collectionIds. The server verifies same-Space ownership/existence and membership; JSON Schema alone cannot prove these relations. No ACL or Site navigation is created by membership. No reparenting via this DTO. */
     Membership: {
@@ -1256,6 +1330,7 @@ export interface operations {
       201: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
           [name: string]: unknown;
         };
         content: {
@@ -1671,6 +1746,152 @@ export interface operations {
       412: components["responses"]["MetadataPreconditionFailed"];
       422: components["responses"]["Invalid"];
       428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  getSpace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Space detail data for settings/overview consumers */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Space"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateSpace: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateSpace"];
+      };
+    };
+    responses: {
+      /** @description Updated settings */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Space"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  archiveProject: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Archived Project representation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Project"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["IdempotencyRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  archiveSpace: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Archived Space representation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Space"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived parent scope or idempotency rejection; no mutation */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["KeyReusedProblem"]
+            | components["schemas"]["KeyPendingProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
     };
   };
 }

@@ -21,6 +21,7 @@
 | [ADR-009](ADR-009-initial-identity.md)      | Initial identity and Project scope  | Accepted |
 
 [ADR-010 — Effective Core permissions](ADR-010-effective-permissions.md) 为 Accepted，承接 2026-10-19 用户确认的 Document 例外合成规则；验收归 P1-T010。
+[ADR-011 — Space lifecycle and archive boundary](ADR-011-space-lifecycle.md) 为 Accepted，承接 P1-T002 的 Space 表示/并发、显式单向归档命令与冻结边界；验收归 P1-T002。
 
 ## Frozen Direction
 

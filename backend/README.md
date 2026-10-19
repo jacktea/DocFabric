@@ -4,20 +4,20 @@ Go Modular Monolith 的 module 入口为 `github.com/jacktea/DocFabric/backend`�
 
 ## 目录与模块边界
 
-| 目录                                                         | 用途与当前交付                                                                                                                                                  |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cmd/server/`                                                | Core HTTP Server 进程入口（P0-T014 骨架）：配置、日志、health、数据库连接与优雅退出                                                                             |
-| `cmd/worker/`                                                | Outbox Worker 进程入口（P0-T015 骨架）：领取/成功/失败记录、重试与关停                                                                                          |
-| `internal/server/`                                           | Server 运行时：config 加载/校验、slog JSON 日志、`/healthz` `/readyz`、pgxpool 连接、路由组装、信号驱动的 graceful shutdown                                     |
-| `internal/worker/`                                           | Worker 运行时：config 加载/校验、slog JSON 日志、Outbox 存储操作（`FOR UPDATE SKIP LOCKED` 领取、processed/attempts/last_error 记录）、领取循环与 probe handler |
-| `internal/core/`                                             | Knowledge Core 模块边界（ADR-002）：绑定 T011 生成的 Core strict interface，P1-T001 实现四个 Project 操作与真实身份/组织隔离，其余 11 操作仍为 not implemented  |
-| `internal/coreapi/`                                          | T011 生成的 Core OpenAPI 绑定（严格接口、模型与路由），字节由 `pnpm codegen:check` 保护，不手改                                                                 |
-| `internal/kdoc/`                                             | KDoc 共享 validator 与 current-version migration                                                                                                                |
-| `internal/codegenspike/`                                     | T011 的 fixture-only transport probe（非业务服务）                                                                                                              |
-| `cmd/kdocvalidate/`、`cmd/kdocmigrate/`、`cmd/codegenspike/` | KDoc/迁移跨端比对与 codegen spike 入口                                                                                                                          |
-| `migrations/`                                                | 首批 PostgreSQL Migration 与存储层数据约束（P0-T012/T013）及 outbox `last_error` 列（P0-T015 `0004_outbox_worker.sql`）                                         |
+| 目录                                                         | 用途与当前交付                                                                                                                                                                                                   |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cmd/server/`                                                | Core HTTP Server 进程入口（P0-T014 骨架）：配置、日志、health、数据库连接与优雅退出                                                                                                                              |
+| `cmd/worker/`                                                | Outbox Worker 进程入口（P0-T015 骨架）：领取/成功/失败记录、重试与关停                                                                                                                                           |
+| `internal/server/`                                           | Server 运行时：config 加载/校验、slog JSON 日志、`/healthz` `/readyz`、pgxpool 连接、路由组装、信号驱动的 graceful shutdown                                                                                      |
+| `internal/worker/`                                           | Worker 运行时：config 加载/校验、slog JSON 日志、Outbox 存储操作（`FOR UPDATE SKIP LOCKED` 领取、processed/attempts/last_error 记录）、领取循环与 probe handler                                                  |
+| `internal/core/`                                             | Knowledge Core 模块边界（ADR-002）：绑定 T011 生成的 Core strict interface，P1-T001 实现四个 Project 操作与真实身份/组织隔离，P1-T010 权限读改，P1-T002 六个 Space 生命周期操作，其余 9 操作仍为 not implemented |
+| `internal/coreapi/`                                          | T011 生成的 Core OpenAPI 绑定（严格接口、模型与路由），字节由 `pnpm codegen:check` 保护，不手改                                                                                                                  |
+| `internal/kdoc/`                                             | KDoc 共享 validator 与 current-version migration                                                                                                                                                                 |
+| `internal/codegenspike/`                                     | T011 的 fixture-only transport probe（非业务服务）                                                                                                                                                               |
+| `cmd/kdocvalidate/`、`cmd/kdocmigrate/`、`cmd/codegenspike/` | KDoc/迁移跨端比对与 codegen spike 入口                                                                                                                                                                           |
+| `migrations/`                                                | 首批 PostgreSQL Migration 与存储层数据约束（P0-T012/T013）及 outbox `last_error` 列（P0-T015 `0004_outbox_worker.sql`）                                                                                          |
 
-P1-T001 的项目 API 已交付；P1-T010 已补齐 Space/Document 有效权限，发布与内容业务仍归后续 Issue。
+P1-T001 的项目 API 已交付；P1-T010 已补齐 Space/Document 有效权限；P1-T002 交付 Space 生命周期与 Project/Space 显式归档（ADR-011），发布与内容业务仍归后续 Issue。
 
 ## Server 骨架（P0-T014）
 
@@ -39,7 +39,7 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=docfabric \
 - 日志为 stdout 的 slog JSON；启动输出监听地址，连接/关闭事件可追溯。
 - 路由：`GET /healthz`（存活，不触库）、`GET /readyz`（就绪，实测数据库 ping）、
   `/api/v1/*` 挂载 T011 生成的 Core strict handler（OpenAPI server base path）。
-- P1-T001 的四个 Project 操作使用真实 PostgreSQL 身份、授权、problem+json、ETag、cursor 和幂等状态；P1-T010 另实现两个权限操作，其余 11 操作鉴权后经生成 handler 返回 501。无 pool 的 P0 兼容测试保持骨架行为，不是生产模式。
+- P1-T001 的四个 Project 操作使用真实 PostgreSQL 身份、授权、problem+json、ETag、cursor 和幂等状态；P1-T010 另实现两个权限操作；P1-T002 实现六个 Space 生命周期操作（列表/创建/详情/改名/双归档），其余 9 操作鉴权后经生成 handler 返回 501。无 pool 的 P0 兼容测试保持骨架行为，不是生产模式。
 - 退出：SIGINT/SIGTERM 触发有限时长的排水并关闭数据库连接池，正常退出 0；再次信号强制退出
   130/143；配置/连接失败 1。
 

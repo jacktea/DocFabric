@@ -1,19 +1,21 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core REST API
-  version: 0.4.0
+  version: 0.5.0
   description: >-
-    Formal Core contract, extended by P1-T001 with initial identity and four running Project operations.
+    Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
+    by P1-T010 with effective permissions, and by P1-T002 with the Space
+    lifecycle (list/create/read/rename, explicit Project/Space archive).
     Organization and Project are distinct scopes; Space owns Documents, Site
     consumes immutable Publications. /draft denotes a mutable WorkingCopy,
     never a Draft or Branch entity. Saving does not create a Revision. Creating
     an immutable Revision does not approve or publish it. Editorial actions
     target an exact documentId/locale/revision in Phase 1. API DefinitionRevision
     has its own lifecycle and is not a Document Revision. T010 defines problem+json, conditional writes, cursor pagination and POST
-    idempotency. See api/PROTOCOL.md and ADR-009 for implemented scope and initial bearer identity.
+    idempotency. See api/PROTOCOL.md and ADR-009/010/011 for implemented scope and initial bearer identity.
 servers:
   - url: /api/v1
-    description: Relative service root; Project and permission operations implemented, remaining business operations return 501
+    description: Relative service root; Project, permission and Space lifecycle operations implemented, remaining business operations return 501
 security:
   - bearerAuth: []
 tags:
@@ -105,7 +107,8 @@ paths:
       summary: Update Project settings
       description: >-
         Requires effective Project administration permission. Archived Projects
-        reject settings/content writes; archive/restore commands are out of scope.
+        reject settings/content writes; the explicit archive command is
+        POST /projects/{projectId}/archive and restore stays out of scope.
         Changing defaultProductVersionId initializes only future Document/FAQ/Site
         objects; it never migrates existing applicability, sources or Publications.
       requestBody:
@@ -159,7 +162,10 @@ paths:
       tags: [Spaces]
       operationId: createSpace
       summary: Create a Space owned by the path Project
-      description: Requires effective Space creation permission; archived Project rejects creation.
+      description: >-
+        Requires effective Space creation permission (Project administration);
+        archived Project rejects creation. The path Project is the single
+        owner; later requests cannot reparent the Space.
       requestBody:
         required: true
         content:
@@ -173,6 +179,7 @@ paths:
           description: Space created
           headers:
             Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Space" }
@@ -517,6 +524,141 @@ paths:
         "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
         "422": { $ref: "#/components/responses/Invalid" }
         "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /spaces/{spaceId}:
+    parameters:
+      - { $ref: "#/components/parameters/SpaceId" }
+    get:
+      tags: [Spaces]
+      operationId: getSpace
+      summary: Read one visible Space
+      description: >-
+        Owner Project is resolved server-side from the Space; a client cannot
+        move a Space across Projects. Invisible, cross-Project and absent
+        targets share one masked 404. Archived Spaces stay readable; the
+        lifecycle field feeds later source resolution without touching any
+        Publication.
+      responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Space detail data for settings/overview consumers
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Space" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Spaces]
+      operationId: updateSpace
+      summary: Update Space-owned settings
+      description: >-
+        Requires effective Project administration permission; Project
+        administrators govern Space lifecycle and settings, Space direct grants
+        never confer them. Owner Project/identity are immutable. Archived
+        Project or Space rejects the write; existing Revisions, Publications
+        and Site data are never rewritten. If-Match is required for this
+        representation; no silent overwrite is allowed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateSpace" }
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      responses:
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Updated settings
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Space" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/archive:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [Projects]
+      operationId: archiveProject
+      summary: Archive the Project explicitly
+      description: >-
+        Requires effective Project administration permission and an
+        Idempotency-Key. Freezes new creation, edits and future publication
+        builds; existing Revisions, Publications and live Sites are preserved
+        and site deactivation stays a separate explicit operation. Archiving an
+        already archived Project is an authorized no-op returning the current
+        representation; restore is out of scope. The command carries no body.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Archived Project representation
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/IdempotencyRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /spaces/{spaceId}/archive:
+    parameters:
+      - { $ref: "#/components/parameters/SpaceId" }
+    post:
+      tags: [Spaces]
+      operationId: archiveSpace
+      summary: Archive the Space explicitly
+      description: >-
+        Requires effective Project administration permission and an
+        Idempotency-Key. Freezes new creation and edits inside the Space and
+        removes it from later build source resolution; Documents, Revisions and
+        Publications are preserved and existing Sites stay untouched. An
+        archived parent Project rejects the command; archiving an already
+        archived Space is an authorized no-op returning the current
+        representation. Restore is out of scope. The command carries no body.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Archived Space representation
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Space" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived parent scope or idempotency rejection; no mutation
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/KeyReusedProblem" }
+                  - { $ref: "#/components/schemas/KeyPendingProblem" }
+        "422": { $ref: "#/components/responses/Invalid" }
 components:
   securitySchemes:
     bearerAuth:
@@ -884,6 +1026,16 @@ components:
       type: object
       additionalProperties: false
       required: [name]
+      properties:
+        name: { $ref: "#/components/schemas/Name" }
+    UpdateSpace:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: >-
+        Space-owned settings only. Lifecycle changes use the explicit archive
+        command; owner Project, identity and permission inputs are immutable
+        through this operation.
       properties:
         name: { $ref: "#/components/schemas/Name" }
     Membership:

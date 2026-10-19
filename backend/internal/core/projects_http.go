@@ -20,54 +20,71 @@ type projectWire struct {
 	body    map[string]json.RawMessage
 }
 
-// ProjectHandler mounts the Project and permission operations. Remaining
-// generated business routes share the policy boundary and retain honest 501s.
+// ProjectHandler mounts the Project, permission and Space lifecycle
+// operations. Remaining generated business routes share the policy boundary
+// and retain honest 501s.
 func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 	if a.db == nil {
 		return fallback
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := strings.TrimPrefix(r.URL.Path, "/api/v1")
-		single := strings.HasPrefix(path, "/projects/") && !strings.Contains(strings.TrimPrefix(path, "/projects/"), "/")
+		segment := strings.Split(strings.Trim(path, "/"), "/")
+		single := strings.HasPrefix(path, "/projects/") && len(segment) == 2
 		collection := path == "/projects"
-		permission := strings.HasPrefix(path, "/projects/") && strings.HasSuffix(path, "/permissions") && strings.Count(path, "/") == 3 && (r.Method == "GET" || r.Method == "PUT")
-		if !(permission || collection && (r.Method == "GET" || r.Method == "POST") || single && (r.Method == "GET" || r.Method == "PATCH")) {
+		permission := len(segment) == 3 && segment[0] == "projects" && segment[2] == "permissions" && (r.Method == "GET" || r.Method == "PUT")
+		projectArchive := len(segment) == 3 && segment[0] == "projects" && segment[2] == "archive" && r.Method == "POST"
+		projectSpaces := len(segment) == 3 && segment[0] == "projects" && segment[2] == "spaces" && (r.Method == "GET" || r.Method == "POST")
+		spaceSingle := strings.HasPrefix(path, "/spaces/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
+		spaceArchive := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "archive" && r.Method == "POST"
+		if !(permission || projectArchive || projectSpaces || spaceSingle || spaceArchive ||
+			collection && (r.Method == "GET" || r.Method == "POST") ||
+			single && (r.Method == "GET" || r.Method == "PATCH")) {
 			a.pendingHandler(w, r, fallback)
 			return
 		}
 		wire := &projectWire{request: r}
+		// Archive commands are body-less POSTs; every other write carries one
+		// JSON object. A trailing archive body is malformed, not ignored.
 		if r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
-			media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-			if err != nil || media != "application/json" {
-				_ = problem("MALFORMED_REQUEST").write(w)
-				return
-			}
-			decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
-			open, err := decoder.Token()
-			if err != nil || open != json.Delim('{') {
-				_ = problem("MALFORMED_REQUEST").write(w)
-				return
-			}
-			wire.body = map[string]json.RawMessage{}
-			for decoder.More() {
-				key, e := decoder.Token()
-				name, valid := key.(string)
-				_, duplicate := wire.body[name]
-				var value json.RawMessage
-				if e != nil || !valid || duplicate || decoder.Decode(&value) != nil {
+			if projectArchive || spaceArchive {
+				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
 				}
-				wire.body[name] = value
-			}
-			if close, e := decoder.Token(); e != nil || close != json.Delim('}') {
-				_ = problem("MALFORMED_REQUEST").write(w)
-				return
-			}
-			var extra any
-			if decoder.Decode(&extra) != io.EOF {
-				_ = problem("MALFORMED_REQUEST").write(w)
-				return
+			} else {
+				media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+				if err != nil || media != "application/json" {
+					_ = problem("MALFORMED_REQUEST").write(w)
+					return
+				}
+				decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+				open, err := decoder.Token()
+				if err != nil || open != json.Delim('{') {
+					_ = problem("MALFORMED_REQUEST").write(w)
+					return
+				}
+				wire.body = map[string]json.RawMessage{}
+				for decoder.More() {
+					key, e := decoder.Token()
+					name, valid := key.(string)
+					_, duplicate := wire.body[name]
+					var value json.RawMessage
+					if e != nil || !valid || duplicate || decoder.Decode(&value) != nil {
+						_ = problem("MALFORMED_REQUEST").write(w)
+						return
+					}
+					wire.body[name] = value
+				}
+				if close, e := decoder.Token(); e != nil || close != json.Delim('}') {
+					_ = problem("MALFORMED_REQUEST").write(w)
+					return
+				}
+				var extra any
+				if decoder.Decode(&extra) != io.EOF {
+					_ = problem("MALFORMED_REQUEST").write(w)
+					return
+				}
 			}
 		}
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
@@ -87,6 +104,42 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				if err == nil {
 					err = result.VisitGetPermissionsResponse(w)
 				}
+			}
+		case projectArchive:
+			result, e := a.ArchiveProject(ctx, coreapi.ArchiveProjectRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitArchiveProjectResponse(w)
+			}
+		case spaceArchive:
+			result, e := a.ArchiveSpace(ctx, coreapi.ArchiveSpaceRequestObject{SpaceId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitArchiveSpaceResponse(w)
+			}
+		case projectSpaces && r.Method == "GET":
+			result, e := a.ListSpaces(ctx, coreapi.ListSpacesRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitListSpacesResponse(w)
+			}
+		case projectSpaces:
+			result, e := a.CreateSpace(ctx, coreapi.CreateSpaceRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateSpaceResponse(w)
+			}
+		case spaceSingle && r.Method == "GET":
+			result, e := a.GetSpace(ctx, coreapi.GetSpaceRequestObject{SpaceId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetSpaceResponse(w)
+			}
+		case spaceSingle:
+			result, e := a.UpdateSpace(ctx, coreapi.UpdateSpaceRequestObject{SpaceId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitUpdateSpaceResponse(w)
 			}
 		case collection && r.Method == "GET":
 			result, e := a.ListProjects(ctx, coreapi.ListProjectsRequestObject{})
@@ -150,6 +203,16 @@ func (p *projectResponse) VisitListProjectsResponse(w http.ResponseWriter) error
 func (p *projectResponse) VisitCreateProjectResponse(w http.ResponseWriter) error { return p.write(w) }
 func (p *projectResponse) VisitGetProjectResponse(w http.ResponseWriter) error    { return p.write(w) }
 func (p *projectResponse) VisitUpdateProjectResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitArchiveProjectResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitListSpacesResponse(w http.ResponseWriter) error  { return p.write(w) }
+func (p *projectResponse) VisitCreateSpaceResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitGetSpaceResponse(w http.ResponseWriter) error    { return p.write(w) }
+func (p *projectResponse) VisitUpdateSpaceResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitArchiveSpaceResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
 
 func problem(code string) *projectResponse {
 	type spec struct {

@@ -516,3 +516,126 @@ func (s *Server) UpdatePermissions(ctx context.Context, request coreapi.UpdatePe
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
 }
+func (s *Server) GetSpace(ctx context.Context, request coreapi.GetSpaceRequestObject) (coreapi.GetSpaceResponseObject, error) {
+	e, err := prepare(ctx, "getSpace", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetSpace200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetSpace400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetSpace401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetSpace403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetSpace404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetSpace422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) UpdateSpace(ctx context.Context, request coreapi.UpdateSpaceRequestObject) (coreapi.UpdateSpaceResponseObject, error) {
+	e, err := prepare(ctx, "updateSpace", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.UpdateSpace200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.UpdateSpace400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UpdateSpace401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UpdateSpace403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UpdateSpace404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.UpdateSpace409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.UpdateSpace412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UpdateSpace422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.UpdateSpace428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
+}
+func (s *Server) ArchiveProject(ctx context.Context, request coreapi.ArchiveProjectRequestObject) (coreapi.ArchiveProjectResponseObject, error) {
+	e, err := prepare(ctx, "archiveProject", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ArchiveProject200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ArchiveProject400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ArchiveProject401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ArchiveProject403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ArchiveProject404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ArchiveProject409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ArchiveProject422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ArchiveSpace(ctx context.Context, request coreapi.ArchiveSpaceRequestObject) (coreapi.ArchiveSpaceResponseObject, error) {
+	e, err := prepare(ctx, "archiveSpace", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ArchiveSpace200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ArchiveSpace400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ArchiveSpace401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ArchiveSpace403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ArchiveSpace404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ArchiveSpace409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ArchiveSpace422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}

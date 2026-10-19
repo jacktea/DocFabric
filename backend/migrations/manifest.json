@@ -7,6 +7,7 @@
     "0003_data_constraints.sql",
     "0004_outbox_worker.sql",
     "0005_identity_projects.sql",
-    "0006_effective_permissions.sql"
+    "0006_effective_permissions.sql",
+    "0007_space_lifecycle.sql"
   ]
 }

@@ -1,0 +1,145 @@
+{
+  "date": "2026-10-19",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "f800c4689b26130cb55ceb3ee3aec389acccba9e",
+  "owner": "ZCode (GLM-5.3)",
+  "evidenceKind": "actual exit codes and derived summaries; not a raw transcript or independent review",
+  "commands": [
+    {
+      "command": "git status --short --branch && git rev-parse HEAD && git log -1 --format='%H %s' -- docs/issues/evidence/P1-T010-implementation.md",
+      "exitCode": 0,
+      "result": "Clean tree on codex/phase-1-knowledge-core at f800c4689b26130cb55ceb3ee3aec389acccba9e; handoff baseline confirmed before any edit."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T010-implementation-audit.mjs",
+      "exitCode": 0,
+      "result": "Dependency evidence intact: P1-T010 Done/self_review_passed, 773 protected files, 93 other Issues and 9 Gates unchanged."
+    },
+    {
+      "command": "node scripts/openapi-contract.mjs",
+      "exitCode": 1,
+      "result": "First fixture iteration: new ETag values were unquoted and violated the StrongETag pattern; fixed by quoting metadata-1/metadata-2 in cases/protocol fixtures."
+    },
+    {
+      "command": "node scripts/openapi-contract.mjs",
+      "exitCode": 0,
+      "result": "21 operations, 69 cases, 188 protocol entries, 24 sequences validated against the formal OpenAPI and protocol semantics after the P1-T002 extension."
+    },
+    {
+      "command": "pnpm codegen",
+      "exitCode": 0,
+      "result": "OpenAPI 0.5.0, 21 operations; Go interface/models, TS schema, fixture replay adapter and provenance manifest regenerated reproducibly."
+    },
+    {
+      "command": "go build ./... && go vet ./... && gofmt -l . && go test ./internal/core ./internal/server",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "exitCode": 0,
+      "result": "Compilation, vet, formatting and ordinary unit checks; real-DB integration tests skipped here and run via core:integration below."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 1,
+      "result": "api-protocol.mjs rule extension needed Prettier reformatting; applied with the repository formatter."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 1,
+      "result": "Two stale historical count assertions: db-migrate.test.mjs expected versions 1..6, api-protocol.test.mjs expected 157 entries/22 sequences; updated to the delivered 1..7 and 188/24."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 1,
+      "result": "Fixture-only codegen adapter cannot round-trip schema-foreign inputs: getSpace-400 carried an unknown query parameter and updateSpace-422 carried an additionalProperties violation; reshaped those two fixtures (path-only malformed request; empty-string name) without weakening the covered statuses."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Root Node suites 56/56 including the 216-exchange generated TS client / Go strict HTTP replay over all 21 operations."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "Seed data violated document_variants foreign key/state CHECK by setting approved_revision before the referenced revision row existed; reordered to insert variant as draft, then revision, then approve."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "Real SQL rejected COALESCE(enum_column,''): the empty string is not a valid enum label; switched to COALESCE(role::text,'')."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "Two test-authoring defects: duplicate project_memberships insert for an existing member, and LIVE_CONTRACT operation mapping that ignored query suffixes plus missing project routes; both fixed in the test only."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "Concurrent-create assertion assumed exactly one 201, but a legitimately committed durable replay also returns 201; replaced with the protocol-exact assertion: exactly one durable space row and every response either the identical recorded success or 409 IDEMPOTENCY_IN_PROGRESS."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "Cross-project negative case used a principal who was genuinely administrator of the target project; switched the denial to a plain editor member of that project."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "Disposable PostgreSQL 17.2 (pinned digest) + real HTTP/two instances: migration-chain upgrade with preserved legacy identities/grants, actual identity-bootstrap CLI, and 309 real HTTP responses validated against formal OpenAPI schemas and headers (Projects/Permissions regressions plus the new Spaces suite)."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TypeScript 5.9.3."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Prettier/checkJs/gofmt/vet and migration inputs clean after all later edits."
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Real Go build and workspace TypeScript emission."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "Formal KDoc/Publication/OpenAPI/protocol fixtures plus migration --check and codegen drift gate."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "0.5.0 / 21 operations regenerate byte-identically."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "exitCode": 0,
+      "result": "Dedicated throwaway database: 7 ordered versions, 26 tables, replay, drift rejection, transactional DDL rollback and original data semantics."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 1,
+      "result": "Historical public-table count assertion still expected 24; updated to 26 with the 0007 tables named."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "Fresh and upgrade paths both pass the full positive/negative constraint suite."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "Real binary against migrated throwaway PostgreSQL: config diagnostics, health/readiness, unauthenticated business 401, SIGTERM exit 0, zero leaked connections."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "Worker retry/dead-letter/concurrent-claim boundary and graceful shutdown regressions under migration 0007."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T002-audit.mjs",
+      "exitCode": 0,
+      "result": "Fixed-baseline audit at Review/Done: unchanged branch topology, all other Issues/Gates preserved, historical bytes protected, fixture deltas limited to the documented ETag additions and new entries, manifest append-only, all required commands recorded exit 0."
+    }
+  ]
+}

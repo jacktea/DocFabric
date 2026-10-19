@@ -1,7 +1,9 @@
 // Package core is the Knowledge Core module boundary of the Go modular
 // monolith (ADR-002). P1-T001 implements four Project operations with real
 // identity and PostgreSQL state. P1-T010 adds effective permissions and direct
-// grant management; unowned operations retain an honest 501 after authorization.
+// grant management. P1-T002 adds the Space lifecycle (list/create/read/rename
+// and explicit Project/Space archive); unowned operations retain an honest 501
+// after authorization.
 package core
 
 import (
@@ -79,12 +81,28 @@ func (*API) ListProjectDocuments(context.Context, coreapi.ListProjectDocumentsRe
 	return nil, ErrNotImplemented
 }
 
-func (*API) ListSpaces(context.Context, coreapi.ListSpacesRequestObject) (coreapi.ListSpacesResponseObject, error) {
-	return nil, ErrNotImplemented
+func (a *API) ListSpaces(ctx context.Context, r coreapi.ListSpacesRequestObject) (coreapi.ListSpacesResponseObject, error) {
+	return a.projectOperation(ctx, "space-list", r.ProjectId, r)
 }
 
-func (*API) CreateSpace(context.Context, coreapi.CreateSpaceRequestObject) (coreapi.CreateSpaceResponseObject, error) {
-	return nil, ErrNotImplemented
+func (a *API) CreateSpace(ctx context.Context, r coreapi.CreateSpaceRequestObject) (coreapi.CreateSpaceResponseObject, error) {
+	return a.projectOperation(ctx, "space-create", r.ProjectId, r)
+}
+
+func (a *API) GetSpace(ctx context.Context, r coreapi.GetSpaceRequestObject) (coreapi.GetSpaceResponseObject, error) {
+	return a.projectOperation(ctx, "space-get", r.SpaceId, r)
+}
+
+func (a *API) UpdateSpace(ctx context.Context, r coreapi.UpdateSpaceRequestObject) (coreapi.UpdateSpaceResponseObject, error) {
+	return a.projectOperation(ctx, "space-update", r.SpaceId, r)
+}
+
+func (a *API) ArchiveSpace(ctx context.Context, r coreapi.ArchiveSpaceRequestObject) (coreapi.ArchiveSpaceResponseObject, error) {
+	return a.projectOperation(ctx, "space-archive", r.SpaceId, r)
+}
+
+func (a *API) ArchiveProject(ctx context.Context, r coreapi.ArchiveProjectRequestObject) (coreapi.ArchiveProjectResponseObject, error) {
+	return a.projectOperation(ctx, "project-archive", r.ProjectId, r)
 }
 
 func (*API) ListSpaceDocuments(context.Context, coreapi.ListSpaceDocumentsRequestObject) (coreapi.ListSpaceDocumentsResponseObject, error) {

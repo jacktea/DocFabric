@@ -105,7 +105,7 @@ try {
   );
   query(migrationSQL(migrations));
   console.log(
-    "PASS: P0 versions 1..4 → P1 versions 5..6 upgrade preserves pre-existing identities, explicit grants and default inheritance; migration replay passes.",
+    `PASS: P0 prefix 1..4 → all ${migrations.length} delivered versions upgrade preserves pre-existing identities, explicit grants and default inheritance; migration replay passes.`,
   );
   const mapping = docker(["port", container, "5432/tcp"]);
   const port = mapping.split(":").at(-1);
@@ -156,7 +156,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions)Integration",
+      "Test(Projects|Permissions|Spaces)Integration",
     ],
     { cwd: new URL("../backend", import.meta.url), env, encoding: "utf8" },
   );
