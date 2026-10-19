@@ -1,10 +1,12 @@
 # DocFabric Status
 
-Last updated: 2026-10-18
+Last updated: 2026-10-19
 
 ## Current Stage
 
-**Phase 0 — P0-T001～P0-T015 Done（15 / 21）**
+**Phase 0 — P0-T001～P0-T016 Done（16 / 21）**
+
+2026-10-19 本轮仅执行 P0-T016（Admin Web Skeleton），cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@cea9ee3345bbfcf542cd2988079967d3d59e26c8`（T015 交付提交）。T003 Done 依赖证据已复核，开工前复跑 T015 审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner Codex（Gemini 3.8 Flash）。交付 `apps/admin-web/` 独立前端子包（React 19 + TypeScript + Vite + Tailwind CSS，锁定依赖精确版本），遵循设计冻结决定 A.1 严格实现组织级 Project Hub 与统一 Project App Shell 分离：项目内无组织切换器，顶栏仅设单一 Project Switcher（项目名称为第一视觉要素，所属组织次要展示，支持搜索过滤与星标）；组织切换与新建项目统一收敛在 Hub 主页；侧边栏仅承担导航与上下文，绝无持久创建 CTA 与 AI/实时协作占位；工作区插槽展示锁定的 `● SHELL_LOCKED` 声明及几何约束指标；封装自包含离线矢量 SVG 图标组件（40+ 路径，无外网依赖）；交付 3 组自动化测试断言导航隔离与状态矩阵不变量；交付自动化无头 Chrome 截图脚本生成 7 个全景场景高清截图与 report.json。逐包命令与根六项命令（toolchain:check/lint/test/build/validate-contracts/codegen:check）全部 exit 0；[执行记录](docs/issues/evidence/P0-T016.md)。骨架使用开发 fixture 并声明边界，后端 Core 15 操作如实保持 501，无真实数据库连接，业务编校与发布归 Phase 1+，P0-EXIT 未放行。
 
 2026-10-18 本轮仅执行 P0-T015（Worker Skeleton），cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@67b3af26bb94abac879d6c630840b783238bc09a`（T014 交付提交）。T013 Done 依赖证据已复核，开工前复跑 T014 审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner ZCode（GLM-5.3）。交付 `backend/cmd/worker` + `internal/worker`（config/slog JSON 日志、Outbox 存储操作、领取循环；`FOR UPDATE SKIP LOCKED` 同事务领取/处理/落账，成功提交 `processed_at`、失败提交 `attempts+1`/`last_error`/指数退避 `available_at`，上限死信留在原地）与 forward migration `0004_outbox_worker.sql`（仅加 `outbox_events.last_error`）。投递明确为 at-least-once，不声称 exactly-once；唯一可完成类型 `outbox.probe` 无业务语义，未注册类型如实失败重试。无新 npm/Go 依赖（go.mod/go.sum/pnpm-lock 字节不变）。`pnpm worker:smoke` 在一次性 PostgreSQL 17.2 容器应用全部 4 份迁移后实测：配置诊断、不可达拒绝、门控真实库 Go worker 测试（领取/成功、重试+退避、死信、双池并发恰好一次）、双会话 psql 锁边界（锁定行跳过、回滚重投）、真实二进制成功/失败重试至死信稳定/双 worker 并发 8 事件各恰好一次/SIGTERM 优雅退出 0 且零残留连接。因迁移/manifest 变更复跑 db:smoke/db:constraints（T012 前缀显式固定为 0001–0002）/server:smoke 均 exit 0；最终六项根命令 + 四 smoke 全 exit 0；[执行记录](docs/issues/evidence/P0-T015.md)。业务 producer、搜索索引器、站点构建器与有效权限归 Phase 1+，P0-EXIT 未放行。
 

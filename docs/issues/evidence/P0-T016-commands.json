@@ -1,0 +1,100 @@
+{
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baselineCommit": "cea9ee3345bbfcf542cd2988079967d3d59e26c8",
+  "branch": "codex/p0-t001-workspace",
+  "runs": [
+    {
+      "command": "node docs/issues/evidence/P0-T015-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Pre-work verification of predecessor T015 audit on clean baseline: all invariant assertions pass."
+    },
+    {
+      "command": "pnpm install",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Installed dependencies for @docfabric/admin-web (react@19.0.0, react-dom@19.0.0, vite@6.2.0, @vitejs/plugin-react@4.3.4, typescript@5.9.3, tailwindcss@3.4.17, postcss@8.5.3, autoprefixer@10.4.20, prettier@3.6.2); updated pnpm-lock.yaml."
+    },
+    {
+      "command": "pnpm --dir apps/admin-web run format",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Prettier code style check and write across apps/admin-web/src and configuration files."
+    },
+    {
+      "command": "pnpm --dir apps/admin-web run lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Prettier check and tsc --noEmit pass cleanly with zero errors."
+    },
+    {
+      "command": "pnpm --dir apps/admin-web run test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Node test runner executed 3 suites (navigation-isolation, state-matrix-invariants, switcher-state); 3/3 pass."
+    },
+    {
+      "command": "pnpm --dir apps/admin-web run build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Vite production build succeeds, outputting dist/index.html, dist/assets/index-*.css and dist/assets/index-*.js."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Automated headless Chrome captured 7 crisp screenshots covering desktop shell, switcher popover, hub, org popover, empty search state, tablet (1024x768), and narrow screen (768x1024), recorded in docs/issues/evidence/screenshots/report.json."
+    },
+    {
+      "command": "pnpm codegen",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Updated tools/codegen/manifest.json to reflect new pnpm-lock.yaml sha256 digest."
+    }
+  ],
+  "finalAcceptance": [
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Prettier formatting across workspace, root tsconfig check, go work, go list, admin-web lint, core-client lint, gofmt, go vet all pass exit 0."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "All 52 root tests pass; admin-web tests pass (3/3); core-client tsc pass; go test ./... pass."
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "admin-web build (vite production), core-client build, go build ./... pass exit 0."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "KDoc/Publication/AirPLM/OpenAPI contracts, protocol replay and migration checks pass exit 0."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Codegen check: 0.2.0, 15 operations, reproducible, zero drift."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "All 7 screenshots generated and verified in docs/issues/evidence/screenshots/."
+    }
+  ],
+  "limits": "Admin Web skeleton with mock fixtures only; Core 15 operations remain 501 on backend; no live database connection or persistent state; no AI/collaborative runtime features; Phase 0 scope locked."
+}

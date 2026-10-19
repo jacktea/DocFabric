@@ -1,0 +1,63 @@
+import React from "react";
+import type { Organization, Project, OperatorUser } from "../../types";
+import { TopBar } from "../layout/TopBar";
+import { ProjectSidebar } from "../layout/ProjectSidebar";
+import { WorkspaceSlot } from "./WorkspaceSlot";
+
+interface ProjectAppShellProps {
+  currentOrg: Organization;
+  currentProject: Project;
+  projects: Project[];
+  user: OperatorUser;
+  activeRoute: string;
+  initialSwitcherOpen?: boolean;
+  onSelectRoute: (routeId: string) => void;
+  onSelectProject: (project: Project) => void;
+  onNavigateToHub: () => void;
+}
+
+export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
+  currentOrg,
+  currentProject,
+  projects,
+  user,
+  activeRoute,
+  initialSwitcherOpen = false,
+  onSelectRoute,
+  onSelectProject,
+  onNavigateToHub,
+}) => {
+  return (
+    <div className="h-full flex flex-col overflow-hidden bg-slate-50">
+      {/* 1. Global Top Bar */}
+      <TopBar
+        user={user}
+        currentOrg={currentOrg}
+        currentProject={currentProject}
+        activeScope="project"
+        pageTitle={activeRoute === "overview" ? "总览" : activeRoute}
+        onNavigateToHub={onNavigateToHub}
+      />
+
+      {/* 2. Main Workspace: Project Sidebar + Content Slot */}
+      <div className="flex-1 flex overflow-hidden">
+        <ProjectSidebar
+          currentProject={currentProject}
+          projects={projects}
+          currentOrg={currentOrg}
+          user={user}
+          activeRoute={activeRoute}
+          initialSwitcherOpen={initialSwitcherOpen}
+          onSelectRoute={onSelectRoute}
+          onSelectProject={onSelectProject}
+          onNavigateToHub={onNavigateToHub}
+        />
+
+        <WorkspaceSlot
+          currentProject={currentProject}
+          activeRoute={activeRoute}
+        />
+      </div>
+    </div>
+  );
+};
