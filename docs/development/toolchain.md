@@ -33,7 +33,7 @@ pnpm install --frozen-lockfile
 pnpm toolchain:check
 ```
 
-安装命令从 `packageManager` 读取 `pnpm@版本`，不要改用 latest；无需依赖 Corepack 是否随 Node 安装。当前机器已安装所选运行时，无需重装。P0-T020 已交付 CI 基线（[.github/workflows/ci.yml](../../.github/workflows/ci.yml)）：读取 `.go-version`、`.node-version`、`packageManager` 与 lockfile，frozen install 并调用相同根命令（见下方 CI 基线章节）。远端 workflow 尚未实际运行（仓库无 GitHub 远端授权，未 push），远端结果如实保持待验证。
+安装命令从 `packageManager` 读取 `pnpm@版本`，不要改用 latest；无需依赖 Corepack 是否随 Node 安装。当前机器已安装所选运行时，无需重装。P0-T020 已交付 CI 基线（[.github/workflows/ci.yml](../../.github/workflows/ci.yml)）：读取 `.go-version`、`.node-version`、`packageManager` 与 lockfile，frozen install 并调用相同根命令（见下方 CI 基线章节）。2026-10-19 经用户授权推送后，[精确候选的远端 CI](https://github.com/jacktea/DocFabric/actions/runs/39217290737) 两个 job 已通过，首次失败与修复见 [Gate 补证据](../issues/evidence/P0-EXIT-CI.md)。
 
 ## CI 基线（P0-T020）
 
@@ -50,7 +50,7 @@ CI 定义在 [.github/workflows/ci.yml](../../.github/workflows/ci.yml)，`push`
 
 边界与注意事项（如实）：
 
-- **远端 workflow 尚未运行**：本仓库当前无 GitHub 远端与 push 授权，没有任何远端运行记录。本地以同一命令序列通过只证明"CI 会执行同样的检查"，不等于远端 CI 已通过；取得真实远端运行证据前，远端结果保持"待验证"。
+- **远端实际结果**：2026-10-19 用户授权推送后，初次 run 39216733177 因 Renderer 测试依赖已有 dist 失败；新增测试 before hook 实际构建 normal fixture 后，run 39217290737 在精确 head `7ba49cca99fe72c18474f2c7237c66809a0e1fb7` 的两个 job 均 success。Runner 实测 Ubuntu 24.04.5，Action 运行时弃用与镜像迁移提示保留在 [元数据与日志摘要](../issues/evidence/P0-EXIT-CI-run.json)；不以本地同命令代替远端结果。P0-T020 历史未运行证据保持原文。
 - CI 基线不含 `db:constraints`/`server:smoke`/`worker:smoke`（不在本 Issue 验证清单内，仍为本地 Docker 验收；后续 Issue 如需可扩展）；没有生产部署、没有覆盖率门槛、没有 `--if-present` 式空命令。
 - 构建缓存关闭（`setup-go` 显式 `cache: false`、`setup-node` 未启用缓存）：基线以可复现优先；未来启用时必须显式指定依赖文件路径并补验证。
 - `db:smoke` 按 digest 匿名拉取 Docker Hub 镜像，可能受匿名拉取限流影响；失败时查看该 job 的诊断步骤输出。
@@ -82,7 +82,7 @@ node --test scripts/kdoc-validator.test.mjs scripts/kdoc-migration.test.mjs scri
 
 在原有 49 条 KDoc、23 条迁移与 158 个完整 HTTP 交换外，新增三组 Publication 的 23 份内嵌 KDoc 各自原文、未来版本、非法 HTML 共 69 条 TS/Go validator 与 migration 完整结果比较；Renderer 对照完整 expected，并验证新版本/修订/语言干扰不能替代固定依赖；17 份 Publication 文档正文与 4 种 WorkingCopy 冲突上下文通过生成 TS client / Go strict HTTP binding 往返，共 21 个完整交换。失败路径须保留调用方本地输入。
 
-HTTP 使用 T011 fixture probe；合成 WorkingCopy 封套只测试传输兼容，回退正文使用 actual Locale，未实现 Publication 到草稿的产品功能。Renderer 静态输出及正常/隐藏/回退页面由原有子包 SSG 测试实际构建验证。远端 CI 仍待验证，业务服务 501、有效权限、真实保存并发、审核与发布原子性均未因此通过。P0-EXIT 联合材料单独记录于 [T021 证据](../issues/evidence/P0-T021.md)，不自动放行 Gate。
+HTTP 使用 T011 fixture probe；合成 WorkingCopy 封套只测试传输兼容，回退正文使用 actual Locale，未实现 Publication 到草稿的产品功能。Renderer 静态输出及正常/隐藏/回退页面由原有子包 SSG 测试实际构建验证。精确候选远端 CI 已通过；业务服务 501、有效权限、真实保存并发、审核与发布原子性均未因此通过。原联合材料在 [T021 证据](../issues/evidence/P0-T021.md)，本轮实际远端结果与 Gate 复核在 [CI 补证据](../issues/evidence/P0-EXIT-CI.md)，不自动启动 Phase 1。
 
 本地若已导出应用的 `PGDATABASE`，迁移 smoke 须用 `PGDATABASE=docfabric_migration_smoke pnpm db:smoke` 显式选择一次性容器的数据库。现有 `psql()` 读取该变量，应用库名不会自动转换为 smoke 库名；T021 首次裸命令因此失败，显式指定后复验。此处只说明执行环境，不改写旧迁移或工具证据。
 

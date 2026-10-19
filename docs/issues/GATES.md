@@ -11,15 +11,15 @@ Phase 0 — Architecture Bootstrap
 - [x] 全套正式 ADR、KDoc/Publication Schema 与 fixture、OpenAPI/代码生成和首批 Migration 均已交付。
 - [x] Go Server/Worker/Admin/Renderer 及 PostgreSQL/RustFS（S3 兼容）/Meilisearch 按 README 可启动（沿用 T018 已批准的 MinIO 替代决定，见 ADR-002）。
 - [x] 根 lint/test/build/validate-contracts、迁移 smoke 与跨端兼容验证有实际结果；十项规则已承接到契约，业务验证留后续。
-- [ ] CI 实际执行结果齐备（显式承接 [PHASE-0 Exit Criteria](../plans/PHASE-0.md#exit-criteria)；本地同命令通过不等于 GitHub Actions 运行通过）。
+- [x] CI 实际执行结果齐备（显式承接 [PHASE-0 Exit Criteria](../plans/PHASE-0.md#exit-criteria)）：[远端 run 39217290737](https://github.com/jacktea/DocFabric/actions/runs/39217290737)，精确 head `7ba49cca99fe72c18474f2c7237c66809a0e1fb7`，两个 job 均 success；首次失败与修复保留在补证据中。
 
 ### Evidence Record
 
-- Owner / environment / baseline: Codex（GPT-6），2026-10-19；cwd `/Users/xiaogang/github/jacktea/DocFabric`；干净基线 `codex/p0-t001-workspace@07b11042175e6f78a7d9ffbeb36fd43562926a51`。
-- Completed dependencies and review: 21 项依赖 Done，已核对各 Issue 验收、Execution Record、自审与证据链接；Planned → Ready → In Progress → Review → 单独自审 → Blocked，仅授权本地 Gate 复核。
-- Actual commands / cwd / exit codes: 开工前 T021 审计、frozen install、六项根检查及四项 Docker smoke 均 exit 0；cwd 同上，见 [本轮命令](evidence/P0-EXIT-commands.json)。
-- Evidence paths / limitations: [退出标准逐项证据与恢复条件](evidence/P0-EXIT.md)、[固定实际基线审计](evidence/P0-EXIT-audit.mjs)。完整启停沿用 T018/T019，相关交付字节未变，本轮未重启持久 Compose 栈。远端 CI 未运行，无 run URL/runner 结果，不能凭本地检查替代。
-- Gate review: **Blocked / self_review_passed**（本地材料已单独自审，非独立审查；不表示退出通过）。CI 缺口未关闭，未放行，不启动 Phase 1。恢复需另行远端授权或提供确切候选提交的实际 CI 证据，记录 run URL/head SHA/runner 与两个 job 结果，复核通过后才可 Done；见[后续提示词](handoffs/P0-EXIT-continue-next-session.md)。
+- Owner / environment / baseline: Codex（GPT-6），2026-10-19；cwd `/Users/xiaogang/github/jacktea/DocFabric`；本轮干净基线 `codex/p0-t001-workspace@3606314c4241cda5f7c63efb9b6b64da5389d593`；CI 候选为上述精确 head，runner Ubuntu 24.04.5 / image ubuntu-24.04。
+- Completed dependencies and review: 21 项依赖 Done 及原逐项退出证据均已复核；上一轮 Blocked 后，本轮经用户授权推送/CI，In Progress → Review → 单独自审通过 → Done / self_review_passed（自审，非独立审查）。
+- Actual commands / cwd / exit codes: 上轮 frozen install、六项根检查、四 Docker smoke exit 0；本轮冷输出 Renderer 9/9、root lint/test exit 0；精确候选远端 frozen install/六项根检查/db:smoke success；完整账目见 [本轮命令](evidence/P0-EXIT-CI-commands.json)，cwd 同上。
+- Evidence paths / limitations: [原逐项标准](evidence/P0-EXIT.md)、[本轮补证据](evidence/P0-EXIT-CI.md)、[远端元数据与日志](evidence/P0-EXIT-CI-run.json)、[固定实际基线审计](evidence/P0-EXIT-CI-audit.mjs)。首次 CI 的 Renderer 5 项失败已用测试前置实际构建修复；完整启停仍引用 T018/T019，不证明业务授权/并发/审核/搜索隔离/发布原子性。
+- Gate review: **Done / self_review_passed**；精确候选 CI 通过后先 Review，再单独自审范围、全部差异、新文件、依赖/历史保护、失败修复、运行 SHA 与状态一致性，通过后放行 Architecture Bootstrap。业务验收留相应阶段；不自动启动 Phase 1，不合并或部署。下一候选仅准备 [P1-T001](handoffs/P1-T001-next-session.md)。
 
 ## P1-EXIT
 

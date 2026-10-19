@@ -1,0 +1,696 @@
+{
+  "repository": "jacktea/DocFabric",
+  "baselineCommit": "3606314c4241cda5f7c63efb9b6b64da5389d593",
+  "runs": [
+    {
+      "run": {
+        "id": 39216733177,
+        "html_url": "https://github.com/jacktea/DocFabric/actions/runs/39216733177",
+        "head_sha": "3606314c4241cda5f7c63efb9b6b64da5389d593",
+        "head_branch": "codex/p0-t001-workspace",
+        "event": "push",
+        "path": ".github/workflows/ci.yml",
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-10-19T07:33:19Z",
+        "updated_at": "2026-10-19T07:36:00Z"
+      },
+      "jobs": [
+        {
+          "id": 117942229848,
+          "name": "toolchain / lint / test / build / contracts",
+          "html_url": "https://github.com/jacktea/DocFabric/actions/runs/39216733177/job/117942229848",
+          "head_sha": "3606314c4241cda5f7c63efb9b6b64da5389d593",
+          "status": "completed",
+          "conclusion": "failure",
+          "started_at": "2026-10-19T07:33:21Z",
+          "completed_at": "2026-10-19T07:35:59Z",
+          "runner_name": "GitHub Actions 1000002044",
+          "runner_group_name": "GitHub Actions",
+          "labels": ["ubuntu-latest"],
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1,
+              "started_at": "2026-10-19T07:33:22Z",
+              "completed_at": "2026-10-19T07:33:23Z"
+            },
+            {
+              "name": "Check out repository",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2,
+              "started_at": "2026-10-19T07:33:23Z",
+              "completed_at": "2026-10-19T07:33:26Z"
+            },
+            {
+              "name": "Install pinned Go",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3,
+              "started_at": "2026-10-19T07:33:26Z",
+              "completed_at": "2026-10-19T07:33:35Z"
+            },
+            {
+              "name": "Install pinned Node",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4,
+              "started_at": "2026-10-19T07:33:35Z",
+              "completed_at": "2026-10-19T07:33:42Z"
+            },
+            {
+              "name": "Install pnpm pinned by packageManager",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5,
+              "started_at": "2026-10-19T07:33:42Z",
+              "completed_at": "2026-10-19T07:33:43Z"
+            },
+            {
+              "name": "Install dependencies (frozen lockfile)",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6,
+              "started_at": "2026-10-19T07:33:43Z",
+              "completed_at": "2026-10-19T07:33:46Z"
+            },
+            {
+              "name": "Verify pinned toolchain",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7,
+              "started_at": "2026-10-19T07:33:46Z",
+              "completed_at": "2026-10-19T07:33:47Z"
+            },
+            {
+              "name": "Lint (Prettier / tsc checkJs / gofmt / go vet / migration inputs)",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8,
+              "started_at": "2026-10-19T07:33:47Z",
+              "completed_at": "2026-10-19T07:34:24Z"
+            },
+            {
+              "name": "Test (Node + Go + workspace packages)",
+              "status": "completed",
+              "conclusion": "failure",
+              "number": 9,
+              "started_at": "2026-10-19T07:34:24Z",
+              "completed_at": "2026-10-19T07:35:56Z"
+            },
+            {
+              "name": "Build (Go modules + TS packages)",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 10,
+              "started_at": "2026-10-19T07:35:56Z",
+              "completed_at": "2026-10-19T07:35:56Z"
+            },
+            {
+              "name": "Validate contracts (JSON Schema / OpenAPI / protocol / codegen)",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 11,
+              "started_at": "2026-10-19T07:35:56Z",
+              "completed_at": "2026-10-19T07:35:56Z"
+            },
+            {
+              "name": "Codegen drift check",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 12,
+              "started_at": "2026-10-19T07:35:56Z",
+              "completed_at": "2026-10-19T07:35:56Z"
+            },
+            {
+              "name": "Post Install pinned Node",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 22,
+              "started_at": "2026-10-19T07:35:56Z",
+              "completed_at": "2026-10-19T07:35:56Z"
+            },
+            {
+              "name": "Post Install pinned Go",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 23,
+              "started_at": "2026-10-19T07:35:56Z",
+              "completed_at": "2026-10-19T07:35:56Z"
+            },
+            {
+              "name": "Post Check out repository",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 24,
+              "started_at": "2026-10-19T07:35:56Z",
+              "completed_at": "2026-10-19T07:35:56Z"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 25,
+              "started_at": "2026-10-19T07:35:56Z",
+              "completed_at": "2026-10-19T07:35:56Z"
+            }
+          ]
+        },
+        {
+          "id": 117942230003,
+          "name": "PostgreSQL migration smoke (disposable container)",
+          "html_url": "https://github.com/jacktea/DocFabric/actions/runs/39216733177/job/117942230003",
+          "head_sha": "3606314c4241cda5f7c63efb9b6b64da5389d593",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-10-19T07:33:21Z",
+          "completed_at": "2026-10-19T07:34:10Z",
+          "runner_name": "GitHub Actions 1000002043",
+          "runner_group_name": "GitHub Actions",
+          "labels": ["ubuntu-latest"],
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1,
+              "started_at": "2026-10-19T07:33:22Z",
+              "completed_at": "2026-10-19T07:33:23Z"
+            },
+            {
+              "name": "Check out repository",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2,
+              "started_at": "2026-10-19T07:33:23Z",
+              "completed_at": "2026-10-19T07:33:26Z"
+            },
+            {
+              "name": "Install pinned Go",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3,
+              "started_at": "2026-10-19T07:33:26Z",
+              "completed_at": "2026-10-19T07:33:37Z"
+            },
+            {
+              "name": "Install pinned Node",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4,
+              "started_at": "2026-10-19T07:33:37Z",
+              "completed_at": "2026-10-19T07:33:43Z"
+            },
+            {
+              "name": "Install pnpm pinned by packageManager",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5,
+              "started_at": "2026-10-19T07:33:43Z",
+              "completed_at": "2026-10-19T07:33:45Z"
+            },
+            {
+              "name": "Install dependencies (frozen lockfile)",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6,
+              "started_at": "2026-10-19T07:33:45Z",
+              "completed_at": "2026-10-19T07:33:50Z"
+            },
+            {
+              "name": "Verify pinned toolchain",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7,
+              "started_at": "2026-10-19T07:33:50Z",
+              "completed_at": "2026-10-19T07:33:52Z"
+            },
+            {
+              "name": "Migration smoke (versioned migrations on empty PostgreSQL)",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8,
+              "started_at": "2026-10-19T07:33:52Z",
+              "completed_at": "2026-10-19T07:34:06Z"
+            },
+            {
+              "name": "Dump container diagnostics on failure",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 9,
+              "started_at": "2026-10-19T07:34:06Z",
+              "completed_at": "2026-10-19T07:34:06Z"
+            },
+            {
+              "name": "Post Install pinned Node",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 16,
+              "started_at": "2026-10-19T07:34:06Z",
+              "completed_at": "2026-10-19T07:34:07Z"
+            },
+            {
+              "name": "Post Install pinned Go",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 17,
+              "started_at": "2026-10-19T07:34:07Z",
+              "completed_at": "2026-10-19T07:34:07Z"
+            },
+            {
+              "name": "Post Check out repository",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 18,
+              "started_at": "2026-10-19T07:34:07Z",
+              "completed_at": "2026-10-19T07:34:07Z"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 19,
+              "started_at": "2026-10-19T07:34:07Z",
+              "completed_at": "2026-10-19T07:34:07Z"
+            }
+          ]
+        }
+      ],
+      "logEvidence": [
+        {
+          "jobId": 117942229848,
+          "setup": [
+            "﻿2026-10-19T07:33:22.6565412Z Current runner version: '2.337.0'",
+            "2026-10-19T07:33:22.6586390Z Version: 20261012.601",
+            "2026-10-19T07:33:22.6590183Z ##[group]Operating System",
+            "2026-10-19T07:33:22.6590621Z Ubuntu",
+            "2026-10-19T07:33:22.6590946Z 24.04.5",
+            "2026-10-19T07:33:22.6592425Z Image: ubuntu-24.04",
+            "2026-10-19T07:33:22.6592778Z Version: 20261012.334.1",
+            "2026-10-19T07:33:22.6593638Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261012.334/images/ubuntu/Ubuntu2404-Readme.md",
+            "2026-10-19T07:33:24.0418042Z Adding repository directory to the temporary git global config as a safe directory",
+            "2026-10-19T07:33:24.0437149Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/DocFabric/DocFabric",
+            "2026-10-19T07:33:47.6709557Z Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "2026-10-19T07:33:48.5658874Z Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "2026-10-19T07:34:25.3540296Z Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "2026-10-19T07:35:56.4376483Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-go@v5, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
+          ],
+          "result": [
+            "2026-10-19T07:35:56.1859444Z ℹ fail 5",
+            "2026-10-19T07:35:56.1863549Z   AssertionError [ERR_ASSERTION]: dist/index.html must exist",
+            "2026-10-19T07:35:56.1872015Z   Error: ENOENT: no such file or directory, open '/home/runner/work/DocFabric/DocFabric/apps/site-renderer/dist/en/v1/getting-started/index.html'",
+            "2026-10-19T07:35:56.1876621Z       at Test.processPendingSubtests (node:internal/test_runner/test:788:18)",
+            "2026-10-19T07:35:56.1883040Z     code: 'ENOENT',",
+            "2026-10-19T07:35:56.1886946Z   Error: ENOENT: no such file or directory, open '/home/runner/work/DocFabric/DocFabric/apps/site-renderer/dist/en/v1/getting-started/index.html'",
+            "2026-10-19T07:35:56.1890731Z       at Test.processPendingSubtests (node:internal/test_runner/test:788:18)",
+            "2026-10-19T07:35:56.1892781Z       at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {",
+            "2026-10-19T07:35:56.1894062Z     code: 'ENOENT',",
+            "2026-10-19T07:35:56.1897804Z   Error: ENOENT: no such file or directory, open '/home/runner/work/DocFabric/DocFabric/apps/site-renderer/dist/en/v1/user-guide/index.html'",
+            "2026-10-19T07:35:56.1901328Z       at Test.processPendingSubtests (node:internal/test_runner/test:788:18)",
+            "2026-10-19T07:35:56.1903104Z       at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {",
+            "2026-10-19T07:35:56.1903899Z     code: 'ENOENT',",
+            "2026-10-19T07:35:56.1907387Z   Error: ENOENT: no such file or directory, open '/home/runner/work/DocFabric/DocFabric/apps/site-renderer/dist/en/v1/api-users/index.html'",
+            "2026-10-19T07:35:56.1934023Z       at Test.processPendingSubtests (node:internal/test_runner/test:788:18)",
+            "2026-10-19T07:35:56.1935695Z       at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {",
+            "2026-10-19T07:35:56.1936473Z     code: 'ENOENT',",
+            "2026-10-19T07:35:56.2305050Z ##[error]Process completed with exit code 1."
+          ]
+        },
+        {
+          "jobId": 117942230003,
+          "setup": [
+            "﻿2026-10-19T07:33:22.9783482Z Current runner version: '2.337.0'",
+            "2026-10-19T07:33:22.9825345Z Version: 20261012.601",
+            "2026-10-19T07:33:22.9835992Z ##[group]Operating System",
+            "2026-10-19T07:33:22.9837233Z Ubuntu",
+            "2026-10-19T07:33:22.9838108Z 24.04.5",
+            "2026-10-19T07:33:22.9842423Z Image: ubuntu-24.04",
+            "2026-10-19T07:33:22.9843444Z Version: 20261012.334.1",
+            "2026-10-19T07:33:22.9845747Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261012.334/images/ubuntu/Ubuntu2404-Readme.md",
+            "2026-10-19T07:33:52.5535285Z Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "2026-10-19T07:34:07.5426035Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-go@v5, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
+          ],
+          "result": [
+            "2026-10-19T07:33:43.7267669Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}",
+            "2026-10-19T07:33:45.4194555Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}",
+            "2026-10-19T07:33:50.6202620Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}",
+            "2026-10-19T07:33:52.6052213Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}",
+            "2026-10-19T07:34:06.6192568Z PASS: empty database, 4 ordered versions, 20 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.",
+            "2026-10-19T07:34:06.6196330Z LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints."
+          ]
+        }
+      ]
+    },
+    {
+      "run": {
+        "id": 39217290737,
+        "html_url": "https://github.com/jacktea/DocFabric/actions/runs/39217290737",
+        "head_sha": "7ba49cca99fe72c18474f2c7237c66809a0e1fb7",
+        "head_branch": "codex/p0-t001-workspace",
+        "event": "push",
+        "path": ".github/workflows/ci.yml",
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-19T07:38:28Z",
+        "updated_at": "2026-10-19T07:42:53Z"
+      },
+      "jobs": [
+        {
+          "id": 117944022535,
+          "name": "toolchain / lint / test / build / contracts",
+          "html_url": "https://github.com/jacktea/DocFabric/actions/runs/39217290737/job/117944022535",
+          "head_sha": "7ba49cca99fe72c18474f2c7237c66809a0e1fb7",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-10-19T07:38:31Z",
+          "completed_at": "2026-10-19T07:42:52Z",
+          "runner_name": "GitHub Actions 1000002045",
+          "runner_group_name": "GitHub Actions",
+          "labels": ["ubuntu-latest"],
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1,
+              "started_at": "2026-10-19T07:38:32Z",
+              "completed_at": "2026-10-19T07:38:34Z"
+            },
+            {
+              "name": "Check out repository",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2,
+              "started_at": "2026-10-19T07:38:34Z",
+              "completed_at": "2026-10-19T07:38:39Z"
+            },
+            {
+              "name": "Install pinned Go",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3,
+              "started_at": "2026-10-19T07:38:39Z",
+              "completed_at": "2026-10-19T07:38:57Z"
+            },
+            {
+              "name": "Install pinned Node",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4,
+              "started_at": "2026-10-19T07:38:57Z",
+              "completed_at": "2026-10-19T07:39:04Z"
+            },
+            {
+              "name": "Install pnpm pinned by packageManager",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5,
+              "started_at": "2026-10-19T07:39:04Z",
+              "completed_at": "2026-10-19T07:39:06Z"
+            },
+            {
+              "name": "Install dependencies (frozen lockfile)",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6,
+              "started_at": "2026-10-19T07:39:06Z",
+              "completed_at": "2026-10-19T07:39:11Z"
+            },
+            {
+              "name": "Verify pinned toolchain",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7,
+              "started_at": "2026-10-19T07:39:11Z",
+              "completed_at": "2026-10-19T07:39:13Z"
+            },
+            {
+              "name": "Lint (Prettier / tsc checkJs / gofmt / go vet / migration inputs)",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8,
+              "started_at": "2026-10-19T07:39:13Z",
+              "completed_at": "2026-10-19T07:39:56Z"
+            },
+            {
+              "name": "Test (Node + Go + workspace packages)",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9,
+              "started_at": "2026-10-19T07:39:56Z",
+              "completed_at": "2026-10-19T07:42:11Z"
+            },
+            {
+              "name": "Build (Go modules + TS packages)",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10,
+              "started_at": "2026-10-19T07:42:11Z",
+              "completed_at": "2026-10-19T07:42:24Z"
+            },
+            {
+              "name": "Validate contracts (JSON Schema / OpenAPI / protocol / codegen)",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11,
+              "started_at": "2026-10-19T07:42:24Z",
+              "completed_at": "2026-10-19T07:42:46Z"
+            },
+            {
+              "name": "Codegen drift check",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 12,
+              "started_at": "2026-10-19T07:42:46Z",
+              "completed_at": "2026-10-19T07:42:47Z"
+            },
+            {
+              "name": "Post Install pinned Node",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22,
+              "started_at": "2026-10-19T07:42:47Z",
+              "completed_at": "2026-10-19T07:42:47Z"
+            },
+            {
+              "name": "Post Install pinned Go",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23,
+              "started_at": "2026-10-19T07:42:47Z",
+              "completed_at": "2026-10-19T07:42:48Z"
+            },
+            {
+              "name": "Post Check out repository",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 24,
+              "started_at": "2026-10-19T07:42:48Z",
+              "completed_at": "2026-10-19T07:42:48Z"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 25,
+              "started_at": "2026-10-19T07:42:48Z",
+              "completed_at": "2026-10-19T07:42:48Z"
+            }
+          ]
+        },
+        {
+          "id": 117944022979,
+          "name": "PostgreSQL migration smoke (disposable container)",
+          "html_url": "https://github.com/jacktea/DocFabric/actions/runs/39217290737/job/117944022979",
+          "head_sha": "7ba49cca99fe72c18474f2c7237c66809a0e1fb7",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-10-19T07:38:31Z",
+          "completed_at": "2026-10-19T07:39:22Z",
+          "runner_name": "GitHub Actions 1000002046",
+          "runner_group_name": "GitHub Actions",
+          "labels": ["ubuntu-latest"],
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1,
+              "started_at": "2026-10-19T07:38:32Z",
+              "completed_at": "2026-10-19T07:38:33Z"
+            },
+            {
+              "name": "Check out repository",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2,
+              "started_at": "2026-10-19T07:38:33Z",
+              "completed_at": "2026-10-19T07:38:36Z"
+            },
+            {
+              "name": "Install pinned Go",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3,
+              "started_at": "2026-10-19T07:38:36Z",
+              "completed_at": "2026-10-19T07:38:48Z"
+            },
+            {
+              "name": "Install pinned Node",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4,
+              "started_at": "2026-10-19T07:38:48Z",
+              "completed_at": "2026-10-19T07:38:54Z"
+            },
+            {
+              "name": "Install pnpm pinned by packageManager",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5,
+              "started_at": "2026-10-19T07:38:54Z",
+              "completed_at": "2026-10-19T07:38:55Z"
+            },
+            {
+              "name": "Install dependencies (frozen lockfile)",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6,
+              "started_at": "2026-10-19T07:38:55Z",
+              "completed_at": "2026-10-19T07:39:01Z"
+            },
+            {
+              "name": "Verify pinned toolchain",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7,
+              "started_at": "2026-10-19T07:39:01Z",
+              "completed_at": "2026-10-19T07:39:03Z"
+            },
+            {
+              "name": "Migration smoke (versioned migrations on empty PostgreSQL)",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8,
+              "started_at": "2026-10-19T07:39:03Z",
+              "completed_at": "2026-10-19T07:39:18Z"
+            },
+            {
+              "name": "Dump container diagnostics on failure",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 9,
+              "started_at": "2026-10-19T07:39:18Z",
+              "completed_at": "2026-10-19T07:39:18Z"
+            },
+            {
+              "name": "Post Install pinned Node",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 16,
+              "started_at": "2026-10-19T07:39:18Z",
+              "completed_at": "2026-10-19T07:39:18Z"
+            },
+            {
+              "name": "Post Install pinned Go",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 17,
+              "started_at": "2026-10-19T07:39:18Z",
+              "completed_at": "2026-10-19T07:39:18Z"
+            },
+            {
+              "name": "Post Check out repository",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 18,
+              "started_at": "2026-10-19T07:39:18Z",
+              "completed_at": "2026-10-19T07:39:18Z"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 19,
+              "started_at": "2026-10-19T07:39:18Z",
+              "completed_at": "2026-10-19T07:39:18Z"
+            }
+          ]
+        }
+      ],
+      "logEvidence": [
+        {
+          "jobId": 117944022535,
+          "setup": [
+            "﻿2026-10-19T07:38:32.3189116Z Current runner version: '2.337.0'",
+            "2026-10-19T07:38:32.3220058Z Version: 20261012.601",
+            "2026-10-19T07:38:32.3226955Z ##[group]Operating System",
+            "2026-10-19T07:38:32.3227843Z Ubuntu",
+            "2026-10-19T07:38:32.3228532Z 24.04.5",
+            "2026-10-19T07:38:32.3231358Z Image: ubuntu-24.04",
+            "2026-10-19T07:38:32.3232041Z Version: 20261012.334.1",
+            "2026-10-19T07:38:32.3234194Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261012.334/images/ubuntu/Ubuntu2404-Readme.md",
+            "2026-10-19T07:39:13.1560882Z Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "2026-10-19T07:39:14.1739392Z Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "2026-10-19T07:39:57.8157192Z Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "2026-10-19T07:42:12.5850324Z Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "2026-10-19T07:42:25.4858022Z Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "2026-10-19T07:42:48.2863422Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-go@v5, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
+          ],
+          "result": [
+            "2026-10-19T07:41:54.7159820Z ✔ all seven marks accept explicit text; unsupported marks/attrs/unsafe links fail (4.690781ms)",
+            "2026-10-19T07:41:54.7160928Z ✔ root/body metadata, unknown properties, raw HTML and illegal parents fail closed (6.326957ms)",
+            "2026-10-19T07:41:54.7166971Z KDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.",
+            "2026-10-19T07:41:54.7183831Z ✔ route, auth failure and strict schema drift fail closed (194.66111ms)",
+            "2026-10-19T07:41:54.7199030Z ✔ all AirPLM embedded KDoc bodies retain exact TS/Go validator agreement (171.202756ms)",
+            "2026-10-19T07:41:54.7201785Z ✔ empty/duplicate indexes, traversal and symlinks cannot bypass fixture ownership (361.282723ms)",
+            "2026-10-19T07:41:54.7208586Z ✔ workspace source without manifest and packages missing checks fail closed (1.656157ms)",
+            "2026-10-19T07:41:54.7213264Z ✔ missing toolchain tests and unknown actions cannot succeed (0.588017ms)",
+            "2026-10-19T07:41:54.7213867Z ℹ tests 56",
+            "2026-10-19T07:41:54.7214615Z ℹ pass 56",
+            "2026-10-19T07:41:54.7214992Z ℹ fail 0",
+            "2026-10-19T07:41:55.2715094Z ℹ tests 3",
+            "2026-10-19T07:41:55.2715753Z ℹ pass 3",
+            "2026-10-19T07:41:55.2716271Z ℹ fail 0",
+            "2026-10-19T07:42:03.5532333Z ℹ tests 9",
+            "2026-10-19T07:42:03.5533099Z ℹ pass 9",
+            "2026-10-19T07:42:03.5533521Z ℹ fail 0",
+            "2026-10-19T07:42:11.5525559Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}",
+            "2026-10-19T07:42:19.9684924Z 07:42:19 [build] 8 page(s) built in 1.02s",
+            "2026-10-19T07:42:24.4861636Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}",
+            "2026-10-19T07:42:31.0984799Z KDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.",
+            "2026-10-19T07:42:46.4224623Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}"
+          ]
+        },
+        {
+          "jobId": 117944022979,
+          "setup": [
+            "﻿2026-10-19T07:38:32.7500024Z Current runner version: '2.337.0'",
+            "2026-10-19T07:38:32.7527868Z Version: 20261012.601",
+            "2026-10-19T07:38:32.7533555Z ##[group]Operating System",
+            "2026-10-19T07:38:32.7534852Z Ubuntu",
+            "2026-10-19T07:38:32.7535511Z 24.04.5",
+            "2026-10-19T07:38:32.7537803Z Image: ubuntu-24.04",
+            "2026-10-19T07:38:32.7538494Z Version: 20261012.334.1",
+            "2026-10-19T07:38:32.7539741Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261012.334/images/ubuntu/Ubuntu2404-Readme.md",
+            "2026-10-19T07:39:03.2608373Z Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+            "2026-10-19T07:39:18.9145351Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-go@v5, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
+          ],
+          "result": [
+            "2026-10-19T07:38:54.1797808Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}",
+            "2026-10-19T07:38:55.9520532Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}",
+            "2026-10-19T07:39:01.3118715Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}",
+            "2026-10-19T07:39:03.3712328Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}",
+            "2026-10-19T07:39:17.9969238Z PASS: empty database, 4 ordered versions, 20 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.",
+            "2026-10-19T07:39:17.9976868Z LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints."
+          ]
+        }
+      ]
+    }
+  ]
+}

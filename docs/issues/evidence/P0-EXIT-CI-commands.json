@@ -1,0 +1,148 @@
+{
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/p0-t001-workspace",
+  "baselineCommit": "3606314c4241cda5f7c63efb9b6b64da5389d593",
+  "candidateCommit": "7ba49cca99fe72c18474f2c7237c66809a0e1fb7",
+  "date": "2026-10-19",
+  "timezone": "Asia/Shanghai",
+  "owner": "Codex (GPT-6)",
+  "authorization": "User confirmed pushing main and codex/p0-t001-workspace after the explicit question covering push, CI tracking and P0-EXIT evidence. No merge or Phase 1 execution.",
+  "mainCommit": "6dbd7f14cbcce21b24313322013392ce800cb8ce",
+  "runs": [
+    {
+      "command": "node docs/issues/evidence/P0-EXIT-audit.mjs",
+      "rootExitCode": 0,
+      "result": "Before new changes: previous Gate Blocked/self_review_passed, 778 predecessor files byte-identical, 94 Issues/8 other Gates/32 Epics unchanged."
+    },
+    {
+      "command": "git push --atomic --set-upstream origin main codex/p0-t001-workspace",
+      "rootExitCode": 0,
+      "result": "Both new remote branches created with their own existing commits; tracking configured. Initial transfer was slow but succeeded, not a failed push. main was not merged or advanced."
+    },
+    {
+      "command": "kill -TERM 24258 24250 24249 24248",
+      "rootExitCode": 4,
+      "result": "Attempted to terminate apparently stalled task-owned Git processes; all had already exited after successful push. No process was killed. Subsequent original-session output confirmed push exit 0."
+    },
+    {
+      "command": "git -c http.version=HTTP/1.1 -c http.lowSpeedLimit=1024 -c http.lowSpeedTime=60 push --atomic --progress --set-upstream origin main codex/p0-t001-workspace",
+      "rootExitCode": 0,
+      "result": "Idempotent retry: Everything up-to-date; no global Git configuration changes."
+    },
+    {
+      "command": "gh run watch 39216733177 --repo jacktea/DocFabric --exit-status --interval 10",
+      "rootExitCode": null,
+      "observationTimeoutMs": 35000,
+      "result": "Bounded status wait expired while checks was running. This was not a CI conclusion. Final API result was failure in Renderer tests; migration-smoke success."
+    },
+    {
+      "command": "gh api repos/jacktea/DocFabric/actions/jobs/117942229848/logs --allow-escape-sequences",
+      "rootExitCode": 0,
+      "result": "First run failure: normal SSG assertions read nonexistent dist/index.html and document pages on a fresh runner. Root 56 and Admin 3 passed; Renderer 4 passed / 5 failed. Full result metadata and selected logs retained in P0-EXIT-CI-run.json."
+    },
+    {
+      "command": "mv apps/site-renderer/dist /tmp/docfabric-p0-exit-ci-dist-3606314",
+      "rootExitCode": 0,
+      "result": "Preserved the previous generated output outside the repository so the targeted regression starts without dist; no source files removed."
+    },
+    {
+      "command": "pnpm --dir apps/site-renderer test",
+      "environment": { "DOCFABRIC_FIXTURE": "hide" },
+      "rootExitCode": 0,
+      "durationMs": 3639,
+      "result": "Cold output plus inherited hide fixture: all 9 Renderer tests passed after explicitly building normal fixture in the before hook."
+    },
+    {
+      "command": "pnpm lint",
+      "rootExitCode": 0,
+      "durationMs": 6554,
+      "result": "Fixed toolchain and root lint passed after the test bootstrap fix."
+    },
+    {
+      "command": "pnpm test",
+      "rootExitCode": 0,
+      "durationMs": 22504,
+      "result": "Root 56/56, Admin 3/3, Renderer 9/9; client/Go tests passed."
+    },
+    {
+      "command": "git commit -m 'test(renderer): build normal fixture before SSG assertions'",
+      "rootExitCode": 0,
+      "result": "7ba49cca99fe72c18474f2c7237c66809a0e1fb7; one test file, 9 insertions and 1 deletion; staged diff --check passed."
+    },
+    {
+      "command": "git push origin codex/p0-t001-workspace",
+      "rootExitCode": 0,
+      "result": "Advanced only the working branch from 3606314 to 7ba49cc; triggered run 39217290737."
+    },
+    {
+      "command": "gh run watch 39217290737 --repo jacktea/DocFabric --exit-status --interval 10",
+      "rootExitCode": null,
+      "observationTimeoutMs": 35000,
+      "result": "Bounded status wait expired while tests ran; later final API query confirmed both jobs completed successfully."
+    },
+    {
+      "command": "gh api repos/jacktea/DocFabric/actions/runs/39217290737 and /jobs; job /logs --allow-escape-sequences",
+      "rootExitCode": 0,
+      "result": "Recorded completed/success for exact head 7ba49cca99fe72c18474f2c7237c66809a0e1fb7 and both jobs, including runner environment, step results and selected log evidence."
+    },
+    {
+      "command": "pnpm exec prettier --check docs/issues/evidence/P0-EXIT-CI-audit.mjs docs/issues/evidence/P0-EXIT-CI-commands.json docs/issues/evidence/P0-EXIT-CI-run.json",
+      "rootExitCode": 1,
+      "result": "Initial new audit and captured run JSON had formatting drift; corrected through native file writes of Prettier output. No runtime/contract data changed."
+    }
+  ],
+  "auxiliaryReadFailures": [
+    "A speculative docs/plans/PHASE-1.md read failed: file does not exist. rg located the actual Phase 1 plan in PLAN.md plus docs/issues/phase-1/README.md; the next-session prompt uses those real paths.",
+    "Early gh run view job-log request returned exit 1 while the workflow was incomplete; direct job-log API without --allow-escape-sequences also returned exit 1. The explicit supported flag was then used successfully; API status and logs are separate evidence."
+  ],
+  "finalReview": [
+    {
+      "command": "node docs/issues/evidence/P0-EXIT-CI-audit.mjs",
+      "rootExitCode": 0,
+      "durationMs": 373,
+      "result": "Review/self_review_pending: exact candidate CI passed; 11 scoped files, 779 predecessor files byte-identical, 94 Issues/8 other Gates/32 Epics unchanged; Phase 1 not started."
+    },
+    {
+      "command": "pnpm lint",
+      "rootExitCode": 0,
+      "durationMs": 7390,
+      "result": "Root lint passed on complete Review documentation."
+    },
+    {
+      "command": "pnpm exec prettier --check docs/issues/evidence/P0-EXIT-CI-audit.mjs docs/issues/evidence/P0-EXIT-CI-commands.json docs/issues/evidence/P0-EXIT-CI-run.json",
+      "rootExitCode": 0,
+      "durationMs": 234,
+      "result": "All new audit and JSON files formatted."
+    },
+    {
+      "command": "git diff --check",
+      "rootExitCode": 0,
+      "durationMs": 15,
+      "result": "No whitespace errors."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-EXIT-CI-audit.mjs",
+      "rootExitCode": 0,
+      "durationMs": 325,
+      "result": "Done/self_review_passed: exact candidate CI passed; 11 scoped files, 779 predecessor files byte-identical, 94 Issues/8 other Gates/32 Epics unchanged; Phase 1 not started."
+    },
+    {
+      "command": "pnpm lint",
+      "rootExitCode": 0,
+      "durationMs": 6605,
+      "result": "Final Done documents: root lint passed."
+    },
+    {
+      "command": "pnpm exec prettier --check docs/issues/evidence/P0-EXIT-CI-audit.mjs docs/issues/evidence/P0-EXIT-CI-commands.json docs/issues/evidence/P0-EXIT-CI-run.json",
+      "rootExitCode": 0,
+      "durationMs": 222,
+      "result": "Final Done audit and JSON files formatted."
+    },
+    {
+      "command": "git diff --check",
+      "rootExitCode": 0,
+      "durationMs": 15,
+      "result": "Final Done material has no whitespace errors."
+    }
+  ]
+}
