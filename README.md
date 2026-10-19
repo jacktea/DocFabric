@@ -29,7 +29,7 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 - Editor: Tiptap / ProseMirror
 - Backend: Go
 - Database: PostgreSQL
-- Asset Storage: S3 / MinIO
+- Asset Storage: S3 / RustFS (S3-compatible; local dev uses RustFS since 2026-10-19)
 - Search: Meilisearch
 - Site Renderer: Astro
 - Contract: OpenAPI First + JSON Schema
@@ -55,7 +55,7 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 当前阶段
 
-当前已完成 Phase 0 的 workspace/工具链/ADR（P0-T001～003）、[KDoc V1 Schema 与 TS/Go validator](./packages/kdoc-schema/README.md)（P0-T004/005，含诊断兼容修正）、[current-version migration](./packages/kdoc-schema/MIGRATION.md)（P0-T006）、[Publication V1 正式合同](./packages/publication-schema/README.md)（P0-T007）及 [AirPLM 完整 fixture](./packages/publication-schema/fixtures/airplm/README.md)（P0-T008）。P0-T009/010 已交付 [OpenAPI 3.1 及统一 HTTP 协议](./api/README.md)；[P0-T011](./docs/issues/phase-0/P0-T011.md) 已交付 [Go server interface / TS client codegen spike](./tools/codegen/README.md)、全部 15 操作与可复现生成/真实编译/fixture-only HTTP 适配；P0-T012/013 已交付[首批 PostgreSQL Migration 与存储层数据约束](./backend/migrations/README.md)（不可变历史、修订单调分配、状态精确目标，真实库空库/升级双路径验收）；[P0-T014](./docs/issues/phase-0/P0-T014.md) 已交付 [Go Server 骨架](./backend/README.md)（config/logging/health/数据库连接/优雅退出，与生成 strict interface 对齐，业务空缺如实 501）；[P0-T015](./docs/issues/phase-0/P0-T015.md) 已交付 [Outbox Worker 骨架](./backend/README.md)（`FOR UPDATE SKIP LOCKED` 领取、attempts/last_error 记录、指数退避重试与上限死信、并发领取边界真实库验证，at-least-once）；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；Admin Web/Renderer 骨架与业务服务仍待后续任务，P0-EXIT 未放行。
+当前已完成 Phase 0 的 workspace/工具链/ADR（P0-T001～003）、[KDoc V1 Schema 与 TS/Go validator](./packages/kdoc-schema/README.md)（P0-T004/005，含诊断兼容修正）、[current-version migration](./packages/kdoc-schema/MIGRATION.md)（P0-T006）、[Publication V1 正式合同](./packages/publication-schema/README.md)（P0-T007）及 [AirPLM 完整 fixture](./packages/publication-schema/fixtures/airplm/README.md)（P0-T008）。P0-T009/010 已交付 [OpenAPI 3.1 及统一 HTTP 协议](./api/README.md)；[P0-T011](./docs/issues/phase-0/P0-T011.md) 已交付 [Go server interface / TS client codegen spike](./tools/codegen/README.md)、全部 15 操作与可复现生成/真实编译/fixture-only HTTP 适配；P0-T012/013 已交付[首批 PostgreSQL Migration 与存储层数据约束](./backend/migrations/README.md)（不可变历史、修订单调分配、状态精确目标，真实库空库/升级双路径验收）；[P0-T014](./docs/issues/phase-0/P0-T014.md) 已交付 [Go Server 骨架](./backend/README.md)（config/logging/health/数据库连接/优雅退出，与生成 strict interface 对齐，业务空缺如实 501）；[P0-T015](./docs/issues/phase-0/P0-T015.md) 已交付 [Outbox Worker 骨架](./backend/README.md)（`FOR UPDATE SKIP LOCKED` 领取、attempts/last_error 记录、指数退避重试与上限死信、并发领取边界真实库验证，at-least-once）；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)；[P0-T018](./docs/issues/phase-0/P0-T018.md) 已交付 [本地开发基础设施 Docker Compose](./deploy/README.md)（PostgreSQL 17.2 / RustFS 1.0.3（S3 兼容，2026-10-19 人工决定替代 MinIO）/ Meilisearch v1.55.0，digest 固定、健康检查与数据卷约定）。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；业务服务与 CI 仍待后续任务，P0-EXIT 未放行。
 
 [交接指令](./docs/issues/HANDOFF.md)保留首项任务的开工背景；实时任务状态以注册表为准，后续任务须满足依赖并复核后开放。本轮仅执行 P0-T015，交付 Outbox Worker 最小入口与真实启停/重试/并发验收（[backend](./backend/README.md)、`pnpm worker:smoke`），不自动启动后续任务；未调用外部执行模型或创建远端 Issue。
 
@@ -82,7 +82,7 @@ pnpm -r list --depth -1
 | `packages/kdoc-tiptap/`、`packages/kdoc-renderer/`、`packages/kdoc-markdown/` | KDoc 适配与渲染的目录说明                                                                                                                                                                                                                        |
 | `packages/site-sdk/`、`packages/theme-default/`                               | 站点 SDK 与默认主题的目录说明                                                                                                                                                                                                                    |
 | `api/`                                                                        | 正式 OpenAPI 3.1、请求响应 fixture、授权/状态与 T010 统一 HTTP 协议；T011 生成绑定见 tools/codegen，无业务服务                                                                                                                                   |
-| `deploy/`                                                                     | 部署/本地基础设施的目录说明                                                                                                                                                                                                                      |
+| `deploy/`                                                                     | 本地开发基础设施 Docker Compose（PostgreSQL/RustFS/Meilisearch）、环境变量样例与启停说明；生产部署归后续阶段                                                                                                                                      |
 | `docs/`                                                                       | 保留既有设计、计划与本地 Issue；记录执行证据                                                                                                                                                                                                     |
 
 ## 开发工具链

@@ -450,11 +450,11 @@
       "phase": 0,
       "epic": "P0-E08",
       "title": "Docker Compose",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P0-T012"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (GLM-5.3)",
+      "review": "self_review_passed",
       "path": "phase-0/P0-T018.md"
     },
     {

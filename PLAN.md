@@ -80,7 +80,7 @@ Admin Web ─────┐
 Editor ────────┼─> Knowledge Server (Go)
 Integrations ──┘       │
                        ├─ PostgreSQL
-                       ├─ S3 / MinIO
+                       ├─ S3 / RustFS (S3 兼容)
                        └─ Outbox -> Worker -> Meilisearch / Site Builder
 
 Knowledge Core -> Publication Manifest -> Astro Renderer -> Static/SSR Site

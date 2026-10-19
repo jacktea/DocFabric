@@ -1,0 +1,176 @@
+{
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baselineCommit": "2ce5f3f1c3f263d74fd3a5ad47e63ea0316680d4",
+  "branch": "codex/p0-t001-workspace",
+  "runs": [
+    {
+      "command": "git log -1 --format='%H %s' -- docs/issues/evidence/P0-T017.md && git status --short --branch && git rev-parse HEAD",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "T017 evidence lands in delivery commit 2ce5f3f1c3f263d74fd3a5ad47e63ea0316680d4 (HEAD); working tree clean on codex/p0-t001-workspace."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T017-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Pre-work verification of predecessor T017 audit on clean baseline: all invariant assertions pass."
+    },
+    {
+      "command": "docker compose -f deploy/compose.yaml config --quiet",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Compose file parses and renders: project docfabric-dev, 3 services with healthchecks, 127.0.0.1-bound ports, 4 named volumes."
+    },
+    {
+      "command": "docker compose -f deploy/compose.yaml up -d --wait",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "ATTEMPT 1 FAILURE (intermediate, kept as evidence): default host port 5432 is occupied by the pre-existing user container postgres14_22 (untouched); daemon rejects with 'Bind for 0.0.0.0:5432 failed: port is already allocated'. Reproduced later with POSTGRES_HOST_PORT=5432 shell override to capture the true exit code 1."
+    },
+    {
+      "command": "docker compose -f deploy/compose.yaml up -d --wait   # with deploy/.env: POSTGRES_HOST_PORT=15432",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Documented port-override path: all three services reach healthy (docker compose ps: postgres/rustfs/meilisearch healthy, postgres on 127.0.0.1:15432)."
+    },
+    {
+      "command": "curl readiness probes: :7700/health, :7700/indexes (no key), :7700/indexes (Bearer dev key), :9000/health, :9000/ (unauthenticated), :9001/",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Meilisearch health 200, /indexes 401 without key and 200 with MEILI_MASTER_KEY (auth convention enforced); RustFS health 200, unauthenticated S3 request 403 AccessDenied; 9001 also served S3 XML (console not started)."
+    },
+    {
+      "command": "docker run --rm rustfs/rustfs@9ca9559… --console-enable / probe containers (9001 published and in-container netstat/curl)",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "RustFS 1.0.3 limitation verified: --console-enable / RUSTFS_CONSOLE_ENABLE accepted but no web console starts; 9001 serves the S3 API (XML AccessDenied with x-amz-request-id), runtime log has zero console entries. Stack therefore publishes only 9000; limitation recorded in compose.yaml and deploy/README.md."
+    },
+    {
+      "command": "docker compose exec postgres psql -U postgres -d docfabric -c '\\du' -c 'SELECT … FROM pg_default_acl;'",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Init script ran on first empty-volume start: role docfabric_app exists; ALTER DEFAULT PRIVILEGES grant r=arwd and S=rU on public schema to docfabric_app; CONNECT privilege true."
+    },
+    {
+      "command": "docker compose exec postgres psql … -c \"CREATE TABLE t018_persistence_probe … INSERT … 'survives-down'\" && docker compose down && docker compose up -d --wait && docker compose exec postgres psql … -c 'SELECT …'",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Data persistence proof: marker row survives `down` + `up --wait` (both exit 0); probe table dropped afterwards. `stop` (exit 0) and `down` (exit 0) each leave all 4 named volumes in place."
+    },
+    {
+      "command": "DOCFABRIC_DB_CONTAINER=docfabric-dev-postgres-1 PGDATABASE=docfabric pnpm db:migrate",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Versioned migration runner applied inside the compose container as fixed superuser `postgres`: schema_migrations contains exactly 0001_core.sql, 0002_role_relations.sql, 0003_data_constraints.sql, 0004_outbox_worker.sql."
+    },
+    {
+      "command": "docker compose exec -e PGPASSWORD=docfabric-dev-app postgres psql -U docfabric_app -d docfabric … (SELECT counts; CREATE TABLE attempt)",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Least-privilege convention verified: app role reads migrated tables (organizations=0, schema_migrations=4) but CREATE TABLE fails with 'permission denied for schema public'."
+    },
+    {
+      "command": "go -C backend build -o /tmp/t018-server ./cmd/server && PGHOST=127.0.0.1 PGPORT=15432 PGUSER=docfabric_app PGPASSWORD=docfabric-dev-app PGDATABASE=docfabric /tmp/t018-server …; curl /healthz /readyz; kill -TERM; wait",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Acceptance criterion 3 (server): /healthz 200, /readyz {\"status\":\"ready\",\"database\":\"up\"} 200, log confirms 'database connection established … user=docfabric_app' against the compose PostgreSQL; SIGTERM graceful exit code 0."
+    },
+    {
+      "command": "go -C backend build -o /tmp/t018-worker ./cmd/worker && (same libpq env) /tmp/t018-worker …; kill -TERM; wait",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Acceptance criterion 3 (worker): same env connects (log: database connection established, worker started, handlers [outbox.probe]); SIGTERM graceful exit code 0."
+    },
+    {
+      "command": "docker compose exec postgres psql … -c 'DROP TABLE t018_persistence_probe;' && docker compose stop && docker compose down && docker volume ls | grep docfabric-dev_",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Cleanup and teardown: probe table dropped; stop exit 0; down exit 0; all 4 docfabric-dev_* volumes retained after both."
+    },
+    {
+      "command": "POSTGRES_HOST_PORT=5432 docker compose -f deploy/compose.yaml up -d --wait; docker compose down",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "Deliberate conflict reproduction on final delivered files to capture the honest exit code of attempt 1: up fails with the same port-bind error (exit 1), never touching the pre-existing container; cleanup down exit 0."
+    },
+    {
+      "command": "docker compose -f deploy/compose.yaml config --quiet",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Final delivered compose files (after removing the ineffective console flag and 9001 publication) still parse and render cleanly."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Prettier check, tsc checkJs/noEmit, gofmt check, go vet, and per-package lint all exit 0."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Root toolchain/KDoc/Publication/OpenAPI/Protocol tests, admin-web and site-renderer tests, core-client compilation, and backend go test all pass with exit code 0."
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "TS subpackage builds (admin-web, site-renderer, core-client) and go build ./... all exit 0."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Formal Schema/OpenAPI/fixture validation plus codegen byte comparison all exit 0."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Generated bindings reproduce byte-identically; no package.json/lockfile change in this task so manifest digests are unchanged."
+    }
+  ],
+  "finalAcceptance": [
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T018-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0
+    }
+  ]
+}

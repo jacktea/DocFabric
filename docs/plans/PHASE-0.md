@@ -366,7 +366,7 @@ UI 只建立最小 Shell，不实现全部正式页面；布局以选定原型�
 开发环境至少包含：
 
 - PostgreSQL
-- MinIO
+- RustFS（S3 兼容；2026-10-19 人工决定替代 MinIO）
 - Meilisearch
 
 Redis/Kafka 不进入 Phase 0。

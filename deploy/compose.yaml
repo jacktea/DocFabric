@@ -1,0 +1,99 @@
+# DocFabric local development infrastructure (P0-T018).
+#
+# Exactly three services by design: PostgreSQL (business source of truth),
+# RustFS (S3-compatible object storage) and Meilisearch (rebuildable search
+# projection). Redis/Kafka are out of Phase 0 scope, and this stack is a
+# local development environment, never a production deployment target.
+#
+# Images are pinned by digest: the PostgreSQL digest is the same one fixed
+# in backend/migrations/manifest.json, so migrations validated by the repo
+# smoke scripts run against the identical database build.
+#
+# Every credential below is a non-secret local development default. Override
+# via a gitignored deploy/.env copied from deploy/.env.example; the same
+# values feed the application entries (see deploy/README.md).
+#
+# Published ports bind to 127.0.0.1 only so the dev stack is never reachable
+# from the network.
+name: docfabric-dev
+
+services:
+  postgres:
+    image: postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3 # 17.2 (backend/migrations/manifest.json digest)
+    environment:
+      # The superuser name is fixed: the versioned migration runner
+      # (`pnpm db:migrate`) connects as `postgres` inside the container.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-docfabric-dev-superuser}
+      POSTGRES_DB: ${POSTGRES_DB:-docfabric}
+      # Least-privilege application role, created by
+      # deploy/postgres/init/01-app-role.sh on first volume initialization.
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-docfabric_app}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:-docfabric-dev-app}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\"",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  rustfs:
+    # S3-compatible object storage (replaces MinIO in local infrastructure
+    # by human decision, 2026-10-19; the S3-compatible boundary is unchanged
+    # and production stays S3-compatible). See deploy/README.md.
+    # Known limitation of the 1.0.3 image: the documented console flags
+    # (--console-enable / RUSTFS_CONSOLE_ENABLE) are accepted but no web
+    # console is started; port 9001 serves the S3 API as well, so the stack
+    # does not publish it. Re-evaluate on image upgrades.
+    image: rustfs/rustfs@sha256:9ca9559533b537d10482fe923288b676ad08f92a7069d9a17327fbae3cab688b # 1.0.3
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-docfabric}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-docfabric-rustfs-dev}
+      RUSTFS_VOLUMES: /data
+    ports:
+      - "127.0.0.1:${RUSTFS_HOST_PORT:-9000}:9000"
+    volumes:
+      - rustfsdata:/data
+      - rustfslogs:/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  meilisearch:
+    image: getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c # v1.55.0
+    environment:
+      # Development build with analytics disabled: the local index only ever
+      # holds throwaway data. A master key is still set so the sample
+      # exercises the same auth convention as production, where the key is
+      # mandatory (>= 16 bytes).
+      MEILI_ENV: development
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MASTER_KEY: ${MEILISEARCH_MASTER_KEY:-docfabric-meili-dev-key}
+    ports:
+      - "127.0.0.1:${MEILISEARCH_HOST_PORT:-7700}:7700"
+    volumes:
+      - meilidata:/meili_data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7700/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+volumes:
+  pgdata:
+  rustfsdata:
+  rustfslogs:
+  meilidata:

@@ -6,11 +6,11 @@
 
 ## Context
 
-V1 需要统一 Knowledge Core、编校、发布、搜索及资源管理，且精确修订、权限、归档等约束跨模块生效。过早拆服务会增加事务与权限同步成本。[总体计划](../../PLAN.md)选定 Go Modular Monolith、PostgreSQL、S3 / MinIO、Meilisearch、PostgreSQL Outbox + Worker。[最终冻结决定](../design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)规则 3、7 冻结四类角色、发布动作与归档边界。
+V1 需要统一 Knowledge Core、编校、发布、搜索及资源管理，且精确修订、权限、归档等约束跨模块生效。过早拆服务会增加事务与权限同步成本。[总体计划](../../PLAN.md)选定 Go Modular Monolith、PostgreSQL、S3 / MinIO（2026-10-19 经人工决定，本地开发基础设施以 RustFS 替代 MinIO，S3 兼容边界不变，见 P0-T018）、Meilisearch、PostgreSQL Outbox + Worker。[最终冻结决定](../design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)规则 3、7 冻结四类角色、发布动作与归档边界。
 
 ## Decision
 
-1. V1 后端采用 Go 模块化单体，以明确领域模块组织 Knowledge Core、编校、资源、发布、搜索及授权。共享部署不意味着任意跨模块写表；写入经所属模块的业务边界执行，跨模块不变量在应用事务内维护。PostgreSQL 为业务真源，S3 / MinIO 保存版本化素材和制品，Meilisearch 为可重建投影，见 [ADR-005](ADR-005-search-projection.md)。
+1. V1 后端采用 Go 模块化单体，以明确领域模块组织 Knowledge Core、编校、资源、发布、搜索及授权。共享部署不意味着任意跨模块写表；写入经所属模块的业务边界执行，跨模块不变量在应用事务内维护。PostgreSQL 为业务真源，S3 / RustFS（S3 兼容）保存版本化素材和制品，Meilisearch 为可重建投影，见 [ADR-005](ADR-005-search-projection.md)。
 2. 后台长任务经 PostgreSQL Outbox 与 Worker 执行，避免业务提交成功而任务通知丢失。Worker 是同一模块化后端的执行进程边界，不提前拆成微服务；索引及构建消费必须考虑重试、幂等和过期任务。具体表、消息与事务协议由后续正式 Contract / Migration 决定，本次不定义私有队列格式。
 3. Organization 与 Project 是不同作用域；Project 工作区不提供组织切换器。Space 管理知识，Site 管理发布。Document 恰属一个 Space；同 Space 的 Collection membership 引用同一个 identity，Primary 最多一个且可空。Collection 不形成 ACL，也不决定 Site 导航。FAQ / API 独立归 Project，不能为复用授权路径而强加虚构 Space。
 4. 基础角色保持管理员、编辑者、审核者、查看者四类。角色、有效权限和具体动作分开建模；Project / Space / Document 的读取及写入要在服务端鉴权，继承授权、Space 补充和 Document 例外需可解释，不能仅靠隐藏按钮。Organization 角色不能当作 Project 角色直接使用，移除直接授权不等于移除继承授权；最后管理员保护由成员模型落实。详细授权合成及正反例留 Phase 1，Team / OIDC 等增强留 Phase 7。

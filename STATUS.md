@@ -4,7 +4,9 @@ Last updated: 2026-10-19
 
 ## Current Stage
 
-**Phase 0 — P0-T001～P0-T017 Done（17 / 21）**
+**Phase 0 — P0-T001～P0-T018 Done（18 / 21）**
+
+2026-10-19 本轮仅执行 P0-T018（Docker Compose），cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@2ce5f3f1c3f263d74fd3a5ad47e63ea0316680d4`（T017 交付提交）。T012 Done 依赖证据已复核，开工前复跑 T017 审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner ZCode（GLM-5.3）。交付 `deploy/compose.yaml`（项目 `docfabric-dev`）+ `deploy/.env.example` + `deploy/postgres/init/01-app-role.sh` + `deploy/README.md`：三服务镜像全部按 digest 固定——PostgreSQL 17.2（与 `backend/migrations/manifest.json` 同一 digest，审计交叉断言）、RustFS 1.0.3、Meilisearch v1.55.0；端口仅绑定 127.0.0.1 且可经 `deploy/.env` 覆盖；健康检查 `pg_isready` / `curl /health`；命名卷持久化，`stop`/`down` 不删数据（标记行跨 down/up 存活实测），`down -v` 仅限人工显式执行。**2026-10-19 人工决定：本地基础设施以 RustFS（S3 兼容）替代 MinIO**，S3 兼容边界不变，已同步 README/STATUS/PLAN/PHASE-0/ADR-002（保留原表述并注记）；实测 RustFS 1.0.3 控制台旗标不生效（9001 同为 S3 API），只发布 9000 并如实记录。验证：首次 up 因宿主 5432 被用户既有容器占用失败（退出码 1，未触碰该容器），按文档覆盖端口后三服务 healthy；Meilisearch 无密钥 401/带开发密钥 200、RustFS 未认证 403；`db:migrate` 恰建 0001–0004；应用角色 DML 放行、DDL 拒绝；`cmd/server`/`cmd/worker` 以同一 libpq 值连接 `/healthz`、`/readyz database=up` 200 并 SIGTERM 优雅退出 0；根六项命令（toolchain:check/lint/test/build/validate-contracts/codegen:check）全 exit 0；[执行记录](docs/issues/evidence/P0-T018.md)。Meilisearch/RustFS 应用消费方、S3 写入与搜索写入路径归 Phase 1+，P0-EXIT 未放行。
 
 2026-10-19 本轮仅执行 P0-T017（Astro Renderer Skeleton），cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@0f7c3d4f0c1743c8a2c99c409aca83ca8dfb2d89`（T016 交付提交）。T008 Done 依赖证据已复核，开工前复跑 T016 审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner Codex（Gemini 3.8 Flash）。交付 `apps/site-renderer/` 独立前端子包（Astro 5.4.2 + TypeScript + Prettier，锁定依赖精确版本，并通过 `@types/js-yaml@4.0.9` 保持类型合规），遵循 ADR-005/ADR-007 严格实现渲染器隔离与纯离线静态生成（SSG）：以 `packages/publication-schema/fixtures/airplm/` 为纯离线静态输入，强校验 SVG 素材与 API payload 的 SHA-256 摘要（构建前自动同步至 `public/` 并由 Astro 拷贝至 `dist/`，产物摘要逐字节一致）；支持 normal、hide、fallback 三套包，实现 8 个静态页面完整构建；对齐选定原型 `556b55bfc8d04c4eb12c7f54b39b5832` 实现三栏式读者端布局、离线 CSS 系统与多语言切换；受控支持 KDoc Heading/Paragraph/Callout/Steps 及 Image（AltText 覆写与缺省）、SnippetRef（内联精准修订）、DocumentRef 与 ApiRef 节点；多语言未翻译页面醒目顶置回退告警 Banner 且绝不伪装已翻译；交付 9 组自动化单元/集成测试（测试 9/9 全绿）；交付自动化无头 Chrome 截图脚本生成 7 个全景场景高清截图与 report.json。逐包命令与根六项命令（toolchain:check/lint/test/build/validate-contracts/codegen:check）全部 exit 0；[执行记录](docs/issues/evidence/P0-T017.md)。渲染输入仅来自离线静态资产，绝无数据库连接，未连接草稿或最新修订，真实动态构建与发布编排归 Phase 1+，P0-EXIT 未放行。
 
@@ -101,7 +103,7 @@ Last updated: 2026-10-19
 - Admin: React + TypeScript + Vite
 - Editor: Tiptap / ProseMirror
 - Database: PostgreSQL
-- Asset: S3 / MinIO
+- Asset: S3 / RustFS (S3-compatible; local dev uses RustFS since 2026-10-19)
 - Search: Meilisearch
 - Renderer: Astro
 - Background jobs: PostgreSQL Outbox + Worker
@@ -188,9 +190,9 @@ Last updated: 2026-10-19
 
 ## Immediate Next Steps
 
-设计审批前置已满足；本轮已完成 P0-T015 Worker 骨架。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、Renderer 应用和 P0-EXIT 仍待后续交付。以下是后续路线，下一项仍需新会话授权与开工复核。
+设计审批前置已满足；本轮已完成 P0-T018 Docker Compose（含 2026-10-19 人工决定的 RustFS 替代 MinIO 变更）。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、真实发布编排和 P0-EXIT 仍待后续交付。以下是后续路线，下一项仍需新会话授权与开工复核。
 
-1. P0-T015 完成后的实际依赖候选为 P0-T016 / P0-T017 / P0-T018，按 PHASE-0 推荐顺序优先 P0-T016（Admin Web Skeleton）；全部保持 Planned，不自动认领。[新会话提示词](docs/issues/handoffs/P0-T016-next-session.md)只准备，包含可复现提交定位和复核要求。
+1. P0-T018 完成后的实际依赖候选为 P0-T019（Local Developer Workflow，依赖 T014/T015/T016/T017/T018 已全部 Done），按 PHASE-0 顺序优先 T019；其余保持 Planned，不自动认领。[新会话提示词](docs/issues/handoffs/P0-T019-next-session.md)只准备，包含可复现提交定位和复核要求。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
 3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike、首批 PostgreSQL Migration 与数据约束（`P0-E06`）已交付；有效 ACL、归档写入拒绝与真实服务事务归 Phase 1+。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
@@ -200,7 +202,7 @@ Last updated: 2026-10-19
 
 | Phase                          | Status      | Notes                                                                                                                               |
 | ------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Phase 0 Architecture Bootstrap | In Progress | P0-T001～P0-T015 Done（15/21）；T003/004 及 T006～012 含独立复核，T001/002/005 及 T013～T015 为自审；Admin/Renderer/Compose 与阶段退出证据待交付 |
+| Phase 0 Architecture Bootstrap | In Progress | P0-T001～P0-T018 Done（18/21）；T003/004 及 T006～012 含独立复核，T001/002/005 及 T013～T018 为自审；Local Developer Workflow、CI 与阶段退出证据待交付 |
 | Phase 1 Knowledge Core         | Not Started | 依赖 Phase 0；含基础权限、编校与版本/归档模型                                                                                     |
 | Phase 2 Editor & Admin         | Not Started | 依赖 Phase 1 对应 API 与已批准原型；Adapter 可先用 Phase 0 fixture                                                                |
 | Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                                                               |
