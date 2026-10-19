@@ -606,10 +606,10 @@
       "phase": 1,
       "epic": "P1-E01",
       "title": "四类角色与基础有效权限",
-      "status": "Planned",
+      "status": "Blocked",
       "specification": "execution",
       "depends_on": ["P0-EXIT", "P1-T001"],
-      "owner": null,
+      "owner": "Codex (GPT-6)",
       "review": "not_started",
       "path": "phase-1/P1-T010.md"
     },

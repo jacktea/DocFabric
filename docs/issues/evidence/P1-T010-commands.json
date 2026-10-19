@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-19",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "9403c3f79495d4b69306623bdab5d5722e710d7e",
+  "owner": "Codex (GPT-6)",
+  "evidenceKind": "preflight and specification blocker only; no P1-T010 implementation acceptance",
+  "commands": [
+    {
+      "command": "git status --short --branch; git rev-parse HEAD; git log -1 --format=\"%H %s\" -- docs/issues/evidence/P1-T001.md; rg --files -g AGENTS.md",
+      "exitCode": 0,
+      "result": "Clean codex/phase-1-knowledge-core at 9403c3f79495d4b69306623bdab5d5722e710d7e; P1-T001 evidence delivered at same commit; root AGENTS.md is the only matching repository rules file."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T001-audit.mjs",
+      "exitCode": 0,
+      "result": "Executed BEFORE P1-T010 edits: P1-T001 Done/self_review_passed, 38 changed files, 763 protected files, 93 other Issues and all 9 Gates unchanged, 140 original protocol entries preserved. Historical audit remains byte-identical; not rerun against later task status as if it were a current P1-T010 audit."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T010-audit.mjs (initial five-file draft)",
+      "exitCode": 0,
+      "result": "Fixed baseline preflight audit: Blocked, implementationVerified=false, five owned changed files, 798 protected files, 93 other Issues and 9 Gates unchanged."
+    },
+    {
+      "command": "pnpm exec prettier --check STATUS.md docs/issues/registry.json docs/issues/phase-1/P1-T010.md docs/issues/evidence/P1-T010-permission-decision.md docs/issues/evidence/P1-T010-audit.mjs (initial draft)",
+      "exitCode": 1,
+      "result": "Two documentation formatting warnings (STATUS.md and decision tables); formatting corrected. No business test failure."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T010-audit.mjs",
+      "exitCode": 0,
+      "result": "Six owned documentation/audit files; 798 baseline files protected byte-for-byte, including all business code, contracts, generated output, migrations and historical evidence. 93 other Issues and 9 Gates unchanged; implementationVerified=false."
+    },
+    {
+      "command": "pnpm exec prettier --check STATUS.md docs/issues/registry.json docs/issues/phase-1/P1-T010.md docs/issues/evidence/P1-T010-permission-decision.md docs/issues/evidence/P1-T010-audit.mjs docs/issues/evidence/P1-T010-commands.json",
+      "exitCode": 0,
+      "result": "All six P1-T010 documentation/audit files use Prettier code style."
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0,
+      "result": "No whitespace errors."
+    }
+  ],
+  "notRun": [
+    "P1-T010 real HTTP/PostgreSQL permission acceptance: blocked on Document exception semantics",
+    "root implementation checks and Docker smokes: no implementation, dependency or migration changes"
+  ]
+}

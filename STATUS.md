@@ -4,7 +4,9 @@ Last updated: 2026-10-19
 
 ## Current Stage
 
-**Phase 1 — P1-T001 Done（自审通过）；P0-EXIT Done，Phase 1 统一使用 `codex/phase-1-knowledge-core`。**
+**Phase 1 — P1-T001 Done（自审通过），P1-T010 规格复核 Blocked；P0-EXIT Done，Phase 1 统一使用 `codex/phase-1-knowledge-core`。**
+
+2026-10-19 用户授权按交接执行 P1-T010。开工工作区干净，实际基线 `9403c3f79495d4b69306623bdab5d5722e710d7e`，P1-T001 审计 exit 0。复核批准原型与正式契约后发现：Document 的“仅指定人员可编辑”与“只读受限”没有定义读取 / 编辑 / 审核如何覆盖上级继承，不能自行把任一解释写成实际访问规则。按交接要求暂停受影响实现，Planned → Blocked / not_started；已整理[具体场景、合成规则草案及恢复条件](docs/issues/evidence/P1-T010-permission-decision.md)，等待用户决策。只修改本项规格 / 证据与状态记录，业务代码、迁移、API、生成物及历史证据保持不变；不声明 Ready、实现完成或验收通过。下一步继续 P1-T010，不启动后续 Issue，未推送。
 
 2026-10-19 用户授权自主选择分支方案并执行 P1-T001。选择方案 1：Phase 0 分支 `codex/p0-t001-workspace` 快进合并并推送到 main，固定基线 `ccd4c73cfead70bde532e6acd03796dc5267a6e3`；Phase 1 建立 `codex/phase-1-knowledge-core`。P1-T001 完成真实身份/显式 Organization 与 Project 成员、四个项目 API、blank 初始化、ETag、原子幂等、快照 cursor、归档与信息隐藏；OpenAPI 0.3.0 / additive 0005 / ADR-009 同步。真实库升级/HTTP 107 响应及根检查、四 smoke/constraints 通过，先 Review，再单独自审范围/差异/证据与历史保护，通过后 Done（非独立审查）。[证据](docs/issues/evidence/P1-T001.md)。其他 Issue 未启动，P1 变更仅本地，不发布/部署；下一候选 P1-T010，只准备交接。
 
@@ -206,7 +208,7 @@ Last updated: 2026-10-19
 
 设计审批前置已满足；本轮已取得精确候选实际远端 CI 成功结果，P0-EXIT 经单独自审已 Done。T018 已按人工决定使用 RustFS 替代 MinIO，Gate 名称已对齐。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、真实发布编排仍属后续阶段。以下是后续路线，下一项仍需新会话授权与开工复核。
 
-1. P0-EXIT 已 Done，P1-T001 Done / 自审通过；下一候选 P1-T010，见[新会话提示词](docs/issues/handoffs/P1-T010-next-session.md)，只准备、不执行。
+1. P0-EXIT 已 Done，P1-T001 Done / 自审通过；P1-T010 已获执行授权，但开工规格复核发现 Document 例外合成规则缺口，当前 Blocked，见[待确认决策](docs/issues/evidence/P1-T010-permission-decision.md)。确认后继续本项；后续 Issue 不自动执行。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
 3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike、首批 PostgreSQL Migration 与数据约束（`P0-E06`）已交付；有效 ACL、归档写入拒绝与真实服务事务归 Phase 1+。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
@@ -214,18 +216,18 @@ Last updated: 2026-10-19
 
 ## Phase Status
 
-| Phase                          | Status      | Notes                                                                                                                               |
-| ------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Phase 0 Architecture Bootstrap | Done | P0-T001～P0-T021 Done（21/21）；P0-EXIT Done；Phase 0 已合并并推送 main |
-| Phase 1 Knowledge Core         | In Progress | P1-T001 Done（1/12）；其余 11 项 Planned，下一候选 P1-T010                                                                                     |
-| Phase 2 Editor & Admin         | Not Started | 依赖 Phase 1 对应 API 与已批准原型；Adapter 可先用 Phase 0 fixture                                                                |
-| Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                                                               |
-| Phase 4 Search                 | Not Started | 管理搜索依赖 Core/基础权限，读者搜索依赖 Phase 3 Active Publication                                                               |
-| Phase 5 FAQ                    | Not Started | 依赖编辑/编校基础、Phase 3 发布与 Phase 4 搜索                                                                                    |
-| Phase 6 Developer Portal       | Not Started | 依赖 Publication API 扩展、Phase 4 搜索及 API 原型                                                                                |
-| Phase 7 Internal Knowledge     | Not Started | 在基础权限上增强 Team / OIDC / 私有站点与受限检索                                                                                 |
-| Phase 8 Governance             | Not Started | 依赖内容/发布/搜索/访问模型；按冻结口径验收治理与分析                                                                             |
-| Phase 9 Collaboration & AI     | Not Started | 明确延后；V1 UI 不依赖该能力，另行制定计划                                                                                        |
+| Phase                          | Status      | Notes                                                                   |
+| ------------------------------ | ----------- | ----------------------------------------------------------------------- |
+| Phase 0 Architecture Bootstrap | Done        | P0-T001～P0-T021 Done（21/21）；P0-EXIT Done；Phase 0 已合并并推送 main |
+| Phase 1 Knowledge Core         | In Progress | P1-T001 Done（1/12）；P1-T010 Blocked；其余 10 项 Planned               |
+| Phase 2 Editor & Admin         | Not Started | 依赖 Phase 1 对应 API 与已批准原型；Adapter 可先用 Phase 0 fixture      |
+| Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环     |
+| Phase 4 Search                 | Not Started | 管理搜索依赖 Core/基础权限，读者搜索依赖 Phase 3 Active Publication     |
+| Phase 5 FAQ                    | Not Started | 依赖编辑/编校基础、Phase 3 发布与 Phase 4 搜索                          |
+| Phase 6 Developer Portal       | Not Started | 依赖 Publication API 扩展、Phase 4 搜索及 API 原型                      |
+| Phase 7 Internal Knowledge     | Not Started | 在基础权限上增强 Team / OIDC / 私有站点与受限检索                       |
+| Phase 8 Governance             | Not Started | 依赖内容/发布/搜索/访问模型；按冻结口径验收治理与分析                   |
+| Phase 9 Collaboration & AI     | Not Started | 明确延后；V1 UI 不依赖该能力，另行制定计划                              |
 
 以上为阶段路线，尚未设定交付日期或完整 V1 发布批次；各阶段验收见 [PLAN.md](PLAN.md)与 [GATES.md](docs/issues/GATES.md)，任务状态以 [registry.json](docs/issues/registry.json) 为准。
 
