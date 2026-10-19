@@ -4,7 +4,9 @@ Last updated: 2026-10-19
 
 ## Current Stage
 
-**Phase 0 — P0-T001～P0-T018 Done（18 / 21）**
+**Phase 0 — P0-T001～P0-T019 Done（19 / 21）**
+
+2026-10-19 本轮仅执行 P0-T019（Local Developer Workflow），cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@e8e393f53191926951f8f0c58629f23a53f07c0a`（T018 交付提交）。T014～T018 Done 依赖证据已复核，开工前复跑 T018 审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner ZCode（GLM-5.3）。交付根 [README § 本地开发工作流](README.md#本地开发工作流)（9 步闭环：前置工具→frozen install→Compose 三服务→版本化迁移→应用环境→四个入口 cwd/命令/端口/预期→健康与页面检查→四个 Docker smoke→停止退出与故障定位）与根级 [.env.example](.env.example)（server/worker 应用进程环境样例，与 `deploy/.env.example` 应用角色三元组逐字一致并由审计交叉断言；明确 Go 进程不解析 `.env` 须 source、`PGPORT` 须与 `POSTGRES_HOST_PORT` 一致）。实测驱动两处文档纠正：`go run` 不转发 SIGTERM（孤儿进程占用 8080 实证）→ 工作流改用 `go build -o bin/…` 二进制并记载坑位；Astro dev 仅绑定 `[::1]:4321` → 访问地址改 `localhost` 并注明 `--host` 替代。按 README 实测全部 9 步：三服务 healthy、`db:migrate` 幂等 no-op（0001–0004）、server `/healthz`/`/readyz database=up` 200 与 501/400/404 分流、SIGTERM 退出码 0、worker 领取循环启动/退出 0、Vite 5173 与 Astro 4321（localhost）HTTP 200、四个 Docker smoke 全 exit 0、`stop`/`down` 卷保留且无遗留进程（前端 dev 信号终止 143 如实记载为正常）；根六项命令全 exit 0；[执行记录](docs/issues/evidence/P0-T019.md)。工作流只验证启动/健康/页面/退出，不证明业务授权、并发、发布原子性；Admin/Renderer 仍为离线 fixture，CI 归 T020，P0-EXIT 未放行。
 
 2026-10-19 本轮仅执行 P0-T018（Docker Compose），cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@2ce5f3f1c3f263d74fd3a5ad47e63ea0316680d4`（T017 交付提交）。T012 Done 依赖证据已复核，开工前复跑 T017 审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner ZCode（GLM-5.3）。交付 `deploy/compose.yaml`（项目 `docfabric-dev`）+ `deploy/.env.example` + `deploy/postgres/init/01-app-role.sh` + `deploy/README.md`：三服务镜像全部按 digest 固定——PostgreSQL 17.2（与 `backend/migrations/manifest.json` 同一 digest，审计交叉断言）、RustFS 1.0.3、Meilisearch v1.55.0；端口仅绑定 127.0.0.1 且可经 `deploy/.env` 覆盖；健康检查 `pg_isready` / `curl /health`；命名卷持久化，`stop`/`down` 不删数据（标记行跨 down/up 存活实测），`down -v` 仅限人工显式执行。**2026-10-19 人工决定：本地基础设施以 RustFS（S3 兼容）替代 MinIO**，S3 兼容边界不变，已同步 README/STATUS/PLAN/PHASE-0/ADR-002（保留原表述并注记）；实测 RustFS 1.0.3 控制台旗标不生效（9001 同为 S3 API），只发布 9000 并如实记录。验证：首次 up 因宿主 5432 被用户既有容器占用失败（退出码 1，未触碰该容器），按文档覆盖端口后三服务 healthy；Meilisearch 无密钥 401/带开发密钥 200、RustFS 未认证 403；`db:migrate` 恰建 0001–0004；应用角色 DML 放行、DDL 拒绝；`cmd/server`/`cmd/worker` 以同一 libpq 值连接 `/healthz`、`/readyz database=up` 200 并 SIGTERM 优雅退出 0；根六项命令（toolchain:check/lint/test/build/validate-contracts/codegen:check）全 exit 0；[执行记录](docs/issues/evidence/P0-T018.md)。Meilisearch/RustFS 应用消费方、S3 写入与搜索写入路径归 Phase 1+，P0-EXIT 未放行。
 
@@ -190,9 +192,9 @@ Last updated: 2026-10-19
 
 ## Immediate Next Steps
 
-设计审批前置已满足；本轮已完成 P0-T018 Docker Compose（含 2026-10-19 人工决定的 RustFS 替代 MinIO 变更）。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、真实发布编排和 P0-EXIT 仍待后续交付。以下是后续路线，下一项仍需新会话授权与开工复核。
+设计审批前置已满足；本轮已完成 P0-T019 本地开发工作流（此前 T018 交付 Docker Compose，含 2026-10-19 人工决定的 RustFS 替代 MinIO 变更）。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、真实发布编排和 P0-EXIT 仍待后续交付。以下是后续路线，下一项仍需新会话授权与开工复核。
 
-1. P0-T018 完成后的实际依赖候选为 P0-T019（Local Developer Workflow，依赖 T014/T015/T016/T017/T018 已全部 Done），按 PHASE-0 顺序优先 T019；其余保持 Planned，不自动认领。[新会话提示词](docs/issues/handoffs/P0-T019-next-session.md)只准备，包含可复现提交定位和复核要求。
+1. P0-T019 完成后的实际依赖候选为 P0-T020（CI Baseline，依赖 T019 已 Done），按 PHASE-0 顺序优先 T020；其余保持 Planned，不自动认领。[新会话提示词](docs/issues/handoffs/P0-T020-next-session.md)只准备，包含可复现提交定位和复核要求。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
 3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike、首批 PostgreSQL Migration 与数据约束（`P0-E06`）已交付；有效 ACL、归档写入拒绝与真实服务事务归 Phase 1+。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
@@ -202,7 +204,7 @@ Last updated: 2026-10-19
 
 | Phase                          | Status      | Notes                                                                                                                               |
 | ------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Phase 0 Architecture Bootstrap | In Progress | P0-T001～P0-T018 Done（18/21）；T003/004 及 T006～012 含独立复核，T001/002/005 及 T013～T018 为自审；Local Developer Workflow、CI 与阶段退出证据待交付 |
+| Phase 0 Architecture Bootstrap | In Progress | P0-T001～P0-T019 Done（19/21）；T003/004 及 T006～012 含独立复核，T001/002/005 及 T013～T019 为自审；CI 与阶段退出证据待交付 |
 | Phase 1 Knowledge Core         | Not Started | 依赖 Phase 0；含基础权限、编校与版本/归档模型                                                                                     |
 | Phase 2 Editor & Admin         | Not Started | 依赖 Phase 1 对应 API 与已批准原型；Adapter 可先用 Phase 0 fixture                                                                |
 | Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                                                               |

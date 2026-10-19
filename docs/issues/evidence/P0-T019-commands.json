@@ -1,0 +1,148 @@
+{
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baselineCommit": "e8e393f53191926951f8f0c58629f23a53f07c0a",
+  "branch": "codex/p0-t001-workspace",
+  "runs": [
+    {
+      "command": "git log -1 --format='%H %s' -- docs/issues/evidence/P0-T018.md && git status --short --branch && git rev-parse HEAD",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "T018 evidence lands in delivery commit e8e393f53191926951f8f0c58629f23a53f07c0a (HEAD); working tree clean on codex/p0-t001-workspace."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T018-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Pre-work verification of predecessor T018 audit on clean baseline: compose services/digests/env/init invariants, registry transitions and byte protection of all 751 predecessor files all pass."
+    },
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "README workflow step 2: frozen install, already up to date (264ms), lockfile untouched."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3."
+    },
+    {
+      "command": "docker compose -f deploy/compose.yaml up -d --wait",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "README workflow step 3: all three services reach healthy. deploy/.env (pre-existing local override POSTGRES_HOST_PORT=15432 because host 5432 is occupied by the user's own container postgres14_22, untouched) is auto-loaded; host publishing: 127.0.0.1 15432->5432 postgres, 127.0.0.1 9000 rustfs, 127.0.0.1 7700 meilisearch."
+    },
+    {
+      "command": "docker compose -f deploy/compose.yaml ps",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "postgres/rustfs/meilisearch all 'Up ... (healthy)'."
+    },
+    {
+      "command": "DOCFABRIC_DB_CONTAINER=docfabric-dev-postgres-1 PGDATABASE=docfabric pnpm db:migrate",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "README workflow step 4: idempotent no-op over the volume persisted from T018 — NOTICE 'relation schema_migrations already exists, skipping', zero migration re-applied (the logged 'INSERT 0 4' is the expected_migrations temp-table bookkeeping), schema_migrations exactly 0001–0004."
+    },
+    {
+      "command": "cp .env.example .env && sed PGPORT 5432->15432 (sync with deploy/.env) && set -a && . ./.env && set +a",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "README workflow step 5: root .env created from the delivered sample; PGPORT set to 15432 to match deploy/.env per the documented consistency rule; exported into the shell for the Go processes. .env is gitignored and stays local."
+    },
+    {
+      "command": "go run ./cmd/server (cwd backend/) + curl healthz/readyz + kill -TERM go run wrapper",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "rootExitCode": 1,
+      "result": "INTERMEDIATE FINDING (kept as evidence, doc corrected): the server itself is healthy via sourced root .env (healthz 200, readyz {\"status\":\"ready\",\"database\":\"up\"} 200, connection log user=docfabric_app port 15432), but `go run` does NOT forward SIGTERM — the wrapper died while the real server binary stayed orphaned and kept serving :8080. README workflow was corrected to build binaries (bin/, gitignored) and document the go-run signal caveat in troubleshooting; orphan was terminated with SIGTERM and exited gracefully (port freed, no process left)."
+    },
+    {
+      "command": "go build -o bin/docfabric-server ./cmd/server && ./bin/docfabric-server; curl healthz/readyz/api probes; kill -TERM; wait",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "rootExitCode": 0,
+      "result": "README workflow step 6 (server): build OK; GET /healthz 200 {\"status\":\"ok\"}; GET /readyz 200 {\"status\":\"ready\",\"database\":\"up\"}; GET /api/v1/projects?organizationId=… 501 (honest skeleton signal); GET /api/v1/projects 400 (generated binding, missing query arg); GET /api/v1/documents 404 (undefined path). SIGTERM -> exit code 0, log ends 'database pool closed' + 'shutdown complete'."
+    },
+    {
+      "command": "go build -o bin/docfabric-worker ./cmd/worker && ./bin/docfabric-worker; kill -TERM; wait",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "rootExitCode": 0,
+      "result": "README workflow step 6 (worker): build OK; log shows 'database connection established … user=docfabric_app' port 15432 and 'worker started … poll_interval:1s max_attempts:5 retry_backoff:1s handlers:[outbox.probe]'; SIGTERM -> exit code 0, log 'shutdown complete reason=terminated'."
+    },
+    {
+      "command": "pnpm --dir apps/admin-web dev + curl 127.0.0.1:5173 + kill -TERM pnpm",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 143,
+      "result": "README workflow step 6 (admin web): Vite 6.2.0 ready, GET / 200 serving the zh-CN React shell HTML; SIGTERM to the pnpm wrapper forwards to the vite child — pnpm and vite both exit, port 5173 freed, no orphan; wrapper reports ELIFECYCLE 143 (signal-terminated dev server, documented as normal)."
+    },
+    {
+      "command": "pnpm --dir apps/site-renderer dev + curl http://127.0.0.1:4321",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 7,
+      "result": "INTERMEDIATE FINDING (kept as evidence, doc corrected): astro dev becomes ready but binds IPv6 loopback only ([::1]:4321 per lsof); http://127.0.0.1:4321 refuses (curl exit 7). README corrected: renderer URL is http://localhost:4321, with the bind caveat and --host 127.0.0.1 escape hatch documented."
+    },
+    {
+      "command": "curl http://localhost:4321/ + document route + kill -TERM pnpm",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 143,
+      "result": "README workflow step 6 (site renderer): GET / 200 ('Redirecting to Help Center…'), real document route /en/v1/getting-started linked; SIGTERM to pnpm stops pnpm+astro, port 4321 freed, no orphan; ELIFECYCLE 143 (signal-terminated dev server, documented as normal)."
+    },
+    {
+      "command": "pnpm --dir apps/site-renderer dev -- --host 127.0.0.1 + curl http://127.0.0.1:4321",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 7,
+      "result": "SELF-REVIEW CORRECTION (kept as evidence): the `--` separator form silently does not pass the flag — astro log still shows 'Local http://localhost:4321/' with no Network line and 127.0.0.1:4321 refuses (curl exit 7). README escape hatch corrected to the form without `--`."
+    },
+    {
+      "command": "pnpm --dir apps/site-renderer dev --host 127.0.0.1 + curl http://127.0.0.1:4321 + kill -TERM",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Verified escape hatch: astro binds http://127.0.0.1:4321/, GET 200; SIGTERM stops pnpm+astro, port freed, no orphan (ELIFECYCLE 143, signal-terminated as documented)."
+    },
+    {
+      "command": "pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "README workflow step 7: empty database, 4 ordered versions, 20 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history; disposable container removed."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "README workflow step 7: constraint positive/negative suite passes on empty and upgraded databases; disposable container removed."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "README workflow step 7: real server binary against migrated disposable PostgreSQL: config diagnostics, health/readiness, 501/400 routing, SIGTERM graceful exit, no leaked connections; disposable container removed."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "README workflow step 7: real worker binary: claim/retry/dead-letter/concurrency-exactly-once/graceful stop; disposable container removed."
+    },
+    {
+      "command": "docker compose -f deploy/compose.yaml stop",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "README workflow step 8: all three services stopped, volumes untouched."
+    },
+    {
+      "command": "docker compose -f deploy/compose.yaml down",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "README workflow step 8: containers/network removed; all four named volumes (pgdata/rustfsdata/rustfslogs/meilidata) retained; no docfabric containers or app processes left anywhere (host restored to pre-task state). down -v was never run."
+    }
+  ],
+  "finalAcceptance": [
+    { "command": "pnpm toolchain:check", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 },
+    { "command": "pnpm lint", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 },
+    { "command": "pnpm test", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 },
+    { "command": "pnpm build", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 },
+    { "command": "pnpm validate-contracts", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 },
+    { "command": "pnpm codegen:check", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 },
+    { "command": "node docs/issues/evidence/P0-T019-audit.mjs", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 }
+  ]
+}
