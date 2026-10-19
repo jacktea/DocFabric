@@ -3,7 +3,7 @@
 - Date / owner: 2026-10-19，Codex（GPT-6）。
 - Actual cwd: `/Users/xiaogang/github/jacktea/DocFabric`。
 - Fixed implementation baseline: `codex/phase-1-knowledge-core@7a3029f641ab2ecc38dec6288dccfc8f0f255079`，恢复时工作区干净。
-- State: **Review / self_review_pending**；实现与适用验证已完成，待单独自审。
+- State: **Done / self_review_passed**；已完成单独自审，非独立审查。
 - [Issue](../phase-1/P1-T010.md) · [Commands](P1-T010-implementation-commands.json) · [Fixed-baseline audit](P1-T010-implementation-audit.mjs) · [ADR-010](../../adr/ADR-010-effective-permissions.md)。
 
 ## Authority and specification
@@ -35,4 +35,6 @@
 
 成功的权限检查仅证明授权允许，不表示内容编辑、送审、审核或发布业务成功。未实现 Space CRUD、WorkingCopy/Revision 服务、审核状态机、Site 发布、Team/SSO、成员 UI 或搜索；不启动 P1-T002/007/009。底层旧存量无合资格管理员的 Project 不自动补成员，由可信运维修复。Organization 行锁是保守一致性选择，未做吞吐或负载验证。
 
-待单独自审范围、全部差异与新增文件、生成物、212 条真实响应、失败修复、旧迁移/fixture/历史证据保护及其他 Issue/Gate 状态，再标 Done。后续候选 P1-T002，仅准备新会话提示词，不自动执行。全部变更仅本地，未推送、部署或发布。
+实现候选 `b71e1015dc38e4e5601e3e986b09a805ff082779` 先提交 Review；随后由同一模型单独自审全部 39 个差异文件与新增文件、生成接口/响应 visitor、动作与继承来源、鉴权/归档/If-Match 顺序、最后管理员与 SQL/API 并发、generation/完整表示/重放、212 条真实响应及失败修复记录。Review 审计 exit 0，保护 773 份历史/无关文件、93 个其他 Issue、9 个 Gate、原 56 条请求/响应 fixture、143 条协议 fixture、22 条 sequence 及五份历史迁移；224 个文档本地链接目标存在。根 test/build 在 Review 重验通过，最后 transport visitor 对齐后 212 条集成响应再次通过。没有将允许的 501 当作编辑/审核业务成功。
+
+Review → 单独自审通过 → Done / self_review_passed，非独立审查。最终记录/交接提交不改变该候选的运行代码、API、迁移或生成物。后续候选 P1-T002，仅准备[新会话提示词](../handoffs/P1-T002-next-session.md)，仍 Planned / Owner 空，不自动执行。全部变更仅本地，未推送、部署或发布。
