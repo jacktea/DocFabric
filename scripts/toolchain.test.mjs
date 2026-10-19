@@ -205,6 +205,27 @@ test("workspace source without manifest and packages missing checks fail closed"
   ]);
 });
 
+test("CI workflow stays inside the root lint/format scope", (t) => {
+  const { root } = fixture(t);
+  /** @param {{cmd: string, args: string[]}} step */
+  const prettierSteps = plan(root, "lint").steps.filter(
+    (s) => s.cmd === "pnpm" && s.args[0] === "exec" && s.args[1] === "prettier",
+  );
+  assert.equal(prettierSteps.length, 1);
+  assert.ok(
+    prettierSteps[0].args.includes(".github/workflows/ci.yml"),
+    "CI workflow bytes must be format-checked by root lint",
+  );
+  assert.ok(
+    plan(root, "format").steps.some(
+      (s) =>
+        s.cmd === "pnpm" &&
+        s.args[1] === "prettier" &&
+        s.args.includes(".github/workflows/ci.yml"),
+    ),
+  );
+});
+
 test("Go source activates actual formatter, vet, test and build commands", (t) => {
   const { root, put } = fixture(t);
   put("backend/go.mod", "module example.test/backend\n\ngo 1.25.0\n");

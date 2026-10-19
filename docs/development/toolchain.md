@@ -1,6 +1,6 @@
 # 本地工具链基线（P0-T002）
 
-本页描述实际已交付的根工具链。P0-T004～010 已接入正式 KDoc/Publication/OpenAPI、TS/Go validator/migration、AirPLM 资源与统一 HTTP 协议验证。P0-T011 增加 [可复现 codegen](../../tools/codegen/README.md)、实际 TS 子包与 fixture-only Go strict HTTP probe。P0-T012 新增 [PostgreSQL Migration](../../backend/migrations/README.md)；P0-T013 追加数据约束迁移与真实库约束验收；P0-T014 交付 [Go Server 骨架](../../backend/README.md)；P0-T015 交付 Outbox Worker 骨架（含 `0004` forward migration）；P0-T016 交付 [Admin Web 前端应用骨架](../../apps/admin-web/README.md)；P0-T017 交付 [Astro 读者端静态渲染器骨架](../../apps/site-renderer/README.md)；仍没有 CI 实现；目录 README 不算模块。
+本页描述实际已交付的根工具链。P0-T004～010 已接入正式 KDoc/Publication/OpenAPI、TS/Go validator/migration、AirPLM 资源与统一 HTTP 协议验证。P0-T011 增加 [可复现 codegen](../../tools/codegen/README.md)、实际 TS 子包与 fixture-only Go strict HTTP probe。P0-T012 新增 [PostgreSQL Migration](../../backend/migrations/README.md)；P0-T013 追加数据约束迁移与真实库约束验收；P0-T014 交付 [Go Server 骨架](../../backend/README.md)；P0-T015 交付 Outbox Worker 骨架（含 `0004` forward migration）；P0-T016 交付 [Admin Web 前端应用骨架](../../apps/admin-web/README.md)；P0-T017 交付 [Astro 读者端静态渲染器骨架](../../apps/site-renderer/README.md)；P0-T020 交付 CI 基线（[.github/workflows/ci.yml](../../.github/workflows/ci.yml)，见下方 CI 基线章节）；目录 README 不算模块。
 
 P0-T012 新增 `pnpm db:migrate` / `pnpm db:smoke`。Node 标准库加现有 Docker/镜像内 psql，无新 npm/Go 依赖；PostgreSQL 17.2 及镜像摘要固定于 migration manifest。根 lint/test/build/validate-contracts 检查迁移输入归属与顺序，真实库验收单独运行 db:smoke，不能把静态输入检查当成真实数据库通过。
 
@@ -33,7 +33,27 @@ pnpm install --frozen-lockfile
 pnpm toolchain:check
 ```
 
-安装命令从 `packageManager` 读取 `pnpm@版本`，不要改用 latest；无需依赖 Corepack 是否随 Node 安装。当前机器已安装所选运行时，无需重装。未来 P0-T020 的 CI 必须读取 `.go-version`、`.node-version`、`packageManager` 与 lockfile，使用 frozen install 并调用相同根命令；本项未创建 workflow，也没有 CI 运行证据。
+安装命令从 `packageManager` 读取 `pnpm@版本`，不要改用 latest；无需依赖 Corepack 是否随 Node 安装。当前机器已安装所选运行时，无需重装。P0-T020 已交付 CI 基线（[.github/workflows/ci.yml](../../.github/workflows/ci.yml)）：读取 `.go-version`、`.node-version`、`packageManager` 与 lockfile，frozen install 并调用相同根命令（见下方 CI 基线章节）。远端 workflow 尚未实际运行（仓库无 GitHub 远端授权，未 push），远端结果如实保持待验证。
+
+## CI 基线（P0-T020）
+
+CI 定义在 [.github/workflows/ci.yml](../../.github/workflows/ci.yml)，`push`/`pull_request` 触发，两个并行 job 全部调用与本地验证相同的根命令；任何步骤失败即 job 失败，没有空命令、没有失败吞没：
+
+- **`checks`**：ubuntu-latest 上按序执行 `pnpm install --frozen-lockfile` → `pnpm toolchain:check` → `lint` → `test` → `build` → `validate-contracts` → `codegen:check`。这覆盖 Go/TS 测试、lint/build 与 JSON Schema/OpenAPI/协议/codegen 合同校验；不需要 Docker。
+- **`migration-smoke`**：同样的固定工具链与 frozen install 后执行 `pnpm db:smoke`——按迁移 manifest 固定 digest 重建一次性 PostgreSQL 容器（可重现服务准备）；失败时另有诊断步骤输出 `docker ps -a` 与残留容器日志。
+
+版本固定与强制：
+
+- Go 经 `actions/setup-go` 的 `go-version-file: .go-version` 安装；Node 经 `actions/setup-node` 的 `node-version-file: .node-version` 安装；pnpm 用上文同一文档命令 `npm install --global "$(node -p 'require("./package.json").packageManager')"` 安装；依赖经 `pnpm install --frozen-lockfile` 安装。
+- 安装后的第一个校验步骤是 `pnpm toolchain:check`：实际 Go/Node/pnpm/直接依赖版本与固定来源不符即失败，杜绝"装错版本再检查"的漂移。
+- CI workflow YAML 本身纳入根 `lint`/`format` 范围（Prettier 解析），格式漂移即 `pnpm lint` 失败。
+
+边界与注意事项（如实）：
+
+- **远端 workflow 尚未运行**：本仓库当前无 GitHub 远端与 push 授权，没有任何远端运行记录。本地以同一命令序列通过只证明"CI 会执行同样的检查"，不等于远端 CI 已通过；取得真实远端运行证据前，远端结果保持"待验证"。
+- CI 基线不含 `db:constraints`/`server:smoke`/`worker:smoke`（不在本 Issue 验证清单内，仍为本地 Docker 验收；后续 Issue 如需可扩展）；没有生产部署、没有覆盖率门槛、没有 `--if-present` 式空命令。
+- 构建缓存关闭（`setup-go` 显式 `cache: false`、`setup-node` 未启用缓存）：基线以可复现优先；未来启用时必须显式指定依赖文件路径并补验证。
+- `db:smoke` 按 digest 匿名拉取 Docker Hub 镜像，可能受匿名拉取限流影响；失败时查看该 job 的诊断步骤输出。
 
 ## 根入口与当前覆盖
 

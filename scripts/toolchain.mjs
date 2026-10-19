@@ -173,6 +173,7 @@ export function plan(root, action) {
       "pnpm-lock.yaml",
       "tsconfig.json",
       ".prettierrc.json",
+      ".github/workflows/ci.yml",
       "docs/development/toolchain.md",
       ...files(join(root, "backend/migrations"))
         .filter((p) => /\.(json|md)$/.test(p))

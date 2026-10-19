@@ -1,0 +1,93 @@
+# P0-T020 CI Baseline — runs the same root commands as local verification.
+# Tool versions are read from .go-version, .node-version and
+# package.json#packageManager; dependencies install from the frozen lockfile;
+# every step must fail the job when it fails. The migration smoke job
+# reproduces the disposable-PostgreSQL preparation of the db:smoke root
+# command and dumps container diagnostics on failure. A remote run has not
+# been executed yet (no GitHub remote authorization for this repository), so
+# remote results stay recorded as pending verification in the issue evidence
+# until then.
+name: CI
+
+on:
+  - push
+  - pull_request
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: toolchain / lint / test / build / contracts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: .go-version
+          cache: false
+      - name: Install pinned Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: Install pnpm pinned by packageManager
+        run: npm install --global "$(node -p
+          'require("./package.json").packageManager')"
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+      - name: Verify pinned toolchain
+        run: pnpm toolchain:check
+      - name: Lint (Prettier / tsc checkJs / gofmt / go vet / migration inputs)
+        run: pnpm lint
+      - name: Test (Node + Go + workspace packages)
+        run: pnpm test
+      - name: Build (Go modules + TS packages)
+        run: pnpm build
+      - name: Validate contracts (JSON Schema / OpenAPI / protocol / codegen)
+        run: pnpm validate-contracts
+      - name: Codegen drift check
+        run: pnpm codegen:check
+
+  migration-smoke:
+    name: PostgreSQL migration smoke (disposable container)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: .go-version
+          cache: false
+      - name: Install pinned Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: Install pnpm pinned by packageManager
+        run: npm install --global "$(node -p
+          'require("./package.json").packageManager')"
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+      - name: Verify pinned toolchain
+        run: pnpm toolchain:check
+      - name: Migration smoke (versioned migrations on empty PostgreSQL)
+        run: pnpm db:smoke
+      - name: Dump container diagnostics on failure
+        if: failure()
+        run: |
+          docker ps -a --filter name=docfabric- --no-trunc
+          docker ps -aq --filter name=docfabric- | xargs -r -n1 docker logs --timestamps

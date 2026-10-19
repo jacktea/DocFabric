@@ -1,0 +1,128 @@
+{
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baselineCommit": "11e63f021cc5050407e07809bf8a494037dabe03",
+  "branch": "codex/p0-t001-workspace",
+  "remoteCiExecuted": false,
+  "remoteCiNote": "No GitHub remote authorization for this repository: nothing was pushed and no remote workflow run exists. The local sequence proves the workflow executes the same root commands; remote results stay pending verification until a real run exists.",
+  "runs": [
+    {
+      "command": "git log -1 --format='%H %s' -- docs/issues/evidence/P0-T019.md && git status --short --branch && git rev-parse HEAD",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "T019 evidence lands in delivery commit 11e63f021cc5050407e07809bf8a494037dabe03 (HEAD); working tree clean on codex/p0-t001-workspace."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T019-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "T019 baseline audit re-run before any T020 change: predecessor files, T018 deliveries, registry/gates/epics and env-sample invariants all hold."
+    },
+    {
+      "command": "node --input-type=module -e \"import SwaggerParser from '@apidevtools/swagger-parser'; await SwaggerParser.parse('.github/workflows/ci.yml')\"",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "Rejected by design: swagger-parser only accepts OpenAPI definitions, so the audit cannot reuse it for workflow YAML; the audit therefore parses the workflow with the pinned Prettier (parser: yaml round-trip) instead."
+    },
+    {
+      "command": "node --input-type=module -e \"import { createRequire } from 'node:module'; createRequire(new URL('./apps/site-renderer/package.json', 'file:///Users/xiaogang/github/jacktea/DocFabric/').href)('js-yaml')\"",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "MODULE_NOT_FOUND: js-yaml is not a direct dependency of any workspace package, so there is no public resolution path for it in the audit; finding kept to justify the Prettier-based parse."
+    },
+    {
+      "command": "node --input-type=module -e \"import { createRequire } from 'node:module'; const yaml = createRequire(process.cwd() + '/node_modules/.pnpm/@apidevtools+swagger-parser@13.1.0_openapi-types@12.1.3/node_modules/@apidevtools/swagger-parser/lib/index.js')('js-yaml'); const doc = yaml.load(require('node:fs').readFileSync('.github/workflows/ci.yml','utf8')); ...\"",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "One-off structural probe through the bundled js-yaml (exploration only, not part of the persistent audit): top keys name/on/permissions/defaults/concurrency/jobs; on stays a string key with [push, pull_request]; the folded bootstrap scalar equals npm install --global \"$(node -p 'require(\"./package.json\").packageManager')\" on one line; checks job runs frozen-install/toolchain/lint/test/build/validate-contracts/codegen:check in order; migration-smoke ends on an if: failure() step whose run dumps docker ps and docker logs; permissions == {contents: read}."
+    },
+    {
+      "command": "pnpm exec prettier --write .github/workflows/ci.yml scripts/toolchain.mjs scripts/toolchain.test.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Canonical formatting applied; only ci.yml changed (long bootstrap scalar reflowed to a valid folded plain scalar); toolchain.mjs/test already canonical."
+    },
+    {
+      "command": "node --test scripts/toolchain.test.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "9/9 pass, including the new regression test 'CI workflow stays inside the root lint/format scope' (8 tests before this task)."
+    },
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Same CI install command; lockfile unchanged (no dependency added by this task)."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "Intermediate failure kept honestly: Prettier reported format drift in docs/development/toolchain.md after the CI section was written; fixed with prettier --write in the next run."
+    },
+    {
+      "command": "pnpm exec prettier --write docs/development/toolchain.md",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Canonical formatting restored for the edited documentation."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Prettier check (now including .github/workflows/ci.yml), tsc checkJs/noEmit, Go workspace/module/gofmt/vet and migration input checks all green."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Node test suites (toolchain/KDoc/Publication/AirPLM/OpenAPI/protocol/codegen/migration) + go test ./... + workspace package tests green; no Docker required by design."
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "go build ./... + core-client TS emit green."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "KDoc/Publication/OpenAPI/protocol validators + codegen zero-drift + migration input checks green (JSON Schema and OpenAPI validation for CI parity)."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Regenerated Go/TS bindings byte-identical to committed outputs."
+    },
+    {
+      "command": "pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Migration smoke on disposable PostgreSQL 17.2 (manifest digest, network none): 4 ordered versions, 20 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, history retention; container/anonymous volume removed afterwards."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T020-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "T020 fixed-baseline audit: scope/allowed files, predecessor bytes, T018 deliveries, workflow YAML parse+structure, root-command integration, documentation, commands evidence and handoff invariants all hold."
+    }
+  ],
+  "finalAcceptance": [
+    { "command": "pnpm install --frozen-lockfile", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 },
+    { "command": "pnpm toolchain:check", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 },
+    { "command": "pnpm lint", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 },
+    { "command": "pnpm test", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 },
+    { "command": "pnpm build", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 },
+    { "command": "pnpm validate-contracts", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 },
+    { "command": "pnpm codegen:check", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 },
+    { "command": "pnpm db:smoke", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 },
+    { "command": "node docs/issues/evidence/P0-T020-audit.mjs", "cwd": "/Users/xiaogang/github/jacktea/DocFabric", "rootExitCode": 0 }
+  ]
+}

@@ -474,11 +474,11 @@
       "phase": 0,
       "epic": "P0-E09",
       "title": "CI Baseline",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P0-T019"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (GLM-5.3)",
+      "review": "self_review_passed",
       "path": "phase-0/P0-T020.md"
     },
     {
