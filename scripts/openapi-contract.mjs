@@ -59,7 +59,8 @@ export async function loadOpenAPI(
   assert.deepEqual(raw.servers, [
     {
       url: "/api/v1",
-      description: "Planned relative service root; not a running endpoint",
+      description:
+        "Relative service root; four Project operations implemented by P1-T001, other operations remain 501",
     },
   ]);
   assert.deepEqual(raw.security, [{ bearerAuth: [] }]);

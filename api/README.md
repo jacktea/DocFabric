@@ -1,7 +1,9 @@
 # API Contracts
 
 [openapi.yaml](openapi.yaml) 是 [P0-T009](../docs/issues/phase-0/P0-T009.md)
-交付的正式 OpenAPI 3.1.0 合同，由 T010 更新为版本 0.2.0。T011 已增加 [codegen spike](../tools/codegen/README.md)：全部 15 操作的 Go server/strict interface、TS client 与 fixture-only HTTP 适配验证；仍无业务运行服务。正式合同与旧 fixture 字节保持不变。
+交付的正式 OpenAPI 3.1.0 合同，P1-T001 更新为版本 0.3.0。T011 的 [codegen](../tools/codegen/README.md) 覆盖全部 15 操作；P1-T001 已实现四个 Project 操作的真实身份、授权与 PostgreSQL 持久化。其他 11 个操作仍为 501。新增组织 masking 404、创建重放归档 409 和可选 `template: blank`，原有 fixture 语义保留并增加三条协议交换；不可将 fixture probe 当成其余业务通过。
+
+初始 bearer credential 与显式组织/项目成员引导见 [ADR-009](../docs/adr/ADR-009-initial-identity.md) 和 [运行说明](../backend/README.md#p1-t001-初始身份与-project-api)。没有公开登录/注册或 Organization 生命周期 API。组织成员关系和显式 Project membership 是项目访问的两个条件；组织管理员只获创建权，不自动访问已有项目。Project 创建者只加入新创建项目。创建模板省略/blank 都初始化空项目，不持久化 type，其他模板不在当前合同中。
 
 相对 server 为 `/api/v1`。父计划 14 个操作全部覆盖，T009 明确授权额外要求
 Document 更新，增加 `PATCH /documents/{documentId}`（只更新 Collection membership）。

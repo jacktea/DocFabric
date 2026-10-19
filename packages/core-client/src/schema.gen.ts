@@ -238,6 +238,11 @@ export interface components {
       authorization: components["schemas"]["AuthorizationContext"];
     };
     CreateProject: {
+      /**
+       * @description One-time initialization of an empty Project; omission means blank. No permanent Project type or Site template. Other templates require separately specified defaults.
+       * @enum {string}
+       */
+      template?: "blank";
       organizationId: components["schemas"]["Id"];
       name: components["schemas"]["Name"];
       defaultLocale: components["schemas"]["Locale"];
@@ -1013,6 +1018,7 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
     };
   };
@@ -1046,7 +1052,8 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
-      409: components["responses"]["IdempotencyRejected"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
       422: components["responses"]["Invalid"];
     };
   };

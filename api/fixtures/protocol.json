@@ -2,6 +2,86 @@
   "version": 1,
   "entries": [
     {
+      "id": "listProjects-masked-404",
+      "operationId": "listProjects",
+      "request": { "query": { "organizationId": "org-1" } },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProject-masked-404",
+      "operationId": "createProject",
+      "request": {
+        "body": {
+          "organizationId": "org-1",
+          "name": "AirPLM",
+          "defaultLocale": "en"
+        },
+        "headers": { "idempotency-key": "intent-0000000001" }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProject-replay-archived",
+      "operationId": "createProject",
+      "request": {
+        "body": {
+          "organizationId": "org-1",
+          "name": "AirPLM",
+          "defaultLocale": "en"
+        },
+        "headers": { "idempotency-key": "intent-0000000001" }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "listProjects-400",
       "operationId": "listProjects",
       "request": {

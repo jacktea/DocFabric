@@ -5,6 +5,7 @@
     "0001_core.sql",
     "0002_role_relations.sql",
     "0003_data_constraints.sql",
-    "0004_outbox_worker.sql"
+    "0004_outbox_worker.sql",
+    "0005_identity_projects.sql"
   ]
 }

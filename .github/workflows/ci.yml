@@ -86,6 +86,8 @@ jobs:
         run: pnpm toolchain:check
       - name: Migration smoke (versioned migrations on empty PostgreSQL)
         run: pnpm db:smoke
+      - name: Knowledge Core Project HTTP and PostgreSQL integration
+        run: pnpm core:integration
       - name: Dump container diagnostics on failure
         if: failure()
         run: |

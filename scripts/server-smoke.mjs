@@ -213,12 +213,16 @@ try {
   const business = await fetchStatus(
     `http://${address}/api/v1/projects?organizationId=org-1`,
   );
-  assert.equal(business.status, 501);
-  assert.match(business.body, /not implemented/);
+  assert.equal(business.status, 401);
+  assert.equal(JSON.parse(business.body).code, "UNAUTHENTICATED");
   const unbound = await fetchStatus(`http://${address}/api/v1/projects`);
-  assert.equal(unbound.status, 400);
+  assert.equal(unbound.status, 401);
+  const remaining = await fetchStatus(
+    `http://${address}/api/v1/documents/not-implemented`,
+  );
+  assert.equal(remaining.status, 501);
   console.log(
-    "PASS: bound business request answered 501 (no fake success); unbound request keeps the generated 400",
+    "PASS: implemented Project routes require identity (401); remaining Document operation reports 501",
   );
 
   const connections = psql(

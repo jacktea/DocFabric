@@ -470,7 +470,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b20\b/, // 0003/0004 add constraints/columns, not tables
+      /\b24\b/, // 0005 adds explicit identity and durable Project HTTP state.
     );
     suite(db);
     console.log(

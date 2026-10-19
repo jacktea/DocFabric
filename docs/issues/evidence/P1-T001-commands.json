@@ -1,0 +1,119 @@
+{
+  "date": "2026-10-19",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "ccd4c73cfead70bde532e6acd03796dc5267a6e3",
+  "owner": "Codex (GPT-6)",
+  "evidenceKind": "actual command exit codes and derived output summaries; not raw transcript",
+  "commands": [
+    {
+      "command": "node docs/issues/evidence/P0-EXIT-CI-audit.mjs",
+      "exitCode": 0,
+      "result": "Executed before branch merge or P1 edits; P0-EXIT Done, remoteCiPassed=true, phase1Started=false."
+    },
+    {
+      "command": "git fetch origin && git switch main && git merge --ff-only codex/p0-t001-workspace && git switch -c codex/phase-1-knowledge-core",
+      "exitCode": 0,
+      "result": "Clean source; main fast-forward 6dbd7f1 → ccd4c73; new shared Phase 1 branch."
+    },
+    {
+      "command": "git push origin main",
+      "exitCode": 0,
+      "result": "Remote main fast-forwarded to ccd4c73; no P1 changes pushed."
+    },
+    {
+      "command": "pnpm codegen",
+      "exitCode": 0,
+      "result": "OpenAPI 0.3.0, 15 operations; generated Go models/interface, TS models, fixture replay adapter and provenance."
+    },
+    {
+      "command": "pnpm core:integration (development iterations)",
+      "exitCode": 1,
+      "result": "Initial migration function formatting rejected by migration guard; next readiness race against initial PostgreSQL setup; then response schema caught traceId first character and fixed cursor title; durable replay byte-order assertion caught JSONB reordering. Corrected new function layout/readiness/trace prefix/exact titles and re-encoded stored response with generated Project model."
+    },
+    {
+      "command": "pnpm lint / pnpm test / pnpm validate-contracts / pnpm codegen:check (initial full checks)",
+      "exitCode": 1,
+      "result": "Formatting, new 404 fixture coverage and stale codegen package hash found. Expanded fixtures without weakening checks; regenerated and formatted."
+    },
+    {
+      "command": "pnpm test (subsequent regression)",
+      "exitCode": 1,
+      "result": "Existing test assumed first fixture ID; changed targeted negative test to select original explicit ID. Later server-description exact contract assertion needed synchronization with the new implemented description."
+    },
+    {
+      "command": "pnpm db:constraints (first P1 run)",
+      "exitCode": 1,
+      "result": "Existing table-count assertion expected 20; new additive identity/HTTP tables make 24. Updated count; all original invariants retained."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Formatting, checkJs, gofmt/vet, migration input checks passed."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Root Node 56 tests, client and Admin tests, Renderer 9 tests, backend Go packages passed. Real DB test explicitly skipped in ordinary Go suite; separately executed by core:integration."
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Go module and workspace package builds passed."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "KDoc/Publication/OpenAPI/protocol and codegen checks passed; five migrations; 143 protocol cases plus 22 sequences; P0 fixtures retained."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "OpenAPI 0.3.0 generated output reproducible."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "exitCode": 0,
+      "result": "Fresh disposable DB, five migrations/24 public tables, replay, drift rejection, DDL rollback and prior data invariants passed."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "Fresh and delivered-T012 upgrade paths passed all existing ownership/membership/Primary/variant/immutable-history/exact-revision/concurrency constraints."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "Real binary, PostgreSQL, invalid config/unreachable target, health/readiness, Project 401 vs remaining Document 501, SIGTERM and no connection leaks."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "Real Worker retry/dead-letter, SKIP LOCKED, concurrent claims, successful drain and no connection leaks with latest migrations."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "Actual bootstrap CLI; preserved P0 identities through 0004→0005 upgrade/replay; seven real PostgreSQL/HTTP subtests; 107 actual responses validated against formal schemas and headers, including two service instances, conditional/concurrent writes, atomic rollback, durable replay, revoke/regrant, expiry and snapshot isolation."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T001-audit.mjs (first draft)",
+      "exitCode": 1,
+      "result": "Draft audit tried to read large protected PNG blobs through git show and hit the process buffer cap. Replaced full-blob subprocess comparison with local Git blob hashing; no historical evidence or images changed."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T001-audit.mjs",
+      "exitCode": 0,
+      "result": "Executed in Review and again after separate self-review at Done: 38 owned changed files; 763 historical/unowned files protected; 93 other Issues and all 9 Gates unchanged; original 140 protocol cases retained."
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0,
+      "result": "No whitespace errors."
+    }
+  ]
+}

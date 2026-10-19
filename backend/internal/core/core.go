@@ -1,12 +1,13 @@
 // Package core is the Knowledge Core module boundary of the Go modular
-// monolith (ADR-002). Business operations belong to Phase 1+; this skeleton
-// binds the generated Core strict interface from P0-T011 and reports every
-// operation as not implemented rather than faking a business response.
+// monolith (ADR-002). P1-T001 implements four Project operations with real
+// identity and PostgreSQL state; unowned operations retain an honest 501.
 package core
 
 import (
 	"context"
 	"errors"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 )
@@ -16,11 +17,18 @@ import (
 var ErrNotImplemented = errors.New("core business operation not implemented")
 
 // API adapts the generated Core strict server interface to the Knowledge
-// Core module. It holds no state until Phase 1 adds real handlers.
-type API struct{}
+// Core module. PostgreSQL owns identity, project and durable protocol state.
+type API struct{ db *pgxpool.Pool }
 
-// New returns an API with the current skeleton behavior.
-func New() *API { return &API{} }
+// New uses the supplied real pool. With no pool it retains the P0 skeleton
+// behavior for compatibility probes; the running server always supplies a pool.
+func New(pools ...*pgxpool.Pool) *API {
+	api := &API{}
+	if len(pools) > 0 {
+		api.db = pools[0]
+	}
+	return api
+}
 
 // Alignment with the generated strict interface is a compile-time contract:
 // adding an OpenAPI operation without a handler here fails the build.
@@ -50,20 +58,20 @@ func (*API) CreateRevision(context.Context, coreapi.CreateRevisionRequestObject)
 	return nil, ErrNotImplemented
 }
 
-func (*API) ListProjects(context.Context, coreapi.ListProjectsRequestObject) (coreapi.ListProjectsResponseObject, error) {
-	return nil, ErrNotImplemented
+func (a *API) ListProjects(ctx context.Context, r coreapi.ListProjectsRequestObject) (coreapi.ListProjectsResponseObject, error) {
+	return a.projectOperation(ctx, "list", "", r)
 }
 
-func (*API) CreateProject(context.Context, coreapi.CreateProjectRequestObject) (coreapi.CreateProjectResponseObject, error) {
-	return nil, ErrNotImplemented
+func (a *API) CreateProject(ctx context.Context, r coreapi.CreateProjectRequestObject) (coreapi.CreateProjectResponseObject, error) {
+	return a.projectOperation(ctx, "create", "", r)
 }
 
-func (*API) GetProject(context.Context, coreapi.GetProjectRequestObject) (coreapi.GetProjectResponseObject, error) {
-	return nil, ErrNotImplemented
+func (a *API) GetProject(ctx context.Context, r coreapi.GetProjectRequestObject) (coreapi.GetProjectResponseObject, error) {
+	return a.projectOperation(ctx, "get", r.ProjectId, r)
 }
 
-func (*API) UpdateProject(context.Context, coreapi.UpdateProjectRequestObject) (coreapi.UpdateProjectResponseObject, error) {
-	return nil, ErrNotImplemented
+func (a *API) UpdateProject(ctx context.Context, r coreapi.UpdateProjectRequestObject) (coreapi.UpdateProjectResponseObject, error) {
+	return a.projectOperation(ctx, "update", r.ProjectId, r)
 }
 
 func (*API) ListProjectDocuments(context.Context, coreapi.ListProjectDocumentsRequestObject) (coreapi.ListProjectDocumentsResponseObject, error) {

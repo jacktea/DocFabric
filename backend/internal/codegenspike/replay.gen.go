@@ -27,6 +27,9 @@ func (s *Server) ListProjects(ctx context.Context, request coreapi.ListProjectsR
 	case 403:
 		var response coreapi.ListProjects403ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListProjects404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
 	case 422:
 		var response coreapi.ListProjects422ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -50,6 +53,9 @@ func (s *Server) CreateProject(ctx context.Context, request coreapi.CreateProjec
 		return response, populate(&response, e)
 	case 403:
 		var response coreapi.CreateProject403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateProject404ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 409:
 		var response coreapi.CreateProject409ApplicationProblemPlusJSONResponse

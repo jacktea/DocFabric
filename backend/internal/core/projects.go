@@ -1,0 +1,456 @@
+package core
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/oapi-codegen/nullable"
+)
+
+var idPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`)
+var localePattern = regexp.MustCompile(`^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$`)
+var keyPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{16,128}$`)
+var etagPattern = regexp.MustCompile(`^"[A-Za-z0-9_-]{1,128}"$`)
+
+func randomToken() string {
+	var b [32]byte
+	if _, e := rand.Read(b[:]); e != nil {
+		panic(e)
+	}
+	return base64.RawURLEncoding.EncodeToString(b[:])
+}
+func digest(s string) string { b := sha256.Sum256([]byte(s)); return hex.EncodeToString(b[:]) }
+func field(m map[string]json.RawMessage, k string) string {
+	var s string
+	_ = json.Unmarshal(m[k], &s)
+	return s
+}
+
+type projectSession struct {
+	ctx       context.Context
+	tx        pgx.Tx
+	principal string
+	wire      *projectWire
+}
+
+func (a *API) projectOperation(ctx context.Context, operation, id string, _ any) (*projectResponse, error) {
+	if a.db == nil {
+		return nil, ErrNotImplemented
+	}
+	wire, ok := ctx.Value(projectWireKey{}).(*projectWire)
+	if !ok {
+		return nil, errors.New("project transport context missing")
+	}
+	tx, err := a.db.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	s := &projectSession{ctx: ctx, tx: tx, wire: wire}
+	auth := wire.request.Header.Values("Authorization")
+	if len(auth) != 1 {
+		return problem("UNAUTHENTICATED"), nil
+	}
+	parts := strings.Fields(auth[0])
+	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || len(parts[1]) < 32 {
+		return problem("UNAUTHENTICATED"), nil
+	}
+	err = tx.QueryRow(ctx, `SELECT user_id FROM identity_credentials WHERE token_hash=$1
+  AND revoked_at IS NULL AND expires_at>clock_timestamp() FOR SHARE`, digest(parts[1])).Scan(&s.principal)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("UNAUTHENTICATED"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	// Unknown/duplicate query parameters cannot introduce a second authorization scope.
+	allowed := map[string]bool{}
+	if operation == "list" {
+		allowed = map[string]bool{"organizationId": true, "cursor": true, "limit": true}
+	}
+	query, err := url.ParseQuery(wire.request.URL.RawQuery)
+	if err != nil {
+		return problem("MALFORMED_REQUEST"), nil
+	}
+	for k, v := range query {
+		if !allowed[k] || len(v) != 1 {
+			return problem("MALFORMED_REQUEST"), nil
+		}
+	}
+	var response *projectResponse
+	switch operation {
+	case "list":
+		response, err = s.list(query)
+	case "create":
+		response, err = s.create()
+	default:
+		response, err = s.project(id, operation == "update")
+	}
+	if err != nil || response.status >= 400 {
+		return response, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return response, nil
+}
+
+// Membership rows used by this request are locked until commit. An operator's
+// revoke/role change waits, so it cannot slip between authorization and write.
+func (s *projectSession) organization(id string) (string, *projectResponse, error) {
+	if !idPattern.MatchString(id) {
+		return "", invalid("/organizationId"), nil
+	}
+	var role string
+	err := s.tx.QueryRow(s.ctx, `SELECT role FROM organization_memberships WHERE organization_id=$1 AND user_id=$2 FOR SHARE`, id, s.principal).Scan(&role)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", problem("NOT_FOUND"), nil
+	}
+	return role, nil, err
+}
+
+const selectProject = `SELECT p.id,p.organization_id,p.name,p.lifecycle,p.default_locale,p.default_product_version_id,p.metadata_version,m.role
+ FROM projects p JOIN project_memberships m ON m.project_id=p.id AND m.user_id=$2`
+
+func scanProject(row pgx.Row, principal string) (coreapi.Project, string, error) {
+	var p coreapi.Project
+	var version, role string
+	var product *string
+	err := row.Scan(&p.ProjectId, &p.OrganizationId, &p.Name, &p.Lifecycle, &p.DefaultLocale, &product, &version, &role)
+	p.DefaultProductVersionId = nullable.NewNullNullable[string]()
+	if product != nil {
+		p.DefaultProductVersionId = nullable.NewNullableWithValue(*product)
+	}
+	p.Authorization = coreapi.AuthorizationContext{PrincipalId: principal, OrganizationId: p.OrganizationId, ProjectId: p.ProjectId, Role: coreapi.AuthorizationContextRole(role), SpaceId: nullable.NewNullNullable[string]()}
+	return p, version, err
+}
+func etag(p coreapi.Project, version string) string {
+	b, _ := json.Marshal(p)
+	return `"` + digest(version+string(b)) + `"`
+}
+
+func (s *projectSession) loadProject(id string, write bool) (coreapi.Project, string, *projectResponse, error) {
+	var zero coreapi.Project
+	if !idPattern.MatchString(id) {
+		return zero, "", invalid("/projectId"), nil
+	}
+	var org string
+	err := s.tx.QueryRow(s.ctx, "SELECT organization_id FROM projects WHERE id=$1", id).Scan(&org)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return zero, "", problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return zero, "", nil, err
+	}
+	_, p, err := s.organization(org)
+	if p != nil || err != nil {
+		return zero, "", p, err
+	}
+	lock := " FOR SHARE OF p,m"
+	if write {
+		lock = " FOR UPDATE OF p FOR SHARE OF m"
+	}
+	result, version, err := scanProject(s.tx.QueryRow(s.ctx, selectProject+" WHERE p.id=$1"+lock, id, s.principal), s.principal)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return zero, "", problem("NOT_FOUND"), nil
+	}
+	return result, version, nil, err
+}
+func (s *projectSession) project(id string, write bool) (*projectResponse, error) {
+	p, version, reject, err := s.loadProject(id, write)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if !write {
+		return &projectResponse{status: 200, body: p, etag: etag(p, version)}, nil
+	}
+	if p.Authorization.Role != "administrator" {
+		return problem("FORBIDDEN"), nil
+	}
+	if p.Lifecycle == "archived" {
+		return problem("ARCHIVED"), nil
+	}
+	body := s.wire.body
+	if reject = validateBody(body, false); reject != nil {
+		return reject, nil
+	}
+	headers := s.wire.request.Header.Values("If-Match")
+	if len(headers) == 0 {
+		return problem("PRECONDITION_REQUIRED"), nil
+	}
+	if len(headers) != 1 || !etagPattern.MatchString(headers[0]) {
+		return problem("MALFORMED_REQUEST"), nil
+	}
+	if headers[0] != etag(p, version) {
+		return problem("RESOURCE_CONFLICT"), nil
+	}
+	if raw, ok := body["defaultProductVersionId"]; ok {
+		if string(raw) == "null" {
+			p.DefaultProductVersionId = nullable.NewNullNullable[string]()
+		} else {
+			v := field(body, "defaultProductVersionId")
+			var exists bool
+			err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM project_versions WHERE project_id=$1 AND id=$2)", id, v).Scan(&exists)
+			if err != nil {
+				return nil, err
+			}
+			if !exists {
+				return invalid("/defaultProductVersionId"), nil
+			}
+			p.DefaultProductVersionId = nullable.NewNullableWithValue(v)
+		}
+	}
+	if _, ok := body["name"]; ok {
+		p.Name = field(body, "name")
+	}
+	if _, ok := body["defaultLocale"]; ok {
+		p.DefaultLocale = normalizeLocale(field(body, "defaultLocale"))
+	}
+	var product any
+	if !p.DefaultProductVersionId.IsNull() {
+		product = p.DefaultProductVersionId.MustGet()
+	}
+	version = randomToken()
+	_, err = s.tx.Exec(s.ctx, "UPDATE projects SET name=$2,default_locale=$3,default_product_version_id=$4,metadata_version=$5 WHERE id=$1", id, p.Name, p.DefaultLocale, product, version)
+	return &projectResponse{status: 200, body: p, etag: etag(p, version)}, err
+}
+func normalizeLocale(s string) string {
+	// Normalize casing only; the contract deliberately accepts unregistered subtags.
+	parts := strings.Split(strings.ToLower(s), "-")
+	for i := 1; i < len(parts); i++ {
+		if len(parts[i]) == 2 {
+			parts[i] = strings.ToUpper(parts[i])
+		} else if len(parts[i]) == 4 {
+			parts[i] = strings.ToUpper(parts[i][:1]) + parts[i][1:]
+		}
+	}
+	return strings.Join(parts, "-")
+}
+func validateBody(body map[string]json.RawMessage, create bool) *projectResponse {
+	allowed := map[string]bool{"name": true, "defaultLocale": true, "defaultProductVersionId": true}
+	if create {
+		allowed = map[string]bool{"organizationId": true, "name": true, "defaultLocale": true, "template": true}
+	}
+	if len(body) == 0 {
+		return invalid("")
+	}
+	for k := range body {
+		if !allowed[k] {
+			return invalid("")
+		}
+	}
+	if create {
+		for _, k := range []string{"organizationId", "name", "defaultLocale"} {
+			if _, ok := body[k]; !ok {
+				return invalid("/" + k)
+			}
+		}
+	}
+	for _, k := range []string{"name", "defaultLocale", "organizationId", "template", "defaultProductVersionId"} {
+		raw, ok := body[k]
+		if !ok {
+			continue
+		}
+		if k == "defaultProductVersionId" && string(raw) == "null" {
+			continue
+		}
+		var v string
+		if json.Unmarshal(raw, &v) != nil || string(raw) == "null" {
+			return invalid("/" + k)
+		}
+		switch k {
+		case "name":
+			if len(v) == 0 {
+				return invalid("/name")
+			}
+		case "defaultLocale":
+			if !localePattern.MatchString(v) {
+				return invalid("/defaultLocale")
+			}
+		case "template":
+			if v != "blank" {
+				return invalid("/template")
+			}
+		default:
+			if !idPattern.MatchString(v) {
+				return invalid("/" + k)
+			}
+		}
+	}
+	return nil
+}
+
+func (s *projectSession) create() (*projectResponse, error) {
+	body := s.wire.body
+	org := field(body, "organizationId")
+	role, reject, err := s.organization(org)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if role != "administrator" {
+		return problem("FORBIDDEN"), nil
+	}
+	if reject = validateBody(body, true); reject != nil {
+		return reject, nil
+	}
+	keys := s.wire.request.Header.Values("Idempotency-Key")
+	if len(keys) != 1 || !keyPattern.MatchString(keys[0]) {
+		return problem("MALFORMED_REQUEST"), nil
+	}
+	// A try-lock returns pending immediately instead of blocking concurrent intents.
+	key := keys[0]
+	var acquired bool
+	err = s.tx.QueryRow(s.ctx, "SELECT pg_try_advisory_xact_lock(hashtextextended($1,0))", s.principal+":"+key).Scan(&acquired)
+	if err != nil {
+		return nil, err
+	}
+	if !acquired {
+		return problem("IDEMPOTENCY_IN_PROGRESS"), nil
+	}
+	// encoding/json deterministically sorts object keys; these DTOs contain no nested objects.
+	var canonicalValue any
+	encoded, _ := json.Marshal(body)
+	_ = json.Unmarshal(encoded, &canonicalValue)
+	canonical, _ := json.Marshal(canonicalValue)
+	fingerprint := digest(string(canonical))
+	var storedFingerprint, projectID, storedETag string
+	var storedBody []byte
+	err = s.tx.QueryRow(s.ctx, `SELECT fingerprint,project_id,response_body,response_etag FROM project_create_requests
+ WHERE principal_id=$1 AND request_key=$2 AND completed_at>clock_timestamp()-interval '24 hours'`, s.principal, key).Scan(&storedFingerprint, &projectID, &storedBody, &storedETag)
+	if err == nil {
+		// Reauthorize the result before exposing it, including archive on replay.
+		p, _, reject, e := s.loadProject(projectID, false)
+		if reject != nil || e != nil {
+			return reject, e
+		}
+		if p.Lifecycle == "archived" {
+			return problem("ARCHIVED"), nil
+		}
+		if storedFingerprint != fingerprint {
+			return problem("IDEMPOTENCY_KEY_REUSED"), nil
+		}
+		var original coreapi.Project
+		if err = json.Unmarshal(storedBody, &original); err != nil {
+			return nil, err
+		}
+		return &projectResponse{status: 201, body: original, etag: storedETag}, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	_, err = s.tx.Exec(s.ctx, "DELETE FROM project_create_requests WHERE principal_id=$1 AND request_key=$2", s.principal, key)
+	if err != nil {
+		return nil, err
+	}
+	id := "p_" + randomToken()
+	version := randomToken()
+	_, err = s.tx.Exec(s.ctx, `INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES($1,$2,$3,$4,$5)`, id, org, field(body, "name"), normalizeLocale(field(body, "defaultLocale")), version)
+	if err != nil {
+		return nil, err
+	}
+	_, err = s.tx.Exec(s.ctx, "INSERT INTO project_memberships(project_id,user_id,role) VALUES($1,$2,'administrator')", id, s.principal)
+	if err != nil {
+		return nil, err
+	}
+	p, _, reject, err := s.loadProject(id, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	response := &projectResponse{status: 201, body: p, etag: etag(p, version)}
+	b, _ := json.Marshal(p)
+	_, err = s.tx.Exec(s.ctx, `INSERT INTO project_create_requests(principal_id,request_key,fingerprint,project_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6)`, s.principal, key, fingerprint, id, b, response.etag)
+	return response, err
+}
+
+func (s *projectSession) list(q url.Values) (*projectResponse, error) {
+	org := q.Get("organizationId")
+	_, reject, err := s.organization(org)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	limit := 50
+	if raw, ok := q["limit"]; ok {
+		limit, err = strconv.Atoi(raw[0])
+		if err != nil || limit < 1 || limit > 100 {
+			return invalid("/limit"), nil
+		}
+	}
+	// Lock current visible inputs before checking the generation. No titles from
+	// an old snapshot are returned after any membership change.
+	rows, err := s.tx.Query(s.ctx, selectProject+" WHERE p.organization_id=$1 ORDER BY p.id FOR SHARE OF p,m", org, s.principal)
+	if err != nil {
+		return nil, err
+	}
+	items := []coreapi.Project{}
+	for rows.Next() {
+		p, _, e := scanProject(rows, s.principal)
+		if e != nil {
+			rows.Close()
+			return nil, e
+		}
+		items = append(items, p)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	var generation int64
+	err = s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", org).Scan(&generation)
+	if err != nil {
+		return nil, err
+	}
+	offset := 0
+	expiry := time.Now().Add(15 * time.Minute)
+	if cursor, present := q["cursor"]; present {
+		var savedOrg, savedPrincipal string
+		var savedLimit int
+		var savedGeneration int64
+		var data []byte
+		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,organization_id,page_limit,permission_generation,items,page_offset,expires_at FROM project_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, cursor[0]).Scan(&savedPrincipal, &savedOrg, &savedLimit, &savedGeneration, &data, &offset, &expiry)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("INVALID_CURSOR"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if savedOrg != org || savedPrincipal != s.principal || savedLimit != limit || savedGeneration != generation {
+			return problem("INVALID_CURSOR"), nil
+		}
+		if err = json.Unmarshal(data, &items); err != nil {
+			return nil, err
+		}
+	}
+	end := offset + limit
+	if end > len(items) {
+		end = len(items)
+	}
+	if offset < 0 || offset > len(items) {
+		return problem("INVALID_CURSOR"), nil
+	}
+	result := coreapi.ProjectList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
+	if end < len(items) {
+		handle := randomToken()
+		data, _ := json.Marshal(items)
+		_, err = s.tx.Exec(s.ctx, `INSERT INTO project_list_snapshots(handle,principal_id,organization_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, handle, s.principal, org, limit, generation, data, end, expiry)
+		if err != nil {
+			return nil, err
+		}
+		result.NextCursor = nullable.NewNullableWithValue(handle)
+	}
+	// Lazy bounded-lifetime cleanup; operational sweeps can also remove expired rows.
+	_, err = s.tx.Exec(s.ctx, "DELETE FROM project_list_snapshots WHERE expires_at<clock_timestamp()")
+	return &projectResponse{status: 200, body: result}, err
+}

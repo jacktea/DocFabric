@@ -128,6 +128,21 @@ func (e AuthorizationContextRole) Valid() bool {
 	}
 }
 
+// Defines values for CreateProjectTemplate.
+const (
+	Blank CreateProjectTemplate = "blank"
+)
+
+// Valid indicates whether the value is a known member of the CreateProjectTemplate enum.
+func (e CreateProjectTemplate) Valid() bool {
+	switch e {
+	case Blank:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CursorProblemCode.
 const (
 	INVALIDCURSOR CursorProblemCode = "INVALID_CURSOR"
@@ -994,7 +1009,13 @@ type CreateProject struct {
 	DefaultLocale  Locale `json:"defaultLocale"`
 	Name           Name   `json:"name"`
 	OrganizationId Id     `json:"organizationId"`
+
+	// Template One-time initialization of an empty Project; omission means blank. No permanent Project type or Site template. Other templates require separately specified defaults.
+	Template *CreateProjectTemplate `json:"template,omitempty"`
 }
+
+// CreateProjectTemplate One-time initialization of an empty Project; omission means blank. No permanent Project type or Site template. Other templates require separately specified defaults.
+type CreateProjectTemplate string
 
 // CreateRevision defines model for CreateRevision.
 type CreateRevision struct {
@@ -1128,11 +1149,6 @@ type ForbiddenProblemType string
 
 // Id defines model for Id.
 type Id = string
-
-// IdempotencyProblem defines model for IdempotencyProblem.
-type IdempotencyProblem struct {
-	union json.RawMessage
-}
 
 // InputIssue defines model for InputIssue.
 type InputIssue struct {
@@ -1904,9 +1920,6 @@ type DraftPreconditionFailed = DocumentPrecondition
 // Forbidden defines model for Forbidden.
 type Forbidden = ForbiddenProblem
 
-// IdempotencyRejected defines model for IdempotencyRejected.
-type IdempotencyRejected = IdempotencyProblem
-
 // Invalid defines model for Invalid.
 type Invalid = InvalidProblem
 
@@ -2248,68 +2261,6 @@ func (t DocumentWriteProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *DocumentWriteProblem) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsKeyReusedProblem returns the union data inside the IdempotencyProblem as a KeyReusedProblem
-func (t IdempotencyProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
-	var body KeyReusedProblem
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKeyReusedProblem overwrites any union data inside the IdempotencyProblem as the provided KeyReusedProblem
-func (t *IdempotencyProblem) FromKeyReusedProblem(v KeyReusedProblem) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKeyReusedProblem performs a merge with any union data inside the IdempotencyProblem, using the provided KeyReusedProblem
-func (t *IdempotencyProblem) MergeKeyReusedProblem(v KeyReusedProblem) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKeyPendingProblem returns the union data inside the IdempotencyProblem as a KeyPendingProblem
-func (t IdempotencyProblem) AsKeyPendingProblem() (KeyPendingProblem, error) {
-	var body KeyPendingProblem
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKeyPendingProblem overwrites any union data inside the IdempotencyProblem as the provided KeyPendingProblem
-func (t *IdempotencyProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKeyPendingProblem performs a merge with any union data inside the IdempotencyProblem, using the provided KeyPendingProblem
-func (t *IdempotencyProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t IdempotencyProblem) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *IdempotencyProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -4381,15 +4332,6 @@ type ForbiddenApplicationProblemPlusJSONResponse struct {
 	Headers ForbiddenResponseHeaders
 }
 
-type IdempotencyRejectedResponseHeaders struct {
-	CacheControl string
-}
-type IdempotencyRejectedApplicationProblemPlusJSONResponse struct {
-	Body IdempotencyProblem
-
-	Headers IdempotencyRejectedResponseHeaders
-}
-
 type InvalidResponseHeaders struct {
 	CacheControl string
 }
@@ -5358,6 +5300,23 @@ func (response ListProjects403ApplicationProblemPlusJSONResponse) VisitListProje
 	return err
 }
 
+type ListProjects404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjects404ApplicationProblemPlusJSONResponse) VisitListProjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListProjects422ApplicationProblemPlusJSONResponse struct {
 	InvalidApplicationProblemPlusJSONResponse
 }
@@ -5460,8 +5419,25 @@ func (response CreateProject403ApplicationProblemPlusJSONResponse) VisitCreatePr
 	return err
 }
 
+type CreateProject404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProject404ApplicationProblemPlusJSONResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateProject409ApplicationProblemPlusJSONResponse struct {
-	IdempotencyRejectedApplicationProblemPlusJSONResponse
+	CreationRejectedApplicationProblemPlusJSONResponse
 }
 
 func (response CreateProject409ApplicationProblemPlusJSONResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {

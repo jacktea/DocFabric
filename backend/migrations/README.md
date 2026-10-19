@@ -1,5 +1,14 @@
 # First PostgreSQL migrations — P0-T012 / P0-T013 / P0-T015
 
+P1-T001 adds `0005_identity_projects.sql` without changing 0001–0004: explicit
+Organization memberships, expiring/revocable hashed bearer credentials, atomic
+Project creation results and list snapshot handles. There are now 24 public tables
+including migration history. Organization and Project membership mutations advance
+the Organization permission generation; Project organization ownership is immutable.
+Existing rows survive upgrade, but historical project membership does not silently
+create Organization membership. See [ADR-009](../../docs/adr/ADR-009-initial-identity.md)
+and `pnpm core:integration` for runtime authorization and real upgrade evidence.
+
 This is the Core storage foundation, with ordered migrations and a checksummed
 `public.schema_migrations` ledger. It is not a service or a Phase 0 exit approval.
 

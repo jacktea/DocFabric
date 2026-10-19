@@ -69,6 +69,11 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealthz)
 	mux.Handle("GET /readyz", readyHandler(db))
+	if projects, ok := coreAPI.(interface {
+		ProjectHandler(http.Handler) http.Handler
+	}); ok {
+		coreHandler = projects.ProjectHandler(coreHandler)
+	}
 	mux.Handle("/api/v1/", coreHandler)
 	return mux
 }
@@ -91,7 +96,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		return fmt.Errorf("listen on %s: %w", cfg.Addr, err)
 	}
 	httpServer := &http.Server{
-		Handler:           NewRouter(pool, core.New()),
+		Handler:           NewRouter(pool, core.New(pool)),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 	}
 	serveErr := make(chan error, 1)

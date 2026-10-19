@@ -1,10 +1,20 @@
 # Core HTTP protocol — P0-T010
 
-Formal wire shapes are in [openapi.yaml](openapi.yaml), version 0.2.0. This is
-an offline contract, not an HTTP service. The [route inventory](README.md) still
+Formal wire shapes are in [openapi.yaml](openapi.yaml), version 0.3.0. P1-T001
+implements the four Project operations against PostgreSQL. The [route inventory](README.md) still
 has 15 operations. [Protocol fixtures](fixtures/protocol.json) and the real root
 validator check complete exchanges and cross-field consistency; they do not
 prove database atomicity, authorization, durable deduplication or snapshot storage.
+For those four operations, real runtime evidence is recorded in
+[P1-T001](../docs/issues/evidence/P1-T001.md); the other operations remain 501.
+
+Initial bearer credentials, explicit Organization and Project memberships and
+the limited Project action table are defined in [ADR-009](../docs/adr/ADR-009-initial-identity.md).
+Organization invisibility masks list/create as 404. Create replay rechecks
+Organization creation permission, visibility and archive of the result Project;
+its 409 union therefore also includes ARCHIVED. The complete historical success
+is replayed, including its original authorization context; this context is not
+a current grant and is never accepted as authorization for another request.
 
 ## Problems and disclosure
 

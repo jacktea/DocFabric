@@ -19,7 +19,7 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
     m = matrix(),
     before = structuredClone(m);
   const report = checkProtocolCases(api, m);
-  assert.equal(report.cases, 140);
+  assert.equal(report.cases, 143);
   assert.equal(report.sequences, 22);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);
@@ -79,7 +79,9 @@ test("protocol unknown expectations, missing failures, duplicate IDs and extra i
     /duplicate\/invalid protocol id/,
   );
   const wrong = matrix();
-  wrong.entries[0].expect = "invalid";
+  wrong.entries.find(
+    (/** @type {any} */ e) => e.id === "listProjects-400",
+  ).expect = "invalid";
   assert.throws(() => checkProtocolCases(api, wrong), /listProjects-400/);
   const extra = matrix().entries[0];
   extra.response.secret = "unowned";

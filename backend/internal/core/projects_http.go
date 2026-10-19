@@ -1,0 +1,164 @@
+package core
+
+// This adapter uses generated request/response interfaces and models. It owns
+// transport binding so authorization/archive precede semantic validation and a
+// missing If-Match can be 428 rather than the generator's early text/plain 400.
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"mime"
+	"net/http"
+	"strings"
+
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+)
+
+type projectWireKey struct{}
+type projectWire struct {
+	request *http.Request
+	body    map[string]json.RawMessage
+}
+
+// ProjectHandler mounts only the four implemented project operations; the
+// generated router continues to own the remaining (honest 501) operations.
+func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
+	if a.db == nil {
+		return fallback
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path := strings.TrimPrefix(r.URL.Path, "/api/v1")
+		single := strings.HasPrefix(path, "/projects/") && !strings.Contains(strings.TrimPrefix(path, "/projects/"), "/")
+		collection := path == "/projects"
+		if !(collection && (r.Method == "GET" || r.Method == "POST") || single && (r.Method == "GET" || r.Method == "PATCH")) {
+			fallback.ServeHTTP(w, r)
+			return
+		}
+		wire := &projectWire{request: r}
+		if r.Method == "POST" || r.Method == "PATCH" {
+			media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+			if err != nil || media != "application/json" {
+				_ = problem("MALFORMED_REQUEST").write(w)
+				return
+			}
+			decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+			open, err := decoder.Token()
+			if err != nil || open != json.Delim('{') {
+				_ = problem("MALFORMED_REQUEST").write(w)
+				return
+			}
+			wire.body = map[string]json.RawMessage{}
+			for decoder.More() {
+				key, e := decoder.Token()
+				name, valid := key.(string)
+				_, duplicate := wire.body[name]
+				var value json.RawMessage
+				if e != nil || !valid || duplicate || decoder.Decode(&value) != nil {
+					_ = problem("MALFORMED_REQUEST").write(w)
+					return
+				}
+				wire.body[name] = value
+			}
+			if close, e := decoder.Token(); e != nil || close != json.Delim('}') {
+				_ = problem("MALFORMED_REQUEST").write(w)
+				return
+			}
+			var extra any
+			if decoder.Decode(&extra) != io.EOF {
+				_ = problem("MALFORMED_REQUEST").write(w)
+				return
+			}
+		}
+		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
+		var err error
+		switch {
+		case collection && r.Method == "GET":
+			result, e := a.ListProjects(ctx, coreapi.ListProjectsRequestObject{})
+			err = e
+			if err == nil {
+				err = result.VisitListProjectsResponse(w)
+			}
+		case collection:
+			result, e := a.CreateProject(ctx, coreapi.CreateProjectRequestObject{})
+			err = e
+			if err == nil {
+				err = result.VisitCreateProjectResponse(w)
+			}
+		case r.Method == "GET":
+			result, e := a.GetProject(ctx, coreapi.GetProjectRequestObject{ProjectId: strings.TrimPrefix(path, "/projects/")})
+			err = e
+			if err == nil {
+				err = result.VisitGetProjectResponse(w)
+			}
+		default:
+			result, e := a.UpdateProject(ctx, coreapi.UpdateProjectRequestObject{ProjectId: strings.TrimPrefix(path, "/projects/")})
+			err = e
+			if err == nil {
+				err = result.VisitUpdateProjectResponse(w)
+			}
+		}
+		if err != nil {
+			_ = problem("INTERNAL_ERROR").write(w)
+		}
+	})
+}
+
+type projectResponse struct {
+	status int
+	body   any
+	etag   string
+}
+
+func (p *projectResponse) write(w http.ResponseWriter) error {
+	b, err := json.Marshal(p.body)
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	media := "application/json"
+	if p.status >= 400 {
+		media = "application/problem+json"
+	}
+	w.Header().Set("Content-Type", media)
+	if p.status == 401 {
+		w.Header().Set("WWW-Authenticate", "Bearer")
+	}
+	if p.etag != "" {
+		w.Header().Set("ETag", p.etag)
+	}
+	w.WriteHeader(p.status)
+	_, err = w.Write(append(b, '\n'))
+	return err
+}
+func (p *projectResponse) VisitListProjectsResponse(w http.ResponseWriter) error  { return p.write(w) }
+func (p *projectResponse) VisitCreateProjectResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitGetProjectResponse(w http.ResponseWriter) error    { return p.write(w) }
+func (p *projectResponse) VisitUpdateProjectResponse(w http.ResponseWriter) error { return p.write(w) }
+
+func problem(code string) *projectResponse {
+	type spec struct {
+		status      int
+		title, slug string
+	}
+	defs := map[string]spec{
+		"MALFORMED_REQUEST":       {400, "Malformed request", "malformed-request"},
+		"INVALID_CURSOR":          {400, "Cursor unavailable", "invalid-cursor"},
+		"UNAUTHENTICATED":         {401, "Authentication required", "unauthenticated"},
+		"FORBIDDEN":               {403, "Action denied", "forbidden"},
+		"NOT_FOUND":               {404, "Resource unavailable", "not-found"},
+		"ARCHIVED":                {409, "Resource is archived", "archived"},
+		"IDEMPOTENCY_KEY_REUSED":  {409, "Key already used for another request", "idempotency-key-reused"},
+		"IDEMPOTENCY_IN_PROGRESS": {409, "Request in progress", "idempotency-in-progress"},
+		"RESOURCE_CONFLICT":       {412, "Resource changed", "resource-conflict"},
+		"VALIDATION_FAILED":       {422, "Invalid input", "validation-failed"},
+		"PRECONDITION_REQUIRED":   {428, "If-Match required", "precondition-required"},
+		"INTERNAL_ERROR":          {500, "Internal error", "internal-error"},
+	}
+	d := defs[code]
+	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": "t_" + randomToken()}}
+}
+func invalid(pointer string) *projectResponse {
+	p := problem("VALIDATION_FAILED")
+	p.body.(map[string]any)["errors"] = []map[string]string{{"pointer": pointer, "code": "invalid"}}
+	return p
+}

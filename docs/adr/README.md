@@ -18,6 +18,7 @@
 | [ADR-006](ADR-006-optimistic-editing.md)    | Optimistic Editing                  | Accepted |
 | [ADR-007](ADR-007-renderer-isolation.md)    | Renderer Isolation                  | Accepted |
 | [ADR-008](ADR-008-openapi-first.md)         | OpenAPI First                       | Accepted |
+| [ADR-009](ADR-009-initial-identity.md)      | Initial identity and Project scope  | Accepted |
 
 ## Frozen Direction
 
