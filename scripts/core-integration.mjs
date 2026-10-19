@@ -84,14 +84,28 @@ try {
   query(
     "INSERT INTO organizations(id,name) VALUES ('historical','Historical'); INSERT INTO users(id,display_name) VALUES ('historical','Historical');",
   );
+  query(migrationSQL(migrations.slice(0, 5)));
+  query(`INSERT INTO organization_memberships VALUES('historical','historical','viewer');
+    INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('legacy-permission-project','historical','Legacy','en','legacy1');
+    INSERT INTO project_memberships VALUES('legacy-permission-project','historical','administrator');
+    INSERT INTO spaces(id,project_id,name) VALUES('legacy-permission-space','legacy-permission-project','Legacy');
+    INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('legacy-permission-document','legacy-permission-project','legacy-permission-space','legacyd1');
+    INSERT INTO space_role_grants VALUES('legacy-permission-space','historical','reviewer');
+    INSERT INTO document_role_grants VALUES('legacy-permission-document','historical','editor');`);
   query(migrationSQL(migrations));
+  assert.equal(
+    query(
+      "SELECT s.permission_mode||'|'||d.permission_mode||'|'||sg.role::text||'|'||dg.role::text FROM spaces s JOIN documents d ON d.space_id=s.id JOIN space_role_grants sg ON sg.space_id=s.id JOIN document_role_grants dg ON dg.document_id=d.id WHERE d.id='legacy-permission-document'",
+    ),
+    "inherit|inherit|reviewer|editor",
+  );
   assert.equal(
     query("SELECT count(*) FROM organizations WHERE id='historical';"),
     "1",
   );
   query(migrationSQL(migrations));
   console.log(
-    "PASS: P0 versions 1..4 → P1 version 5 upgrade preserves pre-existing identities and migration replay.",
+    "PASS: P0 versions 1..4 → P1 versions 5..6 upgrade preserves pre-existing identities, explicit grants and default inheritance; migration replay passes.",
   );
   const mapping = docker(["port", container, "5432/tcp"]);
   const port = mapping.split(":").at(-1);
@@ -142,7 +156,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "TestProjectsIntegration",
+      "Test(Projects|Permissions)Integration",
     ],
     { cwd: new URL("../backend", import.meta.url), env, encoding: "utf8" },
   );

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core REST API
-  version: 0.3.0
+  version: 0.4.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations.
     Organization and Project are distinct scopes; Space owns Documents, Site
@@ -13,7 +13,7 @@ info:
     idempotency. See api/PROTOCOL.md and ADR-009 for implemented scope and initial bearer identity.
 servers:
   - url: /api/v1
-    description: Relative service root; four Project operations implemented by P1-T001, other operations remain 501
+    description: Relative service root; Project and permission operations implemented, remaining business operations return 501
 security:
   - bearerAuth: []
 tags:
@@ -439,6 +439,84 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/permissions:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+      - name: spaceId
+        in: query
+        schema: { $ref: "#/components/schemas/Id" }
+      - name: documentId
+        in: query
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      operationId: getPermissions
+      tags: [Projects]
+      summary: Explain the current principal's effective permissions
+      description: >-
+        Optional Space/Document must belong to the path Project and each other.
+        Invisible and absent scopes return the same 404. Optional action requires
+        that effective action; a visible but insufficient scope returns 403.
+        A successful check does not execute an edit, review or publication.
+      parameters:
+        - name: action
+          in: query
+          schema: { $ref: "#/components/schemas/PermissionAction" }
+      responses:
+        "200":
+          description: Server-derived current principal permissions
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PermissionView" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    put:
+      operationId: updatePermissions
+      tags: [Projects]
+      summary: Set or remove one direct role and optionally change the explicit scope mode
+      description: >-
+        Requires effective manage_permissions, admission membership for the target
+        user, an unarchived scope and the current permission-view If-Match.
+        Null role removes only the direct grant. Project mode cannot be changed.
+        Last eligible Project administrator cannot be removed/demoted.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PermissionUpdate" }
+      responses:
+        "200":
+          description: Actor's effective view after the committed mutation; may acknowledge self-removal with empty actions
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PermissionView" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived scope or last eligible administrator; no mutation or object data
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/LastAdministratorProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
 components:
   securitySchemes:
     bearerAuth:
@@ -604,6 +682,83 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/ResourcePreconditionProblem" }
   schemas:
+    PermissionRole:
+      type: string
+      enum: [administrator, editor, reviewer, viewer]
+    PermissionAction:
+      type: string
+      enum:
+        [
+          read,
+          edit,
+          submit_review,
+          approve,
+          manage_permissions,
+          manage_project,
+          build,
+          activate,
+          rollback,
+        ]
+    PermissionView:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          principalId,
+          organizationId,
+          projectId,
+          spaceId,
+          documentId,
+          mode,
+          actions,
+          sources,
+        ]
+      properties:
+        principalId: { $ref: "#/components/schemas/Id" }
+        organizationId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        spaceId: { $ref: "#/components/schemas/NullableId" }
+        documentId: { $ref: "#/components/schemas/NullableId" }
+        mode: { type: string, enum: [inherit, restricted, custom] }
+        actions:
+          type: array
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/PermissionAction" }
+        sources:
+          type: array
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/PermissionSource" }
+    PermissionSource:
+      type: object
+      additionalProperties: false
+      required: [scope, scopeId, role, inherited]
+      properties:
+        scope: { type: string, enum: [project, space, document] }
+        scopeId: { $ref: "#/components/schemas/Id" }
+        role: { $ref: "#/components/schemas/PermissionRole" }
+        inherited: { type: boolean }
+    PermissionUpdate:
+      type: object
+      additionalProperties: false
+      required: [userId, role]
+      properties:
+        userId: { $ref: "#/components/schemas/Id" }
+        role:
+          oneOf:
+            - { $ref: "#/components/schemas/PermissionRole" }
+            - { type: "null" }
+        mode: { type: string, enum: [inherit, restricted, custom] }
+    LastAdministratorProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          { type: string, const: "urn:docfabric:problem:last-administrator" }
+        title: { type: string, const: "Last administrator required" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: LAST_ADMINISTRATOR }
+        traceId: { $ref: "#/components/schemas/Id" }
     VersionToken:
       type: string
       minLength: 1

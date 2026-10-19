@@ -4,7 +4,11 @@
     {
       "id": "listProjects-masked-404",
       "operationId": "listProjects",
-      "request": { "query": { "organizationId": "org-1" } },
+      "request": {
+        "query": {
+          "organizationId": "org-1"
+        }
+      },
       "response": {
         "status": 404,
         "input": {
@@ -32,7 +36,9 @@
           "name": "AirPLM",
           "defaultLocale": "en"
         },
-        "headers": { "idempotency-key": "intent-0000000001" }
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
       },
       "response": {
         "status": 404,
@@ -61,7 +67,9 @@
           "name": "AirPLM",
           "defaultLocale": "en"
         },
-        "headers": { "idempotency-key": "intent-0000000001" }
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
       },
       "response": {
         "status": 409,
@@ -6752,6 +6760,444 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "getPermissions-MALFORMED_REQUEST",
+      "operationId": "getPermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getPermissions-UNAUTHENTICATED",
+      "operationId": "getPermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getPermissions-FORBIDDEN",
+      "operationId": "getPermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getPermissions-NOT_FOUND",
+      "operationId": "getPermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getPermissions-VALIDATION_FAILED",
+      "operationId": "getPermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/title",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updatePermissions-MALFORMED_REQUEST",
+      "operationId": "updatePermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"permissions-v1\""
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updatePermissions-UNAUTHENTICATED",
+      "operationId": "updatePermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"permissions-v1\""
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updatePermissions-FORBIDDEN",
+      "operationId": "updatePermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"permissions-v1\""
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updatePermissions-NOT_FOUND",
+      "operationId": "updatePermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"permissions-v1\""
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updatePermissions-VALIDATION_FAILED",
+      "operationId": "updatePermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"permissions-v1\""
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/title",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updatePermissions-ARCHIVED",
+      "operationId": "updatePermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"permissions-v1\""
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updatePermissions-RESOURCE_CONFLICT",
+      "operationId": "updatePermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"permissions-v1\""
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updatePermissions-PRECONDITION_REQUIRED",
+      "operationId": "updatePermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updatePermissions-last-administrator",
+      "operationId": "updatePermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"permissions-v1\""
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:last-administrator",
+            "title": "Last administrator required",
+            "status": 409,
+            "code": "LAST_ADMINISTRATOR",
+            "traceId": "trace-permissions"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

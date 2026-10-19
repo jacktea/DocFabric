@@ -106,22 +106,22 @@ func (e Audience) Valid() bool {
 
 // Defines values for AuthorizationContextRole.
 const (
-	Administrator AuthorizationContextRole = "administrator"
-	Editor        AuthorizationContextRole = "editor"
-	Reviewer      AuthorizationContextRole = "reviewer"
-	Viewer        AuthorizationContextRole = "viewer"
+	AuthorizationContextRoleAdministrator AuthorizationContextRole = "administrator"
+	AuthorizationContextRoleEditor        AuthorizationContextRole = "editor"
+	AuthorizationContextRoleReviewer      AuthorizationContextRole = "reviewer"
+	AuthorizationContextRoleViewer        AuthorizationContextRole = "viewer"
 )
 
 // Valid indicates whether the value is a known member of the AuthorizationContextRole enum.
 func (e AuthorizationContextRole) Valid() bool {
 	switch e {
-	case Administrator:
+	case AuthorizationContextRoleAdministrator:
 		return true
-	case Editor:
+	case AuthorizationContextRoleEditor:
 		return true
-	case Reviewer:
+	case AuthorizationContextRoleReviewer:
 		return true
-	case Viewer:
+	case AuthorizationContextRoleViewer:
 		return true
 	default:
 		return false
@@ -584,6 +584,66 @@ func (e KeyReusedProblemType) Valid() bool {
 	}
 }
 
+// Defines values for LastAdministratorProblemCode.
+const (
+	LASTADMINISTRATOR LastAdministratorProblemCode = "LAST_ADMINISTRATOR"
+)
+
+// Valid indicates whether the value is a known member of the LastAdministratorProblemCode enum.
+func (e LastAdministratorProblemCode) Valid() bool {
+	switch e {
+	case LASTADMINISTRATOR:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LastAdministratorProblemStatus.
+const (
+	LastAdministratorProblemStatusN409 LastAdministratorProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the LastAdministratorProblemStatus enum.
+func (e LastAdministratorProblemStatus) Valid() bool {
+	switch e {
+	case LastAdministratorProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LastAdministratorProblemTitle.
+const (
+	LastAdministratorRequired LastAdministratorProblemTitle = "Last administrator required"
+)
+
+// Valid indicates whether the value is a known member of the LastAdministratorProblemTitle enum.
+func (e LastAdministratorProblemTitle) Valid() bool {
+	switch e {
+	case LastAdministratorRequired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LastAdministratorProblemType.
+const (
+	UrnDocfabricProblemLastAdministrator LastAdministratorProblemType = "urn:docfabric:problem:last-administrator"
+)
+
+// Valid indicates whether the value is a known member of the LastAdministratorProblemType enum.
+func (e LastAdministratorProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemLastAdministrator:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Lifecycle.
 const (
 	LifecycleActive   Lifecycle = "active"
@@ -716,6 +776,132 @@ const (
 func (e NotFoundProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemNotFound:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PermissionAction.
+const (
+	Activate          PermissionAction = "activate"
+	Approve           PermissionAction = "approve"
+	Build             PermissionAction = "build"
+	Edit              PermissionAction = "edit"
+	ManagePermissions PermissionAction = "manage_permissions"
+	ManageProject     PermissionAction = "manage_project"
+	Read              PermissionAction = "read"
+	Rollback          PermissionAction = "rollback"
+	SubmitReview      PermissionAction = "submit_review"
+)
+
+// Valid indicates whether the value is a known member of the PermissionAction enum.
+func (e PermissionAction) Valid() bool {
+	switch e {
+	case Activate:
+		return true
+	case Approve:
+		return true
+	case Build:
+		return true
+	case Edit:
+		return true
+	case ManagePermissions:
+		return true
+	case ManageProject:
+		return true
+	case Read:
+		return true
+	case Rollback:
+		return true
+	case SubmitReview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PermissionRole.
+const (
+	PermissionRoleAdministrator PermissionRole = "administrator"
+	PermissionRoleEditor        PermissionRole = "editor"
+	PermissionRoleReviewer      PermissionRole = "reviewer"
+	PermissionRoleViewer        PermissionRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the PermissionRole enum.
+func (e PermissionRole) Valid() bool {
+	switch e {
+	case PermissionRoleAdministrator:
+		return true
+	case PermissionRoleEditor:
+		return true
+	case PermissionRoleReviewer:
+		return true
+	case PermissionRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PermissionSourceScope.
+const (
+	PermissionSourceScopeDocument PermissionSourceScope = "document"
+	PermissionSourceScopeProject  PermissionSourceScope = "project"
+	PermissionSourceScopeSpace    PermissionSourceScope = "space"
+)
+
+// Valid indicates whether the value is a known member of the PermissionSourceScope enum.
+func (e PermissionSourceScope) Valid() bool {
+	switch e {
+	case PermissionSourceScopeDocument:
+		return true
+	case PermissionSourceScopeProject:
+		return true
+	case PermissionSourceScopeSpace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PermissionUpdateMode.
+const (
+	PermissionUpdateModeCustom     PermissionUpdateMode = "custom"
+	PermissionUpdateModeInherit    PermissionUpdateMode = "inherit"
+	PermissionUpdateModeRestricted PermissionUpdateMode = "restricted"
+)
+
+// Valid indicates whether the value is a known member of the PermissionUpdateMode enum.
+func (e PermissionUpdateMode) Valid() bool {
+	switch e {
+	case PermissionUpdateModeCustom:
+		return true
+	case PermissionUpdateModeInherit:
+		return true
+	case PermissionUpdateModeRestricted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PermissionViewMode.
+const (
+	PermissionViewModeCustom     PermissionViewMode = "custom"
+	PermissionViewModeInherit    PermissionViewMode = "inherit"
+	PermissionViewModeRestricted PermissionViewMode = "restricted"
+)
+
+// Valid indicates whether the value is a known member of the PermissionViewMode enum.
+func (e PermissionViewMode) Valid() bool {
+	switch e {
+	case PermissionViewModeCustom:
+		return true
+	case PermissionViewModeInherit:
+		return true
+	case PermissionViewModeRestricted:
 		return true
 	default:
 		return false
@@ -1613,6 +1799,27 @@ type KeyReusedProblemTitle string
 // KeyReusedProblemType defines model for KeyReusedProblem.Type.
 type KeyReusedProblemType string
 
+// LastAdministratorProblem defines model for LastAdministratorProblem.
+type LastAdministratorProblem struct {
+	Code    LastAdministratorProblemCode   `json:"code"`
+	Status  LastAdministratorProblemStatus `json:"status"`
+	Title   LastAdministratorProblemTitle  `json:"title"`
+	TraceId Id                             `json:"traceId"`
+	Type    LastAdministratorProblemType   `json:"type"`
+}
+
+// LastAdministratorProblemCode defines model for LastAdministratorProblem.Code.
+type LastAdministratorProblemCode string
+
+// LastAdministratorProblemStatus defines model for LastAdministratorProblem.Status.
+type LastAdministratorProblemStatus int
+
+// LastAdministratorProblemTitle defines model for LastAdministratorProblem.Title.
+type LastAdministratorProblemTitle string
+
+// LastAdministratorProblemType defines model for LastAdministratorProblem.Type.
+type LastAdministratorProblemType string
+
 // Lifecycle defines model for Lifecycle.
 type Lifecycle string
 
@@ -1675,6 +1882,48 @@ type NullableId = Id
 
 // NullableRevisionNumber Exact revision for this Document/Locale, or null when none
 type NullableRevisionNumber = int
+
+// PermissionAction defines model for PermissionAction.
+type PermissionAction string
+
+// PermissionRole defines model for PermissionRole.
+type PermissionRole string
+
+// PermissionSource defines model for PermissionSource.
+type PermissionSource struct {
+	Inherited bool                  `json:"inherited"`
+	Role      PermissionRole        `json:"role"`
+	Scope     PermissionSourceScope `json:"scope"`
+	ScopeId   Id                    `json:"scopeId"`
+}
+
+// PermissionSourceScope defines model for PermissionSource.Scope.
+type PermissionSourceScope string
+
+// PermissionUpdate defines model for PermissionUpdate.
+type PermissionUpdate struct {
+	Mode   *PermissionUpdateMode             `json:"mode,omitempty"`
+	Role   nullable.Nullable[PermissionRole] `json:"role"`
+	UserId Id                                `json:"userId"`
+}
+
+// PermissionUpdateMode defines model for PermissionUpdate.Mode.
+type PermissionUpdateMode string
+
+// PermissionView defines model for PermissionView.
+type PermissionView struct {
+	Actions        []PermissionAction            `json:"actions"`
+	DocumentId     nullable.Nullable[NullableId] `json:"documentId"`
+	Mode           PermissionViewMode            `json:"mode"`
+	OrganizationId Id                            `json:"organizationId"`
+	PrincipalId    Id                            `json:"principalId"`
+	ProjectId      Id                            `json:"projectId"`
+	Sources        []PermissionSource            `json:"sources"`
+	SpaceId        nullable.Nullable[NullableId] `json:"spaceId"`
+}
+
+// PermissionViewMode defines model for PermissionView.Mode.
+type PermissionViewMode string
 
 // PreconditionRequiredProblem defines model for PreconditionRequiredProblem.
 type PreconditionRequiredProblem struct {
@@ -2006,6 +2255,27 @@ type ListProjectDocumentsParams struct {
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// GetPermissionsParams defines parameters for GetPermissions.
+type GetPermissionsParams struct {
+	Action     *PermissionAction `form:"action,omitempty" json:"action,omitempty"`
+	SpaceId    *Id               `form:"spaceId,omitempty" json:"spaceId,omitempty"`
+	DocumentId *Id               `form:"documentId,omitempty" json:"documentId,omitempty"`
+}
+
+// UpdatePermissionsParams defines parameters for UpdatePermissions.
+type UpdatePermissionsParams struct {
+	SpaceId    *Id `form:"spaceId,omitempty" json:"spaceId,omitempty"`
+	DocumentId *Id `form:"documentId,omitempty" json:"documentId,omitempty"`
+
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// UpdatePermissions409ApplicationProblemPlusJSONResponseBody defines parameters for UpdatePermissions.
+type UpdatePermissions409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
 // ListSpacesParams defines parameters for ListSpaces.
 type ListSpacesParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
@@ -2046,6 +2316,9 @@ type CreateProjectJSONRequestBody = CreateProject
 
 // UpdateProjectJSONRequestBody defines body for UpdateProject for application/json ContentType.
 type UpdateProjectJSONRequestBody = UpdateProject
+
+// UpdatePermissionsJSONRequestBody defines body for UpdatePermissions for application/json ContentType.
+type UpdatePermissionsJSONRequestBody = PermissionUpdate
 
 // CreateSpaceJSONRequestBody defines body for CreateSpace for application/json ContentType.
 type CreateSpaceJSONRequestBody = CreateSpace
@@ -3287,6 +3560,68 @@ func (t *RevisionProblem) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the UpdatePermissions409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t UpdatePermissions409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the UpdatePermissions409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *UpdatePermissions409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the UpdatePermissions409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *UpdatePermissions409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsLastAdministratorProblem returns the union data inside the UpdatePermissions409ApplicationProblemPlusJSONResponseBody as a LastAdministratorProblem
+func (t UpdatePermissions409ApplicationProblemPlusJSONResponseBody) AsLastAdministratorProblem() (LastAdministratorProblem, error) {
+	var body LastAdministratorProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromLastAdministratorProblem overwrites any union data inside the UpdatePermissions409ApplicationProblemPlusJSONResponseBody as the provided LastAdministratorProblem
+func (t *UpdatePermissions409ApplicationProblemPlusJSONResponseBody) FromLastAdministratorProblem(v LastAdministratorProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeLastAdministratorProblem performs a merge with any union data inside the UpdatePermissions409ApplicationProblemPlusJSONResponseBody, using the provided LastAdministratorProblem
+func (t *UpdatePermissions409ApplicationProblemPlusJSONResponseBody) MergeLastAdministratorProblem(v LastAdministratorProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t UpdatePermissions409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *UpdatePermissions409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// GetDocument Read Document identity, membership and Locale summaries
@@ -3322,6 +3657,12 @@ type ServerInterface interface {
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectDocumentsParams)
+	// GetPermissions Explain the current principal's effective permissions
+	// (GET /projects/{projectId}/permissions)
+	GetPermissions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params GetPermissionsParams)
+	// UpdatePermissions Set or remove one direct role and optionally change the explicit scope mode
+	// (PUT /projects/{projectId}/permissions)
+	UpdatePermissions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params UpdatePermissionsParams)
 	// ListSpaces List authorized Spaces in a Project
 	// (GET /projects/{projectId}/spaces)
 	ListSpaces(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListSpacesParams)
@@ -3921,6 +4262,154 @@ func (siw *ServerInterfaceWrapper) ListProjectDocuments(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// GetPermissions operation middleware
+func (siw *ServerInterfaceWrapper) GetPermissions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPermissionsParams
+
+	// ------------- Optional query parameter "action" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "action", r.URL.Query(), &params.Action, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "action"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "action", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "spaceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "spaceId", r.URL.Query(), &params.SpaceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "spaceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "documentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "documentId", r.URL.Query(), &params.DocumentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "documentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPermissions(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdatePermissions operation middleware
+func (siw *ServerInterfaceWrapper) UpdatePermissions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdatePermissionsParams
+
+	// ------------- Optional query parameter "spaceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "spaceId", r.URL.Query(), &params.SpaceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "spaceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "documentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "documentId", r.URL.Query(), &params.DocumentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "documentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdatePermissions(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSpaces operation middleware
 func (siw *ServerInterfaceWrapper) ListSpaces(w http.ResponseWriter, r *http.Request) {
 
@@ -4270,6 +4759,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}", wrapper.GetProject)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/projects/{projectId}", wrapper.UpdateProject)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/documents", wrapper.ListProjectDocuments)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/permissions", wrapper.GetPermissions)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/permissions", wrapper.UpdatePermissions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.ListSpaces)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.CreateSpace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}/documents", wrapper.ListSpaceDocuments)
@@ -5876,6 +6367,301 @@ func (response ListProjectDocuments422ApplicationProblemPlusJSONResponse) VisitL
 	return err
 }
 
+type GetPermissionsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    GetPermissionsParams
+}
+
+type GetPermissionsResponseObject interface {
+	VisitGetPermissionsResponse(w http.ResponseWriter) error
+}
+
+type GetPermissions200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetPermissions200JSONResponse struct {
+	Body    PermissionView
+	Headers GetPermissions200ResponseHeaders
+}
+
+func (response GetPermissions200JSONResponse) VisitGetPermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPermissions400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetPermissions400ApplicationProblemPlusJSONResponse) VisitGetPermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPermissions401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetPermissions401ApplicationProblemPlusJSONResponse) VisitGetPermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPermissions403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetPermissions403ApplicationProblemPlusJSONResponse) VisitGetPermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPermissions404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetPermissions404ApplicationProblemPlusJSONResponse) VisitGetPermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPermissions422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetPermissions422ApplicationProblemPlusJSONResponse) VisitGetPermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePermissionsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    UpdatePermissionsParams
+	Body      *UpdatePermissionsJSONRequestBody
+}
+
+type UpdatePermissionsResponseObject interface {
+	VisitUpdatePermissionsResponse(w http.ResponseWriter) error
+}
+
+type UpdatePermissions200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdatePermissions200JSONResponse struct {
+	Body    PermissionView
+	Headers UpdatePermissions200ResponseHeaders
+}
+
+func (response UpdatePermissions200JSONResponse) VisitUpdatePermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePermissions400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePermissions400ApplicationProblemPlusJSONResponse) VisitUpdatePermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePermissions401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePermissions401ApplicationProblemPlusJSONResponse) VisitUpdatePermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePermissions403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePermissions403ApplicationProblemPlusJSONResponse) VisitUpdatePermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePermissions404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePermissions404ApplicationProblemPlusJSONResponse) VisitUpdatePermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePermissions409ResponseHeaders struct {
+	CacheControl string
+}
+
+type UpdatePermissions409ApplicationProblemPlusJSONResponse struct {
+	Body    UpdatePermissions409ApplicationProblemPlusJSONResponseBody
+	Headers UpdatePermissions409ResponseHeaders
+}
+
+func (response UpdatePermissions409ApplicationProblemPlusJSONResponse) VisitUpdatePermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePermissions412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePermissions412ApplicationProblemPlusJSONResponse) VisitUpdatePermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePermissions422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePermissions422ApplicationProblemPlusJSONResponse) VisitUpdatePermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePermissions428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePermissions428ApplicationProblemPlusJSONResponse) VisitUpdatePermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSpacesRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 	Params    ListSpacesParams
@@ -6417,6 +7203,12 @@ type StrictServerInterface interface {
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(ctx context.Context, request ListProjectDocumentsRequestObject) (ListProjectDocumentsResponseObject, error)
+	// GetPermissions Explain the current principal's effective permissions
+	// (GET /projects/{projectId}/permissions)
+	GetPermissions(ctx context.Context, request GetPermissionsRequestObject) (GetPermissionsResponseObject, error)
+	// UpdatePermissions Set or remove one direct role and optionally change the explicit scope mode
+	// (PUT /projects/{projectId}/permissions)
+	UpdatePermissions(ctx context.Context, request UpdatePermissionsRequestObject) (UpdatePermissionsResponseObject, error)
 	// ListSpaces List authorized Spaces in a Project
 	// (GET /projects/{projectId}/spaces)
 	ListSpaces(ctx context.Context, request ListSpacesRequestObject) (ListSpacesResponseObject, error)
@@ -6791,6 +7583,67 @@ func (sh *strictHandler) ListProjectDocuments(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListProjectDocumentsResponseObject); ok {
 		if err := validResponse.VisitListProjectDocumentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPermissions operation middleware
+func (sh *strictHandler) GetPermissions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params GetPermissionsParams) {
+	var request GetPermissionsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPermissions(ctx, request.(GetPermissionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPermissions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPermissionsResponseObject); ok {
+		if err := validResponse.VisitGetPermissionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdatePermissions operation middleware
+func (sh *strictHandler) UpdatePermissions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params UpdatePermissionsParams) {
+	var request UpdatePermissionsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	var body UpdatePermissionsJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdatePermissions(ctx, request.(UpdatePermissionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdatePermissions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdatePermissionsResponseObject); ok {
+		if err := validResponse.VisitUpdatePermissionsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

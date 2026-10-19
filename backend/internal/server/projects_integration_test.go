@@ -53,10 +53,10 @@ func TestProjectsIntegration(t *testing.T) {
 		return n
 	}
 	exec(`INSERT INTO organizations(id,name) VALUES ('oa','A'),('ob','B'),('empty','Empty');
- INSERT INTO users(id,display_name) VALUES ('alice','Alice'),('bob','Bob'),('orgadmin','Org Admin'),('editor','Editor'),('reviewer','Reviewer'),('viewer','Viewer'),('noorg','No Org');
- INSERT INTO organization_memberships(organization_id,user_id,role) VALUES ('oa','alice','administrator'),('oa','orgadmin','administrator'),('ob','bob','administrator'),('empty','alice','viewer'),('oa','editor','editor'),('oa','reviewer','reviewer'),('oa','viewer','viewer');
+ INSERT INTO users(id,display_name) VALUES ('alice','Alice'),('bob','Bob'),('orgadmin','Org Admin'),('editor','Editor'),('reviewer','Reviewer'),('viewer','Viewer'),('noorg','No Org'),('safety','Safety');
+ INSERT INTO organization_memberships(organization_id,user_id,role) VALUES ('oa','safety','viewer'),('oa','alice','administrator'),('oa','orgadmin','administrator'),('ob','bob','administrator'),('empty','alice','viewer'),('oa','editor','editor'),('oa','reviewer','reviewer'),('oa','viewer','viewer');
  INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES ('a1','oa','Authorized One','en-US','m1'),('a2','oa','Authorized Two','en-US','m2'),('a3','oa','Hidden Same Org','en-US','m3'),('b1','ob','Hidden Other Org','en-US','m4');
- INSERT INTO project_memberships(project_id,user_id,role) VALUES ('a1','alice','administrator'),('a2','alice','viewer'),('b1','bob','administrator'),('a1','editor','editor'),('a1','reviewer','reviewer'),('a1','viewer','viewer'),('a1','noorg','administrator');
+ INSERT INTO project_memberships(project_id,user_id,role) VALUES ('a1','safety','administrator'),('a1','alice','administrator'),('a2','alice','viewer'),('b1','bob','administrator'),('a1','editor','editor'),('a1','reviewer','reviewer'),('a1','viewer','viewer'),('a1','noorg','administrator');
  INSERT INTO project_versions(id,project_id,name) VALUES ('v1','a1','One'),('v2','a2','Two');`)
 	tokens := map[string]string{}
 	for i, user := range []string{"alice", "bob", "orgadmin", "editor", "reviewer", "viewer", "noorg"} {
@@ -234,6 +234,7 @@ func TestProjectsIntegration(t *testing.T) {
 		exec("UPDATE projects SET lifecycle='archived' WHERE id=$1", id)
 		want(create("create-project-key-0001", body, "alice"), 409, "ARCHIVED")
 		exec("UPDATE projects SET lifecycle='active' WHERE id=$1", id)
+		exec("INSERT INTO project_memberships VALUES($1,'safety','administrator')", id)
 		exec("DELETE FROM project_memberships WHERE project_id=$1 AND user_id='alice'", id)
 		want(create("create-project-key-0001", body, "alice"), 404, "NOT_FOUND")
 		exec("INSERT INTO project_memberships VALUES($1,'alice','administrator')", id)
@@ -338,6 +339,7 @@ func TestProjectsIntegration(t *testing.T) {
 		want(request("GET", "/projects?organizationId=oa&limit=1&cursor="+cursor, "alice", "", nil), 400, "INVALID_CURSOR")
 		exec("INSERT INTO project_memberships VALUES('a2','alice','viewer')")
 		want(request("GET", "/projects?organizationId=oa&limit=1&cursor="+cursor, "alice", "", nil), 400, "INVALID_CURSOR")
+		exec("INSERT INTO project_memberships(project_id,user_id,role) SELECT id,'safety','administrator' FROM projects WHERE organization_id='oa' ON CONFLICT (project_id,user_id) DO NOTHING")
 		exec("DELETE FROM organization_memberships WHERE organization_id='oa' AND user_id='alice'")
 		want(request("GET", "/projects?organizationId=oa&limit=1&cursor="+cursor, "alice", "", nil), 404, "NOT_FOUND")
 		want(request("GET", "/projects/a1", "alice", "", nil), 404, "NOT_FOUND")
@@ -395,6 +397,20 @@ func TestProjectsIntegration(t *testing.T) {
 		// Canonical JSON considers escaped and unescaped strings the same intent.
 		want(create("escaped-json-key-001", `{"organizationId":"oa","name":"Plain","defaultLocale":"en-US"}`, "alice"), 201, "")
 		want(create("escaped-json-key-001", `{"organizationId":"oa","name":"\u0050lain","defaultLocale":"en-US"}`, "alice"), 201, "")
+	})
+	t.Run("replay_refreshes_downgraded_authorization", func(t *testing.T) {
+		body := `{"organizationId":"oa","name":"Replay Role","defaultLocale":"en-US"}`
+		original := create("role-replay-key-00001", body, "alice")
+		want(original, 201, "")
+		id := original.body["projectId"].(string)
+		exec("INSERT INTO project_memberships VALUES($1,'safety','administrator')", id)
+		exec("UPDATE project_memberships SET role='viewer' WHERE project_id=$1 AND user_id='alice'", id)
+		replayed := create("role-replay-key-00001", body, "alice")
+		want(replayed, 201, "")
+		if replayed.body["authorization"].(map[string]any)["role"] != "viewer" || replayed.etag == original.etag {
+			t.Fatal("replay exposed old administrator representation")
+		}
+		exec("UPDATE project_memberships SET role='administrator' WHERE project_id=$1 AND user_id='alice'", id)
 	})
 	t.Run("credential_revocation_expiry_and_generation_etag", func(t *testing.T) {
 		before := request("GET", "/projects/a1", "alice", "", nil)

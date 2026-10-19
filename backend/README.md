@@ -10,14 +10,14 @@ Go Modular Monolith 的 module 入口为 `github.com/jacktea/DocFabric/backend`�
 | `cmd/worker/`                                                | Outbox Worker 进程入口（P0-T015 骨架）：领取/成功/失败记录、重试与关停                                                                                          |
 | `internal/server/`                                           | Server 运行时：config 加载/校验、slog JSON 日志、`/healthz` `/readyz`、pgxpool 连接、路由组装、信号驱动的 graceful shutdown                                     |
 | `internal/worker/`                                           | Worker 运行时：config 加载/校验、slog JSON 日志、Outbox 存储操作（`FOR UPDATE SKIP LOCKED` 领取、processed/attempts/last_error 记录）、领取循环与 probe handler |
-| `internal/core/`                                             | Knowledge Core 模块边界（ADR-002）：绑定 T011 生成的 Core strict interface，P1-T001 实现四个 Project 操作与真实身份/组织隔离，其余 11 操作仍为 not implemented                                |
+| `internal/core/`                                             | Knowledge Core 模块边界（ADR-002）：绑定 T011 生成的 Core strict interface，P1-T001 实现四个 Project 操作与真实身份/组织隔离，其余 11 操作仍为 not implemented  |
 | `internal/coreapi/`                                          | T011 生成的 Core OpenAPI 绑定（严格接口、模型与路由），字节由 `pnpm codegen:check` 保护，不手改                                                                 |
 | `internal/kdoc/`                                             | KDoc 共享 validator 与 current-version migration                                                                                                                |
 | `internal/codegenspike/`                                     | T011 的 fixture-only transport probe（非业务服务）                                                                                                              |
 | `cmd/kdocvalidate/`、`cmd/kdocmigrate/`、`cmd/codegenspike/` | KDoc/迁移跨端比对与 codegen spike 入口                                                                                                                          |
 | `migrations/`                                                | 首批 PostgreSQL Migration 与存储层数据约束（P0-T012/T013）及 outbox `last_error` 列（P0-T015 `0004_outbox_worker.sql`）                                         |
 
-P1-T001 的项目 API 已交付；Space/Document 有效权限与发布仍归后续 Issue。
+P1-T001 的项目 API 已交付；P1-T010 已补齐 Space/Document 有效权限，发布与内容业务仍归后续 Issue。
 
 ## Server 骨架（P0-T014）
 
@@ -39,7 +39,7 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=docfabric \
 - 日志为 stdout 的 slog JSON；启动输出监听地址，连接/关闭事件可追溯。
 - 路由：`GET /healthz`（存活，不触库）、`GET /readyz`（就绪，实测数据库 ping）、
   `/api/v1/*` 挂载 T011 生成的 Core strict handler（OpenAPI server base path）。
-- P1-T001 的四个 Project 操作使用真实 PostgreSQL 身份、授权、problem+json、ETag、cursor 和幂等状态；其余 11 操作仍经生成 handler 返回 501。无 pool 的 P0 兼容测试保持骨架行为，不是生产模式。
+- P1-T001 的四个 Project 操作使用真实 PostgreSQL 身份、授权、problem+json、ETag、cursor 和幂等状态；P1-T010 另实现两个权限操作，其余 11 操作鉴权后经生成 handler 返回 501。无 pool 的 P0 兼容测试保持骨架行为，不是生产模式。
 - 退出：SIGINT/SIGTERM 触发有限时长的排水并关闭数据库连接池，正常退出 0；再次信号强制退出
   130/143；配置/连接失败 1。
 
@@ -48,7 +48,7 @@ Go 标准库没有 PostgreSQL 驱动，pgx v5 纯 Go、按 libpq 语义读取上
 
 ## P1-T001 初始身份与 Project API
 
-先按根 README 配置 PG* 并运行 `pnpm db:migrate`，应用库升级到 0005。运维人员在 `backend/` 执行（新凭证默认 24h；输出只在成功提交后出现一次，保存在安全位置，不写入仓库或日志）：
+先按根 README 配置 PG\* 并运行 `pnpm db:migrate`，应用库升级到 0005。运维人员在 `backend/` 执行（新凭证默认 24h；输出只在成功提交后出现一次，保存在安全位置，不写入仓库或日志）：
 
 ```sh
 go run ./cmd/identity-bootstrap --user-id operator --organization-id example-org \
@@ -57,14 +57,14 @@ go run ./cmd/identity-bootstrap --user-id operator --organization-id example-org
 
 输出包含 principalId、organizationId、bearerToken、expiresAt；以后以 `Authorization: Bearer <bearerToken>` 调用 `/api/v1`。CLI 显式初始化本组织管理员关系，但不加入任何已有 Project，也不覆盖已有名字/角色。它需要可信数据库运维权限，不是注册接口；数据库仅存凭证 SHA-256 摘要。撤销通过运维 SQL 将 `identity_credentials.revoked_at` 设为当前时间。非本机 HTTP 使用 TLS；没有默认用户、信任身份头或隐式全项目管理员。
 
-| Operation | 输入与行为 |
-| --- | --- |
-| GET /projects?organizationId=… | 显式组织成员范围与 Project membership 交集；limit/cursor 快照分页，无 total count |
-| POST /projects | 组织 administrator，Idempotency-Key，organizationId/name/defaultLocale，可选 template=blank；创建者只加入新项目 |
-| GET /projects/{projectId} | 四角色显式项目成员且仍为组织成员；返回服务端 authorization 与强 ETag |
-| PATCH /projects/{projectId} | 项目 administrator、未归档、强 If-Match；更新 name/defaultLocale/defaultProductVersionId |
+| Operation                      | 输入与行为                                                                                                      |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| GET /projects?organizationId=… | 显式组织成员范围与 Project membership 交集；limit/cursor 快照分页，无 total count                               |
+| POST /projects                 | 组织 administrator，Idempotency-Key，organizationId/name/defaultLocale，可选 template=blank；创建者只加入新项目 |
+| GET /projects/{projectId}      | 四角色显式项目成员且仍为组织成员；返回服务端 authorization 与强 ETag                                            |
+| PATCH /projects/{projectId}    | 项目 administrator、未归档、强 If-Match；更新 name/defaultLocale/defaultProductVersionId                        |
 
-blank 模板只初始化空项目，不创建 Space/Site/Document 或永久类型。默认产品版本可空，非空必须属于本项目，设置更新不会改写既有内容。完整动作与身份决定见 [ADR-009](../docs/adr/ADR-009-initial-identity.md)。该身份机制不实现浏览器登录、OIDC/SSO、成员管理 API、P1-T010 的完整继承/例外或发布权限。
+blank 模板只初始化空项目，不创建 Space/Site/Document 或永久类型。默认产品版本可空，非空必须属于本项目，设置更新不会改写既有内容。完整动作与身份决定见 [ADR-009](../docs/adr/ADR-009-initial-identity.md)。P1-T001 身份引导本身不实现浏览器登录或 OIDC/SSO；P1-T010 现通过下述正式权限 API 实现直接角色关系与继承/例外，发布业务仍未交付。
 
 `pnpm core:integration` 从仓库根运行，创建一次性 PostgreSQL 17.2（仅 loopback 随机端口），实测 P0→P1 升级、真实引导 CLI、两个 HTTP 服务实例及事务并发；每个合同声明状态的实际响应重新经过正式 OpenAPI 校验（另有一次故意注入的 500 用于事务回滚验收）。普通 `pnpm test` 不代替此项真实库验证；CI 的 migration-smoke job 也执行该命令。snapshot 15 分钟到期，创建结果 24 小时后不可再当原请求重放；列表请求清理过期 snapshot，运维可定期清理已过期的 snapshot/创建记录。
 
@@ -99,7 +99,7 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=docfabric \
 
 `pnpm server:smoke`（需 Docker）在一次性 PostgreSQL 17.2 容器（与迁移 manifest 同镜像摘要，
 仅发布 127.0.0.1 随机端口、匿名卷、finally 清理）上应用全部迁移后运行真实 server 二进制：
-验证配置错误诊断、不可达数据库拒绝、`/healthz`/`/readyz`、项目未认证 401 / 其余业务 501 分流、真实连接存在、
+验证配置错误诊断、不可达数据库拒绝、`/healthz`/`/readyz`、项目与 Document 未认证 401 分流、真实连接存在、
 SIGTERM 优雅退出 0 以及退出后 `pg_stat_activity` 无残留连接。Go 单元测试覆盖配置校验、
 health 处理器与 strict interface 适配，随 `pnpm test` 执行。
 
@@ -112,3 +112,9 @@ health 处理器与 strict interface 适配，随 `pnpm test` 执行。
 退避、错误消息边界）随 `pnpm test` 执行。
 
 阶段要求见 [Phase 0](../docs/plans/PHASE-0.md)；工具链入口见[本地工具链](../docs/development/toolchain.md)。
+
+## P1-T010 基础有效权限
+
+按 [ADR-010](../docs/adr/ADR-010-effective-permissions.md)，四角色对应动作在服务端合成；Space 为 inherit/restricted，Document 为 inherit/custom，Project 管理员始终保留治理。组织角色不会自动成为项目角色。GET `/api/v1/projects/{projectId}/permissions` 返回请求者的直接/继承来源和动作；可带 spaceId、documentId 及 action。PUT 同路径仅接受 userId、role（null 移除直接角色）和可选 mode；需要有效管理权限、未归档范围和 GET 返回的 If-Match。赋予角色前目标须有 Organization admission；Space/Document 授权另须有该 Project membership。移除失效授权不要求目标仍为成员。最后合资格 Project 管理员的移除/降权由真实数据库保护，撤销 credential 仍可运维执行。数据库不把新旧历史项目自动补成有管理员。
+
+权限事务以 Organization generation 行锁串行，保守保证 cursor、ETag 与授权变更一致；这不是性能或大规模吞吐验证。仍未实现的 11 个业务操作在拒绝路径执行同一策略，允许路径仍返回 501。将来业务实现必须在自己的提交事务内复用策略，不能把预检查当成授权凭据。`pnpm core:integration` 运行实际 HTTP、两实例和一次性 PostgreSQL 正反例；编辑、审核流程、Space CRUD、UI、Team/SSO 和真实发布由各自任务完成。

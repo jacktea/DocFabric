@@ -46,7 +46,9 @@ export function checkResponseSemantics(operation, status, input) {
     fail(operation.startsWith("create"), "idempotency error on non-POST");
   if (body.code === "RESOURCE_CONFLICT")
     fail(
-      ["updateProject", "updateDocument"].includes(operation),
+      ["updateProject", "updateDocument", "updatePermissions"].includes(
+        operation,
+      ),
       "metadata conflict on wrong operation",
     );
   if (body.code === "DOCUMENT_CONFLICT") {

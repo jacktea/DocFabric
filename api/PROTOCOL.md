@@ -156,3 +156,7 @@ No new business policies, FAQ/API endpoints, codegen, server, database migration
 UI diff, publication or Gate approval are delivered here. KDoc, Publication,
 renderer isolation, four roles and frozen archive/Locale/version rules remain
 owned by their formal contracts and phases.
+
+## P1-T010 effective permissions
+
+OpenAPI 0.4.0 adds GET/PUT `/projects/{projectId}/permissions`, with optional Space/Document scope. [ADR-010](../docs/adr/ADR-010-effective-permissions.md) defines the user-confirmed inheritance/custom rule and exact action matrix. PUT requires current strong If-Match; errors remain closed problem+json. `409 LAST_ADMINISTRATOR` is distinct from `ARCHIVED`, with no object data. Permission ETags include Organization generation and the complete principal view. Project ETags still cover the full Project authorization representation; Project creation replay refreshes authorization if the role has changed. Space/Document grants and modes invalidate Project list snapshots, including revoke/regrant. Empty actions in a successful self-removal acknowledgement are not a subsequent access grant. Existing unimplemented business routes apply the policy first, then return honest 501 for an allowed request; successful policy checks do not execute editing, review or publishing.

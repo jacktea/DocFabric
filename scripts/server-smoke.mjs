@@ -220,9 +220,10 @@ try {
   const remaining = await fetchStatus(
     `http://${address}/api/v1/documents/not-implemented`,
   );
-  assert.equal(remaining.status, 501);
+  assert.equal(remaining.status, 401);
+  assert.equal(JSON.parse(remaining.body).code, "UNAUTHENTICATED");
   console.log(
-    "PASS: implemented Project routes require identity (401); remaining Document operation reports 501",
+    "PASS: implemented Project routes require identity (401); Document permission boundary also requires identity (401)",
   );
 
   const connections = psql(
@@ -256,10 +257,10 @@ try {
   );
 
   console.log(
-    "PASS: configuration diagnostics, startup ping, health/readiness, honest 501 business gap, graceful SIGTERM exit 0 and zero leaked connections.",
+    "PASS: configuration diagnostics, startup ping, health/readiness, unauthenticated business routes rejected, graceful SIGTERM exit 0 and zero leaked connections.",
   );
   console.log(
-    "LIMIT: skeleton only — no business authorization, problem+json protocol, 428, transaction concurrency or publication behavior is claimed.",
+    "LIMIT: startup/identity smoke only — effective permission combinations and transaction behavior are verified separately by core:integration; no publication behavior is claimed.",
   );
 } finally {
   spawnSync("docker", ["rm", "--force", "--volumes", container]);

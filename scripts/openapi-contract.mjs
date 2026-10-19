@@ -38,6 +38,8 @@ export const routes = {
   saveWorkingCopy: ["/documents/{documentId}/draft", "put"],
   createRevision: ["/documents/{documentId}/revisions", "post"],
   listRevisions: ["/documents/{documentId}/revisions", "get"],
+  getPermissions: ["/projects/{projectId}/permissions", "get"],
+  updatePermissions: ["/projects/{projectId}/permissions", "put"],
 };
 
 /** @param {any} value @param {(value:any)=>void} visit */
@@ -60,7 +62,7 @@ export async function loadOpenAPI(
     {
       url: "/api/v1",
       description:
-        "Relative service root; four Project operations implemented by P1-T001, other operations remain 501",
+        "Relative service root; Project and permission operations implemented, remaining business operations return 501",
     },
   ]);
   assert.deepEqual(raw.security, [{ bearerAuth: [] }]);

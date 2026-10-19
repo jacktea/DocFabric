@@ -55,7 +55,7 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 当前阶段
 
-Phase 1 已开始：P1-T001 交付初始身份与四个真实 Project API，见 [运行说明](backend/README.md#p1-t001-初始身份与-project-api)。采用方案 1，Phase 0 已合并并推送到 main；Phase 1 共用 `codex/phase-1-knowledge-core`，阶段任务按各 Issue 授权逐项进行。历史 Phase 0 交付记录如下。
+Phase 1 已开始：P1-T001 交付初始身份与四个真实 Project API；P1-T010 增加真实权限查询/直接授权修改、继承/Document 例外和最后管理员保护，见 [权限决策](docs/adr/ADR-010-effective-permissions.md)及 [运行说明](backend/README.md#p1-t001-初始身份与-project-api)。采用方案 1，Phase 0 已合并并推送到 main；Phase 1 共用 `codex/phase-1-knowledge-core`，阶段任务按各 Issue 授权逐项进行。历史 Phase 0 交付记录如下。
 
 当前已完成 Phase 0 的 workspace/工具链/ADR（P0-T001～003）、[KDoc V1 Schema 与 TS/Go validator](./packages/kdoc-schema/README.md)（P0-T004/005，含诊断兼容修正）、[current-version migration](./packages/kdoc-schema/MIGRATION.md)（P0-T006）、[Publication V1 正式合同](./packages/publication-schema/README.md)（P0-T007）及 [AirPLM 完整 fixture](./packages/publication-schema/fixtures/airplm/README.md)（P0-T008）。P0-T009/010 已交付 [OpenAPI 3.1 及统一 HTTP 协议](./api/README.md)；[P0-T011](./docs/issues/phase-0/P0-T011.md) 已交付 [Go server interface / TS client codegen spike](./tools/codegen/README.md)、全部 15 操作与可复现生成/真实编译/fixture-only HTTP 适配；P0-T012/013 已交付[首批 PostgreSQL Migration 与存储层数据约束](./backend/migrations/README.md)（不可变历史、修订单调分配、状态精确目标，真实库空库/升级双路径验收）；[P0-T014](./docs/issues/phase-0/P0-T014.md) 已交付 [Go Server 骨架](./backend/README.md)（config/logging/health/数据库连接/优雅退出，与生成 strict interface 对齐，业务空缺如实 501）；[P0-T015](./docs/issues/phase-0/P0-T015.md) 已交付 [Outbox Worker 骨架](./backend/README.md)（`FOR UPDATE SKIP LOCKED` 领取、attempts/last_error 记录、指数退避重试与上限死信、并发领取边界真实库验证，at-least-once）；执行/自审状态见 [STATUS](./STATUS.md)与 [registry.json](./docs/issues/registry.json)；[P0-T018](./docs/issues/phase-0/P0-T018.md) 已交付 [本地开发基础设施 Docker Compose](./deploy/README.md)（PostgreSQL 17.2 / RustFS 1.0.3（S3 兼容，2026-10-19 人工决定替代 MinIO）/ Meilisearch v1.55.0，digest 固定、健康检查与数据卷约定）；[P0-T019](./docs/issues/phase-0/P0-T019.md) 已交付 [本地开发工作流](#本地开发工作流)与根级 [`.env.example`](./.env.example)（应用进程环境样例），新开发者克隆仓库后无需聊天上下文即可从环境准备走到全部入口启动与健康检查。已有 94 个本地 Issue、32 个 Epic（含 Phase 9 后置 Epic）和 9 个阶段门禁；[CI 基线](./docs/issues/phase-0/P0-T020.md)已交付（[精确候选远端 CI 已通过](https://github.com/jacktea/DocFabric/actions/runs/39217290737)，见[工具链说明](./docs/development/toolchain.md#ci-基线p0-t020)）；P0-EXIT 经单独自审已 Done，见[补证据](./docs/issues/evidence/P0-EXIT-CI.md)，业务服务仍待后续任务。
 
@@ -84,7 +84,7 @@ pnpm -r list --depth -1
 | `packages/kdoc-tiptap/`、`packages/kdoc-renderer/`、`packages/kdoc-markdown/` | KDoc 适配与渲染的目录说明                                                                                                                                                                                                                        |
 | `packages/site-sdk/`、`packages/theme-default/`                               | 站点 SDK 与默认主题的目录说明                                                                                                                                                                                                                    |
 | `api/`                                                                        | 正式 OpenAPI 3.1、请求响应 fixture、授权/状态与 T010 统一 HTTP 协议；T011 生成绑定见 tools/codegen，无业务服务                                                                                                                                   |
-| `deploy/`                                                                     | 本地开发基础设施 Docker Compose（PostgreSQL/RustFS/Meilisearch）、环境变量样例与启停说明；生产部署归后续阶段                                                                                                                                      |
+| `deploy/`                                                                     | 本地开发基础设施 Docker Compose（PostgreSQL/RustFS/Meilisearch）、环境变量样例与启停说明；生产部署归后续阶段                                                                                                                                     |
 | `docs/`                                                                       | 保留既有设计、计划与本地 Issue；记录执行证据                                                                                                                                                                                                     |
 
 ## 开发工具链
@@ -106,7 +106,7 @@ pnpm validate-contracts
 
 由 [P0-T019](./docs/issues/phase-0/P0-T019.md) 整合交付。目标是新开发者克隆仓库后，只依赖仓库内文档即可完成从环境准备到全部入口启动、健康检查与退出；无需阅读任何聊天记录。除注明 cwd 外，全部命令在仓库根目录执行。
 
-当前四个入口的边界（如实）：Core Server / Outbox Worker 是 Go 骨架（业务端点 501、只有 `outbox.probe` 事件类型），Admin Web 使用离线开发 fixture，Site Renderer 只消费离线 AirPLM fixture —— 本工作流验证的是"入口可启动、健康可观测、退出干净"，不是业务功能。
+当前四个入口的边界（如实）：Core Server 已实现 Project 和权限操作，其余业务在授权后仍返回 501；Outbox Worker 只有 `outbox.probe` 事件类型，Admin Web 使用离线开发 fixture，Site Renderer 只消费离线 AirPLM fixture —— 本工作流验证的是"入口可启动、健康可观测、退出干净"，不是业务功能。
 
 ### 1. 前置工具
 
@@ -115,7 +115,7 @@ pnpm validate-contracts
 | Go                  | 1.25.5   | 根 `.go-version`                    |
 | Node                | 24.12.0  | 根 `.node-version`                  |
 | pnpm                | 10.27.0  | 根 `package.json#packageManager`    |
-| Docker + Compose v2 | 任意近期  | `docker compose version` 可执行即可 |
+| Docker + Compose v2 | 任意近期 | `docker compose version` 可执行即可 |
 
 安装方法见[工具链说明](./docs/development/toolchain.md)。Docker 仅第 3 步与 smoke 需要；不使用 Docker 时对应步骤如实标记为未验证。
 
@@ -165,12 +165,12 @@ go build -o bin/docfabric-worker ./cmd/worker
 cd ..
 ```
 
-| 入口          | cwd        | 命令                                | 地址/端口               | 预期                                                                                       |
-| ------------- | ---------- | ----------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| Core Server   | `backend/` | `./bin/docfabric-server`            | `127.0.0.1:8080`        | `/healthz` 200（存活）；`/readyz` 实测数据库 ping；`/api/v1` 业务操作 501 为诚实骨架信号   |
-| Outbox Worker | `backend/` | `./bin/docfabric-worker`            | 无 HTTP 端口            | JSON 日志显示数据库连接与领取循环启动；当前仅 `outbox.probe` 类型                          |
-| Admin Web     | 仓库根     | `pnpm --dir apps/admin-web dev`     | `http://127.0.0.1:5173` | Vite dev server；离线 fixture，不连接数据库                                                 |
-| Site Renderer | 仓库根     | `pnpm --dir apps/site-renderer dev` | `http://localhost:4321` | Astro dev server；渲染 AirPLM 离线 fixture，不连接数据库                                    |
+| 入口          | cwd        | 命令                                | 地址/端口               | 预期                                                                                                |
+| ------------- | ---------- | ----------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
+| Core Server   | `backend/` | `./bin/docfabric-server`            | `127.0.0.1:8080`        | `/healthz` 200（存活）；`/readyz` 实测数据库 ping；`/api/v1` Project/权限已实现；其余业务授权后 501 |
+| Outbox Worker | `backend/` | `./bin/docfabric-worker`            | 无 HTTP 端口            | JSON 日志显示数据库连接与领取循环启动；当前仅 `outbox.probe` 类型                                   |
+| Admin Web     | 仓库根     | `pnpm --dir apps/admin-web dev`     | `http://127.0.0.1:5173` | Vite dev server；离线 fixture，不连接数据库                                                         |
+| Site Renderer | 仓库根     | `pnpm --dir apps/site-renderer dev` | `http://localhost:4321` | Astro dev server；渲染 AirPLM 离线 fixture，不连接数据库                                            |
 
 健康与页面检查：
 
@@ -190,7 +190,7 @@ curl -fsS http://localhost:4321 >/dev/null && echo site-renderer ok
 ```sh
 pnpm db:smoke          # 迁移在真实隔离 PostgreSQL 17.2 空库执行
 pnpm db:constraints    # 数据约束正反例（空库 + 升级库双路径）
-pnpm server:smoke      # 真实 server 二进制：health/501 分流/SIGTERM 优雅退出/零残留连接
+pnpm server:smoke      # 真实 server 二进制：health/未认证 401 分流/SIGTERM 优雅退出/零残留连接
 pnpm worker:smoke      # 真实 worker 二进制：领取/重试/死信/并发恰好一次/优雅退出
 ```
 

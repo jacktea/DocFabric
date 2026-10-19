@@ -20,8 +20,8 @@ type projectWire struct {
 	body    map[string]json.RawMessage
 }
 
-// ProjectHandler mounts only the four implemented project operations; the
-// generated router continues to own the remaining (honest 501) operations.
+// ProjectHandler mounts the Project and permission operations. Remaining
+// generated business routes share the policy boundary and retain honest 501s.
 func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 	if a.db == nil {
 		return fallback
@@ -30,12 +30,13 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		path := strings.TrimPrefix(r.URL.Path, "/api/v1")
 		single := strings.HasPrefix(path, "/projects/") && !strings.Contains(strings.TrimPrefix(path, "/projects/"), "/")
 		collection := path == "/projects"
-		if !(collection && (r.Method == "GET" || r.Method == "POST") || single && (r.Method == "GET" || r.Method == "PATCH")) {
-			fallback.ServeHTTP(w, r)
+		permission := strings.HasPrefix(path, "/projects/") && strings.HasSuffix(path, "/permissions") && strings.Count(path, "/") == 3 && (r.Method == "GET" || r.Method == "PUT")
+		if !(permission || collection && (r.Method == "GET" || r.Method == "POST") || single && (r.Method == "GET" || r.Method == "PATCH")) {
+			a.pendingHandler(w, r, fallback)
 			return
 		}
 		wire := &projectWire{request: r}
-		if r.Method == "POST" || r.Method == "PATCH" {
+		if r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
 			media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 			if err != nil || media != "application/json" {
 				_ = problem("MALFORMED_REQUEST").write(w)
@@ -72,6 +73,21 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
 		var err error
 		switch {
+		case permission:
+			id := strings.TrimSuffix(strings.TrimPrefix(path, "/projects/"), "/permissions")
+			if r.Method == "PUT" {
+				result, e := a.UpdatePermissions(ctx, coreapi.UpdatePermissionsRequestObject{ProjectId: id})
+				err = e
+				if err == nil {
+					err = result.VisitUpdatePermissionsResponse(w)
+				}
+			} else {
+				result, e := a.GetPermissions(ctx, coreapi.GetPermissionsRequestObject{ProjectId: id})
+				err = e
+				if err == nil {
+					err = result.VisitGetPermissionsResponse(w)
+				}
+			}
 		case collection && r.Method == "GET":
 			result, e := a.ListProjects(ctx, coreapi.ListProjectsRequestObject{})
 			err = e
@@ -152,6 +168,7 @@ func problem(code string) *projectResponse {
 		"RESOURCE_CONFLICT":       {412, "Resource changed", "resource-conflict"},
 		"VALIDATION_FAILED":       {422, "Invalid input", "validation-failed"},
 		"PRECONDITION_REQUIRED":   {428, "If-Match required", "precondition-required"},
+		"LAST_ADMINISTRATOR":      {409, "Last administrator required", "last-administrator"},
 		"INTERNAL_ERROR":          {500, "Internal error", "internal-error"},
 	}
 	d := defs[code]

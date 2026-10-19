@@ -1,6 +1,6 @@
 # P0-T011 codegen spike
 
-The input is [Core OpenAPI 3.1, version 0.2.0](../../api/openapi.yaml), including all 15 operations and the external [KDoc V1 Schema](../../packages/kdoc-schema/schema.json). Neither formal input is changed by generation.
+The input is [Core OpenAPI 3.1, version 0.4.0](../../api/openapi.yaml), including all 17 operations and the external [KDoc V1 Schema](../../packages/kdoc-schema/schema.json). Neither formal input is changed by generation.
 
 From the repository root, with the pinned toolchain installed:
 

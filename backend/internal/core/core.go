@@ -1,6 +1,7 @@
 // Package core is the Knowledge Core module boundary of the Go modular
 // monolith (ADR-002). P1-T001 implements four Project operations with real
-// identity and PostgreSQL state; unowned operations retain an honest 501.
+// identity and PostgreSQL state. P1-T010 adds effective permissions and direct
+// grant management; unowned operations retain an honest 501 after authorization.
 package core
 
 import (

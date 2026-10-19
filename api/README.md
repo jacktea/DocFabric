@@ -90,3 +90,7 @@ response.input 为 headers/body；Bearer 身份由传输层提供，不在 fixtu
 未解析引用、未拥有输入、缺输入、未知 expectation 或错误预期均失败；根 lint 继续
 checkJs/noEmit，test 核对 49 条既有 KDoc 在 API 中的接受结论。没有新增 Go API
 validator 或双端 API 行为；原 TS/Go 诊断与迁移完整输出比较保留。
+
+## P1-T010 permissions
+
+OpenAPI 0.4.0 defines 17 operations: the existing four Project operations, two running permission operations, and 11 business operations still awaiting their owning Issues. GET/PUT `/projects/{projectId}/permissions` use generated Go/TS models, real PostgreSQL grants and the [ADR-010](../docs/adr/ADR-010-effective-permissions.md) matrix. GET may check one action; it returns only the actor's sources/actions. PUT sets/removes a direct grant and optionally changes Space/Document mode, with explicit If-Match, archive and last-administrator protection. Optional scope IDs cannot cross Project or parent Space. Unimplemented business routes now reject unauthorized requests before their 501. [PROTOCOL](PROTOCOL.md) describes generation, replay and errors; `pnpm core:integration` exercises live HTTP/DB behavior separately from offline fixtures. No edit/review/publication completion is claimed by a permission check.

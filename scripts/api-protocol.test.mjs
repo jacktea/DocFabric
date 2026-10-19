@@ -19,7 +19,7 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
     m = matrix(),
     before = structuredClone(m);
   const report = checkProtocolCases(api, m);
-  assert.equal(report.cases, 143);
+  assert.equal(report.cases, 157);
   assert.equal(report.sequences, 22);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

@@ -207,7 +207,7 @@ export async function generate(action, repository = root) {
       }
     }
     console.log(
-      `Codegen ${action}: ${raw.info.version}, 15 operations, Go interface / TS paths / manifest reproducible`,
+      `Codegen ${action}: ${raw.info.version}, 17 operations, Go interface / TS paths / manifest reproducible`,
     );
   } finally {
     rmSync(temporary, { recursive: true, force: true });

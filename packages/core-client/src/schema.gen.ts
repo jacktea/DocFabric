@@ -195,10 +195,87 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/permissions": {
+    parameters: {
+      query?: {
+        spaceId?: components["schemas"]["Id"];
+        documentId?: components["schemas"]["Id"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Explain the current principal's effective permissions
+     * @description Optional Space/Document must belong to the path Project and each other. Invisible and absent scopes return the same 404. Optional action requires that effective action; a visible but insufficient scope returns 403. A successful check does not execute an edit, review or publication.
+     */
+    get: operations["getPermissions"];
+    /**
+     * Set or remove one direct role and optionally change the explicit scope mode
+     * @description Requires effective manage_permissions, admission membership for the target user, an unarchived scope and the current permission-view If-Match. Null role removes only the direct grant. Project mode cannot be changed. Last eligible Project administrator cannot be removed/demoted.
+     */
+    put: operations["updatePermissions"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** @enum {string} */
+    PermissionRole: "administrator" | "editor" | "reviewer" | "viewer";
+    /** @enum {string} */
+    PermissionAction:
+      | "read"
+      | "edit"
+      | "submit_review"
+      | "approve"
+      | "manage_permissions"
+      | "manage_project"
+      | "build"
+      | "activate"
+      | "rollback";
+    PermissionView: {
+      principalId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["NullableId"];
+      documentId: components["schemas"]["NullableId"];
+      /** @enum {string} */
+      mode: "inherit" | "restricted" | "custom";
+      actions: components["schemas"]["PermissionAction"][];
+      sources: components["schemas"]["PermissionSource"][];
+    };
+    PermissionSource: {
+      /** @enum {string} */
+      scope: "project" | "space" | "document";
+      scopeId: components["schemas"]["Id"];
+      role: components["schemas"]["PermissionRole"];
+      inherited: boolean;
+    };
+    PermissionUpdate: {
+      userId: components["schemas"]["Id"];
+      role: components["schemas"]["PermissionRole"] | null;
+      /** @enum {string} */
+      mode?: "inherit" | "restricted" | "custom";
+    };
+    LastAdministratorProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:last-administrator";
+      /** @constant */
+      title: "Last administrator required";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "LAST_ADMINISTRATOR";
+      traceId: components["schemas"]["Id"];
+    };
     VersionToken: string;
     StrongETag: string;
     CursorToken: string;
@@ -1508,6 +1585,92 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["RevisionRejected"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  getPermissions: {
+    parameters: {
+      query?: {
+        spaceId?: components["schemas"]["Id"];
+        documentId?: components["schemas"]["Id"];
+        action?: components["schemas"]["PermissionAction"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Server-derived current principal permissions */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PermissionView"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updatePermissions: {
+    parameters: {
+      query?: {
+        spaceId?: components["schemas"]["Id"];
+        documentId?: components["schemas"]["Id"];
+      };
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PermissionUpdate"];
+      };
+    };
+    responses: {
+      /** @description Actor's effective view after the committed mutation; may acknowledge self-removal with empty actions */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PermissionView"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived scope or last eligible administrator; no mutation or object data */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["LastAdministratorProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
 }

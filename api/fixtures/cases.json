@@ -1694,6 +1694,117 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "getPermissions-request",
+      "operationId": "getPermissions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getPermissions-response",
+      "operationId": "getPermissions",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"permissions-v2\""
+        },
+        "body": {
+          "principalId": "user-1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": null,
+          "documentId": null,
+          "mode": "inherit",
+          "actions": [
+            "activate",
+            "approve",
+            "build",
+            "edit",
+            "manage_permissions",
+            "manage_project",
+            "read",
+            "rollback",
+            "submit_review"
+          ],
+          "sources": [
+            {
+              "scope": "project",
+              "scopeId": "project-1",
+              "role": "administrator",
+              "inherited": false
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updatePermissions-request",
+      "operationId": "updatePermissions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"permissions-v1\""
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updatePermissions-response",
+      "operationId": "updatePermissions",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"permissions-v2\""
+        },
+        "body": {
+          "principalId": "user-1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": null,
+          "documentId": null,
+          "mode": "inherit",
+          "actions": [
+            "activate",
+            "approve",
+            "build",
+            "edit",
+            "manage_permissions",
+            "manage_project",
+            "read",
+            "rollback",
+            "submit_review"
+          ],
+          "sources": [
+            {
+              "scope": "project",
+              "scopeId": "project-1",
+              "role": "administrator",
+              "inherited": false
+            }
+          ]
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

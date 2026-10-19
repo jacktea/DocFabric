@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"reflect"
 	"regexp"
 	"strconv"
 	"strings"
@@ -77,8 +78,19 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 	}
 	// Unknown/duplicate query parameters cannot introduce a second authorization scope.
 	allowed := map[string]bool{}
+	if operation == "pending" {
+		for k := range wire.request.URL.Query() {
+			allowed[k] = true
+		}
+	}
 	if operation == "list" {
 		allowed = map[string]bool{"organizationId": true, "cursor": true, "limit": true}
+	}
+	if operation == "permissions" || operation == "permissions-update" {
+		allowed = map[string]bool{"spaceId": true, "documentId": true}
+		if operation == "permissions" {
+			allowed["action"] = true
+		}
 	}
 	query, err := url.ParseQuery(wire.request.URL.RawQuery)
 	if err != nil {
@@ -91,10 +103,14 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 	}
 	var response *projectResponse
 	switch operation {
+	case "pending":
+		response, err = s.pending(pendingFromContext(ctx))
 	case "list":
 		response, err = s.list(query)
 	case "create":
 		response, err = s.create()
+	case "permissions", "permissions-update":
+		response, err = s.permissions(id, query, operation == "permissions-update")
 	default:
 		response, err = s.project(id, operation == "update")
 	}
@@ -107,14 +123,22 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 	return response, nil
 }
 
-// Membership rows used by this request are locked until commit. An operator's
-// revoke/role change waits, so it cannot slip between authorization and write.
+// The Organization generation row serializes API authorization transactions.
+// ACL mutation triggers must acquire that row before committing, so an external
+// revoke/role change cannot commit between this decision and its write.
 func (s *projectSession) organization(id string) (string, *projectResponse, error) {
 	if !idPattern.MatchString(id) {
 		return "", invalid("/organizationId"), nil
 	}
+	var generation int64
+	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1 FOR UPDATE", id).Scan(&generation); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", problem("NOT_FOUND"), nil
+		}
+		return "", nil, err
+	}
 	var role string
-	err := s.tx.QueryRow(s.ctx, `SELECT role FROM organization_memberships WHERE organization_id=$1 AND user_id=$2 FOR SHARE`, id, s.principal).Scan(&role)
+	err := s.tx.QueryRow(s.ctx, `SELECT role FROM organization_memberships WHERE organization_id=$1 AND user_id=$2 `, id, s.principal).Scan(&role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", problem("NOT_FOUND"), nil
 	}
@@ -158,9 +182,9 @@ func (s *projectSession) loadProject(id string, write bool) (coreapi.Project, st
 	if p != nil || err != nil {
 		return zero, "", p, err
 	}
-	lock := " FOR SHARE OF p,m"
+	lock := " FOR SHARE OF p"
 	if write {
-		lock = " FOR UPDATE OF p FOR SHARE OF m"
+		lock = " FOR UPDATE OF p"
 	}
 	result, version, err := scanProject(s.tx.QueryRow(s.ctx, selectProject+" WHERE p.id=$1"+lock, id, s.principal), s.principal)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -331,7 +355,7 @@ func (s *projectSession) create() (*projectResponse, error) {
  WHERE principal_id=$1 AND request_key=$2 AND completed_at>clock_timestamp()-interval '24 hours'`, s.principal, key).Scan(&storedFingerprint, &projectID, &storedBody, &storedETag)
 	if err == nil {
 		// Reauthorize the result before exposing it, including archive on replay.
-		p, _, reject, e := s.loadProject(projectID, false)
+		p, version, reject, e := s.loadProject(projectID, false)
 		if reject != nil || e != nil {
 			return reject, e
 		}
@@ -344,6 +368,10 @@ func (s *projectSession) create() (*projectResponse, error) {
 		var original coreapi.Project
 		if err = json.Unmarshal(storedBody, &original); err != nil {
 			return nil, err
+		}
+		if !reflect.DeepEqual(original.Authorization, p.Authorization) {
+			original.Authorization = p.Authorization
+			storedETag = etag(original, version)
 		}
 		return &projectResponse{status: 201, body: original, etag: storedETag}, nil
 	}
@@ -389,7 +417,7 @@ func (s *projectSession) list(q url.Values) (*projectResponse, error) {
 	}
 	// Lock current visible inputs before checking the generation. No titles from
 	// an old snapshot are returned after any membership change.
-	rows, err := s.tx.Query(s.ctx, selectProject+" WHERE p.organization_id=$1 ORDER BY p.id FOR SHARE OF p,m", org, s.principal)
+	rows, err := s.tx.Query(s.ctx, selectProject+" WHERE p.organization_id=$1 ORDER BY p.id FOR SHARE OF p", org, s.principal)
 	if err != nil {
 		return nil, err
 	}

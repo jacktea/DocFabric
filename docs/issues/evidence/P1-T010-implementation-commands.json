@@ -1,0 +1,131 @@
+{
+  "date": "2026-10-19",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "7a3029f641ab2ecc38dec6288dccfc8f0f255079",
+  "owner": "Codex (GPT-6)",
+  "evidenceKind": "actual exit codes and derived summaries; not a raw transcript or independent review",
+  "commands": [
+    {
+      "command": "node docs/issues/evidence/P1-T010-audit.mjs",
+      "exitCode": 0,
+      "result": "At clean resumption BEFORE implementation edits: historical Blocked state, 798 protected files, 93 other Issues and 9 Gates unchanged. Old audit/evidence retained unchanged thereafter."
+    },
+    {
+      "command": "pnpm codegen",
+      "exitCode": 0,
+      "result": "OpenAPI 0.4.0; 17 operations; generated Go models/interfaces, TS types, fixture replay adapter and provenance. Repeated after source formatting; reproducible outputs."
+    },
+    {
+      "command": "go test ./internal/core ./internal/server",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "exitCode": 1,
+      "result": "Initial compilation caught comparison of AuthorizationContext containing nullable map; changed to reflect.DeepEqual."
+    },
+    {
+      "command": "go test ./internal/core ./internal/server",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "exitCode": 0,
+      "result": "Compile and ordinary unit checks passed; real DB tests explicitly skipped here and run separately below."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 1,
+      "result": "First iteration: migration runner rejected standalone PL/pgSQL BEGIN in a function declaration; moved it into an explicit commented function-body line without weakening transaction-control validation."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "New last-admin guard correctly rejected the old test fixture deleting its sole administrator; added an explicit eligible spare administrator, preserving the original revoke/regrant assertions and original 107 HTTP responses."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "New fixture assumed Space metadata_version, which does not exist in the formal table; corrected fixture to existing columns. Document scope query likewise uses actual Document columns; no invented lifecycle field."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 1,
+      "result": "New 428 fixture incorrectly still supplied If-Match; corrected that fixture to omit the header. Historical fixtures untouched."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "Allowed legacy Revision route reached generated transport validation; supplied formal Idempotency-Key and If-Match in the 501-boundary test. It remains explicitly unimplemented."
+    },
+    {
+      "command": "pnpm core:integration (intermediate)",
+      "exitCode": 0,
+      "result": "202 then 204 formal live responses passed as scope and replay/concurrency coverage grew; final run below supersedes these counts."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 1,
+      "result": "Three exact-inventory assertions still expected 15 operations, 143 protocol fixtures and five migrations. Updated to 17, 157 and six; request/response fixture inventory is 60, preserving all 24 original negative cases."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Formatting, checkJs/TypeScript, gofmt/vet, workspace and migration input checks passed, including after final policy and test edits."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Root Node 56/56, Admin 3/3, Renderer 9/9, client and backend Go tests passed. Real DB tests are separately executed by core:integration."
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Go backend and workspace packages build successfully."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "Six ordered migrations; KDoc/Publication, 17-operation OpenAPI, 60 request/response cases, 157 protocol entries and 22 sequences; codegen reproduction passed."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "OpenAPI 0.4.0 Go/TS/fixture adapter/provenance match regenerated output."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "exitCode": 0,
+      "result": "Disposable DB only: six migrations/24 tables, replay, drift rejection, DDL rollback and original storage semantics passed."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "Fresh and prior-version upgrade paths preserve ownership, same-Space membership/Primary, immutable histories, exact targets and optimistic concurrency."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "Real binary, health/readiness, invalid config/unreachable DB refusal, Project and Document unauthenticated 401, graceful SIGTERM and no leaked DB connections. Expected 501 was updated to the new authorization boundary; allowed 501 is tested separately."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "Real Worker/config/retry/dead-letter/SKIP LOCKED/concurrent claims/drain/zero leaked connections pass with six migrations."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "Final 212 actual HTTP responses validated against formal schemas/headers; original 107 Project responses retained. Real two-instance API concurrency and two-session raw SQL admin demotions, populated 0005→0006 grant-preserving upgrade, replay, custom Document boundaries, scope masking, role actions, mode/grant generation invalidation and credential revocation pass."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T010-implementation-audit.mjs",
+      "exitCode": 0,
+      "result": "Review audit passed: 39 owned files, 773 historical/unowned files protected, 93 other Issues and 9 Gates unchanged; 56 prior request/response fixtures, 143 protocol entries, 22 sequences and five historical migrations preserved."
+    },
+    {
+      "command": "pnpm test / pnpm build (Review verification)",
+      "exitCode": 0,
+      "result": "Reran after final test coverage and source edits; root Node 56, Admin 3, Renderer 9, client and Go tests/build pass."
+    }
+  ]
+}

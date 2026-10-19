@@ -20,6 +20,8 @@
 | [ADR-008](ADR-008-openapi-first.md)         | OpenAPI First                       | Accepted |
 | [ADR-009](ADR-009-initial-identity.md)      | Initial identity and Project scope  | Accepted |
 
+[ADR-010 — Effective Core permissions](ADR-010-effective-permissions.md) 为 Accepted，承接 2026-10-19 用户确认的 Document 例外合成规则；验收归 P1-T010。
+
 ## Frozen Direction
 
 - KDoc 是平台级稳定正文协议，不能依赖 Tiptap。

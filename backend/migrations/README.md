@@ -157,3 +157,7 @@ concurrent requests, durable replay or publication atomicity.
 Architecture: [ADR index](../../docs/adr/README.md),
 [OpenAPI protocol](../../api/PROTOCOL.md),
 [parent plan](../../docs/plans/PHASE-0.md#p0-t012-第一批-postgresql-migration).
+
+## P1-T010 forward permission migration
+
+`0006_effective_permissions.sql` adds Space `inherit/restricted` and Document `inherit/custom` modes with existing rows defaulting to inheritance. It does not create a new table (24 public tables including migration history). Direct grant/mode mutations advance the Organization generation; grant keys and parent scopes are immutable. Project/Organization membership guards prevent removing the last eligible Project administrator, counting only administrators with Organization admission membership. Historical orphaned Projects remain repairable by trusted operators and are not assigned synthetic members. Credential revocation remains available for emergencies. `pnpm core:integration` tests fresh and prior-version migration replay, last-admin rejection and live policy composition; migrations 0001–0005 remain unchanged.
