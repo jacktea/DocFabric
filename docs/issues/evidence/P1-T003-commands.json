@@ -1,0 +1,129 @@
+{
+  "date": "2026-10-19",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "451606bdab5b5cbe20b2b8e3139f914d39340eb8",
+  "owner": "ZCode (GLM-5.3)",
+  "evidenceKind": "actual exit codes and derived summaries; not a raw transcript or independent review",
+  "commands": [
+    {
+      "command": "git status --short --branch && git rev-parse HEAD && git log -1 --format='%H %s' -- backend/internal/core/spaces.go",
+      "exitCode": 0,
+      "result": "Clean tree on codex/phase-1-knowledge-core at 451606bdab5b5cbe20b2b8e3139f914d39340eb8; handoff baseline confirmed before any edit."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T002-audit.mjs",
+      "exitCode": 0,
+      "result": "Dependency evidence intact: P1-T002 Done/self_review_passed, 780 protected files, 93 other Issues and 9 Gates unchanged."
+    },
+    {
+      "command": "node scripts/openapi-contract.mjs",
+      "exitCode": 0,
+      "result": "25 operations, 83 cases, 219 protocol entries, 26 sequences validated against the formal OpenAPI 0.6.0 and protocol semantics after the P1-T003 extension."
+    },
+    {
+      "command": "node --test scripts/openapi-contract.test.mjs",
+      "exitCode": 1,
+      "result": "First run failed on the historical invalid-case count (25 vs 31 after six new negative fixtures); count assertions in openapi-contract.test.mjs and api-protocol.test.mjs synchronized (operations 25, cases 83, protocol 219/26, invalid 31)."
+    },
+    {
+      "command": "node --test scripts/openapi-contract.test.mjs && node --test scripts/api-protocol.test.mjs",
+      "exitCode": 0,
+      "result": "Both contract test files pass after count synchronization."
+    },
+    {
+      "command": "pnpm codegen",
+      "exitCode": 0,
+      "result": "Codegen write: 0.6.0, 25 operations, Go interface / TS paths / manifest reproducible."
+    },
+    {
+      "command": "cd backend && go build ./...",
+      "exitCode": 1,
+      "result": "First compile failed: generated NullableId/NullableRevisionNumber aliases need the coreapi qualifier and AuthorizationContext is not comparable; fixed with coreapi-qualified nullable constructors and reflect.DeepEqual."
+    },
+    {
+      "command": "cd backend && go build ./... && go vet ./... && go test -count=1 ./internal/core/ ./internal/server/",
+      "exitCode": 0,
+      "result": "Backend compiles, vets clean and unit tests pass (integration tests skip without DOCFABRIC_CORE_INTEGRATION)."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "First run failed in the test seed: demoting the sole Project administrator tripped the real LAST_ADMINISTRATOR database guard; test fixed to temporarily admit a second eligible administrator."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "Second run failed on duplicate project_memberships primary key in the seed fix; replaced INSERT with ON CONFLICT DO UPDATE."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "Third run: Go tests passed but the Node runner rejected the archiveProject 200 capture because the test helper mapped /projects/{id}/archive to archiveSpace; mapping corrected."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "PASS: disposable PostgreSQL 17.2 (pinned digest), migrations P0 1..4 upgraded through all 8 versions preserving identities/grants, real identity-bootstrap CLI, and 424 actual HTTP responses validated against formal OpenAPI schemas and headers (previous 309 regression responses preserved; +115 from TestCollectionsIntegration)."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 1,
+      "result": "First full run failed in api-codegen.test.mjs: the createCollection-422 protocol fixture omitted the required name member, so the generated Go typed round trip materialized {\"name\":\"\"} and the fixture adapter reported typed request body drift (500 vs 422); fixture body fixed to carry name explicitly."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 1,
+      "result": "Second run failed only on scripts/db-migrate.test.mjs version list [1..7] vs 8; synchronized to [1,2,3,4,5,6,7,8]."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Root Node suites pass: 56/56 root tests plus per-package suites (client compile examples, KDoc matrix, publication fixtures, renderer)."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TypeScript 5.9.3 pinned versions consistent."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Prettier check (including new/edited contracts, fixtures and docs), checkJs/noEmit, gofmt and go vet over all backend packages pass."
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Real TypeScript emission for workspace packages and go build ./... succeed."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "Formal Schema/OpenAPI/protocol validation plus byte-identical codegen regeneration comparison pass."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "Codegen check: 0.6.0, 25 operations, Go interface / TS paths / manifest reproducible."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "exitCode": 0,
+      "result": "8 ordered versions, 28 public tables, migration replay no-op, checksum drift rejection, transactional DDL rollback and existing storage semantics pass on the disposable isolated database."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "Fresh and upgraded databases both run the full positive/negative constraint suite; table count updated to 28."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "Real server binary: configuration diagnostics, startup ping, health/readiness, unauthenticated business routes rejected, graceful SIGTERM exit 0, zero leaked connections."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "Real worker binary: migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim boundary, graceful shutdown."
+    }
+  ]
+}
