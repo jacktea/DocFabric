@@ -2,7 +2,7 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 12 个 Issue，归为 4 个 Epic。P0-EXIT 已 Done；P1-T001 Done / 自审通过，其余仍 Planned。Phase 1 全部任务共用 `codex/phase-1-knowledge-core`，每项仍须单独授权及开工复核。状态始终以注册表为准。
+本阶段 12 个 Issue，归为 4 个 Epic。P0-EXIT 已 Done；P1-T001 / P1-T010 / P1-T002 Done / 自审通过（3/12），其余仍 Planned。Phase 1 全部任务共用 `codex/phase-1-knowledge-core`，每项仍须单独授权及开工复核。状态始终以注册表为准。
 
 ## P1-E01
 

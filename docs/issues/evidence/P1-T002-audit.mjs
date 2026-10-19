@@ -65,10 +65,12 @@ const allowed = new Set([
   "docs/adr/README.md",
   "docs/adr/ADR-011-space-lifecycle.md",
   "docs/issues/phase-1/P1-T002.md",
+  "docs/issues/phase-1/README.md",
   "docs/issues/registry.json",
   "docs/issues/evidence/P1-T002.md",
   "docs/issues/evidence/P1-T002-commands.json",
   "docs/issues/evidence/P1-T002-audit.mjs",
+  "docs/issues/handoffs/P1-T003-next-session.md",
   "packages/core-client/README.md",
   "packages/core-client/src/schema.gen.ts",
   "scripts/api-codegen.mjs",
@@ -140,25 +142,30 @@ for (const sequence of oldProtocol.sequences) {
   assert.equal(current.exchanges.length, sequence.exchanges.length);
   for (const [index, exchange] of sequence.exchanges.entries()) {
     const updated = current.exchanges[index];
-    if (exchange.response.status === 201) {
-      assert.deepEqual(updated, {
-        ...exchange,
-        response: {
-          ...exchange.response,
-          input: {
-            ...exchange.response.input,
-            headers: {
-              ...exchange.response.input.headers,
-              etag: '"metadata-1"',
-            },
+    if (
+      !sequence.id.startsWith("createSpace-") ||
+      exchange.response.status !== 201
+    ) {
+      assert.deepEqual(updated, exchange);
+      continue;
+    }
+    assert.deepEqual(updated, {
+      ...exchange,
+      response: {
+        ...exchange.response,
+        input: {
+          ...exchange.response.input,
+          headers: {
+            ...exchange.response.input.headers,
+            etag: '"metadata-1"',
           },
         },
-      });
-      etagAdditions++;
-    } else assert.deepEqual(updated, exchange);
+      },
+    });
+    etagAdditions++;
   }
 }
-assert.equal(etagAdditions, 8);
+assert.equal(etagAdditions, 6);
 assert.deepEqual(JSON.parse(read("backend/migrations/manifest.json")).files, [
   ...JSON.parse(original("backend/migrations/manifest.json")).files,
   "0007_space_lifecycle.sql",

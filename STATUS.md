@@ -4,7 +4,9 @@ Last updated: 2026-10-19
 
 ## Current Stage
 
-**Phase 1 — P1-T001 Done，P1-T010 Done（自审通过）；P0-EXIT Done，Phase 1 共用 `codex/phase-1-knowledge-core`。**
+**Phase 1 — P1-T001 / P1-T010 / P1-T002 Done（均单独自审通过，非独立审查）；P0-EXIT Done，Phase 1 共用 `codex/phase-1-knowledge-core`。**
+
+2026-10-19 用户授权按交接执行 P1-T002。开工工作区干净，实际基线 `f800c4689b26130cb55ceb3ee3aec389acccba9e`，P1-T010 实现审计 exit 0。OpenAPI 0.4.0 → 0.5.0：新增 getSpace/updateSpace/archiveProject/archiveSpace 并实现全部六个 Space 生命周期操作（列表/创建/详情/改名/双归档，12 路径 21 操作）；forward 0007（`spaces.metadata_version`、`space_create_requests` 含路径 Project 的 24h 原子重放、`space_list_snapshots` 权限 generation 快照 cursor）；ADR-011 记录表示/并发、显式单向归档命令（无 restore——无冻结语义，不发明）、已归档 no-op 终端冻结幂等与角色标签最高链值。归档冻结新建/编辑/后续构建，既有 Revision/Publication 不改写；权限过滤、同形 404、条件并发、cursor/重放、失败原子性与跨项目/撤销全部经真实 PostgreSQL/HTTP 验证：core:integration 309 条真实响应按正式 schema/头校验（原回归保留），根六项检查、迁移/约束 smoke 与四 smoke 通过；[本轮证据](docs/issues/evidence/P1-T002.md)。其余 9 个业务操作仍诚实 501。实现候选 `69eed8ccca7f51e30e47a6f620b06b912a0410c0` 先 Review，后同模型单独自审（固定基线审计 exit 0，781 个历史文件字节保护）通过后 Done。下一候选 P1-T003（依赖 P1-T002 已满足），仅准备[新会话提示词](docs/issues/handoffs/P1-T003-next-session.md)，不执行。变更只本地，未推送。
 
 2026-10-19 用户确认 Document 自定义权限阻断普通成员上级继承、按文档直接授权，Project 管理员保留治理、Organization 角色不自动进入项目。P1-T010 从干净 `7a3029f641ab2ecc38dec6288dccfc8f0f255079` 恢复，Blocked → Ready → In Progress → Review → 单独自审通过 → Done（非独立审查）。已交付 ADR-010、OpenAPI 0.4.0 两个权限接口、forward 0006、真实权限合成/直接授权事务、最后合资格 Project 管理员保护、既有业务拒绝路径与权限 generation / ETag / 重放修正。212 条真实 HTTP 响应、原 107 回归、带授权存量升级、SQL/API 并发、根六项检查与四 smoke/constraints 通过；[本轮证据](docs/issues/evidence/P1-T010-implementation.md)。允许的 11 个后续业务操作仍诚实 501，不表示内容编辑、审核或发布完成。旧 Blocked/历史审计保持原字节；实现候选 `b71e1015dc38e4e5601e3e986b09a805ff082779` 先 Review 后单独自审，历史保护/契约/范围复核通过。下一候选 P1-T002，仅准备[新会话提示词](docs/issues/handoffs/P1-T002-next-session.md)，不执行。变更只本地，未推送。
 
@@ -212,7 +214,7 @@ Last updated: 2026-10-19
 
 设计审批前置已满足；本轮已取得精确候选实际远端 CI 成功结果，P0-EXIT 经单独自审已 Done。T018 已按人工决定使用 RustFS 替代 MinIO，Gate 名称已对齐。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、真实发布编排仍属后续阶段。以下是后续路线，下一项仍需新会话授权与开工复核。
 
-1. P0-EXIT 已 Done，P1-T001 Done / 自审通过；P1-T010 已获用户规则确认并完成实现与适用验证，当前 Done / self_review_passed，见[本轮证据](docs/issues/evidence/P1-T010-implementation.md)。已准备 [P1-T002 交接](docs/issues/handoffs/P1-T002-next-session.md)，后续 Issue 不自动执行。
+1. P0-EXIT 已 Done，P1-T001 / P1-T010 / P1-T002 均 Done / self_review_passed（证据：[T001](docs/issues/evidence/P1-T001.md)、[T010](docs/issues/evidence/P1-T010-implementation.md)、[T002](docs/issues/evidence/P1-T002.md)）。已准备 [P1-T003 交接](docs/issues/handoffs/P1-T003-next-session.md)，后续 Issue 不自动执行。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
 3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike、首批 PostgreSQL Migration 与数据约束（`P0-E06`）已交付；有效 ACL、归档写入拒绝与真实服务事务归 Phase 1+。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
@@ -223,7 +225,7 @@ Last updated: 2026-10-19
 | Phase                          | Status      | Notes                                                                   |
 | ------------------------------ | ----------- | ----------------------------------------------------------------------- |
 | Phase 0 Architecture Bootstrap | Done        | P0-T001～P0-T021 Done（21/21）；P0-EXIT Done；Phase 0 已合并并推送 main |
-| Phase 1 Knowledge Core         | In Progress | P1-T001 / P1-T010 Done（2/12）；其余 10 项 Planned                      |
+| Phase 1 Knowledge Core         | In Progress | P1-T001 / P1-T010 / P1-T002 Done（3/12）；其余 9 项 Planned             |
 | Phase 2 Editor & Admin         | Not Started | 依赖 Phase 1 对应 API 与已批准原型；Adapter 可先用 Phase 0 fixture      |
 | Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环     |
 | Phase 4 Search                 | Not Started | 管理搜索依赖 Core/基础权限，读者搜索依赖 Phase 3 Active Publication     |
