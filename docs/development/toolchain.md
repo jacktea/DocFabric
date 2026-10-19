@@ -72,6 +72,20 @@ CI 定义在 [.github/workflows/ci.yml](../../.github/workflows/ci.yml)，`push`
 
 格式范围为根 package/workspace/lockfile/tsconfig/Prettier 配置、`scripts/` 工具代码、本页、API/KDoc/Publication 合同及实际子包；Publication 包内 SVG/TXT 不可变资源不交给格式工具，真实字节由 fixture 检查校验摘要。历史设计导出 HTML、原型、规划文档不批量格式化；TypeScript 检查覆盖工具脚本与 core-client 子包，没有向未来 React/Astro 模块强加构建配置。
 
+## 跨端兼容验证（P0-T021）
+
+`pnpm test` 自动发现 `scripts/contract-compatibility.test.mjs`，现有 CI 的 `checks` job 因而执行同一套新增测试，无须修改 workflow 或生成物。单独复验可运行：
+
+```sh
+node --test scripts/kdoc-validator.test.mjs scripts/kdoc-migration.test.mjs scripts/api-codegen.test.mjs scripts/contract-compatibility.test.mjs
+```
+
+在原有 49 条 KDoc、23 条迁移与 158 个完整 HTTP 交换外，新增三组 Publication 的 23 份内嵌 KDoc 各自原文、未来版本、非法 HTML 共 69 条 TS/Go validator 与 migration 完整结果比较；Renderer 对照完整 expected，并验证新版本/修订/语言干扰不能替代固定依赖；17 份 Publication 文档正文与 4 种 WorkingCopy 冲突上下文通过生成 TS client / Go strict HTTP binding 往返，共 21 个完整交换。失败路径须保留调用方本地输入。
+
+HTTP 使用 T011 fixture probe；合成 WorkingCopy 封套只测试传输兼容，回退正文使用 actual Locale，未实现 Publication 到草稿的产品功能。Renderer 静态输出及正常/隐藏/回退页面由原有子包 SSG 测试实际构建验证。远端 CI 仍待验证，业务服务 501、有效权限、真实保存并发、审核与发布原子性均未因此通过。P0-EXIT 联合材料单独记录于 [T021 证据](../issues/evidence/P0-T021.md)，不自动放行 Gate。
+
+本地若已导出应用的 `PGDATABASE`，迁移 smoke 须用 `PGDATABASE=docfabric_migration_smoke pnpm db:smoke` 显式选择一次性容器的数据库。现有 `psql()` 读取该变量，应用库名不会自动转换为 smoke 库名；T021 首次裸命令因此失败，显式指定后复验。此处只说明执行环境，不改写旧迁移或工具证据。
+
 ## 新内容接入规则
 
 `packages/core-client` 是 T011 实际 TS 子包，其余应用仍只有 README；KDoc/Publication 纯 JSON 无编译输出，不添加占位子包来伪造 build。新增 JS/TS/Astro/Vue/Svelte 源码而未交付 package.json 时根命令失败；新增真实子包后必须提供本次动作对应的真实 `lint/format/test/build` 脚本，缺失即失败，不使用 `--if-present`。子包按目录稳定顺序执行；需要依赖拓扑构建的任务应在交付依赖时调整调度并补验证，不得用空脚本过关。

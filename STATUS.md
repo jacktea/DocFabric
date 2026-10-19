@@ -4,7 +4,9 @@ Last updated: 2026-10-19
 
 ## Current Stage
 
-**Phase 0 — P0-T001～P0-T020 Done（20 / 21）**
+**Phase 0 — P0-T001～P0-T021 Done（21 / 21），P0-EXIT 未放行**
+
+2026-10-19 本轮仅执行 P0-T021（Contract Compatibility Tests），Owner Codex（GPT-6），cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@e72f43fd728ba02f6e9e172bf841b5d4ce834cd4`。核对 T020 Done 与开工审计 exit 0 后 Planned → Ready → In Progress → Review → 单独自审通过 → Done（自审，非独立审查）。新增三组 Publication 内嵌正文原文/未来版本/非法 HTML 共 69 条 TS/Go validator/migrator 完整结果比较、Renderer 完整 expected 与精确依赖干扰验证、17 份正文加四种正式冲突上下文共 21 个生成 TS client / Go strict HTTP 交换；根自动发现，CI workflow/契约/生成物/迁移/Compose 字节未改。frozen install、六项根检查、四 Docker smoke 最终 exit 0（迁移 smoke 首次受应用 PGDATABASE 污染失败，显式选择临时库后通过，失败如实记录）；根 Node 56/56、Admin 3/3、Renderer 9/9、client/Go 测试通过。[证据与联合退出材料](docs/issues/evidence/P0-T021.md)。远端 CI 仍待验证，P0-EXIT 保持未放行。
 
 2026-10-19 本轮仅执行 P0-T020（CI Baseline），cwd `/Users/xiaogang/github/jacktea/DocFabric`，干净基线 `codex/p0-t001-workspace@11e63f021cc5050407e07809bf8a494037dabe03`（T019 交付提交）。T019 Done 依赖证据已复核，开工前复跑 T019 审计 exit 0；Planned → Ready → In Progress → Review → 自审通过 → Done，Owner ZCode（GLM-5.3）。交付 [.github/workflows/ci.yml](.github/workflows/ci.yml)（`push`/`pull_request` 触发，`contents: read` 最小权限、`persist-credentials: false`、无缓存）：job `checks` 按序执行 frozen install → `toolchain:check` → `lint` → `test` → `build` → `validate-contracts` → `codegen:check`（覆盖 Go/TS test、lint/build 与 JSON Schema/OpenAPI/协议/codegen 校验，不需要 Docker）；job `migration-smoke` 同一固定工具链后运行 `pnpm db:smoke`（manifest 固定 digest 一次性 PostgreSQL 容器 = 可重现服务准备），失败步骤输出 `docker ps -a` 与残留容器日志。版本全部读取 `.go-version`/`.node-version`/`package.json#packageManager`，安装后首步 `toolchain:check` 强制一致；workflow 无 `|| true`/`continue-on-error`/`--if-present`，由固定基线审计以 Prettier YAML 往返 + 结构断言守护（[审计](docs/issues/evidence/P0-T020-audit.mjs)）。必要关联修改：`scripts/toolchain.mjs` 将 CI workflow 纳入根 lint/format 范围（新目录同步覆盖规则，9/9 工具链测试含新增回归断言），`docs/development/toolchain.md` 新增「CI 基线（P0-T020）」章节，README 修正过期 CI 表述。验证：CI 同命令序列 `install --frozen-lockfile`/六项根命令/`db:smoke` 全 exit 0（中间 lint 因文档格式漂移 exit 1 如实记录，修复后复跑通过）；[执行记录](docs/issues/evidence/P0-T020.md)。**远端 CI 从未实际运行**（仓库无 GitHub 远端授权，未 push、无远端运行记录）：本地同命令通过只证明 workflow 执行相同检查，远端结果保持待验证；CI 基线不含 db:constraints/server:smoke/worker:smoke（仍为本地验收），无生产部署与覆盖率门槛，不证明业务授权、并发或发布，P0-EXIT 未放行。
 
@@ -194,9 +196,9 @@ Last updated: 2026-10-19
 
 ## Immediate Next Steps
 
-设计审批前置已满足；本轮已完成 P0-T019 本地开发工作流（此前 T018 交付 Docker Compose，含 2026-10-19 人工决定的 RustFS 替代 MinIO 变更）。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、真实发布编排和 P0-EXIT 仍待后续交付。以下是后续路线，下一项仍需新会话授权与开工复核。
+设计审批前置已满足；本轮已完成 P0-T021 跨端兼容验证与联合证据汇总（T018 已按人工决定使用 RustFS 替代 MinIO）。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、真实发布编排仍属后续阶段。P0-EXIT 须独立复核，远端 CI 缺实际运行证据。以下是后续路线，下一项仍需新会话授权与开工复核。
 
-1. P0-T020 完成后的实际依赖候选为 P0-T021（Contract Compatibility Tests，依赖 T020 已 Done），为 Phase 0 最后一项 Issue；其余保持原状态，不自动认领。[新会话提示词](docs/issues/handoffs/P0-T021-next-session.md)只准备，包含可复现提交定位、T020 远端待验证边界与 P0-EXIT 独立判定要求。
+1. P0-T021 已经 Review → 单独自审通过 → Done，下一项为 P0-EXIT 证据复核；[新会话提示词](docs/issues/handoffs/P0-EXIT-next-session.md)只准备、不执行。远端 CI 运行证据仍缺，不因 21 项 Issue 完成自动放行 Gate 或启动 Phase 1。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
 3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike、首批 PostgreSQL Migration 与数据约束（`P0-E06`）已交付；有效 ACL、归档写入拒绝与真实服务事务归 Phase 1+。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
@@ -206,7 +208,7 @@ Last updated: 2026-10-19
 
 | Phase                          | Status      | Notes                                                                                                                               |
 | ------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Phase 0 Architecture Bootstrap | In Progress | P0-T001～P0-T020 Done（20/21）；T003/004 及 T006～012 含独立复核，T001/002/005 及 T013～T020 为自审；CI 基线已交付但远端运行待验证，P0-T021 与阶段退出证据待交付 |
+| Phase 0 Architecture Bootstrap | In Progress | P0-T001～P0-T021 Done（21/21）；T003/004 及 T006～012 含独立复核，其他为自审；联合证据已汇总，远端 CI 待验证，P0-EXIT 未放行 |
 | Phase 1 Knowledge Core         | Not Started | 依赖 Phase 0；含基础权限、编校与版本/归档模型                                                                                     |
 | Phase 2 Editor & Admin         | Not Started | 依赖 Phase 1 对应 API 与已批准原型；Adapter 可先用 Phase 0 fixture                                                                |
 | Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                                                               |

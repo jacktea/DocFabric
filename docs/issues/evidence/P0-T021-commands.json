@@ -1,0 +1,269 @@
+{
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baselineCommit": "e72f43fd728ba02f6e9e172bf841b5d4ce834cd4",
+  "branch": "codex/p0-t001-workspace",
+  "remoteCiExecuted": false,
+  "remoteCiNote": "No push or GitHub remote execution authorized; no remote workflow result exists. Local command results do not prove GitHub Actions execution.",
+  "runs": [
+    {
+      "command": "git log -1 --format='%H %s' -- docs/issues/evidence/P0-T020.md",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "HEAD and T020 delivery: e72f43fd728ba02f6e9e172bf841b5d4ce834cd4. Initial git status --short --branch clean on codex/p0-t001-workspace."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T020-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Before T021 changes: T020 Done/self_review_passed; 764 protected predecessor files unchanged; 93 other Issues, 9 Gates, 32 Epics unchanged; remoteCiExecuted=false."
+    },
+    {
+      "command": "pnpm contracts:compat",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "Initial transient alias: 18 tests, 16 passed, 2 failed. Editing package.json invalidated codegen input manifest; synthesized route incorrectly included /api/v1. Alias/package edit reverted byte-for-byte; use existing automatic root discovery and formal routes.saveWorkingCopy."
+    },
+    {
+      "command": "node --test scripts/contract-compatibility.test.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "result": "After reverting alias: 2/3 passed; HTTP 404 vs expected 200 exposed the erroneous route. Replaced hardcoded route with formal routes.saveWorkingCopy[0]."
+    },
+    {
+      "command": "node --test scripts/contract-compatibility.test.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "3/3 passed; 69 TS/Go validator and migration comparisons; complete Renderer oracle/dependency selectors; 21 complete generated HTTP exchanges."
+    },
+    {
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "checkJs/noEmit passed."
+    },
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 319,
+      "result": "Lockfile is up to date, resolution step is skipped"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 679,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 10076,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 27263,
+      "result": "✔ root/body metadata, unknown properties, raw HTML and illegal parents fail closed (2.451375ms)\nKDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.\n✔ oneOf noise reduction keeps the discriminated branch's errors (124.705542ms)\n✔ real OpenAPI validator, local KDoc reference and all 56 request/response cases (9990.327542ms)\n✔ route, auth failure and strict schema drift fail closed (103.63625ms)\n✔ Locale outputs and hidden warnings cannot silently represent a translation (8.689333ms)\n✔ AirPLM three complete offline packages reproduce exact expected inputs and warnings (437.496084ms)\n✔ empty/duplicate indexes, traversal and symlinks cannot bypass fixture ownership (303.566334ms)\n✔ workspace source without manifest and packages missing checks fail closed (2.167083ms)\n✔ missing toolchain tests and unknown actions cannot succeed (0.327292ms)\nℹ tests 56\nℹ pass 56\nℹ fail 0\nℹ skipped 0\nℹ tests 3\nℹ pass 3\nℹ fail 0\nℹ skipped 0\nℹ tests 9\nℹ pass 9\nℹ fail 0\nℹ skipped 0"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 5394,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\n✓ 41 modules transformed.\n✓ built in 707ms\n14:54:25 [build] ✓ Completed in 18ms.\n14:54:26 [vite] ✓ built in 330ms\n14:54:26 [build] ✓ Completed in 343ms.\n14:54:26 ✓ Completed in 14ms.\n14:54:26 [build] 8 page(s) built in 382ms"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 11870,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nKDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.\nAirPLM Publication fixtures: [{\"name\":\"normal\",\"documents\":6,\"warnings\":0},{\"name\":\"hide\",\"documents\":5,\"warnings\":1},{\"name\":\"fallback\",\"documents\":6,\"warnings\":1}]\n        \"id\": \"unsafe-error-detail\","
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 735,
+      "result": ""
+    },
+    {
+      "command": "pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 1,
+      "durationMs": 2773,
+      "result": "> @docfabric/workspace@ db:smoke /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/db-smoke.mjs\nDatabase preparation: container=docfabric-p0-t012-37894; database=docfabric_migration_smoke; network=none; no host ports/mounts; cwd=/Users/xiaogang/github/jacktea/DocFabric\n ELIFECYCLE  Command failed with exit code 1.\nAssertionError [ERR_ASSERTION]: psql: error: connection to server on socket \"/var/run/postgresql/.s.PGSQL.5432\" failed: FATAL:  database \"docfabric\" does not exist\n    at query (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/db-smoke.mjs:24:10)\n    at file:///Users/xiaogang/github/jacktea/DocFabric/scripts/db-smoke.mjs:65:5 {",
+      "failure": "\n> @docfabric/workspace@ db:smoke /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/db-smoke.mjs\n\nDatabase preparation: container=docfabric-p0-t012-37894; database=docfabric_migration_smoke; network=none; no host ports/mounts; cwd=/Users/xiaogang/github/jacktea/DocFabric\nPostgreSQL psql (PostgreSQL) 17.2 (Debian 17.2-1.pgdg120+1) image postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3\nDisposable PostgreSQL container/anonymous volume removed.\n ELIFECYCLE  Command failed with exit code 1.\nnode:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: psql: error: connection to server on socket \"/var/run/postgresql/.s.PGSQL.5432\" failed: FATAL:  database \"docfabric\" does not exist\n\n\nfalse !== true\n\n    at query (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/db-smoke.mjs:24:10)\n    at file:///Users/xiaogang/github/jacktea/DocFabric/scripts/db-smoke.mjs:65:5 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.12.0\n"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 6805,
+      "result": "> @docfabric/workspace@ db:constraints /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/db-constraints.mjs\nDatabase preparation: container=docfabric-p0-t013-38316; databases=docfabric_migration_smoke(fresh full set) + docfabric_upgrade_probe(T012 delivered prefix first); network=none; no host ports/mounts; cwd=/Users/xiaogang/github/jacktea/DocFabric\n3|0003_data_constraints.sql|661afd0cb5800d000bbb335fd5b56ac002d6d95746a916d59888f52def95810c\n3|0003_data_constraints.sql|661afd0cb5800d000bbb335fd5b56ac002d6d95746a916d59888f52def95810c\nPASS (docfabric_migration_smoke): ownership/membership/primary, variant uniqueness, monotonic revision allocation, immutable document/asset/snippet history, one-way snippet approval, exact state targets, working-copy optimistic concurrency.\nPASS (docfabric_upgrade_probe): ownership/membership/primary, variant uniqueness, monotonic revision allocation, immutable document/asset/snippet history, one-way snippet approval, exact state targets, working-copy optimistic concurrency."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 3028,
+      "result": "> @docfabric/workspace@ server:smoke /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/server-smoke.mjs\nServer smoke: container=docfabric-p0-t014-41991; database=docfabric_server_smoke; loopback-only published port; cwd=/Users/xiaogang/github/jacktea/DocFabric\nServer binary built: /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-XDDZwx/docfabric-server-smoke-atoa93/docfabric-server\nPASS: unset database variables rejected with exit 1 and a named-variable diagnostic\nPASS: unreachable database rejected with exit 1 naming the target host:port/database\nPostgreSQL 17.2 ready on 127.0.0.1:32783 (postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3)\nPASS: /healthz 200 ok; /readyz 200 ready with database up\nPASS: bound business request answered 501 (no fake success); unbound request keeps the generated 400\nPASS: server holds real PostgreSQL connections (1)\nPASS: SIGTERM drained the HTTP server, closed the pool and exited 0\nPASS: no server connections remain in pg_stat_activity after exit\nPASS: configuration diagnostics, startup ping, health/readiness, honest 501 business gap, graceful SIGTERM exit 0 and zero leaked connections."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 16641,
+      "result": "> @docfabric/workspace@ worker:smoke /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/worker-smoke.mjs\nWorker smoke: container=docfabric-p0-t015-42413; database=docfabric_worker_smoke; loopback-only published port; cwd=/Users/xiaogang/github/jacktea/DocFabric\nWorker binary built: /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-XDDZwx/docfabric-worker-smoke-csrTdI/docfabric-worker\nPASS: unset database variables rejected with exit 1 and a named-variable diagnostic\nPostgreSQL 17.2 ready on 127.0.0.1:32784 (postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3)\nPASS: unreachable database rejected with exit 1 naming the target\nPASS: real-database Go worker tests (claim/success, retry+backoff, dead letter, concurrent exactly-once claim)\nPASS: FOR UPDATE SKIP LOCKED boundary — second session skips the locked row; rollback releases it for redelivery\nPASS: worker started, claimed and recorded both probe successes (attempts 0, no last_error)\nPASS: unknown event type recorded failures with last_error, retried with backoff and stayed dead at the cap\nPASS: two concurrent workers processed 8 events, each exactly once\nPASS: SIGTERM after a claim exited 0, the claimed event completed and no worker connections remain\nPASS: configuration diagnostics, migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim boundary, graceful shutdown."
+    },
+    {
+      "command": "pnpm db:smoke",
+      "environment": {
+        "PGDATABASE": "docfabric_migration_smoke"
+      },
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 3901,
+      "result": "PostgreSQL psql (PostgreSQL) 17.2 (Debian 17.2-1.pgdg120+1) image postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3\nPASS: empty database, 4 ordered versions, 20 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.\nLIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.\nDisposable PostgreSQL container/anonymous volume removed."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T021-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Review/self_review_pending: 9 scoped files; 772 protected predecessor files, 93 other Issues, 9 Gates and 32 Epics unchanged; remoteCiExecuted=false and gateApproved=false."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Final documentation edits: root lint and package lint pass."
+    },
+    {
+      "command": "pnpm exec prettier --check docs/issues/evidence/P0-T021-audit.mjs docs/issues/evidence/P0-T021-commands.json",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "All matched files use Prettier code style."
+    },
+    {
+      "command": "git diff --check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "No whitespace errors."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T021-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Done/self_review_passed: 9 scoped files; 772 predecessor files byte-identical; 93 other Issues, 9 Gates and 32 Epics unchanged. No remote CI/Gate approval."
+    },
+    {
+      "command": "docker ps --format '{{.Names}} {{.Status}}'",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Only pre-existing hermes, redis7 and postgres14_22 remain. No DocFabric smoke containers remain."
+    }
+  ],
+  "finalAcceptance": [
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 319,
+      "result": "Lockfile is up to date, resolution step is skipped"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 679,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 10076,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 27263,
+      "result": "✔ root/body metadata, unknown properties, raw HTML and illegal parents fail closed (2.451375ms)\nKDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.\n✔ oneOf noise reduction keeps the discriminated branch's errors (124.705542ms)\n✔ real OpenAPI validator, local KDoc reference and all 56 request/response cases (9990.327542ms)\n✔ route, auth failure and strict schema drift fail closed (103.63625ms)\n✔ Locale outputs and hidden warnings cannot silently represent a translation (8.689333ms)\n✔ AirPLM three complete offline packages reproduce exact expected inputs and warnings (437.496084ms)\n✔ empty/duplicate indexes, traversal and symlinks cannot bypass fixture ownership (303.566334ms)\n✔ workspace source without manifest and packages missing checks fail closed (2.167083ms)\n✔ missing toolchain tests and unknown actions cannot succeed (0.327292ms)\nℹ tests 56\nℹ pass 56\nℹ fail 0\nℹ skipped 0\nℹ tests 3\nℹ pass 3\nℹ fail 0\nℹ skipped 0\nℹ tests 9\nℹ pass 9\nℹ fail 0\nℹ skipped 0"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 5394,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\n✓ 41 modules transformed.\n✓ built in 707ms\n14:54:25 [build] ✓ Completed in 18ms.\n14:54:26 [vite] ✓ built in 330ms\n14:54:26 [build] ✓ Completed in 343ms.\n14:54:26 ✓ Completed in 14ms.\n14:54:26 [build] 8 page(s) built in 382ms"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 11870,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nKDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.\nAirPLM Publication fixtures: [{\"name\":\"normal\",\"documents\":6,\"warnings\":0},{\"name\":\"hide\",\"documents\":5,\"warnings\":1},{\"name\":\"fallback\",\"documents\":6,\"warnings\":1}]\n        \"id\": \"unsafe-error-detail\","
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 735,
+      "result": ""
+    },
+    {
+      "command": "pnpm db:constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 6805,
+      "result": "> @docfabric/workspace@ db:constraints /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/db-constraints.mjs\nDatabase preparation: container=docfabric-p0-t013-38316; databases=docfabric_migration_smoke(fresh full set) + docfabric_upgrade_probe(T012 delivered prefix first); network=none; no host ports/mounts; cwd=/Users/xiaogang/github/jacktea/DocFabric\n3|0003_data_constraints.sql|661afd0cb5800d000bbb335fd5b56ac002d6d95746a916d59888f52def95810c\n3|0003_data_constraints.sql|661afd0cb5800d000bbb335fd5b56ac002d6d95746a916d59888f52def95810c\nPASS (docfabric_migration_smoke): ownership/membership/primary, variant uniqueness, monotonic revision allocation, immutable document/asset/snippet history, one-way snippet approval, exact state targets, working-copy optimistic concurrency.\nPASS (docfabric_upgrade_probe): ownership/membership/primary, variant uniqueness, monotonic revision allocation, immutable document/asset/snippet history, one-way snippet approval, exact state targets, working-copy optimistic concurrency."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 3028,
+      "result": "> @docfabric/workspace@ server:smoke /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/server-smoke.mjs\nServer smoke: container=docfabric-p0-t014-41991; database=docfabric_server_smoke; loopback-only published port; cwd=/Users/xiaogang/github/jacktea/DocFabric\nServer binary built: /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-XDDZwx/docfabric-server-smoke-atoa93/docfabric-server\nPASS: unset database variables rejected with exit 1 and a named-variable diagnostic\nPASS: unreachable database rejected with exit 1 naming the target host:port/database\nPostgreSQL 17.2 ready on 127.0.0.1:32783 (postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3)\nPASS: /healthz 200 ok; /readyz 200 ready with database up\nPASS: bound business request answered 501 (no fake success); unbound request keeps the generated 400\nPASS: server holds real PostgreSQL connections (1)\nPASS: SIGTERM drained the HTTP server, closed the pool and exited 0\nPASS: no server connections remain in pg_stat_activity after exit\nPASS: configuration diagnostics, startup ping, health/readiness, honest 501 business gap, graceful SIGTERM exit 0 and zero leaked connections."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 16641,
+      "result": "> @docfabric/workspace@ worker:smoke /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/worker-smoke.mjs\nWorker smoke: container=docfabric-p0-t015-42413; database=docfabric_worker_smoke; loopback-only published port; cwd=/Users/xiaogang/github/jacktea/DocFabric\nWorker binary built: /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/.ctx-mode-XDDZwx/docfabric-worker-smoke-csrTdI/docfabric-worker\nPASS: unset database variables rejected with exit 1 and a named-variable diagnostic\nPostgreSQL 17.2 ready on 127.0.0.1:32784 (postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3)\nPASS: unreachable database rejected with exit 1 naming the target\nPASS: real-database Go worker tests (claim/success, retry+backoff, dead letter, concurrent exactly-once claim)\nPASS: FOR UPDATE SKIP LOCKED boundary — second session skips the locked row; rollback releases it for redelivery\nPASS: worker started, claimed and recorded both probe successes (attempts 0, no last_error)\nPASS: unknown event type recorded failures with last_error, retried with backoff and stayed dead at the cap\nPASS: two concurrent workers processed 8 events, each exactly once\nPASS: SIGTERM after a claim exited 0, the claimed event completed and no worker connections remain\nPASS: configuration diagnostics, migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim boundary, graceful shutdown."
+    },
+    {
+      "command": "pnpm db:smoke",
+      "environment": {
+        "PGDATABASE": "docfabric_migration_smoke"
+      },
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "durationMs": 3901,
+      "result": "PostgreSQL psql (PostgreSQL) 17.2 (Debian 17.2-1.pgdg120+1) image postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3\nPASS: empty database, 4 ordered versions, 20 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.\nLIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.\nDisposable PostgreSQL container/anonymous volume removed."
+    },
+    {
+      "command": "pnpm exec prettier --check docs/issues/evidence/P0-T021-audit.mjs docs/issues/evidence/P0-T021-commands.json",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "All matched files use Prettier code style."
+    },
+    {
+      "command": "git diff --check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "No whitespace errors."
+    },
+    {
+      "command": "node docs/issues/evidence/P0-T021-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "rootExitCode": 0,
+      "result": "Done/self_review_passed: 9 scoped files; 772 predecessor files byte-identical; 93 other Issues, 9 Gates and 32 Epics unchanged. No remote CI/Gate approval."
+    }
+  ]
+}
