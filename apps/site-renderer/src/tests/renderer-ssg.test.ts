@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { before } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -8,6 +8,14 @@ import { getRepositoryRoot } from "../lib/loader.ts";
 
 const distDir = path.join(getRepositoryRoot(), "apps/site-renderer/dist");
 const siteRendererDir = path.join(getRepositoryRoot(), "apps/site-renderer");
+
+before(() => {
+  // A fresh checkout has no dist; always build the normal fixture before assertions.
+  execFileSync("pnpm", ["exec", "astro", "build"], {
+    cwd: siteRendererDir,
+    env: { ...process.env, DOCFABRIC_FIXTURE: "normal" },
+  });
+});
 
 test("Static Site Generation (SSG) Output Verification", () => {
   // 1. Verify index.html exists
