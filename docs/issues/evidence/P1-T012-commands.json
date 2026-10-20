@@ -27,6 +27,16 @@
     { "command": "pnpm core:integration", "exitCode": 1, "result": "Real reproduction: Project Jca, Space Jsa, Collection Jka and Version Jva appeared before their uppercase-Z identities. All four ASCII first-page subtests failed on the original production queries." },
     { "command": "pnpm core:integration", "exitCode": 0, "result": "After four query-only COLLATE C corrections, first pages and cross-instance cursor continuations passed; 1260 HTTP responses and 477 paired events/audits." }
   ],
+  "reviewChecks": {
+    "candidate": "55e51e0edcd2b97238eb9bfce852ca213170f62d",
+    "kind": "separate same-model self-review, not independent review",
+    "markdownLocalTargetsMissing": [],
+    "runtimeSourcesEqualCandidate": true,
+    "gitDiffCheckExitCode": 0,
+    "fixedAuditExitCode": 0,
+    "fixedAuditResult": { "status": "Review", "changedFiles": 17, "protectedFiles": 885, "otherIssuesUnchanged": 93, "gatesUnchanged": 9, "historicalMigrationsPreserved": 15 },
+    "finding": "Corrected nonexistent docs/plans/PHASE-1.md in the prepared handoff to actual PLAN.md Phase 1 acceptance. Documentation-only correction; no runtime changes after successful required checks."
+  },
   "limitations": [
     "Self-review is separate from implementation and is not independent review.",
     "No complete UI, reader search, Site/Publication pipeline, translation creation or production business event consumer is claimed.",

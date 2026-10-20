@@ -6,7 +6,7 @@
 
 ## 必须读取与当前基线
 
-读取 AGENTS.md、README.md、STATUS.md、PLAN.md Phase 1/2、docs/plans/PHASE-1.md、
+读取 AGENTS.md、README.md、STATUS.md、PLAN.md Phase 1/2、
 docs/issues/README.md、registry.json、GATES.md P0-EXIT/P1-EXIT、phase-1/README.md。
 逐项复核 P1-T001～T012 的 Done、实际实现/证据和审查类型；自审不能称独立审查。
 重点读取 T012 证据矩阵、命令账目、自审和固定基线审计，以及 T011 事件/审计边界。
@@ -30,7 +30,7 @@ main/origin/main/P0 分支仍应为 `ccd4c73cfead70bde532e6acd03796dc5267a6e3`�
 
 ## 退出判定范围
 
-以 GATES.md P1-EXIT 和 PHASE-1 Exit Criteria 为正式准绳，逐项判定：
+以 GATES.md P1-EXIT 和 PLAN.md Phase 1 验收结果为正式准绳，逐项判定：
 
 1. 真实 API 项目/空间/文档保存、精确提审/批准/退回、历史和资源管理。
 2. 四角色、继承/Document custom 直接授权、并发、Project/Space 归档、未来默认版本、
