@@ -2,7 +2,7 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 15 个 Issue，归为 4 个 Epic。当前为 outline Backlog；进入阶段前细化，不按此目录自动批量执行。状态始终以注册表为准。
+本阶段 15 个 Issue，归为 4 个 Epic。2026-10-20 经用户授权正式进入 Phase 2：Phase 1 已推送并合并远端 main（`9b509bf`），所有 Phase 2 任务共用 `codex/phase-2-editor-admin` 分支。P2-T001 已交付 Adapter / execution / Review（根六项和 61 项专项测试通过），其余 14 项保持 Planned / outline；按项细化，不按此目录自动批量执行。状态始终以注册表为准。
 
 ## P2-E01
 

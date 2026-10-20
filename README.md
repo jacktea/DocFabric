@@ -1,5 +1,7 @@
 # DocFabric
 
+2026-10-20 已按用户授权将 Phase 1 分支推送并快进合并远端 `main@9b509bf`，创建并推送 Phase 2 共用分支 `codex/phase-2-editor-admin`（起点同 main）。所有 Phase 2 任务沿用该分支。P2-T001 已交付 [KDoc / Tiptap Adapter](packages/kdoc-tiptap/README.md)，当前 Review / self_review_pending：根六项、61 项专项测试及构建产物 ESM 复验通过，见 [证据](docs/issues/evidence/P2-T001.md)；下方 Phase 1 记录保留历史状态。
+
 P1-EXIT 门禁复核 **Done / self_review_passed**（对 `P1-T001`～`P1-T012` 为跨模型独立复核，对本 Gate 材料自身为单独同模型自审，非独立审查）：实测根六项、`pnpm core:integration`（12 套真实 PostgreSQL/HTTP/RustFS 套件、49 操作、1260 条响应、477 条 Core 事件与配对审计）及四项 smoke 全部 exit 0；见 [P1-EXIT 证据](docs/issues/evidence/P1-EXIT.md) 与 [复核记录](docs/issues/evidence/P1-EXIT-review.md)。Phase 1（Knowledge Core）正式退出，下一候选仅准备 [P2-T001 交接](docs/issues/handoffs/P2-T001-next-session.md)，不自动启动 Phase 2。
 
 P1-T012 联合验收 **Done / 自审通过（非独立审查）**：

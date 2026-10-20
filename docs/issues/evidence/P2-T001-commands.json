@@ -1,0 +1,140 @@
+{
+  "date": "2026-10-20",
+  "owner": "Codex (GPT-6)",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "9b509bfaa99cdbf4fe6cecdfb9508c1046d0b27e",
+  "branch": "codex/phase-2-editor-admin",
+  "environment": "Pinned Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TypeScript 5.9.3. Pure-data adapter; root default Go tests do not constitute database integration runtime evidence.",
+  "gitOperations": [
+    {
+      "command": "git fetch origin",
+      "exitCode": 0
+    },
+    {
+      "command": "git push -u origin codex/phase-1-knowledge-core",
+      "exitCode": 0,
+      "result": "Phase 1 9b509bf pushed."
+    },
+    {
+      "command": "git switch main && git merge --ff-only origin/main && git merge --ff-only codex/phase-1-knowledge-core && git push origin main && git switch -c codex/phase-2-editor-admin",
+      "exitCode": 0,
+      "result": "main fast-forwarded from ccd4c73 to 9b509bf; remote main updated; Phase 2 shared branch created."
+    },
+    {
+      "command": "git push -u origin codex/phase-2-editor-admin",
+      "exitCode": 0,
+      "result": "Remote shared branch and upstream established at 9b509bf."
+    },
+    {
+      "command": "git ls-remote --heads origin main codex/phase-1-knowledge-core codex/phase-2-editor-admin",
+      "exitCode": 0,
+      "result": "All three remote references verified at 9b509bfaa99cdbf4fe6cecdfb9508c1046d0b27e before implementation commits."
+    }
+  ],
+  "commands": [
+    {
+      "command": "node docs/issues/evidence/P1-EXIT-audit.mjs",
+      "exitCode": 0,
+      "result": "Admission before merge or any mutation: protectedFiles 893, issuesUnchanged 94, otherGatesUnchanged 8, migrations 15. Historical audit was not rerun after changing refs or implementation."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationMs": 787,
+      "result": "> @docfabric/workspace@ toolchain:check /Users/xiaogang/github/jacktea/DocFabric\n> node scripts/toolchain.mjs versions\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationMs": 11693,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\nAll matched files use Prettier code style!\nAll matched files use Prettier code style!\nAll matched files use Prettier code style!\nAll matched files use Prettier code style!\n> prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit && node ../../scripts/kdoc-tiptap-codegen.mjs check\nAll matched files use Prettier code style!\nKDoc adapter static validator + 30-node metadata: exact match"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationMs": 78679,
+      "result": "✔ structure failures suppress the semantic layer and locate problems (133.379375ms)\n✔ route, auth failure and strict schema drift fail closed (112.761709ms)\n✔ fixture validation fails for missing inputs, altered bytes, wrong expectations and orphan content (1166.394667ms)\n✔ empty/duplicate indexes, traversal and symlinks cannot bypass fixture ownership (352.276333ms)\n✔ new contract content cannot silently retain the bootstrap skip (3.525375ms)\n✔ workspace source without manifest and packages missing checks fail closed (1.797ms)\n✔ command failures propagate and prevent subsequent commands (46.883083ms)\n✔ missing toolchain tests and unknown actions cannot succeed (0.413584ms)\nℹ tests 58\nℹ pass 58\nℹ fail 0\nℹ skipped 0\nℹ tests 3\nℹ pass 3\nℹ fail 0\nℹ skipped 0\nℹ tests 9\nℹ pass 9\nℹ fail 0\nℹ skipped 0\n✔ dangerous links, unknown mark attributes and embed providers fail closed (0.129917ms)\nℹ tests 61\nℹ pass 61\nℹ fail 0\nℹ skipped 0"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationMs": 8090,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3\n✓ built in 770ms\n18:30:33 [vite] ✓ built in 402ms\n18:30:33 [build] 8 page(s) built in 463ms"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationMs": 28721,
+      "result": "        \"id\": \"getPermissions-NOT_FOUND\",\n        \"id\": \"getPermissions-VALIDATION_FAILED\",\n        \"id\": \"updatePermissions-NOT_FOUND\",\n        \"id\": \"updatePermissions-VALIDATION_FAILED\",\n        \"id\": \"listSnippets-NOT_FOUND\",\n        \"id\": \"listSnippets-VALIDATION_FAILED\",\n        \"id\": \"createSnippet-NOT_FOUND\",\n        \"id\": \"createSnippet-VALIDATION_FAILED\",\n        \"id\": \"getSnippet-NOT_FOUND\",\n        \"id\": \"getSnippet-VALIDATION_FAILED\",\n        \"id\": \"getSnippetDraft-NOT_FOUND\",\n        \"id\": \"getSnippetDraft-VALIDATION_FAILED\",\n        \"id\": \"saveSnippetDraft-NOT_FOUND\",\n        \"id\": \"saveSnippetDraft-VALIDATION_FAILED\",\n        \"id\": \"listSnippetRevisions-NOT_FOUND\",\n        \"id\": \"listSnippetRevisions-VALIDATION_FAILED\",\n        \"id\": \"createSnippetRevision-NOT_FOUND\",\n        \"id\": \"createSnippetRevision-VALIDATION_FAILED\",\n        \"id\": \"approveSnippetRevision-NOT_FOUND\",\n        \"id\": \"approveSnippetRevision-VALIDATION_FAILED\",\n        \"id\": \"archiveSnippet-NOT_FOUND\",\n        \"id\": \"archiveSnippet-VALIDATION_FAILED\",\n        \"id\": \"listSnippetReferences-NOT_FOUND\",\n        \"id\": \"listSnippetReferences-VALIDATION_FAILED\",\nCodegen check: 0.11.0, 49 operations, Go interface / TS paths / manifest reproducible"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationMs": 967,
+      "result": "Codegen check: 0.11.0, 49 operations, Go interface / TS paths / manifest reproducible"
+    },
+    {
+      "command": "pnpm --dir packages/kdoc-tiptap test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationMs": 2556,
+      "result": "✔ dangerous links, unknown mark attributes and embed providers fail closed (0.127916ms)\nℹ tests 61\nℹ pass 61\nℹ fail 0\nℹ skipped 0"
+    },
+    {
+      "command": "pnpm codegen",
+      "exitCode": 0,
+      "result": "Refresh manifest input hash after new empty workspace importer. Only tools/codegen/manifest.json pnpm-lock.yaml SHA256 changed; all generated Go/TS source bytes identical."
+    },
+    {
+      "command": "node --input-type=module -e <built ESM roundtrip assertion>",
+      "exitCode": 0,
+      "result": "Built dist/index.js exports and generated dependencies load in ESM; empty paragraph with stable ID roundtrips."
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T001-audit.mjs",
+      "exitCode": 0,
+      "result": "In Progress: 898 historical files protected, 93 other Issues/9 Gates/15 migrations unchanged. Only adapter files, execution docs, exact toolchain dispatch, empty workspace importer and its provenance hash may change."
+    }
+  ],
+  "developmentRuns": [
+    {
+      "command": "pnpm --dir packages/kdoc-tiptap build",
+      "exitCode": 1,
+      "result": "Generated JavaScript validation errors property needed explicit TypeScript declaration; added validator.d.ts and build passed."
+    },
+    {
+      "command": "pnpm --dir packages/kdoc-tiptap test",
+      "exitCode": 1,
+      "result": "60/61 passed; shared validator API is {validate}, not direct callable; corrected test oracle then 61/61 passed."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 2,
+      "durationMs": 3559,
+      "result": "NodeNext checkJs requires standalone.default for existing CommonJS export; corrected generator call, exact generated outputs unchanged."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 1,
+      "durationMs": 67360,
+      "result": "New empty workspace importer changed lock hash; refreshed formal codegen provenance manifest, no contract/generated source change. Full root test then passed."
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T001-audit.mjs",
+      "exitCode": 1,
+      "result": "Initial new audit trimmed git-show output and compared against untrimmed file bytes. Fixed audit read to preserve exact bytes; audit then passed."
+    }
+  ],
+  "limitations": [
+    "No complete Tiptap editor, DOM serialization, paste parser, autosave or HTTP integration is claimed; P2-T005/P2-T007 own those paths.",
+    "Entity existence, authorization, exact approved Snippet ownership/Locale and Publication version resolution remain Core service responsibilities.",
+    "Implementation commits remain local under P2-T001 handoff scope; only Phase 1/main and initial Phase 2 branch were pushed.",
+    "Separate same-model self-review is not independent review."
+  ]
+}

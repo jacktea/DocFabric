@@ -130,6 +130,8 @@ export function plan(root, action) {
       add("node", [join(root, "scripts/kdoc-contract.mjs")]);
       add("node", [join(root, "scripts/kdoc-validator.mjs")]);
       add("node", [join(root, "scripts/kdoc-migration.mjs")]);
+      if (existsSync(join(root, "packages/kdoc-tiptap/package.json")))
+        add("node", [join(root, "scripts/kdoc-tiptap-codegen.mjs"), "check"]);
       if (
         contractFiles.some((p) => relative(root, p).startsWith("api/events/"))
       ) {
