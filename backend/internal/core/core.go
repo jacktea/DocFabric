@@ -6,8 +6,8 @@
 // operations and Document membership read/replace. P1-T009 adds product
 // versions with the default initial value rule. P1-T004 implements Document
 // creation and management lists. P1-T005 adds conditional WorkingCopy reads
-// and full replacement saves; unowned Revision operations retain
-// an honest 501 after authorization.
+// and full replacement saves. P1-T006 implements exact immutable Revisions and
+// editorial decisions; every declared operation has a PostgreSQL implementation.
 package core
 
 import (
@@ -89,12 +89,19 @@ func (a *API) SaveWorkingCopy(ctx context.Context, r coreapi.SaveWorkingCopyRequ
 	return a.projectOperation(ctx, "draft-save", r.DocumentId, r)
 }
 
-func (a *API) ListRevisions(context.Context, coreapi.ListRevisionsRequestObject) (coreapi.ListRevisionsResponseObject, error) {
-	return nil, ErrNotImplemented
+func (a *API) ListRevisions(ctx context.Context, r coreapi.ListRevisionsRequestObject) (coreapi.ListRevisionsResponseObject, error) {
+	return a.projectOperation(ctx, "revision-list", r.DocumentId, r)
 }
 
-func (a *API) CreateRevision(context.Context, coreapi.CreateRevisionRequestObject) (coreapi.CreateRevisionResponseObject, error) {
-	return nil, ErrNotImplemented
+func (a *API) CreateRevision(ctx context.Context, r coreapi.CreateRevisionRequestObject) (coreapi.CreateRevisionResponseObject, error) {
+	return a.projectOperation(ctx, "revision-create", r.DocumentId, r)
+}
+
+func (a *API) GetEditorial(ctx context.Context, r coreapi.GetEditorialRequestObject) (coreapi.GetEditorialResponseObject, error) {
+	return a.projectOperation(ctx, "editorial-get", r.DocumentId, r)
+}
+func (a *API) ApplyEditorialAction(ctx context.Context, r coreapi.ApplyEditorialActionRequestObject) (coreapi.ApplyEditorialActionResponseObject, error) {
+	return a.projectOperation(ctx, "editorial-action", r.DocumentId, r)
 }
 
 func (a *API) ListProjects(ctx context.Context, r coreapi.ListProjectsRequestObject) (coreapi.ListProjectsResponseObject, error) {

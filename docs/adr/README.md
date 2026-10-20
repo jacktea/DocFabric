@@ -4,6 +4,9 @@
 
 ## ADR Status
 
+[ADR-016 — Exact Revision and editorial decisions](ADR-016-exact-revision-review.md)
+为 Accepted，承接 P1-T006 的正式审核动作、精确修订、历史与事务协议，forward 0012。
+
 [ADR-015 — WorkingCopy read, replace and comparison context](ADR-015-working-copy-save.md)
 为 Accepted，承接 P1-T005 的条件保存、完整冲突上下文、独立令牌与 forward 0011；验收归 P1-T005。
 

@@ -76,6 +76,19 @@ func (s *projectSession) workingCopy(id, locale string, write bool) (*projectRes
 	if !localePattern.MatchString(locale) {
 		return invalid("/locale"), nil
 	}
+	if write {
+		var state string
+		err = s.tx.QueryRow(s.ctx, "SELECT editorial_state FROM document_variants WHERE document_id=$1 AND locale=$2 FOR UPDATE", id, locale).Scan(&state)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if state == "archived" {
+			return problem("ARCHIVED"), nil
+		}
+	}
 	current, err := s.draftRepresentation(id, locale, r.role())
 	if errors.Is(err, pgx.ErrNoRows) {
 		return problem("NOT_FOUND"), nil

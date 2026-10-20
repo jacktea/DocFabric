@@ -74,7 +74,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.match(tableCount, /\b32\b/); // Includes P1-T004 document replay/snapshot tables.
+  assert.match(tableCount, /\b35\b/); // Includes P1-T006 decisions/replay/snapshots.
   const expectedTables = [
     "organizations",
     "users",
@@ -108,6 +108,9 @@ try {
     "project_version_list_snapshots",
     "document_create_requests",
     "document_list_snapshots",
+    "document_editorial_decisions",
+    "revision_action_requests",
+    "revision_list_snapshots",
   ];
   assert.deepEqual(
     query(
@@ -190,7 +193,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   assert.match(query("SELECT count(*) FROM asset_versions;"), /\b2\b/);
   assert.match(query("SELECT count(*) FROM snippet_revisions;"), /\b3\b/);
   console.log(
-    `PASS: empty database, ${migrations.length} ordered versions, 32 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.`,
+    `PASS: empty database, ${migrations.length} ordered versions, 35 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.`,
   );
   console.log(
     "LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.",

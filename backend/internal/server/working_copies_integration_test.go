@@ -517,7 +517,7 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 		if state() != original || revisions() != "2" {
 			t.Fatal("permission/archive failed write changed persisted state")
 		}
-		want(request(0, "GET", "/documents/"+id+"/revisions?locale=en", "we", "", nil), 501, "")
-		want(request(0, "POST", "/documents/"+id+"/revisions?locale=en", "we", `{"expectedWorkingCopyVersion":"old","expectedApprovedRevision":null}`, map[string]string{"Idempotency-Key": "working-revision-key-01"}), 501, "")
+		want(request(0, "GET", "/documents/"+id+"/revisions?locale=en", "we", "", nil), 200, "")
+		want(request(0, "POST", "/documents/"+id+"/revisions?locale=en", "we", `{"expectedWorkingCopyVersion":"old","expectedApprovedRevision":null}`, map[string]string{"Idempotency-Key": "working-revision-key-01"}), 409, "DOCUMENT_CONFLICT")
 	})
 }

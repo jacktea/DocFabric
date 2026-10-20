@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-20",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "79871977db5b4468a3a373d929ca218bc312d458",
+  "owner": "Codex (GPT-6)",
+  "evidenceKind": "Actual local exits and derived summaries. Same-model self-review is not independent review. All root commands use the recorded cwd; integration and root scripts invoke Go from backend. No credentials logged.",
+  "commands": [
+    {"command":"git status --short --branch; git rev-parse HEAD; git log -1 --format='%H %s' -- backend/internal/core/working_copies.go; git rev-parse main origin/main codex/p0-t001-workspace","exitCode":0,"result":"Clean Phase 1 branch at 79871977db5b4468a3a373d929ca218bc312d458; WorkingCopy source 5de4201ab029643457229d5f34e65c95b4ac924d; all three main/P0 refs ccd4c73cfead70bde532e6acd03796dc5267a6e3."},
+    {"command":"node docs/issues/evidence/P1-T005-audit.mjs","exitCode":0,"result":"Preflight Done/self_review_passed; 827 protected historical files, 93 other Issues, nine Gates, 102 cases/249 exchanges/28 sequences, ten predecessor migrations preserved. Historical audit never edited."},
+    {"command":"pnpm codegen","exitCode":1,"result":"First attempt referenced nonexistent EditorialState component. Corrected to explicit four-state enum; later codegen exits 0."},
+    {"command":"pnpm codegen","exitCode":0,"result":"OpenAPI 0.9.0 / 31 operations; generated Go/TS models, strict interface, fixture transport and manifest."},
+    {"command":"pnpm validate-contracts","exitCode":1,"result":"Early strict Ajv rejected conditional required reason without local declaration, then unknown date-time format. Added reason schema and explicit RFC3339 format validation; final command passes."},
+    {"command":"pnpm core:integration","exitCode":1,"result":"First new test queried undelivered publications table. Corrected test to assert no Site/Publication storage or outgoing work, without claiming activation atomicity. Subsequent runs passed 854, then 874, then final 886 responses."},
+    {"command":"pnpm test","exitCode":1,"result":"Old protocol assertion still expected 249 exchanges; synchronized exact delivered count to 264. Subsequent full root tests pass."},
+    {"command":"PGDATABASE=docfabric_migration_smoke pnpm db:smoke","exitCode":1,"result":"Table count already 35 but explicit name inventory still had 32 entries. Added exactly the three 0012 tables; full smoke rerun passes."},
+    {"command":"pnpm lint","exitCode":2,"result":"New protocol negative test needed an explicit checkJs type for callback e. Added annotation and formatted; full lint rerun passes. Earlier/following formatting-only lint failures also repaired with Prettier."},
+    {"command":"pnpm format","exitCode":0,"result":"Repository/workspace Prettier and Go gofmt; historical protected bytes unchanged under audit."},
+    {"command":"pnpm toolchain:check","exitCode":0,"result":"Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3."},
+    {"command":"pnpm lint","exitCode":0,"result":"Final root formatting, checkJs, workspace TypeScript and Go checks pass."},
+    {"command":"pnpm test","exitCode":0,"result":"Final source: Node 57/57, Admin 3/3, Renderer 9/9, generated client transport and all Go package tests pass."},
+    {"command":"pnpm build","exitCode":0,"result":"Root/workspace build and Go binaries pass; Renderer builds eight pages."},
+    {"command":"pnpm validate-contracts","exitCode":0,"result":"12 migration inputs, unchanged KDoc/Publication checks, formal OpenAPI 0.9.0, 111 cases/264 exchanges/28 sequences, reproducible codegen pass."},
+    {"command":"pnpm codegen:check","exitCode":0,"result":"0.9.0 / 31 operations; generated outputs and source hashes reproducible."},
+    {"command":"pnpm core:integration","exitCode":0,"result":"Final eight real PostgreSQL + HTTP suites: 886 formal-schema/header-validated responses. Seven prior suites retain 706 captures plus three now-delivered responses; new suite adds 177. Disposable container removed."},
+    {"command":"PGDATABASE=docfabric_migration_smoke pnpm db:smoke","exitCode":0,"result":"Explicit disposable database; 12 ordered versions/35 exact tables, upgrade/replay/drift/DDL rollback and retained domain snapshot constraints pass; container/volume removed."},
+    {"command":"pnpm db:constraints","exitCode":0,"result":"Fresh and T012-prefix upgrade paths pass ownership, exact targets, monotonic/immutable history, decision immutability, required return reason, approval context and optimistic concurrency; container/volume removed."},
+    {"command":"pnpm server:smoke","exitCode":0,"result":"Real PostgreSQL startup, bad config/unreachable DB rejection, health/readiness, identity rejection, SIGTERM exit 0 and zero leaked connections; disposable container/build directory removed."},
+    {"command":"pnpm worker:smoke","exitCode":0,"result":"Real PostgreSQL worker claim, retry/backoff/dead-letter, SKIP LOCKED/redelivery, two-worker claim and graceful shutdown pass; no business producer or exactly-once delivery claim; disposable container/build directory removed."},
+    {"command":"node docs/issues/evidence/P1-T006-audit.mjs","exitCode":0,"result":"In Progress audit: 822 protected historical files, 93 other Issues, nine Gates, all 102/249/28 historical fixture entries and eleven historical migrations preserved. Review/Done audit follows after evidence/status updates."}
+  ]
+}

@@ -1,5 +1,52 @@
 # Core HTTP protocol — P0-T010
 
+## P1-T006 Exact Revision and editorial actions
+
+OpenAPI 0.9.0 adds GET/POST editorial on one exact Document/Locale, alongside
+the now implemented GET/POST revisions. Editorial context includes immutable
+decision history and a strong ETag bound to the actor, effective role, complete
+context and stored editorial nonce. Draft and metadata ETags cannot replace it.
+Submission requires submit_review; approve/return require approve; archive requires
+edit. All use the full ADR-010 Document exception chain. No Locale fallback.
+
+POST editorial requires Idempotency-Key, strong If-Match, action, revision
+(required null for archive, exact positive number otherwise), nullable
+expectedApprovedRevision and a nonblank reason for return. Submit takes
+draft/approved to in_review; approve/return consume that exact pending target and
+take in_review to approved/draft. Archive takes any nonarchived Locale to archived,
+clears pending review and keeps prior approval. Other transitions are 409
+EDITORIAL_CONFLICT; nonexistent exact targets are masked 404. Every write rejects
+an archived Project/Space/Locale; reads remain available. Draft saving preserves
+pending and approved pointers. Approval never creates build/activation work.
+
+Precedence: transport and authentication; current effective permissions; parent
+archive; Locale presence/archive; input/header shape; durable replay; If-Match
+(412 RESOURCE_CONFLICT); explicit approval basis (409 EDITORIAL_CONFLICT); exact
+target and state transition. Missing If-Match is 428; malformed, weak, wildcard,
+list or duplicate tags are 400. Both new errors are minimal problem payloads,
+without hidden titles, content or counts. POST Revision uses the existing complete
+authorized 409 DOCUMENT_CONFLICT for stale saved token and/or approval basis.
+Its sourceWorkingCopyVersion equals the unquoted draft wire token exactly.
+
+Both POSTs atomically persist 24-hour exact successes scoped to principal,
+Document, Locale, operation and key. Canonical JSON identifies intent; editorial
+also binds If-Match. A replay rechecks current action permission and archive, then
+returns its original success before stale-basis checks. Changed intent is 409
+IDEMPOTENCY_KEY_REUSED, an advisory key lock is 409 IDEMPOTENCY_IN_PROGRESS.
+Failures consume neither key nor decision/revision number. Expired keys may be
+reused. Revision history orders ascending by revision and supports exact revision
+filtering (missing number gives empty items). Pagination uses durable 15-minute
+snapshots bound to principal, Document/Locale/filter/limit and permission generation;
+authorization is rechecked before every page. Changed bindings or expired cursor
+give 400 INVALID_CURSOR; later revision creation never enters the saved traversal.
+
+Forward 0012 adds immutable decision rows, durable replay and list snapshots
+(12 migrations / 35 tables). State/pointer changes rotate editorial and metadata
+tokens, including ABA; approved pointer changes additionally reuse 0011's draft
+nonce rotation. Decision and pointer writes, response records and token rotation
+share the authorization transaction. No UI, translations, Site/Publication service,
+Snippet or Asset validation is delivered here. See ADR-016 and T006 evidence.
+
 ## P1-T004 Document creation and management
 
 OpenAPI 0.8.0 executes the three existing Document creation/list routes.

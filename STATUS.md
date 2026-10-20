@@ -4,6 +4,15 @@ Last updated: 2026-10-20
 
 ## Current Stage
 
+2026-10-20 P1-T006 从干净实际基线 `79871977db5b4468a3a373d929ca218bc312d458`
+执行，Owner Codex（GPT-6），Planned → Ready → In Progress → **Review / self_review_pending**。
+正式 OpenAPI 0.9.0（17 路径 / 31 操作）全部落地：精确 Revision 创建/历史、
+独立审核上下文与提交/批准/退回/Locale 归档；forward 0012（12 迁移 / 35 表）、ADR-016。
+八套真实集成 886 响应，根六项检查、迁移/约束/server/worker smoke 全有 exit 0。
+历史 102 fixture / 249 交换 / 28 序列和十一旧迁移保留；证据和失败修复见
+[T006](docs/issues/evidence/P1-T006.md)。下一步仅单独自审；无 UI/发布服务，只本地。
+下一候选仅准备 [P1-T007 交接](docs/issues/handoffs/P1-T007-next-session.md)，未启动。
+
 2026-10-20 P1-T005 从干净实际基线 `7f021e78a1f24aab126a1192c3b27de67c2b211e`
 执行，Owner Codex（GPT-6），Planned → Ready → In Progress → Review → **Done / self_review_passed（自审，非独立审查）**。
 已实现正式 OpenAPI 0.8.0 GET/PUT draft、强条件保存、完整 412/409 冲突与精确批准比较、

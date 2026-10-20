@@ -150,7 +150,8 @@ INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('pd','pp',
 		want(request("PUT", "/documents/pd/draft?locale=en", "pv", `{}`, `"old"`, 0), 403, "FORBIDDEN")
 		// T005 owns draft now; this permission-only identity has no Locale seed.
 		want(request("PUT", "/documents/pd/draft?locale=en", "pe", `{}`, `"old"`, 0), 404, "NOT_FOUND")
-		want(request("POST", "/documents/pd/revisions?locale=en", "pr", `{}`, `"old"`, 0), 501, "")
+		// Revision implementation now resolves the exact Locale: this seed has none.
+		want(request("POST", "/documents/pd/revisions?locale=en", "pr", `{}`, `"old"`, 0), 404, "NOT_FOUND")
 		want(request("GET", "/documents/pfd", "pe", "", "", 0), 404, "NOT_FOUND")
 	})
 	t.Run("restricted_space_supplement_and_custom_document", func(t *testing.T) {

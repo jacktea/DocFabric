@@ -52,6 +52,8 @@ export const routes = {
   saveWorkingCopy: ["/documents/{documentId}/draft", "put"],
   createRevision: ["/documents/{documentId}/revisions", "post"],
   listRevisions: ["/documents/{documentId}/revisions", "get"],
+  getEditorial: ["/documents/{documentId}/editorial", "get"],
+  applyEditorialAction: ["/documents/{documentId}/editorial", "post"],
   getPermissions: ["/projects/{projectId}/permissions", "get"],
   updatePermissions: ["/projects/{projectId}/permissions", "put"],
 };
@@ -76,7 +78,7 @@ export async function loadOpenAPI(
     {
       url: "/api/v1",
       description:
-        "Relative service root; Project, permission, Space lifecycle, Collection structure and product version operations implemented, remaining business operations return 501",
+        "Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes",
     },
   ]);
   assert.deepEqual(raw.security, [{ bearerAuth: [] }]);
@@ -169,6 +171,14 @@ export function compileAPI(api) {
     strict: true,
     allErrors: true,
     ownProperties: true,
+  });
+  // Editorial audit timestamps use RFC3339; do not silently ignore the format.
+  ajv.addFormat("date-time", {
+    type: "string",
+    validate: (value) =>
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(
+        value,
+      ) && Number.isFinite(Date.parse(value)),
   });
   const kdocSchema = JSON.parse(
     readFileSync(resolve(repoRoot, "packages/kdoc-schema/schema.json"), "utf8"),

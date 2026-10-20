@@ -1,6 +1,6 @@
 # P0-T011 codegen spike
 
-The input is [Core OpenAPI 3.1, version 0.8.0](../../api/openapi.yaml), including all 29 operations and the external [KDoc V1 Schema](../../packages/kdoc-schema/schema.json). Neither formal input is changed by generation.
+The input is [Core OpenAPI 3.1, version 0.9.0](../../api/openapi.yaml), including all 31 operations and the external [KDoc V1 Schema](../../packages/kdoc-schema/schema.json). Neither formal input is changed by generation. P1-T006 adds generated editorial context/action models and transports; fixture replay remains separate from real HTTP/PostgreSQL acceptance.
 
 P1-T004 additionally generates `backend/internal/kdoc/schema.gen.go` from the exact
 formal Schema for runtime validation. It preserves all Unicode and definitions;

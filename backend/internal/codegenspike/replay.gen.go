@@ -693,6 +693,69 @@ func (s *Server) ListRevisions(ctx context.Context, request coreapi.ListRevision
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) GetEditorial(ctx context.Context, request coreapi.GetEditorialRequestObject) (coreapi.GetEditorialResponseObject, error) {
+	e, err := prepare(ctx, "getEditorial", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetEditorial200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetEditorial400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetEditorial401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetEditorial403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetEditorial404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetEditorial422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ApplyEditorialAction(ctx context.Context, request coreapi.ApplyEditorialActionRequestObject) (coreapi.ApplyEditorialActionResponseObject, error) {
+	e, err := prepare(ctx, "applyEditorialAction", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ApplyEditorialAction200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ApplyEditorialAction400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ApplyEditorialAction401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ApplyEditorialAction403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ApplyEditorialAction404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ApplyEditorialAction409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ApplyEditorialAction412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ApplyEditorialAction422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.ApplyEditorialAction428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) GetPermissions(ctx context.Context, request coreapi.GetPermissionsRequestObject) (coreapi.GetPermissionsResponseObject, error) {
 	e, err := prepare(ctx, "getPermissions", request)
 	if err != nil {

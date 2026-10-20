@@ -20,6 +20,8 @@ const guards = [
   "asset_versions_immutable",
   "snippet_revisions_guard",
   "snippet_revisions_monotonic_insert",
+  "document_editorial_decisions_immutable",
+  "document_editorial_context_changed",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -263,6 +265,31 @@ $occ$;`,
     "draft_3|Title 2",
   );
   assert.match(query(db, "SELECT count(*) FROM document_revisions;"), /\b4\b/);
+  query(
+    db,
+    "INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id) VALUES('decision-1','doc','en-US',1,'submit',1,'user')",
+  );
+  for (const sql of [
+    "UPDATE document_editorial_decisions SET reason='rewrite' WHERE id='decision-1'",
+    "DELETE FROM document_editorial_decisions WHERE id='decision-1'",
+  ])
+    assert.match(query(db, sql, false), /editorial decisions are immutable/);
+  assert.match(
+    query(
+      db,
+      "INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id) VALUES('bad-return','doc','en-US',2,'return',1,'user')",
+      false,
+    ),
+    /violates check constraint/,
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id) VALUES('bad-target','doc','en-US',2,'approve',999,'user')",
+      false,
+    ),
+    /violates foreign key/,
+  );
   // Asset versions: duplicates rejected, history immutable, replacements append.
   query(
     db,
@@ -478,7 +505,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b32\b/, // Includes 0010 document replay/snapshot tables.
+      /\b35\b/, // Includes 0012 editorial decision/replay/snapshot tables.
     );
     suite(db);
     console.log(

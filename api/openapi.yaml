@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core REST API
-  version: 0.8.0
+  version: 0.9.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -20,7 +20,7 @@ info:
     idempotency. See api/PROTOCOL.md and ADR-009/010/011/012/013 for implemented scope and initial bearer identity.
 servers:
   - url: /api/v1
-    description: Relative service root; Project, permission, Space lifecycle, Collection structure and product version operations implemented, remaining business operations return 501
+    description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
 security:
   - bearerAuth: []
 tags:
@@ -723,6 +723,77 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /documents/{documentId}/editorial:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - { $ref: "#/components/parameters/Locale" }
+    get:
+      tags: [Documents]
+      operationId: getEditorial
+      summary: Read exact editorial pointers and immutable decision history
+      responses:
+        "200":
+          description: Current editorial context; strong actor-bound ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Editorial" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    post:
+      tags: [Documents]
+      operationId: applyEditorialAction
+      summary: Submit, approve, return or archive one exact Locale context
+      description: >-
+        Requires a current editorial If-Match, explicit approval basis and durable
+        idempotency key. Submit (submit_review) selects an existing exact Revision
+        from draft/approved. Approve/return (approve) consume the exact pending
+        Revision; return requires a nonblank reason. Archive (edit) requires a null
+        target and freezes this Locale. Other transitions return EDITORIAL_CONFLICT.
+        Draft saves never move the pending target. Approval does not publish.
+        Replays recheck permission and Project/Space/Locale archive before returning
+        the original success. See ADR-016 and PROTOCOL.md for binding and precedence.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EditorialAction" }
+      responses:
+        "200":
+          description: Committed decision and resulting editorial context
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Editorial" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived, illegal transition, changed approval basis or reused/pending key
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/EditorialProblem" }
+                  - { $ref: "#/components/schemas/KeyReusedProblem" }
+                  - { $ref: "#/components/schemas/KeyPendingProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
   /projects/{projectId}/permissions:
     parameters:
       - { $ref: "#/components/parameters/ProjectId" }
@@ -1670,6 +1741,76 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/ProjectVersion" }
+    EditorialAction:
+      type: object
+      additionalProperties: false
+      required: [action, revision, expectedApprovedRevision]
+      properties:
+        action: { type: string, enum: [submit, approve, return, archive] }
+        revision: { $ref: "#/components/schemas/NullableRevisionNumber" }
+        expectedApprovedRevision:
+          { $ref: "#/components/schemas/NullableRevisionNumber" }
+        reason: { type: string, minLength: 1, maxLength: 4000, pattern: '\S' }
+      allOf:
+        - if:
+            properties: { action: { const: archive } }
+          then:
+            properties: { revision: { type: "null" } }
+          else:
+            properties:
+              { revision: { $ref: "#/components/schemas/RevisionNumber" } }
+        - if:
+            properties: { action: { const: return } }
+          then:
+            required: [reason]
+            properties:
+              reason:
+                { type: string, minLength: 1, maxLength: 4000, pattern: '\S' }
+    EditorialDecision:
+      type: object
+      additionalProperties: false
+      required: [sequence, action, revision, actorId, reason, createdAt]
+      properties:
+        sequence: { $ref: "#/components/schemas/RevisionNumber" }
+        action: { type: string, enum: [submit, approve, return, archive] }
+        revision: { $ref: "#/components/schemas/NullableRevisionNumber" }
+        actorId: { $ref: "#/components/schemas/Id" }
+        reason: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+    Editorial:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          documentId,
+          locale,
+          editorialState,
+          reviewRevision,
+          approvedRevision,
+          decisions,
+        ]
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        editorialState:
+          { type: string, enum: [draft, in_review, approved, archived] }
+        reviewRevision: { $ref: "#/components/schemas/NullableRevisionNumber" }
+        approvedRevision:
+          { $ref: "#/components/schemas/NullableRevisionNumber" }
+        decisions:
+          type: array
+          items: { $ref: "#/components/schemas/EditorialDecision" }
+    EditorialProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          { type: string, const: "urn:docfabric:problem:editorial-conflict" }
+        title: { type: string, const: "Editorial context changed" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: EDITORIAL_CONFLICT }
+        traceId: { $ref: "#/components/schemas/Id" }
     RevisionList:
       type: object
       additionalProperties: false

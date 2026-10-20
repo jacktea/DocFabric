@@ -78,6 +78,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 	}
 	// Unknown/duplicate query parameters cannot introduce a second authorization scope.
 	allowed := map[string]bool{}
+	if operation == "revision-create" || operation == "revision-list" || operation == "editorial-get" || operation == "editorial-action" {
+		allowed["locale"] = true
+		if operation == "revision-list" {
+			allowed["limit"], allowed["cursor"], allowed["revision"] = true, true, true
+		}
+	}
 	if operation == "draft-get" || operation == "draft-save" {
 		allowed["locale"] = true
 	}
@@ -121,6 +127,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 	}
 	var response *projectResponse
 	switch operation {
+	case "revision-create", "revision-list", "editorial-get", "editorial-action":
+		response, err = s.revisionOperation(id, query, operation)
 	case "draft-get", "draft-save":
 		response, err = s.workingCopy(id, query.Get("locale"), operation == "draft-save")
 	case "pending":

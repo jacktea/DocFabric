@@ -1,5 +1,10 @@
 # Phase 1 — Knowledge Core
 
+P1-T006 已执行至 **Review / self_review_pending**：OpenAPI 0.9.0 的精确 Revision
+和正式编校动作、886 条真实响应及全部根/smoke 证据见 [本项](P1-T006.md)。
+P1-T007 只准备[交接提示词](../handoffs/P1-T007-next-session.md)，未认领或执行。
+以下段落保留 T006 开工前的交接背景；实时状态以 registry.json 为准。
+
 P1-T005 已经 Review 后同模型单独自审通过，Done / self_review_passed（非独立审查）；
 真实条件保存与完整冲突上下文及 706 条 HTTP 响应证据见 [本项](P1-T005.md)。
 

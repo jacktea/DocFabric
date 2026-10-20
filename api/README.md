@@ -1,5 +1,15 @@
 # API Contracts
 
+Current delivery (P1-T006): **0.9.0, 17 paths / 31 operations**, all implemented
+with PostgreSQL. GET/POST editorial adds exact submission, approval, return with
+reason and explicit Locale archive. Revisions freeze the actor-bound saved wire
+token and remain immutable; approval never publishes. See
+[ADR-016](../docs/adr/ADR-016-exact-revision-review.md) and the current
+[protocol](PROTOCOL.md#p1-t006-exact-revision-and-editorial-actions).
+The fixture inventory is now **111 cases / 264 exchanges / 28 sequences**;
+all 102 / 249 / 28 predecessor entries are preserved. Historical notes below
+describe their original deliveries, including superseded 501 boundaries.
+
 Current delivery (P1-T005): **0.8.0, 16 paths / 29 operations**. GET/PUT draft now
 execute full conditional replacement and authorized 412/409 comparison context
 against PostgreSQL ([ADR-015](../docs/adr/ADR-015-working-copy-save.md)); only the

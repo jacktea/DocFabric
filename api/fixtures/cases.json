@@ -2,6 +2,213 @@
   "version": 1,
   "entries": [
     {
+      "id": "getEditorial-request",
+      "operationId": "getEditorial",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getEditorial-response",
+      "operationId": "getEditorial",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"editorial-1\""
+        },
+        "body": {
+          "documentId": "document-1",
+          "locale": "en",
+          "editorialState": "draft",
+          "reviewRevision": null,
+          "approvedRevision": null,
+          "decisions": []
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyEditorialAction-request",
+      "operationId": "applyEditorialAction",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "submit",
+          "revision": 1,
+          "expectedApprovedRevision": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyEditorialAction-response",
+      "operationId": "applyEditorialAction",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"editorial-1\""
+        },
+        "body": {
+          "documentId": "document-1",
+          "locale": "en",
+          "editorialState": "in_review",
+          "reviewRevision": 1,
+          "approvedRevision": null,
+          "decisions": [
+            {
+              "sequence": 1,
+              "action": "submit",
+              "revision": 1,
+              "actorId": "editor-1",
+              "reason": null,
+              "createdAt": "2026-10-20T00:00:00Z"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "editorial-invalid-missing-reason",
+      "operationId": "applyEditorialAction",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "return",
+          "revision": 1,
+          "expectedApprovedRevision": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "editorial-invalid-blank-reason",
+      "operationId": "applyEditorialAction",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "return",
+          "revision": 1,
+          "expectedApprovedRevision": null,
+          "reason": "  "
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "editorial-invalid-archive-target",
+      "operationId": "applyEditorialAction",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "archive",
+          "revision": 1,
+          "expectedApprovedRevision": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "editorial-invalid-submit-null",
+      "operationId": "applyEditorialAction",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "submit",
+          "revision": null,
+          "expectedApprovedRevision": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "editorial-invalid-forged-actor",
+      "operationId": "applyEditorialAction",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "submit",
+          "revision": 1,
+          "expectedApprovedRevision": null,
+          "actorId": "other"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
       "id": "p1-t004-owner-create",
       "operationId": "createDocument",
       "direction": "request",

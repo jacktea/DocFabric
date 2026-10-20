@@ -1,5 +1,10 @@
 # DocFabric
 
+P1-T006 当前交付：正式 OpenAPI 0.9.0（17 路径 / 31 操作）已有真实 PostgreSQL
+实现，包含精确不可变 Revision 与提交/批准/退回/Locale 归档；批准不发布。
+见 [ADR-016](docs/adr/ADR-016-exact-revision-review.md) 和 [任务证据](docs/issues/evidence/P1-T006.md)。
+以下旧阶段交付说明保留历史语境，原 Revision 501 边界已由本项取代。
+
 DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 目标是以一套 Knowledge Core 维护知识内容，并按不同受众和渠道发布为：

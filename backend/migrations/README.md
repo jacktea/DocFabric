@@ -1,5 +1,13 @@
 # First PostgreSQL migrations — P0-T012 / P0-T013 / P0-T015
 
+## P1-T006 forward Revision and editorial migration
+
+Forward `0012_revision_editorial.sql` brings **12 versions / 35 tables**.
+It adds append-only exact editorial decisions, transactional 24-hour request
+replays, 15-minute revision-list snapshots and editorial nonce/metadata rotation.
+The previous eleven migrations stay byte-identical. Approved-pointer rotation
+continues through 0011; no existing Revision or decision can be ordinarily rewritten.
+
 ## P1-T005 forward WorkingCopy context migration
 
 The manifest now has **11 versions / 32 tables**. Forward

@@ -49,10 +49,22 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
     m = matrix(),
     before = structuredClone(m);
   const report = checkProtocolCases(api, m);
-  assert.equal(report.cases, 249);
+  assert.equal(report.cases, 264);
   assert.equal(report.sequences, 28);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);
+  // An apparently successful review response cannot redirect the selected
+  // target or silently lose the action/actor/reason audit record.
+  const submitted = structuredClone(
+    m.entries.find(
+      (/** @type {any} */ e) => e.id === "applyEditorialAction-200",
+    ),
+  );
+  submitted.response.input.body.reviewRevision = 2;
+  assert.equal(validateExchange(api, submitted).valid, false);
+  submitted.response.input.body.reviewRevision = 1;
+  submitted.response.input.body.decisions[0].createdAt = "not-a-timestamp";
+  assert.equal(validateExchange(api, submitted).valid, false);
   const reversed = structuredClone(m.sequences[0]);
   reversed.exchanges[0].response.input.body.items[0].projectId = "project-2";
   reversed.exchanges[1].response.input.body.items[0].projectId = "project-1";

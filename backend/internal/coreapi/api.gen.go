@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/oapi-codegen/nullable"
 	"github.com/oapi-codegen/runtime"
@@ -317,6 +318,138 @@ const (
 func (e DocumentPreconditionType) Valid() bool {
 	switch e {
 	case DocumentPreconditionTypeUrnDocfabricProblemDocumentConflict:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EditorialEditorialState.
+const (
+	EditorialEditorialStateApproved EditorialEditorialState = "approved"
+	EditorialEditorialStateArchived EditorialEditorialState = "archived"
+	EditorialEditorialStateDraft    EditorialEditorialState = "draft"
+	EditorialEditorialStateInReview EditorialEditorialState = "in_review"
+)
+
+// Valid indicates whether the value is a known member of the EditorialEditorialState enum.
+func (e EditorialEditorialState) Valid() bool {
+	switch e {
+	case EditorialEditorialStateApproved:
+		return true
+	case EditorialEditorialStateArchived:
+		return true
+	case EditorialEditorialStateDraft:
+		return true
+	case EditorialEditorialStateInReview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EditorialActionAction.
+const (
+	EditorialActionActionApprove EditorialActionAction = "approve"
+	EditorialActionActionArchive EditorialActionAction = "archive"
+	EditorialActionActionReturn  EditorialActionAction = "return"
+	EditorialActionActionSubmit  EditorialActionAction = "submit"
+)
+
+// Valid indicates whether the value is a known member of the EditorialActionAction enum.
+func (e EditorialActionAction) Valid() bool {
+	switch e {
+	case EditorialActionActionApprove:
+		return true
+	case EditorialActionActionArchive:
+		return true
+	case EditorialActionActionReturn:
+		return true
+	case EditorialActionActionSubmit:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EditorialDecisionAction.
+const (
+	EditorialDecisionActionApprove EditorialDecisionAction = "approve"
+	EditorialDecisionActionArchive EditorialDecisionAction = "archive"
+	EditorialDecisionActionReturn  EditorialDecisionAction = "return"
+	EditorialDecisionActionSubmit  EditorialDecisionAction = "submit"
+)
+
+// Valid indicates whether the value is a known member of the EditorialDecisionAction enum.
+func (e EditorialDecisionAction) Valid() bool {
+	switch e {
+	case EditorialDecisionActionApprove:
+		return true
+	case EditorialDecisionActionArchive:
+		return true
+	case EditorialDecisionActionReturn:
+		return true
+	case EditorialDecisionActionSubmit:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EditorialProblemCode.
+const (
+	EDITORIALCONFLICT EditorialProblemCode = "EDITORIAL_CONFLICT"
+)
+
+// Valid indicates whether the value is a known member of the EditorialProblemCode enum.
+func (e EditorialProblemCode) Valid() bool {
+	switch e {
+	case EDITORIALCONFLICT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EditorialProblemStatus.
+const (
+	EditorialProblemStatusN409 EditorialProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the EditorialProblemStatus enum.
+func (e EditorialProblemStatus) Valid() bool {
+	switch e {
+	case EditorialProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EditorialProblemTitle.
+const (
+	EditorialContextChanged EditorialProblemTitle = "Editorial context changed"
+)
+
+// Valid indicates whether the value is a known member of the EditorialProblemTitle enum.
+func (e EditorialProblemTitle) Valid() bool {
+	switch e {
+	case EditorialContextChanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EditorialProblemType.
+const (
+	UrnDocfabricProblemEditorialConflict EditorialProblemType = "urn:docfabric:problem:editorial-conflict"
+)
+
+// Valid indicates whether the value is a known member of the EditorialProblemType enum.
+func (e EditorialProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemEditorialConflict:
 		return true
 	default:
 		return false
@@ -784,37 +917,37 @@ func (e NotFoundProblemType) Valid() bool {
 
 // Defines values for PermissionAction.
 const (
-	Activate          PermissionAction = "activate"
-	Approve           PermissionAction = "approve"
-	Build             PermissionAction = "build"
-	Edit              PermissionAction = "edit"
-	ManagePermissions PermissionAction = "manage_permissions"
-	ManageProject     PermissionAction = "manage_project"
-	Read              PermissionAction = "read"
-	Rollback          PermissionAction = "rollback"
-	SubmitReview      PermissionAction = "submit_review"
+	PermissionActionActivate          PermissionAction = "activate"
+	PermissionActionApprove           PermissionAction = "approve"
+	PermissionActionBuild             PermissionAction = "build"
+	PermissionActionEdit              PermissionAction = "edit"
+	PermissionActionManagePermissions PermissionAction = "manage_permissions"
+	PermissionActionManageProject     PermissionAction = "manage_project"
+	PermissionActionRead              PermissionAction = "read"
+	PermissionActionRollback          PermissionAction = "rollback"
+	PermissionActionSubmitReview      PermissionAction = "submit_review"
 )
 
 // Valid indicates whether the value is a known member of the PermissionAction enum.
 func (e PermissionAction) Valid() bool {
 	switch e {
-	case Activate:
+	case PermissionActionActivate:
 		return true
-	case Approve:
+	case PermissionActionApprove:
 		return true
-	case Build:
+	case PermissionActionBuild:
 		return true
-	case Edit:
+	case PermissionActionEdit:
 		return true
-	case ManagePermissions:
+	case PermissionActionManagePermissions:
 		return true
-	case ManageProject:
+	case PermissionActionManageProject:
 		return true
-	case Read:
+	case PermissionActionRead:
 		return true
-	case Rollback:
+	case PermissionActionRollback:
 		return true
-	case SubmitReview:
+	case PermissionActionSubmitReview:
 		return true
 	default:
 		return false
@@ -1431,6 +1564,75 @@ type DocumentPreconditionType string
 type DocumentWriteProblem struct {
 	union json.RawMessage
 }
+
+// Editorial defines model for Editorial.
+type Editorial struct {
+	// ApprovedRevision Exact revision for this Document/Locale, or null when none
+	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
+	Decisions        []EditorialDecision                       `json:"decisions"`
+	DocumentId       Id                                        `json:"documentId"`
+	EditorialState   EditorialEditorialState                   `json:"editorialState"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale Locale `json:"locale"`
+
+	// ReviewRevision Exact revision for this Document/Locale, or null when none
+	ReviewRevision nullable.Nullable[NullableRevisionNumber] `json:"reviewRevision"`
+}
+
+// EditorialEditorialState defines model for Editorial.EditorialState.
+type EditorialEditorialState string
+
+// EditorialAction defines model for EditorialAction.
+type EditorialAction struct {
+	Action EditorialActionAction `json:"action"`
+
+	// ExpectedApprovedRevision Exact revision for this Document/Locale, or null when none
+	ExpectedApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedRevision"`
+	Reason                   *string                                   `json:"reason,omitempty"`
+
+	// Revision Exact revision for this Document/Locale, or null when none
+	Revision nullable.Nullable[NullableRevisionNumber] `json:"revision"`
+}
+
+// EditorialActionAction defines model for EditorialAction.Action.
+type EditorialActionAction string
+
+// EditorialDecision defines model for EditorialDecision.
+type EditorialDecision struct {
+	Action    EditorialDecisionAction   `json:"action"`
+	ActorId   Id                        `json:"actorId"`
+	CreatedAt time.Time                 `json:"createdAt"`
+	Reason    nullable.Nullable[string] `json:"reason"`
+
+	// Revision Exact revision for this Document/Locale, or null when none
+	Revision nullable.Nullable[NullableRevisionNumber] `json:"revision"`
+	Sequence RevisionNumber                            `json:"sequence"`
+}
+
+// EditorialDecisionAction defines model for EditorialDecision.Action.
+type EditorialDecisionAction string
+
+// EditorialProblem defines model for EditorialProblem.
+type EditorialProblem struct {
+	Code    EditorialProblemCode   `json:"code"`
+	Status  EditorialProblemStatus `json:"status"`
+	Title   EditorialProblemTitle  `json:"title"`
+	TraceId Id                     `json:"traceId"`
+	Type    EditorialProblemType   `json:"type"`
+}
+
+// EditorialProblemCode defines model for EditorialProblem.Code.
+type EditorialProblemCode string
+
+// EditorialProblemStatus defines model for EditorialProblem.Status.
+type EditorialProblemStatus int
+
+// EditorialProblemTitle defines model for EditorialProblem.Title.
+type EditorialProblemTitle string
+
+// EditorialProblemType defines model for EditorialProblem.Type.
+type EditorialProblemType string
 
 // ForbiddenProblem defines model for ForbiddenProblem.
 type ForbiddenProblem struct {
@@ -2424,6 +2626,29 @@ type SaveWorkingCopyParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// GetEditorialParams defines parameters for GetEditorial.
+type GetEditorialParams struct {
+	// Locale Exact Locale variant; never silently fall back to a different variant
+	Locale Locale `form:"locale" json:"locale"`
+}
+
+// ApplyEditorialActionParams defines parameters for ApplyEditorialAction.
+type ApplyEditorialActionParams struct {
+	// Locale Exact Locale variant; never silently fall back to a different variant
+	Locale Locale `form:"locale" json:"locale"`
+
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody defines parameters for ApplyEditorialAction.
+type ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
 // ListRevisionsParams defines parameters for ListRevisions.
 type ListRevisionsParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
@@ -2590,6 +2815,9 @@ type UpdateDocumentJSONRequestBody = Membership
 
 // SaveWorkingCopyJSONRequestBody defines body for SaveWorkingCopy for application/json ContentType.
 type SaveWorkingCopyJSONRequestBody = SaveWorkingCopy
+
+// ApplyEditorialActionJSONRequestBody defines body for ApplyEditorialAction for application/json ContentType.
+type ApplyEditorialActionJSONRequestBody = EditorialAction
 
 // CreateRevisionJSONRequestBody defines body for CreateRevision for application/json ContentType.
 type CreateRevisionJSONRequestBody = CreateRevision
@@ -3943,6 +4171,120 @@ func (t *RevisionProblem) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEditorialProblem returns the union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody as a EditorialProblem
+func (t ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) AsEditorialProblem() (EditorialProblem, error) {
+	var body EditorialProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEditorialProblem overwrites any union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody as the provided EditorialProblem
+func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) FromEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEditorialProblem performs a merge with any union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody, using the provided EditorialProblem
+func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) MergeEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody as a KeyReusedProblem
+func (t ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody as the provided KeyReusedProblem
+func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody, using the provided KeyReusedProblem
+func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody as a KeyPendingProblem
+func (t ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody as the provided KeyPendingProblem
+func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody, using the provided KeyPendingProblem
+func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the UpdatePermissions409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
 func (t UpdatePermissions409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -4113,6 +4455,12 @@ type ServerInterface interface {
 	// SaveWorkingCopy Replace the exact Locale WorkingCopy without creating a Revision
 	// (PUT /documents/{documentId}/draft)
 	SaveWorkingCopy(w http.ResponseWriter, r *http.Request, documentId DocumentId, params SaveWorkingCopyParams)
+	// GetEditorial Read exact editorial pointers and immutable decision history
+	// (GET /documents/{documentId}/editorial)
+	GetEditorial(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetEditorialParams)
+	// ApplyEditorialAction Submit, approve, return or archive one exact Locale context
+	// (POST /documents/{documentId}/editorial)
+	ApplyEditorialAction(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ApplyEditorialActionParams)
 	// ListRevisions List immutable Revisions for exactly one Document Locale
 	// (GET /documents/{documentId}/revisions)
 	ListRevisions(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ListRevisionsParams)
@@ -4453,6 +4801,138 @@ func (siw *ServerInterfaceWrapper) SaveWorkingCopy(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SaveWorkingCopy(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetEditorial operation middleware
+func (siw *ServerInterfaceWrapper) GetEditorial(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetEditorialParams
+
+	// ------------- Required query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEditorial(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyEditorialAction operation middleware
+func (siw *ServerInterfaceWrapper) ApplyEditorialAction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ApplyEditorialActionParams
+
+	// ------------- Required query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyEditorialAction(w, r, documentId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5866,6 +6346,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/documents/{documentId}", wrapper.UpdateDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.GetWorkingCopy)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.SaveWorkingCopy)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/editorial", wrapper.GetEditorial)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/editorial", wrapper.ApplyEditorialAction)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.ListRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.CreateRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects", wrapper.ListProjects)
@@ -6867,6 +7349,301 @@ type SaveWorkingCopy428ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response SaveWorkingCopy428ApplicationProblemPlusJSONResponse) VisitSaveWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEditorialRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     GetEditorialParams
+}
+
+type GetEditorialResponseObject interface {
+	VisitGetEditorialResponse(w http.ResponseWriter) error
+}
+
+type GetEditorial200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetEditorial200JSONResponse struct {
+	Body    Editorial
+	Headers GetEditorial200ResponseHeaders
+}
+
+func (response GetEditorial200JSONResponse) VisitGetEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEditorial400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetEditorial400ApplicationProblemPlusJSONResponse) VisitGetEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEditorial401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetEditorial401ApplicationProblemPlusJSONResponse) VisitGetEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEditorial403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetEditorial403ApplicationProblemPlusJSONResponse) VisitGetEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEditorial404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetEditorial404ApplicationProblemPlusJSONResponse) VisitGetEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEditorial422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetEditorial422ApplicationProblemPlusJSONResponse) VisitGetEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyEditorialActionRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     ApplyEditorialActionParams
+	Body       *ApplyEditorialActionJSONRequestBody
+}
+
+type ApplyEditorialActionResponseObject interface {
+	VisitApplyEditorialActionResponse(w http.ResponseWriter) error
+}
+
+type ApplyEditorialAction200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ApplyEditorialAction200JSONResponse struct {
+	Body    Editorial
+	Headers ApplyEditorialAction200ResponseHeaders
+}
+
+func (response ApplyEditorialAction200JSONResponse) VisitApplyEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyEditorialAction400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyEditorialAction400ApplicationProblemPlusJSONResponse) VisitApplyEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyEditorialAction401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyEditorialAction401ApplicationProblemPlusJSONResponse) VisitApplyEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyEditorialAction403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyEditorialAction403ApplicationProblemPlusJSONResponse) VisitApplyEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyEditorialAction404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyEditorialAction404ApplicationProblemPlusJSONResponse) VisitApplyEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyEditorialAction409ResponseHeaders struct {
+	CacheControl string
+}
+
+type ApplyEditorialAction409ApplicationProblemPlusJSONResponse struct {
+	Body    ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody
+	Headers ApplyEditorialAction409ResponseHeaders
+}
+
+func (response ApplyEditorialAction409ApplicationProblemPlusJSONResponse) VisitApplyEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyEditorialAction412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyEditorialAction412ApplicationProblemPlusJSONResponse) VisitApplyEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyEditorialAction422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyEditorialAction422ApplicationProblemPlusJSONResponse) VisitApplyEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyEditorialAction428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyEditorialAction428ApplicationProblemPlusJSONResponse) VisitApplyEditorialActionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -9975,6 +10752,12 @@ type StrictServerInterface interface {
 	// SaveWorkingCopy Replace the exact Locale WorkingCopy without creating a Revision
 	// (PUT /documents/{documentId}/draft)
 	SaveWorkingCopy(ctx context.Context, request SaveWorkingCopyRequestObject) (SaveWorkingCopyResponseObject, error)
+	// GetEditorial Read exact editorial pointers and immutable decision history
+	// (GET /documents/{documentId}/editorial)
+	GetEditorial(ctx context.Context, request GetEditorialRequestObject) (GetEditorialResponseObject, error)
+	// ApplyEditorialAction Submit, approve, return or archive one exact Locale context
+	// (POST /documents/{documentId}/editorial)
+	ApplyEditorialAction(ctx context.Context, request ApplyEditorialActionRequestObject) (ApplyEditorialActionResponseObject, error)
 	// ListRevisions List immutable Revisions for exactly one Document Locale
 	// (GET /documents/{documentId}/revisions)
 	ListRevisions(ctx context.Context, request ListRevisionsRequestObject) (ListRevisionsResponseObject, error)
@@ -10259,6 +11042,67 @@ func (sh *strictHandler) SaveWorkingCopy(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SaveWorkingCopyResponseObject); ok {
 		if err := validResponse.VisitSaveWorkingCopyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetEditorial operation middleware
+func (sh *strictHandler) GetEditorial(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetEditorialParams) {
+	var request GetEditorialRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetEditorial(ctx, request.(GetEditorialRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEditorial")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEditorialResponseObject); ok {
+		if err := validResponse.VisitGetEditorialResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyEditorialAction operation middleware
+func (sh *strictHandler) ApplyEditorialAction(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ApplyEditorialActionParams) {
+	var request ApplyEditorialActionRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body ApplyEditorialActionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ApplyEditorialAction(ctx, request.(ApplyEditorialActionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyEditorialAction")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyEditorialActionResponseObject); ok {
+		if err := validResponse.VisitApplyEditorialActionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

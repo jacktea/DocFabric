@@ -299,6 +299,32 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/documents/{documentId}/editorial": {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /** Read exact editorial pointers and immutable decision history */
+    get: operations["getEditorial"];
+    put?: never;
+    /**
+     * Submit, approve, return or archive one exact Locale context
+     * @description Requires a current editorial If-Match, explicit approval basis and durable idempotency key. Submit (submit_review) selects an existing exact Revision from draft/approved. Approve/return (approve) consume the exact pending Revision; return requires a nonblank reason. Archive (edit) requires a null target and freezes this Locale. Other transitions return EDITORIAL_CONFLICT. Draft saves never move the pending target. Approval does not publish. Replays recheck permission and Project/Space/Locale archive before returning the original success. See ADR-016 and PROTOCOL.md for binding and precedence.
+     */
+    post: operations["applyEditorialAction"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/permissions": {
     parameters: {
       query?: {
@@ -673,6 +699,43 @@ export interface components {
     ProjectVersionList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["ProjectVersion"][];
+    };
+    EditorialAction: {
+      /** @enum {string} */
+      action: "submit" | "approve" | "return" | "archive";
+      revision: components["schemas"]["NullableRevisionNumber"];
+      expectedApprovedRevision: components["schemas"]["NullableRevisionNumber"];
+      reason?: string;
+    } & (unknown & unknown);
+    EditorialDecision: {
+      sequence: components["schemas"]["RevisionNumber"];
+      /** @enum {string} */
+      action: "submit" | "approve" | "return" | "archive";
+      revision: components["schemas"]["NullableRevisionNumber"];
+      actorId: components["schemas"]["Id"];
+      reason: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    Editorial: {
+      documentId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      /** @enum {string} */
+      editorialState: "draft" | "in_review" | "approved" | "archived";
+      reviewRevision: components["schemas"]["NullableRevisionNumber"];
+      approvedRevision: components["schemas"]["NullableRevisionNumber"];
+      decisions: components["schemas"]["EditorialDecision"][];
+    };
+    EditorialProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:editorial-conflict";
+      /** @constant */
+      title: "Editorial context changed";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "EDITORIAL_CONFLICT";
+      traceId: components["schemas"]["Id"];
     };
     RevisionList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
@@ -2121,6 +2184,95 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["RevisionRejected"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  getEditorial: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Current editorial context; strong actor-bound ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Editorial"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  applyEditorialAction: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EditorialAction"];
+      };
+    };
+    responses: {
+      /** @description Committed decision and resulting editorial context */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Editorial"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived, illegal transition, changed approval basis or reused/pending key */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["EditorialProblem"]
+            | components["schemas"]["KeyReusedProblem"]
+            | components["schemas"]["KeyPendingProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
   getPermissions: {

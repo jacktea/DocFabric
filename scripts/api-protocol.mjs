@@ -50,7 +50,9 @@ export function checkResponseSemantics(operation, status, input) {
   // Idempotency keys belong to POST creation/archive commands only.
   if (body.code.startsWith("IDEMPOTENCY_"))
     fail(
-      operation.startsWith("create") || operation.startsWith("archive"),
+      operation.startsWith("create") ||
+        operation.startsWith("archive") ||
+        operation === "applyEditorialAction",
       "idempotency error on non-POST",
     );
   if (body.code === "RESOURCE_CONFLICT")
@@ -62,6 +64,7 @@ export function checkResponseSemantics(operation, status, input) {
         "updateDocument",
         "updatePermissions",
         "updateProjectVersion",
+        "applyEditorialAction",
       ].includes(operation),
       "metadata conflict on wrong operation",
     );
@@ -184,6 +187,55 @@ export function validateExchange(api, exchange) {
   if (response.status === 428 && request.headers?.["if-match"] !== undefined)
     errors.push("428 requires missing If-Match");
   if (response.status < 400) {
+    if (["getEditorial", "applyEditorialAction"].includes(operationId)) {
+      if (
+        body.documentId !== request.path?.documentId ||
+        body.locale !== request.query?.locale
+      )
+        errors.push("editorial identity/Locale mismatch");
+      if (
+        (body.editorialState === "in_review") !==
+          (body.reviewRevision !== null) ||
+        (body.editorialState === "approved" && body.approvedRevision === null)
+      )
+        errors.push("editorial state lacks exact pointer");
+      if (
+        !body.decisions.every(
+          (/** @type {any} */ d, /** @type {number} */ i) =>
+            d.sequence === i + 1,
+        )
+      )
+        errors.push("editorial decision order mismatch");
+      if (operationId === "applyEditorialAction") {
+        const d = body.decisions.at(-1),
+          action = request.body?.action;
+        if (
+          !d ||
+          d.action !== action ||
+          d.revision !== request.body?.revision ||
+          d.reason !== (request.body?.reason ?? null)
+        )
+          errors.push("decision differs from exact requested action");
+        const states = {
+          submit: "in_review",
+          approve: "approved",
+          return: "draft",
+          archive: "archived",
+        };
+        if (
+          body.editorialState !==
+          states[/** @type {keyof typeof states} */ (action)]
+        )
+          errors.push("wrong editorial transition result");
+        if (
+          (action === "submit" &&
+            body.reviewRevision !== request.body.revision) ||
+          (action === "approve" &&
+            body.approvedRevision !== request.body.revision)
+        )
+          errors.push("editorial decision moved exact target");
+      }
+    }
     if (
       operationId === "listProjectDocuments" &&
       request.query?.collectionId &&

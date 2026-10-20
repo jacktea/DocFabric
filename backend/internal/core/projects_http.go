@@ -21,8 +21,7 @@ type projectWire struct {
 }
 
 // ProjectHandler mounts the Project, permission, Space lifecycle, Collection
-// structure and product version operations. Remaining generated business
-// routes share the policy boundary and retain honest 501s.
+// structure, product version, WorkingCopy and exact editorial operations.
 func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 	if a.db == nil {
 		return fallback
@@ -45,8 +44,10 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		projectDocuments := len(segment) == 3 && segment[0] == "projects" && segment[2] == "documents" && r.Method == "GET"
 		spaceDocuments := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "documents" && (r.Method == "GET" || r.Method == "POST")
 		draft := len(segment) == 3 && segment[0] == "documents" && segment[2] == "draft" && (r.Method == "GET" || r.Method == "PUT")
+		revision := len(segment) == 3 && segment[0] == "documents" && segment[2] == "revisions" && (r.Method == "GET" || r.Method == "POST")
+		editorial := len(segment) == 3 && segment[0] == "documents" && segment[2] == "editorial" && (r.Method == "GET" || r.Method == "POST")
 		if !(permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
-			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft ||
+			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
 			collection && (r.Method == "GET" || r.Method == "POST") ||
 			single && (r.Method == "GET" || r.Method == "PATCH")) {
 			a.pendingHandler(w, r, fallback)
@@ -99,6 +100,22 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
 		var err error
 		switch {
+		case revision || editorial:
+			var response *projectResponse
+			op := "revision-list"
+			if revision && r.Method == "POST" {
+				op = "revision-create"
+			}
+			if editorial {
+				op = "editorial-get"
+				if r.Method == "POST" {
+					op = "editorial-action"
+				}
+			}
+			response, err = a.projectOperation(ctx, op, segment[1], nil)
+			if err == nil {
+				err = response.write(w)
+			}
 		case draft && r.Method == "GET":
 			result, e := a.GetWorkingCopy(ctx, coreapi.GetWorkingCopyRequestObject{DocumentId: segment[1]})
 			err = e
@@ -373,6 +390,7 @@ func problem(code string) *projectResponse {
 		"PRECONDITION_REQUIRED":   {428, "If-Match required", "precondition-required"},
 		"LAST_ADMINISTRATOR":      {409, "Last administrator required", "last-administrator"},
 		"INTERNAL_ERROR":          {500, "Internal error", "internal-error"},
+		"EDITORIAL_CONFLICT":      {409, "Editorial context changed", "editorial-conflict"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": "t_" + randomToken()}}
