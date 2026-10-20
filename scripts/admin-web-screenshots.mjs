@@ -135,6 +135,36 @@ try {
       height: 1024,
       description: "768x1024 响应式窄屏视图",
     },
+    {
+      name: "P2-T003-documents-desktop",
+      url: `${baseUrl}/#/project/airplm/documents`,
+      width: 1440,
+      height: 1000,
+      description:
+        "文档管理聚合列表默认视图（对应选定原型 1bfebb39ecba44d7bc775b4dd6c84205，单行一标识、多 Collection 聚合、多语言聚合）",
+    },
+    {
+      name: "P2-T003-documents-create-modal",
+      url: `${baseUrl}/#/project/airplm/documents?create=open`,
+      width: 1440,
+      height: 1000,
+      description:
+        "文档管理新建文档弹窗视图（所属空间必填、集合归属可选/Space 根节点、首选语言与受众）",
+    },
+    {
+      name: "P2-T003-documents-tablet-1024",
+      url: `${baseUrl}/#/project/airplm/documents`,
+      width: 1024,
+      height: 768,
+      description: "1024x768 平板响应式文档列表视图（高密度横滚保护）",
+    },
+    {
+      name: "P2-T003-documents-mobile-768",
+      url: `${baseUrl}/#/project/airplm/documents`,
+      width: 768,
+      height: 1024,
+      description: "768x1024 窄屏移动端文档列表视图",
+    },
   ];
 
   const results = [];

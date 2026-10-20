@@ -2,15 +2,18 @@ import React from "react";
 import type { Project } from "../../types.ts";
 import { PROJECT_NAV_ITEMS } from "../../fixtures/mockData.ts";
 import { Icon } from "../common/Icon.tsx";
+import { DocumentManagementView } from "../documents/DocumentManagementView.tsx";
 
 interface WorkspaceSlotProps {
   currentProject: Project;
   activeRoute: string;
+  initialCreateOpen?: boolean;
 }
 
 export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   currentProject,
   activeRoute,
+  initialCreateOpen = false,
 }) => {
   const currentNav = PROJECT_NAV_ITEMS.find((item) => item.id === activeRoute);
 
@@ -55,6 +58,16 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     );
   }
 
+  // P2-T003 文档管理聚合列表视图 (对应原型 1bfebb39ecba44d7bc775b4dd6c84205)
+  if (activeRoute === "documents") {
+    return (
+      <DocumentManagementView
+        currentProject={currentProject}
+        initialCreateOpen={initialCreateOpen}
+      />
+    );
+  }
+
   // Other sub-routes render structured skeleton slot
   return (
     <main className="flex-1 bg-slate-50/50 flex flex-col overflow-auto relative p-8">
@@ -68,8 +81,8 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         </h2>
 
         <p className="text-xs text-slate-500 max-w-md mt-1.5 leading-relaxed">
-          统一项目壳已锁定（P2-T002）。根据规划与设计冻结决定，各业务模块在后续任务（P2-T003
-          文档管理列表、P2-T004 Space 管理、P2-T005 文档编辑器等）按计划接入。
+          统一项目壳已锁定（P2-T002），文档管理聚合列表已就绪（P2-T003）。根据规划与设计冻结决定，各业务模块在后续任务（P2-T004
+          Space 管理、P2-T005 文档编辑器等）按计划接入。
         </p>
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">

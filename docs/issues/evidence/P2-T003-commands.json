@@ -1,0 +1,79 @@
+{
+  "issueId": "P2-T003",
+  "baseline": "2a541b200ad7502a35c42c18c49a54a602ac7efe",
+  "generatedAt": "2026-10-20T19:10:00+08:00",
+  "commands": [
+    {
+      "command": "git status --short --branch",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "开工前检查分支与工作区状态"
+    },
+    {
+      "command": "git rev-parse HEAD",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "现场固定开工 HEAD"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T002-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "开工前复核前序任务 P2-T002 固定审计"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "检查工具链匹配（Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TS 5.9.3）"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根代码风格、全子包 TypeScript 检查与 Go vet"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "运行全仓根单元测试与子包测试"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "构建全部前端应用、子包与后端二进制"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "验证 15 份迁移、KDoc、Publication、Core Events、OpenAPI 0.11.0 契约"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "验证代码生成物散列严格可复现"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "运行 admin-web 前端 12 项单元与领域不变量测试（含文档管理专项测试）"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "Headless Chrome 自动化捕获 12 个场景截图并生成 report.json"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T003-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "执行 P2-T003 固定开工基线与历史字节保护审计"
+    }
+  ]
+}

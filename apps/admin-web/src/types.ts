@@ -75,3 +75,90 @@ export interface OrgNavItem {
   section: OrgNavSection;
   path: string;
 }
+
+// ================= Document Management Types (P2-T003) =================
+
+export type EditorialState = "draft" | "in_review" | "approved" | "archived";
+
+export interface SpaceItem {
+  id: string;
+  projectId: string;
+  name: string;
+  lifecycle: "active" | "archived";
+}
+
+export interface CollectionItem {
+  id: string;
+  spaceId: string;
+  projectId: string;
+  parentId: string | null;
+  name: string;
+}
+
+export interface DocumentCollectionRef {
+  id: string;
+  name: string;
+  isPrimary: boolean;
+}
+
+export interface DocumentVariantItem {
+  locale: string;
+  title: string;
+  editorialState: EditorialState;
+  approvedRevision: number | null;
+  reviewRevision: number | null;
+  audience?: string;
+  applicableProductVersionIds?: string[];
+}
+
+export interface DocumentItem {
+  id: string;
+  projectId: string;
+  spaceId: string;
+  spaceName: string;
+  title: string;
+  summary: string;
+  editorialState: EditorialState;
+  revisionText: string;
+  approvedRevision: number | null;
+  reviewRevision: number | null;
+  collections: DocumentCollectionRef[];
+  variants: DocumentVariantItem[];
+  locales: string[];
+  applicableVersions: string[];
+  audience: string;
+  audiences: string[];
+  ownerUserId: string | null;
+  ownerName: string;
+  ownerTeam: string;
+  lastUpdated: string;
+  lastUpdatedBy: string;
+  icon: string;
+}
+
+export type SavedViewType =
+  | "all"
+  | "my"
+  | "pending_review"
+  | "recent"
+  | "stale_draft";
+
+export interface DocumentFilterParams {
+  search?: string;
+  spaceId?: string;
+  collectionId?: string;
+  editorialState?: EditorialState | "all";
+  version?: string;
+  audience?: string;
+  locale?: string;
+  owner?: string;
+  view?: SavedViewType;
+}
+
+export interface DocumentSummaryCounts {
+  total: number;
+  draft: number;
+  inReview: number;
+  approved: number;
+  archived: number;
+}

@@ -183,6 +183,7 @@ export const App: React.FC = () => {
         user={FIXTURE_USER}
         activeRoute={activeProjectRoute}
         initialSwitcherOpen={initialSwitcherOpen}
+        initialCreateOpen={initialCreateModalOpen}
         onSelectRoute={handleSelectProjectRoute}
         onSelectProject={handleSelectProject}
         onNavigateToHub={handleNavigateToHub}

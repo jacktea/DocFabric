@@ -1,8 +1,8 @@
 /**
  * Core API Schema Types (OpenAPI 0.11.0)
  *
- * 严格对应 api/openapi.yaml 与 packages/core-client/src/schema.gen.ts 中定义的 Project 相关契约。
- * 遵循 ADR-009 与 ADR-010。
+ * 严格对应 api/openapi.yaml 与 packages/core-client/src/schema.gen.ts 中定义的契约。
+ * 遵循 ADR-009、ADR-010、ADR-011、ADR-012、ADR-014。
  */
 
 export interface CoreAuthorizationContext {
@@ -37,6 +37,79 @@ export interface CoreCreateProjectRequest {
    * No permanent Project type or Site template.
    */
   template?: "blank";
+}
+
+export interface CoreSpace {
+  spaceId: string;
+  projectId: string;
+  name: string;
+  lifecycle: "active" | "archived";
+  authorization: CoreAuthorizationContext;
+}
+
+export interface CoreSpaceListResponse {
+  items: CoreSpace[];
+  nextCursor: string | null;
+}
+
+export interface CoreCollection {
+  collectionId: string;
+  spaceId: string;
+  projectId: string;
+  parentId: string | null;
+  name: string;
+  path?: string;
+}
+
+export interface CoreCollectionListResponse {
+  items: CoreCollection[];
+  nextCursor: string | null;
+}
+
+export interface CoreMembership {
+  collectionIds: string[];
+  primaryCollectionId: string | null;
+}
+
+export type CoreEditorialState =
+  | "draft"
+  | "in_review"
+  | "approved"
+  | "archived";
+
+export interface CoreVariantSummary {
+  locale: string;
+  title: string;
+  editorialState: CoreEditorialState;
+  approvedRevision: number | null;
+  reviewRevision: number | null;
+  audience?: "public" | "customer" | "partner" | "internal" | "private";
+  applicableProductVersionIds?: string[];
+}
+
+export interface CoreDocument {
+  documentId: string;
+  projectId: string;
+  spaceId: string;
+  ownerUserId?: string | null;
+  membership: CoreMembership;
+  variants: CoreVariantSummary[];
+  authorization: CoreAuthorizationContext;
+}
+
+export interface CoreDocumentListResponse {
+  items: CoreDocument[];
+  nextCursor: string | null;
+}
+
+export interface CoreCreateDocumentRequest {
+  ownerUserId?: string | null;
+  locale: string;
+  title: string;
+  audience: "public" | "customer" | "partner" | "internal" | "private";
+  applicableProductVersionIds?: string[];
+  body: Record<string, unknown>;
+  membership: CoreMembership;
 }
 
 export interface CoreApiErrorResponse {

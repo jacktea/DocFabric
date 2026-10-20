@@ -11,6 +11,7 @@ interface ProjectAppShellProps {
   user: OperatorUser;
   activeRoute: string;
   initialSwitcherOpen?: boolean;
+  initialCreateOpen?: boolean;
   onSelectRoute: (routeId: string) => void;
   onSelectProject: (project: Project) => void;
   onNavigateToHub: () => void;
@@ -24,6 +25,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   user,
   activeRoute,
   initialSwitcherOpen = false,
+  initialCreateOpen = false,
   onSelectRoute,
   onSelectProject,
   onNavigateToHub,
@@ -37,7 +39,13 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
         currentOrg={currentOrg}
         currentProject={currentProject}
         activeScope="project"
-        pageTitle={activeRoute === "overview" ? "总览" : activeRoute}
+        pageTitle={
+          activeRoute === "overview"
+            ? "总览"
+            : activeRoute === "documents"
+              ? "文档"
+              : activeRoute
+        }
         onNavigateToHub={onNavigateToHub}
       />
 
@@ -59,6 +67,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
         <WorkspaceSlot
           currentProject={currentProject}
           activeRoute={activeRoute}
+          initialCreateOpen={initialCreateOpen}
         />
       </div>
     </div>
