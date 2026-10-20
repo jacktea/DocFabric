@@ -4,7 +4,9 @@ Last updated: 2026-10-20
 
 ## Current Stage
 
-**Phase 1 — P1-T001 / P1-T010 / P1-T002 / P1-T003 / P1-T009 Done（均单独自审通过，非独立审查）；P0-EXIT Done，Phase 1 共用 `codex/phase-1-knowledge-core`。**
+**Phase 1 — P1-T001 / P1-T010 / P1-T002 / P1-T003 / P1-T009 / P1-T004 Done（6/12，均单独自审通过，非独立审查）；P0-EXIT Done，Phase 1 共用 `codex/phase-1-knowledge-core`。**
+
+2026-10-20 P1-T004 实现候选 `b2fcdc0cf44413050f83fa72fd7f48943d79e90a` 在 Review 后单独自审通过，**Done / self_review_passed（自审，非独立审查）**。最终 590 条真实 HTTP 响应符合合同（原 494 回归保留），根 Node 57/57、Admin 3/3、Renderer 9/9、Go 测试、toolchain/lint/build/validate-contracts/codegen:check 与迁移/约束/server/worker smoke 全通过。固定实际基线审计保护 805 个历史文件、93 个其他 Issue、9 个 Gate、全部旧 fixture/协议/迁移。只本地提交，未推送/部署。下一候选仅准备 [P1-T005 交接](docs/issues/handoffs/P1-T005-next-session.md)，其依赖已满足但未认领/执行。下段保留进入 Review 时记录。
 
 2026-10-20 本轮仅执行 P1-T004，Owner Codex（GPT-6），干净基线 `7d9e9bbd7c57daa26f5a4e846377329e2c37ca8a`；开工 P1-T009 固定基线审计 exit 0。Planned → Ready → In Progress → **Review / self_review_pending**。已实现 createDocument、listProjectDocuments、listSpaceDocuments；OpenAPI 0.8.0 正式补齐 Owner 与 Space/Collection 筛选，ADR-014、forward 0010（10 版本 / 32 表）、正式 KDoc Schema 编入二进制并复用 validator。真实创建、默认/显式空适用版本、权限过滤/Document 例外、cursor、幂等并发及晚期失败回滚已有实测；根检查、db:smoke/db:constraints/server:smoke/worker:smoke 均有 exit 0，最终差异复核与记录见 [本项证据](docs/issues/evidence/P1-T004.md)。只有四个 draft/Revision 操作仍为 501；不交付 UI/审核/发布。只本地，未推送；P1-T005 仅在完成自审后准备交接。
 
@@ -218,7 +220,7 @@ Last updated: 2026-10-20
 
 设计审批前置已满足；本轮已取得精确候选实际远端 CI 成功结果，P0-EXIT 经单独自审已 Done。T018 已按人工决定使用 RustFS 替代 MinIO，Gate 名称已对齐。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、真实发布编排仍属后续阶段。以下是后续路线，下一项仍需新会话授权与开工复核。
 
-1. P0-EXIT 已 Done，P1-T001 / P1-T010 / P1-T002 / P1-T003 / P1-T009 均 Done / self_review_passed（证据：[T001](docs/issues/evidence/P1-T001.md)、[T010](docs/issues/evidence/P1-T010-implementation.md)、[T002](docs/issues/evidence/P1-T002.md)、[T003](docs/issues/evidence/P1-T003.md)、[T009](docs/issues/evidence/P1-T009.md)）。已准备 [P1-T004 交接](docs/issues/handoffs/P1-T004-next-session.md)（其依赖已全部满足），后续 Issue 不自动执行。
+1. P0-EXIT 已 Done，P1-T001 / P1-T010 / P1-T002 / P1-T003 / P1-T009 / P1-T004 均 Done / self_review_passed（证据：[T001](docs/issues/evidence/P1-T001.md)、[T010](docs/issues/evidence/P1-T010-implementation.md)、[T002](docs/issues/evidence/P1-T002.md)、[T003](docs/issues/evidence/P1-T003.md)、[T009](docs/issues/evidence/P1-T009.md)、[T004](docs/issues/evidence/P1-T004.md)）。已准备 [P1-T005 交接](docs/issues/handoffs/P1-T005-next-session.md)（其依赖已全部满足），后续 Issue 不自动执行。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
 3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike、首批 PostgreSQL Migration 与数据约束（`P0-E06`）已交付；有效 ACL、归档写入拒绝与真实服务事务归 Phase 1+。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
@@ -229,7 +231,7 @@ Last updated: 2026-10-20
 | Phase                          | Status      | Notes                                                                           |
 | ------------------------------ | ----------- | ------------------------------------------------------------------------------- |
 | Phase 0 Architecture Bootstrap | Done        | P0-T001～P0-T021 Done（21/21）；P0-EXIT Done；Phase 0 已合并并推送 main         |
-| Phase 1 Knowledge Core         | In Progress | P1-T001 / P1-T010 / P1-T002 / P1-T003 / P1-T009 Done（5/12）；其余 7 项 Planned |
+| Phase 1 Knowledge Core         | In Progress | P1-T001 / P1-T010 / P1-T002 / P1-T003 / P1-T009 / P1-T004 Done（6/12）；其余 6 项 Planned |
 | Phase 2 Editor & Admin         | Not Started | 依赖 Phase 1 对应 API 与已批准原型；Adapter 可先用 Phase 0 fixture              |
 | Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环             |
 | Phase 4 Search                 | Not Started | 管理搜索依赖 Core/基础权限，读者搜索依赖 Phase 3 Active Publication             |

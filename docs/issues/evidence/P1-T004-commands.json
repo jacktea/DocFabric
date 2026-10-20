@@ -6,6 +6,16 @@
   "evidenceKind": "Actual local command exit codes and derived summaries; self-review, not independent review. All commands use cwd above unless explicitly stated.",
   "commands": [
     {
+      "command": "node docs/issues/evidence/P1-T004-audit.mjs",
+      "exitCode": 0,
+      "result": "Done/self_review_passed audit: 41 changed files including next-session handoff, 805 protected historical files, 93 other Issues and all 9 Gates unchanged; 96 old cases, 247 old exchanges/28 sequences and all 9 historical migrations preserved. Closing changes are status/evidence/handoff only; implementation remains candidate b2fcdc0cf44413050f83fa72fd7f48943d79e90a."
+    },
+    {
+      "command": "git diff 7d9e9bbd7c57daa26f5a4e846377329e2c37ca8a HEAD (scoped review) and node docs/issues/evidence/P1-T004-audit.mjs",
+      "exitCode": 0,
+      "result": "After implementation candidate b2fcdc0cf44413050f83fa72fd7f48943d79e90a, separate same-model self-review of all 40 files: runtime transaction/visibility/replay/cursor paths, adapters/representations, contracts/migrations/generator/fixtures, integration assertions and evidence. Review audit passed with 805 protected files and unchanged other Issues/Gates. No unresolved in-scope findings; status then advanced to Done/self_review_passed. This is self-review, not independent review."
+    },
+    {
       "command": "pnpm test",
       "exitCode": 0,
       "result": "Final Review source: root Node 57/57, Admin 3/3, Renderer 9/9, generated client transport and all Go package tests pass."
