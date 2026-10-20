@@ -18,7 +18,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   if (activeRoute === "overview") {
     return (
       <main className="flex-1 bg-slate-50/50 flex flex-col overflow-auto relative p-8">
-        <div className="w-full h-full min-h-[520px] rounded-lg border-2 border-dashed border-slate-200 bg-white/60 flex flex-col items-center justify-center p-8 text-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]">
+        <div className="w-full h-full min-h-[520px] rounded-xl border-2 border-dashed border-slate-200 bg-white/60 flex flex-col items-center justify-center p-8 text-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]">
           <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-3 border border-slate-200/80">
             <Icon name="space_dashboard" size={24} />
           </div>
@@ -27,10 +27,10 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
             DocFabric Project App Shell V1 — LOCKED
           </h2>
 
-          <p className="text-xs text-slate-400 max-w-md mt-1.5 leading-relaxed">
+          <p className="text-xs text-slate-500 max-w-md mt-1.5 leading-relaxed">
             已整合为单一项目上下文切换器（Project Context Switcher）：项目名称{" "}
             {currentProject.name} ({currentProject.version})
-            为主要视觉标识，所属组织「智汇科技有限公司」为二级附属上下文。纯导航面包屑联动，此区域为标准业务工作区插槽。
+            为主要视觉标识，所属组织为二级附属上下文。纯导航面包屑联动，此区域为标准业务工作区插槽。
           </p>
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -58,25 +58,23 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   // Other sub-routes render structured skeleton slot
   return (
     <main className="flex-1 bg-slate-50/50 flex flex-col overflow-auto relative p-8">
-      <div className="w-full h-full min-h-[520px] rounded-lg border-2 border-dashed border-slate-200 bg-white/60 flex flex-col items-center justify-center p-8 text-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]">
+      <div className="w-full h-full min-h-[520px] rounded-xl border-2 border-dashed border-slate-200 bg-white/60 flex flex-col items-center justify-center p-8 text-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]">
         <div className="w-12 h-12 rounded-full bg-brand-50 flex items-center justify-center text-brand-700 mb-3 border border-brand-200/80">
           <Icon name={currentNav?.icon ?? "layers"} size={24} />
         </div>
 
         <h2 className="text-sm font-semibold text-slate-800 tracking-tight">
-          {currentProject.name} · {currentNav?.label} (骨架占位)
+          {currentProject.name} · {currentNav?.label} (Phase 2 标准占位)
         </h2>
 
         <p className="text-xs text-slate-500 max-w-md mt-1.5 leading-relaxed">
-          当前处于 P0-T016 Admin Web 骨架阶段。根据规划与 ADR-002 /
-          ADR-008，业务模块在 Phase 1+（如文档编校 Phase 1、结构编辑 Phase
-          2、站点发布 Phase 3）正式接入。当前后端 Core API 如实返回
-          501，本端不伪造业务假实现。
+          统一项目壳已锁定（P2-T002）。根据规划与设计冻结决定，各业务模块在后续任务（P2-T003
+          文档管理列表、P2-T004 Space 管理、P2-T005 文档编辑器等）按计划接入。
         </p>
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-amber-50 text-amber-700 border border-amber-200">
-            ● ROUTE_SKELETON
+            ● ROUTE_STANDBY
           </span>
           <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono text-slate-500 bg-slate-100 border border-slate-200">
             Route: #{activeRoute}

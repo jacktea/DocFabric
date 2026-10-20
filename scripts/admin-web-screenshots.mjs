@@ -115,6 +115,13 @@ try {
       description: "Project Hub 搜索无结果空状态（状态矩阵验证）",
     },
     {
+      name: "P2-T002-project-hub-create-modal",
+      url: `${baseUrl}/#/org?create=open`,
+      width: 1440,
+      height: 1000,
+      description: "Project Hub 新建项目弹窗视图（空白模板初始化与默认语言）",
+    },
+    {
       name: "P0-T016-project-shell-tablet-1024",
       url: `${baseUrl}/#/project/airplm/overview`,
       width: 1024,

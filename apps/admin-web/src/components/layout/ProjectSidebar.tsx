@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import type {
   Project,
   Organization,
@@ -19,6 +19,7 @@ interface ProjectSidebarProps {
   onSelectRoute: (routeId: string) => void;
   onSelectProject: (project: Project) => void;
   onNavigateToHub: () => void;
+  onOpenCreateProject?: () => void;
 }
 
 export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
@@ -31,8 +32,10 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   onSelectRoute,
   onSelectProject,
   onNavigateToHub,
+  onOpenCreateProject,
 }) => {
   const [switcherOpen, setSwitcherOpen] = useState(initialSwitcherOpen);
+  const triggerRef = useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     setSwitcherOpen(initialSwitcherOpen);
@@ -101,8 +104,16 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
       <div className="p-2.5 border-b border-slate-200/80 bg-slate-50/50">
         <div className="relative">
           <div
+            ref={triggerRef}
+            tabIndex={0}
             onClick={() => setSwitcherOpen(!switcherOpen)}
-            className={`group flex items-center justify-between p-2 rounded-md border shadow-sm transition-all cursor-pointer ${
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setSwitcherOpen(!switcherOpen);
+              }
+            }}
+            className={`group flex items-center justify-between p-2 rounded-md border shadow-xs transition-all cursor-pointer outline-none focus:ring-2 focus:ring-brand-500 ${
               switcherOpen
                 ? "bg-brand-50/80 border-brand-200"
                 : "bg-white border-slate-200/90 hover:border-slate-300 hover:bg-slate-50/50"
@@ -144,15 +155,17 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
               currentProject={currentProject}
               projects={projects}
               currentOrg={currentOrg}
+              triggerRef={triggerRef}
               onSelectProject={onSelectProject}
               onNavigateToHub={onNavigateToHub}
+              onOpenCreateProject={onOpenCreateProject}
               onClose={() => setSwitcherOpen(false)}
             />
           )}
         </div>
       </div>
 
-      {/* Navigation Routes */}
+      {/* Navigation Routes (Exactly 13 Project-scoped Routes) */}
       <nav
         aria-label="项目导航"
         className="flex-1 overflow-y-auto px-2 py-3 space-y-4 text-xs font-medium"

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import type { Organization, OperatorUser } from "../../types.ts";
 import { ORG_NAV_ITEMS } from "../../fixtures/mockData.ts";
 import { OrgSwitcherPopover } from "./OrgSwitcherPopover.tsx";
@@ -26,6 +26,7 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
   const [orgSwitcherOpen, setOrgSwitcherOpen] = useState(
     initialOrgSwitcherOpen,
   );
+  const triggerRef = useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     setOrgSwitcherOpen(initialOrgSwitcherOpen);
@@ -38,8 +39,16 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
         {/* Org Switcher Banner */}
         <div className="relative">
           <div
+            ref={triggerRef}
+            tabIndex={0}
             onClick={() => setOrgSwitcherOpen(!orgSwitcherOpen)}
-            className={`p-2 rounded bg-white border flex items-center justify-between shadow-sm cursor-pointer transition-colors ${
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setOrgSwitcherOpen(!orgSwitcherOpen);
+              }
+            }}
+            className={`p-2 rounded bg-white border flex items-center justify-between shadow-2xs cursor-pointer transition-colors outline-none focus:ring-2 focus:ring-brand-500 ${
               orgSwitcherOpen
                 ? "border-brand-500 bg-brand-50/30"
                 : "border-slate-200 hover:border-slate-300"
@@ -78,6 +87,7 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
               currentOrg={currentOrg}
               organizations={organizations}
               user={user}
+              triggerRef={triggerRef}
               onSelectOrg={(org) => {
                 onSelectOrg(org);
                 setOrgSwitcherOpen(false);
@@ -88,9 +98,10 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
         </div>
 
         {/* Navigation Tree (Organization-Scoped Strict) */}
-        <nav aria-label="组织空间导航" className="space-y-0.5 pt-1">
+        <nav aria-label="组织管理导航" className="space-y-0.5 pt-1">
+          {/* 落实冻结决议 9：左侧分组“组织空间”统一改为“组织管理” */}
           <div className="px-2.5 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-            组织空间
+            组织管理
           </div>
 
           {ORG_NAV_ITEMS.map((item) => {
@@ -99,28 +110,26 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
               <button
                 key={item.id}
                 onClick={() => onSelectNav(item.id)}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded text-xs transition-colors cursor-pointer text-left ${
+                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md transition-colors text-left cursor-pointer group ${
                   isActive
-                    ? "bg-brand-50 text-brand-700 font-semibold border-l-2 border-brand-700"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                    ? "bg-white text-brand-700 font-semibold shadow-2xs border border-slate-200/80"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/70"
                 }`}
               >
                 <div className="flex items-center space-x-2">
                   <Icon
                     name={item.icon}
-                    size={16}
-                    className={isActive ? "text-brand-700" : "text-slate-400"}
+                    size={17}
+                    className={
+                      isActive
+                        ? "text-brand-700"
+                        : "text-slate-400 group-hover:text-slate-600"
+                    }
                   />
-                  <span>{item.label}</span>
+                  <span className="text-xs">{item.label}</span>
                 </div>
                 {item.badge && (
-                  <span
-                    className={`text-[11px] px-1.5 py-0.2 rounded font-mono font-medium ${
-                      isActive
-                        ? "bg-brand-100 text-brand-700"
-                        : "bg-slate-200/70 text-slate-500"
-                    }`}
-                  >
+                  <span className="text-[10px] bg-slate-200/70 text-slate-600 px-1 rounded font-mono">
                     {item.badge}
                   </span>
                 )}
@@ -130,45 +139,21 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
         </nav>
       </div>
 
-      {/* Bottom Section */}
-      <div className="p-2.5 border-t border-slate-200 space-y-2">
-        <div className="space-y-0.5">
-          <a
-            href="javascript:void(0)"
-            className="text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded flex items-center justify-between px-2.5 py-1 text-xs transition-colors"
-          >
-            <div className="flex items-center space-x-2">
-              <Icon name="support" size={15} />
-              <span>帮助文档</span>
-            </div>
-            <Icon name="open_in_new" size={12} className="text-slate-400" />
-          </a>
-          <a
-            href="javascript:void(0)"
-            className="text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded flex items-center justify-between px-2.5 py-1 text-xs transition-colors"
-          >
-            <div className="flex items-center space-x-2">
-              <Icon name="notifications" size={15} />
-              <span>通知中心</span>
-            </div>
-          </a>
+      {/* Footer Info Area */}
+      <div className="p-3 border-t border-slate-200/80 text-[11px] text-slate-400 space-y-1.5 bg-white/40">
+        <div className="flex items-center justify-between">
+          <span>所属企业</span>
+          <span className="font-mono text-slate-600 font-medium">
+            {currentOrg.badge ?? "默认企业"}
+          </span>
         </div>
-
-        {/* Current Admin Card */}
-        <div className="p-2 rounded bg-white border border-slate-200/80 flex items-center justify-between">
-          <div className="flex items-center space-x-2 truncate">
-            <div className="w-6 h-6 rounded bg-slate-800 text-white font-medium text-[10px] flex items-center justify-center shrink-0">
-              {user.initials}
-            </div>
-            <div className="truncate">
-              <div className="text-xs font-semibold text-slate-800 truncate">
-                {user.name}
-              </div>
-              <div className="text-[10px] text-slate-400 truncate">
-                {user.title}
-              </div>
-            </div>
-          </div>
+        <div className="flex items-center justify-between">
+          <span>组织版本</span>
+          <span className="text-slate-600">{currentOrg.plan}</span>
+        </div>
+        <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
+          <span>统一项目管理 · Phase 2</span>
+          <span>DocFabric</span>
         </div>
       </div>
     </aside>

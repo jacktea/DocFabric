@@ -1,0 +1,82 @@
+{
+  "date": "2026-10-20",
+  "owner": "Gemini 3.8 Flash",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "a414e4ae6b4871d92fef4419ebf42ec4555f834a",
+  "branch": "codex/phase-2-editor-admin",
+  "environment": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TypeScript 5.9.3. Headless Chrome screenshot verification enabled.",
+  "gitOperations": [
+    {
+      "command": "git status --short --branch",
+      "exitCode": 0,
+      "result": "Branch codex/phase-2-editor-admin ahead 2 from origin baseline."
+    },
+    {
+      "command": "git rev-parse HEAD",
+      "exitCode": 0,
+      "result": "Fixed starting HEAD: a414e4ae6b4871d92fef4419ebf42ec4555f834a"
+    }
+  ],
+  "commands": [
+    {
+      "command": "node docs/issues/evidence/P2-T001-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Admission audit passed before mutation: status Done, review self_review_passed, protectedFiles 898, historicalMigrationsPreserved 15."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Prettier code style check and tsc --noEmit passed across workspace without errors."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Root test suite: 58 tests passed; admin-web: 7 tests passed; site-renderer: 9 tests passed; core-client: passed; kdoc-tiptap: 61 tests passed; Go unit test suites passed."
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "admin-web build passed (Vite + tsc); site-renderer built; core-client built; kdoc-tiptap built; Go built."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "15 migrations checked, KDoc V1 schema checked, 49 OpenAPI operations verified, protocol cases reproducible."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Codegen check: 0.11.0, 49 operations, Go interface / TS paths / manifest reproducible."
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "7/7 frontend unit and invariant tests passed: Hub/Shell invariants, scope isolation, domain mapping, template blank constraint, switcher filtering."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "8 scenarios captured with Headless Chrome into docs/issues/evidence/screenshots/ (including P2-T002-project-hub-create-modal)."
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T002-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Fixed baseline a414e4ae6b4871d92fef4419ebf42ec4555f834a verified; 871 historical files byte-identical, other 93 issues and 9 gates intact."
+    }
+  ]
+}

@@ -675,11 +675,11 @@
       "phase": 2,
       "epic": "P2-E01",
       "title": "Project Hub、Shell 与切换",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P1-EXIT"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Gemini 3.8 Flash",
+      "review": "self_review_passed",
       "path": "phase-2/P2-T002.md"
     },
     {

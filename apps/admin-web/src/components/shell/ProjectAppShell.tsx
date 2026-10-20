@@ -1,8 +1,8 @@
 import React from "react";
-import type { Organization, Project, OperatorUser } from "../../types";
-import { TopBar } from "../layout/TopBar";
-import { ProjectSidebar } from "../layout/ProjectSidebar";
-import { WorkspaceSlot } from "./WorkspaceSlot";
+import type { Organization, Project, OperatorUser } from "../../types.ts";
+import { TopBar } from "../layout/TopBar.tsx";
+import { ProjectSidebar } from "../layout/ProjectSidebar.tsx";
+import { WorkspaceSlot } from "./WorkspaceSlot.tsx";
 
 interface ProjectAppShellProps {
   currentOrg: Organization;
@@ -14,6 +14,7 @@ interface ProjectAppShellProps {
   onSelectRoute: (routeId: string) => void;
   onSelectProject: (project: Project) => void;
   onNavigateToHub: () => void;
+  onOpenCreateProject?: () => void;
 }
 
 export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
@@ -26,6 +27,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   onSelectRoute,
   onSelectProject,
   onNavigateToHub,
+  onOpenCreateProject,
 }) => {
   return (
     <div className="h-full flex flex-col overflow-hidden bg-slate-50">
@@ -51,6 +53,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           onSelectRoute={onSelectRoute}
           onSelectProject={onSelectProject}
           onNavigateToHub={onNavigateToHub}
+          onOpenCreateProject={onOpenCreateProject}
         />
 
         <WorkspaceSlot

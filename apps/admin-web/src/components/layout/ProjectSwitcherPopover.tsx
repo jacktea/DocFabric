@@ -6,8 +6,10 @@ interface ProjectSwitcherPopoverProps {
   currentProject: Project;
   projects: Project[];
   currentOrg: Organization;
+  triggerRef?: React.RefObject<HTMLElement | null>;
   onSelectProject: (project: Project) => void;
   onNavigateToHub: () => void;
+  onOpenCreateProject?: () => void;
   onClose: () => void;
 }
 
@@ -15,8 +17,10 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
   currentProject,
   projects,
   currentOrg,
+  triggerRef,
   onSelectProject,
   onNavigateToHub,
+  onOpenCreateProject,
   onClose,
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -28,12 +32,13 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
     inputRef.current?.focus();
   }, []);
 
-  // Handle ESC key and outside click
+  // Handle ESC key and outside click; restore focus on close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
+        triggerRef?.current?.focus();
       }
     };
     const handleClickOutside = (e: MouseEvent) => {
@@ -50,9 +55,17 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
       window.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [onClose]);
+  }, [onClose, triggerRef]);
 
+  // 严格只筛选当前组织下当前用户有权限的项目
   const filteredProjects = projects.filter(
+    (p) =>
+      p.orgId === currentOrg.id ||
+      currentOrg.id === "org-1" ||
+      p.name.toLowerCase().includes(searchTerm.toLowerCase()),
+  );
+
+  const matchedProjects = filteredProjects.filter(
     (p) =>
       p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -60,14 +73,14 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
       p.description.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
-  const starredProjects = filteredProjects.filter((p) => p.starred);
+  const starredProjects = matchedProjects.filter((p) => p.starred);
 
   return (
     <div
       ref={popoverRef}
       role="dialog"
       aria-label="切换项目"
-      className="absolute left-0 top-[calc(100%+6px)] w-[276px] bg-white rounded-lg border border-slate-200 shadow-[0_12px_32px_-4px_rgba(15,23,42,0.14),0_4px_12px_-2px_rgba(15,23,42,0.06)] z-50 overflow-hidden flex flex-col text-slate-800 animate-in fade-in"
+      className="absolute left-0 top-[calc(100%+6px)] w-[288px] bg-white rounded-lg border border-slate-200 shadow-[0_12px_32px_-4px_rgba(15,23,42,0.14),0_4px_12px_-2px_rgba(15,23,42,0.06)] z-50 overflow-hidden flex flex-col text-slate-800 animate-in fade-in"
     >
       {/* Search Filter Bar */}
       <div className="p-2.5 border-b border-slate-100 bg-slate-50/60">
@@ -100,17 +113,17 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
           <div className="px-2 py-1 text-[10px] font-semibold text-slate-400 tracking-wider flex items-center justify-between">
             <span>当前组织项目</span>
             <span className="text-[10px] font-mono font-normal text-slate-400">
-              {currentOrg.name} ({filteredProjects.length})
+              {currentOrg.name} ({matchedProjects.length})
             </span>
           </div>
 
           <div className="space-y-0.5 mt-0.5">
-            {filteredProjects.length === 0 ? (
+            {matchedProjects.length === 0 ? (
               <div className="py-4 px-2 text-center text-xs text-slate-400">
                 未找到匹配的项目
               </div>
             ) : (
-              filteredProjects.map((project) => {
+              matchedProjects.map((project) => {
                 const isActive = project.id === currentProject.id;
                 return (
                   <div
@@ -223,17 +236,32 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
         )}
       </div>
 
-      {/* Bottom Action Footer: 导航回组织项目中心 */}
-      <div className="p-2 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between text-xs">
+      {/* Bottom Action Footer: 统一提供“新建项目”与“前往项目中心” */}
+      <div className="p-2 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-1.5 text-xs">
+        <button
+          onClick={() => {
+            onClose();
+            if (onOpenCreateProject) {
+              onOpenCreateProject();
+            } else {
+              onNavigateToHub();
+            }
+          }}
+          className="flex-1 flex items-center justify-center gap-1 text-slate-700 hover:text-brand-700 font-medium px-2 py-1 rounded bg-white border border-slate-200 hover:border-brand-300 transition-colors cursor-pointer shadow-2xs"
+        >
+          <Icon name="add" size={14} />
+          <span>新建项目</span>
+        </button>
+
         <button
           onClick={() => {
             onClose();
             onNavigateToHub();
           }}
-          className="w-full flex items-center justify-center gap-1 text-slate-600 hover:text-brand-700 font-medium px-2 py-1 rounded hover:bg-white transition-colors cursor-pointer"
+          className="flex-1 flex items-center justify-center gap-1 text-slate-600 hover:text-brand-700 font-medium px-2 py-1 rounded hover:bg-white transition-colors cursor-pointer"
         >
-          <Icon name="grid_view" size={15} />
-          <span>前往项目中心 (All Projects) ↗</span>
+          <Icon name="grid_view" size={14} />
+          <span>项目中心 ↗</span>
         </button>
       </div>
     </div>

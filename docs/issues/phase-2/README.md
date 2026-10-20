@@ -2,7 +2,7 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 15 个 Issue，归为 4 个 Epic。2026-10-20 经用户授权正式进入 Phase 2：Phase 1 已推送并合并远端 main（`9b509bf`），所有 Phase 2 任务共用 `codex/phase-2-editor-admin` 分支。P2-T001 已交付 Adapter / execution / Done / self_review_passed（1/15；根六项和 61 项专项测试通过；单独自审，非独立审查），见 [证据](../evidence/P2-T001.md)。下一候选仅准备 [P2-T002 提示词](../handoffs/P2-T002-next-session.md)，未执行，其余 14 项保持 Planned / outline；按项细化，不按此目录自动批量执行。状态始终以注册表为准。
+本阶段 15 个 Issue，归为 4 个 Epic。2026-10-20 经用户授权正式进入 Phase 2：Phase 1 已推送并合并远端 main（`9b509bf`），所有 Phase 2 任务共用 `codex/phase-2-editor-admin` 分支。P2-T001 已交付 Adapter（Done / self_review_passed）；P2-T002 已交付 Project Hub、Shell 与切换（Done / self_review_passed，Owner Gemini 3.8 Flash，根六项与 7 项前端测试全绿，8 个场景截图捕获），见 [证据](../evidence/P2-T002.md)。Phase 2 当前已交付 2/15 项；下一候选仅准备 [P2-T003 提示词](../handoffs/P2-T003-next-session.md)，未执行，其余 13 项保持 Planned / outline；按项细化，不按此目录自动批量执行。状态始终以注册表为准。
 
 ## P2-E01
 
