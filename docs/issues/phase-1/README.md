@@ -1,6 +1,6 @@
 # Phase 1 — Knowledge Core
 
-P1-EXIT 门禁复核已进入 **Review / self_review_pending**（Owner Gemini 4 Argon (High)）：`P1-T001`～`P1-T012` 全部 12 项交付经跨模型独立复核确认，受控补勾 `P1-T002`/`T003`/`T007`/`T009` 验收复选框并修正 `P1-T003` ADR-012 相对链接；根六项、`pnpm core:integration`（12 套套件、1260 条响应、49 操作、477 条事件与配对审计）与四项 smoke 全部 exit 0，见 [P1-EXIT 证据](../evidence/P1-EXIT.md)。仅准备 [P2-T001 下一会话提示词](../handoffs/P2-T001-next-session.md)，不自动启动 Phase 2。
+P1-EXIT 门禁复核已 **Done / self_review_passed**（Owner Gemini 4 Argon (High)；对 `P1-T001`～`P1-T012` 为跨模型独立复核，对本 Gate 材料自身为单独自审，非独立审查）：受控补勾 `P1-T002`/`T003`/`T007`/`T009` 验收复选框并修正 `P1-T003` ADR-012 相对链接；根六项、`pnpm core:integration`（12 套套件、1260 条响应、49 操作、477 条事件与配对审计）与四项 smoke 全部 exit 0，见 [P1-EXIT 证据](../evidence/P1-EXIT.md) 与 [复核记录](../evidence/P1-EXIT-review.md)。仅准备 [P2-T001 下一会话提示词](../handoffs/P2-T001-next-session.md)，不自动启动 Phase 2。
 
 P1-T012 已完成真实 API 联合场景和全部验收命令，Review 后单独同模型自审通过，
 **Done / self_review_passed（非独立审查）**；Phase 1 当前 **12/12 Done**。

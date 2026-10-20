@@ -34,10 +34,10 @@ Phase 1 — Knowledge Core
 ### Evidence Record
 
 - Owner / environment / baseline: Gemini 4 Argon (High)，2026-10-20；cwd `/Users/xiaogang/github/jacktea/DocFabric`；干净开工基线 `codex/phase-1-knowledge-core@f15025588eab1224cb23ad8a0cd7125bbabaab95`；隔离 Docker PostgreSQL 17.2 与固定摘要 RustFS 1.0.3。
-- Completed dependencies and review: `P0-EXIT` 及 `P1-T001`～`P1-T012` 全部 12 项依赖均已 Done，本轮由 Gemini 4 Argon (High) 完成跨模型独立复核（并受控补勾 `P1-T002`/`T003`/`T007`/`T009` 验收复选框及修正 `P1-T003` ADR-012 相对链接）；Planned → Ready → In Progress → Review / self_review_pending。
+- Completed dependencies and review: `P0-EXIT` 及 `P1-T001`～`P1-T012` 全部 12 项依赖均已 Done，本轮由 Gemini 4 Argon (High) 完成跨模型独立复核（并受控补勾 `P1-T002`/`T003`/`T007`/`T009` 验收复选框及修正 `P1-T003` ADR-012 相对链接）；Planned → Ready → In Progress → Review → 单独自审通过 → Done / self_review_passed。
 - Actual commands / cwd / exit codes: 开工前 `node docs/issues/evidence/P1-T012-audit.mjs`、根六项（`toolchain:check`/`lint`/`test`/`build`/`validate-contracts`/`codegen:check`）、`pnpm core:integration`（12 套套件、1260 条真实 HTTP 响应、49 操作、477 条实时事件与配对审计、18 来源/24 写操作）、`PGDATABASE=docfabric_migration_smoke pnpm db:smoke`（15 迁移/43 表）、`db:constraints`、`server:smoke`、`worker:smoke` 全部 exit 0；完整账目见 [P1-EXIT-commands.json](evidence/P1-EXIT-commands.json)。
-- Evidence paths / limitations: [逐项门禁复核与判定证据](evidence/P1-EXIT.md)、[命令台账](evidence/P1-EXIT-commands.json)、[固定实际基线审计](evidence/P1-EXIT-audit.mjs)。仅本地执行与提交，未推送或触发新 HEAD 远端 CI；Admin/Renderer 仍为离线 fixture，Worker 生产注册表仅 `outbox.probe`，无完整 UI、发布、搜索或完整 V1 完成声明。
-- Gate review: **Review / self_review_pending**；等待对本轮 Gate 候选提交进行单独同模型复核（对 P1-T001～T012 为跨模型独立复核，对本 Gate 材料自身为自审，非独立审查）。下一候选仅准备 [P2-T001](handoffs/P2-T001-next-session.md)，不认领、不自动执行。
+- Evidence paths / limitations: [逐项门禁复核与判定证据](evidence/P1-EXIT.md)、[候选单独复核](evidence/P1-EXIT-review.md)、[命令台账](evidence/P1-EXIT-commands.json)、[固定实际基线审计](evidence/P1-EXIT-audit.mjs)。仅本地执行与提交，未推送或触发新 HEAD 远端 CI；Admin/Renderer 仍为离线 fixture，Worker 生产注册表仅 `outbox.probe`，无完整 UI、发布、搜索或完整 V1 完成声明。
+- Gate review: **Done / self_review_passed**；候选提交 `65f11a598c1252572df60ff6e81472735e770a42` 经单独同模型复核通过后正式放行 Knowledge Core（对 P1-T001～T012 为跨模型独立复核，对本 Gate 材料自身为自审，非独立审查）。不自动启动 Phase 2，不推送/合并/部署；下一候选仅准备 [P2-T001](handoffs/P2-T001-next-session.md)。
 
 ## P2-EXIT
 

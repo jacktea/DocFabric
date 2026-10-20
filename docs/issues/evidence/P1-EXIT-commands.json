@@ -78,8 +78,43 @@
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "exitCode": 0,
       "result": "Real docfabric-worker binary with disposable PostgreSQL 17.2: config diagnostics, real-DB Go worker tests, FOR UPDATE SKIP LOCKED boundary, outbox.probe completion, unknown event retry/backoff/dead-letter, two concurrent workers processing 8 events exactly once, SIGTERM graceful exit 0."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-EXIT-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "At Review candidate 65f11a598c1252572df60ff6e81472735e770a42 and final Done: 893 historical files protected, 4 Issue files verified for exact checkbox/link repairs, 94 Issues and 8 other Gates unchanged, 15 migrations preserved."
     }
   ],
+  "reviewChecks": {
+    "candidate": "65f11a598c1252572df60ff6e81472735e770a42",
+    "kind": "cross-model independent review of P1-T001..T012; separate same-model self-review of P1-EXIT Gate package (not independent review of Gate package)",
+    "fixedAuditExitCode": 0,
+    "gitDiffCheckExitCode": 0,
+    "finding": "None on Review candidate 65f11a598c1252572df60ff6e81472735e770a42; initial pre-commit formatting/backtick link match in P1-EXIT.md was resolved before the Review commit."
+  },
+  "finalChecks": {
+    "command": "node docs/issues/evidence/P1-EXIT-audit.mjs",
+    "exitCode": 0,
+    "result": {
+      "status": "Done",
+      "review": "self_review_passed",
+      "changedFiles": 14,
+      "protectedFiles": 893,
+      "repairedIssueFiles": 4,
+      "issuesUnchanged": 94,
+      "otherGatesUnchanged": 8,
+      "historicalMigrationsPreserved": 15
+    },
+    "gitDiffCheckExitCode": 0,
+    "nextCandidate": {
+      "id": "P2-T001",
+      "status": "Planned",
+      "specification": "outline",
+      "owner": null,
+      "action": "handoff preparation only"
+    }
+  },
   "limitations": [
     "Cross-model independent review was performed on P1-T001 through P1-T012 implementations and evidence; review of the P1-EXIT Gate package itself is a separate same-model self-review (not independent review).",
     "No remote git push or new remote CI run was executed in this session; local verification does not claim to be a remote CI run on the new HEAD.",

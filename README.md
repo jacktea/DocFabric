@@ -1,6 +1,6 @@
 # DocFabric
 
-P1-EXIT 门禁复核 **Review / self_review_pending**：对 `P1-T001`～`P1-T012` 完成跨模型独立复核，并实测根六项、`pnpm core:integration`（12 套真实 PostgreSQL/HTTP/RustFS 套件、49 操作、1260 条响应、477 条 Core 事件与配对审计）及四项 smoke 全部 exit 0；见 [P1-EXIT 证据](docs/issues/evidence/P1-EXIT.md)。下一候选仅准备 [P2-T001 交接](docs/issues/handoffs/P2-T001-next-session.md)，不自动启动 Phase 2。
+P1-EXIT 门禁复核 **Done / self_review_passed**（对 `P1-T001`～`P1-T012` 为跨模型独立复核，对本 Gate 材料自身为单独同模型自审，非独立审查）：实测根六项、`pnpm core:integration`（12 套真实 PostgreSQL/HTTP/RustFS 套件、49 操作、1260 条响应、477 条 Core 事件与配对审计）及四项 smoke 全部 exit 0；见 [P1-EXIT 证据](docs/issues/evidence/P1-EXIT.md) 与 [复核记录](docs/issues/evidence/P1-EXIT-review.md)。Phase 1（Knowledge Core）正式退出，下一候选仅准备 [P2-T001 交接](docs/issues/handoffs/P2-T001-next-session.md)，不自动启动 Phase 2。
 
 P1-T012 联合验收 **Done / 自审通过（非独立审查）**：
 十二套真实 PostgreSQL/HTTP/RustFS 场景覆盖 49 个操作，1260 条响应及 477 条事件/配对审计；

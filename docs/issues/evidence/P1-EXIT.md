@@ -5,10 +5,10 @@
 - 工作目录（cwd）：`/Users/xiaogang/github/jacktea/DocFabric`
 - 工作分支与实际开工基线：`codex/phase-1-knowledge-core@f15025588eab1224cb23ad8a0cd7125bbabaab95`（开工前 `git status --short --branch` 干净；`main`、`origin/main` 与 `codex/p0-t001-workspace` 均保持 `ccd4c73cfead70bde532e6acd03796dc5267a6e3`）
 - 开工前置审计：`node docs/issues/evidence/P1-T012-audit.mjs` 退出码 `0`（保护 885 个历史文件、93 个其他 Issue、9 个 Gate 与 15 份历史迁移）
-- 准入与状态流转：现场逐项复核 `P0-EXIT` 及 `P1-T001`～`P1-T012` 全部 12 项依赖的源码、迁移、契约与证据后，`Planned → Ready → In Progress → Review / self_review_pending`
+- 准入与状态流转：现场逐项复核 `P0-EXIT` 及 `P1-T001`～`P1-T012` 全部 12 项依赖的源码、迁移、契约与证据后，`Planned → Ready → In Progress → Review / self_review_pending → Done / self_review_passed`
 - 审查性质说明：
   1. **对 `P1-T001`～`P1-T012` 十二项交付**：原实现与自审由 `Codex (GPT-6)`（8 项）及 `ZCode (GLM-5.3)`（4 项）完成；本轮由 `Gemini 4 Argon (High)` 对全部源码、SQL 迁移、契约与证据进行**跨模型独立复核**（同时保留各 Issue 原记录中的 `self_review_passed` 历史事实，不篡改原自审归属）。
-  2. **对 `P1-EXIT` 门禁判定材料自身**：在本地 `Review` 候选提交后，由同一模型 `Gemini 4 Argon (High)` 执行单独复核（**对 Gate 自身材料为自审，非独立审查**）。
+  2. **对 `P1-EXIT` 门禁判定材料自身**：在本地 `Review` 候选提交 `65f11a598c1252572df60ff6e81472735e770a42` 后，由同一模型 `Gemini 4 Argon (High)` 执行单独复核通过（见 [P1-EXIT-review.md](P1-EXIT-review.md)；**对 Gate 自身材料为自审，非独立审查**）。
 
 ---
 
@@ -79,7 +79,7 @@
 
 ## 4. 固定基线保护、审查与门禁结论
 
-- **固定实际基线审计**：[P1-EXIT-audit.mjs](P1-EXIT-audit.mjs) 以本轮开工 HEAD `f15025588eab1224cb23ad8a0cd7125bbabaab95` 为固定基线，保护全部 **892** 个未触碰历史文件（含全部 Go/TS 源码、15 份 SQL 迁移、全部正式契约/fixture/生成物、全部前序证据与历史审计脚本、其余 90 个 Issue 文件）SHA-1 逐字节不变；对 `P1-T002.md`、`P1-T003.md`、`P1-T007.md`、`P1-T009.md` 实施精确字符串替换断言；确保 94 个 Issue 状态、8 个其他 Gate 与 32 个 Epic 不变；校验全部 12 个 Phase 1 Issue 无未勾选复选框且全部本地 Markdown 链接有效。
+- **固定实际基线审计**：[P1-EXIT-audit.mjs](P1-EXIT-audit.mjs) 以本轮开工 HEAD `f15025588eab1224cb23ad8a0cd7125bbabaab95` 为固定基线，保护全部 **893** 个未触碰历史文件（含全部 Go/TS 源码、15 份 SQL 迁移、全部正式契约/fixture/生成物、全部前序证据与历史审计脚本、其余 90 个 Issue 文件）SHA-1 逐字节不变；对 `P1-T002.md`、`P1-T003.md`、`P1-T007.md`、`P1-T009.md` 实施精确字符串替换断言；确保 94 个 Issue 状态、8 个其他 Gate 与 32 个 Epic 不变；校验全部 12 个 Phase 1 Issue 无未勾选复选框且全部本地 Markdown 链接有效。候选提交 `65f11a598c1252572df60ff6e81472735e770a42` 经 [单独复核](P1-EXIT-review.md) 通过后更新为 **Done / self_review_passed**。
 - **已知边界与不越界声明**：
   - 本轮仅本地提交，未执行 `git push`、未触发远端 CI（不将本地同命令通过冒充新 HEAD 的远端 CI 结果）、未合并分支或部署。
   - Phase 1 仅完成 Knowledge Core 后端模型、API、基础权限、对象存储与事务变更事件/审计；Admin Web 与 Site Renderer 仍处于离线 fixture 状态，结构化编辑器、真实管理 UI、站点发布构建/激活/回滚、Meilisearch 索引与搜索均属于后续 Phase 2～4 任务。
