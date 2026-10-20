@@ -27,6 +27,10 @@ export const App: React.FC = () => {
   const [initialSwitcherOpen, setInitialSwitcherOpen] = useState(false);
   const [initialSearchTerm, setInitialSearchTerm] = useState("");
   const [initialCreateModalOpen, setInitialCreateModalOpen] = useState(false);
+  const [initialSpaceId, setInitialSpaceId] = useState<string | null>(null);
+  const [initialSpaceTab, setInitialSpaceTab] = useState<
+    "overview" | "structure" | "permissions" | "settings"
+  >("overview");
   const [shellCreateModalOpen, setShellCreateModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +68,21 @@ export const App: React.FC = () => {
 
       const searchParam = searchParams.get("search") || "";
       setInitialSearchTerm(searchParam);
+
+      const spaceIdParam = searchParams.get("spaceId");
+      setInitialSpaceId(spaceIdParam);
+
+      const tabParam = searchParams.get("tab");
+      if (
+        tabParam === "overview" ||
+        tabParam === "structure" ||
+        tabParam === "permissions" ||
+        tabParam === "settings"
+      ) {
+        setInitialSpaceTab(tabParam);
+      } else {
+        setInitialSpaceTab("overview");
+      }
 
       if (!path || path.startsWith("org")) {
         setActiveScope("org");
@@ -184,6 +203,8 @@ export const App: React.FC = () => {
         activeRoute={activeProjectRoute}
         initialSwitcherOpen={initialSwitcherOpen}
         initialCreateOpen={initialCreateModalOpen}
+        initialSpaceId={initialSpaceId}
+        initialSpaceTab={initialSpaceTab}
         onSelectRoute={handleSelectProjectRoute}
         onSelectProject={handleSelectProject}
         onNavigateToHub={handleNavigateToHub}

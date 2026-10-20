@@ -699,11 +699,11 @@
       "phase": 2,
       "epic": "P2-E01",
       "title": "Space 管理与内容结构四页",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P1-EXIT", "P2-T002"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Gemini 3.8 Flash",
+      "review": "self_review_passed",
       "path": "phase-2/P2-T004.md"
     },
     {

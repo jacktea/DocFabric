@@ -165,6 +165,53 @@ try {
       height: 1024,
       description: "768x1024 窄屏移动端文档列表视图",
     },
+    {
+      name: "P2-T004-spaces-list-desktop",
+      url: `${baseUrl}/#/project/airplm/spaces`,
+      width: 1440,
+      height: 1000,
+      description:
+        "知识空间管理列表默认视图（对应选定原型 5381cb407acd4f02b3c9dacdaa087597，包含统计条、多维过滤、空间表格及右侧 Inspector 检查器）",
+    },
+    {
+      name: "P2-T004-space-overview-desktop",
+      url: `${baseUrl}/#/project/airplm/spaces?spaceId=space-user-guide&tab=overview`,
+      width: 1440,
+      height: 1000,
+      description:
+        "空间概览页（对应选定原型 55434780443a4991890f936bc704e50c，文档总数指标、结构健康度、发布态势分布与骨架树预览）",
+    },
+    {
+      name: "P2-T004-space-structure-desktop",
+      url: `${baseUrl}/#/project/airplm/spaces?spaceId=space-user-guide&tab=structure`,
+      width: 1440,
+      height: 1000,
+      description:
+        "空间内容结构页（对应选定原型 1677ec2b21ab4fd4b0f515b45758fb12，树形集合导航、根文档展示、同文档多 occurrence 引用不复制、右侧节点属性与集合归属管理）",
+    },
+    {
+      name: "P2-T004-space-permissions-desktop",
+      url: `${baseUrl}/#/project/airplm/spaces?spaceId=space-user-guide&tab=permissions`,
+      width: 1440,
+      height: 1000,
+      description:
+        "空间权限页（对应选定原型 1f3ef54bcad747e49515014e99126178，权限四指标、继承项目权限模式与直接授权列表）",
+    },
+    {
+      name: "P2-T004-space-settings-desktop",
+      url: `${baseUrl}/#/project/airplm/spaces?spaceId=space-user-guide&tab=settings`,
+      width: 1440,
+      height: 1000,
+      description:
+        "空间设置与归档页（对应选定原型 fe3eb236c4dc46f6b843ff5a5cc600ff / 本地语义修正版，空间基础设置、新建文档默认值、站点引用与归档入口）",
+    },
+    {
+      name: "P2-T004-spaces-tablet-1024",
+      url: `${baseUrl}/#/project/airplm/spaces`,
+      width: 1024,
+      height: 768,
+      description: "1024x768 平板响应式空间列表视图",
+    },
   ];
 
   const results = [];
@@ -187,6 +234,7 @@ try {
           `--user-data-dir=${tmpProfile}`,
           "--no-first-run",
           "--no-default-browser-check",
+          "--virtual-time-budget=2000",
           `--screenshot=${outFile}`,
           `--window-size=${s.width},${s.height}`,
           "--hide-scrollbars",

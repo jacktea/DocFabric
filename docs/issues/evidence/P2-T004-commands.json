@@ -1,0 +1,66 @@
+{
+  "issue": "P2-T004",
+  "baseline": "f64b164e93bb09ca6e583fd6f9b13911a5f587bb",
+  "commands": [
+    {
+      "command": "git status --short --branch",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "准入检查：确认分支为 codex/phase-2-editor-admin 且工作区无未跟踪破坏"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T003-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "准入检查：前序 P2-T003 交付基线与历史字节保护审计"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根六项检查之一：开发工具链版本一致性验证"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根六项检查之二：全局格式与代码质量验证 (Go/TS/Prettier)"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根六项检查之三：全局单元与集成测试套件验证"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根六项检查之四：Monorepo 全包生产构建验证 (Go/Vite/Astro/TS)"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根六项检查之五：OpenAPI 49 操作、KDoc 与 Publication 跨契约兼容性验证"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根六项检查之六：代码生成可复现性检查"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "Admin Web 前端单元测试套件（19 项测试全绿，含 Space 管理 7 项专项测试）"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "自动化无头 Chrome 截图捕获（含 P2-T004 空间列表、概览、结构、权限、设置及响应式场景）"
+    }
+  ]
+}

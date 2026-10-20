@@ -80,11 +80,33 @@ export interface OrgNavItem {
 
 export type EditorialState = "draft" | "in_review" | "approved" | "archived";
 
+export interface SpaceSiteRef {
+  id: string;
+  name: string;
+  type: string;
+  docCount: number;
+}
+
 export interface SpaceItem {
   id: string;
   projectId: string;
   name: string;
   lifecycle: "active" | "archived";
+  slug?: string;
+  description?: string;
+  docCount?: number;
+  collectionCount?: number;
+  defaultLocale?: string;
+  defaultAudience?: "public" | "customer" | "partner" | "internal" | "private";
+  defaultVersion?: string;
+  ownerTeam?: string;
+  ownerName?: string;
+  sitesCount?: number;
+  sites?: SpaceSiteRef[];
+  updatedAt?: string;
+  permissionMode?: "inherit" | "restricted";
+  metadataVersion?: string;
+  etag?: string;
 }
 
 export interface CollectionItem {
@@ -93,6 +115,34 @@ export interface CollectionItem {
   projectId: string;
   parentId: string | null;
   name: string;
+  position?: number;
+  docCount?: number;
+  metadataVersion?: string;
+  etag?: string;
+}
+
+export interface SpaceDirectGrant {
+  id: string;
+  targetId: string;
+  targetName: string;
+  targetType: "user" | "team";
+  email?: string;
+  role: "administrator" | "editor" | "reviewer" | "viewer";
+  source: string;
+  grantedBy: string;
+  grantedAt: string;
+}
+
+export interface SpaceStats {
+  totalDocs: number;
+  draftDocs: number;
+  inReviewDocs: number;
+  approvedDocs: number;
+  collectionCount: number;
+  maxDepth: number;
+  rootDocsCount: number;
+  multiCollectionDocsCount: number;
+  approvedRate: number;
 }
 
 export interface DocumentCollectionRef {

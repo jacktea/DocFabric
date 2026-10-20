@@ -112,6 +112,49 @@ export interface CoreCreateDocumentRequest {
   membership: CoreMembership;
 }
 
+export interface CoreCreateSpaceRequest {
+  name: string;
+}
+
+export interface CoreUpdateSpaceRequest {
+  name: string;
+}
+
+export interface CoreCreateCollectionRequest {
+  name: string;
+  parentId?: string | null;
+}
+
+export interface CoreUpdateCollectionRequest {
+  name?: string;
+  parentId?: string | null;
+  position?: number;
+}
+
+export interface CorePermissionSource {
+  scope: "project" | "space" | "document";
+  scopeId: string;
+  role: "administrator" | "editor" | "reviewer" | "viewer";
+  inherited: boolean;
+}
+
+export interface CorePermissionView {
+  principalId: string;
+  organizationId: string;
+  projectId: string;
+  spaceId: string | null;
+  documentId: string | null;
+  mode: "inherit" | "restricted" | "custom";
+  actions: string[];
+  sources: CorePermissionSource[];
+}
+
+export interface CorePermissionUpdate {
+  userId?: string;
+  role?: "administrator" | "editor" | "reviewer" | "viewer" | null;
+  mode?: "inherit" | "restricted" | "custom";
+}
+
 export interface CoreApiErrorResponse {
   code: string;
   message: string;

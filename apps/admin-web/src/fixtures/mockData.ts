@@ -16,6 +16,7 @@ import type {
   SpaceItem,
   CollectionItem,
   DocumentItem,
+  SpaceDirectGrant,
 } from "../types.ts";
 
 export const FIXTURE_USER: OperatorUser = {
@@ -307,7 +308,7 @@ export const ORG_NAV_ITEMS: OrgNavItem[] = [
   },
 ];
 
-// ================= P2-T003 文档管理聚合列表 Fixtures =================
+// ================= P2-T003 / P2-T004 文档管理与 Space 四页 Fixtures =================
 
 export const FIXTURE_SPACES: SpaceItem[] = [
   {
@@ -315,35 +316,155 @@ export const FIXTURE_SPACES: SpaceItem[] = [
     projectId: "project-airplm",
     name: "用户指南",
     lifecycle: "active",
+    slug: "user-guide",
+    description: "面向产品用户的使用说明、操作指南与常见任务。",
+    docCount: 128,
+    collectionCount: 8,
+    defaultLocale: "zh-CN",
+    defaultAudience: "customer",
+    defaultVersion: "v3.0",
+    ownerTeam: "产品知识团队",
+    ownerName: "刘芳",
+    sitesCount: 2,
+    sites: [
+      {
+        id: "site-help-center",
+        name: "帮助中心 (Help Center)",
+        type: "help_center",
+        docCount: 120,
+      },
+      {
+        id: "site-internal-kb",
+        name: "内部运营知识库",
+        type: "internal_kb",
+        docCount: 8,
+      },
+    ],
+    updatedAt: "2026-10-18 14:20",
+    permissionMode: "inherit",
+    metadataVersion: "v-space-user-guide-01",
+    etag: 'W/"space-user-guide-etag-1"',
   },
   {
     id: "space-dev-knowledge",
     projectId: "project-airplm",
     name: "开发者知识",
     lifecycle: "active",
+    slug: "dev-knowledge",
+    description: "API 使用指南、SDK、身份认证与集成说明。",
+    docCount: 76,
+    collectionCount: 5,
+    defaultLocale: "zh-CN",
+    defaultAudience: "public",
+    defaultVersion: "v3.0",
+    ownerTeam: "API 团队",
+    ownerName: "张伟",
+    sitesCount: 1,
+    sites: [
+      {
+        id: "site-dev-portal",
+        name: "Developer Portal",
+        type: "developer_portal",
+        docCount: 76,
+      },
+    ],
+    updatedAt: "2026-10-16 11:05",
+    permissionMode: "inherit",
+    metadataVersion: "v-space-dev-01",
+    etag: 'W/"space-dev-etag-1"',
   },
   {
     id: "space-internal-rd",
     projectId: "project-airplm",
     name: "内部研发",
     lifecycle: "active",
+    slug: "internal-rd",
+    description: "架构设计、ADR、研发规范与工程实践。",
+    docCount: 68,
+    collectionCount: 12,
+    defaultLocale: "zh-CN",
+    defaultAudience: "internal",
+    defaultVersion: "v3.0",
+    ownerTeam: "研发效能团队",
+    ownerName: "孙强",
+    sitesCount: 1,
+    sites: [
+      {
+        id: "site-internal-kb",
+        name: "内部知识库",
+        type: "internal_kb",
+        docCount: 68,
+      },
+    ],
+    updatedAt: "2026-10-15 16:40",
+    permissionMode: "restricted",
+    metadataVersion: "v-space-rd-01",
+    etag: 'W/"space-rd-etag-1"',
   },
   {
     id: "space-ops-delivery",
     projectId: "project-airplm",
     name: "运维交付",
     lifecycle: "active",
+    slug: "ops-delivery",
+    description: "部署、实施、运维、故障处理与 SOP。",
+    docCount: 52,
+    collectionCount: 7,
+    defaultLocale: "zh-CN",
+    defaultAudience: "internal",
+    defaultVersion: "v3.0",
+    ownerTeam: "运维团队",
+    ownerName: "赵立新",
+    sitesCount: 1,
+    sites: [
+      {
+        id: "site-internal-kb",
+        name: "内部知识库",
+        type: "internal_kb",
+        docCount: 52,
+      },
+    ],
+    updatedAt: "2026-10-14 09:30",
+    permissionMode: "inherit",
+    metadataVersion: "v-space-ops-01",
+    etag: 'W/"space-ops-etag-1"',
   },
 ];
 
 export const FIXTURE_COLLECTIONS: CollectionItem[] = [
-  // space-user-guide collections
+  // space-user-guide collections (树形嵌套与多级排序)
+  {
+    id: "col-quick-start",
+    spaceId: "space-user-guide",
+    projectId: "project-airplm",
+    parentId: null,
+    name: "快速开始",
+    position: 1,
+    docCount: 3,
+    metadataVersion: "v-col-qs-01",
+    etag: 'W/"col-qs-etag-1"',
+  },
   {
     id: "col-admin-guide",
     spaceId: "space-user-guide",
     projectId: "project-airplm",
     parentId: null,
     name: "管理员指南",
+    position: 2,
+    docCount: 3,
+    metadataVersion: "v-col-adm-01",
+    etag: 'W/"col-adm-etag-1"',
+  },
+  {
+    id: "col-identity-perms",
+    spaceId: "space-user-guide",
+    projectId: "project-airplm",
+    parentId: "col-admin-guide",
+    name: "身份与权限",
+    position: 1,
+    docCount: 3,
+    metadataVersion: "v-col-idp-01",
+    etag: 'W/"col-idp-etag-1"',
   },
   {
     id: "col-security-compliance",
@@ -351,13 +472,10 @@ export const FIXTURE_COLLECTIONS: CollectionItem[] = [
     projectId: "project-airplm",
     parentId: null,
     name: "安全与合规",
-  },
-  {
-    id: "col-quick-start",
-    spaceId: "space-user-guide",
-    projectId: "project-airplm",
-    parentId: null,
-    name: "快速开始",
+    position: 3,
+    docCount: 3,
+    metadataVersion: "v-col-sec-01",
+    etag: 'W/"col-sec-etag-1"',
   },
   {
     id: "col-common-ops",
@@ -365,6 +483,10 @@ export const FIXTURE_COLLECTIONS: CollectionItem[] = [
     projectId: "project-airplm",
     parentId: null,
     name: "常见操作",
+    position: 4,
+    docCount: 2,
+    metadataVersion: "v-col-ops-01",
+    etag: 'W/"col-ops-etag-1"',
   },
   // space-dev-knowledge collections
   {
@@ -373,6 +495,8 @@ export const FIXTURE_COLLECTIONS: CollectionItem[] = [
     projectId: "project-airplm",
     parentId: null,
     name: "API 认证",
+    position: 1,
+    docCount: 2,
   },
   {
     id: "col-history-archive",
@@ -380,6 +504,8 @@ export const FIXTURE_COLLECTIONS: CollectionItem[] = [
     projectId: "project-airplm",
     parentId: null,
     name: "历史归档",
+    position: 2,
+    docCount: 1,
   },
   {
     id: "col-sdk-guide",
@@ -387,6 +513,8 @@ export const FIXTURE_COLLECTIONS: CollectionItem[] = [
     projectId: "project-airplm",
     parentId: null,
     name: "SDK 指南",
+    position: 3,
+    docCount: 2,
   },
   // space-internal-rd collections
   {
@@ -395,6 +523,8 @@ export const FIXTURE_COLLECTIONS: CollectionItem[] = [
     projectId: "project-airplm",
     parentId: null,
     name: "研发规范",
+    position: 1,
+    docCount: 4,
   },
   {
     id: "col-arch-design",
@@ -402,6 +532,8 @@ export const FIXTURE_COLLECTIONS: CollectionItem[] = [
     projectId: "project-airplm",
     parentId: null,
     name: "架构设计",
+    position: 2,
+    docCount: 3,
   },
   {
     id: "col-ci-cd",
@@ -409,6 +541,8 @@ export const FIXTURE_COLLECTIONS: CollectionItem[] = [
     projectId: "project-airplm",
     parentId: null,
     name: "CI/CD",
+    position: 3,
+    docCount: 2,
   },
   // space-ops-delivery collections
   {
@@ -417,6 +551,8 @@ export const FIXTURE_COLLECTIONS: CollectionItem[] = [
     projectId: "project-airplm",
     parentId: null,
     name: "部署指引",
+    position: 1,
+    docCount: 3,
   },
   {
     id: "col-contingency-plan",
@@ -424,6 +560,55 @@ export const FIXTURE_COLLECTIONS: CollectionItem[] = [
     projectId: "project-airplm",
     parentId: null,
     name: "应急预案",
+    position: 2,
+    docCount: 2,
+  },
+];
+
+export const FIXTURE_SPACE_DIRECT_GRANTS: SpaceDirectGrant[] = [
+  {
+    id: "grant-1",
+    targetId: "team-product-knowledge",
+    targetName: "产品知识团队",
+    targetType: "team",
+    email: "airplm-doc-core@company.com",
+    role: "administrator",
+    source: "直接授权",
+    grantedBy: "李文华",
+    grantedAt: "2026-10-12",
+  },
+  {
+    id: "grant-2",
+    targetId: "team-tech-writers",
+    targetName: "AirPLM 文档编辑组",
+    targetType: "team",
+    email: "tech-writers@company.com",
+    role: "editor",
+    source: "直接授权",
+    grantedBy: "李文华",
+    grantedAt: "2026-10-08",
+  },
+  {
+    id: "grant-3",
+    targetId: "user-wangmin",
+    targetName: "王敏",
+    targetType: "user",
+    email: "wangmin@company.com",
+    role: "reviewer",
+    source: "直接授权",
+    grantedBy: "李文华",
+    grantedAt: "2026-10-09",
+  },
+  {
+    id: "grant-4",
+    targetId: "user-zhangjian",
+    targetName: "张建",
+    targetType: "user",
+    email: "zhangjian@company.com",
+    role: "viewer",
+    source: "直接授权",
+    grantedBy: "李文华",
+    grantedAt: "2026-10-11",
   },
 ];
 
