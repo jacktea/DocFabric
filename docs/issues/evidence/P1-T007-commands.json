@@ -1,0 +1,159 @@
+{
+  "date": "2026-10-20",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "c797e4c0b4809bd57286e4018199b605e3d01d21",
+  "owner": "ZCode (GLM-5.3)",
+  "evidenceKind": "Actual local exits and derived summaries. Same-model self-review is not independent review. All root commands use the recorded cwd; integration and smoke scripts invoke Go from backend and start disposable PostgreSQL 17.2 and RustFS 1.0.3 (Compose-pinned digests) containers with per-run random object-store credentials that are never printed. No credentials logged.",
+  "commands": [
+    {
+      "command": "git status --short --branch; git rev-parse HEAD; git log -1 --format='%H %s' -- backend/internal/core/revisions.go; git rev-parse main origin/main codex/p0-t001-workspace",
+      "exitCode": 0,
+      "result": "Clean Phase 1 branch at c797e4c0b4809bd57286e4018199b605e3d01d21 (T006 closing commit); Revision source 65a788d35b629cee65666750e44a437dd1800aca not mistaken for HEAD; all three main/P0 refs ccd4c73cfead70bde532e6acd03796dc5267a6e3."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T006-audit.mjs",
+      "exitCode": 0,
+      "result": "Preflight Done/self_review_passed; 822 protected historical files, 93 other Issues, nine Gates, 102 cases/249 exchanges/28 sequences, eleven predecessor migrations preserved. Historical audit never edited."
+    },
+    {
+      "command": "docker info; docker images --digests; docker pull rustfs/rustfs@sha256:9ca9559533b537d10482fe923288b676ad08f92a7069d9a17327fbae3cab688b",
+      "exitCode": 0,
+      "result": "Docker 29.4.0; PostgreSQL 17.2 manifest digest cached; the Compose-pinned RustFS 1.0.3 digest was not cached and was pulled once. Host port 5432 is occupied by an unrelated user container; every script uses random loopback ports."
+    },
+    {
+      "command": "pnpm codegen",
+      "exitCode": 0,
+      "result": "OpenAPI 0.10.0 / 39 operations: generated Go models and strict interface (Asset, AssetVersion, AssetVersionContent, integer version path), TS schema, fixture transport and manifest. Re-run after Prettier reformatted openapi.yaml because the manifest records input hashes."
+    },
+    {
+      "command": "node /tmp fixture generator (not committed); node scripts/openapi-contract.mjs",
+      "exitCode": 0,
+      "result": "First generation serialized the whole fixture files and reformatted 188 historical lines; redone as textual append so every historical entry keeps its exact bytes. 135 cases (51 invalid) / 323 exchanges / 32 sequences validate; one misleading fixture id renamed (replaceAsset-422)."
+    },
+    {
+      "command": "go test ./internal/storage (cwd backend)",
+      "exitCode": 1,
+      "result": "Two unit failures: the key-prefix pattern accepted a leading slash, and the XML error-code test used HEAD (answers carry no body). Fixed the pattern (relative segments only) and read the code on GET; the AWS SigV4 reference vector passed on the first run."
+    },
+    {
+      "command": "go test ./internal/storage ./internal/server ./internal/core (cwd backend)",
+      "exitCode": 0,
+      "result": "SigV4 reference signature 5d672d79…b5d7 reproduced; RFC 3986 encoding; config diagnostics; 404→ErrNotFound and XML code mapping; readiness reports database and storage; required object storage variables named."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "New Assets suite failed once: the test used the editor's Asset ETag for a reviewer's PATCH; the ETag binds principal/role, so 412 was correct. Test corrected to use the reviewer's own representation (kept as an explicit assertion). Eight historical suites passed."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "Pagination subtest picked the wrong Asset for version history because identities are random; hoisted the four-version Asset id from the concurrency subtest. All other subtests passed against real RustFS."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "Nine real PostgreSQL + RustFS + HTTP suites: 982 formal-schema/header-validated responses (eight prior suites keep 886; Assets adds 96 including the declared 503). Live coverage: create/read/replace, exact-version bytes and digests, old version unchanged after replacement with distinct object keys, default/override AltText independence, Space-grant-only denial, archive freeze, cursor binding, exact replay, same-key race, concurrent allocation 3/4, storage 503 without metadata and key reuse, injected database failure after object write with object removal, tampered/missing object integrity. Disposable containers removed."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exitCode": 1,
+      "result": "Server hung at startup after the database connected. Diagnosis: RustFS 1.0.3 answers /health before its S3 API is ready (first signed call 503; HEAD / is 501 and HEAD /health hangs), so the readiness probe was wrong and startup had no retry. Fixed the disposable-store readiness to an unauthenticated GET / refused with 403 and gave the server a bounded retry on 5xx/connection errors within DOCFABRIC_S3_TIMEOUT (4xx fails at once). Reproduced three times before the fix; stderr capture and container logs added to the script for diagnosability."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "Database and object storage configuration diagnostics, unreachable database and unreachable object storage rejected naming the target, bucket created on demand, /readyz 200 with database and storage up, secret never logged, Asset route 401 before identity, SIGTERM exit 0, zero leaked connections; disposable PostgreSQL/RustFS containers and build directory removed."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "exitCode": 0,
+      "result": "Explicit disposable database; 13 ordered versions / 39 exact tables, upgrade/replay/drift/DDL rollback, retained Asset/Snippet history and rotated Asset basis after version inserts; container/volume removed."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "Fresh and T012-prefix upgrade paths: ten guards present only after the full set; asset max+1 allocation rejects duplicate (expected 3, got 2), skip (got 4) and in-place history edits; Asset Project immutable; metadata rotation; existing constraints unchanged; container/volume removed."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 1,
+      "result": "Prettier flagged the three hand-edited contract documents (openapi.yaml, PROTOCOL.md, api/README.md). Formatted them; no historical protected bytes changed under audit."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 1,
+      "result": "Codegen drift in tools/codegen/manifest.json because Prettier changed openapi.yaml after generation. Regenerated with pnpm codegen; codegen:check then passes."
+    },
+    {
+      "command": "git check-ignore backend/internal/storage/client.go",
+      "exitCode": 0,
+      "result": "The repository .gitignore runtime rule storage/ hid the new Go package. Added an explicit !backend/internal/storage/ negation so the source is committed; verified all three files are tracked."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Final root formatting, checkJs, workspace TypeScript and Go checks pass."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Final source: Node 57/57, Admin 3/3, Renderer 9/9, generated client/strict transport replay 382 exchanges over all 39 operations, all Go package tests including storage pass."
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Root/workspace build and Go binaries pass; Renderer builds eight pages."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "13 migration inputs, unchanged KDoc/Publication checks, formal OpenAPI 0.10.0, 135 cases/323 exchanges/32 sequences, reproducible codegen pass."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "0.10.0 / 39 operations; generated outputs and source hashes reproducible."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "Final source rerun: 982 actual HTTP responses validated; TestAssetsIntegration PASS."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "exitCode": 0,
+      "result": "Final source rerun: 13 versions / 39 tables pass."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "Final source rerun: fresh and upgrade suites pass."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "Final source rerun: ten PASS lines, disposable containers removed."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "Real PostgreSQL worker claim, retry/backoff/dead-letter, SKIP LOCKED/redelivery, two-worker claim and graceful shutdown pass; the worker needs no object storage; disposable container/build directory removed."
+    },
+    {
+      "command": "docker ps -a (docfabric-* / dbg-*)",
+      "exitCode": 0,
+      "result": "No disposable or debugging containers remain; temporary probe sources removed."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T007-audit.mjs",
+      "exitCode": 0,
+      "result": "In Progress audit: 46 changed files inside the allowed set, 822 protected historical files, 93 other Issues, nine Gates, all 111/264/28 historical fixture entries and their text preserved as pure appends, twelve historical migrations preserved, no Go/npm dependency change, Compose RustFS digest read not duplicated, .gitignore negation present, no development secret in evidence or code. Review/Done audit follows after evidence/status updates."
+    }
+  ]
+}

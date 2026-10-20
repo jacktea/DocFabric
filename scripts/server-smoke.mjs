@@ -2,6 +2,8 @@
 // which exec inside a network-less container, the server process must reach
 // PostgreSQL over TCP, so the disposable container publishes one port on
 // 127.0.0.1 only (random host port, anonymous volume, removed in finally).
+// P1-T007 adds a disposable RustFS container: the server requires its object
+// store at startup and reports it in /readyz.
 import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,13 +17,16 @@ import {
   migrationDirectory,
   psql,
 } from "./db-migrate.mjs";
+import { startObjectStorage } from "./object-storage.mjs";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const manifest = JSON.parse(
   readFileSync(join(migrationDirectory, "manifest.json"), "utf8"),
 );
 const container = `docfabric-p0-t014-${process.pid}`;
+const objectContainer = `docfabric-p0-t014-rustfs-${process.pid}`;
 const database = "docfabric_server_smoke";
+const bucket = "docfabric-server-smoke";
 const buildDir = mkdtempSync(join(tmpdir(), "docfabric-server-smoke-"));
 const binary = join(buildDir, "docfabric-server");
 /** @param {string[]} args */
@@ -108,16 +113,42 @@ try {
   console.log(
     `PASS: unset database variables rejected with exit ${missing.status} and a named-variable diagnostic`,
   );
+  const databaseOnly = {
+    PGHOST: "127.0.0.1",
+    PGPORT: "5432",
+    PGUSER: "postgres",
+    PGDATABASE: database,
+    PGSSLMODE: "disable",
+  };
+  const missingStorage = run([binary], {
+    encoding: "utf8",
+    env: serverEnv(databaseOnly),
+  });
+  assert.notEqual(missingStorage.status, 0);
+  assert.match(
+    missingStorage.stderr,
+    /AWS_ENDPOINT_URL_S3.*AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, DOCFABRIC_S3_BUCKET/,
+  );
+  console.log(
+    `PASS: unset object storage variables rejected with exit ${missingStorage.status} and a named-variable diagnostic`,
+  );
 
+  // Syntactically valid storage settings pointing nowhere: the database is
+  // connected first, so an unreachable database is still the first failure.
+  const unreachableStoragePort = await freePort();
+  const placeholderStorage = {
+    AWS_ENDPOINT_URL_S3: `http://127.0.0.1:${unreachableStoragePort}`,
+    AWS_ACCESS_KEY_ID: "smoke",
+    AWS_SECRET_ACCESS_KEY: "smoke-placeholder",
+    DOCFABRIC_S3_BUCKET: bucket,
+  };
   const unreachablePort = await freePort();
   const unreachable = run([binary], {
     encoding: "utf8",
     env: serverEnv({
-      PGHOST: "127.0.0.1",
+      ...databaseOnly,
       PGPORT: String(unreachablePort),
-      PGUSER: "postgres",
-      PGDATABASE: database,
-      PGSSLMODE: "disable",
+      ...placeholderStorage,
     }),
   });
   assert.notEqual(unreachable.status, 0);
@@ -180,18 +211,62 @@ try {
     `Migrations applied through ${migrations.length} ordered versions`,
   );
 
+  // Database reachable, object store not: startup names the store and exits
+  // non-zero before listening, so no server runs without its Asset bucket.
+  const noStore = run([binary], {
+    encoding: "utf8",
+    env: serverEnv({
+      ...databaseOnly,
+      PGPORT: port,
+      ...placeholderStorage,
+      DOCFABRIC_S3_TIMEOUT: "2s",
+    }),
+  });
+  assert.notEqual(noStore.status, 0);
+  assert.match(
+    noStore.stdout,
+    new RegExp(
+      `connect to object storage http://127\\.0\\.0\\.1:${unreachableStoragePort} bucket ${bucket}`,
+    ),
+  );
+  console.log(
+    `PASS: unreachable object storage rejected with exit ${noStore.status} naming endpoint and bucket`,
+  );
+
+  const objectStorage = await startObjectStorage(objectContainer);
+  console.log(
+    `RustFS (pinned digest) healthy at ${objectStorage.endpoint}; bucket ${bucket} is created on demand by the server`,
+  );
+
   const server = spawn(binary, [], {
     env: serverEnv({
       DOCFABRIC_SERVER_ADDR: "127.0.0.1:0",
-      PGHOST: "127.0.0.1",
+      ...databaseOnly,
       PGPORT: port,
-      PGUSER: "postgres",
-      PGDATABASE: database,
-      PGSSLMODE: "disable",
+      ...objectStorage.env,
+      DOCFABRIC_S3_BUCKET: bucket,
+      DOCFABRIC_S3_PREFIX: "server-smoke/",
     }),
     stdio: ["ignore", "pipe", "pipe"],
   });
-  const startup = await waitFor(server.stdout, "http server listening", 15000);
+  let serverStderr = "";
+  server.stderr.on("data", (chunk) => {
+    serverStderr += chunk;
+  });
+  const startup = await waitFor(
+    server.stdout,
+    "http server listening",
+    15000,
+  ).catch((error) => {
+    const logs = spawnSync("docker", ["logs", objectContainer], {
+      encoding: "utf8",
+    });
+    throw new Error(
+      `${error.message}; stderr: ${serverStderr}; rustfs: ${logs.stdout}${logs.stderr}`,
+    );
+  });
+  assert.match(startup, /object storage bucket ready/);
+  assert.doesNotMatch(startup, new RegExp(objectStorage.secretKey));
   const listening = startup
     .split("\n")
     .find((line) => line.includes("http server listening"));
@@ -207,8 +282,11 @@ try {
   assert.deepEqual(JSON.parse(readyz.body), {
     status: "ready",
     database: "up",
+    storage: "up",
   });
-  console.log("PASS: /healthz 200 ok; /readyz 200 ready with database up");
+  console.log(
+    "PASS: /healthz 200 ok; /readyz 200 ready with database and object storage up; secret never logged",
+  );
 
   const business = await fetchStatus(
     `http://${address}/api/v1/projects?organizationId=org-1`,
@@ -222,8 +300,13 @@ try {
   );
   assert.equal(remaining.status, 401);
   assert.equal(JSON.parse(remaining.body).code, "UNAUTHENTICATED");
+  const assets = await fetchStatus(
+    `http://${address}/api/v1/projects/org-1/assets`,
+  );
+  assert.equal(assets.status, 401);
+  assert.equal(JSON.parse(assets.body).code, "UNAUTHENTICATED");
   console.log(
-    "PASS: implemented Project routes require identity (401); Document permission boundary also requires identity (401)",
+    "PASS: implemented Project routes require identity (401); Document and Asset boundaries also require identity (401)",
   );
 
   const connections = psql(
@@ -257,15 +340,16 @@ try {
   );
 
   console.log(
-    "PASS: configuration diagnostics, startup ping, health/readiness, unauthenticated business routes rejected, graceful SIGTERM exit 0 and zero leaked connections.",
+    "PASS: configuration diagnostics (database and object storage), startup ping and bucket readiness, health/readiness, unauthenticated business routes rejected, graceful SIGTERM exit 0 and zero leaked connections.",
   );
   console.log(
-    "LIMIT: startup/identity smoke only — effective permission combinations and transaction behavior are verified separately by core:integration; no publication behavior is claimed.",
+    "LIMIT: startup/identity smoke only — effective permission combinations, Asset byte round trips and transaction behavior are verified separately by core:integration; no publication behavior is claimed.",
   );
 } finally {
   spawnSync("docker", ["rm", "--force", "--volumes", container]);
+  spawnSync("docker", ["rm", "--force", "--volumes", objectContainer]);
   rmSync(buildDir, { recursive: true, force: true });
   console.log(
-    "Disposable PostgreSQL container and server build directory removed.",
+    "Disposable PostgreSQL/RustFS containers and server build directory removed.",
   );
 }

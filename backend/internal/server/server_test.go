@@ -63,6 +63,21 @@ func TestReadyzReportsDatabaseState(t *testing.T) {
 	if !strings.Contains(body.Error, "connection refused") {
 		t.Errorf("error = %q, want the ping failure text", body.Error)
 	}
+
+	// With an object store configured, readiness reports both dependencies and
+	// an unreachable bucket is 503 even though the database is up.
+	both := readyHandler(stubPinger{}, stubPinger{})
+	recorder = httptest.NewRecorder()
+	both.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if body = decodeHealth(t, recorder); recorder.Code != http.StatusOK || body.Storage != "up" || body.Database != "up" {
+		t.Errorf("code %d body = %+v, want 200 ready/up/up", recorder.Code, body)
+	}
+	storeDown := readyHandler(stubPinger{}, stubPinger{err: errors.New("object storage head-bucket: HTTP 403 AccessDenied")})
+	recorder = httptest.NewRecorder()
+	storeDown.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if body = decodeHealth(t, recorder); recorder.Code != http.StatusServiceUnavailable || body.Storage != "down" || body.Database != "up" || !strings.Contains(body.Error, "AccessDenied") {
+		t.Errorf("code %d body = %+v, want 503 unavailable/up/down", recorder.Code, body)
+	}
 }
 
 func TestRouterCoreRoutes(t *testing.T) {

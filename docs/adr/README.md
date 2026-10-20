@@ -4,6 +4,10 @@
 
 ## ADR Status
 
+[ADR-017 — Asset identity, immutable versions and default AltText](ADR-017-asset-versions.md)
+为 Accepted，承接 P1-T007 的 Project 级 Asset 库、追加不可变版本、精确 (assetId, version) 引用、
+默认/覆写 AltText 分离、对象存储写入与事务失败恢复，forward 0013。
+
 [ADR-016 — Exact Revision and editorial decisions](ADR-016-exact-revision-review.md)
 为 Accepted，承接 P1-T006 的正式审核动作、精确修订、历史与事务协议，forward 0012。
 

@@ -1,5 +1,18 @@
 # API Contracts
 
+Current delivery (P1-T007): **0.10.0, 21 paths / 39 operations**, all implemented
+with PostgreSQL; the eight Asset operations also write/read immutable version
+bytes in S3-compatible object storage (RustFS locally). `createAsset` commits an
+identity with version 1, `replaceAsset` appends exactly the next immutable
+version under a new object key, `updateAsset` changes library name/default
+AltText under If-Match, and `getAssetVersion`/`getAssetVersionContent` read the
+exact `(assetId, version)` reference that publication resolution pins. Storage
+failure is a declared 503 `STORAGE_UNAVAILABLE` with no metadata. See
+[ADR-017](../docs/adr/ADR-017-asset-versions.md) and the current
+[protocol](PROTOCOL.md#p1-t007-assets-immutable-versions-and-object-storage).
+The fixture inventory is now **135 cases / 323 exchanges / 32 sequences**;
+all 111 / 264 / 28 predecessor entries are preserved byte-for-byte.
+
 Current delivery (P1-T006): **0.9.0, 17 paths / 31 operations**, all implemented
 with PostgreSQL. GET/POST editorial adds exact submission, approval, return with
 reason and explicit Locale archive. Revisions freeze the actor-bound saved wire
@@ -32,24 +45,29 @@ P1-T003 增加 Collection 结构操作（列表/创建/详情/改名-移动-排�
 P1-T009 增加产品版本注册表（列表/创建/详情/改名-单向状态推进）。
 共 16 条路径、29 个操作：
 
-| 路径（省略 /api/v1）              | 操作        | 含义                                                     |
-| --------------------------------- | ----------- | -------------------------------------------------------- |
-| /projects                         | GET / POST  | Organization 内可见项目列表 / 创建                       |
-| /projects/{projectId}             | GET / PATCH | 项目详情 / 设置更新                                      |
-| /projects/{projectId}/archive     | POST        | 显式归档项目（幂等键必填，无正文）                       |
-| /projects/{projectId}/spaces      | GET / POST  | 可见 Space 列表 / 创建                                   |
-| /projects/{projectId}/versions    | GET / POST  | 产品版本注册表（快照 cursor）/ 创建（幂等键，重名 409）  |
-| /projects/{projectId}/documents   | GET         | Project 聚合文档管理视图                                 |
-| /spaces/{spaceId}                 | GET / PATCH | Space 详情（设置/概览数据）/ 改名（If-Match）            |
-| /spaces/{spaceId}/archive         | POST        | 显式归档 Space（幂等键必填，无正文）                     |
-| /spaces/{spaceId}/collections     | GET / POST  | Space 内 Collection 列表（快照 cursor）/ 创建（幂等键）  |
-| /collections/{collectionId}       | GET / PATCH | Collection 详情（If-Match 基准）/ 改名-移动-排序         |
-| /versions/{versionId}             | GET / PATCH | 版本详情（If-Match 基准）/ 改名与单向状态推进            |
-| /spaces/{spaceId}/documents       | GET / POST  | 单 Space 文档列表 / 创建 identity 与初始 WorkingCopy     |
-| /documents/{documentId}           | GET / PATCH | 唯一归属、membership、Locale 概览 / membership 更新      |
-| /documents/{documentId}/draft     | GET / PUT   | 精确 Locale WorkingCopy 读取 / 替换保存                  |
-| /documents/{documentId}/revisions | POST / GET  | 固定保存版本为不可变 Revision / 列表或精确 revision 筛选 |
-| /projects/{projectId}/permissions | GET / PUT   | 有效权限解释 / 单直接角色与模式变更                      |
+| 路径（省略 /api/v1）                         | 操作        | 含义                                                                             |
+| -------------------------------------------- | ----------- | -------------------------------------------------------------------------------- |
+| /projects                                    | GET / POST  | Organization 内可见项目列表 / 创建                                               |
+| /projects/{projectId}                        | GET / PATCH | 项目详情 / 设置更新                                                              |
+| /projects/{projectId}/archive                | POST        | 显式归档项目（幂等键必填，无正文）                                               |
+| /projects/{projectId}/spaces                 | GET / POST  | 可见 Space 列表 / 创建                                                           |
+| /projects/{projectId}/versions               | GET / POST  | 产品版本注册表（快照 cursor）/ 创建（幂等键，重名 409）                          |
+| /projects/{projectId}/documents              | GET         | Project 聚合文档管理视图                                                         |
+| /spaces/{spaceId}                            | GET / PATCH | Space 详情（设置/概览数据）/ 改名（If-Match）                                    |
+| /spaces/{spaceId}/archive                    | POST        | 显式归档 Space（幂等键必填，无正文）                                             |
+| /spaces/{spaceId}/collections                | GET / POST  | Space 内 Collection 列表（快照 cursor）/ 创建（幂等键）                          |
+| /collections/{collectionId}                  | GET / PATCH | Collection 详情（If-Match 基准）/ 改名-移动-排序                                 |
+| /versions/{versionId}                        | GET / PATCH | 版本详情（If-Match 基准）/ 改名与单向状态推进                                    |
+| /spaces/{spaceId}/documents                  | GET / POST  | 单 Space 文档列表 / 创建 identity 与初始 WorkingCopy                             |
+| /documents/{documentId}                      | GET / PATCH | 唯一归属、membership、Locale 概览 / membership 更新                              |
+| /documents/{documentId}/draft                | GET / PUT   | 精确 Locale WorkingCopy 读取 / 替换保存                                          |
+| /documents/{documentId}/revisions            | POST / GET  | 固定保存版本为不可变 Revision / 列表或精确 revision 筛选                         |
+| /projects/{projectId}/permissions            | GET / PUT   | 有效权限解释 / 单直接角色与模式变更                                              |
+| /projects/{projectId}/assets                 | GET / POST  | Project 素材库列表（快照 cursor）/ 创建 identity 与版本 1（幂等键，base64 内容） |
+| /assets/{assetId}                            | GET / PATCH | Asset identity 与默认 AltText（If-Match 基准）/ 改名与默认 AltText 更新          |
+| /assets/{assetId}/versions                   | GET / POST  | 不可变版本历史（快照 cursor）/ 替换＝追加下一版本（幂等键）                      |
+| /assets/{assetId}/versions/{version}         | GET         | 精确版本元数据（媒体类型、字节数、sha256、创建时间）                             |
+| /assets/{assetId}/versions/{version}/content | GET         | 精确版本字节（base64）与已核验摘要                                               |
 
 Project Hub 的 GET query / POST body 显式携带 organizationId，Project 内不重新
 选择组织。Space/Document 的上级归属由路径及服务端解析，不接受客户端伪造多个

@@ -1,23 +1,27 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core REST API
-  version: 0.9.0
+  version: 0.10.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
     lifecycle (list/create/read/rename, explicit Project/Space archive), by
     P1-T003 with Collection structure operations (list/create/read,
-    rename/move/sort) plus Document membership read/replace, and by P1-T009
+    rename/move/sort) plus Document membership read/replace, by P1-T009
     with product versions (list/create/read, rename/one-way status) and the
-    default-value eligibility rule.
+    default-value eligibility rule, and by P1-T007 with Project-owned Assets:
+    create/list/read/update default AltText, append-only immutable versions
+    and exact (assetId, version) content reads backed by S3-compatible storage.
     Organization and Project are distinct scopes; Space owns Documents, Site
     consumes immutable Publications. /draft denotes a mutable WorkingCopy,
     never a Draft or Branch entity. Saving does not create a Revision. Creating
     an immutable Revision does not approve or publish it. Editorial actions
     target an exact documentId/locale/revision in Phase 1. API DefinitionRevision
     has its own lifecycle and is not a Document Revision. Product versions are
-    classification metadata, never Git branches or content revisions. T010 defines problem+json, conditional writes, cursor pagination and POST
-    idempotency. See api/PROTOCOL.md and ADR-009/010/011/012/013 for implemented scope and initial bearer identity.
+    classification metadata, never Git branches or content revisions. Replacing
+    an Asset appends a new version and never rewrites bytes an existing
+    Publication pins. T010 defines problem+json, conditional writes, cursor pagination and POST
+    idempotency. See api/PROTOCOL.md and ADR-009/010/011/012/013/017 for implemented scope and initial bearer identity.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
@@ -29,6 +33,7 @@ tags:
   - name: Collections
   - name: Documents
   - name: Versions
+  - name: Assets
 paths:
   /projects:
     get:
@@ -546,6 +551,252 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/ArchiveRejected" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/assets:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Assets]
+      operationId: listAssets
+      summary: List Asset identities of one visible Project
+      description: >-
+        Assets are Project-owned library resources without per-asset ACL:
+        every Project member reads the library, labeled by Project role.
+        Snapshot-cursor pagination ordered by assetId ascending; archived
+        Projects stay readable. Items carry library metadata and the current
+        version number only, never bytes or usage counts; references in
+        Document bodies are resolved by their owning operations.
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Asset library of the authorized Project
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssetList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Assets]
+      operationId: createAsset
+      summary: Create an Asset identity and its first immutable version
+      description: >-
+        Requires the effective Project-scope edit action (administrator,
+        editor or reviewer; a viewer is denied) and an unarchived Project.
+        The request carries library metadata plus the complete content as
+        standard base64; the server decodes it, computes byteSize/sha256,
+        writes the bytes to S3-compatible storage under a version-specific
+        object key and commits the identity, version 1 and the durable replay
+        record in one transaction. A storage failure returns 503 without any
+        metadata; a database failure after the object was written removes
+        that object. Omitted defaultAltText means an empty library default.
+        No pseudo-success metadata is ever visible for a failed upload.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateAsset" }
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "201":
+          description: Asset created with currentVersion 1; ETag is the If-Match basis for updateAsset
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Asset" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/CreationRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/StorageUnavailable" }
+  /assets/{assetId}:
+    parameters:
+      - { $ref: "#/components/parameters/AssetId" }
+    get:
+      tags: [Assets]
+      operationId: getAsset
+      summary: Read one visible Asset identity and library default AltText
+      description: >-
+        Owner Project is resolved server-side from the Asset. Invisible,
+        cross-Project and absent targets share one masked 404. The
+        representation (including currentVersion) is the If-Match basis for
+        updateAsset; appending a version rotates it.
+      responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Asset identity, library default AltText and current version number
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Asset" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Assets]
+      operationId: updateAsset
+      summary: Rename and/or change the library default AltText
+      description: >-
+        Requires the effective Project-scope edit action and an unarchived
+        Project, under one strong If-Match. Library metadata only: no version
+        is created, no bytes change, and no existing Document reference,
+        Revision or Publication is rewritten. A Document image node overrides
+        the default at its own reference (an empty string is an explicit
+        override); the default applies only where no override exists and is
+        snapshotted by future publication resolution. identity and owner
+        Project are immutable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateAsset" }
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      responses:
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Updated Asset representation
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Asset" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /assets/{assetId}/versions:
+    parameters:
+      - { $ref: "#/components/parameters/AssetId" }
+    get:
+      tags: [Assets]
+      operationId: listAssetVersions
+      summary: List the immutable version history of one Asset
+      description: >-
+        Snapshot-cursor pagination ordered by version ascending. Every
+        version row is immutable metadata (media type, byte size, digest,
+        creation time); bytes are read per exact version. Older versions
+        remain listed and readable after replacement.
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Immutable version metadata in ascending order
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssetVersionList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Assets]
+      operationId: replaceAsset
+      summary: Replace the Asset content by appending a new immutable version
+      description: >-
+        Requires the effective Project-scope edit action and an unarchived
+        Project. Allocates exactly currentVersion + 1, writes the bytes under
+        a new object key and commits the version plus its replay record in
+        one transaction; the previous versions keep their bytes, digests and
+        metadata and stay readable by exact reference. Replacement changes no
+        library name/AltText, no Document reference and no existing Revision
+        or Publication. Storage failure is 503 without metadata; a database
+        failure after the write removes the new object.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReplaceAsset" }
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "201":
+          description: Appended immutable version; read /assets/{assetId} for the rotated Asset ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssetVersion" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/CreationRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/StorageUnavailable" }
+  /assets/{assetId}/versions/{version}:
+    parameters:
+      - { $ref: "#/components/parameters/AssetId" }
+      - { $ref: "#/components/parameters/AssetVersionPath" }
+    get:
+      tags: [Assets]
+      operationId: getAssetVersion
+      summary: Read the immutable metadata of one exact Asset version
+      description: >-
+        The (assetId, version) pair is the exact reference identity that
+        Publication resolution pins. A missing exact version is masked 404.
+      responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Immutable version metadata
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssetVersion" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /assets/{assetId}/versions/{version}/content:
+    parameters:
+      - { $ref: "#/components/parameters/AssetId" }
+      - { $ref: "#/components/parameters/AssetVersionPath" }
+    get:
+      tags: [Assets]
+      operationId: getAssetVersionContent
+      summary: Read the exact bytes of one Asset version
+      description: >-
+        Returns the immutable metadata together with the complete content as
+        standard base64, fetched from object storage by the stored
+        version-specific key. The server verifies byteSize and sha256 against
+        the committed metadata before responding and never serves bytes that
+        differ from the referenced version. Storage failure is 503.
+      responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Exact version bytes and verified digest
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssetVersionContent" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/StorageUnavailable" }
   /documents/{documentId}:
     parameters:
       - { $ref: "#/components/parameters/DocumentId" }
@@ -1069,6 +1320,17 @@ components:
       in: path
       required: true
       schema: { $ref: "#/components/schemas/Id" }
+    AssetId:
+      name: assetId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    AssetVersionPath:
+      name: version
+      in: path
+      required: true
+      description: Exact immutable Asset version number; not a product version or content Revision
+      schema: { $ref: "#/components/schemas/AssetVersionNumber" }
     Locale:
       name: locale
       in: query
@@ -1181,6 +1443,13 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/ResourcePreconditionProblem" }
+    StorageUnavailable:
+      description: Object storage write/read failed after authorization; no metadata was committed and the same Idempotency-Key may be retried
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/StorageUnavailableProblem" }
   schemas:
     PermissionRole:
       type: string
@@ -1741,6 +2010,144 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/ProjectVersion" }
+    AssetVersionNumber:
+      type: integer
+      minimum: 1
+      maximum: 9007199254740991
+      description: >-
+        Append-only immutable Asset version number, allocated as exactly the
+        current maximum plus one. It is the exact reference identity pinned
+        by publication resolution; never a product version, content Revision
+        or API DefinitionRevision.
+    MediaType:
+      type: string
+      pattern: "^[a-z0-9.+-]+/[a-z0-9.+-]+$"
+      maxLength: 255
+      description: Lowercase media type without parameters; same shape as the Publication resource contract
+    Sha256:
+      type: string
+      pattern: "^[a-f0-9]{64}$"
+      description: Lowercase hex SHA-256 of the exact stored bytes
+    AltText:
+      type: string
+      maxLength: 2000
+      description: Library default AltText; empty means no default. A Document image node may override it per reference.
+    Base64Content:
+      type: string
+      minLength: 4
+      maxLength: 11184812
+      pattern: "^[A-Za-z0-9+/]+={0,2}$"
+      description: >-
+        Complete content as standard padded base64 without whitespace. The
+        decoded size must be 1..8388608 bytes (8 MiB) in this contract;
+        oversized or undecodable content is invalid input at /content.
+    Asset:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          assetId,
+          projectId,
+          name,
+          defaultAltText,
+          currentVersion,
+          authorization,
+        ]
+      description: >-
+        One Project-owned Asset identity: library metadata plus the current
+        (highest) immutable version number. Bytes, digests and media types
+        live on versions. Appending a version rotates this representation's
+        concurrency basis; changing the library default AltText rewrites no
+        version, Document reference, Revision or Publication.
+      properties:
+        assetId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        name: { $ref: "#/components/schemas/Name" }
+        defaultAltText: { $ref: "#/components/schemas/AltText" }
+        currentVersion: { $ref: "#/components/schemas/AssetVersionNumber" }
+        authorization: { $ref: "#/components/schemas/AuthorizationContext" }
+    AssetVersion:
+      type: object
+      additionalProperties: false
+      required: [assetId, version, mediaType, byteSize, sha256, createdAt]
+      description: >-
+        Immutable metadata of exactly one stored version. The object key is
+        internal and version-specific; older versions keep their bytes after
+        replacement so existing Publications continue to pin them.
+      properties:
+        assetId: { $ref: "#/components/schemas/Id" }
+        version: { $ref: "#/components/schemas/AssetVersionNumber" }
+        mediaType: { $ref: "#/components/schemas/MediaType" }
+        byteSize: { type: integer, minimum: 1, maximum: 8388608 }
+        sha256: { $ref: "#/components/schemas/Sha256" }
+        createdAt: { type: string, format: date-time }
+    AssetVersionContent:
+      type: object
+      additionalProperties: false
+      required:
+        [assetId, version, mediaType, byteSize, sha256, createdAt, content]
+      description: Exact version metadata with its complete verified bytes as standard base64
+      properties:
+        assetId: { $ref: "#/components/schemas/Id" }
+        version: { $ref: "#/components/schemas/AssetVersionNumber" }
+        mediaType: { $ref: "#/components/schemas/MediaType" }
+        byteSize: { type: integer, minimum: 1, maximum: 8388608 }
+        sha256: { $ref: "#/components/schemas/Sha256" }
+        createdAt: { type: string, format: date-time }
+        content: { $ref: "#/components/schemas/Base64Content" }
+    CreateAsset:
+      type: object
+      additionalProperties: false
+      required: [name, mediaType, content]
+      description: >-
+        New Asset in the path Project with its complete first version. Omitted
+        defaultAltText is an empty library default. byteSize and sha256 are
+        server-derived from the decoded content, never caller-supplied.
+      properties:
+        name: { $ref: "#/components/schemas/Name" }
+        defaultAltText: { $ref: "#/components/schemas/AltText" }
+        mediaType: { $ref: "#/components/schemas/MediaType" }
+        content: { $ref: "#/components/schemas/Base64Content" }
+    ReplaceAsset:
+      type: object
+      additionalProperties: false
+      required: [mediaType, content]
+      description: Complete replacement content appended as the next immutable version; library metadata is unchanged
+      properties:
+        mediaType: { $ref: "#/components/schemas/MediaType" }
+        content: { $ref: "#/components/schemas/Base64Content" }
+    UpdateAsset:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: At least one of rename (name) or library default AltText change; identity, owner Project and versions are immutable here
+      properties:
+        name: { $ref: "#/components/schemas/Name" }
+        defaultAltText: { $ref: "#/components/schemas/AltText" }
+    AssetList:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Asset" }
+    AssetVersionList:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AssetVersion" }
     EditorialAction:
       type: object
       additionalProperties: false
@@ -2086,6 +2493,25 @@ components:
               { "type": "string", "const": "Version key already exists" },
             "status": { "type": "integer", "const": 409 },
             "code": { "type": "string", "const": "VERSION_KEY_EXISTS" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    StorageUnavailableProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:storage-unavailable",
+              },
+            "title":
+              { "type": "string", "const": "Object storage unavailable" },
+            "status": { "type": "integer", "const": 503 },
+            "code": { "type": "string", "const": "STORAGE_UNAVAILABLE" },
             "traceId": { "$ref": "#/components/schemas/Id" },
           },
       }

@@ -2,11 +2,11 @@
 
 由 [P0-T018](../docs/issues/phase-0/P0-T018.md) 交付。三个服务，不多不少：
 
-| 服务        | 镜像（按 digest 固定）                                                                | 版本    | 127.0.0.1 端口                 | 用途             |
-| ----------- | ------------------------------------------------------------------------------------- | ------- | ------------------------------ | ---------------- |
-| PostgreSQL  | `postgres@sha256:3267c5…`（与 `backend/migrations/manifest.json` 同一 digest）          | 17.2    | 5432                           | 业务真源         |
-| RustFS      | `rustfs/rustfs@sha256:9ca955…`                                                         | 1.0.3   | 9000（S3 API）                 | S3 兼容对象存储  |
-| Meilisearch | `getmeili/meilisearch@sha256:ff5466…`                                                  | v1.55.0 | 7700                           | 可重建搜索投影   |
+| 服务        | 镜像（按 digest 固定）                                                         | 版本    | 127.0.0.1 端口 | 用途            |
+| ----------- | ------------------------------------------------------------------------------ | ------- | -------------- | --------------- |
+| PostgreSQL  | `postgres@sha256:3267c5…`（与 `backend/migrations/manifest.json` 同一 digest） | 17.2    | 5432           | 业务真源        |
+| RustFS      | `rustfs/rustfs@sha256:9ca955…`                                                 | 1.0.3   | 9000（S3 API） | S3 兼容对象存储 |
+| Meilisearch | `getmeili/meilisearch@sha256:ff5466…`                                          | v1.55.0 | 7700           | 可重建搜索投影  |
 
 已知限制：RustFS 1.0.3 镜像接受 `--console-enable` / `RUSTFS_CONSOLE_ENABLE` 但实际不启动 Web 控制台（实测 9001 与 9000 同为 S3 API），本栈因此只发布 9000；镜像升级时再评估控制台。
 
@@ -45,12 +45,13 @@ docker compose -f deploy/compose.yaml ps
   ```
 
   容器内以 `postgres` 超级用户执行（名称固定），与既有 smoke 验证路径一致。
+
 - 应用角色 `docfabric_app` 由 init 脚本在首次初始化时创建，仅授予 public schema 的 DML 权限；迁移建立的表通过 `ALTER DEFAULT PRIVILEGES` 对其可见。
-- Meilisearch / RustFS 的索引与桶由后续阶段的应用代码按需创建，本栈不预置业务对象。
+- Meilisearch 的索引由后续阶段的应用代码按需创建；RustFS 的 Asset 桶自 P1-T007 起由 Core server 启动时按需创建（先 HEAD，缺失才 PUT），本栈不预置业务对象。
 
 ## 应用连接
 
-应用入口读取同一组值（与 `deploy/.env` 一致；Go 进程按 libpq 约定读取环境变量）：
+应用入口读取同一组值（与 `deploy/.env` 一致；Go 进程按 libpq 约定读取数据库变量，按 AWS SDK 约定读取对象存储变量）：
 
 ```sh
 PGHOST=127.0.0.1 \
@@ -58,10 +59,14 @@ PGPORT=5432 \
 PGUSER=docfabric_app \
 PGPASSWORD=docfabric-dev-app \
 PGDATABASE=docfabric \
-go run ./cmd/server   # cwd=backend/；/healthz、/readyz 就绪即连接成功
+AWS_ENDPOINT_URL_S3=http://127.0.0.1:9000 \
+AWS_ACCESS_KEY_ID=docfabric \
+AWS_SECRET_ACCESS_KEY=docfabric-rustfs-dev \
+DOCFABRIC_S3_BUCKET=docfabric \
+go run ./cmd/server   # cwd=backend/；/readyz 同时报告 database 与 storage 就绪
 ```
 
-Worker（`go run ./cmd/worker`）使用相同的 libpq 变量。Meilisearch 与 RustFS 的应用消费方在后续阶段接入；当前就绪性通过 `/health` 端点与健康检查验证（均带密钥约定的开发占位值，见 [.env.example](.env.example)）。
+Worker（`go run ./cmd/worker`）只使用 libpq 变量。Core server 自 P1-T007 起必须配置 RustFS/S3 兼容对象存储（缺失变量或桶不可达均 exit 1 并指明变量/端点），用于不可变 Asset 版本字节；`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` 须与 `RUSTFS_ACCESS_KEY`/`RUSTFS_SECRET_KEY` 一致，端点端口与 `RUSTFS_HOST_PORT` 一致。RustFS 的 `/health` 早于 S3 API 就绪返回 200，server 在配置超时内对 5xx/连接失败做有界重试。Meilisearch 的应用消费方在 Phase 4 接入；当前就绪性通过 `/health` 端点与健康检查验证（均带密钥约定的开发占位值，见 [.env.example](.env.example)）。
 
 ## 停止与数据生命周期
 

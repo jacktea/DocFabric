@@ -44,9 +44,13 @@ type projectSession struct {
 	tx        pgx.Tx
 	principal string
 	wire      *projectWire
+	storage   ObjectStore
+	// cleanup compensates side effects outside the transaction (object
+	// writes) when this request does not commit; it is discarded on success.
+	cleanup []func()
 }
 
-func (a *API) projectOperation(ctx context.Context, operation, id string, _ any) (*projectResponse, error) {
+func (a *API) projectOperation(ctx context.Context, operation, id string, request any) (*projectResponse, error) {
 	if a.db == nil {
 		return nil, ErrNotImplemented
 	}
@@ -59,7 +63,16 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	s := &projectSession{ctx: ctx, tx: tx, wire: wire}
+	s := &projectSession{ctx: ctx, tx: tx, wire: wire, storage: a.storage}
+	committed := false
+	defer func() {
+		if committed {
+			return
+		}
+		for _, undo := range s.cleanup {
+			undo()
+		}
+	}()
 	auth := wire.request.Header.Values("Authorization")
 	if len(auth) != 1 {
 		return problem("UNAUTHENTICATED"), nil
@@ -102,6 +115,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
 	if operation == "version-list" {
+		allowed = map[string]bool{"cursor": true, "limit": true}
+	}
+	if operation == "asset-list" || operation == "asset-version-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
 	if operation == "project-document-list" || operation == "space-document-list" {
@@ -173,6 +189,22 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 		response, err = s.getVersion(id)
 	case "version-update":
 		response, err = s.updateVersion(id)
+	case "asset-list":
+		response, err = s.listAssets(id, query)
+	case "asset-create":
+		response, err = s.createAsset(id)
+	case "asset-get":
+		response, err = s.getAsset(id)
+	case "asset-update":
+		response, err = s.updateAsset(id)
+	case "asset-version-list":
+		response, err = s.listAssetVersions(id, query)
+	case "asset-replace":
+		response, err = s.replaceAsset(id)
+	case "asset-version-get":
+		response, err = s.assetVersion(id, request.(coreapi.GetAssetVersionRequestObject).Version, false)
+	case "asset-version-content":
+		response, err = s.assetVersion(id, request.(coreapi.GetAssetVersionContentRequestObject).Version, true)
 	default:
 		response, err = s.project(id, operation == "update")
 	}
@@ -182,6 +214,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 	if err = tx.Commit(ctx); err != nil {
 		return nil, err
 	}
+	committed = true
 	return response, nil
 }
 

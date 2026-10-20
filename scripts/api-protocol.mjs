@@ -1,6 +1,23 @@
 // Offline exchange verifier, not an HTTP server, ACL engine or persistence implementation.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { compileAPI, routes } from "./openapi-contract.mjs";
+
+/** List identity for ordering/duplicate checks: Revision and Asset version
+ * numbers, then the entity identifiers. Assets carry assetId before projectId.
+ * @param {any} item */
+function listIdentity(item) {
+  return (
+    item.revision ??
+    item.version ??
+    item.assetId ??
+    item.documentId ??
+    item.collectionId ??
+    item.versionId ??
+    item.spaceId ??
+    item.projectId
+  );
+}
 
 /** @param {string} operation @param {number} status @param {any} input @returns {string[]} */
 export function checkResponseSemantics(operation, status, input) {
@@ -24,15 +41,7 @@ export function checkResponseSemantics(operation, status, input) {
         body.nextCursor === null || body.items.length > 0,
         "nonterminal page makes no progress",
       );
-      const ids = body.items.map(
-        (/** @type {any} */ item) =>
-          item.revision ??
-          item.documentId ??
-          item.collectionId ??
-          item.versionId ??
-          item.spaceId ??
-          item.projectId,
-      );
+      const ids = body.items.map(listIdentity);
       fail(new Set(ids).size === ids.length, "duplicate list identity");
       fail(
         ids.every(
@@ -42,18 +51,39 @@ export function checkResponseSemantics(operation, status, input) {
         "list order is not strictly ascending",
       );
     }
+    // Asset content must be the exact committed bytes: size and digest agree.
+    if (typeof body.content === "string" && body.sha256) {
+      const bytes = Buffer.from(body.content, "base64");
+      fail(
+        bytes.toString("base64") === body.content,
+        "asset content is not canonical base64",
+      );
+      fail(bytes.length === body.byteSize, "asset content size differs");
+      fail(
+        createHash("sha256").update(bytes).digest("hex") === body.sha256,
+        "asset content digest differs",
+      );
+    }
     return errors;
   }
   fail(body.status === status, "problem status differs from HTTP status");
   if (body.code === "INVALID_CURSOR")
     fail(operation.startsWith("list"), "cursor error on non-list");
-  // Idempotency keys belong to POST creation/archive commands only.
+  // Idempotency keys belong to POST creation/archive/replace commands only.
   if (body.code.startsWith("IDEMPOTENCY_"))
     fail(
       operation.startsWith("create") ||
         operation.startsWith("archive") ||
-        operation === "applyEditorialAction",
+        operation === "applyEditorialAction" ||
+        operation === "replaceAsset",
       "idempotency error on non-POST",
+    );
+  if (body.code === "STORAGE_UNAVAILABLE")
+    fail(
+      ["createAsset", "replaceAsset", "getAssetVersionContent"].includes(
+        operation,
+      ),
+      "storage error on an operation that never touches object storage",
     );
   if (body.code === "RESOURCE_CONFLICT")
     fail(
@@ -64,6 +94,7 @@ export function checkResponseSemantics(operation, status, input) {
         "updateDocument",
         "updatePermissions",
         "updateProjectVersion",
+        "updateAsset",
         "applyEditorialAction",
       ].includes(operation),
       "metadata conflict on wrong operation",
@@ -287,6 +318,56 @@ export function validateExchange(api, exchange) {
     )
       errors.push("Version parent differs from creation path");
     if (
+      ["getAsset", "updateAsset"].includes(operationId) &&
+      body.assetId !== request.path?.assetId
+    )
+      errors.push("Asset response identity mismatch");
+    if (operationId === "createAsset") {
+      if (body.projectId !== request.path?.projectId)
+        errors.push("Asset parent differs from creation path");
+      if (body.currentVersion !== 1)
+        errors.push("new Asset must start at version 1");
+      if (
+        body.name !== request.body?.name ||
+        body.defaultAltText !== (request.body?.defaultAltText ?? "")
+      )
+        errors.push("Asset library metadata differs from request");
+    }
+    if (operationId === "updateAsset") {
+      for (const key of ["name", "defaultAltText"])
+        if (
+          Object.hasOwn(request.body ?? {}, key) &&
+          body[key] !== request.body[key]
+        )
+          errors.push("updated Asset metadata differs from request: " + key);
+    }
+    if (
+      ["replaceAsset", "getAssetVersion", "getAssetVersionContent"].includes(
+        operationId,
+      ) &&
+      body.assetId !== request.path?.assetId
+    )
+      errors.push("Asset version identity mismatch");
+    if (
+      ["getAssetVersion", "getAssetVersionContent"].includes(operationId) &&
+      body.version !== request.path?.version
+    )
+      errors.push("Asset version differs from requested exact version");
+    if (
+      ["createAsset", "replaceAsset"].includes(operationId) &&
+      request.body?.content
+    ) {
+      const bytes = Buffer.from(request.body.content, "base64");
+      const digest = createHash("sha256").update(bytes).digest("hex");
+      if (
+        operationId === "replaceAsset" &&
+        (body.mediaType !== request.body.mediaType ||
+          body.byteSize !== bytes.length ||
+          body.sha256 !== digest)
+      )
+        errors.push("appended version differs from uploaded content");
+    }
+    if (
       operationId === "createCollection" &&
       body.spaceId !== request.path?.spaceId
     )
@@ -354,6 +435,16 @@ export function validateExchange(api, exchange) {
           item.projectId !== request.path?.projectId
         )
           errors.push("list Project scope mismatch");
+        if (
+          operationId === "listAssets" &&
+          item.projectId !== request.path?.projectId
+        )
+          errors.push("list Project scope mismatch");
+        if (
+          operationId === "listAssetVersions" &&
+          item.assetId !== request.path?.assetId
+        )
+          errors.push("list Asset scope mismatch");
       }
       if (operationId === "listRevisions") {
         for (const item of body.items)
@@ -434,13 +525,7 @@ export function validateSequence(api, sequence) {
         cursors.add(page.nextCursor);
       }
       for (const item of page.items) {
-        const id =
-          item.revision ??
-          item.documentId ??
-          item.collectionId ??
-          item.versionId ??
-          item.spaceId ??
-          item.projectId;
+        const id = listIdentity(item);
         if (seen.has(id)) errors.push("duplicate identity across pages");
         if (previousId !== undefined && id <= previousId)
           errors.push("list order is not strictly ascending");
@@ -455,7 +540,8 @@ export function validateSequence(api, sequence) {
       if (
         !(
           first.operationId.startsWith("create") ||
-          first.operationId.startsWith("archive")
+          first.operationId.startsWith("archive") ||
+          first.operationId === "replaceAsset"
         ) ||
         current.operationId !== first.operationId ||
         canonical(current.request.path) !== canonical(first.request.path) ||

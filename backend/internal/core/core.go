@@ -7,7 +7,9 @@
 // versions with the default initial value rule. P1-T004 implements Document
 // creation and management lists. P1-T005 adds conditional WorkingCopy reads
 // and full replacement saves. P1-T006 implements exact immutable Revisions and
-// editorial decisions; every declared operation has a PostgreSQL implementation.
+// editorial decisions. P1-T007 adds Project-owned Assets with append-only
+// immutable versions in S3-compatible storage; every declared operation has a
+// PostgreSQL implementation.
 package core
 
 import (
@@ -24,11 +26,16 @@ import (
 var ErrNotImplemented = errors.New("core business operation not implemented")
 
 // API adapts the generated Core strict server interface to the Knowledge
-// Core module. PostgreSQL owns identity, project and durable protocol state.
-type API struct{ db *pgxpool.Pool }
+// Core module. PostgreSQL owns identity, project and durable protocol state;
+// the object store owns immutable Asset version bytes only.
+type API struct {
+	db      *pgxpool.Pool
+	storage ObjectStore
+}
 
 // New uses the supplied real pool. With no pool it retains the P0 skeleton
 // behavior for compatibility probes; the running server always supplies a pool.
+// Without an object store, Asset byte operations answer 503.
 func New(pools ...*pgxpool.Pool) *API {
 	api := &API{}
 	if len(pools) > 0 {
@@ -37,9 +44,47 @@ func New(pools ...*pgxpool.Pool) *API {
 	return api
 }
 
+// NewWithStorage is the running server's constructor: real pool plus the
+// configured S3-compatible object store.
+func NewWithStorage(pool *pgxpool.Pool, store ObjectStore) *API {
+	return &API{db: pool, storage: store}
+}
+
 // Alignment with the generated strict interface is a compile-time contract:
 // adding an OpenAPI operation without a handler here fails the build.
 var _ coreapi.StrictServerInterface = (*API)(nil)
+
+func (a *API) ListAssets(ctx context.Context, r coreapi.ListAssetsRequestObject) (coreapi.ListAssetsResponseObject, error) {
+	return a.projectOperation(ctx, "asset-list", r.ProjectId, r)
+}
+
+func (a *API) CreateAsset(ctx context.Context, r coreapi.CreateAssetRequestObject) (coreapi.CreateAssetResponseObject, error) {
+	return a.projectOperation(ctx, "asset-create", r.ProjectId, r)
+}
+
+func (a *API) GetAsset(ctx context.Context, r coreapi.GetAssetRequestObject) (coreapi.GetAssetResponseObject, error) {
+	return a.projectOperation(ctx, "asset-get", r.AssetId, r)
+}
+
+func (a *API) UpdateAsset(ctx context.Context, r coreapi.UpdateAssetRequestObject) (coreapi.UpdateAssetResponseObject, error) {
+	return a.projectOperation(ctx, "asset-update", r.AssetId, r)
+}
+
+func (a *API) ListAssetVersions(ctx context.Context, r coreapi.ListAssetVersionsRequestObject) (coreapi.ListAssetVersionsResponseObject, error) {
+	return a.projectOperation(ctx, "asset-version-list", r.AssetId, r)
+}
+
+func (a *API) ReplaceAsset(ctx context.Context, r coreapi.ReplaceAssetRequestObject) (coreapi.ReplaceAssetResponseObject, error) {
+	return a.projectOperation(ctx, "asset-replace", r.AssetId, r)
+}
+
+func (a *API) GetAssetVersion(ctx context.Context, r coreapi.GetAssetVersionRequestObject) (coreapi.GetAssetVersionResponseObject, error) {
+	return a.projectOperation(ctx, "asset-version-get", r.AssetId, r)
+}
+
+func (a *API) GetAssetVersionContent(ctx context.Context, r coreapi.GetAssetVersionContentRequestObject) (coreapi.GetAssetVersionContentResponseObject, error) {
+	return a.projectOperation(ctx, "asset-version-content", r.AssetId, r)
+}
 
 func (a *API) GetDocument(ctx context.Context, r coreapi.GetDocumentRequestObject) (coreapi.GetDocumentResponseObject, error) {
 	return a.projectOperation(ctx, "document-get", r.DocumentId, r)

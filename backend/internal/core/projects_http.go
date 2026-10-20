@@ -9,6 +9,8 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -21,7 +23,7 @@ type projectWire struct {
 }
 
 // ProjectHandler mounts the Project, permission, Space lifecycle, Collection
-// structure, product version, WorkingCopy and exact editorial operations.
+// structure, product version, WorkingCopy, exact editorial and Asset operations.
 func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 	if a.db == nil {
 		return fallback
@@ -46,8 +48,14 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		draft := len(segment) == 3 && segment[0] == "documents" && segment[2] == "draft" && (r.Method == "GET" || r.Method == "PUT")
 		revision := len(segment) == 3 && segment[0] == "documents" && segment[2] == "revisions" && (r.Method == "GET" || r.Method == "POST")
 		editorial := len(segment) == 3 && segment[0] == "documents" && segment[2] == "editorial" && (r.Method == "GET" || r.Method == "POST")
+		projectAssets := len(segment) == 3 && segment[0] == "projects" && segment[2] == "assets" && (r.Method == "GET" || r.Method == "POST")
+		assetSingle := strings.HasPrefix(path, "/assets/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
+		assetVersions := len(segment) == 3 && segment[0] == "assets" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
+		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
+		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
 		if !(permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
+			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			collection && (r.Method == "GET" || r.Method == "POST") ||
 			single && (r.Method == "GET" || r.Method == "PATCH")) {
 			a.pendingHandler(w, r, fallback)
@@ -55,7 +63,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		}
 		wire := &projectWire{request: r}
 		// Archive commands are body-less POSTs; every other write carries one
-		// JSON object. A trailing archive body is malformed, not ignored.
+		// JSON object. A trailing archive body is malformed, not ignored. Asset
+		// uploads carry base64 content, so their transport cap sits above the
+		// contract's 8 MiB decoded maximum; every other body stays at 1 MiB.
 		if r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
 			if projectArchive || spaceArchive {
 				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
@@ -68,7 +78,11 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
 				}
-				decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+				var limit int64 = 1 << 20
+				if (projectAssets || assetVersions) && r.Method == "POST" {
+					limit = 12 << 20
+				}
+				decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 				open, err := decoder.Token()
 				if err != nil || open != json.Delim('{') {
 					_ = problem("MALFORMED_REQUEST").write(w)
@@ -100,6 +114,54 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
 		var err error
 		switch {
+		case projectAssets && r.Method == "GET":
+			result, e := a.ListAssets(ctx, coreapi.ListAssetsRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitListAssetsResponse(w)
+			}
+		case projectAssets:
+			result, e := a.CreateAsset(ctx, coreapi.CreateAssetRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateAssetResponse(w)
+			}
+		case assetSingle && r.Method == "GET":
+			result, e := a.GetAsset(ctx, coreapi.GetAssetRequestObject{AssetId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetAssetResponse(w)
+			}
+		case assetSingle:
+			result, e := a.UpdateAsset(ctx, coreapi.UpdateAssetRequestObject{AssetId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitUpdateAssetResponse(w)
+			}
+		case assetVersions && r.Method == "GET":
+			result, e := a.ListAssetVersions(ctx, coreapi.ListAssetVersionsRequestObject{AssetId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitListAssetVersionsResponse(w)
+			}
+		case assetVersions:
+			result, e := a.ReplaceAsset(ctx, coreapi.ReplaceAssetRequestObject{AssetId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitReplaceAssetResponse(w)
+			}
+		case assetVersion:
+			result, e := a.GetAssetVersion(ctx, coreapi.GetAssetVersionRequestObject{AssetId: segment[1], Version: assetVersionNumber(segment[3])})
+			err = e
+			if err == nil {
+				err = result.VisitGetAssetVersionResponse(w)
+			}
+		case assetContent:
+			result, e := a.GetAssetVersionContent(ctx, coreapi.GetAssetVersionContentRequestObject{AssetId: segment[1], Version: assetVersionNumber(segment[3])})
+			err = e
+			if err == nil {
+				err = result.VisitGetAssetVersionContentResponse(w)
+			}
 		case revision || editorial:
 			var response *projectResponse
 			op := "revision-list"
@@ -369,6 +431,36 @@ func (p *projectResponse) VisitGetWorkingCopyResponse(w http.ResponseWriter) err
 func (p *projectResponse) VisitSaveWorkingCopyResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
+func (p *projectResponse) VisitListAssetsResponse(w http.ResponseWriter) error  { return p.write(w) }
+func (p *projectResponse) VisitCreateAssetResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitGetAssetResponse(w http.ResponseWriter) error    { return p.write(w) }
+func (p *projectResponse) VisitUpdateAssetResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitListAssetVersionsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitReplaceAssetResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitGetAssetVersionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetAssetVersionContentResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+// assetVersionNumber decodes the exact version path segment; anything that is
+// not a positive decimal integer in the contract range becomes 0, which the
+// session reports as invalid input after authentication like other shapes.
+func assetVersionNumber(segment string) int {
+	if !assetVersionPattern.MatchString(segment) {
+		return 0
+	}
+	n, err := strconv.ParseInt(segment, 10, 64)
+	if err != nil || n < 1 || n > 9007199254740991 {
+		return 0
+	}
+	return int(n)
+}
+
+var assetVersionPattern = regexp.MustCompile(`^[1-9][0-9]{0,15}$`)
 
 func problem(code string) *projectResponse {
 	type spec struct {
@@ -391,6 +483,7 @@ func problem(code string) *projectResponse {
 		"LAST_ADMINISTRATOR":      {409, "Last administrator required", "last-administrator"},
 		"INTERNAL_ERROR":          {500, "Internal error", "internal-error"},
 		"EDITORIAL_CONFLICT":      {409, "Editorial context changed", "editorial-conflict"},
+		"STORAGE_UNAVAILABLE":     {503, "Object storage unavailable", "storage-unavailable"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": "t_" + randomToken()}}

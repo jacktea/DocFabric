@@ -2867,6 +2867,447 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "listAssets-request",
+      "operationId": "listAssets",
+      "direction": "request",
+      "input": {
+        "path": { "projectId": "project-1" },
+        "query": { "limit": 2 }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listAssets-response",
+      "operationId": "listAssets",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "assetId": "asset-1",
+              "projectId": "project-1",
+              "name": "Wing assembly diagram",
+              "defaultAltText": "Exploded view of the wing assembly",
+              "currentVersion": 2,
+              "authorization": {
+                "principalId": "user-1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "spaceId": null,
+                "role": "administrator"
+              }
+            },
+            {
+              "assetId": "asset-2",
+              "projectId": "project-1",
+              "name": "Cockpit overview",
+              "defaultAltText": "",
+              "currentVersion": 1,
+              "authorization": {
+                "principalId": "user-1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "spaceId": null,
+                "role": "administrator"
+              }
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createAsset-request",
+      "operationId": "createAsset",
+      "direction": "request",
+      "input": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "intent-0000000030" },
+        "body": {
+          "name": "Landing gear schematic",
+          "defaultAltText": "Landing gear schematic, side view",
+          "mediaType": "image/png",
+          "content": "RG9jRmFicmljIGFzc2V0IGJ5dGVzIHYx"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createAsset-response",
+      "operationId": "createAsset",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"asset-metadata-3\""
+        },
+        "body": {
+          "assetId": "asset-3",
+          "projectId": "project-1",
+          "name": "Landing gear schematic",
+          "defaultAltText": "Landing gear schematic, side view",
+          "currentVersion": 1,
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": null,
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAsset-request",
+      "operationId": "getAsset",
+      "direction": "request",
+      "input": { "path": { "assetId": "asset-1" } },
+      "expect": "valid"
+    },
+    {
+      "id": "getAsset-response",
+      "operationId": "getAsset",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"asset-metadata-1\""
+        },
+        "body": {
+          "assetId": "asset-1",
+          "projectId": "project-1",
+          "name": "Wing assembly diagram",
+          "defaultAltText": "Exploded view of the wing assembly",
+          "currentVersion": 2,
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": null,
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateAsset-request",
+      "operationId": "updateAsset",
+      "direction": "request",
+      "input": {
+        "path": { "assetId": "asset-1" },
+        "headers": { "if-match": "\"asset-metadata-1\"" },
+        "body": {
+          "defaultAltText": "Exploded view of the wing assembly, revised"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateAsset-response",
+      "operationId": "updateAsset",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"asset-metadata-1b\""
+        },
+        "body": {
+          "assetId": "asset-1",
+          "projectId": "project-1",
+          "name": "Wing assembly diagram",
+          "defaultAltText": "Exploded view of the wing assembly, revised",
+          "currentVersion": 2,
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": null,
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listAssetVersions-request",
+      "operationId": "listAssetVersions",
+      "direction": "request",
+      "input": { "path": { "assetId": "asset-1" }, "query": { "limit": 2 } },
+      "expect": "valid"
+    },
+    {
+      "id": "listAssetVersions-response",
+      "operationId": "listAssetVersions",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "assetId": "asset-1",
+              "version": 1,
+              "mediaType": "image/png",
+              "byteSize": 24,
+              "sha256": "b5d7fe049eec7bb76b1f905ee23423c5fb1e84fac01e1235d75ef66623802b72",
+              "createdAt": "2026-10-20T09:00:00Z"
+            },
+            {
+              "assetId": "asset-1",
+              "version": 2,
+              "mediaType": "image/png",
+              "byteSize": 38,
+              "sha256": "a18c69a44387cb5eb304e38d87e78666488925abe9f3545c3043114e94e6f294",
+              "createdAt": "2026-10-20T10:00:00Z"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceAsset-request",
+      "operationId": "replaceAsset",
+      "direction": "request",
+      "input": {
+        "path": { "assetId": "asset-1" },
+        "headers": { "idempotency-key": "intent-0000000031" },
+        "body": {
+          "mediaType": "image/png",
+          "content": "RG9jRmFicmljIGFzc2V0IGJ5dGVzIHYyIChyZXBsYWNlbWVudCk="
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceAsset-response",
+      "operationId": "replaceAsset",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "assetId": "asset-1",
+          "version": 2,
+          "mediaType": "image/png",
+          "byteSize": 38,
+          "sha256": "a18c69a44387cb5eb304e38d87e78666488925abe9f3545c3043114e94e6f294",
+          "createdAt": "2026-10-20T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersion-request",
+      "operationId": "getAssetVersion",
+      "direction": "request",
+      "input": { "path": { "assetId": "asset-1", "version": 2 } },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersion-response",
+      "operationId": "getAssetVersion",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "assetId": "asset-1",
+          "version": 2,
+          "mediaType": "image/png",
+          "byteSize": 38,
+          "sha256": "a18c69a44387cb5eb304e38d87e78666488925abe9f3545c3043114e94e6f294",
+          "createdAt": "2026-10-20T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersionContent-request",
+      "operationId": "getAssetVersionContent",
+      "direction": "request",
+      "input": { "path": { "assetId": "asset-1", "version": 1 } },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersionContent-response",
+      "operationId": "getAssetVersionContent",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "assetId": "asset-1",
+          "version": 1,
+          "mediaType": "image/png",
+          "byteSize": 24,
+          "sha256": "b5d7fe049eec7bb76b1f905ee23423c5fb1e84fac01e1235d75ef66623802b72",
+          "createdAt": "2026-10-20T09:00:00Z",
+          "content": "RG9jRmFicmljIGFzc2V0IGJ5dGVzIHYx"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createAsset-invalid-base64",
+      "operationId": "createAsset",
+      "direction": "request",
+      "input": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "intent-0000000030" },
+        "body": {
+          "name": "Landing gear schematic",
+          "defaultAltText": "Landing gear schematic, side view",
+          "mediaType": "image/png",
+          "content": "not base64!"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createAsset-missing-media-type",
+      "operationId": "createAsset",
+      "direction": "request",
+      "input": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "intent-0000000030" },
+        "body": {
+          "name": "Landing gear schematic",
+          "content": "RG9jRmFicmljIGFzc2V0IGJ5dGVzIHYx"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createAsset-uppercase-media-type",
+      "operationId": "createAsset",
+      "direction": "request",
+      "input": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "intent-0000000030" },
+        "body": {
+          "name": "Landing gear schematic",
+          "defaultAltText": "Landing gear schematic, side view",
+          "mediaType": "Image/PNG",
+          "content": "RG9jRmFicmljIGFzc2V0IGJ5dGVzIHYx"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "replaceAsset-metadata-not-allowed",
+      "operationId": "replaceAsset",
+      "direction": "request",
+      "input": {
+        "path": { "assetId": "asset-1" },
+        "headers": { "idempotency-key": "intent-0000000031" },
+        "body": {
+          "mediaType": "image/png",
+          "content": "RG9jRmFicmljIGFzc2V0IGJ5dGVzIHYyIChyZXBsYWNlbWVudCk=",
+          "name": "renamed through replace"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateAsset-empty",
+      "operationId": "updateAsset",
+      "direction": "request",
+      "input": {
+        "path": { "assetId": "asset-1" },
+        "headers": { "if-match": "\"asset-metadata-1\"" },
+        "body": {}
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getAssetVersion-zero-version",
+      "operationId": "getAssetVersion",
+      "direction": "request",
+      "input": { "path": { "assetId": "asset-1", "version": 0 } },
+      "expect": "invalid"
+    },
+    {
+      "id": "listAssets-response-missing-current-version",
+      "operationId": "listAssets",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "assetId": "asset-1",
+              "projectId": "project-1",
+              "name": "Wing assembly diagram",
+              "defaultAltText": "Exploded view of the wing assembly",
+              "authorization": {
+                "principalId": "user-1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "spaceId": null,
+                "role": "administrator"
+              }
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getAssetVersionContent-response-uppercase-digest",
+      "operationId": "getAssetVersionContent",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "assetId": "asset-1",
+          "version": 1,
+          "mediaType": "image/png",
+          "byteSize": 24,
+          "sha256": "B5D7FE049EEC7BB76B1F905EE23423C5FB1E84FAC01E1235D75EF66623802B72",
+          "createdAt": "2026-10-20T09:00:00Z",
+          "content": "RG9jRmFicmljIGFzc2V0IGJ5dGVzIHYx"
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

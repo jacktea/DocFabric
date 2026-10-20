@@ -10,11 +10,13 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
 // newPool connects to PostgreSQL through the standard libpq environment
@@ -47,8 +49,9 @@ func newPool(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
 }
 
 // NewRouter builds the operational health routes and mounts the generated
-// Core strict handler under /api/v1 (the OpenAPI server base path).
-func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface) http.Handler {
+// Core strict handler under /api/v1 (the OpenAPI server base path). An
+// optional object store pinger joins the readiness probe.
+func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger) http.Handler {
 	coreHandler := coreapi.HandlerWithOptions(
 		coreapi.NewStrictHandlerWithOptions(coreAPI, nil, coreapi.StrictHTTPServerOptions{
 			// Only the business-gap sentinel is mapped here. Binding failures
@@ -68,7 +71,7 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface) http.Handler {
 	)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealthz)
-	mux.Handle("GET /readyz", readyHandler(db))
+	mux.Handle("GET /readyz", readyHandler(db, store...))
 	if projects, ok := coreAPI.(interface {
 		ProjectHandler(http.Handler) http.Handler
 	}); ok {
@@ -78,10 +81,44 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface) http.Handler {
 	return mux
 }
 
+// newStore connects the Asset object store: it verifies the configured
+// bucket is reachable and creates it when absent (buckets are created on
+// demand by application code per the local infrastructure decision). A store
+// that is still starting (connection errors, 5xx) is retried until the
+// configured timeout elapses; a definite rejection such as 403 fails at once.
+// The secret key is never logged; failures name endpoint and bucket only.
+func newStore(ctx context.Context, cfg Config) (*storage.Client, error) {
+	store := storage.New(cfg.Storage)
+	deadline := time.Now().Add(cfg.Storage.Timeout)
+	var err error
+	for {
+		attemptCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		err = store.EnsureBucket(attemptCtx)
+		cancel()
+		var rejected *storage.Error
+		if err == nil || (errors.As(err, &rejected) && rejected.Status < 500) || time.Now().After(deadline) {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			err = ctx.Err()
+		case <-time.After(500 * time.Millisecond):
+			continue
+		}
+		break
+	}
+	if err != nil {
+		return nil, fmt.Errorf("connect to object storage %s bucket %s: %w", cfg.Storage.Endpoint, cfg.Storage.Bucket, err)
+	}
+	return store, nil
+}
+
 // Run starts the server and blocks until a SIGINT/SIGTERM triggers graceful
 // shutdown. It returns nil only after the listener drained and the database
 // pool is closed; startup failures return a diagnosable error instead.
 func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
+	// Module code (core) logs through the default logger; keep one JSON stream.
+	slog.SetDefault(logger)
 	pool, err := newPool(ctx, cfg)
 	if err != nil {
 		return err
@@ -89,6 +126,16 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	logger.Info("database connection established",
 		"host", cfg.DatabaseHost, "port", cfg.DatabasePort,
 		"database", cfg.DatabaseName, "user", cfg.DatabaseUser)
+	logger.Info("connecting object storage",
+		"endpoint", cfg.Storage.Endpoint, "bucket", cfg.Storage.Bucket, "timeout", cfg.Storage.Timeout.String())
+	store, err := newStore(ctx, cfg)
+	if err != nil {
+		pool.Close()
+		return err
+	}
+	logger.Info("object storage bucket ready",
+		"endpoint", cfg.Storage.Endpoint, "region", cfg.Storage.Region,
+		"bucket", cfg.Storage.Bucket, "prefix", cfg.Storage.Prefix)
 
 	listener, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
@@ -96,7 +143,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		return fmt.Errorf("listen on %s: %w", cfg.Addr, err)
 	}
 	httpServer := &http.Server{
-		Handler:           NewRouter(pool, core.New(pool)),
+		Handler:           NewRouter(pool, core.NewWithStorage(pool, store), store),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 	}
 	serveErr := make(chan error, 1)

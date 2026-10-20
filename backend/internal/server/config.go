@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
 // Defaults for optional settings. The database target has no default on
@@ -26,6 +28,8 @@ const (
 // Config is the validated server configuration. It deliberately stores no
 // database secret: the connection pool reads the standard libpq environment
 // (PGPASSWORD, PGPASSFILE, ...) directly and nothing here logs those values.
+// Storage holds the object store settings; its secret key is needed for
+// request signing and is never logged either.
 type Config struct {
 	// Addr is the TCP listen address; port 0 picks an ephemeral port.
 	Addr              string
@@ -40,6 +44,9 @@ type Config struct {
 	DatabasePort string
 	DatabaseUser string
 	DatabaseName string
+	// Storage is the S3-compatible object store for Asset versions (P1-T007);
+	// the Core cannot serve Asset bytes without it, so it is required.
+	Storage storage.Config
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -63,6 +70,11 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	cfg.DatabaseHost = strings.TrimSpace(mustEnv(getenv, "PGHOST"))
 	cfg.DatabaseUser = strings.TrimSpace(mustEnv(getenv, "PGUSER"))
 	cfg.DatabaseName = strings.TrimSpace(mustEnv(getenv, "PGDATABASE"))
+
+	var err error
+	if cfg.Storage, err = storage.LoadConfig(getenv); err != nil {
+		return cfg, err
+	}
 
 	cfg.DatabasePort = DefaultDatabasePort
 	if raw, ok := optionalEnv(getenv, "PGPORT"); ok {

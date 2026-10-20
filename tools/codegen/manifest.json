@@ -1,5 +1,5 @@
 {
-  "inputVersion": "0.9.0",
+  "inputVersion": "0.10.0",
   "openapi": "3.1.0",
   "generators": {
     "go": "github.com/oapi-codegen/oapi-codegen/v2@v2.8.0",
@@ -8,7 +8,7 @@
   },
   "transformation": "KDoc $defs relocation to KDoc_* components; clear standalone $id in derived view; assertions retained; no contract edits",
   "inputs": {
-    "api/openapi.yaml": "e4cf83b1994bef87f189c237f53ed286dbfe9dcc91dadbab3cbf4929aa06cc0a",
+    "api/openapi.yaml": "dacd87d2ef1a17057ed1ee814fc84bd14d28979fd37a22ac2b080a6c55d3adaa",
     "packages/kdoc-schema/schema.json": "21c06dd25e0eca30e8363941a773d4f1c44db5b78f5167e27c1ba3218d31503d",
     "tools/codegen/go-server.yaml": "37bf532154eb5cfa7d5efb541996df9dcbc6e503184f8436b6dfed84d85fa425",
     "tools/codegen/go.mod": "fb4eef4dee831150b83f953002e6f5e687f446b8d8e530f5522e66dbb69a0ac8",

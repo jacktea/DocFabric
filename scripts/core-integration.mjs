@@ -1,4 +1,6 @@
 // P1-T001 real PostgreSQL + real HTTP integration, isolated from application data.
+// P1-T007 adds a disposable RustFS container so Asset bytes hit a real
+// S3-compatible store under an isolated bucket/prefix.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -8,10 +10,12 @@ import {
   migrationDirectory,
 } from "./db-migrate.mjs";
 import { loadOpenAPI, compileAPI } from "./openapi-contract.mjs";
+import { startObjectStorage } from "./object-storage.mjs";
 const manifest = JSON.parse(
   readFileSync(`${migrationDirectory}/manifest.json`, "utf8"),
 );
 const container = `docfabric-p1-t001-${process.pid}`;
+const objectContainer = `docfabric-p1-t007-${process.pid}`;
 /** @param {string[]} args @param {import("node:child_process").SpawnSyncOptionsWithStringEncoding} [options] */
 function docker(args, options = { encoding: "utf8" }) {
   const r = spawnSync("docker", args, options);
@@ -109,6 +113,10 @@ try {
   );
   const mapping = docker(["port", container, "5432/tcp"]);
   const port = mapping.split(":").at(-1);
+  const objectStorage = await startObjectStorage(objectContainer);
+  console.log(
+    `PASS: disposable RustFS (pinned digest) healthy at ${objectStorage.endpoint}; isolated bucket docfabric-core-integration, prefix core-integration/.`,
+  );
   const env = {
     ...process.env,
     PGHOST: "127.0.0.1",
@@ -117,6 +125,9 @@ try {
     PGDATABASE: "docfabric_core_integration",
     PGSSLMODE: "disable",
     DOCFABRIC_CORE_INTEGRATION: "1",
+    ...objectStorage.env,
+    DOCFABRIC_S3_BUCKET: "docfabric-core-integration",
+    DOCFABRIC_S3_PREFIX: "core-integration/",
   };
   // Exercise the actual trusted operator CLI, without printing its raw token.
   const bootstrap = spawnSync(
@@ -156,7 +167,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets)Integration",
     ],
     { cwd: new URL("../backend", import.meta.url), env, encoding: "utf8" },
   );
@@ -188,4 +199,5 @@ try {
   );
 } finally {
   spawnSync("docker", ["rm", "-fv", container], { stdio: "ignore" });
+  spawnSync("docker", ["rm", "-fv", objectContainer], { stdio: "ignore" });
 }

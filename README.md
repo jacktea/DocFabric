@@ -1,6 +1,12 @@
 # DocFabric
 
-P1-T006 当前交付：正式 OpenAPI 0.9.0（17 路径 / 31 操作）已有真实 PostgreSQL
+P1-T007 当前交付：正式 OpenAPI 0.10.0（21 路径 / 39 操作）已有真实 PostgreSQL
+实现，新增 Project 级 Asset 库：创建/列表/读取/默认 AltText、替换追加不可变版本、
+精确 (assetId, version) 字节读取，字节存于 S3 兼容对象存储（本地 RustFS），
+存储故障 503 不留伪成功元数据。见 [ADR-017](docs/adr/ADR-017-asset-versions.md)
+和 [任务证据](docs/issues/evidence/P1-T007.md)。Core server 自本项起必须配置对象存储。
+
+P1-T006 交付：正式 OpenAPI 0.9.0（17 路径 / 31 操作）已有真实 PostgreSQL
 实现，包含精确不可变 Revision 与提交/批准/退回/Locale 归档；批准不发布。
 见 [ADR-016](docs/adr/ADR-016-exact-revision-review.md) 和 [任务证据](docs/issues/evidence/P1-T006.md)。
 以下旧阶段交付说明保留历史语境，原 Revision 501 边界已由本项取代。
@@ -165,8 +171,8 @@ cp .env.example .env        # 然后按需调整；.env 已被 gitignore，不�
 set -a && . ./.env && set +a
 ```
 
-- 根 [.env.example](./.env.example) 是 **Go 应用进程**（server/worker）的输入样例；基础设施容器自身的变量在 [deploy/.env.example](./deploy/.env.example)。两处必须一致，尤其 `PGPORT` 必须等于 `deploy/.env` 的 `POSTGRES_HOST_PORT`（默认 5432）。
-- Go 进程**不会**解析 `.env` 文件，必须先 source（或逐变量传入）；必填 `PGHOST`/`PGUSER`/`PGDATABASE`，缺失/空白即 exit 1 并点名变量。
+- 根 [.env.example](./.env.example) 是 **Go 应用进程**（server/worker）的输入样例；基础设施容器自身的变量在 [deploy/.env.example](./deploy/.env.example)。两处必须一致，尤其 `PGPORT` 必须等于 `deploy/.env` 的 `POSTGRES_HOST_PORT`（默认 5432），`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` 必须等于 `RUSTFS_ACCESS_KEY`/`RUSTFS_SECRET_KEY`，`AWS_ENDPOINT_URL_S3` 端口等于 `RUSTFS_HOST_PORT`（默认 9000）。
+- Go 进程**不会**解析 `.env` 文件，必须先 source（或逐变量传入）；server 必填 `PGHOST`/`PGUSER`/`PGDATABASE` 与 `AWS_ENDPOINT_URL_S3`/`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`/`DOCFABRIC_S3_BUCKET`（P1-T007 起，Asset 桶启动时按需创建），worker 只需数据库变量；缺失/空白即 exit 1 并点名变量。
 
 ### 6. 启动应用入口（每个入口一个终端）
 
@@ -219,7 +225,7 @@ pnpm worker:smoke      # 真实 worker 二进制：领取/重试/死信/并发�
 - **`go run` 与信号**：`go run` 不把 SIGTERM 转发给子进程——终止 `go run` 包装进程会遗留真实服务进程继续占端口。交互终端的 `Ctrl+C`（SIGINT 到整个前台进程组）可以正常停止；脚本化/精确退出码验证一律使用第 6 步编译出的二进制。
 - **端口被占用**（server 8080、Vite 5173、Astro 4321 或基础设施端口）：基础设施端口按第 3 步在 `deploy/.env` 覆盖，并同步修改 `.env` 的 `PGPORT`；server 地址经 `DOCFABRIC_SERVER_ADDR` 覆盖（如 `127.0.0.1:8081`），改后同步 curl 目标；Astro 的访问地址用 `localhost`（见第 6 步注意事项）；遗留进程用 `lsof -i :8080` 定位后终止。
 - **服务不健康**：`docker compose -f deploy/compose.yaml logs <service>`；健康检查命令见 `deploy/compose.yaml`。
-- **server/worker 启动即 exit 1**：日志点名缺失或非法变量（必填 `PGHOST`/`PGUSER`/`PGDATABASE`；`PGPORT` 须为 1–65535 数字）；数据库不可达同样 exit 1，先确认第 3 步三服务 healthy、第 4 步迁移已执行、`PGPORT` 与 `deploy/.env` 一致。
-- **`/readyz` 非 200**：`{"status":"unavailable"}` 时按日志中的数据库错误排查连接参数。
+- **server/worker 启动即 exit 1**：日志点名缺失或非法变量（必填 `PGHOST`/`PGUSER`/`PGDATABASE`；`PGPORT` 须为 1–65535 数字；server 另需 `AWS_ENDPOINT_URL_S3`/`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`/`DOCFABRIC_S3_BUCKET`）；数据库或对象存储不可达同样 exit 1（后者点名端点与桶），先确认第 3 步三服务 healthy、第 4 步迁移已执行、`PGPORT`/对象存储变量与 `deploy/.env` 一致。
+- **`/readyz` 非 200**：`{"status":"unavailable"}` 时按 `database`/`storage` 字段与日志中的错误排查连接参数。
 - **工具链版本不符**：`pnpm toolchain:check` 点名偏差项，按[工具链说明](./docs/development/toolchain.md)安装固定版本。
-- **Meilisearch / RustFS**：本地就绪性只经 Compose 健康检查验证（Meilisearch 除 `/health` 外需开发密钥）；应用消费方归 Phase 1+，当前无应用侧环境变量。
+- **Meilisearch / RustFS**：Meilisearch 本地就绪性只经 Compose 健康检查验证（除 `/health` 外需开发密钥），应用消费方归 Phase 4；RustFS 自 P1-T007 起由 Core server 消费（Asset 版本字节），其 `/health` 早于 S3 API 就绪，server 启动会在超时内重试。

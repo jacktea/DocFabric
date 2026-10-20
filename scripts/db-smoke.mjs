@@ -74,7 +74,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.match(tableCount, /\b35\b/); // Includes P1-T006 decisions/replay/snapshots.
+  assert.match(tableCount, /\b39\b/); // Includes P1-T007 asset replay/snapshot tables.
   const expectedTables = [
     "organizations",
     "users",
@@ -111,6 +111,10 @@ try {
     "document_editorial_decisions",
     "revision_action_requests",
     "revision_list_snapshots",
+    "asset_create_requests",
+    "asset_version_create_requests",
+    "asset_list_snapshots",
+    "asset_version_list_snapshots",
   ];
   assert.deepEqual(
     query(
@@ -191,9 +195,16 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     "t",
   );
   assert.match(query("SELECT count(*) FROM asset_versions;"), /\b2\b/);
+  // P1-T007: appending a version rotates the identity's concurrency basis.
+  assert.equal(
+    query(
+      "SELECT metadata_version <> 'migrated' FROM assets WHERE id='asset';",
+    ),
+    "t",
+  );
   assert.match(query("SELECT count(*) FROM snippet_revisions;"), /\b3\b/);
   console.log(
-    `PASS: empty database, ${migrations.length} ordered versions, 35 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.`,
+    `PASS: empty database, ${migrations.length} ordered versions, 39 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.`,
   );
   console.log(
     "LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.",

@@ -15,9 +15,13 @@ func (e env) getenv(name string) (string, bool) {
 
 func validEnv() env {
 	return env{
-		"PGHOST":     "db.internal",
-		"PGUSER":     "docfabric",
-		"PGDATABASE": "docfabric",
+		"PGHOST":                "db.internal",
+		"PGUSER":                "docfabric",
+		"PGDATABASE":            "docfabric",
+		"AWS_ENDPOINT_URL_S3":   "http://objects.internal:9000",
+		"AWS_ACCESS_KEY_ID":     "docfabric",
+		"AWS_SECRET_ACCESS_KEY": "test-only-secret",
+		"DOCFABRIC_S3_BUCKET":   "docfabric",
 	}
 }
 
@@ -107,6 +111,35 @@ func TestLoadConfigRequiredDatabaseVariables(t *testing.T) {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("error %q does not name %s", err, name)
 		}
+	}
+}
+
+// The database diagnostic keeps precedence; with a complete database
+// environment the object store variables are required and named likewise.
+func TestLoadConfigRequiredObjectStorageVariables(t *testing.T) {
+	e := validEnv()
+	delete(e, "AWS_ENDPOINT_URL_S3")
+	e["DOCFABRIC_S3_BUCKET"] = " "
+	_, err := LoadConfig(e.getenv)
+	if err == nil {
+		t.Fatal("missing object storage variables accepted")
+	}
+	for _, name := range []string{"AWS_ENDPOINT_URL_S3", "DOCFABRIC_S3_BUCKET"} {
+		if !strings.Contains(err.Error(), name) {
+			t.Errorf("error %q does not name %s", err, name)
+		}
+	}
+	e = validEnv()
+	e["DOCFABRIC_S3_BUCKET"] = "Not A Bucket"
+	if _, err := LoadConfig(e.getenv); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_S3_BUCKET") {
+		t.Errorf("invalid bucket name accepted: %v", err)
+	}
+	cfg, err := LoadConfig(validEnv().getenv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Storage.Endpoint != "http://objects.internal:9000" || cfg.Storage.Bucket != "docfabric" || cfg.Storage.Region != "us-east-1" {
+		t.Errorf("storage config = %+v", cfg.Storage.Endpoint+"/"+cfg.Storage.Bucket+"/"+cfg.Storage.Region)
 	}
 }
 

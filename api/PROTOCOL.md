@@ -1,5 +1,45 @@
 # Core HTTP protocol — P0-T010
 
+## P1-T007 Assets, immutable versions and object storage
+
+OpenAPI 0.10.0 adds eight Asset operations on four paths (21 paths / 39
+operations). An Asset is a Project-owned library identity with append-only
+immutable versions; `(assetId, version)` is the exact reference identity that
+publication resolution pins. Every admitted Project member reads the library;
+`createAsset`, `replaceAsset` and `updateAsset` require the Project-scope edit
+action (administrator, editor, reviewer) — Space/Document grants never reach
+Project-level resources — and an unarchived Project (409 ARCHIVED otherwise;
+reads stay available). Absent, foreign and invisible Assets share one masked 404.
+
+Content travels as strict standard base64 (`Base64Content`) decoding to 1..8
+MiB; the two upload routes accept bodies up to 12 MiB (larger is 400). The
+server derives `byteSize`/`sha256`; oversized or undecodable content is 422 at
+`/content`. `createAsset` commits identity + version 1; `replaceAsset`
+allocates exactly `currentVersion + 1` under the locked identity and writes the
+bytes under a new version-specific object key, so older versions keep their
+bytes, digest and object. `updateAsset` changes `name`/`defaultAltText` only,
+under one strong If-Match on the Asset representation (which includes
+`currentVersion`; appending a version rotates it). A Document image node's own
+`altText` override — including an explicit empty string — is never rewritten by
+the library default. Immutable version reads carry no ETag.
+
+Order of evaluation: authenticate; resolve Project admission (404 mask); edit
+action (403); Project archive (409); input shape (422/400); durable replay;
+object write; metadata insert; replay record; commit. The object is written
+before any metadata and the version row, replay record and token rotation
+commit together. A storage write/read failure answers 503 `STORAGE_UNAVAILABLE`
+(declared on `createAsset`, `replaceAsset`, `getAssetVersionContent`) with no
+metadata and an unconsumed key; a database failure after the write removes the
+new object. `getAssetVersionContent` verifies size and sha256 against the
+committed metadata before answering and never serves differing bytes (500).
+Both POSTs persist 24-hour exact replays scoped to principal + path parent +
+key with canonical-JSON fingerprints (replay rechecks permission and archive);
+lists use 15-minute permission-generation snapshot cursors ordered by
+`assetId` / `version` ascending. Forward 0013 adds the Asset token, allocation/
+rotation/Project-immutability triggers and four protocol tables (13 migrations
+/ 39 tables). See ADR-017 and T007 evidence; no Snippet, publication, search,
+UI or binary streaming/presigned delivery is delivered here.
+
 ## P1-T006 Exact Revision and editorial actions
 
 OpenAPI 0.9.0 adds GET/POST editorial on one exact Document/Locale, alongside
@@ -100,18 +140,19 @@ HTTP status), `code` and opaque `traceId`. No stack, arbitrary detail, rejected
 value, resource name, count or internal path is returned. 422 diagnostics use
 JSON Pointer input positions and fixed codes only. All error schemas are closed.
 
-| Status | Code                                             | Meaning                                                                         |
-| ------ | ------------------------------------------------ | ------------------------------------------------------------------------------- |
-| 400    | MALFORMED_REQUEST / INVALID_CURSOR               | Invalid syntax, missing POST key, unsupported condition, invalid/expired cursor |
-| 401    | UNAUTHENTICATED                                  | Missing/invalid identity; `WWW-Authenticate: Bearer`                            |
-| 403    | FORBIDDEN                                        | Caller may see target, but lacks the requested action                           |
-| 404    | NOT_FOUND                                        | Absent or invisible target/Locale; identical body for both                      |
-| 409    | ARCHIVED                                         | Authorized write blocked by Project/Space/Document archive                      |
-| 409    | DOCUMENT_CONFLICT                                | Approval comparison context changed, or Revision POST saved version stale       |
-| 409    | IDEMPOTENCY_KEY_REUSED / IDEMPOTENCY_IN_PROGRESS | Different intent under key / original still running                             |
-| 412    | DOCUMENT_CONFLICT / RESOURCE_CONFLICT            | False If-Match on draft / metadata representation                               |
-| 422    | VALIDATION_FAILED                                | Invalid semantic input; safe positional errors                                  |
-| 428    | PRECONDITION_REQUIRED                            | Required If-Match missing                                                       |
+| Status | Code                                             | Meaning                                                                                   |
+| ------ | ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| 400    | MALFORMED_REQUEST / INVALID_CURSOR               | Invalid syntax, missing POST key, unsupported condition, invalid/expired cursor           |
+| 401    | UNAUTHENTICATED                                  | Missing/invalid identity; `WWW-Authenticate: Bearer`                                      |
+| 403    | FORBIDDEN                                        | Caller may see target, but lacks the requested action                                     |
+| 404    | NOT_FOUND                                        | Absent or invisible target/Locale; identical body for both                                |
+| 409    | ARCHIVED                                         | Authorized write blocked by Project/Space/Document archive                                |
+| 409    | DOCUMENT_CONFLICT                                | Approval comparison context changed, or Revision POST saved version stale                 |
+| 409    | IDEMPOTENCY_KEY_REUSED / IDEMPOTENCY_IN_PROGRESS | Different intent under key / original still running                                       |
+| 412    | DOCUMENT_CONFLICT / RESOURCE_CONFLICT            | False If-Match on draft / metadata representation                                         |
+| 422    | VALIDATION_FAILED                                | Invalid semantic input; safe positional errors                                            |
+| 428    | PRECONDITION_REQUIRED                            | Required If-Match missing                                                                 |
+| 503    | STORAGE_UNAVAILABLE                              | Object storage write/read failed after authorization; no metadata committed, key reusable |
 
 Normal write evaluation: authenticate; resolve effective permissions and mask
 invisible/absent target as 404; deny an action on a visible target as 403; reject
@@ -210,9 +251,10 @@ as 404 before cursor checks. Snapshot storage/expiry are Phase 1 obligations.
 
 ## POST idempotency
 
-All seven POST operations require a client-generated 16..128 character
-`Idempotency-Key` (ASCII letters/digits/\_/-): the five creations
-(Project/Space/Collection/Document/Revision) and the two
+All POST operations require a client-generated 16..128 character
+`Idempotency-Key` (ASCII letters/digits/\_/-): the creations
+(Project/Space/Collection/Document/Revision/ProjectVersion/Asset), the Asset
+version replacement, the editorial action and the two
 explicit archive commands. Use a new random key for each intent; missing/malformed
 is 400. PUT/PATCH use conditional writes and do not accept an idempotency header
 in this contract.

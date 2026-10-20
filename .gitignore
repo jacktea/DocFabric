@@ -82,6 +82,8 @@ temp/
 *.log
 uploads/
 storage/
+# The runtime-data rule above must not hide the Core object-storage package.
+!backend/internal/storage/
 *.local
 
 # Antigravity / Agent Local Artifacts

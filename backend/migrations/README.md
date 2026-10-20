@@ -1,5 +1,23 @@
 # First PostgreSQL migrations — P0-T012 / P0-T013 / P0-T015
 
+## P1-T007 forward Asset version migration
+
+Forward `0013_asset_versions.sql` brings **13 versions / 39 tables**. It gives
+`assets` a per-write `metadata_version` token (existing rows start at
+`migrated`), makes the Asset identity/Project immutable, allocates
+`asset_versions.version` as exactly the current maximum plus one per Asset
+(duplicate, skip and backfill are rejected before the primary key) and rotates
+the owning Asset's token after every appended version so a stale If-Match on
+the Asset representation fails. It adds `asset_create_requests` and
+`asset_version_create_requests` (24-hour durable exact replay of `createAsset`
+and `replaceAsset`) plus `asset_list_snapshots`/`asset_version_list_snapshots`
+(15-minute permission-generation-bound cursors). Object bytes never enter the
+database: `object_key` names a version-specific key in S3-compatible storage,
+written before the metadata commit and deleted again when that commit fails
+([ADR-017](../../docs/adr/ADR-017-asset-versions.md)). The twelve previous
+migrations stay byte-identical; the 0003 `asset_versions` immutability trigger
+keeps protecting history.
+
 ## P1-T006 forward Revision and editorial migration
 
 Forward `0012_revision_editorial.sql` brings **12 versions / 35 tables**.
@@ -87,8 +105,8 @@ is trusted reviewed code; manifest names and transaction/psql controls are check
 | document_variants       | Document/Locale key, editorial state, nullable exact approved/review Revision FKs                                                                      |
 | document_working_copies | Mutable KDoc JSONB, title, Audience, explicit applicable-version snapshot, opaque version token                                                        |
 | document_revisions      | Exact Document/Locale/revision_no key, saved-source token, complete content/metadata snapshot                                                          |
-| assets                  | Project-owned asset identity and library default AltText                                                                                               |
-| asset_versions          | Exact Asset/version key, unique object key, MIME/size/digest; older versions retained                                                                  |
+| assets                  | Project-owned asset identity, library default AltText and per-write metadata token (0013)                                                              |
+| asset_versions          | Exact Asset/version key, unique version-specific object key, MIME/size/digest; older versions retained, allocation max+1 (0013)                        |
 | snippets                | Project-owned reuse identity                                                                                                                           |
 | snippet_revisions       | Exact Snippet/revision/Locale key and KDoc; nullable paired approval actor/time                                                                        |
 | outbox_events           | Project/aggregate/event type/payload, retry and processing fields plus `last_error` (0004); the worker lives in `backend/internal/worker`              |

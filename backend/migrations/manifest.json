@@ -13,6 +13,7 @@
     "0009_project_versions.sql",
     "0010_document_protocol.sql",
     "0011_working_copy_context.sql",
-    "0012_revision_editorial.sql"
+    "0012_revision_editorial.sql",
+    "0013_asset_versions.sql"
   ]
 }

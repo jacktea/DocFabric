@@ -22,6 +22,9 @@ const guards = [
   "snippet_revisions_monotonic_insert",
   "document_editorial_decisions_immutable",
   "document_editorial_context_changed",
+  "assets_project_immutable",
+  "asset_versions_monotonic_insert",
+  "asset_versions_rotate_asset",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -290,10 +293,21 @@ $occ$;`,
     ),
     /violates foreign key/,
   );
-  // Asset versions: duplicates rejected, history immutable, replacements append.
+  // Asset versions (P0-T013 + P1-T007): same-statement multi-row allocation,
+  // exact max+1 (duplicate, skip and backfill all rejected before the primary
+  // key), immutable history, appended replacements rotate the identity basis
+  // and the owning Project never changes.
+  const assetBasis = query(
+    db,
+    "SELECT metadata_version FROM assets WHERE id='asset';",
+  );
   query(
     db,
     "INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES ('asset',1,'asset/1','image/png',1,repeat('a',64)),('asset',2,'asset/2','image/png',2,repeat('b',64));",
+  );
+  assert.notEqual(
+    query(db, "SELECT metadata_version FROM assets WHERE id='asset';"),
+    assetBasis,
   );
   assert.match(
     query(
@@ -301,7 +315,15 @@ $occ$;`,
       "INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES ('asset',2,'asset/2b','image/png',22,repeat('c',64));",
       false,
     ),
-    /duplicate key/,
+    /asset version must be exactly the current maximum plus one: expected 3, got 2/,
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES ('asset',4,'asset/4','image/png',4,repeat('e',64));",
+      false,
+    ),
+    /expected 3, got 4/,
   );
   query(
     db,
@@ -314,6 +336,18 @@ $occ$;`,
   assert.match(
     query(db, "DELETE FROM asset_versions WHERE version=1;", false),
     /asset_versions rows are immutable/,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE assets SET project_id='project2' WHERE id='asset';",
+      false,
+    ),
+    /Asset identity and Project are immutable/,
+  );
+  query(
+    db,
+    "UPDATE assets SET default_alt_text='library default' WHERE id='asset';",
   );
   assert.match(query(db, "SELECT count(*) FROM asset_versions;"), /\b3\b/);
   // Snippet revisions: same-statement multi-locale allocation, duplicate and
@@ -505,11 +539,11 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b35\b/, // Includes 0012 editorial decision/replay/snapshot tables.
+      /\b39\b/, // Includes 0013 asset replay/snapshot tables.
     );
     suite(db);
     console.log(
-      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision allocation, immutable document/asset/snippet history, one-way snippet approval, exact state targets, working-copy optimistic concurrency.`,
+      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency.`,
     );
   }
   console.log(

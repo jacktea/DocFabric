@@ -23,7 +23,8 @@ export const openapiFiles = [
 ];
 // Full parent list plus the explicitly authorized Document PATCH, the P1-T010
 // permission operations, the P1-T002 Space lifecycle/archive operations, the
-// P1-T003 Collection structure operations and the P1-T009 product versions.
+// P1-T003 Collection structure operations, the P1-T009 product versions and
+// the P1-T007 Project-owned Asset library with immutable versions.
 export const routes = {
   listProjects: ["/projects", "get"],
   createProject: ["/projects", "post"],
@@ -43,6 +44,17 @@ export const routes = {
   createProjectVersion: ["/projects/{projectId}/versions", "post"],
   getProjectVersion: ["/versions/{versionId}", "get"],
   updateProjectVersion: ["/versions/{versionId}", "patch"],
+  listAssets: ["/projects/{projectId}/assets", "get"],
+  createAsset: ["/projects/{projectId}/assets", "post"],
+  getAsset: ["/assets/{assetId}", "get"],
+  updateAsset: ["/assets/{assetId}", "patch"],
+  listAssetVersions: ["/assets/{assetId}/versions", "get"],
+  replaceAsset: ["/assets/{assetId}/versions", "post"],
+  getAssetVersion: ["/assets/{assetId}/versions/{version}", "get"],
+  getAssetVersionContent: [
+    "/assets/{assetId}/versions/{version}/content",
+    "get",
+  ],
   listProjectDocuments: ["/projects/{projectId}/documents", "get"],
   listSpaceDocuments: ["/spaces/{spaceId}/documents", "get"],
   createDocument: ["/spaces/{spaceId}/documents", "post"],
@@ -136,7 +148,9 @@ export async function loadOpenAPI(
         op.operationId === "createCollection" ||
         op.operationId === "createDocument" ||
         op.operationId === "createRevision" ||
-        op.operationId === "createProjectVersion"
+        op.operationId === "createProjectVersion" ||
+        op.operationId === "createAsset" ||
+        op.operationId === "replaceAsset"
           ? ["409"]
           : []),
       ]) {

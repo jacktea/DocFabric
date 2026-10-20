@@ -218,6 +218,132 @@ export interface paths {
     patch: operations["updateProjectVersion"];
     trace?: never;
   };
+  "/projects/{projectId}/assets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List Asset identities of one visible Project
+     * @description Assets are Project-owned library resources without per-asset ACL: every Project member reads the library, labeled by Project role. Snapshot-cursor pagination ordered by assetId ascending; archived Projects stay readable. Items carry library metadata and the current version number only, never bytes or usage counts; references in Document bodies are resolved by their owning operations.
+     */
+    get: operations["listAssets"];
+    put?: never;
+    /**
+     * Create an Asset identity and its first immutable version
+     * @description Requires the effective Project-scope edit action (administrator, editor or reviewer; a viewer is denied) and an unarchived Project. The request carries library metadata plus the complete content as standard base64; the server decodes it, computes byteSize/sha256, writes the bytes to S3-compatible storage under a version-specific object key and commits the identity, version 1 and the durable replay record in one transaction. A storage failure returns 503 without any metadata; a database failure after the object was written removes that object. Omitted defaultAltText means an empty library default. No pseudo-success metadata is ever visible for a failed upload.
+     */
+    post: operations["createAsset"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/assets/{assetId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: components["parameters"]["AssetId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one visible Asset identity and library default AltText
+     * @description Owner Project is resolved server-side from the Asset. Invisible, cross-Project and absent targets share one masked 404. The representation (including currentVersion) is the If-Match basis for updateAsset; appending a version rotates it.
+     */
+    get: operations["getAsset"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Rename and/or change the library default AltText
+     * @description Requires the effective Project-scope edit action and an unarchived Project, under one strong If-Match. Library metadata only: no version is created, no bytes change, and no existing Document reference, Revision or Publication is rewritten. A Document image node overrides the default at its own reference (an empty string is an explicit override); the default applies only where no override exists and is snapshotted by future publication resolution. identity and owner Project are immutable.
+     */
+    patch: operations["updateAsset"];
+    trace?: never;
+  };
+  "/assets/{assetId}/versions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: components["parameters"]["AssetId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List the immutable version history of one Asset
+     * @description Snapshot-cursor pagination ordered by version ascending. Every version row is immutable metadata (media type, byte size, digest, creation time); bytes are read per exact version. Older versions remain listed and readable after replacement.
+     */
+    get: operations["listAssetVersions"];
+    put?: never;
+    /**
+     * Replace the Asset content by appending a new immutable version
+     * @description Requires the effective Project-scope edit action and an unarchived Project. Allocates exactly currentVersion + 1, writes the bytes under a new object key and commits the version plus its replay record in one transaction; the previous versions keep their bytes, digests and metadata and stay readable by exact reference. Replacement changes no library name/AltText, no Document reference and no existing Revision or Publication. Storage failure is 503 without metadata; a database failure after the write removes the new object.
+     */
+    post: operations["replaceAsset"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/assets/{assetId}/versions/{version}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: components["parameters"]["AssetId"];
+        /** @description Exact immutable Asset version number; not a product version or content Revision */
+        version: components["parameters"]["AssetVersionPath"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read the immutable metadata of one exact Asset version
+     * @description The (assetId, version) pair is the exact reference identity that Publication resolution pins. A missing exact version is masked 404.
+     */
+    get: operations["getAssetVersion"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/assets/{assetId}/versions/{version}/content": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: components["parameters"]["AssetId"];
+        /** @description Exact immutable Asset version number; not a product version or content Revision */
+        version: components["parameters"]["AssetVersionPath"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read the exact bytes of one Asset version
+     * @description Returns the immutable metadata together with the complete content as standard base64, fetched from object storage by the stored version-specific key. The server verifies byteSize and sha256 against the committed metadata before responding and never serves bytes that differ from the referenced version. Storage failure is 503.
+     */
+    get: operations["getAssetVersionContent"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/documents/{documentId}": {
     parameters: {
       query?: never;
@@ -700,6 +826,71 @@ export interface components {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["ProjectVersion"][];
     };
+    /** @description Append-only immutable Asset version number, allocated as exactly the current maximum plus one. It is the exact reference identity pinned by publication resolution; never a product version, content Revision or API DefinitionRevision. */
+    AssetVersionNumber: number;
+    /** @description Lowercase media type without parameters; same shape as the Publication resource contract */
+    MediaType: string;
+    /** @description Lowercase hex SHA-256 of the exact stored bytes */
+    Sha256: string;
+    /** @description Library default AltText; empty means no default. A Document image node may override it per reference. */
+    AltText: string;
+    /** @description Complete content as standard padded base64 without whitespace. The decoded size must be 1..8388608 bytes (8 MiB) in this contract; oversized or undecodable content is invalid input at /content. */
+    Base64Content: string;
+    /** @description One Project-owned Asset identity: library metadata plus the current (highest) immutable version number. Bytes, digests and media types live on versions. Appending a version rotates this representation's concurrency basis; changing the library default AltText rewrites no version, Document reference, Revision or Publication. */
+    Asset: {
+      assetId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      name: components["schemas"]["Name"];
+      defaultAltText: components["schemas"]["AltText"];
+      currentVersion: components["schemas"]["AssetVersionNumber"];
+      authorization: components["schemas"]["AuthorizationContext"];
+    };
+    /** @description Immutable metadata of exactly one stored version. The object key is internal and version-specific; older versions keep their bytes after replacement so existing Publications continue to pin them. */
+    AssetVersion: {
+      assetId: components["schemas"]["Id"];
+      version: components["schemas"]["AssetVersionNumber"];
+      mediaType: components["schemas"]["MediaType"];
+      byteSize: number;
+      sha256: components["schemas"]["Sha256"];
+      /** Format: date-time */
+      createdAt: string;
+    };
+    /** @description Exact version metadata with its complete verified bytes as standard base64 */
+    AssetVersionContent: {
+      assetId: components["schemas"]["Id"];
+      version: components["schemas"]["AssetVersionNumber"];
+      mediaType: components["schemas"]["MediaType"];
+      byteSize: number;
+      sha256: components["schemas"]["Sha256"];
+      /** Format: date-time */
+      createdAt: string;
+      content: components["schemas"]["Base64Content"];
+    };
+    /** @description New Asset in the path Project with its complete first version. Omitted defaultAltText is an empty library default. byteSize and sha256 are server-derived from the decoded content, never caller-supplied. */
+    CreateAsset: {
+      name: components["schemas"]["Name"];
+      defaultAltText?: components["schemas"]["AltText"];
+      mediaType: components["schemas"]["MediaType"];
+      content: components["schemas"]["Base64Content"];
+    };
+    /** @description Complete replacement content appended as the next immutable version; library metadata is unchanged */
+    ReplaceAsset: {
+      mediaType: components["schemas"]["MediaType"];
+      content: components["schemas"]["Base64Content"];
+    };
+    /** @description At least one of rename (name) or library default AltText change; identity, owner Project and versions are immutable here */
+    UpdateAsset: {
+      name?: components["schemas"]["Name"];
+      defaultAltText?: components["schemas"]["AltText"];
+    };
+    AssetList: {
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["Asset"][];
+    };
+    AssetVersionList: {
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["AssetVersion"][];
+    };
     EditorialAction: {
       /** @enum {string} */
       action: "submit" | "approve" | "return" | "archive";
@@ -886,6 +1077,17 @@ export interface components {
       status: 409;
       /** @constant */
       code: "VERSION_KEY_EXISTS";
+      traceId: components["schemas"]["Id"];
+    };
+    StorageUnavailableProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:storage-unavailable";
+      /** @constant */
+      title: "Object storage unavailable";
+      /** @constant */
+      status: 503;
+      /** @constant */
+      code: "STORAGE_UNAVAILABLE";
       traceId: components["schemas"]["Id"];
     };
     DocumentConflict: {
@@ -1356,6 +1558,16 @@ export interface components {
         "application/problem+json": components["schemas"]["ResourcePreconditionProblem"];
       };
     };
+    /** @description Object storage write/read failed after authorization; no metadata was committed and the same Idempotency-Key may be retried */
+    StorageUnavailable: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["StorageUnavailableProblem"];
+      };
+    };
   };
   parameters: {
     /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
@@ -1370,6 +1582,9 @@ export interface components {
     CollectionId: components["schemas"]["Id"];
     DocumentId: components["schemas"]["Id"];
     VersionId: components["schemas"]["Id"];
+    AssetId: components["schemas"]["Id"];
+    /** @description Exact immutable Asset version number; not a product version or content Revision */
+    AssetVersionPath: components["schemas"]["AssetVersionNumber"];
     /** @description Exact Locale variant; never silently fall back to a different variant */
     Locale: components["schemas"]["Locale"];
   };
@@ -1968,6 +2183,274 @@ export interface operations {
       412: components["responses"]["MetadataPreconditionFailed"];
       422: components["responses"]["Invalid"];
       428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listAssets: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Asset library of the authorized Project */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssetList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createAsset: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateAsset"];
+      };
+    };
+    responses: {
+      /** @description Asset created with currentVersion 1; ETag is the If-Match basis for updateAsset */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Asset"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  getAsset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: components["parameters"]["AssetId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Asset identity, library default AltText and current version number */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Asset"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateAsset: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        assetId: components["parameters"]["AssetId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateAsset"];
+      };
+    };
+    responses: {
+      /** @description Updated Asset representation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Asset"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listAssetVersions: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        assetId: components["parameters"]["AssetId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Immutable version metadata in ascending order */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssetVersionList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  replaceAsset: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        assetId: components["parameters"]["AssetId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplaceAsset"];
+      };
+    };
+    responses: {
+      /** @description Appended immutable version; read /assets/{assetId} for the rotated Asset ETag */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssetVersion"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  getAssetVersion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: components["parameters"]["AssetId"];
+        /** @description Exact immutable Asset version number; not a product version or content Revision */
+        version: components["parameters"]["AssetVersionPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Immutable version metadata */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssetVersion"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getAssetVersionContent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: components["parameters"]["AssetId"];
+        /** @description Exact immutable Asset version number; not a product version or content Revision */
+        version: components["parameters"]["AssetVersionPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Exact version bytes and verified digest */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssetVersionContent"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
     };
   };
   getDocument: {

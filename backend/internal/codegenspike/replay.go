@@ -11,13 +11,16 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"strconv"
 	"strings"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 )
 
 type Input struct {
-	Path    map[string]string      `json:"path"`
+	// Path values are strings or numbers: Asset version numbers are integer
+	// path parameters, compared through their decimal text on the wire.
+	Path    map[string]interface{} `json:"path"`
 	Query   map[string]interface{} `json:"query"`
 	Headers map[string]string      `json:"headers"`
 	Body    json.RawMessage        `json:"body"`
@@ -47,6 +50,18 @@ func equalJSON(a, b []byte) bool {
 	return reflect.DeepEqual(left, right)
 }
 
+// pathText renders a fixture or typed path value exactly as it appears on
+// the wire; JSON numbers are decoded as float64 and must not print as 1e+06.
+func pathText(value interface{}) string {
+	switch v := value.(type) {
+	case string:
+		return v
+	case float64:
+		return strconv.FormatFloat(v, 'f', -1, 64)
+	}
+	return fmt.Sprint(value)
+}
+
 // Verify complete typed request round trips before allowing any fixture response.
 func prepare(ctx context.Context, operation string, typed interface{}) (Exchange, error) {
 	c := ctx.Value(key{}).(captured)
@@ -71,7 +86,7 @@ func prepare(ctx context.Context, operation string, typed interface{}) (Exchange
 		return e, err
 	}
 	for name, want := range e.Request.Path {
-		if values[name] != want {
+		if pathText(values[name]) != pathText(want) {
 			return e, fmt.Errorf("typed path drift: %s", name)
 		}
 	}
@@ -159,7 +174,7 @@ func Handler(exchanges []Exchange) http.Handler {
 		}
 		route := e.Route
 		for name, value := range e.Request.Path {
-			route = strings.ReplaceAll(route, "{"+name+"}", url.PathEscape(value))
+			route = strings.ReplaceAll(route, "{"+name+"}", url.PathEscape(pathText(value)))
 		}
 		if r.Method != e.Method || r.URL.EscapedPath() != route {
 			http.Error(w, "wire route drift", 500)
