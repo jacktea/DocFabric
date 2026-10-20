@@ -131,6 +131,40 @@
       "result": "Initial new audit trimmed git-show output and compared against untrimmed file bytes. Fixed audit read to preserve exact bytes; audit then passed."
     }
   ],
+  "reviewChecks": {
+    "candidate": "d59837498b7e1e8aec7771928e7606a0f1c3f071",
+    "kind": "separate same-model self-review, not independent review",
+    "fixedAuditExitCode": 0,
+    "generatedAdapterCheckExitCode": 0,
+    "markdownLocalTargetsMissing": [],
+    "runtimeSourcesEqualCandidate": true,
+    "result": "Candidate runtime, contracts, boundary/negative tests and associated changes reviewed; no implementation defect found. Only status/evidence/handoff changed after review."
+  },
+  "finalChecks": {
+    "command": "node docs/issues/evidence/P2-T001-audit.mjs",
+    "exitCode": 0,
+    "result": {
+      "status": "Done",
+      "review": "self_review_passed",
+      "changedFiles": 22,
+      "protectedFiles": 898,
+      "otherIssuesUnchanged": 93,
+      "gatesUnchanged": 9,
+      "historicalMigrationsPreserved": 15
+    },
+    "gitDiffCheckExitCode": 0,
+    "markdownLocalTargetsMissing": [],
+    "runtimeSourcesEqualCandidate": true,
+    "nextIssue": {
+      "id": "P2-T002",
+      "status": "Planned",
+      "specification": "outline",
+      "owner": null,
+      "review": "not_started",
+      "completedDependency": "P1-EXIT",
+      "action": "handoff preparation only"
+    }
+  },
   "limitations": [
     "No complete Tiptap editor, DOM serialization, paste parser, autosave or HTTP integration is claimed; P2-T005/P2-T007 own those paths.",
     "Entity existence, authorization, exact approved Snippet ownership/Locale and Publication version resolution remain Core service responsibilities.",

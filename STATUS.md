@@ -4,7 +4,7 @@ Last updated: 2026-10-20
 
 ## Current Stage
 
-2026-10-20 正式进入 Phase 2。用户授权 Phase 1 推送及合并：远端 `main` 与 `codex/phase-1-knowledge-core` 均为 `9b509bfaa99cdbf4fe6cecdfb9508c1046d0b27e`。Phase 2 共用分支为 `codex/phase-2-editor-admin`，已建立远端跟踪，后续 Phase 2 任务都在本分支完成。开工前 P1-EXIT 固定审计 exit 0；P2-T001 已完成 Outline → execution 细化与 Ready 复核，当前 Review / self_review_pending，Owner Codex（GPT-6），实际基线同上。根六项与 61 项专项测试、构建后 ESM 往返通过，见 [P2-T001 证据](docs/issues/evidence/P2-T001.md)。仅执行本项 Adapter；下方为 Phase 1 历史记录。
+2026-10-20 正式进入 Phase 2。用户授权 Phase 1 推送及合并：远端 `main` 与 `codex/phase-1-knowledge-core` 均为 `9b509bfaa99cdbf4fe6cecdfb9508c1046d0b27e`。Phase 2 共用分支为 `codex/phase-2-editor-admin`，已建立远端跟踪，后续 Phase 2 任务都在本分支完成。开工前 P1-EXIT 固定审计 exit 0；P2-T001 已完成 Outline → execution 细化与 Ready 复核，当前 Done / self_review_passed（候选 d598374 单独自审通过，非独立审查），Owner Codex（GPT-6），实际基线同上。根六项与 61 项专项测试、构建后 ESM 往返通过，见 [P2-T001 证据](docs/issues/evidence/P2-T001.md)。仅执行本项 Adapter；下方为 Phase 1 历史记录。
 
 2026-10-20 P1-EXIT 从干净实际基线 `f15025588eab1224cb23ad8a0cd7125bbabaab95` 开工，Owner Gemini 4 Argon (High)；开工前 `P1-T012-audit.mjs` exit 0。逐项完成 `P1-T001`～`P1-T012` 的源码、15 份 SQL 迁移、OpenAPI `0.11.0` / Core Events V1 契约及证据的跨模型独立复核（受控补勾 `P1-T002`/`T003`/`T007`/`T009` 验收复选框并修正 `P1-T003` ADR-012 相对链接），Planned → Ready → In Progress → Review（候选 `65f11a5`）→ **Done / self_review_passed（对 T001～T012 为跨模型独立复核；对本 Gate 材料自身为单独自审，非独立审查）**。现场实测根六项、`pnpm core:integration`（12 套真实 PostgreSQL/HTTP/RustFS 套件、1260 条响应、49 操作、477 条配对事件/审计）及 `db:smoke`/`db:constraints`/`server:smoke`/`worker:smoke` 全部 exit 0；见 [P1-EXIT 门禁证据](docs/issues/evidence/P1-EXIT.md) 与 [复核记录](docs/issues/evidence/P1-EXIT-review.md)。**Phase 1（12/12 Issue + P1-EXIT）现已全部 Done**；仅准备 [P2-T001 下一会话提示词](docs/issues/handoffs/P2-T001-next-session.md)，保持 `Planned / outline`，不认领或启动 Phase 2，仅本地提交。
 
@@ -302,7 +302,7 @@ Document 元数据 ETag 同事务轮换；forward 0011（11 迁移 / 32 表）�
 
 设计审批前置已满足；本轮已取得精确候选实际远端 CI 成功结果，P0-EXIT 经单独自审已 Done。T018 已按人工决定使用 RustFS 替代 MinIO，Gate 名称已对齐。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、真实发布编排仍属后续阶段。以下是后续路线，下一项仍需新会话授权与开工复核。
 
-1. P0-EXIT 与 P1-EXIT 均已 **Done**；Phase 1 的 `P1-T001`～`P1-T012` 全部 **12/12 Done**（各任务原自审通过，且经 `P1-EXIT` 跨模型独立复核确认；见 [T012 证据](docs/issues/evidence/P1-T012.md) 与 [P1-EXIT 证据](docs/issues/evidence/P1-EXIT.md)）。Phase 2 已在 `codex/phase-2-editor-admin` 启动，P2-T001 当前 Review；下一候选 P2-T002 仍 Planned / outline，未认领/执行。
+1. P0-EXIT 与 P1-EXIT 均已 **Done**；Phase 1 的 `P1-T001`～`P1-T012` 全部 **12/12 Done**（各任务原自审通过，且经 `P1-EXIT` 跨模型独立复核确认；见 [T012 证据](docs/issues/evidence/P1-T012.md) 与 [P1-EXIT 证据](docs/issues/evidence/P1-EXIT.md)）。Phase 2 已在 `codex/phase-2-editor-admin` 启动，P2-T001 当前 Done / self_review_passed（1/15）；下一候选 [P2-T002](docs/issues/handoffs/P2-T002-next-session.md) 仍 Planned / outline，未认领/执行。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
 3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike、首批 PostgreSQL Migration 与数据约束（`P0-E06`）已交付；有效 ACL、归档写入拒绝与真实服务事务归 Phase 1+。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
@@ -314,7 +314,7 @@ Document 元数据 ETag 同事务轮换；forward 0011（11 迁移 / 32 表）�
 | ------------------------------ | ----------- | --------------------------------------------------------------------------------------- |
 | Phase 0 Architecture Bootstrap | Done        | P0-T001～P0-T021 Done（21/21）；P0-EXIT Done；Phase 0 已合并并推送 main                 |
 | Phase 1 Knowledge Core         | Done        | P1-T001～P1-T012 Done（12/12）；P1-EXIT Done（[证据](docs/issues/evidence/P1-EXIT.md)） |
-| Phase 2 Editor & Admin         | In Progress | 共用 codex/phase-2-editor-admin；P2-T001 Review，其他 14 项 Planned / outline |
+| Phase 2 Editor & Admin         | In Progress | 共用 codex/phase-2-editor-admin；P2-T001 Done（1/15），其他 14 项 Planned / outline |
 | Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                     |
 | Phase 4 Search                 | Not Started | 管理搜索依赖 Core/基础权限，读者搜索依赖 Phase 3 Active Publication                     |
 | Phase 5 FAQ                    | Not Started | 依赖编辑/编校基础、Phase 3 发布与 Phase 4 搜索                                          |

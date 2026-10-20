@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-10-20",
-  "scope": "P0-T001 through P0-T021 and P0-EXIT Done; P1-T001 through P1-T012 Done (self-reviewed by respective executors and cross-model reviewed in P1-EXIT). P1-EXIT Done / self_review_passed on codex/phase-1-knowledge-core after 12-suite real PostgreSQL/HTTP/RustFS verification, contract/migration audit and separate review of candidate 65f11a5; Phase 1 pushed and fast-forward merged into remote main at 9b509bf with user authorization on 2026-10-20. Shared Phase 2 branch codex/phase-2-editor-admin created and pushed at that baseline; P2-T001 execution/Review, other Phase 2 issues Planned/outline. P2-T001 implementation remains local; no deployment or external model dispatch.",
+  "scope": "P0-T001 through P0-T021 and P0-EXIT Done; P1-T001 through P1-T012 Done (self-reviewed by respective executors and cross-model reviewed in P1-EXIT). P1-EXIT Done / self_review_passed on codex/phase-1-knowledge-core after 12-suite real PostgreSQL/HTTP/RustFS verification, contract/migration audit and separate review of candidate 65f11a5; Phase 1 pushed and fast-forward merged into remote main at 9b509bf with user authorization on 2026-10-20. Shared Phase 2 branch codex/phase-2-editor-admin created and pushed at that baseline; P2-T001 execution/Done/self_review_passed (separate same-model self-review), other Phase 2 issues Planned/outline. P2-T001 implementation remains local; no deployment or external model dispatch.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",
@@ -663,11 +663,11 @@
       "phase": 2,
       "epic": "P2-E01",
       "title": "KDoc ↔ Tiptap Adapter",
-      "status": "Review",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P0-EXIT"],
       "owner": "Codex (GPT-6)",
-      "review": "self_review_pending",
+      "review": "self_review_passed",
       "path": "phase-2/P2-T001.md"
     },
     {
