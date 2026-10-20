@@ -157,15 +157,31 @@ export const editorExtensions = [
       atom: true,
       selectable: true,
       addAttributes: () => attrs(["id", ...properties], { id: null }),
-      renderHTML: ({ node }) => [
-        "div",
-        {
-          "data-block-id": node.attrs.id,
-          class: "reference-block",
-          contenteditable: "false",
-        },
-        `${name} · ${node.attrs.assetId ?? node.attrs.snippetId ?? node.attrs.documentId ?? node.attrs.apiDefinitionId ?? node.attrs.resourceId ?? ""}${name === "snippetRef" ? ` #${node.attrs.revision}` : ""}（引用保留）`,
-      ],
+      renderHTML: ({ node }) => {
+        let label = `${name} · ${node.attrs.assetId ?? node.attrs.snippetId ?? node.attrs.documentId ?? node.attrs.apiDefinitionId ?? node.attrs.resourceId ?? ""}`;
+        if (name === "snippetRef") {
+          label = `复用片段 · ${node.attrs.snippetId} · 已批准修订 #${node.attrs.revision}`;
+        } else if (name === "image") {
+          const alt =
+            node.attrs.altText !== undefined
+              ? node.attrs.altText === ""
+                ? " [显式空 AltText]"
+                : ` [AltText: "${node.attrs.altText}"]`
+              : " [继承默认 AltText]";
+          label = `图片 Asset · ${node.attrs.assetId}${alt}`;
+        } else if (name === "attachment") {
+          label = `附件 Asset · ${node.attrs.assetId}`;
+        }
+        return [
+          "div",
+          {
+            "data-block-id": node.attrs.id,
+            class: "reference-block",
+            contenteditable: "false",
+          },
+          label + "（引用保留）",
+        ];
+      },
     }),
   ),
   ...Object.entries({
@@ -336,6 +352,8 @@ export const insertKinds = [
   ["codeBlock", "代码块"],
   ["callout", "提示 Callout"],
   ["table", "表格"],
+  ["image", "图片引用 (Asset)"],
+  ["snippetRef", "复用片段 (Snippet)"],
   ["horizontalRule", "分隔线"],
 ] as const;
 export function blockContent(kind: string): JSONContent {
@@ -378,6 +396,24 @@ export function blockContent(kind: string): JSONContent {
       ...base,
       attrs: { ...base.attrs, ...(kind === "callout" ? { kind: "info" } : {}) },
       content: [p()],
+    };
+  if (kind === "image")
+    return {
+      ...base,
+      attrs: {
+        ...base.attrs,
+        assetId: "ast_preview",
+        altText: "",
+      },
+    };
+  if (kind === "snippetRef")
+    return {
+      ...base,
+      attrs: {
+        ...base.attrs,
+        snippetId: "snp_reusable",
+        revision: 1,
+      },
     };
   return {
     ...base,

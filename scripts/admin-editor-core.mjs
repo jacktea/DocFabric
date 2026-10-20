@@ -348,8 +348,78 @@ try {
   await assert.rejects(
     new HttpEditorService(base, "invalid", contractFetch).load(id, "zh-CN"),
   );
+  // P2-T006: Audience & Applicable product versions real persistence
+  const pv = await create("/projects/project-airplm/versions", {
+    key: "v1.0",
+    name: "Version 1.0",
+  });
+  session.setAudience("Internal");
+  session.addApplicableProductVersion(pv.versionId);
+  await session.save();
+  const refreshedDraft = await client.load(id, "zh-CN");
+  assert.equal(refreshedDraft.draft.value.audience, "Internal");
+  assert(
+    refreshedDraft.draft.value.applicableProductVersionIds.includes(
+      pv.versionId,
+    ),
+  );
+  assert.equal(
+    query(`SELECT count(*) FROM document_revisions WHERE document_id='${id}'`),
+    "1",
+  );
+  // P2-T006: Atomic Collection membership update with If-Match concurrency precondition
+  session = new EditorSession(client, refreshedDraft);
+  const col3 = await create(`/spaces/${space.spaceId}/collections`, {
+    name: "Third occurrence",
+  });
+  await session.updateMembership({
+    collectionIds: [col1.collectionId, col3.collectionId],
+    primaryCollectionId: col3.collectionId,
+  });
+  assert.equal(
+    query(
+      `SELECT collection_id FROM collection_documents WHERE document_id='${id}' AND is_primary=true`,
+    ),
+    col3.collectionId,
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM collection_documents WHERE document_id='${id}' AND collection_id='${col2.collectionId}'`,
+    ),
+    "0",
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM collection_documents WHERE document_id='${id}' AND collection_id='${col3.collectionId}'`,
+    ),
+    "1",
+  );
+  assert.equal(
+    query(`SELECT count(*) FROM document_revisions WHERE document_id='${id}'`),
+    "1",
+  );
+  // Stale ETag rejected with 412
+  await assert.rejects(
+    client.updateMembership(
+      id,
+      {
+        collectionIds: [col1.collectionId],
+        primaryCollectionId: col1.collectionId,
+      },
+      '"stale-etag"',
+    ),
+    (e) => e instanceof Error && "status" in e && e.status === 412,
+  );
+  // Remove primary membership unsets primaryCollectionId
+  await session.removeCollectionMembership(col3.collectionId);
+  assert.equal(
+    query(
+      `SELECT collection_id FROM collection_documents WHERE document_id='${id}' AND is_primary=true`,
+    ),
+    "",
+  );
   console.log(
-    "PASS: real client + PostgreSQL draft-only save, conflict retention, exact review target, later draft isolation, auth rejection",
+    "PASS: real client + PostgreSQL draft-only save, conflict retention, exact review target, later draft isolation, auth rejection, audience/version persistence, atomic membership ETag precondition",
   );
   // Same-origin local static server forwards API requests to the actual Core, preserving bearer auth.
   frontend = http.createServer(async (req, res) => {

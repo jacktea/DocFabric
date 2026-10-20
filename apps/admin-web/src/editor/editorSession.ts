@@ -104,6 +104,123 @@ export class EditorSession {
     this.generation++;
     this.error = "";
   }
+  setAudience(audience: SaveDraft["audience"]) {
+    if (!this.writable || this.busy || this.pending || this.archiveKey) return;
+    const allowed = ["Public", "Customer", "Partner", "Internal", "Private"];
+    if (!allowed.includes(audience)) {
+      this.error = "非法受众类型: " + audience;
+      throw new Error(this.error);
+    }
+    if (this.draft.audience === audience) return;
+    this.draft = {
+      ...this.draft,
+      audience,
+    };
+    this.dirty = true;
+    this.generation++;
+    this.error = "";
+    this.blocked = false;
+  }
+  addApplicableProductVersion(versionId: string) {
+    if (!this.writable || this.busy || this.pending || this.archiveKey) return;
+    if (this.draft.applicableProductVersionIds.includes(versionId)) return;
+    this.draft = {
+      ...this.draft,
+      applicableProductVersionIds: [
+        ...this.draft.applicableProductVersionIds,
+        versionId,
+      ],
+    };
+    this.dirty = true;
+    this.generation++;
+    this.error = "";
+  }
+  removeApplicableProductVersion(versionId: string) {
+    if (!this.writable || this.busy || this.pending || this.archiveKey) return;
+    if (!this.draft.applicableProductVersionIds.includes(versionId)) return;
+    this.draft = {
+      ...this.draft,
+      applicableProductVersionIds:
+        this.draft.applicableProductVersionIds.filter((id) => id !== versionId),
+    };
+    this.dirty = true;
+    this.generation++;
+    this.error = "";
+  }
+  async updateMembership(membership: {
+    collectionIds: string[];
+    primaryCollectionId: string | null;
+  }) {
+    if (!this.writable || this.busy || this.pending || this.archiveKey) {
+      throw new Error(this.error || "当前为只读状态");
+    }
+    this.busy = true;
+    try {
+      const res = await this.service.updateMembership(
+        this.snapshot.document.documentId,
+        membership,
+        this.snapshot.documentEtag,
+      );
+      this.snapshot.document = res.value;
+      this.snapshot.documentEtag = res.etag;
+      const available = this.snapshot.availableCollections ?? [];
+      const availableMap = new Map(
+        available.map((c) => [c.collectionId, c.name]),
+      );
+      this.snapshot.collections = res.value.membership.collectionIds.map(
+        (cid) => ({
+          collectionId: cid,
+          name: availableMap.get(cid) ?? cid,
+        }),
+      );
+      if (
+        this.activeContext &&
+        !res.value.membership.collectionIds.includes(this.activeContext)
+      ) {
+        this.activeContext = res.value.membership.primaryCollectionId;
+      }
+      this.error = "";
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.busy = false;
+    }
+  }
+  async addCollectionMembership(collectionId: string) {
+    const current = this.snapshot.document.membership;
+    if (current.collectionIds.includes(collectionId)) return;
+    await this.updateMembership({
+      collectionIds: [...current.collectionIds, collectionId],
+      primaryCollectionId: current.primaryCollectionId,
+    });
+  }
+  async removeCollectionMembership(collectionId: string) {
+    const current = this.snapshot.document.membership;
+    if (!current.collectionIds.includes(collectionId)) return;
+    const nextIds = current.collectionIds.filter((id) => id !== collectionId);
+    const nextPrimary =
+      current.primaryCollectionId === collectionId
+        ? null
+        : current.primaryCollectionId;
+    await this.updateMembership({
+      collectionIds: nextIds,
+      primaryCollectionId: nextPrimary,
+    });
+  }
+  async setPrimaryCollection(collectionId: string | null) {
+    const current = this.snapshot.document.membership;
+    if (
+      collectionId !== null &&
+      !current.collectionIds.includes(collectionId)
+    ) {
+      throw new Error("非当前文档的集合归属，无法设为主集合");
+    }
+    if (current.primaryCollectionId === collectionId) return;
+    await this.updateMembership({
+      collectionIds: [...current.collectionIds],
+      primaryCollectionId: collectionId,
+    });
+  }
   private fail(error: unknown) {
     this.error =
       error instanceof Error ? error.message : "请求失败，本地输入已保留";

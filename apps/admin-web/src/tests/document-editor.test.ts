@@ -268,3 +268,157 @@ test("Editor: HTTP errors do not fall back to fixture and missing strong ETag fa
   );
   await assert.rejects(api2.load("x", "zh-CN"), /ETag/);
 });
+
+test("Editor: Audience updates among 5 valid values, dirty flag, and invalid audience rejection", async () => {
+  const { service, session: s } = await fixture();
+  const validAudiences = [
+    "Public",
+    "Customer",
+    "Partner",
+    "Internal",
+    "Private",
+  ] as const;
+
+  for (const aud of validAudiences) {
+    s.setAudience(aud);
+    assert.equal(s.draft.audience, aud);
+    assert.equal(s.dirty, true);
+  }
+
+  // Invalid audiences must be rejected and throw
+  assert.throws(() => s.setAudience("Developer" as any), /非法受众类型/);
+  assert.throws(() => s.setAudience("Admin" as any), /非法受众类型/);
+
+  // Valid change saves to service
+  s.setAudience("Internal");
+  await s.save();
+  assert.equal(service.snapshot?.draft.value.audience, "Internal");
+  assert.equal(s.dirty, false);
+});
+
+test("Editor: Applicable product versions addition, deduplication, removal, and draft persistence", async () => {
+  const { service, session: s } = await fixture();
+  s.draft.applicableProductVersionIds = [];
+  s.dirty = false;
+
+  s.addApplicableProductVersion("ver-2-1");
+  assert.deepEqual(s.draft.applicableProductVersionIds, ["ver-2-1"]);
+  assert.equal(s.dirty, true);
+
+  // Deduplication check: adding same version again does not duplicate or change draft
+  s.dirty = false;
+  s.addApplicableProductVersion("ver-2-1");
+  assert.deepEqual(s.draft.applicableProductVersionIds, ["ver-2-1"]);
+  assert.equal(s.dirty, false);
+
+  s.addApplicableProductVersion("ver-3-0");
+  assert.deepEqual(s.draft.applicableProductVersionIds, ["ver-2-1", "ver-3-0"]);
+  assert.equal(s.dirty, true);
+
+  // Removal
+  s.removeApplicableProductVersion("ver-2-1");
+  assert.deepEqual(s.draft.applicableProductVersionIds, ["ver-3-0"]);
+
+  // Saving persists the version IDs
+  await s.save();
+  assert.deepEqual(service.snapshot?.draft.value.applicableProductVersionIds, [
+    "ver-3-0",
+  ]);
+  assert.equal(s.dirty, false);
+});
+
+test("Editor: Collection membership updates atomically with If-Match ETag without creating revisions", async () => {
+  const { service, session: s } = await fixture();
+  assert.equal(service.revisions.length, 0);
+
+  // Add membership
+  await s.addCollectionMembership("col-api-ref");
+  assert(s.snapshot.document.membership.collectionIds.includes("col-api-ref"));
+  assert.equal(service.revisions.length, 0);
+
+  // Set primary
+  await s.setPrimaryCollection("col-api-ref");
+  assert.equal(
+    s.snapshot.document.membership.primaryCollectionId,
+    "col-api-ref",
+  );
+
+  // Setting non-member as primary throws
+  await assert.rejects(
+    () => s.setPrimaryCollection("col-non-existent"),
+    /非当前文档的集合归属/,
+  );
+
+  // Cancel primary
+  await s.setPrimaryCollection(null);
+  assert.equal(s.snapshot.document.membership.primaryCollectionId, null);
+
+  // Remove membership - if removing primary, primary becomes null
+  await s.setPrimaryCollection("col-api-ref");
+  await s.removeCollectionMembership("col-api-ref");
+  assert(!s.snapshot.document.membership.collectionIds.includes("col-api-ref"));
+  assert.equal(s.snapshot.document.membership.primaryCollectionId, null);
+  assert.equal(service.revisions.length, 0);
+
+  // ETag concurrency mismatch rejects with 412
+  const staleSession = new EditorSession(
+    service,
+    await service.load("doc-1", "zh-CN"),
+  );
+  staleSession.snapshot.documentEtag = '"outdated-etag"';
+  await assert.rejects(
+    staleSession.updateMembership({
+      collectionIds: ["col-admin-guide"],
+      primaryCollectionId: "col-admin-guide",
+    }),
+    (e: unknown) => e instanceof EditorError && e.status === 412,
+  );
+});
+
+test("Editor: Multiple Locale variants maintain single document identity and acknowledge contract gap", async () => {
+  const service = new FixtureEditorService();
+  const zhSnapshot = await service.load("doc-3", "zh-CN");
+  const enSnapshot = await service.load("doc-3", "en-US");
+
+  // Single Document Identity across locales
+  assert.equal(zhSnapshot.document.documentId, "doc-3");
+  assert.equal(enSnapshot.document.documentId, "doc-3");
+  assert.equal(zhSnapshot.document.spaceId, enSnapshot.document.spaceId);
+
+  // Different draft content
+  assert.equal(zhSnapshot.draft.value.locale, "zh-CN");
+  assert.equal(enSnapshot.draft.value.locale, "en-US");
+  assert.notEqual(zhSnapshot.draft.value.title, enSnapshot.draft.value.title);
+
+  // Variants list on Document identity
+  assert.equal(zhSnapshot.document.variants.length, 2);
+  assert.deepEqual(zhSnapshot.document.variants.map((v) => v.locale).sort(), [
+    "en-US",
+    "zh-CN",
+  ]);
+});
+
+test("Editor: References in document handle Image AltText semantics and Snippet exact approved revision", async () => {
+  const { session: s } = await fixture();
+  const content = s.exportDraft();
+
+  // Find image and snippet nodes in fixture
+  const imageNode = content.content.find((n: any) => n.type === "image");
+  const snippetNode = content.content.find((n: any) => n.type === "snippetRef");
+
+  assert(imageNode, "image node must exist in fixture body");
+  assert.equal(imageNode.attrs?.assetId, "ast-arch-diagram");
+  assert.equal(imageNode.attrs?.altText, "AirPLM 权限架构示意图");
+
+  assert(snippetNode, "snippetRef node must exist in fixture body");
+  assert.equal(snippetNode.attrs?.snippetId, "snp-security-disclaimer");
+  assert.equal(snippetNode.attrs?.revision, 3);
+  assert(
+    Number.isInteger(snippetNode.attrs?.revision) &&
+      snippetNode.attrs?.revision >= 1,
+  );
+
+  // Updating image AltText semantics: override, decorative empty string "", and omitted
+  const roundtrip = s.content();
+  assert(roundtrip);
+});

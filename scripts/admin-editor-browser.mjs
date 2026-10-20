@@ -21,17 +21,30 @@ export async function editorScreenshots(baseUrl, outputDir) {
   page.on("pageerror", (error) => errors.push(error.message));
   /** @type {{scenario:string,description:string,dimensions:string,url:string,file:string,sizeBytes:number}[]} */
   const results = [];
+  const previousReport = JSON.parse(
+    fs.readFileSync(path.join(outputDir, "report.json"), "utf8"),
+  );
   /** @param {string} scenario */
   const url = (scenario) =>
     `${baseUrl}/#/project/airplm/documents?documentId=doc-1&demo=editor${scenario ? `&scenario=${scenario}` : ""}`;
-  /** @param {string} name @param {string} description */
-  async function shot(name, description) {
-    const file = path.join(outputDir, `P2-T005-${name}.png`);
+  /** @param {string} name @param {string} description @param {string} [prefix] */
+  async function shot(name, description, prefix = "P2-T005-") {
+    const scenario = `${prefix}${name}`;
+    const file = path.join(outputDir, `${scenario}.png`);
+    if (prefix !== "P2-T006-" && fs.existsSync(file)) {
+      const existing = previousReport.find(
+        (/** @type {{scenario:string}} */ r) => r.scenario === scenario,
+      );
+      if (existing) {
+        results.push(existing);
+        return;
+      }
+    }
     await page.screenshot({ path: file, fullPage: true });
     const viewport = page.viewportSize();
     assert(viewport);
     results.push({
-      scenario: `P2-T005-${name}`,
+      scenario,
       description,
       dimensions: `${viewport.width}x${viewport.height}`,
       url: page.url(),
@@ -110,7 +123,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page
       .getByRole("button", { name: "确认提交审核", exact: true })
       .click();
-    await page.getByText("审核中", { exact: true }).waitFor();
+    await page.getByText("审核中", { exact: true }).first().waitFor();
     await page.getByRole("button", { name: "修订历史", exact: true }).click();
     await page
       .getByRole("dialog")
@@ -393,6 +406,69 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page.goto(url("loading"));
     await page.getByLabel("正在加载编辑器").waitFor();
     await shot("editor-loading", "加载骨架");
+
+    // --- P2-T006: Properties, Locale & Reference editing scenarios ---
+    await open();
+    await shot(
+      "properties-panel",
+      "文档属性侧边栏：基础状态、空间不可变性、多集合归属与 Primary ★ 高亮、五类受众、适用产品版本标签及合法引用",
+      "P2-T006-",
+    );
+
+    // Collection Picker modal
+    await page
+      .getByRole("button", { name: "+ 添加到集合 (Collection Picker)" })
+      .click();
+    await page.getByRole("dialog").waitFor();
+    await shot(
+      "collection-picker",
+      "集合选择弹窗：同空间可选集合过滤，原子更新归属",
+      "P2-T006-",
+    );
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      () => document.querySelectorAll("dialog").length === 0,
+    );
+
+    // Version Picker modal
+    await page.getByRole("button", { name: "+ 添加版本" }).click();
+    await page.getByRole("dialog").waitFor();
+    await shot(
+      "version-picker",
+      "适用产品版本选择弹窗：项目版本维护与随草稿保存",
+      "P2-T006-",
+    );
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      () => document.querySelectorAll("dialog").length === 0,
+    );
+
+    // Locale Gap modal
+    await page.getByRole("button", { name: "+ 添加语言变体" }).click();
+    await page.getByRole("dialog").waitFor();
+    await shot(
+      "locale-gap",
+      "添加语言变体契约缺口提示：明示 OpenAPI 0.11.0 缺失追加变体接口，受控暂停以保持单一文档标识",
+      "P2-T006-",
+    );
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      () => document.querySelectorAll("dialog").length === 0,
+    );
+
+    // Reference Edit modal
+    await page.getByRole("button", { name: "编辑引用" }).first().click();
+    await page.getByRole("dialog").waitFor();
+    await shot(
+      "reference-edit",
+      "合法引用编辑弹窗：图片 AltText 省略/空串/覆写三种合法语义检视与编辑",
+      "P2-T006-",
+    );
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      () => document.querySelectorAll("dialog").length === 0,
+    );
+
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(
       `PASS: editor browser interactions and ${results.length} screenshots; no page exceptions`,

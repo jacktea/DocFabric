@@ -102,6 +102,22 @@ const body: KDocDocument = {
         },
       ],
     },
+    {
+      type: "image",
+      id: "editor-asset-img",
+      attrs: {
+        assetId: "ast-arch-diagram",
+        altText: "AirPLM 权限架构示意图",
+      },
+    },
+    {
+      type: "snippetRef",
+      id: "editor-snippet-disclaimer",
+      attrs: {
+        snippetId: "snp-security-disclaimer",
+        revision: 3,
+      },
+    },
   ],
 };
 
@@ -119,7 +135,13 @@ export class FixtureEditorService implements EditorService {
       await new Promise((resolve) => setTimeout(resolve, 10000));
     if (this.scenario === "error") throw new EditorError(503, null);
     if (this.scenario === "unauthorized") throw new EditorError(401, null);
-    if (this.snapshot) return structuredClone(this.snapshot);
+    if (
+      this.snapshot &&
+      this.snapshot.document.documentId === id &&
+      this.snapshot.draft.value.locale === locale
+    ) {
+      return structuredClone(this.snapshot);
+    }
     const d = FIXTURE_DOCUMENTS.find((d) => d.id === id);
     const variant = d?.variants.find((v) => v.locale === locale);
     if (!d || !variant) throw new EditorError(404, null);
@@ -168,6 +190,7 @@ export class FixtureEditorService implements EditorService {
           role: "editor",
         },
       },
+      documentEtag: '"demo-doc-v1"',
       draft: { value: draft, etag: '"demo-v1"' },
       editorial: { value: editorial, etag: '"demo-e1"' },
       actions:
@@ -180,8 +203,100 @@ export class FixtureEditorService implements EditorService {
         collectionId: c.id,
         name: c.name,
       })),
+      availableCollections: [
+        { collectionId: "col-admin-guide", name: "管理员指南" },
+        { collectionId: "col-security-compliance", name: "安全与合规" },
+        { collectionId: "col-api-ref", name: "API 接口参考" },
+        { collectionId: "col-quick-start", name: "快速入门手册" },
+      ],
+      availableVersions: [
+        {
+          versionId: "ver-2-1",
+          projectId: d.projectId,
+          key: "v2.1",
+          name: "AirPLM v2.1 LTS",
+          status: "maintenance",
+          authorization: {
+            principalId: "demo-user",
+            organizationId: "demo-org",
+            projectId: d.projectId,
+            spaceId: d.spaceId,
+            role: "editor",
+          },
+        },
+        {
+          versionId: "ver-3-0",
+          projectId: d.projectId,
+          key: "v3.0",
+          name: "AirPLM v3.0 Current",
+          status: "active",
+          authorization: {
+            principalId: "demo-user",
+            organizationId: "demo-org",
+            projectId: d.projectId,
+            spaceId: d.spaceId,
+            role: "editor",
+          },
+        },
+        {
+          versionId: "ver-3-1",
+          projectId: d.projectId,
+          key: "v3.1",
+          name: "AirPLM v3.1 Preview",
+          status: "active",
+          authorization: {
+            principalId: "demo-user",
+            organizationId: "demo-org",
+            projectId: d.projectId,
+            spaceId: d.spaceId,
+            role: "editor",
+          },
+        },
+      ],
     };
-    return structuredClone(this.snapshot);
+    return structuredClone(this.snapshot!);
+  }
+  async updateMembership(
+    _id: string,
+    membership: { collectionIds: string[]; primaryCollectionId: string | null },
+    etag: string,
+  ): Promise<Tagged<EditorSnapshot["document"]>> {
+    if (!this.snapshot || this.snapshot.frozen)
+      throw new EditorError(409, null);
+    if (this.scenario === "conflict" || etag !== this.snapshot.documentEtag)
+      throw new EditorError(412, null);
+    const availableIds = new Set(
+      this.snapshot.availableCollections.map((c) => c.collectionId),
+    );
+    for (const cid of membership.collectionIds) {
+      if (!availableIds.has(cid)) throw new EditorError(422, null);
+    }
+    if (
+      membership.primaryCollectionId !== null &&
+      !membership.collectionIds.includes(membership.primaryCollectionId)
+    ) {
+      throw new EditorError(422, null);
+    }
+    const newDocEtag = `"demo-doc-${crypto.randomUUID()}"`;
+    this.snapshot.document = {
+      ...this.snapshot.document,
+      membership: {
+        collectionIds: [...membership.collectionIds],
+        primaryCollectionId: membership.primaryCollectionId,
+      },
+    };
+    this.snapshot.documentEtag = newDocEtag;
+    const availableMap = new Map(
+      this.snapshot.availableCollections.map((c) => [c.collectionId, c.name]),
+    );
+    this.snapshot.collections = membership.collectionIds.map((cid) => ({
+      collectionId: cid,
+      name: availableMap.get(cid) ?? cid,
+    }));
+    return {
+      value: structuredClone(this.snapshot.document),
+      etag: newDocEtag,
+    };
   }
   async save(
     _id: string,

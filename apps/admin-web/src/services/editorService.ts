@@ -11,12 +11,15 @@ export interface Tagged<T> {
 }
 export interface EditorSnapshot {
   document: Schemas["Document"];
+  documentEtag: string;
   draft: Tagged<WorkingCopy>;
   editorial: Tagged<Editorial>;
   actions: string[];
   frozen: boolean;
   spaceName: string;
   collections: { collectionId: string; name: string }[];
+  availableCollections: { collectionId: string; name: string }[];
+  availableVersions: Schemas["ProjectVersion"][];
 }
 export interface EditorService {
   readonly demo: boolean;
@@ -45,6 +48,11 @@ export interface EditorService {
     key: string,
   ): Promise<Tagged<Editorial>>;
   history(documentId: string, locale: string): Promise<Revision[]>;
+  updateMembership(
+    documentId: string,
+    membership: Schemas["Membership"],
+    etag: string,
+  ): Promise<Tagged<Schemas["Document"]>>;
 }
 export class EditorError extends Error {
   status: number;
@@ -109,12 +117,20 @@ export class HttpEditorService implements EditorService {
     locale: string,
     projectId?: string,
   ): Promise<EditorSnapshot> {
-    const { value: document } = await this.request<Schemas["Document"]>(
-      `/documents/${encodeURIComponent(id)}`,
-    );
+    const { value: document, etag: documentEtag } = await this.request<
+      Schemas["Document"]
+    >(`/documents/${encodeURIComponent(id)}`, {}, true);
     if (projectId && document.projectId !== projectId)
       throw new EditorError(404, null);
-    const [draft, editorial, permissions, space, project] = await Promise.all([
+    const [
+      draft,
+      editorial,
+      permissions,
+      space,
+      project,
+      spaceCollections,
+      projectVersions,
+    ] = await Promise.all([
       this.request<WorkingCopy>(this.path(id, locale, "draft"), {}, true),
       this.request<Editorial>(this.path(id, locale, "editorial"), {}, true),
       this.request<Schemas["PermissionView"]>(
@@ -126,10 +142,35 @@ export class HttpEditorService implements EditorService {
       this.request<Schemas["Project"]>(
         `/projects/${encodeURIComponent(document.projectId)}`,
       ),
+      this.request<Schemas["CollectionList"]>(
+        `/spaces/${encodeURIComponent(document.spaceId)}/collections`,
+      ).catch(() => ({
+        value: { items: [] as Schemas["Collection"][] },
+        etag: "",
+      })),
+      this.request<Schemas["ProjectVersionList"]>(
+        `/projects/${encodeURIComponent(document.projectId)}/versions`,
+      ).catch(() => ({
+        value: { items: [] as Schemas["ProjectVersion"][] },
+        etag: "",
+      })),
     ]);
+    const availableCollections = (spaceCollections.value.items ?? []).map(
+      (c) => ({
+        collectionId: c.collectionId,
+        name: c.name,
+      }),
+    );
+    const availableVersions = projectVersions.value.items ?? [];
+    const availableMap = new Map(
+      availableCollections.map((c) => [c.collectionId, c.name]),
+    );
     // Resolve only this authorized Document's memberships; never enumerate hidden titles.
     const collections = await Promise.all(
       document.membership.collectionIds.map(async (collectionId) => {
+        if (availableMap.has(collectionId)) {
+          return { collectionId, name: availableMap.get(collectionId)! };
+        }
         const { value } = await this.request<Schemas["Collection"]>(
           `/collections/${encodeURIComponent(collectionId)}`,
         );
@@ -138,16 +179,34 @@ export class HttpEditorService implements EditorService {
     );
     return {
       document,
+      documentEtag,
       draft,
       editorial,
       actions: permissions.value.actions,
       spaceName: space.value.name,
       collections,
+      availableCollections,
+      availableVersions,
       frozen:
         space.value.lifecycle === "archived" ||
         project.value.lifecycle === "archived" ||
         editorial.value.editorialState === "archived",
     };
+  }
+  updateMembership(
+    id: string,
+    membership: Schemas["Membership"],
+    etag: string,
+  ) {
+    return this.request<Schemas["Document"]>(
+      `/documents/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        headers: { "If-Match": etag },
+        body: JSON.stringify(membership),
+      },
+      true,
+    );
   }
   save(id: string, locale: string, input: SaveDraft, etag: string) {
     return this.request<WorkingCopy>(
