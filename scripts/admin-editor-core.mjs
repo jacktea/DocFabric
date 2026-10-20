@@ -540,6 +540,152 @@ try {
     query(`SELECT count(*) FROM document_revisions WHERE document_id='${id}'`),
     "1",
   );
+  // P2-T007: actual offline/re-entry recovery, then real competing WorkingCopy writes.
+  const title = page.getByRole("textbox", { name: "文档标题" });
+  const savedStatus = () =>
+    page.waitForFunction(
+      () =>
+        document.querySelector('[data-testid="save-status"]')?.textContent ===
+        "已保存",
+    );
+  await title.fill("Debounced real autosave");
+  await savedStatus();
+  assert.equal(
+    (await client.load(id, "zh-CN")).draft.value.title,
+    "Debounced real autosave",
+  );
+  await page.context().setOffline(true);
+  await title.fill("Offline local survives reload");
+  await page.waitForFunction(() =>
+    Object.values(localStorage).some((raw) =>
+      raw.includes("Offline local survives reload"),
+    ),
+  );
+  assert.equal(
+    (await client.load(id, "zh-CN")).draft.value.title,
+    "Debounced real autosave",
+  );
+  await page.context().setOffline(false);
+  await page.getByText(/网络已恢复/).waitFor();
+  assert.equal(
+    await page
+      .getByRole("button", { name: "保存草稿", exact: true })
+      .isDisabled(),
+    true,
+  );
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.reload();
+  async function reconnect() {
+    await page
+      .getByRole("button", { name: "连接 Core API", exact: true })
+      .click();
+    await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+    await page.getByRole("button", { name: "连接并加载" }).click();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+  }
+  await reconnect();
+  await page.getByText(/发现本地未保存草稿/).waitFor();
+  assert.equal(await title.inputValue(), "Debounced real autosave");
+  await page.getByRole("button", { name: "恢复并比较", exact: true }).click();
+  await page.getByText("● 服务器端最新草稿", { exact: true }).waitFor();
+  assert.equal(await title.inputValue(), "Offline local survives reload");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page
+    .getByRole("button", {
+      name: "已核对，用本地内容替换服务器草稿",
+      exact: true,
+    })
+    .click();
+  await savedStatus();
+  assert.equal(
+    (await client.load(id, "zh-CN")).draft.value.title,
+    "Offline local survives reload",
+  );
+  assert.equal(
+    await page.evaluate(
+      () =>
+        Object.keys(localStorage).filter((k) =>
+          k.startsWith("docfabric:draft:v1:"),
+        ).length,
+    ),
+    0,
+  );
+  const remote = await client.load(id, "zh-CN");
+  await client.save(
+    id,
+    "zh-CN",
+    {
+      ...session.draft,
+      expectedApprovedRevision: remote.draft.value.approvedRevision,
+      title: "Competing real server draft",
+    },
+    remote.draft.etag,
+  );
+  await title.fill("Local conflict retained in browser");
+  await page.getByRole("button", { name: "保存草稿", exact: true }).click();
+  await page
+    .getByRole("button", { name: "比较服务器草稿", exact: true })
+    .waitFor();
+  assert.equal(await title.inputValue(), "Local conflict retained in browser");
+  assert.equal(
+    await page
+      .getByRole("button", { name: "用原基准重试保存", exact: true })
+      .isDisabled(),
+    true,
+  );
+  await page
+    .getByRole("button", { name: "比较服务器草稿", exact: true })
+    .click();
+  await page.getByText("● 服务器端最新草稿", { exact: true }).waitFor();
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page
+    .getByRole("button", { name: "重新加载服务器草稿", exact: true })
+    .click();
+  assert.equal(await title.inputValue(), "Local conflict retained in browser");
+  await page.keyboard.press("Escape");
+  // Approve the exact previously submitted Revision: null -> 1 changes the comparison basis.
+  const editorial = (await client.load(id, "zh-CN")).editorial;
+  await client.decide(
+    id,
+    "zh-CN",
+    { action: "approve", revision: 1, expectedApprovedRevision: null },
+    editorial.etag,
+    crypto.randomUUID(),
+  );
+  await page
+    .getByRole("button", { name: "比较服务器草稿", exact: true })
+    .click();
+  await page.getByText(/批准基准已变化/).waitFor();
+  assert.equal(await page.locator(".comparison-grid").count(), 0);
+  assert.equal(
+    await page
+      .getByRole("button", {
+        name: "已核对，用本地内容替换服务器草稿",
+        exact: true,
+      })
+      .count(),
+    0,
+  );
+  assert.equal(await title.inputValue(), "Local conflict retained in browser");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page
+    .getByRole("button", { name: "重新加载服务器草稿", exact: true })
+    .click();
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+  await title.waitFor();
+  assert.equal(await title.inputValue(), "Competing real server draft");
+  assert.equal(
+    query(`SELECT count(*) FROM document_revisions WHERE document_id='${id}'`),
+    "1",
+  );
+  console.log(
+    "PASS: P2-T007 real debounced autosave, offline cache/re-entry recovery, explicit same-basis replacement, 412 retention, cancel discard, approval null→1 blocks diff/write; no new Revision",
+  );
+  assert.equal(
+    await page.getByText(/发现本地未保存草稿/).count(),
+    0,
+    "Explicit discard must not recreate a recovery cache",
+  );
   await page.getByRole("button", { name: "归档", exact: true }).click();
   await page.getByRole("button", { name: "确认归档", exact: true }).click();
   await page.getByText(/文档、空间或项目已冻结/).waitFor();

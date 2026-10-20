@@ -735,11 +735,11 @@
       "phase": 2,
       "epic": "P2-E02",
       "title": "自动保存、离线恢复与冲突",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Review",
+      "specification": "execution",
       "depends_on": ["P1-EXIT", "P2-T005"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex (GPT-6)",
+      "review": "self_review_pending",
       "path": "phase-2/P2-T007.md"
     },
     {

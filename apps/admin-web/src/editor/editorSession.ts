@@ -11,6 +11,11 @@ import type {
   Revision,
 } from "../services/editorService.ts";
 import { EditorError } from "../services/editorService.ts";
+import {
+  DraftRecoveryStore,
+  validDraft,
+  type CachedDraft,
+} from "./draftRecovery.ts";
 
 export class EditorSession {
   readonly service: EditorService;
@@ -21,6 +26,17 @@ export class EditorSession {
   blocked = false;
   busy = false;
   error = "";
+  offline = false;
+  conflict = false;
+  recoveryPending = false;
+  recoveries: CachedDraft[] = [];
+  comparison: EditorSnapshot | null = null;
+  private recovery?: DraftRecoveryStore;
+  private restored?: CachedDraft;
+  private comparisonRequest = 0;
+  private cacheDiscarded = false;
+  private invalidContent = false;
+  private listeners = new Set<() => void>();
   private generation = 0;
   private saving: Promise<void> | null = null;
   private pending: {
@@ -38,6 +54,7 @@ export class EditorSession {
     service: EditorService,
     snapshot: EditorSnapshot,
     context?: string | null,
+    recovery?: DraftRecoveryStore,
   ) {
     this.service = service;
     this.snapshot = structuredClone(snapshot);
@@ -55,6 +72,140 @@ export class EditorSession {
         ? context
         : members.primaryCollectionId;
     this.content(); // fail closed before editing unknown/invalid KDoc
+    this.recovery = recovery;
+    this.recoveries = recovery?.list() ?? [];
+    this.recoveryPending = this.recoveries.length > 0;
+  }
+  subscribe(listener: () => void) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+  private notify() {
+    for (const listener of this.listeners) listener();
+  }
+  get cacheWarning() {
+    return this.recovery?.warning ?? "";
+  }
+  private cache() {
+    if (this.dirty && !this.cacheDiscarded)
+      this.recovery?.write(
+        this.draft,
+        this.snapshot.draft.etag,
+        this.generation,
+      );
+    this.notify();
+  }
+  setOffline(offline: boolean) {
+    if (this.offline === offline) return;
+    this.offline = offline;
+    if (this.dirty) {
+      this.blocked = true;
+      this.error = offline
+        ? "网络已断开；自动保存暂停，本地输入已保留。"
+        : "网络已恢复；请比较服务器草稿后继续保存。";
+    }
+    this.cache();
+  }
+  restore(record: CachedDraft) {
+    if (
+      !this.writable ||
+      this.saving ||
+      this.busy ||
+      this.pendingOperation ||
+      record.scope !== this.recovery?.scope ||
+      !validDraft(record.draft)
+    )
+      throw new Error("当前不能恢复此缓存；本地输入已保留");
+    this.draft = structuredClone(record.draft);
+    this.invalidContent = false;
+    this.snapshot.draft.etag = record.etag;
+    this.generation = Math.max(this.generation + 1, record.generation);
+    this.dirty = true;
+    this.blocked = true;
+    this.conflict = true;
+    this.recoveryPending = false;
+    this.restored = record;
+    this.comparison = null;
+    this.error = "已恢复本地缓存；请先比较服务器草稿，未自动写入。";
+    this.cache();
+  }
+  discardLocalCache() {
+    if (this.saving || this.busy || this.pendingOperation)
+      throw new Error("请等待当前操作完成");
+    this.cacheDiscarded = true;
+    this.recovery?.remove();
+    if (this.restored) this.recovery?.remove(this.restored);
+    if (this.recoveryPending)
+      for (const r of this.recoveries) this.recovery?.remove(r);
+  }
+  async readComparison() {
+    if (this.saving || this.busy || this.pendingOperation)
+      throw new Error("请等待当前保存或编校操作完成，再比较服务器草稿");
+    const request = ++this.comparisonRequest;
+    this.comparison = null;
+    this.blocked = true;
+    this.notify();
+    try {
+      const current = await this.service.load(
+        this.snapshot.document.documentId,
+        this.snapshot.draft.value.locale,
+        this.snapshot.document.projectId,
+      );
+      if (request !== this.comparisonRequest) return;
+      const d = current.draft.value;
+      if (
+        d.documentId !== this.snapshot.document.documentId ||
+        d.locale !== this.snapshot.draft.value.locale ||
+        current.document.documentId !== d.documentId ||
+        current.document.projectId !== this.snapshot.document.projectId ||
+        current.document.authorization.principalId !==
+          this.snapshot.document.authorization.principalId ||
+        current.document.authorization.organizationId !==
+          this.snapshot.document.authorization.organizationId ||
+        current.draft.etag !== '"' + d.workingCopyVersion + '"' ||
+        !validDraft({ ...d, expectedApprovedRevision: d.approvedRevision })
+      )
+        throw new Error("服务器比较上下文无效，已停止比较与写入");
+      if (current.frozen) this.snapshot.frozen = true;
+      this.snapshot.actions = current.actions;
+      this.comparison = current;
+      this.notify();
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+  get comparable() {
+    return (
+      !!this.comparison &&
+      this.comparison.draft.value.approvedRevision ===
+        this.draft.expectedApprovedRevision
+    );
+  }
+  async saveCompared() {
+    if (
+      !this.comparable ||
+      !this.writable ||
+      !this.comparison ||
+      this.comparison.frozen ||
+      !this.comparison.actions.includes("edit") ||
+      this.offline ||
+      this.saving ||
+      this.busy ||
+      this.pendingOperation ||
+      this.recoveryPending ||
+      this.invalidContent
+    )
+      throw new Error("不能使用此比较基准保存，请保留本地输入");
+    this.snapshot.draft = structuredClone(this.comparison.draft);
+    this.snapshot.document = structuredClone(this.comparison.document);
+    this.snapshot.documentEtag = this.comparison.documentEtag;
+    this.comparison = null;
+    this.conflict = false;
+    this.blocked = false;
+    this.error = "";
+    await this.save();
   }
   get writable() {
     return !this.snapshot.frozen && this.snapshot.actions.includes("edit");
@@ -86,9 +237,17 @@ export class EditorSession {
     this.activeContext = id; // intentionally no I/O, no draft replacement
   }
   change(title: string, content: unknown) {
-    if (!this.writable || this.busy || this.pending || this.archiveKey) return;
+    if (
+      !this.writable ||
+      this.busy ||
+      this.pending ||
+      this.archiveKey ||
+      this.recoveryPending
+    )
+      return;
     const result = tiptapToKdoc(content);
     if (!result.ok) {
+      this.invalidContent = true;
       this.error =
         "内容不符合 KDoc：" +
         result.issues.map((i) => i.path + " " + i.message).join("; ");
@@ -100,12 +259,21 @@ export class EditorSession {
       title,
       body: result.value as SaveDraft["body"],
     };
+    this.invalidContent = false;
     this.dirty = true;
     this.generation++;
     this.error = "";
+    this.cache();
   }
   setAudience(audience: SaveDraft["audience"]) {
-    if (!this.writable || this.busy || this.pending || this.archiveKey) return;
+    if (
+      !this.writable ||
+      this.busy ||
+      this.pending ||
+      this.archiveKey ||
+      this.recoveryPending
+    )
+      return;
     const allowed = ["Public", "Customer", "Partner", "Internal", "Private"];
     if (!allowed.includes(audience)) {
       this.error = "非法受众类型: " + audience;
@@ -119,10 +287,17 @@ export class EditorSession {
     this.dirty = true;
     this.generation++;
     this.error = "";
-    this.blocked = false;
+    this.cache();
   }
   addApplicableProductVersion(versionId: string) {
-    if (!this.writable || this.busy || this.pending || this.archiveKey) return;
+    if (
+      !this.writable ||
+      this.busy ||
+      this.pending ||
+      this.archiveKey ||
+      this.recoveryPending
+    )
+      return;
     if (this.draft.applicableProductVersionIds.includes(versionId)) return;
     this.draft = {
       ...this.draft,
@@ -134,9 +309,17 @@ export class EditorSession {
     this.dirty = true;
     this.generation++;
     this.error = "";
+    this.cache();
   }
   removeApplicableProductVersion(versionId: string) {
-    if (!this.writable || this.busy || this.pending || this.archiveKey) return;
+    if (
+      !this.writable ||
+      this.busy ||
+      this.pending ||
+      this.archiveKey ||
+      this.recoveryPending
+    )
+      return;
     if (!this.draft.applicableProductVersionIds.includes(versionId)) return;
     this.draft = {
       ...this.draft,
@@ -146,12 +329,19 @@ export class EditorSession {
     this.dirty = true;
     this.generation++;
     this.error = "";
+    this.cache();
   }
   async updateMembership(membership: {
     collectionIds: string[];
     primaryCollectionId: string | null;
   }) {
-    if (!this.writable || this.archiveKey) {
+    if (
+      !this.writable ||
+      this.archiveKey ||
+      this.recoveryPending ||
+      this.blocked ||
+      this.offline
+    ) {
       throw new Error(this.error || "当前为只读状态");
     }
     if (this.busy || this.pending) {
@@ -235,14 +425,23 @@ export class EditorSession {
       error instanceof Error ? error.message : "请求失败，本地输入已保留";
     // Never silently acquire a new concurrency basis or retry over a conflict.
     this.blocked = true;
+    if (error instanceof EditorError && [409, 412].includes(error.status))
+      this.conflict = true;
     if (error instanceof EditorError && [401, 403, 404].includes(error.status))
       this.snapshot.actions = [];
+    this.cache();
     throw error;
   }
   save(): Promise<void> {
     if (this.saving) return this.saving;
     if (!this.dirty) return Promise.resolve();
-    if (!this.writable || this.blocked)
+    if (
+      !this.writable ||
+      this.blocked ||
+      this.offline ||
+      this.recoveryPending ||
+      this.invalidContent
+    )
       return Promise.reject(new Error(this.error || "当前为只读状态"));
     const generation = this.generation,
       sent = structuredClone(this.draft);
@@ -268,15 +467,23 @@ export class EditorSession {
         }
         if (generation === this.generation) this.dirty = false;
         this.error = "";
+        if (!this.dirty) {
+          this.recovery?.remove();
+          if (this.restored) this.recovery?.remove(this.restored);
+          this.restored = undefined;
+        } else this.cache();
       } catch (error) {
         this.fail(error);
       } finally {
         this.saving = null;
+        this.notify();
       }
     })();
     return this.saving;
   }
   retrySave() {
+    if (this.conflict || this.offline || this.recoveryPending)
+      return Promise.reject(new Error("请先比较服务器草稿，自动重试已暂停"));
     this.blocked = false;
     return this.save();
   }
@@ -284,7 +491,14 @@ export class EditorSession {
     return this.saving !== null;
   }
   async submit() {
-    if (!this.canSubmit || this.blocked || this.busy) return;
+    if (
+      !this.canSubmit ||
+      this.blocked ||
+      this.busy ||
+      this.offline ||
+      this.recoveryPending
+    )
+      return;
     this.busy = true;
     try {
       await this.save();
@@ -343,7 +557,15 @@ export class EditorSession {
     return this.submit();
   }
   async archive() {
-    if (!this.writable || this.busy || this.pending) return;
+    if (
+      !this.writable ||
+      this.busy ||
+      this.pending ||
+      this.blocked ||
+      this.offline ||
+      this.recoveryPending
+    )
+      return;
     this.busy = true;
     try {
       await this.save();

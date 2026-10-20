@@ -23,6 +23,7 @@ export interface EditorSnapshot {
 }
 export interface EditorService {
   readonly demo: boolean;
+  readonly cacheNamespace?: string;
   load(
     documentId: string,
     locale: string,
@@ -79,6 +80,9 @@ export class HttpEditorService implements EditorService {
   private baseUrl: string;
   private token: string;
   private transport: typeof fetch;
+  get cacheNamespace() {
+    return this.baseUrl.replace(/\/$/, "");
+  }
   constructor(
     baseUrl = "/api/v1",
     token = "",

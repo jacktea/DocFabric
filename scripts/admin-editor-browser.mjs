@@ -31,7 +31,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T006-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T007-" && fs.existsSync(file)) {
       const existing = previousReport.find(
         (/** @type {{scenario:string}} */ r) => r.scenario === scenario,
       );
@@ -254,11 +254,14 @@ export async function editorScreenshots(baseUrl, outputDir) {
       .click();
     await page
       .getByRole("dialog")
-      .getByText(/workingCopyVersion/)
+      .getByText("服务器端最新草稿", { exact: false })
       .waitFor();
     await page.keyboard.press("Escape");
-    page.once("dialog", (d) => d.accept());
+    /** @param {import("playwright").Dialog} dialog */
+    const acceptNavigation = (dialog) => dialog.accept();
+    page.on("dialog", acceptNavigation);
     await open("viewer");
+    page.off("dialog", acceptNavigation);
     assert.equal(
       await page
         .getByRole("textbox", { name: "文档正文" })
@@ -469,6 +472,104 @@ export async function editorScreenshots(baseUrl, outputDir) {
       () => document.querySelectorAll("dialog").length === 0,
     );
 
+    // P2-T007: new evidence only; preserve every P2-T005/P2-T006 screenshot.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await open("recovery");
+    await page.context().setOffline(true);
+    await page
+      .getByRole("textbox", { name: "文档标题" })
+      .fill("断网期间保留的本地输入");
+    await page.locator('.tiptap [data-block-id="editor-description"]').click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Offline preserved block edit.");
+    await page.getByText(/离线 · 自动保存暂停/).waitFor();
+    await shot(
+      "offline-cache",
+      "断网仍可编辑，未保存内容含代际写入本地缓存，自动保存暂停",
+      "P2-T007-",
+    );
+    await page.context().setOffline(false);
+    await page.getByText(/网络已恢复/).waitFor();
+    await page
+      .getByRole("button", { name: "比较服务器草稿", exact: true })
+      .click();
+    await page.getByText("● 服务器端最新草稿", { exact: true }).waitFor();
+    await page
+      .getByRole("button", { name: "复制本地内容", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByText(/已复制|手动复制/)
+      .waitFor();
+    await page
+      .getByText(/查看行级差异/)
+      .first()
+      .click();
+    await shot(
+      "comparison-desktop",
+      "1440 双栏高对比卡片、稳定块 ID 摘要与行级差异；复制完整 KDoc",
+      "P2-T007-",
+    );
+    assert(
+      await page.evaluate(() => !!document.activeElement?.closest("dialog")),
+    );
+    for (let i = 0; i < 14; i++) await page.keyboard.press("Tab");
+    assert(
+      await page.evaluate(() => !!document.activeElement?.closest("dialog")),
+    );
+    for (const width of [1024, 768]) {
+      await page.setViewportSize({ width, height: 1000 });
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      const columns = await page
+        .locator(".comparison-grid")
+        .first()
+        .evaluate(
+          (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
+        );
+      assert.equal(columns, width === 768 ? 1 : 2);
+      await shot(
+        `comparison-${width}`,
+        `${width} 冲突比较响应式与无水平溢出`,
+        "P2-T007-",
+      );
+    }
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await page
+      .getByRole("button", { name: "重新加载服务器草稿", exact: true })
+      .click();
+    assert.equal(
+      await page.getByRole("textbox", { name: "文档标题" }).inputValue(),
+      "断网期间保留的本地输入",
+    );
+    await page.keyboard.press("Escape");
+    assert(
+      await page
+        .getByRole("button", { name: "比较服务器草稿", exact: true })
+        .evaluate((el) => document.activeElement === el),
+    );
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.reload();
+    await page.getByText(/发现本地未保存草稿/).waitFor();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await shot(
+      "reentry-prompt",
+      "重新进入仅提示恢复，未静默覆盖服务器草稿；按账号/文档/Locale 隔离",
+      "P2-T007-",
+    );
+    await page.getByRole("button", { name: "恢复并比较", exact: true }).click();
+    await page.getByText("● 服务器端最新草稿", { exact: true }).waitFor();
+    await page.keyboard.press("Escape");
+    assert.equal(
+      await page.getByRole("textbox", { name: "文档标题" }).inputValue(),
+      "断网期间保留的本地输入",
+    );
+    console.log(
+      "PASS: P2-T007 offline/reconnect/re-entry, block/line diff, copy, focus trap/Esc, cancelled discard and 1440/1024/768 responsiveness",
+    );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(
       `PASS: editor browser interactions and ${results.length} screenshots; no page exceptions`,

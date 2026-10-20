@@ -19,6 +19,11 @@ import {
 } from "../../services/editorService.ts";
 import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
 import { EditorDialog } from "./EditorDialog.tsx";
+import { DraftComparison } from "./DraftComparison.tsx";
+import {
+  DraftRecoveryStore,
+  recoveryScope,
+} from "../../editor/draftRecovery.ts";
 import "./editor.css";
 
 const stateNames = {
@@ -84,7 +89,19 @@ export function DocumentEditor({
     service
       .load(documentId, currentLocale, demo ? undefined : projectId)
       .then((snapshot) => {
-        if (live) setSession(new EditorSession(service, snapshot, context));
+        if (live) {
+          const recovery = new DraftRecoveryStore(
+            recoveryScope(
+              service.demo
+                ? "demo:" + scenario
+                : (service.cacheNamespace ?? "core"),
+              snapshot,
+            ),
+          );
+          const next = new EditorSession(service, snapshot, context, recovery);
+          next.setOffline(!navigator.onLine);
+          setSession(next);
+        }
       })
       .catch((e) => {
         if (live) setError(e.message);
@@ -101,7 +118,7 @@ export function DocumentEditor({
     <main className="document-editor flex-1 min-w-0 flex flex-col overflow-hidden bg-white">
       {service.demo && (
         <div className="px-4 py-1 bg-amber-50 text-amber-900 text-xs border-b">
-          演示模式 · 数据仅保存在当前页面内存中{" "}
+          演示模式 · 服务器数据仅在页面内存，本地未保存草稿使用浏览器缓存{" "}
           <button
             className="underline ml-3"
             onClick={() => {
@@ -353,10 +370,40 @@ function EditorWorkspace({
     [refresh],
   );
   useEffect(() => {
-    editor?.setEditable(s.writable && !s.busy && !s.pendingOperation);
-  }, [editor, s, s.busy, s.pendingOperation, s.writable]);
+    return s.subscribe(refresh);
+  }, [s, refresh]);
   useEffect(() => {
-    if (!s.dirty || s.blocked || s.busy || !s.writable) return;
+    const online = () => {
+      s.setOffline(false);
+      refresh();
+    };
+    const offline = () => {
+      s.setOffline(true);
+      refresh();
+    };
+    window.addEventListener("online", online);
+    window.addEventListener("offline", offline);
+    return () => {
+      window.removeEventListener("online", online);
+      window.removeEventListener("offline", offline);
+    };
+  }, [s, refresh]);
+  useEffect(() => {
+    editor?.setEditable(
+      s.writable && !s.busy && !s.pendingOperation && !s.recoveryPending,
+    );
+  }, [editor, s, s.busy, s.pendingOperation, s.writable, s.recoveryPending]);
+  useEffect(() => {
+    if (
+      !s.dirty ||
+      s.blocked ||
+      s.busy ||
+      !s.writable ||
+      s.offline ||
+      s.recoveryPending ||
+      s.savingDraft
+    )
+      return;
     const timer = setTimeout(() => {
       void run(() => s.save());
     }, 1200);
@@ -414,7 +461,8 @@ function EditorWorkspace({
   }, [editor, s]);
   if (!editor) return null;
   const d = s.snapshot.draft.value;
-  const disabled = !s.writable || s.busy || s.pendingOperation;
+  const disabled =
+    !s.writable || s.busy || s.pendingOperation || s.recoveryPending;
   const closeMenu = () => {
     setMenu(null);
     editor.commands.focus();
@@ -487,10 +535,18 @@ function EditorWorkspace({
     setModal("compare");
     setComparison("正在读取服务器草稿…");
     try {
-      const server = await s.service.load(d.documentId, d.locale);
-      setComparison(JSON.stringify(server.draft.value, null, 2));
+      await s.readComparison();
+      setComparison("");
     } catch (e) {
       setComparison(e instanceof Error ? e.message : "服务器版本读取失败");
+    }
+    refresh();
+  };
+  const discard = () => {
+    if (s.savingDraft || s.busy || s.pendingOperation) return;
+    if (confirm("确认丢弃本地未保存输入和所选恢复缓存？此操作不可撤销。")) {
+      s.discardLocalCache();
+      onReload();
     }
   };
   return (
@@ -532,14 +588,14 @@ function EditorWorkspace({
         <span className="flex-1" />
         <button
           className={actionClass}
-          disabled={!s.writable || s.busy || s.blocked || !s.dirty}
+          disabled={disabled || s.blocked || s.offline || !s.dirty}
           onClick={() => void run(() => s.save())}
         >
           保存草稿
         </button>
         <button
           className="editor-primary"
-          disabled={!s.canSubmit || s.busy || s.blocked || s.pendingOperation}
+          disabled={disabled || !s.canSubmit || s.blocked || s.offline}
           onClick={() => setModal("submit")}
         >
           提交审核
@@ -549,7 +605,7 @@ function EditorWorkspace({
         </button>
         <button
           className={actionClass}
-          disabled={!s.writable || s.busy || s.pendingOperation}
+          disabled={disabled || s.blocked || s.offline}
           onClick={() => setModal("archive")}
         >
           归档
@@ -562,18 +618,65 @@ function EditorWorkspace({
           属性
         </button>
       </div>
-      {(s.error || notice) && (
+      {s.cacheWarning && (
+        <div role="alert" className="p-3 bg-amber-50 text-sm">
+          {s.cacheWarning}
+        </div>
+      )}
+      {s.offline && (
+        <div role="status" className="p-3 bg-amber-50 text-sm">
+          离线 · 自动保存暂停，联网后需核对服务器草稿
+        </div>
+      )}
+      {s.recoveryPending && (
+        <div role="alert" className="p-3 bg-indigo-50 text-sm space-y-2">
+          <p>
+            发现本地未保存草稿。请明确选择恢复或丢弃；未自动覆盖服务器内容。
+          </p>
+          {s.recoveries.map((r) => (
+            <div key={r.writer}>
+              <span>
+                {new Date(r.savedAt).toLocaleString()} · 第 {r.generation} 代 ·{" "}
+                {r.draft.title}
+              </span>{" "}
+              <button
+                className="editor-action"
+                disabled={!s.writable}
+                onClick={() => {
+                  s.restore(r);
+                  editor.commands.setContent(contentForEditor(s.content()), {
+                    emitUpdate: false,
+                  });
+                  refresh();
+                  void compare();
+                }}
+              >
+                恢复并比较
+              </button>
+            </div>
+          ))}
+          <button className="editor-action" onClick={discard}>
+            丢弃缓存并重新加载
+          </button>
+        </div>
+      )}
+      {(s.error || notice || s.blocked) && (
         <div
           role="alert"
           className="p-3 bg-rose-50 text-rose-900 text-sm border-b space-x-3"
         >
-          <span>{s.error || notice}</span>
-          <button className="underline" onClick={() => void compare()}>
+          <span>{s.error || notice || "保存已暂停，请比较服务器草稿"}</span>
+          <button
+            className="underline"
+            disabled={s.savingDraft || s.busy || s.pendingOperation}
+            onClick={() => void compare()}
+          >
             比较服务器草稿
           </button>
           {s.pendingArchive ? (
             <button
               className="underline"
+              disabled={s.conflict || s.offline || s.recoveryPending}
               onClick={() => {
                 setNotice("");
                 void run(() => s.retryArchive());
@@ -584,6 +687,7 @@ function EditorWorkspace({
           ) : s.pendingSubmission ? (
             <button
               className="underline"
+              disabled={s.conflict || s.offline || s.recoveryPending}
               onClick={() => {
                 setNotice("");
                 void run(() => s.retrySubmit());
@@ -594,6 +698,7 @@ function EditorWorkspace({
           ) : (
             <button
               className="underline"
+              disabled={s.conflict || s.offline || s.recoveryPending}
               onClick={() => {
                 setNotice("");
                 void run(() => s.retrySave());
@@ -604,9 +709,8 @@ function EditorWorkspace({
           )}
           <button
             className="underline"
-            onClick={() => {
-              if (confirm("丢弃本地输入并重新加载服务器草稿？")) onReload();
-            }}
+            disabled={s.savingDraft || s.busy || s.pendingOperation}
+            onClick={discard}
           >
             放弃本地并重新加载
           </button>
@@ -705,7 +809,9 @@ function EditorWorkspace({
                 </span>
                 <span>
                   · 基于批准修订{" "}
-                  {d.approvedRevision ? `#${d.approvedRevision}` : "无"}
+                  {s.draft.expectedApprovedRevision
+                    ? `#${s.draft.expectedApprovedRevision}`
+                    : "无"}
                 </span>
               </div>
               <input
@@ -1474,18 +1580,24 @@ function EditorWorkspace({
         </EditorDialog>
       )}
       {modal === "compare" && (
-        <EditorDialog title="比较并保留本地草稿" onClose={() => setModal(null)}>
-          <p className="text-sm">
-            本地输入保留在编辑器中；只读取服务器版本，不自动覆盖或更换保存基准。
-          </p>
-          <details>
-            <summary>本地草稿（KDoc）</summary>
-            <pre className="text-xs max-h-48 overflow-auto">
-              {JSON.stringify(s.draft, null, 2)}
-            </pre>
-          </details>
-          <pre className="text-xs max-h-60 overflow-auto">{comparison}</pre>
-        </EditorDialog>
+        <DraftComparison
+          session={s}
+          status={comparison}
+          onClose={() => setModal(null)}
+          onDiscard={discard}
+          onSave={() => {
+            if (
+              confirm(
+                "已核对差异，确认使用本地完整内容替换所比较的服务器草稿？",
+              )
+            ) {
+              void run(async () => {
+                await s.saveCompared();
+                setModal(null);
+              });
+            }
+          }}
+        />
       )}
       {linkOpen && (
         <EditorDialog title="插入链接" onClose={() => setLinkOpen(false)}>
