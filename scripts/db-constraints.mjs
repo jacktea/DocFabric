@@ -235,13 +235,21 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
     `DO $occ$
 DECLARE
   affected integer;
+  current_token text;
 BEGIN
-  UPDATE document_working_copies SET version='draft_3', title='Title 2'
+  SELECT version INTO current_token FROM document_working_copies
+    WHERE document_id='doc' AND locale='en-US';
+  IF current_token = 'draft_1' THEN RAISE EXCEPTION 'approval must rotate the old draft token'; END IF;
+  UPDATE document_working_copies SET title='Stale approval basis'
     WHERE document_id='doc' AND locale='en-US' AND version='draft_1';
+  GET DIAGNOSTICS affected = ROW_COUNT;
+  IF affected <> 0 THEN RAISE EXCEPTION 'pre-approval save must affect zero rows, got %', affected; END IF;
+  UPDATE document_working_copies SET version='draft_3', title='Title 2'
+    WHERE document_id='doc' AND locale='en-US' AND version=current_token;
   GET DIAGNOSTICS affected = ROW_COUNT;
   IF affected <> 1 THEN RAISE EXCEPTION 'current-token save must affect one row, got %', affected; END IF;
   UPDATE document_working_copies SET title='Stale'
-    WHERE document_id='doc' AND locale='en-US' AND version='draft_1';
+    WHERE document_id='doc' AND locale='en-US' AND version=current_token;
   GET DIAGNOSTICS affected = ROW_COUNT;
   IF affected <> 0 THEN RAISE EXCEPTION 'stale-token save must affect zero rows, got %', affected; END IF;
 END;

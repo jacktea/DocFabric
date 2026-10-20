@@ -1,5 +1,14 @@
 # First PostgreSQL migrations — P0-T012 / P0-T013 / P0-T015
 
+## P1-T005 forward WorkingCopy context migration
+
+The manifest now has **11 versions / 32 tables**. Forward
+`0011_working_copy_context.sql` adds only a trigger/function: an actual approved
+Revision pointer change rotates the draft storage nonce and Document metadata
+basis, including A→B→A. A no-op pointer update preserves both. No Revision is
+created or changed. [ADR-015](../../docs/adr/ADR-015-working-copy-save.md) describes
+the real HTTP conditional-save transaction and complete authorized conflict context.
+
 ## P1-T004 forward Document protocol migration
 
 `0010_document_protocol.sql` adds `document_create_requests` (24h atomic replay)
@@ -123,10 +132,12 @@ on each failed attempt, cleared on success — and nothing else. The delivered
 
 IDs and Locale/token/revision ranges match OpenAPI 0.2.0; IDs are text, not forced
 UUIDs. Locale casing normalization is a producer responsibility, as in the formal
-contract. `version` is exactly the opaque `workingCopyVersion`, not an integer
-counter or Revision. Services must rotate it for every returned representation or
-approval-context change; ETag is its quoted form. `source_working_copy_version`
-records the same unquoted saved token. Metadata tokens are separate representations.
+contract. Since P1-T005, storage `version` is a random nonce used with the full
+representation, principal and effective role to derive the opaque wire
+`workingCopyVersion` (ADR-015); it is not an integer counter or Revision. Saves
+and approval-context changes rotate the nonce; ETag quotes the exposed token.
+Future `source_working_copy_version` must record that same unquoted exposed token,
+not the raw nonce. Metadata tokens are separate representations.
 `expectedApprovedRevision` is comparison input, not a replacement lock or new column.
 Current approved/review targets are exact same-Document/Locale FKs, never “latest”.
 

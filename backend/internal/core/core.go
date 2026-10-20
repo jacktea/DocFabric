@@ -5,7 +5,8 @@
 // and explicit Project/Space archive). P1-T003 adds Collection structure
 // operations and Document membership read/replace. P1-T009 adds product
 // versions with the default initial value rule. P1-T004 implements Document
-// creation and management lists; unowned operations retain
+// creation and management lists. P1-T005 adds conditional WorkingCopy reads
+// and full replacement saves; unowned Revision operations retain
 // an honest 501 after authorization.
 package core
 
@@ -80,12 +81,12 @@ func (a *API) UpdateProjectVersion(ctx context.Context, r coreapi.UpdateProjectV
 	return a.projectOperation(ctx, "version-update", r.VersionId, r)
 }
 
-func (a *API) GetWorkingCopy(context.Context, coreapi.GetWorkingCopyRequestObject) (coreapi.GetWorkingCopyResponseObject, error) {
-	return nil, ErrNotImplemented
+func (a *API) GetWorkingCopy(ctx context.Context, r coreapi.GetWorkingCopyRequestObject) (coreapi.GetWorkingCopyResponseObject, error) {
+	return a.projectOperation(ctx, "draft-get", r.DocumentId, r)
 }
 
-func (a *API) SaveWorkingCopy(context.Context, coreapi.SaveWorkingCopyRequestObject) (coreapi.SaveWorkingCopyResponseObject, error) {
-	return nil, ErrNotImplemented
+func (a *API) SaveWorkingCopy(ctx context.Context, r coreapi.SaveWorkingCopyRequestObject) (coreapi.SaveWorkingCopyResponseObject, error) {
+	return a.projectOperation(ctx, "draft-save", r.DocumentId, r)
 }
 
 func (a *API) ListRevisions(context.Context, coreapi.ListRevisionsRequestObject) (coreapi.ListRevisionsResponseObject, error) {

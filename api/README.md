@@ -1,8 +1,10 @@
 # API Contracts
 
-Current delivery (P1-T004): **0.8.0, 16 paths / 29 operations**. Document creation
-and both management lists now execute against PostgreSQL; only the four draft/
-Revision operations remain 501. Optional Owner and Space/Collection filters are
+Current delivery (P1-T005): **0.8.0, 16 paths / 29 operations**. GET/PUT draft now
+execute full conditional replacement and authorized 412/409 comparison context
+against PostgreSQL ([ADR-015](../docs/adr/ADR-015-working-copy-save.md)); only the
+two Revision operations remain 501. Document creation and both management lists
+are delivered by T004. Optional Owner and Space/Collection filters are
 formal additive fields, with per-Variant Audience/applicability in live responses.
 See [ADR-014](../docs/adr/ADR-014-document-creation-management.md) and
 [evidence](../docs/issues/evidence/P1-T004.md). The older delivery notes below

@@ -148,7 +148,8 @@ INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('pd','pp',
 		want(get("", "pg"), 404, "NOT_FOUND")
 		want(get("", "pn"), 404, "NOT_FOUND")
 		want(request("PUT", "/documents/pd/draft?locale=en", "pv", `{}`, `"old"`, 0), 403, "FORBIDDEN")
-		want(request("PUT", "/documents/pd/draft?locale=en", "pe", `{}`, `"old"`, 0), 501, "")
+		// T005 owns draft now; this permission-only identity has no Locale seed.
+		want(request("PUT", "/documents/pd/draft?locale=en", "pe", `{}`, `"old"`, 0), 404, "NOT_FOUND")
 		want(request("POST", "/documents/pd/revisions?locale=en", "pr", `{}`, `"old"`, 0), 501, "")
 		want(request("GET", "/documents/pfd", "pe", "", "", 0), 404, "NOT_FOUND")
 	})

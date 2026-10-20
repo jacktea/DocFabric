@@ -78,6 +78,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 	}
 	// Unknown/duplicate query parameters cannot introduce a second authorization scope.
 	allowed := map[string]bool{}
+	if operation == "draft-get" || operation == "draft-save" {
+		allowed["locale"] = true
+	}
 	if operation == "pending" {
 		for k := range wire.request.URL.Query() {
 			allowed[k] = true
@@ -118,6 +121,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 	}
 	var response *projectResponse
 	switch operation {
+	case "draft-get", "draft-save":
+		response, err = s.workingCopy(id, query.Get("locale"), operation == "draft-save")
 	case "pending":
 		response, err = s.pending(pendingFromContext(ctx))
 	case "list":

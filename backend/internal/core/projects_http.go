@@ -44,8 +44,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		versionSingle := strings.HasPrefix(path, "/versions/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		projectDocuments := len(segment) == 3 && segment[0] == "projects" && segment[2] == "documents" && r.Method == "GET"
 		spaceDocuments := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "documents" && (r.Method == "GET" || r.Method == "POST")
+		draft := len(segment) == 3 && segment[0] == "documents" && segment[2] == "draft" && (r.Method == "GET" || r.Method == "PUT")
 		if !(permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
-			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments ||
+			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft ||
 			collection && (r.Method == "GET" || r.Method == "POST") ||
 			single && (r.Method == "GET" || r.Method == "PATCH")) {
 			a.pendingHandler(w, r, fallback)
@@ -98,6 +99,18 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
 		var err error
 		switch {
+		case draft && r.Method == "GET":
+			result, e := a.GetWorkingCopy(ctx, coreapi.GetWorkingCopyRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetWorkingCopyResponse(w)
+			}
+		case draft:
+			result, e := a.SaveWorkingCopy(ctx, coreapi.SaveWorkingCopyRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitSaveWorkingCopyResponse(w)
+			}
 		case projectDocuments:
 			result, e := a.ListProjectDocuments(ctx, coreapi.ListProjectDocumentsRequestObject{ProjectId: segment[1]})
 			err = e
@@ -332,6 +345,11 @@ func (p *projectResponse) VisitGetProjectVersionResponse(w http.ResponseWriter) 
 	return p.write(w)
 }
 func (p *projectResponse) VisitUpdateProjectVersionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitGetWorkingCopyResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitSaveWorkingCopyResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 

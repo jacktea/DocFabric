@@ -83,6 +83,13 @@ at the service boundary; this requirement also applies to replayed results.
 
 ## One concurrency basis
 
+P1-T005 implements draft reads/saves under this protocol; see
+[ADR-015](../docs/adr/ADR-015-working-copy-save.md). Stored random nonces are bound
+to complete representations, actor and effective role to produce the exposed
+token. Approval-pointer changes rotate that nonce through forward migration 0011,
+including A→B→A. Future Revision creation must record the exposed saved token.
+Document metadata bases rotate with draft saves; existing list snapshots stay fixed.
+
 GET Project/Document and their successful POST/PATCH return a strong ETag for
 that exact representation and principal. GET/PUT draft returns ETag equal to
 `"` + `workingCopyVersion` + `"`. Tokens are opaque URL-safe strings, bound to

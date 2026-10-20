@@ -1,0 +1,135 @@
+{
+  "date": "2026-10-20",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "7f021e78a1f24aab126a1192c3b27de67c2b211e",
+  "owner": "Codex (GPT-6)",
+  "evidenceKind": "Actual local command exits and derived output summaries. Self-review, not independent review. All commands use the recorded root cwd unless explicitly stated.",
+  "commands": [
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Final Review source after strengthened db constraint assertions: complete root/workspace formatting, checkJs/TypeScript and Go lint pass."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Final Review source: root Node 57/57, Admin 3/3, Renderer 9/9, generated-client transport and all Go package tests pass."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T005-audit.mjs",
+      "exitCode": 0,
+      "result": "Review/self_review_pending: 27 changed files including T006 handoff, 827 protected historical files, 93 other Issues and all 9 Gates unchanged. Formal OpenAPI/Schema/generated outputs/102 fixtures/249 exchanges/28 sequences and all ten old migrations byte-protected."
+    },
+    {
+      "command": "git status --short --branch; git rev-parse HEAD; git log -1 --format='%H %s' -- backend/internal/core/documents.go",
+      "exitCode": 0,
+      "result": "Clean codex/phase-1-knowledge-core at actual HEAD 7f021e78a1f24aab126a1192c3b27de67c2b211e; documents.go implementation b2fcdc0cf44413050f83fa72fd7f48943d79e90a."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T004-audit.mjs",
+      "exitCode": 0,
+      "result": "Preflight Done/self_review_passed; 805 protected historical files, 93 other Issues, 9 Gates and predecessors preserved. P0-EXIT and T004 Done evidence read."
+    },
+    {
+      "command": "go test ./internal/core ./internal/server",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "exitCode": 0,
+      "result": "Runtime implementation compiles and existing unit tests pass; live integration remains opt-in."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "First run: original six suites pass. New test compared JSON float64 version to Go int, and multi-statement SQL seed used prepared protocol. Corrected canonical JSON comparison and explicit pgx simple protocol in test helper."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "Diagnostic repeat confirmed identical two test-harness failures before fixes; no production contract assertion relaxed."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "After seed fixes, new competing-save test used a test server whose pool had been closed by prior subtest. Recreated second API on the live test pool after separately verifying fresh-pool persistence."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "First complete seven-suite success: 704 actual HTTP responses checked against formal schema/headers; original six suites retained."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Pinned root toolchain versions accepted."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Root/workspace Prettier, checkJs/TypeScript and Go formatting/lint pass."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Root Node tests, Admin and Renderer tests, generated client transport and all Go packages pass."
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "All workspace TypeScript outputs and Go binaries build."
+    },
+    {
+      "command": "sequential verification wrapper (toolchain/lint/test/build/validate-contracts/codegen:check)",
+      "exitCode": null,
+      "result": "Context-mode wrapper timed out at 60 seconds after reporting successful first four commands. Did not count the two unreported results; reran both separately below."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T005-audit.mjs",
+      "exitCode": 0,
+      "result": "In Progress audit: fixed actual HEAD, protected 828 historical files at this point; only this Issue changed, all Gates and 102 fixtures/249 exchanges/28 sequences/10 old migrations preserved."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "Formal contracts, KDoc/Publication fixtures, API 102 cases/249 exchanges/28 sequences and migration inputs pass; generated outputs reproduce for 0.8.0 / 29 operations."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "All generated outputs reproduce byte-for-byte; no formal OpenAPI or fixture change needed."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "706 actual HTTP responses, seven suites pass. Added identical-save rotation, newer unapproved Revision exclusion, no-op approval stability and 1->2->1 approval token/metadata invalidation."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "exitCode": 0,
+      "result": "Disposable non-application database: 11 ordered versions / 32 tables, replay/drift rejection, transactional DDL rollback, KDoc/history/default/Asset/Snippet preservation pass."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 1,
+      "result": "Old low-level optimistic-lock test assumed draft_1 survived approval. Forward 0011 correctly rotated it, causing expected one-row save to affect zero."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 1,
+      "result": "Diagnostic repeat confirmed stale pre-approval token assumption. Updated test to assert pre-approval token fails, capture the current token, then preserve current-token single success and stale-token zero-row checks."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "Both fresh and T012-prefix-upgrade databases pass ownership/membership/Primary/Locale/state constraints, monotonic exact Revision targets, immutable history and strengthened WorkingCopy concurrency checks."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "11-migration database startup, rejected unreachable DB, health/readiness, real 401 authorization boundary, SIGTERM drain and zero leaked connections pass."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "11-migration database startup, real claim/success/retry/dead-letter/concurrent claiming, SKIP LOCKED, SIGTERM and no leaked connections pass."
+    }
+  ]
+}

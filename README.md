@@ -55,10 +55,13 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 当前阶段
 
+P1-T005 已实现 Locale WorkingCopy 读取与完整替换保存，强 ETag/If-Match、精确批准基准、
+412/409 完整冲突上下文和事务回滚，保存不生成 Revision。仅两个 `/revisions` 操作仍为 501；
+范围与验证见 [P1-T005 证据](docs/issues/evidence/P1-T005.md)。无恢复 UI、审核或发布。
+
 P1-T004 已实现 Document 创建及 Project/Space 管理列表，正式合同 **0.8.0**
 （16 路径 / 29 操作）；Owner、Locale、Audience、适用版本和同 Space membership
-在真实事务中校验，列表权限过滤并使用固定快照 cursor。只有四个 `/draft` 与
-`/revisions` 操作仍为 501。交付状态与实际验证见 [P1-T004 证据](docs/issues/evidence/P1-T004.md)；
+在真实事务中校验，列表权限过滤并使用固定快照 cursor。交付状态与实际验证见 [P1-T004 证据](docs/issues/evidence/P1-T004.md)；
 Phase 1 改动仅本地，不表示审核或发布完成。下方保留各项历史交付说明。
 
 Phase 1 已开始：P1-T001 交付初始身份与四个真实 Project API；P1-T010 增加真实权限查询/直接授权修改、继承/Document 例外和最后管理员保护（[ADR-010](docs/adr/ADR-010-effective-permissions.md)）；P1-T002 交付 Space 生命周期与双归档（[ADR-011](docs/adr/ADR-011-space-lifecycle.md)）；P1-T003 交付 Collection 结构操作与 Document membership 读改（[ADR-012](docs/adr/ADR-012-collection-structure-membership.md)），运行说明见 [backend README](backend/README.md)。采用方案 1，Phase 0 已合并并推送到 main；Phase 1 共用 `codex/phase-1-knowledge-core`，阶段任务按各 Issue 授权逐项进行。历史 Phase 0 交付记录如下。

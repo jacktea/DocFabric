@@ -11,6 +11,7 @@
     "0007_space_lifecycle.sql",
     "0008_collection_structure.sql",
     "0009_project_versions.sql",
-    "0010_document_protocol.sql"
+    "0010_document_protocol.sql",
+    "0011_working_copy_context.sql"
   ]
 }

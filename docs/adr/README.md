@@ -4,6 +4,9 @@
 
 ## ADR Status
 
+[ADR-015 — WorkingCopy read, replace and comparison context](ADR-015-working-copy-save.md)
+为 Accepted，承接 P1-T005 的条件保存、完整冲突上下文、独立令牌与 forward 0011；验收归 P1-T005。
+
 [ADR-014 — Document creation and management lists](ADR-014-document-creation-management.md)
 为 Accepted，承接 P1-T004 的真实创建、Owner/Locale 元数据与权限过滤快照列表；验收归 P1-T004。
 

@@ -73,19 +73,8 @@ func (s *projectSession) documentInput(project, space string) (documentInput, *p
 			in.versions = append(in.versions, *defaultID)
 		}
 	}
-	seen := map[string]bool{}
-	for _, id := range in.versions {
-		if !idPattern.MatchString(id) || seen[id] {
-			return in, invalid("/applicableProductVersionIds"), nil
-		}
-		seen[id] = true
-		var exists bool
-		if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM project_versions WHERE id=$1 AND project_id=$2)", id, project).Scan(&exists); err != nil {
-			return in, nil, err
-		}
-		if !exists {
-			return in, invalid("/applicableProductVersionIds"), nil
-		}
+	if reject, err := s.validateDocumentVersions(project, in.versions); reject != nil || err != nil {
+		return in, reject, err
 	}
 	var members map[string]json.RawMessage
 	if json.Unmarshal(body["membership"], &members) != nil || len(members) != 2 || members["collectionIds"] == nil || members["primaryCollectionId"] == nil {
@@ -95,7 +84,7 @@ func (s *projectSession) documentInput(project, space string) (documentInput, *p
 	if json.Unmarshal(members["collectionIds"], &ids) != nil || ids == nil {
 		return in, invalid("/membership/collectionIds"), nil
 	}
-	seen = map[string]bool{}
+	seen := map[string]bool{}
 	for _, id := range ids {
 		if !idPattern.MatchString(id) || seen[id] {
 			return in, invalid("/membership/collectionIds"), nil
