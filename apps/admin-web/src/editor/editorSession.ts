@@ -151,8 +151,17 @@ export class EditorSession {
     collectionIds: string[];
     primaryCollectionId: string | null;
   }) {
-    if (!this.writable || this.busy || this.pending || this.archiveKey) {
+    if (!this.writable || this.archiveKey) {
       throw new Error(this.error || "当前为只读状态");
+    }
+    if (this.busy || this.pending) {
+      throw new Error("上一项操作正在处理中，请稍候");
+    }
+    if (this.saving) {
+      await this.saving;
+    }
+    if (this.dirty) {
+      await this.save();
     }
     this.busy = true;
     try {
@@ -246,6 +255,17 @@ export class EditorSession {
           this.snapshot.draft.etag,
         );
         this.snapshot.draft = saved;
+        // Core API rotates documents.metadata_version on draft save (ADR-015).
+        // Refresh document representation and documentEtag to maintain If-Match concurrency basis.
+        try {
+          const docRes = await this.service.getDocument(
+            this.snapshot.document.documentId,
+          );
+          this.snapshot.document = docRes.value;
+          this.snapshot.documentEtag = docRes.etag;
+        } catch {
+          // Non-fatal if document refresh fails; local draft is saved
+        }
         if (generation === this.generation) this.dirty = false;
         this.error = "";
       } catch (error) {

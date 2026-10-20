@@ -369,9 +369,15 @@ try {
   );
   // P2-T006: Atomic Collection membership update with If-Match concurrency precondition
   session = new EditorSession(client, refreshedDraft);
+  // Save draft within the same session (rotates documents.metadata_version in PostgreSQL)
+  session.setAudience("Public");
+  await session.save();
+  assert.equal(session.draft.audience, "Public");
+
   const col3 = await create(`/spaces/${space.spaceId}/collections`, {
     name: "Third occurrence",
   });
+  // Membership update in the same session must succeed with the refreshed documentEtag
   await session.updateMembership({
     collectionIds: [col1.collectionId, col3.collectionId],
     primaryCollectionId: col3.collectionId,

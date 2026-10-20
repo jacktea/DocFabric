@@ -360,6 +360,25 @@ test("Editor: Collection membership updates atomically with If-Match ETag withou
   assert.equal(s.snapshot.document.membership.primaryCollectionId, null);
   assert.equal(service.revisions.length, 0);
 
+  // Saving draft in the same session refreshes documentEtag so subsequent membership update succeeds
+  s.setAudience("Internal");
+  await s.save();
+  assert.equal(s.dirty, false);
+  const oldDocEtag = s.snapshot.documentEtag;
+  await s.addCollectionMembership("col-quick-start");
+  assert(
+    s.snapshot.document.membership.collectionIds.includes("col-quick-start"),
+  );
+  assert.notEqual(s.snapshot.documentEtag, oldDocEtag);
+
+  // When busy, concurrent membership operation throws friendly message
+  s.busy = true;
+  await assert.rejects(
+    () => s.setPrimaryCollection("col-quick-start"),
+    /上一项操作正在处理中/,
+  );
+  s.busy = false;
+
   // ETag concurrency mismatch rejects with 412
   const staleSession = new EditorSession(
     service,
@@ -418,7 +437,46 @@ test("Editor: References in document handle Image AltText semantics and Snippet 
       snippetNode.attrs?.revision >= 1,
   );
 
-  // Updating image AltText semantics: override, decorative empty string "", and omitted
-  const roundtrip = s.content();
-  assert(roundtrip);
+  // Deep verification of AltText semantics: override, decorative empty string "", and omitted
+  const tiptapDoc = s.content() as any;
+  const imageTiptap = tiptapDoc.content?.find((n: any) => n.type === "image");
+  assert(imageTiptap);
+
+  // 1. Explicit decorative empty string ""
+  imageTiptap.attrs = { ...imageTiptap.attrs, altText: "" };
+  s.change(s.draft.title, tiptapDoc);
+  let updatedDraft = s.exportDraft() as any;
+  let updatedImage = updatedDraft.content?.find((n: any) => n.type === "image");
+  assert.equal(updatedImage?.attrs?.altText, "");
+
+  // 2. Omitted (clearing altText so it inherits asset default)
+  delete imageTiptap.attrs.altText;
+  s.change(s.draft.title, tiptapDoc);
+  updatedDraft = s.exportDraft() as any;
+  updatedImage = updatedDraft.content?.find((n: any) => n.type === "image");
+  assert.equal(updatedImage?.attrs?.altText, undefined);
+
+  // 3. Custom text override
+  imageTiptap.attrs.altText = "新覆盖描述";
+  s.change(s.draft.title, tiptapDoc);
+  updatedDraft = s.exportDraft() as any;
+  updatedImage = updatedDraft.content?.find((n: any) => n.type === "image");
+  assert.equal(updatedImage?.attrs?.altText, "新覆盖描述");
+
+  // Snippet revision upgrade to a positive integer
+  const snippetTiptap = tiptapDoc.content?.find(
+    (n: any) => n.type === "snippetRef",
+  );
+  assert(snippetTiptap);
+  snippetTiptap.attrs = { ...snippetTiptap.attrs, revision: 4 };
+  s.change(s.draft.title, tiptapDoc);
+  updatedDraft = s.exportDraft() as any;
+  const updatedSnippet = updatedDraft.content?.find(
+    (n: any) => n.type === "snippetRef",
+  );
+  assert.equal(updatedSnippet?.attrs?.revision, 4);
+
+  // Invalid snippet revision (< 1) is rejected by KDoc validator
+  snippetTiptap.attrs.revision = 0;
+  assert.throws(() => s.change(s.draft.title, tiptapDoc), /内容不符合 KDoc/);
 });

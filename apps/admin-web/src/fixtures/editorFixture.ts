@@ -298,6 +298,14 @@ export class FixtureEditorService implements EditorService {
       etag: newDocEtag,
     };
   }
+  async getDocument(id: string): Promise<Tagged<EditorSnapshot["document"]>> {
+    if (!this.snapshot || this.snapshot.document.documentId !== id)
+      throw new EditorError(404, null);
+    return {
+      value: structuredClone(this.snapshot.document),
+      etag: this.snapshot.documentEtag,
+    };
+  }
   async save(
     _id: string,
     _locale: string,
@@ -309,6 +317,7 @@ export class FixtureEditorService implements EditorService {
     if (this.scenario === "conflict" || etag !== this.snapshot.draft.etag)
       throw new EditorError(412, null);
     const version = `demo-${crypto.randomUUID()}`;
+    const newDocEtag = `"demo-doc-${crypto.randomUUID()}"`;
     this.snapshot.draft = {
       value: {
         ...this.snapshot.draft.value,
@@ -319,6 +328,20 @@ export class FixtureEditorService implements EditorService {
         workingCopyVersion: version,
       },
       etag: `"${version}"`,
+    };
+    this.snapshot.documentEtag = newDocEtag;
+    this.snapshot.document = {
+      ...this.snapshot.document,
+      variants: this.snapshot.document.variants.map((v) =>
+        v.locale === _locale
+          ? {
+              ...v,
+              title: input.title,
+              audience: input.audience,
+              applicableProductVersionIds: input.applicableProductVersionIds,
+            }
+          : v,
+      ),
     };
     return structuredClone(this.snapshot.draft);
   }

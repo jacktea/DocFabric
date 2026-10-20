@@ -43,7 +43,7 @@
    - `pnpm codegen:check`：exit 0
    - `pnpm --dir apps/admin-web test`：exit 0（34/34 测试全绿，包含 5 项 P2-T006 专属测试）
    - `node scripts/admin-web-screenshots.mjs`：exit 0（新增 5 项 P2-T006 截图，34 项历史截图逐字节保护）
-   - `node scripts/admin-editor-core.mjs`：exit 0（真实 PostgreSQL 17.2 + Go Core API + 真实浏览器端到端，111 次请求/响应校验通过）
+   - `node scripts/admin-editor-core.mjs`：exit 0（真实 PostgreSQL 17.2 + Go Core API + 真实浏览器端到端，118 次请求/响应校验通过）
    - `node docs/issues/evidence/P2-T006-audit.mjs`：exit 0（981 个历史文件逐字节保护，93 个其他 Issue、9 个 Gate、15 份迁移保持一致）
 2. **临时资源清理**：
    - `admin-editor-core.mjs` 运行产生的临时 Docker 容器、存储容器和临时文件夹均在 `finally` 块中完整清理，无残留。

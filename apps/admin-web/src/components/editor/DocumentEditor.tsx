@@ -236,6 +236,10 @@ function EditorWorkspace({
     snippetId?: string;
     revision?: number;
     documentId?: string;
+    apiDefinitionId?: string;
+    operationId?: string;
+    provider?: string;
+    resourceId?: string;
   } | null>(null);
   const [revisions, setRevisions] = useState<Revision[]>([]);
   const [historyError, setHistoryError] = useState("");
@@ -254,6 +258,10 @@ function EditorWorkspace({
       snippetId?: string;
       revision?: number;
       documentId?: string;
+      apiDefinitionId?: string;
+      operationId?: string;
+      provider?: string;
+      resourceId?: string;
     }[] = [];
     const walk = (node: any) => {
       if (!node || typeof node !== "object") return;
@@ -275,6 +283,10 @@ function EditorWorkspace({
           snippetId: node.attrs?.snippetId,
           revision: node.attrs?.revision,
           documentId: node.attrs?.documentId,
+          apiDefinitionId: node.attrs?.apiDefinitionId,
+          operationId: node.attrs?.operationId,
+          provider: node.attrs?.provider,
+          resourceId: node.attrs?.resourceId,
         });
       }
       if (Array.isArray(node.content)) {
@@ -1150,7 +1162,8 @@ function EditorWorkspace({
                           {!isPrimary && s.writable && (
                             <button
                               type="button"
-                              className="text-[11px] text-indigo-700 hover:underline px-1 py-0.5"
+                              disabled={s.busy}
+                              className="text-[11px] text-indigo-700 hover:underline px-1 py-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
                               onClick={() =>
                                 void run(() =>
                                   s.setPrimaryCollection(c.collectionId),
@@ -1163,7 +1176,8 @@ function EditorWorkspace({
                           {isPrimary && s.writable && (
                             <button
                               type="button"
-                              className="text-[11px] text-slate-500 hover:text-slate-700 px-1 py-0.5"
+                              disabled={s.busy}
+                              className="text-[11px] text-slate-500 hover:text-slate-700 px-1 py-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
                               onClick={() =>
                                 void run(() => s.setPrimaryCollection(null))
                               }
@@ -1174,7 +1188,8 @@ function EditorWorkspace({
                           {s.writable && (
                             <button
                               type="button"
-                              className="text-[11px] text-red-600 hover:bg-red-50 px-1.5 py-0.5 rounded transition-colors"
+                              disabled={s.busy}
+                              className="text-[11px] text-red-600 hover:bg-red-50 px-1.5 py-0.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                               onClick={() =>
                                 void run(() =>
                                   s.removeCollectionMembership(c.collectionId),
@@ -1192,7 +1207,8 @@ function EditorWorkspace({
                 {s.writable && (
                   <button
                     type="button"
-                    className="w-full py-1.5 text-center text-xs text-indigo-700 hover:bg-indigo-50 rounded border border-dashed border-indigo-200 transition-colors flex items-center justify-center space-x-1"
+                    disabled={s.busy}
+                    className="w-full py-1.5 text-center text-xs text-indigo-700 hover:bg-indigo-50 rounded border border-dashed border-indigo-200 transition-colors flex items-center justify-center space-x-1 disabled:opacity-40 disabled:cursor-not-allowed"
                     onClick={() => setModal("collection_picker")}
                   >
                     <span>+ 添加到集合 (Collection Picker)</span>
@@ -1216,9 +1232,9 @@ function EditorWorkspace({
                 </label>
                 <select
                   aria-label="目标受众"
-                  disabled={!s.writable}
+                  disabled={!s.writable || s.busy}
                   value={s.draft.audience}
-                  className="w-full border border-slate-200 rounded p-1.5 text-xs bg-white focus:border-indigo-500 focus:outline-none"
+                  className="w-full border border-slate-200 rounded p-1.5 text-xs bg-white focus:border-indigo-500 focus:outline-none disabled:opacity-40"
                   onChange={(e) => {
                     s.setAudience(e.target.value as SaveDraft["audience"]);
                     refresh();
@@ -1242,7 +1258,8 @@ function EditorWorkspace({
                   {s.writable && (
                     <button
                       type="button"
-                      className="text-[11px] text-indigo-700 hover:underline"
+                      disabled={s.busy}
+                      className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
                       onClick={() => setModal("version_picker")}
                     >
                       + 添加版本
@@ -1269,8 +1286,9 @@ function EditorWorkspace({
                           {s.writable && (
                             <button
                               type="button"
+                              disabled={s.busy}
                               aria-label={`移除版本 ${label}`}
-                              className="ml-1.5 text-slate-400 hover:text-red-600"
+                              className="ml-1.5 text-slate-400 hover:text-red-600 disabled:opacity-40"
                               onClick={() => {
                                 s.removeApplicableProductVersion(vid);
                                 refresh();
@@ -1343,7 +1361,8 @@ function EditorWorkspace({
                         {s.writable && (
                           <button
                             type="button"
-                            className="text-[11px] text-indigo-700 hover:underline"
+                            disabled={s.busy}
+                            className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
                             onClick={() => {
                               setSelectedRef(ref);
                               setModal("edit_reference");
@@ -1357,7 +1376,11 @@ function EditorWorkspace({
                         {ref.assetId ??
                           ref.snippetId ??
                           ref.documentId ??
-                          ref.id}
+                          (ref.apiDefinitionId
+                            ? `${ref.apiDefinitionId}/${ref.operationId}`
+                            : ref.provider
+                              ? `${ref.provider}:${ref.resourceId}`
+                              : ref.id)}
                       </div>
                       {ref.type === "image" && (
                         <div className="text-[10px] text-slate-500">
@@ -1659,31 +1682,45 @@ function EditorWorkspace({
                     : altChoice === "empty"
                       ? ""
                       : altCustom;
+                let targetPos: number | null = null;
+                let targetAttrs: any = null;
                 editor.state.doc.descendants((node, pos) => {
-                  if (node.attrs.id === selectedRef.id) {
-                    editor.view.dispatch(
-                      editor.state.tr.setNodeMarkup(pos, undefined, {
-                        ...node.attrs,
-                        altText,
-                      }),
-                    );
+                  if (node.attrs?.id === selectedRef.id) {
+                    targetPos = pos;
+                    targetAttrs = node.attrs;
+                    return false;
                   }
                 });
+                if (targetPos !== null && targetAttrs) {
+                  editor.view.dispatch(
+                    editor.state.tr.setNodeMarkup(targetPos, undefined, {
+                      ...targetAttrs,
+                      altText,
+                    }),
+                  );
+                }
               } else if (selectedRef.type === "snippetRef") {
-                const rev = Math.max(
-                  1,
-                  parseInt(form.get("revision") as string, 10) || 1,
-                );
+                const rawRev = form.get("revision") as string;
+                const parsed = parseInt(rawRev, 10);
+                const rev =
+                  Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : 1;
+                let targetPos: number | null = null;
+                let targetAttrs: any = null;
                 editor.state.doc.descendants((node, pos) => {
-                  if (node.attrs.id === selectedRef.id) {
-                    editor.view.dispatch(
-                      editor.state.tr.setNodeMarkup(pos, undefined, {
-                        ...node.attrs,
-                        revision: rev,
-                      }),
-                    );
+                  if (node.attrs?.id === selectedRef.id) {
+                    targetPos = pos;
+                    targetAttrs = node.attrs;
+                    return false;
                   }
                 });
+                if (targetPos !== null && targetAttrs) {
+                  editor.view.dispatch(
+                    editor.state.tr.setNodeMarkup(targetPos, undefined, {
+                      ...targetAttrs,
+                      revision: rev,
+                    }),
+                  );
+                }
               }
               setModal(null);
               setSelectedRef(null);
@@ -1693,7 +1730,12 @@ function EditorWorkspace({
               ID:{" "}
               {selectedRef.assetId ??
                 selectedRef.snippetId ??
-                selectedRef.documentId}
+                selectedRef.documentId ??
+                (selectedRef.apiDefinitionId
+                  ? `${selectedRef.apiDefinitionId}/${selectedRef.operationId}`
+                  : selectedRef.provider
+                    ? `${selectedRef.provider}:${selectedRef.resourceId}`
+                    : selectedRef.id)}
             </div>
             {selectedRef.type === "image" && (
               <div className="space-y-2">

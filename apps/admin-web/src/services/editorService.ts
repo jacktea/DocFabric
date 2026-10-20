@@ -53,6 +53,7 @@ export interface EditorService {
     membership: Schemas["Membership"],
     etag: string,
   ): Promise<Tagged<Schemas["Document"]>>;
+  getDocument(documentId: string): Promise<Tagged<Schemas["Document"]>>;
 }
 export class EditorError extends Error {
   status: number;
@@ -192,6 +193,13 @@ export class HttpEditorService implements EditorService {
         project.value.lifecycle === "archived" ||
         editorial.value.editorialState === "archived",
     };
+  }
+  getDocument(id: string) {
+    return this.request<Schemas["Document"]>(
+      `/documents/${encodeURIComponent(id)}`,
+      {},
+      true,
+    );
   }
   updateMembership(
     id: string,
