@@ -8,6 +8,35 @@ import {
   type SaveDraft,
 } from "../services/editorService.ts";
 
+test("Editor: archive waits for latest edits made during an earlier pending save", async () => {
+  const { service, session: s } = await fixture();
+  const save = service.save.bind(service);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  service.save = async (...args) => {
+    await gate;
+    return save(...args);
+  };
+  s.change("Earlier save", s.content());
+  const pendingSave = s.save();
+  assert.equal(s.savingDraft, true);
+  s.change("Latest input before archive", s.content());
+  const archive = s.archive();
+  release();
+  await pendingSave;
+  await archive;
+  assert.equal(
+    service.snapshot?.draft.value.title,
+    "Latest input before archive",
+  );
+  assert.equal(s.dirty, false);
+  assert.equal(s.savingDraft, false);
+  assert.equal(s.writable, false);
+  assert.equal(service.revisions.length, 0);
+});
+
 async function fixture(scenario = "", context?: string) {
   const service = new FixtureEditorService(scenario);
   return {

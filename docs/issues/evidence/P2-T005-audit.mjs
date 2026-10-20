@@ -144,7 +144,7 @@ if (["Review", "Done"].includes(target.status)) {
 if (changed.has("tools/codegen/manifest.json")) {
   const old = JSON.parse(original("tools/codegen/manifest.json")),
     next = json("tools/codegen/manifest.json");
-  // Only provenance of the updated lockfile may differ; generated source hashes stay equal.
+  // Only package/lock provenance may differ; generated sources remain protected above.
   assert.deepEqual(next, {
     ...old,
     inputs: {

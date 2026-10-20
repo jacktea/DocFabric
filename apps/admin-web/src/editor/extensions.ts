@@ -252,7 +252,7 @@ export const editorExtensions = [
               widgets.push(
                 Decoration.widget(
                   pos,
-                  (view) => {
+                  (view, getPos) => {
                     const rail = document.createElement("span");
                     rail.className = "block-rail";
                     rail.contentEditable = "false";
@@ -269,9 +269,15 @@ export const editorExtensions = [
                       );
                       button.onmousedown = (event) => event.preventDefault();
                       button.onclick = () => {
-                        const selection = node.isAtom
-                          ? NodeSelection.create(view.state.doc, pos)
-                          : TextSelection.near(view.state.doc.resolve(pos + 1));
+                        const currentPos = getPos();
+                        if (currentPos === undefined) return;
+                        const currentNode = view.state.doc.nodeAt(currentPos);
+                        if (!currentNode) return;
+                        const selection = currentNode.isAtom
+                          ? NodeSelection.create(view.state.doc, currentPos)
+                          : TextSelection.near(
+                              view.state.doc.resolve(currentPos + 1),
+                            );
                         view.dispatch(view.state.tr.setSelection(selection));
                         view.dom.dispatchEvent(
                           new CustomEvent("docfabric:block-menu", {

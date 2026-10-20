@@ -135,6 +135,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page.keyboard.type("/");
     await page.getByRole("menu", { name: "插入内容" }).waitFor();
     await page.getByRole("menuitem", { name: "正文文本", exact: true }).click();
+    await page.getByRole("textbox", { name: "文档正文" }).click();
     await page.keyboard.type("Stable block");
     await page.keyboard.press("Enter");
     await page.keyboard.type("Second block");
@@ -143,6 +144,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
       .evaluateAll((nodes) =>
         nodes.map((n) => n.getAttribute("data-block-id")),
       );
+    assert(ids.length >= 2, "Enter must create a second paragraph");
     assert(ids.every(Boolean));
     assert.equal(new Set(ids).size, ids.length);
     await page.getByRole("button", { name: "保存草稿", exact: true }).click();
@@ -154,6 +156,32 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await shot(
       "editor-input",
       "空文档 Slash 插入、输入与 Enter 分裂；块 ID 唯一并可保存",
+    );
+    await page.locator(`.tiptap [data-block-id="${ids[0]}"]`).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(
+      " Preceding block grows and shifts every following position.",
+    );
+    const secondHandle = page.getByRole("button", {
+      name: `操作块 ${ids[1]}`,
+      exact: true,
+    });
+    await secondHandle.hover();
+    await secondHandle.click();
+    await page.getByRole("menuitem", { name: "删除块", exact: true }).click();
+    assert.equal(
+      await page.locator(`.tiptap [data-block-id="${ids[1]}"]`).count(),
+      0,
+    );
+    assert.equal(
+      await page.locator(`.tiptap [data-block-id="${ids[0]}"]`).count(),
+      1,
+    );
+    await page.getByRole("button", { name: "保存草稿", exact: true }).click();
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-testid="save-status"]')?.textContent ===
+        "已保存",
     );
     await open("empty");
     await shot("editor-empty", "空文档引导，焦点进入后可输入与 Slash 插入");

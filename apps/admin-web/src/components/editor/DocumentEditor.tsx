@@ -600,11 +600,13 @@ function EditorWorkspace({
                 <span data-testid="save-status">
                   {s.busy
                     ? "处理中…"
-                    : s.blocked
-                      ? "保存已暂停"
-                      : s.dirty
-                        ? "未保存"
-                        : "已保存"}
+                    : s.savingDraft
+                      ? "正在保存…"
+                      : s.blocked
+                        ? "保存已暂停"
+                        : s.dirty
+                          ? "未保存"
+                          : "已保存"}
                 </span>
                 <span>
                   · 基于批准修订{" "}

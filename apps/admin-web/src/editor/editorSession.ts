@@ -143,6 +143,9 @@ export class EditorSession {
     this.blocked = false;
     return this.save();
   }
+  get savingDraft() {
+    return this.saving !== null;
+  }
   async submit() {
     if (!this.canSubmit || this.blocked || this.busy) return;
     this.busy = true;
@@ -207,6 +210,8 @@ export class EditorSession {
     this.busy = true;
     try {
       await this.save();
+      // An earlier save may have been in flight when the latest edit was made.
+      if (this.dirty) await this.save();
       this.archiveKey ??= crypto.randomUUID();
       const d = this.snapshot.draft.value;
       this.snapshot.editorial = await this.service.decide(

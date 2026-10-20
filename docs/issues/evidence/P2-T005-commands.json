@@ -36,7 +36,7 @@
     {
       "command": "pnpm test",
       "exitCode": 0,
-      "result": "root tests, 28 admin tests, 61 Adapter tests, remaining packages and Go tests"
+      "result": "root tests, 29 admin tests, 61 Adapter tests, remaining packages and Go tests"
     },
     {
       "command": "pnpm build",
@@ -56,7 +56,7 @@
     {
       "command": "pnpm --dir apps/admin-web test",
       "exitCode": 0,
-      "result": "28/28; 9 new editor tests"
+      "result": "29/29; 10 new editor tests"
     },
     {
       "command": "node scripts/admin-editor-core.mjs",
@@ -72,6 +72,16 @@
       "command": "pnpm exec tsc --noEmit",
       "exitCode": 0,
       "result": "strict root checkJs, no disabled type checking"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web lint",
+      "exitCode": 0,
+      "result": "final widget fix: format and TypeScript"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web build",
+      "exitCode": 0,
+      "result": "final widget fix: production bundle"
     },
     {
       "command": "node docs/issues/evidence/P2-T005-audit.mjs",
@@ -113,7 +123,7 @@
     {
       "command": "node scripts/admin-web-screenshots.mjs",
       "exitCode": 1,
-      "reason": "Slash/scene transition test caught stale editor closure and scene service; fixed"
+      "reason": "iterations: stale Slash closure/scene service; rich assertion needed ProseMirror equivalent adjacent-text normalization; widget regression harness needed explicit editor focus and >=2 paragraphs; all corrected and rerun"
     },
     {
       "command": "node scripts/admin-editor-core.mjs",
