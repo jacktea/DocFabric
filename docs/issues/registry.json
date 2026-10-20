@@ -558,11 +558,11 @@
       "phase": 1,
       "epic": "P1-E02",
       "title": "精确 Revision 提审与批准/退回",
-      "status": "Review",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P0-EXIT", "P1-T005", "P1-T010"],
       "owner": "Codex (GPT-6)",
-      "review": "self_review_pending",
+      "review": "self_review_passed",
       "path": "phase-1/P1-T006.md"
     },
     {

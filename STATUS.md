@@ -5,13 +5,18 @@ Last updated: 2026-10-20
 ## Current Stage
 
 2026-10-20 P1-T006 从干净实际基线 `79871977db5b4468a3a373d929ca218bc312d458`
-执行，Owner Codex（GPT-6），Planned → Ready → In Progress → **Review / self_review_pending**。
+执行，Owner Codex（GPT-6），Planned → Ready → In Progress → Review → **Done / self_review_passed（自审，非独立审查）**。
 正式 OpenAPI 0.9.0（17 路径 / 31 操作）全部落地：精确 Revision 创建/历史、
 独立审核上下文与提交/批准/退回/Locale 归档；forward 0012（12 迁移 / 35 表）、ADR-016。
 八套真实集成 886 响应，根六项检查、迁移/约束/server/worker smoke 全有 exit 0。
 历史 102 fixture / 249 交换 / 28 序列和十一旧迁移保留；证据和失败修复见
-[T006](docs/issues/evidence/P1-T006.md)。下一步仅单独自审；无 UI/发布服务，只本地。
+[T006](docs/issues/evidence/P1-T006.md)。实现候选 `65a788d35b629cee65666750e44a437dd1800aca`
+经单独同模型自审全部 40 文件与证据通过，822 历史文件、93 其他 Issue、9 Gate
+受固定基线审计保护；原 16 路径合同逐字节不变。无 UI/发布服务，只本地。
 下一候选仅准备 [P1-T007 交接](docs/issues/handoffs/P1-T007-next-session.md)，未启动。
+
+**当前 Phase 1 已 Done 8/12：P1-T001 / T010 / T002 / T003 / T009 / T004 / T005 / T006。
+P0-EXIT Done；Phase 1 门禁未放行，其他 Issue 未执行。下文保留历史交付记录。**
 
 2026-10-20 P1-T005 从干净实际基线 `7f021e78a1f24aab126a1192c3b27de67c2b211e`
 执行，Owner Codex（GPT-6），Planned → Ready → In Progress → Review → **Done / self_review_passed（自审，非独立审查）**。

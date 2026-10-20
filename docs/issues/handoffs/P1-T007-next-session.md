@@ -26,6 +26,7 @@ node docs/issues/evidence/P1-T006-audit.mjs
 ```
 
 T006 从实际 `79871977db5b4468a3a373d929ca218bc312d458` 开工，之后有实现与收尾提交；
+实现候选为 `65a788d35b629cee65666750e44a437dd1800aca`，已 Review 后单独自审通过。
 不要把该旧基线当成当前 HEAD。固定实际开工 HEAD 建 T007 新审计，保护旧审计/证据、
 其余 Issue/Gate 与十二个旧迁移。main/origin/main/P0 分支保持
 `ccd4c73cfead70bde532e6acd03796dc5267a6e3`，Phase 1 仅本地。
