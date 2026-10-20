@@ -1,8 +1,10 @@
 # Phase 1 — Knowledge Core
 
-P1-T008 正在执行：Snippet 草稿/批准精确修订、引用位置与消费者显式升级校验，
-从实际基线 fde271ced6ef59fdb74fecc0a57d4685f45e1f6d 开工；仅本地，待本项 Review。
-P1-T011 未认领，P1-EXIT 未放行。
+P1-T008 已完成：Snippet 草稿/批准精确修订、引用位置与消费者显式升级校验，
+从实际基线 fde271ced6ef59fdb74fecc0a57d4685f45e1f6d 开工，候选 157993a 经单独同模型自审，
+55654e8 修正后复验通过；**Done / self_review_passed（自审，非独立审查）**。
+当前 Done **10/12**；仅准备 [P1-T011 交接](../handoffs/P1-T011-next-session.md)，未认领。
+P1-EXIT 未放行。下方保留各项当时的历史交付与下一项记录。
 
 
 P1-T007 经 Review 后单独同模型自审通过，**Done / self_review_passed（非独立审查）**：OpenAPI 0.10.0 的

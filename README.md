@@ -1,6 +1,6 @@
 # DocFabric
 
-P1-T008 当前实现（待本项 Review）：正式 OpenAPI 0.11.0（28 路径 / 49 操作）新增
+P1-T008 当前交付（Done / 自审通过，非独立审查）：正式 OpenAPI 0.11.0（28 路径 / 49 操作）新增
 Snippet identity/独立草稿/精确修订/批准/归档及权限过滤的消费者引用查询；消费者
 创建/保存/修订/提审/批准校验同 Project、同 Locale、精确已批准 snippetRef。
 升级只改 WorkingCopy 并重新提审；新批准不传播至旧消费者。forward 0014 保留旧迁移。

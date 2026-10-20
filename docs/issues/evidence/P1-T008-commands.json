@@ -154,6 +154,21 @@
       "command": "compileAPI validation of snippet-approval-partial-pair and snippet-reference-source-revision-mismatch; single-field repair",
       "exitCode": 0,
       "result": "Both negatives rejected; each becomes valid after changing only its incorrect field, so no unrelated schema error can explain rejection."
+    },
+    {
+      "command": "git diff 157993a5ca09fe5864749c4901a53ee49485329f 55654e80949ac45e4702a3eba4d8a6c6524f153e; node docs/issues/evidence/P1-T008-audit.mjs",
+      "exitCode": 0,
+      "result": "Separate same-model review of correction diff passed; fixed audit still protects all 840 historical files, 93 other Issues, 9 Gates, original 21 OpenAPI paths and old 135/323/32 fixtures. No independent review claim."
+    },
+    {
+      "command": "compileAPI focused negative/repair probe (self-review development)",
+      "exitCode": 0,
+      "result": "First flow-style schema insertion did not add assertions: both negatives unexpectedly remained valid. Corrected actual flow-schema keys, regenerated; later recorded probe rejects both negatives and accepts each single-field repair."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T008-audit.mjs; git diff --check; P1-T011 dependency inspection; docker ps -a --format '{{.Names}}'",
+      "exitCode": 0,
+      "result": "Final Done/self_review_passed; 42 changed files, 840 protected historical files, 93 other Issues, all 9 Gates, 13 old migrations, original 21 path blocks and all old 135/323/32 fixture entries preserved. Phase1 Done 10/12. T011 all declared dependencies Done, but remains Planned/unowned; handoff prepared only. No disposable docfabric-p0/p1 or debugging containers remain."
     }
   ],
   "review": {
@@ -162,6 +177,8 @@
     "findings": [
       "Legacy revision history must not require a new WorkingCopy row; fixed and covered by two real responses.",
       "Formal response approval pair and source/revision tuple lacked assertions; fixed with conditional schema and focused negative fixtures."
-    ]
+    ],
+    "correction": "55654e80949ac45e4702a3eba4d8a6c6524f153e",
+    "result": "self_review_passed; all 41 changed/new files and correction diff reviewed; no unresolved in-scope finding"
   }
 }

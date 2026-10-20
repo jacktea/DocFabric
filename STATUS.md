@@ -6,10 +6,15 @@ Last updated: 2026-10-20
 
 2026-10-20 P1-T008 已复核 P0-EXIT / T006 依赖和 T007 固定审计；从干净实际基线
 `fde271ced6ef59fdb74fecc0a57d4685f45e1f6d` 开工，Owner Codex（GPT-6），
-Planned → Ready → In Progress → **Review / self_review_pending**。OpenAPI 0.11.0 的
+Planned → Ready → In Progress → Review → **Done / self_review_passed（自审，非独立审查）**。
+OpenAPI 0.11.0 的
 49 操作均有实现；Snippet 独立草稿/精确批准修订/归档与消费者引用校验、权限过滤位置查询，
 forward 0014（14 迁移 / 42 表）、ADR-018。根六项检查、1113 条真实响应（原九套 986 保留）、
-迁移/约束/server/worker smoke 均 exit 0，待单独同模型自审；其他 Issue 未启动。
+迁移/约束/server/worker smoke 均 exit 0。候选 `157993a` 经单独同模型自审，
+`55654e8` 修正旧修订读取与响应元组约束后复验通过；840 历史文件、93 其他 Issue、
+9 Gate 与十三旧迁移受固定基线保护。证据见 [T008](docs/issues/evidence/P1-T008.md)。
+**当前 Phase 1 Done 10/12，P1-EXIT 未放行。下一候选仅准备
+[P1-T011 交接](docs/issues/handoffs/P1-T011-next-session.md)，未认领/执行。**
 
 
 2026-10-20 P1-T007 从干净实际基线 `c797e4c0b4809bd57286e4018199b605e3d01d21`
@@ -27,7 +32,7 @@ smoke 全有 exit 0。历史 111 fixture / 264 交换 / 28 序列（纯文本追
 后通过；822 历史文件、93 其他 Issue、9 Gate 受固定基线审计保护。无 UI/Snippet/发布，只本地。
 下一候选仅准备 [P1-T008 交接](docs/issues/handoffs/P1-T008-next-session.md)，未启动。
 
-**当前 Phase 1 已 Done 9/12：P1-T001 / T010 / T002 / T003 / T009 / T004 / T005 / T006 / T007。
+**（历史）Phase 1 当时已 Done 9/12：P1-T001 / T010 / T002 / T003 / T009 / T004 / T005 / T006 / T007。
 P0-EXIT Done；Phase 1 门禁未放行，其他 Issue 未执行。下文保留历史交付记录。**
 
 2026-10-20 P1-T006 从干净实际基线 `79871977db5b4468a3a373d929ca218bc312d458`
@@ -270,7 +275,7 @@ Document 元数据 ETag 同事务轮换；forward 0011（11 迁移 / 32 表）�
 
 设计审批前置已满足；本轮已取得精确候选实际远端 CI 成功结果，P0-EXIT 经单独自审已 Done。T018 已按人工决定使用 RustFS 替代 MinIO，Gate 名称已对齐。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、真实发布编排仍属后续阶段。以下是后续路线，下一项仍需新会话授权与开工复核。
 
-1. P0-EXIT 已 Done，P1-T001 / P1-T010 / P1-T002 / P1-T003 / P1-T009 / P1-T004 / P1-T005 / P1-T006 / P1-T007 均 Done / self_review_passed（证据：[T001](docs/issues/evidence/P1-T001.md)、[T010](docs/issues/evidence/P1-T010-implementation.md)、[T002](docs/issues/evidence/P1-T002.md)、[T003](docs/issues/evidence/P1-T003.md)、[T009](docs/issues/evidence/P1-T009.md)、[T004](docs/issues/evidence/P1-T004.md)、[T005](docs/issues/evidence/P1-T005.md)、[T006](docs/issues/evidence/P1-T006.md)、[T007](docs/issues/evidence/P1-T007.md)）。已准备 [P1-T008 交接](docs/issues/handoffs/P1-T008-next-session.md)（其依赖 P0-EXIT / P1-T006 已满足），后续 Issue 不自动执行。
+1. P0-EXIT 已 Done；Phase 1 的 P1-T001 / T010 / T002 / T003 / T009 / T004 / T005 / T006 / T007 / T008 均 Done / self_review_passed（自审，非独立审查；最新[证据 T008](docs/issues/evidence/P1-T008.md)）。P1-T011 所有依赖已满足，仅准备[新会话交接](docs/issues/handoffs/P1-T011-next-session.md)，未认领/执行；P1-T012 和 P1-EXIT 未启动/放行。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
 3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike、首批 PostgreSQL Migration 与数据约束（`P0-E06`）已交付；有效 ACL、归档写入拒绝与真实服务事务归 Phase 1+。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
@@ -281,7 +286,7 @@ Document 元数据 ETag 同事务轮换；forward 0011（11 迁移 / 32 表）�
 | Phase                          | Status      | Notes                                                                                           |
 | ------------------------------ | ----------- | ----------------------------------------------------------------------------------------------- |
 | Phase 0 Architecture Bootstrap | Done        | P0-T001～P0-T021 Done（21/21）；P0-EXIT Done；Phase 0 已合并并推送 main                         |
-| Phase 1 Knowledge Core         | In Progress | P1-T001 / T010 / T002 / T003 / T009 / T004 / T005 / T006 / T007 Done（9/12）；其余 3 项 Planned |
+| Phase 1 Knowledge Core         | In Progress | P1-T001 / T010 / T002 / T003 / T009 / T004 / T005 / T006 / T007 / T008 Done（10/12）；其余 2 项 Planned |
 | Phase 2 Editor & Admin         | Not Started | 依赖 Phase 1 对应 API 与已批准原型；Adapter 可先用 Phase 0 fixture                              |
 | Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                             |
 | Phase 4 Search                 | Not Started | 管理搜索依赖 Core/基础权限，读者搜索依赖 Phase 3 Active Publication                             |
