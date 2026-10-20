@@ -1,5 +1,10 @@
 # DocFabric
 
+P1-T011 接入核心业务变更 Outbox 与同事务不可变审计，正式内部契约为
+[Core Events V1](api/events/README.md)，forward 0015（15 迁移 / 43 表）。
+HTTP OpenAPI 保持 0.11.0。Worker 仍只注册 probe；业务通知真实进入重试/死信，
+后续消费者、索引与发布尚未交付。验收见 [T011 证据](docs/issues/evidence/P1-T011.md)。
+
 P1-T008 当前交付（Done / 自审通过，非独立审查）：正式 OpenAPI 0.11.0（28 路径 / 49 操作）新增
 Snippet identity/独立草稿/精确修订/批准/归档及权限过滤的消费者引用查询；消费者
 创建/保存/修订/提审/批准校验同 Project、同 Locale、精确已批准 snippetRef。

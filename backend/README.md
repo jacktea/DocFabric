@@ -1,5 +1,12 @@
 # Backend
 
+P1-T011 adds authenticated transactional Core change notifications and immutable
+audit under [ADR-019](../docs/adr/ADR-019-core-change-events-audit.md), with the
+[private V1 event contract](../api/events/README.md). Forward 0015 brings **15
+migrations / 43 tables**. HTTP OpenAPI remains 0.11.0 / 49 operations. The Worker
+still registers only `outbox.probe`: real Core events fail/retry/dead-letter until
+a real future business consumer exists. No indexing or publication is claimed.
+
 P1-T008 adds the Project Snippet library and exact consumer validation under
 [ADR-018](../docs/adr/ADR-018-snippet-revisions-references.md): independent drafts,
 immutable revisions, explicit approval/archive and ACL-filtered Document locations.
@@ -104,8 +111,8 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=docfabric \
 - 状态由存储字段推导：`processed_at` 非空=已处理；`attempts` 达到上限且未处理=死信
   （留在原地、不再领取）；`available_at` 未到=等待重试。无独立状态列。
 - 事件类型分派：骨架只注册 `outbox.probe`（probe handler 仅记录日志，无业务语义）。
-  未注册类型如实失败并按上述重试/死信路径处理，不静默丢弃、不伪装成功；业务 producer、
-  搜索索引器与站点构建器归后续 Phase。
+  未注册类型如实失败并按上述重试/死信路径处理，不静默丢弃、不伪装成功；P1-T011
+  的 `core.change.v1` producer 已交付，搜索索引器与站点构建器仍归后续 Phase。
 - 关停：SIGINT/SIGTERM 停止领取新事件，等在途事件结束后退出 0；超出
   `DOCFABRIC_WORKER_SHUTDOWN_TIMEOUT` 时在途事务随进程中止、事件保持待处理并 exit 1；
   第二信号立即 130/143。连接池以 `application_name=docfabric-worker` 标识。

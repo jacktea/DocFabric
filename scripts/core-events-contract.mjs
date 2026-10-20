@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+import { Ajv2020 } from "ajv/dist/2020.js";
+
+export const coreEventFiles = [
+  "api/events/change.schema.json",
+  "api/events/audit.schema.json",
+  "api/events/fixtures.json",
+];
+const load = (/** @type {string} */ name) =>
+  JSON.parse(
+    readFileSync(new URL(`../api/events/${name}`, import.meta.url), "utf8"),
+  );
+
+export function compileCoreEvents() {
+  // Conditional schemas constrain fields defined in the root object.
+  const ajv = new Ajv2020({
+    allErrors: true,
+    strict: true,
+    strictRequired: false,
+    strictTypes: false,
+  });
+  const eventSchema = load("change.schema.json");
+  ajv.addSchema(eventSchema);
+  return {
+    event: ajv.getSchema(eventSchema.$id),
+    audit: ajv.compile(load("audit.schema.json")),
+    kinds: eventSchema.properties.target.properties.kind.enum,
+    operations: eventSchema.properties.operation.enum,
+  };
+}
+
+export function validateCoreEventFixtures() {
+  const validate = compileCoreEvents();
+  const fixture = load("fixtures.json");
+  assert(
+    validate.event?.(fixture.event),
+    JSON.stringify(validate.event?.errors),
+  );
+  assert(validate.audit(fixture.audit), JSON.stringify(validate.audit.errors));
+  console.log(
+    "Core Events V1: event/audit schemas and exact-revision fixtures valid.",
+  );
+}
+
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+)
+  validateCoreEventFixtures();

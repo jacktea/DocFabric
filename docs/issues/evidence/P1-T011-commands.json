@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-20",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/phase-1-knowledge-core",
+  "baseline": "ecacad5f47c1a0229827740e09e35238375ea4d7",
+  "commands": [
+    { "command": "node docs/issues/evidence/P1-T008-audit.mjs", "exitCode": 0, "result": "Predecessor fixed-baseline audit passed before T011 mutations." },
+    { "command": "pnpm toolchain:check", "exitCode": 0, "result": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TypeScript 5.9.3." },
+    { "command": "pnpm lint", "exitCode": 0, "result": "Prettier, strict TypeScript, gofmt and go vet passed." },
+    { "command": "pnpm test", "exitCode": 0, "result": "Root Node, Admin fixture, Renderer fixture/SSG, core-client TypeScript and Go tests passed. Database suites are separately exercised by core:integration." },
+    { "command": "pnpm build", "exitCode": 0, "result": "All workspace packages and Go modules build." },
+    { "command": "pnpm validate-contracts", "exitCode": 0, "result": "All 15 migration inputs, KDoc, Publication, Core Events V1 event/audit fixtures, unchanged HTTP fixtures and codegen pass." },
+    { "command": "pnpm codegen:check", "exitCode": 0, "result": "OpenAPI 0.11.0 / 49 operations; Go/TS/manifest byte reproducibility passes." },
+    { "command": "pnpm core:integration", "exitCode": 0, "result": "11 suites; 1140 live HTTP responses (1113 predecessor responses retained), 391 real Core events and paired audits; all 18 source kinds / 24 mutation operations. Real PostgreSQL 17.2 and pinned RustFS, disposable containers only." },
+    { "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke", "exitCode": 0, "result": "Disposable network-none PostgreSQL; 15 migrations / 43 tables, replay, drift and transactional DDL rollback; container removed." },
+    { "command": "pnpm db:constraints", "exitCode": 0, "result": "Fresh and P0-prefix upgrade temporary databases pass historical constraints with 43 tables; container removed." },
+    { "command": "pnpm server:smoke", "exitCode": 0, "result": "Real binary/config/database/object-store readiness, 401 boundaries, SIGTERM exit 0 and no remaining connections; disposable containers/build removed." },
+    { "command": "pnpm worker:smoke", "exitCode": 0, "result": "Real binary and database: probe success, unknown failure/retry/dead letter, SKIP LOCKED concurrency/rollback and SIGTERM exit 0; disposable container/build removed. This is not business-consumer or exactly-once acceptance." },
+    { "command": "node docs/issues/evidence/P1-T011-audit.mjs", "exitCode": 0, "result": "Review / self_review_pending; 34 owned changes, 860 historical files, 93 other Issues, 9 Gates and fourteen predecessor migrations protected. All original HTTP fixtures/codegen/dependencies remain byte-identical." }
+  ],
+  "developmentFailures": [
+    { "command": "node scripts/core-events-contract.mjs; node --test scripts/core-events-contract.test.mjs", "exitCode": 1, "cause": "Fixture mutation token had 44 characters instead of the specified 43.", "resolution": "Corrected both event/audit fixtures; formal validation and root tests pass." },
+    { "command": "pnpm exec tsc --project tsconfig.json", "exitCode": 2, "cause": "Ajv default import and missing mutation-callback parameter types under strict checkJs.", "resolution": "Used the repository's named Ajv2020 import and typed mutation list; root lint passes." },
+    { "command": "pnpm core:integration", "exitCode": 1, "cause": "Migration runner conservatively treats standalone BEGIN as transaction control, including a PL/pgSQL function body.", "resolution": "Kept existing runner and fourteen migrations intact; new function body follows guarded inline/comment-separated PL/pgSQL syntax; migration checks and all database runs pass." },
+    { "command": "combined lint/test/build/contract/codegen tool invocation", "exitCode": null, "cause": "The context-mode invocation reached its 60000ms overall tool timer after lint passed and while root test was running.", "resolution": "Incomplete attempt is not acceptance. Ran pnpm test separately with a sufficient tool budget (exit 0), and build/contract/codegen separately (all exit 0)." },
+    { "command": "pnpm core:integration (two diagnostic runs)", "exitCode": 1, "cause": "New late-content-failure test assumed project_id on document_create_requests; actual contract scopes it by principal/Space/key.", "resolution": "Corrected test-only failure trigger to the real table shape; full integration rerun passes with 1140 responses / 391 events." },
+    { "command": "node docs/issues/evidence/P1-T011-audit.mjs", "exitCode": 1, "cause": "The new audit compared an untrimmed file string with trimmed git-show output; protected-file byte hashing had already passed.", "resolution": "Corrected the redundant text comparison; fixed-baseline audit now passes and historical byte hashing remains unchanged." }
+  ],
+  "limitations": [
+    "No production business consumer, full indexer, builder, publication, UI or Gate approval.",
+    "Trusted direct SQL without Core request context is outside the producer; no universal database auditing or database-owner tamper resistance.",
+    "Outbox delivery is at-least-once; test-only independently committed SQL sink proves event-ID deduplication after claim rollback, not a production indexer or exactly-once external effects.",
+    "S3 compensation retains the existing Asset boundary; PostgreSQL cannot atomically commit external object bytes."
+  ]
+}

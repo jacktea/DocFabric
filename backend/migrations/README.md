@@ -1,5 +1,17 @@
 # First PostgreSQL migrations — P0-T012 / P0-T013 / P0-T015
 
+## P1-T011 forward Core event/audit migration
+
+0015 preserves all fourteen predecessor SQL files and brings the manifest to
+**15 migrations / 43 tables**. Eighteen allowlisted Core business row producers
+insert private `core.change.v1` notifications and paired immutable
+`core_change_audit` rows in the authenticated request transaction. Event envelope
+columns/payload and audit rows reject ordinary modification; Worker retry/status
+bookkeeping remains writable. Trusted SQL without request context is outside this
+producer; this is not universal database auditing. No backfill or business handler
+is installed. See [the formal contract](../../api/events/README.md) and
+[ADR-019](../../docs/adr/ADR-019-core-change-events-audit.md).
+
 ## P1-T008 forward Snippet migration
 
 0014 preserves all thirteen predecessor SQL files. The manifest now has **14

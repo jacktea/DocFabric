@@ -1,5 +1,10 @@
 # Architecture Decision Records
 
+[ADR-019 — Core change events and atomic audit](ADR-019-core-change-events-audit.md)
+is Accepted for P1-T011: private V1 event schemas, transaction-local actor context,
+eighteen row producers, immutable paired audit and honest unregistered Worker
+retry/dead-letter behavior. Runtime acceptance remains in the Issue evidence.
+
 [ADR-018 — Snippet drafts, approved exact revisions and consumer references](ADR-018-snippet-revisions-references.md)
 is Accepted for P1-T008; runtime acceptance and review remain in its Issue evidence.
 

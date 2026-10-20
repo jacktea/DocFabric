@@ -623,10 +623,9 @@ func TestAssetsIntegration(t *testing.T) {
 		if restored.body["sha256"] != digest(v2) {
 			t.Fatalf("restored digest wrong: %s", restored.raw)
 		}
-		// Phase 1 ships no Site/Publication service: assets create no outgoing
-		// work and no publication storage.
-		if count("SELECT count(*) FROM outbox_events") != 0 {
-			t.Fatal("asset operations enqueued outbox work")
+		// Core change notifications are private invalidations, not Site work.
+		if count("SELECT count(*) FROM outbox_events WHERE event_type <> 'core.change.v1'") != 0 {
+			t.Fatal("asset operations enqueued publication work")
 		}
 		if count("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename LIKE 'publication%'") != 0 {
 			t.Fatal("unexpected publication storage")

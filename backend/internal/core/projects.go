@@ -89,6 +89,14 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if err != nil {
 		return nil, err
 	}
+	// Only authenticated, server-derived context reaches the Core persistence
+	// producer (ADR-019). Local settings expire with this transaction, including
+	// rejected requests, replay, rollback and pooled connection reuse.
+	if _, err = tx.Exec(ctx, `SELECT set_config('docfabric.actor_id',$1,true),
+ set_config('docfabric.operation',$2,true),set_config('docfabric.mutation_id',$3,true)`,
+		s.principal, operation, randomToken()); err != nil {
+		return nil, err
+	}
 	// Unknown/duplicate query parameters cannot introduce a second authorization scope.
 	allowed := map[string]bool{}
 	if operation == "revision-create" || operation == "revision-list" || operation == "editorial-get" || operation == "editorial-action" {

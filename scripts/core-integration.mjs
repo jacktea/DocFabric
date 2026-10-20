@@ -11,6 +11,7 @@ import {
 } from "./db-migrate.mjs";
 import { loadOpenAPI, compileAPI } from "./openapi-contract.mjs";
 import { startObjectStorage } from "./object-storage.mjs";
+import { compileCoreEvents } from "./core-events-contract.mjs";
 const manifest = JSON.parse(
   readFileSync(`${migrationDirectory}/manifest.json`, "utf8"),
 );
@@ -167,7 +168,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Events)Integration",
     ],
     { cwd: new URL("../backend", import.meta.url), env, encoding: "utf8" },
   );
@@ -196,6 +197,90 @@ try {
   assert(captures >= 80, "insufficient live response coverage");
   console.log(
     `PASS: ${captures} actual HTTP responses validated against formal OpenAPI schemas and headers.`,
+  );
+  const events = compileCoreEvents();
+  const payloads = query(
+    "SELECT payload FROM outbox_events WHERE event_type='core.change.v1' ORDER BY id",
+  )
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  const audits = query(
+    `SELECT json_build_object('eventId',event_id,'projectId',project_id,'actorId',actor_id,'operation',operation,'mutationId',mutation_id,'occurredAt',to_char(occurred_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')) FROM core_change_audit ORDER BY event_id`,
+  )
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  assert(payloads.length > 0);
+  assert.equal(audits.length, payloads.length);
+  const kinds = new Set();
+  const operations = new Set();
+  for (const [i, payload] of payloads.entries()) {
+    assert(
+      events.event?.(payload),
+      JSON.stringify({ payload, errors: events.event?.errors }),
+    );
+    assert(events.audit(audits[i]), JSON.stringify(events.audit.errors));
+    assert.deepEqual(audits[i], {
+      eventId: payload.id,
+      projectId: payload.projectId,
+      actorId: payload.actorId,
+      operation: payload.operation,
+      mutationId: payload.mutationId,
+      occurredAt: payload.occurredAt,
+    });
+    kinds.add(payload.target.kind);
+    operations.add(payload.operation);
+  }
+  assert.deepEqual(
+    [...kinds].sort(),
+    [...events.kinds].sort(),
+    "missing source coverage",
+  );
+  assert.deepEqual(
+    [...operations].sort(),
+    [...events.operations].sort(),
+    "missing mutation coverage",
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM outbox_events WHERE event_type='core.change.v1' AND (id<>payload->>'id' OR project_id<>payload->>'projectId' OR event_type<>payload->>'eventType' OR aggregate_id<>payload->'target'->>'id' OR occurred_at<>(payload->>'occurredAt')::timestamptz)`,
+    ),
+    "0",
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM outbox_events e LEFT JOIN document_revisions r ON r.document_id=e.aggregate_id AND r.locale=e.payload->'target'->>'locale' AND r.revision_no=(e.payload->'versions'->>'revision')::bigint WHERE e.event_type='core.change.v1' AND e.payload->'target'->>'kind'='document_revision' AND (r.document_id IS NULL OR r.source_working_copy_version<>e.payload->'versions'->>'sourceWorkingCopyVersion')`,
+    ),
+    "0",
+  );
+  for (const [kind, table, idColumn, versionColumn, versionField, locale] of [
+    [
+      "asset_version",
+      "asset_versions",
+      "asset_id",
+      "version",
+      "assetVersion",
+      false,
+    ],
+    [
+      "snippet_revision",
+      "snippet_revisions",
+      "snippet_id",
+      "revision_no",
+      "revision",
+      true,
+    ],
+  ]) {
+    assert.equal(
+      query(
+        `SELECT count(*) FROM outbox_events e LEFT JOIN ${table} r ON r.${idColumn}=e.aggregate_id AND r.${versionColumn}=(e.payload->'versions'->>'${versionField}')::bigint ${locale ? "AND r.locale=e.payload->'target'->>'locale'" : ""} WHERE e.event_type='core.change.v1' AND e.payload->'target'->>'kind'='${kind}' AND r.${idColumn} IS NULL`,
+      ),
+      "0",
+    );
+  }
+  console.log(
+    `PASS: ${payloads.length} live Core events and paired audits validate against formal V1 schemas; all ${kinds.size} source kinds and ${operations.size} mutation operations covered; envelope columns and exact immutable Revision/Asset/Snippet sources match.`,
   );
 } finally {
   spawnSync("docker", ["rm", "-fv", container], { stdio: "ignore" });

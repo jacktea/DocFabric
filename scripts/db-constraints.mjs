@@ -30,6 +30,8 @@ const guards = [
   "snippet_revision_changed",
   "snippet_draft_basis",
   "a_snippet_revision_lock",
+  "core_change_audit_immutable",
+  "core_change_envelope_immutable",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -599,7 +601,14 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b42\b/, // Includes 0013 asset replay/snapshot tables.
+      /\b43\b/, // Includes 0015 immutable Core audit.
+    );
+    assert.equal(
+      query(
+        db,
+        "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
+      ),
+      "18",
     );
     suite(db);
     console.log(

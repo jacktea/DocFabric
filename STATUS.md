@@ -4,6 +4,16 @@ Last updated: 2026-10-20
 
 ## Current Stage
 
+2026-10-20 P1-T011 从干净基线 `ecacad5f47c1a0229827740e09e35238375ea4d7`
+开工，Owner Codex（GPT-6），依赖证据及旧 T008 审计复核后 Planned → Ready → In Progress。
+新增 [Core Events V1](api/events/README.md) / [ADR-019](docs/adr/ADR-019-core-change-events-audit.md)，
+18 类来源 / 24 个实际写操作，事件/审计随业务事务提交或回滚，forward 0015（15 迁移 / 43 表）。
+HTTP OpenAPI 0.11.0 与旧 fixture/生成代码不变。当前验证：1140 条真实 HTTP 响应、
+391 条事件及配对审计；根六项与全部四项 smoke 均 exit 0，证据见 [T011](docs/issues/evidence/P1-T011.md)。
+实现已转 Review，待本地候选提交后单独自审，尚未标 Done；P1-EXIT 未放行，T012 未认领。
+Worker 仅 probe registry；业务事件真实失败/重试/死信，无搜索/构建/发布消费者。
+下方 T008 及更早段落保留当时状态，实时状态以本段与 registry 为准。
+
 2026-10-20 P1-T008 已复核 P0-EXIT / T006 依赖和 T007 固定审计；从干净实际基线
 `fde271ced6ef59fdb74fecc0a57d4685f45e1f6d` 开工，Owner Codex（GPT-6），
 Planned → Ready → In Progress → Review → **Done / self_review_passed（自审，非独立审查）**。

@@ -1,0 +1,23 @@
+{
+  "event": {
+    "id": "12345678-abcd-4abc-8abc-123456789abc",
+    "eventType": "core.change.v1",
+    "schemaVersion": 1,
+    "projectId": "project",
+    "actorId": "editor",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "revision-create",
+    "occurredAt": "2026-10-20T00:00:00.123456Z",
+    "change": "created",
+    "target": { "kind": "document_revision", "id": "document", "locale": "en" },
+    "versions": { "revision": 2, "sourceWorkingCopyVersion": "exact_source" }
+  },
+  "audit": {
+    "eventId": "12345678-abcd-4abc-8abc-123456789abc",
+    "projectId": "project",
+    "actorId": "editor",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "revision-create",
+    "occurredAt": "2026-10-20T00:00:00.123456Z"
+  }
+}

@@ -4,8 +4,8 @@
 // bounded retry schedule. The claim lock only guarantees that two live
 // workers never hold the same event inside their claim transaction; delivery
 // is therefore at-least-once (a crashed worker's transaction rolls back and
-// the event is redelivered), never exactly-once. No business producer,
-// search indexer or site builder exists yet; those belong to later phases.
+// the event is redelivered), never exactly-once. Core produces core.change.v1
+// transactionally (ADR-019); business consumers/indexers/builders are later work.
 package worker
 
 import (

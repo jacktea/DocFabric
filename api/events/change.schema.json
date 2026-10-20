@@ -1,0 +1,315 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.local/contracts/core-change-v1.schema.json",
+  "title": "Private Core change event V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "eventType",
+    "schemaVersion",
+    "projectId",
+    "actorId",
+    "mutationId",
+    "operation",
+    "occurredAt",
+    "change",
+    "target",
+    "versions"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "eventType": { "const": "core.change.v1" },
+    "schemaVersion": { "const": 1 },
+    "projectId": { "$ref": "#/$defs/id" },
+    "actorId": { "$ref": "#/$defs/id" },
+    "mutationId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+    "operation": {
+      "enum": [
+        "create",
+        "update",
+        "space-create",
+        "space-update",
+        "space-archive",
+        "project-archive",
+        "permissions-update",
+        "collection-create",
+        "collection-update",
+        "document-create",
+        "document-update",
+        "draft-save",
+        "revision-create",
+        "editorial-action",
+        "version-create",
+        "version-update",
+        "asset-create",
+        "asset-update",
+        "asset-replace",
+        "snippet-create",
+        "snippet-save",
+        "snippet-freeze",
+        "snippet-approve",
+        "snippet-archive"
+      ]
+    },
+    "occurredAt": { "$ref": "#/$defs/time" },
+    "change": { "enum": ["created", "updated", "deleted"] },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": {
+          "enum": [
+            "project",
+            "space",
+            "collection",
+            "document",
+            "collection_membership",
+            "document_variant",
+            "document_working_copy",
+            "document_revision",
+            "editorial_decision",
+            "asset",
+            "asset_version",
+            "snippet",
+            "snippet_working_copy",
+            "snippet_revision",
+            "project_membership",
+            "space_grant",
+            "document_grant",
+            "project_version"
+          ]
+        },
+        "id": { "$ref": "#/$defs/id" },
+        "locale": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+        },
+        "relatedId": { "$ref": "#/$defs/id" },
+        "subjectId": { "$ref": "#/$defs/id" }
+      }
+    },
+    "versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "metadataVersion": { "$ref": "#/$defs/token" },
+        "workingCopyVersion": { "$ref": "#/$defs/token" },
+        "sourceWorkingCopyVersion": { "$ref": "#/$defs/token" },
+        "editorialVersion": { "$ref": "#/$defs/token" },
+        "revision": { "$ref": "#/$defs/nullableRevision" },
+        "approvedRevision": { "$ref": "#/$defs/nullableRevision" },
+        "reviewRevision": { "$ref": "#/$defs/nullableRevision" },
+        "assetVersion": { "$ref": "#/$defs/revision" },
+        "sequence": { "$ref": "#/$defs/revision" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "project",
+                  "project_version",
+                  "space",
+                  "collection",
+                  "document",
+                  "asset",
+                  "snippet"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": { "maxProperties": 2 },
+          "versions": { "required": ["metadataVersion"], "maxProperties": 1 }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": { "kind": { "const": "collection_membership" } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": { "required": ["relatedId"], "maxProperties": 3 },
+          "versions": { "maxProperties": 0 }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {
+                "enum": ["project_membership", "space_grant", "document_grant"]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": { "required": ["subjectId"], "maxProperties": 3 },
+          "versions": { "maxProperties": 0 }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": { "kind": { "const": "document_variant" } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": { "required": ["locale"], "maxProperties": 3 },
+          "versions": {
+            "required": [
+              "editorialVersion",
+              "approvedRevision",
+              "reviewRevision"
+            ],
+            "maxProperties": 3
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": { "kind": { "const": "document_working_copy" } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": { "required": ["locale"], "maxProperties": 3 },
+          "versions": { "required": ["workingCopyVersion"], "maxProperties": 1 }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": { "kind": { "const": "document_revision" } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": { "required": ["locale"], "maxProperties": 3 },
+          "versions": {
+            "required": ["revision", "sourceWorkingCopyVersion"],
+            "maxProperties": 2,
+            "properties": { "revision": { "$ref": "#/$defs/revision" } }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": { "kind": { "const": "editorial_decision" } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": { "required": ["locale", "relatedId"], "maxProperties": 4 },
+          "versions": {
+            "required": ["sequence", "revision"],
+            "maxProperties": 2
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": { "properties": { "kind": { "const": "asset_version" } } }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": { "maxProperties": 2 },
+          "versions": { "required": ["assetVersion"], "maxProperties": 1 }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": { "kind": { "const": "snippet_working_copy" } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": { "required": ["locale"], "maxProperties": 3 },
+          "versions": {
+            "required": ["workingCopyVersion", "approvedRevision"],
+            "maxProperties": 2
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": { "kind": { "const": "snippet_revision" } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": { "required": ["locale"], "maxProperties": 3 },
+          "versions": {
+            "required": ["revision"],
+            "maxProperties": 1,
+            "properties": { "revision": { "$ref": "#/$defs/revision" } }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" },
+    "token": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "nullableRevision": {
+      "anyOf": [{ "$ref": "#/$defs/revision" }, { "type": "null" }]
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+    }
+  }
+}

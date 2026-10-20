@@ -1,5 +1,10 @@
 # API Contracts
 
+P1-T011 adds the separate private [Core Events V1](events/README.md) JSON Schema
+contract and paired audit. HTTP OpenAPI/codegen/old fixtures remain unchanged at
+0.11.0. Event validation is wired into `pnpm validate-contracts` and real live
+captures into `pnpm core:integration`; these are not reader/public endpoints.
+
 Current delivery (P1-T008): **0.11.0, 28 paths / 49 operations**. Ten new
 Snippet operations provide Project identity/list, independent conditional draft,
 immutable exact revisions, reviewer approval, explicit archive and direct consumer

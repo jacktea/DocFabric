@@ -1,0 +1,83 @@
+# Core Events V1 — P1-T011
+
+Private Core-to-Worker contract; not a reader feed, public API or authorization
+grant. [ADR-019](../../docs/adr/ADR-019-core-change-events-audit.md) records ownership
+and transactional decisions. Validate with `node scripts/core-events-contract.mjs`
+or `pnpm validate-contracts`; live captures run in `pnpm core:integration`.
+
+## Envelope and audit
+
+[change.schema.json](change.schema.json) defines the exact `outbox_events.payload`
+for type `core.change.v1`. The Outbox row's id/project_id/event_type/aggregate_id/
+occurred_at equal payload id/projectId/eventType/target.id/occurredAt. Schema version
+is integer 1; incompatible changes require a new event type/schema. Unknown types
+are failures, never successful discard. `change` is created/updated/deleted for the
+actual source row; `operation` names the server dispatch that caused it.
+
+`actorId` is the credential's user, `mutationId` is a server-generated opaque token
+per request transaction (not a client key, trace, delivery ID or ordering token).
+Each changed row gets its own UUID event `id`, stable on retry/redelivery.
+`occurredAt` is database clock time, serialized in UTC. Consumers cannot order
+transactions by clock time/UUID. No command or global stream sequence is promised.
+
+[audit.schema.json](audit.schema.json) defines a record in `core_change_audit`:
+eventId, projectId, actorId, operation, mutationId, occurredAt. It has a 1:1 foreign
+key to the event; target/change/version details come from that retained envelope.
+It records successful committed changes only, not denied attempts or HTTP access.
+No new public audit listing endpoint or audit retention policy is introduced.
+
+## Source coverage
+
+| Source table                 | target.kind           | target.id / extra identity             | versions                                           |
+| ---------------------------- | --------------------- | -------------------------------------- | -------------------------------------------------- |
+| projects                     | project               | Project                                | metadataVersion                                    |
+| project_versions             | project_version       | ProjectVersion                         | metadataVersion                                    |
+| spaces                       | space                 | Space                                  | metadataVersion                                    |
+| collections                  | collection            | Collection                             | metadataVersion                                    |
+| documents                    | document              | Document                               | metadataVersion                                    |
+| collection_documents         | collection_membership | Document / relatedId=Collection        | none                                               |
+| document_variants            | document_variant      | Document / locale                      | editorialVersion, approvedRevision, reviewRevision |
+| document_working_copies      | document_working_copy | Document / locale                      | workingCopyVersion                                 |
+| document_revisions           | document_revision     | Document / locale                      | revision, sourceWorkingCopyVersion                 |
+| document_editorial_decisions | editorial_decision    | Document / locale / relatedId=decision | sequence, revision                                 |
+| assets                       | asset                 | Asset                                  | metadataVersion                                    |
+| asset_versions               | asset_version         | Asset                                  | assetVersion                                       |
+| snippets                     | snippet               | Snippet                                | metadataVersion                                    |
+| snippet_working_copies       | snippet_working_copy  | Snippet / locale                       | workingCopyVersion, approvedRevision               |
+| snippet_revisions            | snippet_revision      | Snippet / locale                       | revision                                           |
+| project_memberships          | project_membership    | Project / subjectId=user               | none                                               |
+| space_role_grants            | space_grant           | Space / subjectId=user                 | none                                               |
+| document_role_grants         | document_grant        | Document / subjectId=user              | none                                               |
+
+`versions` contains only applicable fields. Nullable approved/review/revision
+values stay explicit null; absent means inapplicable. Versions are storage values,
+not actor-specific HTTP ETags. Revision/sourceWorkingCopyVersion use their actual
+immutable source columns. A deleted relationship carries the old identity. There
+are no deletion APIs for content; the producer does not authorize new deletions.
+An approval emits a revision-row update for Snippets or a variant/decision change
+for Documents; it does not edit immutable content or publish anything. Draft saves
+remain independent of immutable Revisions.
+
+## Delivery and reconstruction
+
+Core changes, events and audit rows commit/rollback together, including late
+protocol-insert failure. Durable POST replay and archive no-ops generate no new
+changes. One command can change multiple rows and produce multiple events. Consumers
+deduplicate by `(consumer, event id)`, not mutation ID, and tolerate duplicate and
+out-of-order delivery. Rebuild mutable state from canonical PostgreSQL with current
+scope permissions and archive rules; an old event cannot restore access revoked
+since it occurred. Exact historical consumers resolve the full Project/identity/
+Locale/revision or Asset/version tuple. Events are hints, not content snapshots
+or a full event-sourced history. Full rebuild still scans canonical source data.
+
+The current Worker registers only `outbox.probe`. Core events therefore accumulate
+as pending/retry/dead-letter rows until a real future consumer is delivered.
+`processed_at` means completion by the registered handler, not global delivery to
+all future consumers. Future multiple projections must design fan-out/checkpoints
+before sharing this single completion marker. Retry/dead-letter state is retained
+in place; no automatic replay/retention tooling is delivered here. Row locks prevent
+simultaneous live claims; an external effect can be repeated after rollback/crash.
+
+Protocol/list/credential/bootstrap tables are excluded. Trusted direct SQL without
+request context is not a supported business command or universal audit source.
+No new indexing, publishing, governance permissions or user-facing workflow exists.

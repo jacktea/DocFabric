@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { publicationFixtureFiles } from "./publication-fixture.mjs";
 import { loadMigrations } from "./db-migrate.mjs";
 import { openapiFiles } from "./openapi-contract.mjs";
+import { coreEventFiles } from "./core-events-contract.mjs";
 import {
   inputs as codegenInputs,
   outputs as codegenOutputs,
@@ -111,9 +112,12 @@ export function plan(root, action) {
       existsSync(join(root, "scripts/openapi-contract.mjs"));
     const unowned = contractFiles.filter(
       (p) =>
-        ![...kdocFiles, ...publicationFiles, ...openapiFiles].includes(
-          relative(root, p),
-        ),
+        ![
+          ...kdocFiles,
+          ...publicationFiles,
+          ...openapiFiles,
+          ...coreEventFiles,
+        ].includes(relative(root, p)),
     );
     if (unowned.length)
       throw new Error(
@@ -126,6 +130,17 @@ export function plan(root, action) {
       add("node", [join(root, "scripts/kdoc-contract.mjs")]);
       add("node", [join(root, "scripts/kdoc-validator.mjs")]);
       add("node", [join(root, "scripts/kdoc-migration.mjs")]);
+      if (
+        contractFiles.some((p) => relative(root, p).startsWith("api/events/"))
+      ) {
+        for (const path of [
+          ...coreEventFiles,
+          "scripts/core-events-contract.mjs",
+        ])
+          if (!existsSync(join(root, path)))
+            throw new Error(`Missing Core event validation input: ${path}`);
+        add("node", [join(root, "scripts/core-events-contract.mjs")]);
+      }
       if (hasPublication) {
         for (const path of publicationFiles)
           if (!existsSync(join(root, path)))

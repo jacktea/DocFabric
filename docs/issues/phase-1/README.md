@@ -1,5 +1,9 @@
 # Phase 1 — Knowledge Core
 
+P1-T011 已实现核心 Outbox producer、正式 V1 事件/审计契约与事务验证；当前 Review，
+待候选提交后单独自审。证据见 [T011](../evidence/P1-T011.md)。P1-EXIT 未放行；
+T012 仅准备后续交接，不认领。下方保留历史交付记录。
+
 P1-T008 已完成：Snippet 草稿/批准精确修订、引用位置与消费者显式升级校验，
 从实际基线 fde271ced6ef59fdb74fecc0a57d4685f45e1f6d 开工，候选 157993a 经单独同模型自审，
 55654e8 修正后复验通过；**Done / self_review_passed（自审，非独立审查）**。

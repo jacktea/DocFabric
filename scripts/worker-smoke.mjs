@@ -512,7 +512,7 @@ try {
     "PASS: configuration diagnostics, migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim boundary, graceful shutdown.",
   );
   console.log(
-    "LIMIT: skeleton only — no business producer, search indexer, site builder, permission checks or exactly-once delivery is claimed; delivery is at-least-once.",
+    "LIMIT: claim-loop smoke only — Core producer/actor/transaction acceptance is in core:integration; no business consumer, search indexer, site builder or exactly-once delivery is claimed; delivery is at-least-once.",
   );
 } finally {
   for (const child of running)

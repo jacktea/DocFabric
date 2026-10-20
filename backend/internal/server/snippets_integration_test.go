@@ -478,7 +478,7 @@ func TestSnippetsIntegration(t *testing.T) {
 	want(request(1, "archiveSnippet", "POST", base+"/archive", "zsnse", "", archiveKey), 409, "ARCHIVED")
 	want(request(0, "listSnippetReferences", "GET", base+"/references", "zsnse", "", nil), 200, "")
 	want(request(0, "getSnippet", "GET", base, "zsnse", "", nil), 200, "")
-	if scalar("SELECT count(*)::text FROM outbox_events WHERE project_id='zsnsp'") != "0" {
+	if scalar("SELECT count(*)::text FROM outbox_events WHERE project_id='zsnsp' AND event_type <> 'core.change.v1'") != "0" {
 		t.Fatal("unexpected publication/outbox side effect")
 	}
 	t.Log("Snippet real HTTP: drafts, exact approvals, no consumer propagation, explicit upgrade/re-review, ACL-filtered locations, concurrency, durable replay, archive and late rollback verified")

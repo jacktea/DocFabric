@@ -24,8 +24,8 @@ type Pool interface {
 }
 
 // ProbeEventType is the only event type the worker skeleton can complete. It
-// has no business meaning: producers, search indexing and site building are
-// later-phase work, and every unregistered type honestly fails its attempts
+// has no business meaning. Core's real producer uses core.change.v1, whose
+// consumers are later work; every unregistered type honestly fails its attempts
 // instead of being dropped silently.
 const ProbeEventType = "outbox.probe"
 

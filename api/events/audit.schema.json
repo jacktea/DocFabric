@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.local/contracts/core-change-audit-v1.schema.json",
+  "title": "Private Core change audit V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "projectId",
+    "actorId",
+    "mutationId",
+    "operation",
+    "occurredAt"
+  ],
+  "properties": {
+    "eventId": {
+      "$ref": "https://docfabric.local/contracts/core-change-v1.schema.json#/properties/id"
+    },
+    "projectId": {
+      "$ref": "https://docfabric.local/contracts/core-change-v1.schema.json#/$defs/id"
+    },
+    "actorId": {
+      "$ref": "https://docfabric.local/contracts/core-change-v1.schema.json#/$defs/id"
+    },
+    "mutationId": {
+      "$ref": "https://docfabric.local/contracts/core-change-v1.schema.json#/properties/mutationId"
+    },
+    "operation": {
+      "$ref": "https://docfabric.local/contracts/core-change-v1.schema.json#/properties/operation"
+    },
+    "occurredAt": {
+      "$ref": "https://docfabric.local/contracts/core-change-v1.schema.json#/$defs/time"
+    }
+  }
+}

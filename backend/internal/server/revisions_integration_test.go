@@ -185,7 +185,7 @@ func TestRevisionsIntegration(t *testing.T) {
 	siteState := func() string {
 		// Site/Publication storage is not delivered in Phase 1. Assert that review
 		// adds no such storage or publish work; this is not activation acceptance.
-		return scalar("SELECT count(*)::text FROM pg_tables WHERE schemaname='public' AND (tablename LIKE '%publication%' OR tablename='sites')") + scalar("SELECT coalesce(json_agg(row_to_json(e) ORDER BY id)::text,'[]') FROM outbox_events e")
+		return scalar("SELECT count(*)::text FROM pg_tables WHERE schemaname='public' AND (tablename LIKE '%publication%' OR tablename='sites')") + scalar("SELECT coalesce(json_agg(row_to_json(e) ORDER BY id)::text,'[]') FROM outbox_events e WHERE event_type <> 'core.change.v1'")
 	}
 	publicationBefore := siteState()
 	var firstRevision liveProjectResult
