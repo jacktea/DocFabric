@@ -10,7 +10,10 @@ Last updated: 2026-10-20
 18 类来源 / 24 个实际写操作，事件/审计随业务事务提交或回滚，forward 0015（15 迁移 / 43 表）。
 HTTP OpenAPI 0.11.0 与旧 fixture/生成代码不变。当前验证：1140 条真实 HTTP 响应、
 391 条事件及配对审计；根六项与全部四项 smoke 均 exit 0，证据见 [T011](docs/issues/evidence/P1-T011.md)。
-实现已转 Review，待本地候选提交后单独自审，尚未标 Done；P1-EXIT 未放行，T012 未认领。
+实现候选 `fb3d52e` 经单独同模型自审，`271ccee` 修正运行说明后 diff/固定审计复验通过；
+**Done / self_review_passed（自审，非独立审查）**。Phase 1 当前 **11/12 Done**，
+P1-EXIT 未放行。T012 全部依赖已复核，仅准备 [交接](docs/issues/handoffs/P1-T012-next-session.md)，
+仍为 Planned/unowned，未执行。Phase 1 仅本地提交，未推送/合并/部署。
 Worker 仅 probe registry；业务事件真实失败/重试/死信，无搜索/构建/发布消费者。
 下方 T008 及更早段落保留当时状态，实时状态以本段与 registry 为准。
 

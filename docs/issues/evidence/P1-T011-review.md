@@ -43,7 +43,7 @@ Historical Issue/Gate/evidence files were not rewritten to hide their old scope.
 
 ## Evidence and next admission
 
-The fixed audit passed at Review: 860 historical files, 93 other Issues, 9 Gates,
+The fixed audit passed at Review and again at Done: 860 historical files, 93 other Issues, 9 Gates,
 fourteen migrations and unchanged HTTP/codegen/dependencies. Required successful
 commands and repaired development failures are in [command evidence](P1-T011-commands.json).
 The source candidate has 1140 live HTTP responses and 391 formal event/audit pairs,

@@ -16,7 +16,8 @@
     { "command": "pnpm db:constraints", "exitCode": 0, "result": "Fresh and P0-prefix upgrade temporary databases pass historical constraints with 43 tables; container removed." },
     { "command": "pnpm server:smoke", "exitCode": 0, "result": "Real binary/config/database/object-store readiness, 401 boundaries, SIGTERM exit 0 and no remaining connections; disposable containers/build removed." },
     { "command": "pnpm worker:smoke", "exitCode": 0, "result": "Real binary and database: probe success, unknown failure/retry/dead letter, SKIP LOCKED concurrency/rollback and SIGTERM exit 0; disposable container/build removed. This is not business-consumer or exactly-once acceptance." },
-    { "command": "node docs/issues/evidence/P1-T011-audit.mjs", "exitCode": 0, "result": "Review / self_review_pending; 34 owned changes, 860 historical files, 93 other Issues, 9 Gates and fourteen predecessor migrations protected. All original HTTP fixtures/codegen/dependencies remain byte-identical." }
+    { "command": "node docs/issues/evidence/P1-T011-audit.mjs", "exitCode": 0, "result": "Review audit passed for 34 candidate files. Final Done / self_review_passed audit passed for 36 owned changes; 860 historical files, 93 other Issues, 9 Gates and fourteen predecessor migrations protected. All original HTTP fixtures/codegen/dependencies remain byte-identical." },
+    { "command": "git diff --check", "exitCode": 0, "result": "Separate self-review documentation correction has no whitespace errors; no runtime code changed after the tested implementation candidate." }
   ],
   "developmentFailures": [
     { "command": "node scripts/core-events-contract.mjs; node --test scripts/core-events-contract.test.mjs", "exitCode": 1, "cause": "Fixture mutation token had 44 characters instead of the specified 43.", "resolution": "Corrected both event/audit fixtures; formal validation and root tests pass." },
@@ -26,6 +27,12 @@
     { "command": "pnpm core:integration (two diagnostic runs)", "exitCode": 1, "cause": "New late-content-failure test assumed project_id on document_create_requests; actual contract scopes it by principal/Space/key.", "resolution": "Corrected test-only failure trigger to the real table shape; full integration rerun passes with 1140 responses / 391 events." },
     { "command": "node docs/issues/evidence/P1-T011-audit.mjs", "exitCode": 1, "cause": "The new audit compared an untrimmed file string with trimmed git-show output; protected-file byte hashing had already passed.", "resolution": "Corrected the redundant text comparison; fixed-baseline audit now passes and historical byte hashing remains unchanged." }
   ],
+  "review": {
+    "kind": "self-review, not independent review",
+    "candidate": "fb3d52eedb83ad766d7bab085b6de0421e9fcd8b",
+    "reviewCorrection": "271ccee6ffe8e92421976dc73fd7c5821b9ed5f7",
+    "result": "No blocking runtime defect; corrected stale operational prose and rechecked fixed audit/diff. Done/self_review_passed. T012 dependencies all Done; T012 remains Planned/unowned and P1-EXIT remains Planned."
+  },
   "limitations": [
     "No production business consumer, full indexer, builder, publication, UI or Gate approval.",
     "Trusted direct SQL without Core request context is outside the producer; no universal database auditing or database-owner tamper resistance.",

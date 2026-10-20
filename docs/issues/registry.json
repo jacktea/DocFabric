@@ -618,7 +618,7 @@
       "phase": 1,
       "epic": "P1-E04",
       "title": "核心变更事件与审计边界",
-      "status": "Review",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P0-EXIT",
@@ -631,7 +631,7 @@
         "P1-T010"
       ],
       "owner": "Codex (GPT-6)",
-      "review": "self_review_pending",
+      "review": "self_review_passed",
       "path": "phase-1/P1-T011.md"
     },
     {
