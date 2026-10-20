@@ -6,6 +6,16 @@
   "evidenceKind": "Actual local command exits and derived output summaries. Self-review, not independent review. All commands use the recorded root cwd unless explicitly stated.",
   "commands": [
     {
+      "command": "node docs/issues/evidence/P1-T005-audit.mjs",
+      "exitCode": 0,
+      "result": "Done/self_review_passed closing audit: 27 changed files, 827 protected historical files, 93 other Issues / all 9 Gates unchanged, 102 cases / 249 exchanges / 28 sequences / ten old migrations preserved. Implementation remains candidate 5de4201ab029643457229d5f34e65c95b4ac924d; closing changes only update this Issue's state/evidence and T006 handoff."
+    },
+    {
+      "command": "git diff 7f021e78a1f24aab126a1192c3b27de67c2b211e 5de4201ab029643457229d5f34e65c95b4ac924d (scoped self-review) and node docs/issues/evidence/P1-T005-audit.mjs",
+      "exitCode": 0,
+      "result": "After Review candidate 5de4201ab029643457229d5f34e65c95b4ac924d, separate same-model self-review covered all 27 changed/new files, runtime authorization/locks/complete inputs/conditional replacement/conflict base/metadata and snapshot coupling, SQL trigger, seven live suites and actual validation evidence. Audit passed: 827 protected files, 93 other Issues, 9 Gates and all historical contract/fixture/migration inputs unchanged. No unresolved in-scope findings; then advanced to Done/self_review_passed. Self-review, not independent review."
+    },
+    {
       "command": "pnpm lint",
       "exitCode": 0,
       "result": "Final Review source after strengthened db constraint assertions: complete root/workspace formatting, checkJs/TypeScript and Go lint pass."

@@ -546,11 +546,11 @@
       "phase": 1,
       "epic": "P1-E02",
       "title": "WorkingCopy 保存与乐观并发",
-      "status": "Review",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P0-EXIT", "P1-T004"],
       "owner": "Codex (GPT-6)",
-      "review": "self_review_pending",
+      "review": "self_review_passed",
       "path": "phase-1/P1-T005.md"
     },
     {

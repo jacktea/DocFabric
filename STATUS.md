@@ -5,14 +5,17 @@ Last updated: 2026-10-20
 ## Current Stage
 
 2026-10-20 P1-T005 从干净实际基线 `7f021e78a1f24aab126a1192c3b27de67c2b211e`
-执行，Owner Codex（GPT-6），Planned → Ready → In Progress → **Review / self_review_pending**。
+执行，Owner Codex（GPT-6），Planned → Ready → In Progress → Review → **Done / self_review_passed（自审，非独立审查）**。
 已实现正式 OpenAPI 0.8.0 GET/PUT draft、强条件保存、完整 412/409 冲突与精确批准比较、
 Document 元数据 ETag 同事务轮换；forward 0011（11 迁移 / 32 表）保护批准基准变化和 ABA。
 七套真实集成 706 响应（原六套 590 保留），根六项检查、迁移/约束/server/worker smoke
 均有 exit 0；失败修复与边界见 [T005 证据](docs/issues/evidence/P1-T005.md)。无 UI/审核/发布，
-仅两项 Revision 仍 501。只本地，不推送；等待单独自审后再 Done。
+仅两项 Revision 仍 501。实现候选 `5de4201ab029643457229d5f34e65c95b4ac924d` 经同模型
+单独自审全部 27 文件与证据通过，固定基线审计保护 827 个历史文件、93 个其他 Issue、
+全部 9 Gate、旧合同/fixture/迁移。只本地，不推送；下一候选仅准备
+[P1-T006 交接](docs/issues/handoffs/P1-T006-next-session.md)，未认领/执行。
 
-**Phase 1 — P1-T001 / P1-T010 / P1-T002 / P1-T003 / P1-T009 / P1-T004 Done（6/12，均单独自审通过，非独立审查）；P0-EXIT Done，Phase 1 共用 `codex/phase-1-knowledge-core`。**
+**Phase 1 — P1-T001 / P1-T010 / P1-T002 / P1-T003 / P1-T009 / P1-T004 / P1-T005 Done（7/12，均单独自审通过，非独立审查）；P0-EXIT Done，Phase 1 共用 `codex/phase-1-knowledge-core`。**
 
 2026-10-20 P1-T004 实现候选 `b2fcdc0cf44413050f83fa72fd7f48943d79e90a` 在 Review 后单独自审通过，**Done / self_review_passed（自审，非独立审查）**。最终 590 条真实 HTTP 响应符合合同（原 494 回归保留），根 Node 57/57、Admin 3/3、Renderer 9/9、Go 测试、toolchain/lint/build/validate-contracts/codegen:check 与迁移/约束/server/worker smoke 全通过。固定实际基线审计保护 805 个历史文件、93 个其他 Issue、9 个 Gate、全部旧 fixture/协议/迁移。只本地提交，未推送/部署。下一候选仅准备 [P1-T005 交接](docs/issues/handoffs/P1-T005-next-session.md)，其依赖已满足但未认领/执行。下段保留进入 Review 时记录。
 

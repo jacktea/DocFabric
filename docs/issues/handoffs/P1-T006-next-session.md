@@ -18,7 +18,8 @@ working_copies、kdoc validator/生成 Schema，真实 server 路由和七套 in
 生成 coreapi / core-client、codegen 文档。不要改旧审计固定断言以适应新状态。
 
 T005 从干净实际基线 `7f021e78a1f24aab126a1192c3b27de67c2b211e` 开工；
-实现与收尾有多条本地提交，下一会话不得拿此基线当作最新 HEAD。记录以下实际输出：
+实现候选 `5de4201ab029643457229d5f34e65c95b4ac924d` 之后还有收尾本地提交，
+下一会话不得拿此基线或实现候选当作最新 HEAD。记录以下实际输出：
 
 ```sh
 git status --short --branch
