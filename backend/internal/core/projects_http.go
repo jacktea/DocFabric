@@ -20,9 +20,9 @@ type projectWire struct {
 	body    map[string]json.RawMessage
 }
 
-// ProjectHandler mounts the Project, permission, Space lifecycle and
-// Collection structure operations. Remaining generated business routes share
-// the policy boundary and retain honest 501s.
+// ProjectHandler mounts the Project, permission, Space lifecycle, Collection
+// structure and product version operations. Remaining generated business
+// routes share the policy boundary and retain honest 501s.
 func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 	if a.db == nil {
 		return fallback
@@ -35,13 +35,15 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		permission := len(segment) == 3 && segment[0] == "projects" && segment[2] == "permissions" && (r.Method == "GET" || r.Method == "PUT")
 		projectArchive := len(segment) == 3 && segment[0] == "projects" && segment[2] == "archive" && r.Method == "POST"
 		projectSpaces := len(segment) == 3 && segment[0] == "projects" && segment[2] == "spaces" && (r.Method == "GET" || r.Method == "POST")
+		projectVersions := len(segment) == 3 && segment[0] == "projects" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
 		spaceSingle := strings.HasPrefix(path, "/spaces/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		spaceArchive := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "archive" && r.Method == "POST"
 		spaceCollections := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "collections" && (r.Method == "GET" || r.Method == "POST")
 		collectionSingle := strings.HasPrefix(path, "/collections/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		documentSingle := strings.HasPrefix(path, "/documents/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
-		if !(permission || projectArchive || projectSpaces || spaceSingle || spaceArchive || spaceCollections ||
-			collectionSingle || documentSingle ||
+		versionSingle := strings.HasPrefix(path, "/versions/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
+		if !(permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
+			collectionSingle || documentSingle || versionSingle ||
 			collection && (r.Method == "GET" || r.Method == "POST") ||
 			single && (r.Method == "GET" || r.Method == "PATCH")) {
 			a.pendingHandler(w, r, fallback)
@@ -157,6 +159,30 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitUpdateDocumentResponse(w)
 			}
+		case projectVersions && r.Method == "GET":
+			result, e := a.ListProjectVersions(ctx, coreapi.ListProjectVersionsRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitListProjectVersionsResponse(w)
+			}
+		case projectVersions:
+			result, e := a.CreateProjectVersion(ctx, coreapi.CreateProjectVersionRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateProjectVersionResponse(w)
+			}
+		case versionSingle && r.Method == "GET":
+			result, e := a.GetProjectVersion(ctx, coreapi.GetProjectVersionRequestObject{VersionId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetProjectVersionResponse(w)
+			}
+		case versionSingle:
+			result, e := a.UpdateProjectVersion(ctx, coreapi.UpdateProjectVersionRequestObject{VersionId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitUpdateProjectVersionResponse(w)
+			}
 		case projectSpaces && r.Method == "GET":
 			result, e := a.ListSpaces(ctx, coreapi.ListSpacesRequestObject{ProjectId: segment[1]})
 			err = e
@@ -269,6 +295,18 @@ func (p *projectResponse) VisitGetDocumentResponse(w http.ResponseWriter) error 
 func (p *projectResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
+func (p *projectResponse) VisitListProjectVersionsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitCreateProjectVersionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetProjectVersionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitUpdateProjectVersionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
 
 func problem(code string) *projectResponse {
 	type spec struct {
@@ -284,6 +322,7 @@ func problem(code string) *projectResponse {
 		"ARCHIVED":                {409, "Resource is archived", "archived"},
 		"IDEMPOTENCY_KEY_REUSED":  {409, "Key already used for another request", "idempotency-key-reused"},
 		"IDEMPOTENCY_IN_PROGRESS": {409, "Request in progress", "idempotency-in-progress"},
+		"VERSION_KEY_EXISTS":      {409, "Version key already exists", "version-key-exists"},
 		"RESOURCE_CONFLICT":       {412, "Resource changed", "resource-conflict"},
 		"VALIDATION_FAILED":       {422, "Invalid input", "validation-failed"},
 		"PRECONDITION_REQUIRED":   {428, "If-Match required", "precondition-required"},

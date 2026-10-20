@@ -29,6 +29,7 @@ export function checkResponseSemantics(operation, status, input) {
           item.revision ??
           item.documentId ??
           item.collectionId ??
+          item.versionId ??
           item.spaceId ??
           item.projectId,
       );
@@ -60,6 +61,7 @@ export function checkResponseSemantics(operation, status, input) {
         "updateCollection",
         "updateDocument",
         "updatePermissions",
+        "updateProjectVersion",
       ].includes(operation),
       "metadata conflict on wrong operation",
     );
@@ -217,6 +219,16 @@ export function validateExchange(api, exchange) {
     )
       errors.push("Collection response identity mismatch");
     if (
+      ["getProjectVersion", "updateProjectVersion"].includes(operationId) &&
+      body.versionId !== request.path?.versionId
+    )
+      errors.push("Version response identity mismatch");
+    if (
+      operationId === "createProjectVersion" &&
+      body.projectId !== request.path?.projectId
+    )
+      errors.push("Version parent differs from creation path");
+    if (
       operationId === "createCollection" &&
       body.spaceId !== request.path?.spaceId
     )
@@ -268,6 +280,11 @@ export function validateExchange(api, exchange) {
           item.spaceId !== request.path?.spaceId
         )
           errors.push("list Space scope mismatch");
+        if (
+          operationId === "listProjectVersions" &&
+          item.projectId !== request.path?.projectId
+        )
+          errors.push("list Project scope mismatch");
       }
       if (operationId === "listRevisions") {
         for (const item of body.items)
@@ -352,6 +369,7 @@ export function validateSequence(api, sequence) {
           item.revision ??
           item.documentId ??
           item.collectionId ??
+          item.versionId ??
           item.spaceId ??
           item.projectId;
         if (seen.has(id)) errors.push("duplicate identity across pages");

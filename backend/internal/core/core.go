@@ -3,7 +3,8 @@
 // identity and PostgreSQL state. P1-T010 adds effective permissions and direct
 // grant management. P1-T002 adds the Space lifecycle (list/create/read/rename
 // and explicit Project/Space archive). P1-T003 adds Collection structure
-// operations and Document membership read/replace; unowned operations retain
+// operations and Document membership read/replace. P1-T009 adds product
+// versions with the default initial value rule; unowned operations retain
 // an honest 501 after authorization.
 package core
 
@@ -60,6 +61,22 @@ func (a *API) GetCollection(ctx context.Context, r coreapi.GetCollectionRequestO
 
 func (a *API) UpdateCollection(ctx context.Context, r coreapi.UpdateCollectionRequestObject) (coreapi.UpdateCollectionResponseObject, error) {
 	return a.projectOperation(ctx, "collection-update", r.CollectionId, r)
+}
+
+func (a *API) ListProjectVersions(ctx context.Context, r coreapi.ListProjectVersionsRequestObject) (coreapi.ListProjectVersionsResponseObject, error) {
+	return a.projectOperation(ctx, "version-list", r.ProjectId, r)
+}
+
+func (a *API) CreateProjectVersion(ctx context.Context, r coreapi.CreateProjectVersionRequestObject) (coreapi.CreateProjectVersionResponseObject, error) {
+	return a.projectOperation(ctx, "version-create", r.ProjectId, r)
+}
+
+func (a *API) GetProjectVersion(ctx context.Context, r coreapi.GetProjectVersionRequestObject) (coreapi.GetProjectVersionResponseObject, error) {
+	return a.projectOperation(ctx, "version-get", r.VersionId, r)
+}
+
+func (a *API) UpdateProjectVersion(ctx context.Context, r coreapi.UpdateProjectVersionRequestObject) (coreapi.UpdateProjectVersionResponseObject, error) {
+	return a.projectOperation(ctx, "version-update", r.VersionId, r)
 }
 
 func (a *API) GetWorkingCopy(context.Context, coreapi.GetWorkingCopyRequestObject) (coreapi.GetWorkingCopyResponseObject, error) {

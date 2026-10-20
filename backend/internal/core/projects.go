@@ -92,6 +92,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 	if operation == "collection-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
+	if operation == "version-list" {
+		allowed = map[string]bool{"cursor": true, "limit": true}
+	}
 	if operation == "permissions" || operation == "permissions-update" {
 		allowed = map[string]bool{"spaceId": true, "documentId": true}
 		if operation == "permissions" {
@@ -139,6 +142,14 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 		response, err = s.document(id, false)
 	case "document-update":
 		response, err = s.document(id, true)
+	case "version-list":
+		response, err = s.listVersions(id, query)
+	case "version-create":
+		response, err = s.createVersion(id)
+	case "version-get":
+		response, err = s.getVersion(id)
+	case "version-update":
+		response, err = s.updateVersion(id)
 	default:
 		response, err = s.project(id, operation == "update")
 	}
@@ -253,12 +264,17 @@ func (s *projectSession) project(id string, write bool) (*projectResponse, error
 			p.DefaultProductVersionId = nullable.NewNullNullable[string]()
 		} else {
 			v := field(body, "defaultProductVersionId")
-			var exists bool
-			err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM project_versions WHERE project_id=$1 AND id=$2)", id, v).Scan(&exists)
+			// The default initializes only future objects and must stay eligible:
+			// absent, foreign and archived versions are uniform invalid input.
+			var status *string
+			err = s.tx.QueryRow(s.ctx, "SELECT status FROM project_versions WHERE project_id=$1 AND id=$2", id, v).Scan(&status)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return invalid("/defaultProductVersionId"), nil
+			}
 			if err != nil {
 				return nil, err
 			}
-			if !exists {
+			if status != nil && *status == "archived" {
 				return invalid("/defaultProductVersionId"), nil
 			}
 			p.DefaultProductVersionId = nullable.NewNullableWithValue(v)

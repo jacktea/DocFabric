@@ -156,7 +156,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions)Integration",
     ],
     { cwd: new URL("../backend", import.meta.url), env, encoding: "utf8" },
   );

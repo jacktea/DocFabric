@@ -65,7 +65,7 @@ function suite(db) {
     `INSERT INTO organizations(id,name) VALUES ('org','Org');
 INSERT INTO users(id,display_name) VALUES ('user','User'),('user2','User 2');
 INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES ('project','org','Project','en-US','meta_1'),('project2','org','Project 2','en-US','meta_2');
-INSERT INTO project_versions(id,project_id,name) VALUES ('v1','project','V1'),('v2','project','V2'),('pv2','project2','PV2');
+INSERT INTO project_versions(id,project_id,key,name) VALUES ('v1','project','v1','V1'),('v2','project','v2','V2'),('pv2','project2','pv2','PV2');
 UPDATE projects SET default_product_version_id='v1' WHERE id='project';
 INSERT INTO spaces(id,project_id,name) VALUES ('space','project','Space'),('space2','project','Space 2'),('space3','project2','P2 Space');
 INSERT INTO collections(id,space_id,name) VALUES ('col_a','space','A'),('col_b','space','B'),('col_c','space2','C');
@@ -470,7 +470,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b28\b/, // 0005 identity/HTTP state plus 0007 Space and 0008 Collection replay/snapshot tables.
+      /\b30\b/, // 0005 identity/HTTP state, 0007 Space, 0008 Collection and 0009 version replay/snapshot tables.
     );
     suite(db);
     console.log(

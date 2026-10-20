@@ -1,0 +1,109 @@
+{
+  "date": "2026-10-20",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "f55ac41e2f89d81e7a185df61e1273f413f0613a",
+  "owner": "ZCode (GLM-5.3)",
+  "evidenceKind": "actual exit codes and derived summaries; not a raw transcript or independent review",
+  "commands": [
+    {
+      "command": "git status --short --branch && git rev-parse HEAD && git log -1 --format='%H %s' -- backend/internal/core/collections.go",
+      "exitCode": 0,
+      "result": "Clean tree on codex/phase-1-knowledge-core at f55ac41e2f89d81e7a185df61e1273f413f0613a (P1-T003 close + P1-T009 handoff commit, newer than implementation candidate e3d5d29); handoff baseline confirmed before any edit."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T003-audit.mjs",
+      "exitCode": 0,
+      "result": "Predecessor fixed-baseline audit exit 0 (Done/self_review_passed, 789 protected files); dependencies P0-EXIT / P1-T001 / P1-T010 / P1-T003 all Done with valid evidence."
+    },
+    {
+      "command": "node scripts/openapi-contract.mjs",
+      "exitCode": 0,
+      "result": "Offline contract validation after OpenAPI 0.7.0 + fixture extension: 29 operations, 96 cases (36 invalid), 247 protocol entries, 28 sequences."
+    },
+    {
+      "command": "pnpm codegen",
+      "exitCode": 0,
+      "result": "Regenerated coreapi/api.gen.go, core-client schema.gen.ts, codegenspike replay.gen.go and codegen manifest for 0.7.0 / 29 operations."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Final run: Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TypeScript 5.9.3 all pinned and consistent."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 1,
+      "result": "First run failed: Prettier flagged hand-written api/openapi.yaml formatting. Fixed with prettier --write api/openapi.yaml and regenerated codegen (manifest digests the exact bytes)."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Final run: Prettier (docs/contract/fixture/scripts) and gofmt/go vet over backend all clean."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 1,
+      "result": "First run failed in scripts/api-codegen.test.mjs shared-exchange replay: createProjectVersion-422 fixture body omitted key so the typed Go/TS round trip drifted (spike returned 500), and getProjectVersion-400 carried the untyped query param extra. Both fixtures reshaped to typed-representable requests (explicit empty key -> /key invalid; 400 with no query), same documented P1-T003 pattern."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Final run: root Node 56/56 (incl. updated counts 29 ops / 96 cases / 36 invalid / 247 protocol entries / 28 sequences), admin 3/3, renderer 9/9, Go package tests ok."
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Real go build ./... plus workspace TS builds."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "OpenAPI/PROTOCOL/KDoc/Publication/codegen validators all green at 0.7.0."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "Codegen check: 0.7.0, 29 operations, Go interface / TS paths / manifest reproducible."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "First run failed: versions seed inserted projects.default_product_version_id before the referenced project_versions rows existed (composite FK 23503); historical projects test seed lacked the new NOT NULL key column; version test bearer tokens collided with the collections test token alphabet; the missing-idempotency-key case was issued through a helper that always adds the key (got 201); concurrent single-winner assertion assumed a fixed goroutine order. All fixed (seed order split UPDATE, seed/test columns added, token offset +20, direct request without key, order-independent 200+412 sum)."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "Final run: disposable pinned-digest PostgreSQL 17.2, migration chain 1..4 -> 9, identity-bootstrap CLI, five integration suites (Projects/Permissions/Spaces/Collections/Versions) all pass; 494 actual HTTP responses validated against formal OpenAPI schemas and headers (previous 424 preserved + 70 new)."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "exitCode": 1,
+      "result": "First run failed twice: table count asserted 31 but the version enum type is not a table (actual 30), and the storage round-trip seed still inserted project_versions without the new NOT NULL key. Counts and seed fixed (30 tables, key column supplied)."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "exitCode": 0,
+      "result": "Final run: 9 ordered versions, 30 public tables, replay/drift/rollback, KDoc round trip, future-only version default, retained Asset/Snippet history."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 1,
+      "result": "First run failed on the same two stale expectations (28-table regex, seed without key); synchronized to 30 tables and keyed seed."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "Final run: fresh and T012-upgrade databases both pass the full positive/negative constraint suite at the 30-table shape."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "Real binary: config diagnostics, health/readiness, unauthenticated business 401, SIGTERM exit 0, zero leaked connections."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "Real binary on migrated database: claim/success/failure/retry/dead-letter, concurrent claim boundary, graceful shutdown."
+    }
+  ]
+}

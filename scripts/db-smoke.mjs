@@ -74,7 +74,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.match(tableCount, /\b28\b/); // P1-T002 Space plus P1-T003 Collection replay/snapshot tables.
+  assert.match(tableCount, /\b30\b/); // P1-T002 Space, P1-T003 Collection and P1-T009 version replay/snapshot tables.
   const expectedTables = [
     "organizations",
     "users",
@@ -104,6 +104,8 @@ try {
     "space_list_snapshots",
     "collection_create_requests",
     "collection_list_snapshots",
+    "project_version_create_requests",
+    "project_version_list_snapshots",
   ];
   assert.deepEqual(
     query(
@@ -151,7 +153,7 @@ try {
   query(`INSERT INTO organizations(id,name) VALUES ('org','Org');
 INSERT INTO users(id,display_name) VALUES ('user','User');
 INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES ('project','org','Project','en-US','meta_1');
-INSERT INTO project_versions(id,project_id,name) VALUES ('v1','project','V1'),('v2','project','V2');
+INSERT INTO project_versions(id,project_id,key,name) VALUES ('v1','project','v1','V1'),('v2','project','v2','V2');
 UPDATE projects SET default_product_version_id='v1';
 INSERT INTO spaces(id,project_id,name) VALUES ('space','project','Space');
 INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES ('doc','project','space','doc_1');
@@ -186,7 +188,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   assert.match(query("SELECT count(*) FROM asset_versions;"), /\b2\b/);
   assert.match(query("SELECT count(*) FROM snippet_revisions;"), /\b3\b/);
   console.log(
-    `PASS: empty database, ${migrations.length} ordered versions, 28 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.`,
+    `PASS: empty database, ${migrations.length} ordered versions, 30 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history.`,
   );
   console.log(
     "LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.",

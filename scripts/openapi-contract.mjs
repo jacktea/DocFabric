@@ -22,8 +22,8 @@ export const openapiFiles = [
   "scripts/openapi-contract.mjs",
 ];
 // Full parent list plus the explicitly authorized Document PATCH, the P1-T010
-// permission operations, the P1-T002 Space lifecycle/archive operations and
-// the P1-T003 Collection structure operations.
+// permission operations, the P1-T002 Space lifecycle/archive operations, the
+// P1-T003 Collection structure operations and the P1-T009 product versions.
 export const routes = {
   listProjects: ["/projects", "get"],
   createProject: ["/projects", "post"],
@@ -39,6 +39,10 @@ export const routes = {
   createCollection: ["/spaces/{spaceId}/collections", "post"],
   getCollection: ["/collections/{collectionId}", "get"],
   updateCollection: ["/collections/{collectionId}", "patch"],
+  listProjectVersions: ["/projects/{projectId}/versions", "get"],
+  createProjectVersion: ["/projects/{projectId}/versions", "post"],
+  getProjectVersion: ["/versions/{versionId}", "get"],
+  updateProjectVersion: ["/versions/{versionId}", "patch"],
   listProjectDocuments: ["/projects/{projectId}/documents", "get"],
   listSpaceDocuments: ["/spaces/{spaceId}/documents", "get"],
   createDocument: ["/spaces/{spaceId}/documents", "post"],
@@ -72,7 +76,7 @@ export async function loadOpenAPI(
     {
       url: "/api/v1",
       description:
-        "Relative service root; Project, permission, Space lifecycle and Collection structure operations implemented, remaining business operations return 501",
+        "Relative service root; Project, permission, Space lifecycle, Collection structure and product version operations implemented, remaining business operations return 501",
     },
   ]);
   assert.deepEqual(raw.security, [{ bearerAuth: [] }]);
@@ -129,7 +133,8 @@ export async function loadOpenAPI(
         op.operationId === "createSpace" ||
         op.operationId === "createCollection" ||
         op.operationId === "createDocument" ||
-        op.operationId === "createRevision"
+        op.operationId === "createRevision" ||
+        op.operationId === "createProjectVersion"
           ? ["409"]
           : []),
       ]) {

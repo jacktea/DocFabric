@@ -41,7 +41,7 @@ export interface paths {
     head?: never;
     /**
      * Update Project settings
-     * @description Requires effective Project administration permission. Archived Projects reject settings/content writes; the explicit archive command is POST /projects/{projectId}/archive and restore stays out of scope. Changing defaultProductVersionId initializes only future Document/FAQ/Site objects; it never migrates existing applicability, sources or Publications.
+     * @description Requires effective Project administration permission. Archived Projects reject settings/content writes; the explicit archive command is POST /projects/{projectId}/archive and restore stays out of scope. Changing defaultProductVersionId initializes only future Document/FAQ/Site objects; it never migrates existing applicability, sources or Publications. The default must reference an active or maintenance version of this Project; an archived version can never become the default.
      */
     patch: operations["updateProject"];
     trace?: never;
@@ -63,6 +63,32 @@ export interface paths {
      * @description Requires effective Space creation permission (Project administration); archived Project rejects creation. The path Project is the single owner; later requests cannot reparent the Space.
      */
     post: operations["createSpace"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/versions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List product versions of one visible Project
+     * @description Every Project member sees the whole registry: versions are Project classification metadata without per-version ACL. Snapshot-cursor pagination ordered by versionId ascending; archived Projects and archived versions stay readable. No usage counts are represented; applicability joins belong to later consuming operations.
+     */
+    get: operations["listProjectVersions"];
+    put?: never;
+    /**
+     * Create a product version in the path Project
+     * @description Requires effective Project administration (manage_project semantics, ADR-010); archived Projects reject creation. The version is created in active status; there is no initial status, Site or membership input and creation never mutates Site drafts or sources. key is the per-Project unique identifier, immutable afterwards; name is the mutable display label. A key duplicated in the same Project is rejected without disclosing other Projects, where the same key may exist.
+     */
+    post: operations["createProjectVersion"];
     delete?: never;
     options?: never;
     head?: never;
@@ -164,6 +190,32 @@ export interface paths {
      * @description Requires effective Project administration (structure governance, ADR-010/011/012). Archived Project or Space rejects the write. parentId moves the Collection inside the same Space (null = root); a parent that is absent, in another Space, the Collection itself or its descendant is rejected as invalid input without disclosing other Spaces. position is the 1-based target slot among the resulting siblings; omitted with a move it appends at the end. The server renumbers both affected sibling groups densely in the same transaction and rotates the concurrency basis of every Collection whose represented parent/position changed, so any stale If-Match on those representations fails. identity and owner Space are immutable. Membership rows are never rewritten by structure operations.
      */
     patch: operations["updateCollection"];
+    trace?: never;
+  };
+  "/versions/{versionId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        versionId: components["parameters"]["VersionId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one visible product version
+     * @description Owner Project is resolved server-side from the version. Invisible, cross-Project and absent targets share one masked 404. Archived versions and versions of archived Projects stay readable; the representation is the If-Match basis for updateProjectVersion.
+     */
+    get: operations["getProjectVersion"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Rename and/or advance one product version status
+     * @description Requires effective Project administration (manage_project semantics, ADR-010). Archived Projects and archived versions reject the write. status moves one way only: active→maintenance, maintenance→archived or direct active→archived; reverse moves and restores are invalid input. Archiving the current Project default is rejected — clear or move the default first; existing applicability is never rewritten by this operation. key and owner Project are immutable.
+     */
+    patch: operations["updateProjectVersion"];
     trace?: never;
   };
   "/documents/{documentId}": {
@@ -416,6 +468,32 @@ export interface components {
     Audience: "Public" | "Customer" | "Partner" | "Internal" | "Private";
     /** @description Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ. */
     ProductVersionIds: components["schemas"]["Id"][];
+    /** @description Project-unique version identifier such as v3.1; immutable after creation and distinct from the opaque versionId, content revisions, API DefinitionRevisions and Publication versions. */
+    VersionKey: string;
+    /**
+     * @description Support classification only; never an ACL, access rule, Site source change or applicability rewrite for existing content.
+     * @enum {string}
+     */
+    VersionStatus: "active" | "maintenance" | "archived";
+    /** @description One product version of exactly one Project: classification metadata, never a Git branch, inheritance or merge model. key is immutable; the Project default pointer lives only on the Project representation, so default changes never rotate version concurrency bases. */
+    ProjectVersion: {
+      versionId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      key: components["schemas"]["VersionKey"];
+      name: components["schemas"]["Name"];
+      status: components["schemas"]["VersionStatus"];
+      authorization: components["schemas"]["AuthorizationContext"];
+    };
+    /** @description New version in the path Project, created in active status; there is no initial status, Site association or membership input. A key duplicated in the same Project is rejected; the same key may exist in another Project. */
+    CreateProjectVersion: {
+      key: components["schemas"]["VersionKey"];
+      name: components["schemas"]["Name"];
+    };
+    /** @description At least one of rename (name) or status advance. key and owner Project are immutable. Allowed transitions: active→maintenance, maintenance→archived and direct active→archived; reverse moves are invalid input and archived versions reject every write. Archiving the current Project default is rejected; clear or move the default first. */
+    UpdateProjectVersion: {
+      name?: components["schemas"]["Name"];
+      status?: components["schemas"]["VersionStatus"];
+    };
     /** @enum {string} */
     Lifecycle: "active" | "archived";
     /** @description Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1. */
@@ -586,6 +664,10 @@ export interface components {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["Document"][];
     };
+    ProjectVersionList: {
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["ProjectVersion"][];
+    };
     RevisionList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["Revision"][];
@@ -726,6 +808,17 @@ export interface components {
       code: "IDEMPOTENCY_IN_PROGRESS";
       traceId: components["schemas"]["Id"];
     };
+    VersionKeyProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:version-key-exists";
+      /** @constant */
+      title: "Version key already exists";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "VERSION_KEY_EXISTS";
+      traceId: components["schemas"]["Id"];
+    };
     DocumentConflict: {
       /** @constant */
       type: "urn:docfabric:problem:document-conflict";
@@ -759,7 +852,8 @@ export interface components {
     CreationProblem:
       | components["schemas"]["ArchivedProblem"]
       | components["schemas"]["KeyReusedProblem"]
-      | components["schemas"]["KeyPendingProblem"];
+      | components["schemas"]["KeyPendingProblem"]
+      | components["schemas"]["VersionKeyProblem"];
     RevisionProblem:
       | components["schemas"]["ArchivedProblem"]
       | components["schemas"]["KeyReusedProblem"]
@@ -1206,6 +1300,7 @@ export interface components {
     SpaceId: components["schemas"]["Id"];
     CollectionId: components["schemas"]["Id"];
     DocumentId: components["schemas"]["Id"];
+    VersionId: components["schemas"]["Id"];
     /** @description Exact Locale variant; never silently fall back to a different variant */
     Locale: components["schemas"]["Locale"];
   };
@@ -1415,6 +1510,75 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Space"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listProjectVersions: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Version registry of the authorized Project */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectVersionList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createProjectVersion: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateProjectVersion"];
+      };
+    };
+    responses: {
+      /** @description Version created */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectVersion"];
         };
       };
       400: components["responses"]["BadRequest"];
@@ -1651,6 +1815,74 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Collection"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  getProjectVersion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        versionId: components["parameters"]["VersionId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Version detail */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectVersion"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateProjectVersion: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        versionId: components["parameters"]["VersionId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateProjectVersion"];
+      };
+    };
+    responses: {
+      /** @description Updated version representation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectVersion"];
         };
       };
       400: components["responses"]["BadRequest"];

@@ -57,7 +57,7 @@ func TestProjectsIntegration(t *testing.T) {
  INSERT INTO organization_memberships(organization_id,user_id,role) VALUES ('oa','safety','viewer'),('oa','alice','administrator'),('oa','orgadmin','administrator'),('ob','bob','administrator'),('empty','alice','viewer'),('oa','editor','editor'),('oa','reviewer','reviewer'),('oa','viewer','viewer');
  INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES ('a1','oa','Authorized One','en-US','m1'),('a2','oa','Authorized Two','en-US','m2'),('a3','oa','Hidden Same Org','en-US','m3'),('b1','ob','Hidden Other Org','en-US','m4');
  INSERT INTO project_memberships(project_id,user_id,role) VALUES ('a1','safety','administrator'),('a1','alice','administrator'),('a2','alice','viewer'),('b1','bob','administrator'),('a1','editor','editor'),('a1','reviewer','reviewer'),('a1','viewer','viewer'),('a1','noorg','administrator');
- INSERT INTO project_versions(id,project_id,name) VALUES ('v1','a1','One'),('v2','a2','Two');`)
+ INSERT INTO project_versions(id,project_id,key,name,status,metadata_version) VALUES ('v1','a1','one','One','active','pv1'),('v2','a2','two','Two','active','pv2');`)
 	tokens := map[string]string{}
 	for i, user := range []string{"alice", "bob", "orgadmin", "editor", "reviewer", "viewer", "noorg"} {
 		token := strings.Repeat(string(rune('a'+i)), 43)

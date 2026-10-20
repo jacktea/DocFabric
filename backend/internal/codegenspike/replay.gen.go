@@ -186,6 +186,63 @@ func (s *Server) CreateSpace(ctx context.Context, request coreapi.CreateSpaceReq
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) ListProjectVersions(ctx context.Context, request coreapi.ListProjectVersionsRequestObject) (coreapi.ListProjectVersionsResponseObject, error) {
+	e, err := prepare(ctx, "listProjectVersions", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListProjectVersions200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListProjectVersions400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListProjectVersions401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListProjectVersions403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListProjectVersions404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListProjectVersions422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateProjectVersion(ctx context.Context, request coreapi.CreateProjectVersionRequestObject) (coreapi.CreateProjectVersionResponseObject, error) {
+	e, err := prepare(ctx, "createProjectVersion", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateProjectVersion201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateProjectVersion400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateProjectVersion401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateProjectVersion403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateProjectVersion404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateProjectVersion409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateProjectVersion422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) ListProjectDocuments(ctx context.Context, request coreapi.ListProjectDocumentsRequestObject) (coreapi.ListProjectDocumentsResponseObject, error) {
 	e, err := prepare(ctx, "listProjectDocuments", request)
 	if err != nil {
@@ -386,6 +443,69 @@ func (s *Server) UpdateCollection(ctx context.Context, request coreapi.UpdateCol
 		return response, populate(&response, e)
 	case 428:
 		var response coreapi.UpdateCollection428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
+}
+func (s *Server) GetProjectVersion(ctx context.Context, request coreapi.GetProjectVersionRequestObject) (coreapi.GetProjectVersionResponseObject, error) {
+	e, err := prepare(ctx, "getProjectVersion", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetProjectVersion200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetProjectVersion400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetProjectVersion401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetProjectVersion403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetProjectVersion404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetProjectVersion422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) UpdateProjectVersion(ctx context.Context, request coreapi.UpdateProjectVersionRequestObject) (coreapi.UpdateProjectVersionResponseObject, error) {
+	e, err := prepare(ctx, "updateProjectVersion", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.UpdateProjectVersion200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.UpdateProjectVersion400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UpdateProjectVersion401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UpdateProjectVersion403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UpdateProjectVersion404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.UpdateProjectVersion409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.UpdateProjectVersion412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UpdateProjectVersion422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.UpdateProjectVersion428ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)

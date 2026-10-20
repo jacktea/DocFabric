@@ -23,6 +23,7 @@
 [ADR-010 — Effective Core permissions](ADR-010-effective-permissions.md) 为 Accepted，承接 2026-10-19 用户确认的 Document 例外合成规则；验收归 P1-T010。
 [ADR-011 — Space lifecycle and archive boundary](ADR-011-space-lifecycle.md) 为 Accepted，承接 P1-T002 的 Space 表示/并发、显式单向归档命令与冻结边界；验收归 P1-T002。
 [ADR-012 — Collection structure and Document membership](ADR-012-collection-structure-membership.md) 为 Accepted，承接 P1-T003 的结构治理、排序并发与 membership 替换边界；验收归 P1-T003。
+[ADR-013 — Product versions and the default initial value](ADR-013-product-versions.md) 为 Accepted，承接 P1-T009 的版本注册表、单向状态矩阵与默认值资格规则；验收归 P1-T009。
 
 ## Frozen Direction
 

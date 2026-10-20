@@ -1,17 +1,20 @@
 # Core HTTP protocol — P0-T010
 
-Formal wire shapes are in [openapi.yaml](openapi.yaml), version 0.6.0. P1-T001
+Formal wire shapes are in [openapi.yaml](openapi.yaml), version 0.7.0. P1-T001
 implements the four Project operations against PostgreSQL; P1-T010 adds the two
 permission operations; P1-T002 implements the six Space lifecycle operations
 (list/create/read/rename plus Project/Space archive); P1-T003 implements the
-four Collection structure operations plus Document membership read/replace.
+four Collection structure operations plus Document membership read/replace;
+P1-T009 implements the four product version operations and the default-value
+eligibility rule.
 The [route inventory](README.md)
-now has 25 operations. [Protocol fixtures](fixtures/protocol.json) and the real root
+now has 29 operations. [Protocol fixtures](fixtures/protocol.json) and the real root
 validator check complete exchanges and cross-field consistency; they do not
 prove database atomicity, authorization, durable deduplication or snapshot storage.
 For the implemented operations, real runtime evidence is recorded in
 [P1-T001](../docs/issues/evidence/P1-T001.md), [P1-T010](../docs/issues/evidence/P1-T010-implementation.md),
-[P1-T002](../docs/issues/evidence/P1-T002.md) and [P1-T003](../docs/issues/evidence/P1-T003.md); the other operations remain 501.
+[P1-T002](../docs/issues/evidence/P1-T002.md), [P1-T003](../docs/issues/evidence/P1-T003.md)
+and [P1-T009](../docs/issues/evidence/P1-T009.md); the other operations remain 501.
 
 Initial bearer credentials, explicit Organization and Project memberships and
 the limited Project action table are defined in [ADR-009](../docs/adr/ADR-009-initial-identity.md).
@@ -216,3 +219,34 @@ member) after the Document-scope edit action and Project/Space archive checks
 under one strong If-Match over the `documents.metadata_version`
 representation; removing every membership keeps the identity and its variants
 untouched, and the optional Primary moves atomically with the replacement.
+
+## P1-T009 Product versions and default initial value
+
+OpenAPI 0.7.0 adds `listProjectVersions`/`createProjectVersion` on
+`/projects/{projectId}/versions` and `getProjectVersion`/`updateProjectVersion`
+on `/versions/{versionId}`, and implements them against real PostgreSQL per
+[ADR-013](../docs/adr/ADR-013-product-versions.md). A product version is
+classification metadata of exactly one Project — never a Git branch, an
+inheritance/merge model, a content Revision or an API DefinitionRevision. Every
+Project member reads the whole registry (versions carry no per-version ACL);
+governance (create, rename, status advance) is Project-administrator-only
+(`manage_project` semantics) and archived Projects reject version writes with
+409 while reads and lists stay available. A version is a `key` (per-Project
+unique identifier such as `v3.1`, immutable after creation) plus a mutable
+display `name`; duplicating a key in the same Project is 409 VERSION_KEY_EXISTS
+without disclosing other Projects, where the same key may exist. `status` is
+one-way — active→maintenance, maintenance→archived and direct active→archived;
+reverse moves are 422 and an archived version is a frozen terminal rejecting
+every write while remaining readable. Archiving the current Project default is
+rejected (422 `/status`): clear or move the default first, and no existing
+applicability is ever rewritten by a status or default change. Version ETags
+digest `project_versions.metadata_version` plus the complete representation and
+rotate on every successful write; the Project default pointer lives only on the
+Project representation, so switching it never rotates version bases.
+`createProjectVersion` persists a 24-hour exact replay scoped to principal +
+path Project + key, reauthorizing governance and archive on replay;
+`listProjectVersions` uses 15-minute permission-generation-bound snapshot
+cursors ordered by versionId ascending. `updateProject` additionally rejects
+`defaultProductVersionId` values pointing at an archived version with 422 — the
+default initializes only future Document/FAQ/Site objects and never migrates
+existing applicability, sources or Publications.

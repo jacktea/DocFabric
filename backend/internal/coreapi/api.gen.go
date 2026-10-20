@@ -1112,6 +1112,87 @@ func (e VariantSummaryEditorialState) Valid() bool {
 	}
 }
 
+// Defines values for VersionKeyProblemCode.
+const (
+	VERSIONKEYEXISTS VersionKeyProblemCode = "VERSION_KEY_EXISTS"
+)
+
+// Valid indicates whether the value is a known member of the VersionKeyProblemCode enum.
+func (e VersionKeyProblemCode) Valid() bool {
+	switch e {
+	case VERSIONKEYEXISTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VersionKeyProblemStatus.
+const (
+	VersionKeyProblemStatusN409 VersionKeyProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the VersionKeyProblemStatus enum.
+func (e VersionKeyProblemStatus) Valid() bool {
+	switch e {
+	case VersionKeyProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VersionKeyProblemTitle.
+const (
+	VersionKeyAlreadyExists VersionKeyProblemTitle = "Version key already exists"
+)
+
+// Valid indicates whether the value is a known member of the VersionKeyProblemTitle enum.
+func (e VersionKeyProblemTitle) Valid() bool {
+	switch e {
+	case VersionKeyAlreadyExists:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VersionKeyProblemType.
+const (
+	UrnDocfabricProblemVersionKeyExists VersionKeyProblemType = "urn:docfabric:problem:version-key-exists"
+)
+
+// Valid indicates whether the value is a known member of the VersionKeyProblemType enum.
+func (e VersionKeyProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemVersionKeyExists:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VersionStatus.
+const (
+	VersionStatusActive      VersionStatus = "active"
+	VersionStatusArchived    VersionStatus = "archived"
+	VersionStatusMaintenance VersionStatus = "maintenance"
+)
+
+// Valid indicates whether the value is a known member of the VersionStatus enum.
+func (e VersionStatus) Valid() bool {
+	switch e {
+	case VersionStatusActive:
+		return true
+	case VersionStatusArchived:
+		return true
+	case VersionStatusMaintenance:
+		return true
+	default:
+		return false
+	}
+}
+
 // ArchivedProblem defines model for ArchivedProblem.
 type ArchivedProblem struct {
 	Code    ArchivedProblemCode   `json:"code"`
@@ -1228,6 +1309,13 @@ type CreateProject struct {
 
 // CreateProjectTemplate One-time initialization of an empty Project; omission means blank. No permanent Project type or Site template. Other templates require separately specified defaults.
 type CreateProjectTemplate string
+
+// CreateProjectVersion New version in the path Project, created in active status; there is no initial status, Site association or membership input. A key duplicated in the same Project is rejected; the same key may exist in another Project.
+type CreateProjectVersion struct {
+	// Key Project-unique version identifier such as v3.1; immutable after creation and distinct from the opaque versionId, content revisions, API DefinitionRevisions and Publication versions.
+	Key  VersionKey `json:"key"`
+	Name Name       `json:"name"`
+}
 
 // CreateRevision defines model for CreateRevision.
 type CreateRevision struct {
@@ -2000,6 +2088,27 @@ type ProjectList struct {
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 }
 
+// ProjectVersion One product version of exactly one Project: classification metadata, never a Git branch, inheritance or merge model. key is immutable; the Project default pointer lives only on the Project representation, so default changes never rotate version concurrency bases.
+type ProjectVersion struct {
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
+	Authorization AuthorizationContext `json:"authorization"`
+
+	// Key Project-unique version identifier such as v3.1; immutable after creation and distinct from the opaque versionId, content revisions, API DefinitionRevisions and Publication versions.
+	Key       VersionKey `json:"key"`
+	Name      Name       `json:"name"`
+	ProjectId Id         `json:"projectId"`
+
+	// Status Support classification only; never an ACL, access rule, Site source change or applicability rewrite for existing content.
+	Status    VersionStatus `json:"status"`
+	VersionId Id            `json:"versionId"`
+}
+
+// ProjectVersionList defines model for ProjectVersionList.
+type ProjectVersionList struct {
+	Items      []ProjectVersion               `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+}
+
 // ResourcePreconditionProblem defines model for ResourcePreconditionProblem.
 type ResourcePreconditionProblem struct {
 	Code    ResourcePreconditionProblemCode   `json:"code"`
@@ -2127,6 +2236,14 @@ type UpdateProject struct {
 	Name                    *Name                         `json:"name,omitempty"`
 }
 
+// UpdateProjectVersion At least one of rename (name) or status advance. key and owner Project are immutable. Allowed transitions: active→maintenance, maintenance→archived and direct active→archived; reverse moves are invalid input and archived versions reject every write. Archiving the current Project default is rejected; clear or move the default first.
+type UpdateProjectVersion struct {
+	Name *Name `json:"name,omitempty"`
+
+	// Status Support classification only; never an ACL, access rule, Site source change or applicability rewrite for existing content.
+	Status *VersionStatus `json:"status,omitempty"`
+}
+
 // UpdateSpace Space-owned settings only. Lifecycle changes use the explicit archive command; owner Project, identity and permission inputs are immutable through this operation.
 type UpdateSpace struct {
 	Name *Name `json:"name,omitempty"`
@@ -2150,6 +2267,33 @@ type VariantSummary struct {
 
 // VariantSummaryEditorialState Editorial display only; no global published state and no API-definition review state
 type VariantSummaryEditorialState string
+
+// VersionKey Project-unique version identifier such as v3.1; immutable after creation and distinct from the opaque versionId, content revisions, API DefinitionRevisions and Publication versions.
+type VersionKey = string
+
+// VersionKeyProblem defines model for VersionKeyProblem.
+type VersionKeyProblem struct {
+	Code    VersionKeyProblemCode   `json:"code"`
+	Status  VersionKeyProblemStatus `json:"status"`
+	Title   VersionKeyProblemTitle  `json:"title"`
+	TraceId Id                      `json:"traceId"`
+	Type    VersionKeyProblemType   `json:"type"`
+}
+
+// VersionKeyProblemCode defines model for VersionKeyProblem.Code.
+type VersionKeyProblemCode string
+
+// VersionKeyProblemStatus defines model for VersionKeyProblem.Status.
+type VersionKeyProblemStatus int
+
+// VersionKeyProblemTitle defines model for VersionKeyProblem.Title.
+type VersionKeyProblemTitle string
+
+// VersionKeyProblemType defines model for VersionKeyProblem.Type.
+type VersionKeyProblemType string
+
+// VersionStatus Support classification only; never an ACL, access rule, Site source change or applicability rewrite for existing content.
+type VersionStatus string
 
 // VersionToken defines model for VersionToken.
 type VersionToken = string
@@ -2198,6 +2342,9 @@ type ProjectId = Id
 
 // SpaceId defines model for SpaceId.
 type SpaceId = Id
+
+// VersionId defines model for VersionId.
+type VersionId = Id
 
 // ArchiveRejected defines model for ArchiveRejected.
 type ArchiveRejected = ArchivedProblem
@@ -2352,6 +2499,19 @@ type CreateSpaceParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// ListProjectVersionsParams defines parameters for ListProjectVersions.
+type ListProjectVersionsParams struct {
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreateProjectVersionParams defines parameters for CreateProjectVersion.
+type CreateProjectVersionParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // UpdateSpaceParams defines parameters for UpdateSpace.
 type UpdateSpaceParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -2395,6 +2555,12 @@ type CreateDocumentParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// UpdateProjectVersionParams defines parameters for UpdateProjectVersion.
+type UpdateProjectVersionParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // UpdateCollectionJSONRequestBody defines body for UpdateCollection for application/json ContentType.
 type UpdateCollectionJSONRequestBody = UpdateCollection
 
@@ -2419,6 +2585,9 @@ type UpdatePermissionsJSONRequestBody = PermissionUpdate
 // CreateSpaceJSONRequestBody defines body for CreateSpace for application/json ContentType.
 type CreateSpaceJSONRequestBody = CreateSpace
 
+// CreateProjectVersionJSONRequestBody defines body for CreateProjectVersion for application/json ContentType.
+type CreateProjectVersionJSONRequestBody = CreateProjectVersion
+
 // UpdateSpaceJSONRequestBody defines body for UpdateSpace for application/json ContentType.
 type UpdateSpaceJSONRequestBody = UpdateSpace
 
@@ -2427,6 +2596,9 @@ type CreateCollectionJSONRequestBody = CreateCollection
 
 // CreateDocumentJSONRequestBody defines body for CreateDocument for application/json ContentType.
 type CreateDocumentJSONRequestBody = CreateDocument
+
+// UpdateProjectVersionJSONRequestBody defines body for UpdateProjectVersion for application/json ContentType.
+type UpdateProjectVersionJSONRequestBody = UpdateProjectVersion
 
 // AsMalformedProblem returns the union data inside the BadRequestProblem as a MalformedProblem
 func (t BadRequestProblem) AsMalformedProblem() (MalformedProblem, error) {
@@ -2558,6 +2730,32 @@ func (t *CreationProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
 
 // MergeKeyPendingProblem performs a merge with any union data inside the CreationProblem, using the provided KeyPendingProblem
 func (t *CreationProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsVersionKeyProblem returns the union data inside the CreationProblem as a VersionKeyProblem
+func (t CreationProblem) AsVersionKeyProblem() (VersionKeyProblem, error) {
+	var body VersionKeyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromVersionKeyProblem overwrites any union data inside the CreationProblem as the provided VersionKeyProblem
+func (t *CreationProblem) FromVersionKeyProblem(v VersionKeyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeVersionKeyProblem performs a merge with any union data inside the CreationProblem, using the provided VersionKeyProblem
+func (t *CreationProblem) MergeVersionKeyProblem(v VersionKeyProblem) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -3930,6 +4128,12 @@ type ServerInterface interface {
 	// CreateSpace Create a Space owned by the path Project
 	// (POST /projects/{projectId}/spaces)
 	CreateSpace(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateSpaceParams)
+	// ListProjectVersions List product versions of one visible Project
+	// (GET /projects/{projectId}/versions)
+	ListProjectVersions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectVersionsParams)
+	// CreateProjectVersion Create a product version in the path Project
+	// (POST /projects/{projectId}/versions)
+	CreateProjectVersion(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateProjectVersionParams)
 	// GetSpace Read one visible Space
 	// (GET /spaces/{spaceId})
 	GetSpace(w http.ResponseWriter, r *http.Request, spaceId SpaceId)
@@ -3951,6 +4155,12 @@ type ServerInterface interface {
 	// CreateDocument Create a Document and initial Locale WorkingCopy in the path Space
 	// (POST /spaces/{spaceId}/documents)
 	CreateDocument(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateDocumentParams)
+	// GetProjectVersion Read one visible product version
+	// (GET /versions/{versionId})
+	GetProjectVersion(w http.ResponseWriter, r *http.Request, versionId VersionId)
+	// UpdateProjectVersion Rename and/or advance one product version status
+	// (PATCH /versions/{versionId})
+	UpdateProjectVersion(w http.ResponseWriter, r *http.Request, versionId VersionId, params UpdateProjectVersionParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -4929,6 +5139,115 @@ func (siw *ServerInterfaceWrapper) CreateSpace(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// ListProjectVersions operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectVersionsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectVersions(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProjectVersion operation middleware
+func (siw *ServerInterfaceWrapper) CreateProjectVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateProjectVersionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProjectVersion(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSpace operation middleware
 func (siw *ServerInterfaceWrapper) GetSpace(w http.ResponseWriter, r *http.Request) {
 
@@ -5281,6 +5600,86 @@ func (siw *ServerInterfaceWrapper) CreateDocument(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetProjectVersion operation middleware
+func (siw *ServerInterfaceWrapper) GetProjectVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "versionId" -------------
+	var versionId VersionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "versionId", r.PathValue("versionId"), &versionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "versionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProjectVersion(w, r, versionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProjectVersion operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProjectVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "versionId" -------------
+	var versionId VersionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "versionId", r.PathValue("versionId"), &versionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "versionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateProjectVersionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProjectVersion(w, r, versionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -5419,6 +5818,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/permissions", wrapper.UpdatePermissions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.ListSpaces)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.CreateSpace)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/versions", wrapper.ListProjectVersions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/versions", wrapper.CreateProjectVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}", wrapper.GetSpace)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/spaces/{spaceId}", wrapper.UpdateSpace)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/archive", wrapper.ArchiveSpace)
@@ -5426,6 +5827,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/collections", wrapper.CreateCollection)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}/documents", wrapper.ListSpaceDocuments)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/documents", wrapper.CreateDocument)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/versions/{versionId}", wrapper.GetProjectVersion)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/versions/{versionId}", wrapper.UpdateProjectVersion)
 
 	return m
 }
@@ -8011,6 +8414,260 @@ func (response CreateSpace422ApplicationProblemPlusJSONResponse) VisitCreateSpac
 	return err
 }
 
+type ListProjectVersionsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    ListProjectVersionsParams
+}
+
+type ListProjectVersionsResponseObject interface {
+	VisitListProjectVersionsResponse(w http.ResponseWriter) error
+}
+
+type ListProjectVersions200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListProjectVersions200JSONResponse struct {
+	Body    ProjectVersionList
+	Headers ListProjectVersions200ResponseHeaders
+}
+
+func (response ListProjectVersions200JSONResponse) VisitListProjectVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectVersions400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectVersions400ApplicationProblemPlusJSONResponse) VisitListProjectVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectVersions401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectVersions401ApplicationProblemPlusJSONResponse) VisitListProjectVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectVersions403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectVersions403ApplicationProblemPlusJSONResponse) VisitListProjectVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectVersions404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectVersions404ApplicationProblemPlusJSONResponse) VisitListProjectVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectVersions422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectVersions422ApplicationProblemPlusJSONResponse) VisitListProjectVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectVersionRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    CreateProjectVersionParams
+	Body      *CreateProjectVersionJSONRequestBody
+}
+
+type CreateProjectVersionResponseObject interface {
+	VisitCreateProjectVersionResponse(w http.ResponseWriter) error
+}
+
+type CreateProjectVersion201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateProjectVersion201JSONResponse struct {
+	Body    ProjectVersion
+	Headers CreateProjectVersion201ResponseHeaders
+}
+
+func (response CreateProjectVersion201JSONResponse) VisitCreateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectVersion400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectVersion400ApplicationProblemPlusJSONResponse) VisitCreateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectVersion401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectVersion401ApplicationProblemPlusJSONResponse) VisitCreateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectVersion403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectVersion403ApplicationProblemPlusJSONResponse) VisitCreateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectVersion404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectVersion404ApplicationProblemPlusJSONResponse) VisitCreateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectVersion409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectVersion409ApplicationProblemPlusJSONResponse) VisitCreateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectVersion422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectVersion422ApplicationProblemPlusJSONResponse) VisitCreateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSpaceRequestObject struct {
 	SpaceId SpaceId `json:"spaceId"`
 }
@@ -8949,6 +9606,295 @@ func (response CreateDocument422ApplicationProblemPlusJSONResponse) VisitCreateD
 	return err
 }
 
+type GetProjectVersionRequestObject struct {
+	VersionId VersionId `json:"versionId"`
+}
+
+type GetProjectVersionResponseObject interface {
+	VisitGetProjectVersionResponse(w http.ResponseWriter) error
+}
+
+type GetProjectVersion200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetProjectVersion200JSONResponse struct {
+	Body    ProjectVersion
+	Headers GetProjectVersion200ResponseHeaders
+}
+
+func (response GetProjectVersion200JSONResponse) VisitGetProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectVersion400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectVersion400ApplicationProblemPlusJSONResponse) VisitGetProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectVersion401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectVersion401ApplicationProblemPlusJSONResponse) VisitGetProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectVersion403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectVersion403ApplicationProblemPlusJSONResponse) VisitGetProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectVersion404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectVersion404ApplicationProblemPlusJSONResponse) VisitGetProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectVersion422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectVersion422ApplicationProblemPlusJSONResponse) VisitGetProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectVersionRequestObject struct {
+	VersionId VersionId `json:"versionId"`
+	Params    UpdateProjectVersionParams
+	Body      *UpdateProjectVersionJSONRequestBody
+}
+
+type UpdateProjectVersionResponseObject interface {
+	VisitUpdateProjectVersionResponse(w http.ResponseWriter) error
+}
+
+type UpdateProjectVersion200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateProjectVersion200JSONResponse struct {
+	Body    ProjectVersion
+	Headers UpdateProjectVersion200ResponseHeaders
+}
+
+func (response UpdateProjectVersion200JSONResponse) VisitUpdateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectVersion400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectVersion400ApplicationProblemPlusJSONResponse) VisitUpdateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectVersion401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectVersion401ApplicationProblemPlusJSONResponse) VisitUpdateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectVersion403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectVersion403ApplicationProblemPlusJSONResponse) VisitUpdateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectVersion404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectVersion404ApplicationProblemPlusJSONResponse) VisitUpdateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectVersion409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectVersion409ApplicationProblemPlusJSONResponse) VisitUpdateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectVersion412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectVersion412ApplicationProblemPlusJSONResponse) VisitUpdateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectVersion422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectVersion422ApplicationProblemPlusJSONResponse) VisitUpdateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectVersion428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectVersion428ApplicationProblemPlusJSONResponse) VisitUpdateProjectVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetCollection Read one visible Collection
@@ -9005,6 +9951,12 @@ type StrictServerInterface interface {
 	// CreateSpace Create a Space owned by the path Project
 	// (POST /projects/{projectId}/spaces)
 	CreateSpace(ctx context.Context, request CreateSpaceRequestObject) (CreateSpaceResponseObject, error)
+	// ListProjectVersions List product versions of one visible Project
+	// (GET /projects/{projectId}/versions)
+	ListProjectVersions(ctx context.Context, request ListProjectVersionsRequestObject) (ListProjectVersionsResponseObject, error)
+	// CreateProjectVersion Create a product version in the path Project
+	// (POST /projects/{projectId}/versions)
+	CreateProjectVersion(ctx context.Context, request CreateProjectVersionRequestObject) (CreateProjectVersionResponseObject, error)
 	// GetSpace Read one visible Space
 	// (GET /spaces/{spaceId})
 	GetSpace(ctx context.Context, request GetSpaceRequestObject) (GetSpaceResponseObject, error)
@@ -9026,6 +9978,12 @@ type StrictServerInterface interface {
 	// CreateDocument Create a Document and initial Locale WorkingCopy in the path Space
 	// (POST /spaces/{spaceId}/documents)
 	CreateDocument(ctx context.Context, request CreateDocumentRequestObject) (CreateDocumentResponseObject, error)
+	// GetProjectVersion Read one visible product version
+	// (GET /versions/{versionId})
+	GetProjectVersion(ctx context.Context, request GetProjectVersionRequestObject) (GetProjectVersionResponseObject, error)
+	// UpdateProjectVersion Rename and/or advance one product version status
+	// (PATCH /versions/{versionId})
+	UpdateProjectVersion(ctx context.Context, request UpdateProjectVersionRequestObject) (UpdateProjectVersionResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -9604,6 +10562,67 @@ func (sh *strictHandler) CreateSpace(w http.ResponseWriter, r *http.Request, pro
 	}
 }
 
+// ListProjectVersions operation middleware
+func (sh *strictHandler) ListProjectVersions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectVersionsParams) {
+	var request ListProjectVersionsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProjectVersions(ctx, request.(ListProjectVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjectVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectVersionsResponseObject); ok {
+		if err := validResponse.VisitListProjectVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateProjectVersion operation middleware
+func (sh *strictHandler) CreateProjectVersion(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateProjectVersionParams) {
+	var request CreateProjectVersionRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	var body CreateProjectVersionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateProjectVersion(ctx, request.(CreateProjectVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateProjectVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateProjectVersionResponseObject); ok {
+		if err := validResponse.VisitCreateProjectVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetSpace operation middleware
 func (sh *strictHandler) GetSpace(w http.ResponseWriter, r *http.Request, spaceId SpaceId) {
 	var request GetSpaceRequestObject
@@ -9806,6 +10825,66 @@ func (sh *strictHandler) CreateDocument(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateDocumentResponseObject); ok {
 		if err := validResponse.VisitCreateDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProjectVersion operation middleware
+func (sh *strictHandler) GetProjectVersion(w http.ResponseWriter, r *http.Request, versionId VersionId) {
+	var request GetProjectVersionRequestObject
+
+	request.VersionId = versionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProjectVersion(ctx, request.(GetProjectVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProjectVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProjectVersionResponseObject); ok {
+		if err := validResponse.VisitGetProjectVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateProjectVersion operation middleware
+func (sh *strictHandler) UpdateProjectVersion(w http.ResponseWriter, r *http.Request, versionId VersionId, params UpdateProjectVersionParams) {
+	var request UpdateProjectVersionRequestObject
+
+	request.VersionId = versionId
+	request.Params = params
+
+	var body UpdateProjectVersionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateProjectVersion(ctx, request.(UpdateProjectVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateProjectVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateProjectVersionResponseObject); ok {
+		if err := validResponse.VisitUpdateProjectVersionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

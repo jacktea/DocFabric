@@ -9191,6 +9191,915 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "listProjectVersions-200",
+      "operationId": "listProjectVersions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "versionId": "version-1",
+                "projectId": "project-1",
+                "key": "v3.0",
+                "name": "AirPLM 3.0",
+                "status": "active",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": null,
+                  "role": "administrator"
+                }
+              },
+              {
+                "versionId": "version-2",
+                "projectId": "project-1",
+                "key": "v2.1",
+                "name": "AirPLM 2.1 LTS",
+                "status": "maintenance",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": null,
+                  "role": "administrator"
+                }
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectVersions-bad-cursor-400",
+      "operationId": "listProjectVersions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "cursor": "expired"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:invalid-cursor",
+            "title": "Cursor unavailable",
+            "status": 400,
+            "code": "INVALID_CURSOR",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectVersions-401",
+      "operationId": "listProjectVersions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectVersions-403",
+      "operationId": "listProjectVersions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectVersions-404",
+      "operationId": "listProjectVersions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectVersions-422",
+      "operationId": "listProjectVersions",
+      "request": {
+        "path": {
+          "projectId": "bad id"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/projectId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectVersion-201",
+      "operationId": "createProjectVersion",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000020"
+        },
+        "body": {
+          "key": "v3.2",
+          "name": "Winter Release"
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-3\""
+          },
+          "body": {
+            "versionId": "version-3",
+            "projectId": "project-1",
+            "key": "v3.2",
+            "name": "Winter Release",
+            "status": "active",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": null,
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectVersion-400",
+      "operationId": "createProjectVersion",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "key": "v3.2",
+          "name": "Winter Release"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectVersion-401",
+      "operationId": "createProjectVersion",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000020"
+        },
+        "body": {
+          "key": "v3.2",
+          "name": "Winter Release"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectVersion-403",
+      "operationId": "createProjectVersion",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000020"
+        },
+        "body": {
+          "key": "v3.2",
+          "name": "Winter Release"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectVersion-404",
+      "operationId": "createProjectVersion",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000020"
+        },
+        "body": {
+          "key": "v3.2",
+          "name": "Winter Release"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectVersion-key-exists-409",
+      "operationId": "createProjectVersion",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000020"
+        },
+        "body": {
+          "key": "v3.0",
+          "name": "Duplicate"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:version-key-exists",
+            "title": "Version key already exists",
+            "status": 409,
+            "code": "VERSION_KEY_EXISTS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectVersion-422",
+      "operationId": "createProjectVersion",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000020"
+        },
+        "body": {
+          "key": "",
+          "name": "Winter Release"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/key",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectVersion-200",
+      "operationId": "getProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "version-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-1\""
+          },
+          "body": {
+            "versionId": "version-1",
+            "projectId": "project-1",
+            "key": "v3.0",
+            "name": "AirPLM 3.0",
+            "status": "active",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": null,
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectVersion-400",
+      "operationId": "getProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "version-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectVersion-401",
+      "operationId": "getProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "version-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectVersion-403",
+      "operationId": "getProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "version-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectVersion-404",
+      "operationId": "getProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "version-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectVersion-422",
+      "operationId": "getProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "bad id"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/versionId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectVersion-200",
+      "operationId": "updateProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "version-1"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "status": "maintenance"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-2\""
+          },
+          "body": {
+            "versionId": "version-1",
+            "projectId": "project-1",
+            "key": "v3.0",
+            "name": "AirPLM 3.0",
+            "status": "maintenance",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": null,
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectVersion-bad-condition-400",
+      "operationId": "updateProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "version-1"
+        },
+        "headers": {
+          "if-match": "W/\"v1\""
+        },
+        "body": {
+          "status": "maintenance"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectVersion-401",
+      "operationId": "updateProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "version-1"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "status": "maintenance"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectVersion-403",
+      "operationId": "updateProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "version-1"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "status": "maintenance"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectVersion-404",
+      "operationId": "updateProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "version-1"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "status": "maintenance"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectVersion-archived-409",
+      "operationId": "updateProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "version-1"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "name": "Renamed"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectVersion-stale-412",
+      "operationId": "updateProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "version-1"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        },
+        "body": {
+          "status": "maintenance"
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectVersion-reverse-422",
+      "operationId": "updateProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "version-2"
+        },
+        "headers": {
+          "if-match": "\"metadata-2\""
+        },
+        "body": {
+          "status": "active"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/status",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectVersion-missing-condition-428",
+      "operationId": "updateProjectVersion",
+      "request": {
+        "path": {
+          "versionId": "version-1"
+        },
+        "body": {
+          "status": "maintenance"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [
@@ -11632,6 +12541,177 @@
                       "organizationId": "org-1",
                       "projectId": "project-1",
                       "spaceId": "space-1",
+                      "role": "administrator"
+                    }
+                  }
+                ],
+                "nextCursor": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectVersion-same-key-replay",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "operationId": "createProjectVersion",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "headers": {
+              "idempotency-key": "intent-0000000021"
+            },
+            "body": {
+              "key": "v3.2",
+              "name": "Winter Release"
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"metadata-3\""
+              },
+              "body": {
+                "versionId": "version-3",
+                "projectId": "project-1",
+                "key": "v3.2",
+                "name": "Winter Release",
+                "status": "active",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": null,
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        },
+        {
+          "operationId": "createProjectVersion",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "headers": {
+              "idempotency-key": "intent-0000000021"
+            },
+            "body": {
+              "key": "v3.2",
+              "name": "Winter Release"
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"metadata-3\""
+              },
+              "body": {
+                "versionId": "version-3",
+                "projectId": "project-1",
+                "key": "v3.2",
+                "name": "Winter Release",
+                "status": "active",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": null,
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectVersions-cursor-complete",
+      "kind": "cursor",
+      "exchanges": [
+        {
+          "operationId": "listProjectVersions",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "query": {
+              "limit": 1
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "items": [
+                  {
+                    "versionId": "version-1",
+                    "projectId": "project-1",
+                    "key": "v3.0",
+                    "name": "AirPLM 3.0",
+                    "status": "active",
+                    "authorization": {
+                      "principalId": "user-1",
+                      "organizationId": "org-1",
+                      "projectId": "project-1",
+                      "spaceId": null,
+                      "role": "administrator"
+                    }
+                  }
+                ],
+                "nextCursor": "cursor-1"
+              }
+            }
+          }
+        },
+        {
+          "operationId": "listProjectVersions",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "query": {
+              "limit": 1,
+              "cursor": "cursor-1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "items": [
+                  {
+                    "versionId": "version-2",
+                    "projectId": "project-1",
+                    "key": "v2.1",
+                    "name": "AirPLM 2.1 LTS",
+                    "status": "maintenance",
+                    "authorization": {
+                      "principalId": "user-1",
+                      "organizationId": "org-1",
+                      "projectId": "project-1",
+                      "spaceId": null,
                       "role": "administrator"
                     }
                   }

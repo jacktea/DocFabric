@@ -1,23 +1,26 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core REST API
-  version: 0.6.0
+  version: 0.7.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
-    lifecycle (list/create/read/rename, explicit Project/Space archive), and
-    by P1-T003 with Collection structure operations (list/create/read,
-    rename/move/sort) plus Document membership read/replace.
+    lifecycle (list/create/read/rename, explicit Project/Space archive), by
+    P1-T003 with Collection structure operations (list/create/read,
+    rename/move/sort) plus Document membership read/replace, and by P1-T009
+    with product versions (list/create/read, rename/one-way status) and the
+    default-value eligibility rule.
     Organization and Project are distinct scopes; Space owns Documents, Site
     consumes immutable Publications. /draft denotes a mutable WorkingCopy,
     never a Draft or Branch entity. Saving does not create a Revision. Creating
     an immutable Revision does not approve or publish it. Editorial actions
     target an exact documentId/locale/revision in Phase 1. API DefinitionRevision
-    has its own lifecycle and is not a Document Revision. T010 defines problem+json, conditional writes, cursor pagination and POST
-    idempotency. See api/PROTOCOL.md and ADR-009/010/011/012 for implemented scope and initial bearer identity.
+    has its own lifecycle and is not a Document Revision. Product versions are
+    classification metadata, never Git branches or content revisions. T010 defines problem+json, conditional writes, cursor pagination and POST
+    idempotency. See api/PROTOCOL.md and ADR-009/010/011/012/013 for implemented scope and initial bearer identity.
 servers:
   - url: /api/v1
-    description: Relative service root; Project, permission, Space lifecycle and Collection structure operations implemented, remaining business operations return 501
+    description: Relative service root; Project, permission, Space lifecycle, Collection structure and product version operations implemented, remaining business operations return 501
 security:
   - bearerAuth: []
 tags:
@@ -25,6 +28,7 @@ tags:
   - name: Spaces
   - name: Collections
   - name: Documents
+  - name: Versions
 paths:
   /projects:
     get:
@@ -114,6 +118,8 @@ paths:
         POST /projects/{projectId}/archive and restore stays out of scope.
         Changing defaultProductVersionId initializes only future Document/FAQ/Site
         objects; it never migrates existing applicability, sources or Publications.
+        The default must reference an active or maintenance version of this
+        Project; an archived version can never become the default.
       requestBody:
         required: true
         content:
@@ -186,6 +192,69 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Space" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/CreationRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/versions:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Versions]
+      operationId: listProjectVersions
+      summary: List product versions of one visible Project
+      description: >-
+        Every Project member sees the whole registry: versions are Project
+        classification metadata without per-version ACL. Snapshot-cursor
+        pagination ordered by versionId ascending; archived Projects and
+        archived versions stay readable. No usage counts are represented;
+        applicability joins belong to later consuming operations.
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Version registry of the authorized Project
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectVersionList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Versions]
+      operationId: createProjectVersion
+      summary: Create a product version in the path Project
+      description: >-
+        Requires effective Project administration (manage_project semantics,
+        ADR-010); archived Projects reject creation. The version is created in
+        active status; there is no initial status, Site or membership input and
+        creation never mutates Site drafts or sources. key is the per-Project
+        unique identifier, immutable afterwards; name is the mutable display
+        label. A key duplicated in the same Project is rejected without
+        disclosing other Projects, where the same key may exist.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateProjectVersion" }
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "201":
+          description: Version created
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectVersion" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -398,6 +467,68 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Collection" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /versions/{versionId}:
+    parameters:
+      - { $ref: "#/components/parameters/VersionId" }
+    get:
+      tags: [Versions]
+      operationId: getProjectVersion
+      summary: Read one visible product version
+      description: >-
+        Owner Project is resolved server-side from the version. Invisible,
+        cross-Project and absent targets share one masked 404. Archived
+        versions and versions of archived Projects stay readable; the
+        representation is the If-Match basis for updateProjectVersion.
+      responses:
+        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Version detail
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectVersion" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Versions]
+      operationId: updateProjectVersion
+      summary: Rename and/or advance one product version status
+      description: >-
+        Requires effective Project administration (manage_project semantics,
+        ADR-010). Archived Projects and archived versions reject the write.
+        status moves one way only: active→maintenance, maintenance→archived
+        or direct active→archived; reverse moves and restores are invalid
+        input. Archiving the current Project default is rejected — clear or
+        move the default first; existing applicability is never rewritten by
+        this operation. key and owner Project are immutable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateProjectVersion" }
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      responses:
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Updated version representation
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectVersion" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -850,6 +981,11 @@ components:
       in: path
       required: true
       schema: { $ref: "#/components/schemas/Id" }
+    VersionId:
+      name: versionId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
     Locale:
       name: locale
       in: query
@@ -1090,6 +1226,62 @@ components:
         Explicit applicable product-version identities in this Project; [] means
         no version selected, not latest. Business applicability/resolution is
         checked in its owning phase. Revision/API/Publication versions differ.
+    VersionKey:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+      description: >-
+        Project-unique version identifier such as v3.1; immutable after
+        creation and distinct from the opaque versionId, content revisions,
+        API DefinitionRevisions and Publication versions.
+    VersionStatus:
+      type: string
+      enum: [active, maintenance, archived]
+      description: >-
+        Support classification only; never an ACL, access rule, Site source
+        change or applicability rewrite for existing content.
+    ProjectVersion:
+      type: object
+      additionalProperties: false
+      required: [versionId, projectId, key, name, status, authorization]
+      description: >-
+        One product version of exactly one Project: classification metadata,
+        never a Git branch, inheritance or merge model. key is immutable; the
+        Project default pointer lives only on the Project representation, so
+        default changes never rotate version concurrency bases.
+      properties:
+        versionId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        key: { $ref: "#/components/schemas/VersionKey" }
+        name: { $ref: "#/components/schemas/Name" }
+        status: { $ref: "#/components/schemas/VersionStatus" }
+        authorization: { $ref: "#/components/schemas/AuthorizationContext" }
+    CreateProjectVersion:
+      type: object
+      additionalProperties: false
+      required: [key, name]
+      description: >-
+        New version in the path Project, created in active status; there is no
+        initial status, Site association or membership input. A key duplicated
+        in the same Project is rejected; the same key may exist in another
+        Project.
+      properties:
+        key: { $ref: "#/components/schemas/VersionKey" }
+        name: { $ref: "#/components/schemas/Name" }
+    UpdateProjectVersion:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: >-
+        At least one of rename (name) or status advance. key and owner Project
+        are immutable. Allowed transitions: active→maintenance,
+        maintenance→archived and direct active→archived; reverse moves are
+        invalid input and archived versions reject every write. Archiving the
+        current Project default is rejected; clear or move the default first.
+      properties:
+        name: { $ref: "#/components/schemas/Name" }
+        status: { $ref: "#/components/schemas/VersionStatus" }
     Lifecycle:
       type: string
       enum: [active, archived]
@@ -1445,6 +1637,18 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/Document" }
+    ProjectVersionList:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ProjectVersion" }
     RevisionList:
       type: object
       additionalProperties: false
@@ -1704,6 +1908,25 @@ components:
             "traceId": { "$ref": "#/components/schemas/Id" },
           },
       }
+    VersionKeyProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:version-key-exists",
+              },
+            "title":
+              { "type": "string", "const": "Version key already exists" },
+            "status": { "type": "integer", "const": 409 },
+            "code": { "type": "string", "const": "VERSION_KEY_EXISTS" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
     DocumentConflict:
       {
         "type": "object",
@@ -1765,6 +1988,7 @@ components:
             { "$ref": "#/components/schemas/ArchivedProblem" },
             { "$ref": "#/components/schemas/KeyReusedProblem" },
             { "$ref": "#/components/schemas/KeyPendingProblem" },
+            { "$ref": "#/components/schemas/VersionKeyProblem" },
           ],
       }
     RevisionProblem:
