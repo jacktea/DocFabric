@@ -1,5 +1,5 @@
 {
-  "inputVersion": "0.7.0",
+  "inputVersion": "0.8.0",
   "openapi": "3.1.0",
   "generators": {
     "go": "github.com/oapi-codegen/oapi-codegen/v2@v2.8.0",
@@ -8,7 +8,7 @@
   },
   "transformation": "KDoc $defs relocation to KDoc_* components; clear standalone $id in derived view; assertions retained; no contract edits",
   "inputs": {
-    "api/openapi.yaml": "c10c7851c3cf4de19937678deffc7f619aa7d2cb985946a8e01693e94dd1a813",
+    "api/openapi.yaml": "5e602b280ced6f68f1ad9ed4f1868b222b2144380fe48153a872fa0574f7487e",
     "packages/kdoc-schema/schema.json": "21c06dd25e0eca30e8363941a773d4f1c44db5b78f5167e27c1ba3218d31503d",
     "tools/codegen/go-server.yaml": "37bf532154eb5cfa7d5efb541996df9dcbc6e503184f8436b6dfed84d85fa425",
     "tools/codegen/go.mod": "fb4eef4dee831150b83f953002e6f5e687f446b8d8e530f5522e66dbb69a0ac8",
@@ -16,6 +16,6 @@
     "package.json": "4b587ac21c5b9ad800dda0ace07ca182312f5e2d994d4094d3373d406644ac05",
     "packages/core-client/package.json": "6d767ef7f0db419ad05b963c1c74cc86a5613a04260c22aaf4f6f1d34a510961",
     "pnpm-lock.yaml": "c9c2a2fe189f620a857798b0e5368eed4a23d0c9402ad51116bc9da82c38d1e4",
-    "scripts/api-codegen.mjs": "25ffad618d8f00e2c3c3a69e32198fc351288b6f9e8925086efdd34a1fd30e87"
+    "scripts/api-codegen.mjs": "240f076a253981af4955b6d628579a19dde6570683bd8a61ace1b26675849124"
   }
 }

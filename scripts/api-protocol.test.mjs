@@ -14,12 +14,42 @@ const matrix = () =>
     readFileSync(resolve(repoRoot, "api/fixtures/protocol.json"), "utf8"),
   );
 
+test("Document filters cannot certify a success outside the selected Space or Collection", async () => {
+  const api = await loadOpenAPI();
+  const fixture = matrix().sequences.find(
+    (/** @type {any} */ s) => s.id === "createDocument-same-key-replay",
+  ).exchanges[0];
+  const document = structuredClone(fixture.response.input.body);
+  const exchange = {
+    operationId: "listProjectDocuments",
+    request: {
+      path: { projectId: document.projectId },
+      query: { spaceId: document.spaceId, collectionId: "other" },
+    },
+    response: {
+      status: 200,
+      input: {
+        headers: {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+        },
+        body: { items: [document], nextCursor: null },
+      },
+    },
+  };
+  assert.equal(validateExchange(api, exchange).valid, false);
+  exchange.request.query.collectionId = document.membership.collectionIds[0];
+  assert.equal(validateExchange(api, exchange).valid, true);
+  exchange.request.query.spaceId = "another-space";
+  assert.equal(validateExchange(api, exchange).valid, false);
+});
+
 test("complete protocol exchanges and sequences preserve inputs and reject unsafe output", async () => {
   const api = await loadOpenAPI(),
     m = matrix(),
     before = structuredClone(m);
   const report = checkProtocolCases(api, m);
-  assert.equal(report.cases, 247);
+  assert.equal(report.cases, 249);
   assert.equal(report.sequences, 28);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

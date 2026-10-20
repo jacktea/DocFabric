@@ -470,7 +470,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b30\b/, // 0005 identity/HTTP state, 0007 Space, 0008 Collection and 0009 version replay/snapshot tables.
+      /\b32\b/, // Includes 0010 document replay/snapshot tables.
     );
     suite(db);
     console.log(

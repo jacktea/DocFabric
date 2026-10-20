@@ -95,6 +95,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 	if operation == "version-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
+	if operation == "project-document-list" || operation == "space-document-list" {
+		allowed = map[string]bool{"cursor": true, "limit": true, "collectionId": true}
+		if operation == "project-document-list" {
+			allowed["spaceId"] = true
+		}
+	}
 	if operation == "permissions" || operation == "permissions-update" {
 		allowed = map[string]bool{"spaceId": true, "documentId": true}
 		if operation == "permissions" {
@@ -140,6 +146,10 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, _ any)
 		response, err = s.updateCollection(id)
 	case "document-get":
 		response, err = s.document(id, false)
+	case "document-create":
+		response, err = s.createDocument(id)
+	case "project-document-list", "space-document-list":
+		response, err = s.listDocuments(id, query, operation == "space-document-list")
 	case "document-update":
 		response, err = s.document(id, true)
 	case "version-list":

@@ -1,6 +1,6 @@
 # Core client spike
 
-Generated OpenAPI types and a typed fetch factory for Core OpenAPI 0.7.0. See [generation, compatibility and limits](../../tools/codegen/README.md).
+Generated OpenAPI types and a typed fetch factory for Core OpenAPI 0.8.0. See [generation, compatibility and limits](../../tools/codegen/README.md).
 
 ```ts
 import { createCoreClient } from "@docfabric/core-client";

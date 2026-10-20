@@ -534,11 +534,11 @@
       "phase": 1,
       "epic": "P1-E02",
       "title": "Document identity、Variant 与元数据",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": ["P0-EXIT", "P1-T003", "P1-T009"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex (GPT-6)",
+      "review": "self_review_pending",
       "path": "phase-1/P1-T004.md"
     },
     {

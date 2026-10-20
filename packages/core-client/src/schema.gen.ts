@@ -572,6 +572,8 @@ export interface components {
       position?: number;
     };
     VariantSummary: {
+      audience?: components["schemas"]["Audience"];
+      applicableProductVersionIds?: components["schemas"]["ProductVersionIds"];
       locale: components["schemas"]["Locale"];
       title: components["schemas"]["Name"];
       /**
@@ -585,6 +587,8 @@ export interface components {
     };
     /** @description Single identity with exactly one Space; Locale variants never create extra identities or Spaces. Server enforces unique Locale entries and validates all revision references against this identity and Locale. */
     Document: {
+      /** @description Optional metadata label only; confers no permissions */
+      ownerUserId?: components["schemas"]["NullableId"];
       documentId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
       spaceId: components["schemas"]["Id"];
@@ -593,6 +597,8 @@ export interface components {
       authorization: components["schemas"]["AuthorizationContext"];
     };
     CreateDocument: {
+      /** @description Omitted means null; non-null must be a member of this Project and its Organization. Metadata only, no ACL grant. */
+      ownerUserId?: components["schemas"]["NullableId"];
       locale: components["schemas"]["Locale"];
       title: components["schemas"]["Name"];
       audience: components["schemas"]["Audience"];
@@ -1592,6 +1598,10 @@ export interface operations {
   listProjectDocuments: {
     parameters: {
       query?: {
+        /** @description Optional owner Space in this Project; required when filtering by Collection */
+        spaceId?: components["schemas"]["Id"];
+        /** @description Same-Space membership filter; requires spaceId */
+        collectionId?: components["schemas"]["Id"];
         /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
@@ -1624,6 +1634,8 @@ export interface operations {
   listSpaceDocuments: {
     parameters: {
       query?: {
+        /** @description Same-Space membership filter; never grants access */
+        collectionId?: components["schemas"]["Id"];
         /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];

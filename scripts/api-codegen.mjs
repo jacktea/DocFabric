@@ -22,6 +22,7 @@ export const outputs = [
   "packages/core-client/src/schema.gen.ts",
   "tools/codegen/manifest.json",
   "backend/internal/codegenspike/replay.gen.go",
+  "backend/internal/kdoc/schema.gen.go",
 ];
 export const inputs = [
   "api/openapi.yaml",
@@ -167,6 +168,12 @@ export async function generate(action, repository = root) {
     const replayFile = join(temporary, "replay.gen.go");
     writeFileSync(replayFile, replay);
     execFileSync("gofmt", ["-w", replayFile]);
+    const schemaFile = join(temporary, "schema.gen.go");
+    writeFileSync(
+      schemaFile,
+      `// Code generated from packages/kdoc-schema/schema.json by scripts/api-codegen.mjs. DO NOT EDIT.\npackage kdoc\nimport "encoding/json"\n// NewFormal binds the shared validator to the exact formal schema in the binary.\nfunc NewFormal() *Validator { var schema any; if err := json.Unmarshal([]byte(${JSON.stringify(JSON.stringify(kdoc)).replace(/[\u007f-\uffff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"))}), &schema); err != nil { panic(err) }; return New(schema) }\n`,
+    );
+    execFileSync("gofmt", ["-w", schemaFile]);
     const provenance = Object.fromEntries(
       inputs.map((file) => [
         file,
@@ -192,6 +199,7 @@ export async function generate(action, repository = root) {
       ts,
       JSON.stringify(manifest, null, 2) + "\n",
       readFileSync(replayFile, "utf8"),
+      readFileSync(schemaFile, "utf8"),
     ];
     for (const [index, file] of outputs.entries()) {
       const target = join(repository, file);

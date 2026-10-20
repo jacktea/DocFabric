@@ -1,5 +1,15 @@
 # First PostgreSQL migrations — P0-T012 / P0-T013 / P0-T015
 
+## P1-T004 forward Document protocol migration
+
+`0010_document_protocol.sql` adds `document_create_requests` (24h atomic replay)
+and `document_list_snapshots` (15m scoped permission-bound management snapshots).
+Domain identity, same-Space membership and unique Locale reuse 0001 constraints;
+no old migration is changed. The manifest now has 10 versions and 32 tables.
+Creation validates formal KDoc and same-Project applicability/Owner in its HTTP
+transaction; the database JSONB columns alone do not enforce those service rules.
+See [ADR-014](../../docs/adr/ADR-014-document-creation-management.md).
+
 P1-T001 adds `0005_identity_projects.sql` without changing 0001–0004: explicit
 Organization memberships, expiring/revocable hashed bearer credentials, atomic
 Project creation results and list snapshot handles. There are now 24 public tables

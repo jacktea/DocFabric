@@ -2,6 +2,51 @@
   "version": 1,
   "entries": [
     {
+      "id": "p1-t004-filter-needs-space",
+      "operationId": "listProjectDocuments",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "query": { "collectionId": "collection-1" }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [{ "pointer": "/collectionId", "code": "invalid" }]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p1-t004-empty-filter-result",
+      "operationId": "listSpaceDocuments",
+      "request": {
+        "path": { "spaceId": "space-1" },
+        "query": { "collectionId": "collection-1" }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": { "items": [], "nextCursor": null }
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "listProjects-masked-404",
       "operationId": "listProjects",
       "request": {

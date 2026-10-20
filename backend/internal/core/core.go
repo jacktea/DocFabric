@@ -4,7 +4,8 @@
 // grant management. P1-T002 adds the Space lifecycle (list/create/read/rename
 // and explicit Project/Space archive). P1-T003 adds Collection structure
 // operations and Document membership read/replace. P1-T009 adds product
-// versions with the default initial value rule; unowned operations retain
+// versions with the default initial value rule. P1-T004 implements Document
+// creation and management lists; unowned operations retain
 // an honest 501 after authorization.
 package core
 
@@ -111,8 +112,8 @@ func (a *API) UpdateProject(ctx context.Context, r coreapi.UpdateProjectRequestO
 	return a.projectOperation(ctx, "update", r.ProjectId, r)
 }
 
-func (a *API) ListProjectDocuments(context.Context, coreapi.ListProjectDocumentsRequestObject) (coreapi.ListProjectDocumentsResponseObject, error) {
-	return nil, ErrNotImplemented
+func (a *API) ListProjectDocuments(ctx context.Context, r coreapi.ListProjectDocumentsRequestObject) (coreapi.ListProjectDocumentsResponseObject, error) {
+	return a.projectOperation(ctx, "project-document-list", r.ProjectId, r)
 }
 
 func (a *API) ListSpaces(ctx context.Context, r coreapi.ListSpacesRequestObject) (coreapi.ListSpacesResponseObject, error) {
@@ -139,10 +140,10 @@ func (a *API) ArchiveProject(ctx context.Context, r coreapi.ArchiveProjectReques
 	return a.projectOperation(ctx, "project-archive", r.ProjectId, r)
 }
 
-func (a *API) ListSpaceDocuments(context.Context, coreapi.ListSpaceDocumentsRequestObject) (coreapi.ListSpaceDocumentsResponseObject, error) {
-	return nil, ErrNotImplemented
+func (a *API) ListSpaceDocuments(ctx context.Context, r coreapi.ListSpaceDocumentsRequestObject) (coreapi.ListSpaceDocumentsResponseObject, error) {
+	return a.projectOperation(ctx, "space-document-list", r.SpaceId, r)
 }
 
-func (a *API) CreateDocument(context.Context, coreapi.CreateDocumentRequestObject) (coreapi.CreateDocumentResponseObject, error) {
-	return nil, ErrNotImplemented
+func (a *API) CreateDocument(ctx context.Context, r coreapi.CreateDocumentRequestObject) (coreapi.CreateDocumentResponseObject, error) {
+	return a.projectOperation(ctx, "document-create", r.SpaceId, r)
 }

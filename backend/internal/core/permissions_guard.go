@@ -28,21 +28,7 @@ func (a *API) pendingHandler(w http.ResponseWriter, r *http.Request, fallback ht
 	p := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/v1"), "/"), "/")
 	t := pendingTarget{action: "read", write: r.Method != "GET"}
 	matched := false
-	if len(p) == 3 && p[0] == "projects" && p[2] == "documents" {
-		// Space list/create moved to their own business implementation in
-		// P1-T002; only the still-unimplemented aggregation view remains here.
-		t.project = p[1]
-		matched = r.Method == "GET"
-		if t.write {
-			t.action = "manage_project"
-		}
-	} else if len(p) == 3 && p[0] == "spaces" && p[2] == "documents" {
-		t.space = p[1]
-		matched = r.Method == "GET" || r.Method == "POST"
-		if t.write {
-			t.action = "edit"
-		}
-	} else if len(p) >= 2 && p[0] == "documents" {
+	if len(p) >= 2 && p[0] == "documents" {
 		// Document identity read and membership replacement moved to their own
 		// business implementation in P1-T003; only draft/revisions remain here.
 		t.document = p[1]

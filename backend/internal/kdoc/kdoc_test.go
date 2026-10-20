@@ -4,10 +4,19 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
 )
+
+// The binary must carry the complete formal schema, including Unicode and all
+// definitions, so validation never depends on its launch directory.
+func TestEmbeddedFormalSchemaMatchesSource(t *testing.T) {
+	if !reflect.DeepEqual(NewFormal().schema, loadSchema(t)) {
+		t.Fatal("embedded schema differs from formal source")
+	}
+}
 
 func loadSchema(t *testing.T) any {
 	t.Helper()

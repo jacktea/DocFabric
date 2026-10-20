@@ -541,6 +541,7 @@ func (s *projectSession) updateCollection(id string) (*projectResponse, error) {
 // ---- Document identity read and membership replacement ----
 
 type documentRow struct {
+	owner                                           *string
 	id, project, space, version, docMode, spaceMode string
 	projectArchived, spaceArchived                  bool
 	memberRole, grantRole, docGrant                 string
@@ -565,7 +566,7 @@ func (r documentRow) role() string {
 	return highestRole(applicable, spaceGrant, r.docGrant)
 }
 
-const selectDocument = `SELECT d.id,d.project_id,d.space_id,d.metadata_version,d.permission_mode,
+const selectDocument = `SELECT d.owner_user_id,d.id,d.project_id,d.space_id,d.metadata_version,d.permission_mode,
  s.permission_mode,(s.lifecycle='archived'),(p.lifecycle='archived'),
  COALESCE(m.role::text,''),COALESCE(g.role::text,''),COALESCE(dg.role::text,'')
  FROM documents d
@@ -576,14 +577,19 @@ const selectDocument = `SELECT d.id,d.project_id,d.space_id,d.metadata_version,d
 
 func scanDocument(row pgx.Row) (documentRow, error) {
 	var r documentRow
-	err := row.Scan(&r.id, &r.project, &r.space, &r.version, &r.docMode,
+	err := row.Scan(&r.owner, &r.id, &r.project, &r.space, &r.version, &r.docMode,
 		&r.spaceMode, &r.spaceArchived, &r.projectArchived, &r.memberRole, &r.grantRole, &r.docGrant)
 	return r, err
 }
 
 func documentOf(r documentRow, organization, principal string, membership coreapi.Membership, variants []coreapi.VariantSummary) coreapi.Document {
+	owner := nullable.NewNullNullable[coreapi.NullableId]()
+	if r.owner != nil {
+		owner = nullable.NewNullableWithValue(coreapi.NullableId(*r.owner))
+	}
 	return coreapi.Document{
-		DocumentId: r.id, ProjectId: r.project, SpaceId: r.space,
+		OwnerUserId: owner,
+		DocumentId:  r.id, ProjectId: r.project, SpaceId: r.space,
 		Membership: membership, Variants: variants,
 		Authorization: coreapi.AuthorizationContext{
 			PrincipalId: principal, OrganizationId: organization, ProjectId: r.project,
@@ -651,7 +657,7 @@ func (s *projectSession) documentRepresentation(r documentRow, organization stri
 		return coreapi.Document{}, err
 	}
 	variants := []coreapi.VariantSummary{}
-	vrows, err := s.tx.Query(s.ctx, `SELECT v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title
+	vrows, err := s.tx.Query(s.ctx, `SELECT v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,w.applicable_product_version_ids
  FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
  WHERE v.document_id=$1 ORDER BY v.locale`, r.id)
 	if err != nil {
@@ -660,10 +666,19 @@ func (s *projectSession) documentRepresentation(r documentRow, organization stri
 	for vrows.Next() {
 		var v coreapi.VariantSummary
 		var approved, review *int
-		if err = vrows.Scan(&v.Locale, &v.EditorialState, &approved, &review, &v.Title); err != nil {
+		var audience coreapi.Audience
+		var versions []byte
+		if err = vrows.Scan(&v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience, &versions); err != nil {
 			vrows.Close()
 			return coreapi.Document{}, err
 		}
+		v.Audience = &audience
+		var ids coreapi.ProductVersionIds
+		if err = json.Unmarshal(versions, &ids); err != nil {
+			vrows.Close()
+			return coreapi.Document{}, err
+		}
+		v.ApplicableProductVersionIds = &ids
 		v.ApprovedRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
 		if approved != nil {
 			v.ApprovedRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*approved))

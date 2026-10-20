@@ -4,6 +4,9 @@
 
 ## ADR Status
 
+[ADR-014 — Document creation and management lists](ADR-014-document-creation-management.md)
+为 Accepted，承接 P1-T004 的真实创建、Owner/Locale 元数据与权限过滤快照列表；验收归 P1-T004。
+
 2026-10-17，P0-T003 将已冻结方向写成八份正式 ADR。`Accepted` 表示技术决策已采纳，不表示 Schema、服务、UI、权限或发布流程已经实现。任务验收与自审见 [P0-T003 证据](../issues/evidence/P0-T003.md)。
 
 业务语义以 [最终设计决策](../design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)为准；旧原型/状态表中的待确认提案由该最终章节覆盖。[选定稿及纠正](../design/REVIEW-INDEX.md)、[状态矩阵](../design/STATE-ACCEPTANCE-MATRIX.md)仍是后续实现验收依据。范围按 [PHASE-0 P0-T003](../plans/PHASE-0.md#p0-t003-建立-adr)承接，未重开设计审批。

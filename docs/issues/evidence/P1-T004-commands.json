@@ -1,0 +1,165 @@
+{
+  "date": "2026-10-20",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "7d9e9bbd7c57daa26f5a4e846377329e2c37ca8a",
+  "owner": "Codex (GPT-6)",
+  "evidenceKind": "Actual local command exit codes and derived summaries; self-review, not independent review. All commands use cwd above unless explicitly stated.",
+  "commands": [
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Final Review source: root Node 57/57, Admin 3/3, Renderer 9/9, generated client transport and all Go package tests pass."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Final Review source: complete root/workspace Prettier, checkJs, TypeScript and Go lint pass."
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Final Review source: all workspace outputs and Go binaries build."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "Final Review source: all contracts/fixtures/protocol/migration inputs valid and all five generated outputs reproduce."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "Final Review source: OpenAPI 0.8.0 / 29 operations; all output bytes reproduce."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "Final Review candidate: 590 real HTTP responses validated; all six suites pass. Includes exact omitted-versus-empty filter binding and unknown Collection continuation rejection; full 494 historical responses retained."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T004-audit.mjs",
+      "exitCode": 0,
+      "result": "Review/self_review_pending: 40 changed files, 805 protected files, 93 other Issues and 9 Gates unchanged, all 96 old cases/247 old exchanges/28 sequences and 9 migrations preserved."
+    },
+    {
+      "command": "git status --short --branch",
+      "exitCode": 0,
+      "result": "Clean codex/phase-1-knowledge-core; actual HEAD 7d9e9bbd7c57daa26f5a4e846377329e2c37ca8a, versions.go last implementation ecb8241bb343d8fbf470fd010aa11038bac10f16."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T009-audit.mjs",
+      "exitCode": 0,
+      "result": "Preflight fixed-baseline audit passed: Done/self_review_passed, 798 protected files. P0-EXIT/T003/T009 dependency evidence read; historical evidence unchanged."
+    },
+    {
+      "command": "pnpm codegen",
+      "exitCode": 1,
+      "result": "First new embedded Go Schema generation rejected literal Unicode BOM by gofmt. Fixed generator to emit escaped non-ASCII characters without changing parsed schema; source-equality test added."
+    },
+    {
+      "command": "pnpm codegen",
+      "exitCode": 0,
+      "result": "Generated OpenAPI 0.8.0 / 29 operations, Go/TS binding/provenance and embedded formal KDoc schema."
+    },
+    {
+      "command": "go test ./internal/core ./internal/kdoc",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "exitCode": 0,
+      "result": "Initial implementation compiles; existing Core and KDoc unit tests pass."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "First real run detected PostgreSQL locale sorting disagreed with strict ASCII identity ordering. Fixed Document ORDER BY with COLLATE C; retained validator assertion."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "New test capture mislabeled archived draft PUT as getDocument; formal validator rejected unspecified 409. Fixed capture operation mapping."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "582 live HTTP responses validated; all six suites pass."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "588 responses after late-persistence rollback, HTTP-created identity PATCH and scoped editor creation tests; existing 494 responses retained."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 1,
+      "result": "Historical fixture mutation test assumed array index 0 was listProjects-request; new entries exposed this brittle assumption. Changed test to select the named fixture, preserving its negative assertion."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3 match pins."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 1,
+      "result": "Prettier found new api-protocol test formatting; formatted only affected files."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Full root Node, workspace and Go tests pass, including generated client/server fixture transport and full embedded Schema equality."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 2,
+      "result": "checkJs found two implicitly-any test selector parameters. Added explicit JSDoc any annotations following existing test style."
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "All workspace TypeScript/frontend outputs and Go binaries build."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "Formal contracts, migrations, validators, protocol and codegen reproduce; 102 cases, 249 exchanges / 28 sequences."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "All five generated outputs byte-reproducible for OpenAPI 0.8.0, including runtime KDoc schema."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Root Prettier/checkJs/Go and all workspace lint pass."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "exitCode": 1,
+      "result": "Table count was updated to 32 but explicit expectedTables list still lacked the two new protocol tables. Added both names; no assertion removed."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "Fresh and upgrade databases: ownership/membership/Primary, Locale uniqueness, monotonic and immutable history, optimistic concurrency pass."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "Real binary startup/configuration/unreachable rejection, health, unauthenticated business routes 401, SIGTERM exit 0 and no leaked DB connections."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "Real worker success/retry/dead-letter/concurrent claiming, SKIP LOCKED, SIGTERM and no leaked DB connections pass."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "exitCode": 0,
+      "result": "10 ordered versions / 32 tables; replay, drift rejection, transactional DDL rollback, KDoc and immutable history checks pass in disposable database, not application DB."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "589 live responses after continuation validation fix: a changed unknown Collection filter returns uniform INVALID_CURSOR instead of 422."
+    }
+  ]
+}

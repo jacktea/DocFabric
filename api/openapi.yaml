@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core REST API
-  version: 0.7.0
+  version: 0.8.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -272,6 +272,14 @@ paths:
         reader search. Filter effective Space/Document permissions before titles
         and counts. Collection membership grants no access. No Site Active data.
       parameters:
+        - name: spaceId
+          in: query
+          schema: { $ref: "#/components/schemas/Id" }
+          description: Optional owner Space in this Project; required when filtering by Collection
+        - name: collectionId
+          in: query
+          schema: { $ref: "#/components/schemas/Id" }
+          description: Same-Space membership filter; requires spaceId
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -295,6 +303,10 @@ paths:
       operationId: listSpaceDocuments
       summary: List authorized Documents owned by one Space
       parameters:
+        - name: collectionId
+          in: query
+          schema: { $ref: "#/components/schemas/Id" }
+          description: Same-Space membership filter; never grants access
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -1449,6 +1461,9 @@ components:
       required:
         [locale, title, editorialState, approvedRevision, reviewRevision]
       properties:
+        audience: { $ref: "#/components/schemas/Audience" }
+        applicableProductVersionIds:
+          { $ref: "#/components/schemas/ProductVersionIds" }
         locale: { $ref: "#/components/schemas/Locale" }
         title: { $ref: "#/components/schemas/Name" }
         editorialState:
@@ -1470,6 +1485,9 @@ components:
         extra identities or Spaces. Server enforces unique Locale entries and
         validates all revision references against this identity and Locale.
       properties:
+        ownerUserId:
+          $ref: "#/components/schemas/NullableId"
+          description: Optional metadata label only; confers no permissions
         documentId: { $ref: "#/components/schemas/Id" }
         projectId: { $ref: "#/components/schemas/Id" }
         spaceId: { $ref: "#/components/schemas/Id" }
@@ -1484,6 +1502,9 @@ components:
       additionalProperties: false
       required: [locale, title, audience, body, membership]
       properties:
+        ownerUserId:
+          $ref: "#/components/schemas/NullableId"
+          description: Omitted means null; non-null must be a member of this Project and its Organization. Metadata only, no ACL grant.
         locale: { $ref: "#/components/schemas/Locale" }
         title: { $ref: "#/components/schemas/Name" }
         audience: { $ref: "#/components/schemas/Audience" }

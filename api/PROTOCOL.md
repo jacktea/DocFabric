@@ -1,5 +1,25 @@
 # Core HTTP protocol — P0-T010
 
+## P1-T004 Document creation and management
+
+OpenAPI 0.8.0 executes the three existing Document creation/list routes.
+See [ADR-014](../docs/adr/ADR-014-document-creation-management.md).
+Project lists accept spaceId; Collection filtering requires a determined Space.
+Hidden parents mask as 404 before cursor checks; invalid same-Space Collection
+references give uniform 422. Lists filter the complete Document permission chain
+before exposing titles and aggregate each identity once across Locales/memberships.
+Snapshot handles bind route/Project/Space/Collection/limit/principal/generation
+for 15 minutes and keep representations fixed in ASCII identity order.
+
+Creation accepts optional nullable ownerUserId as a label, never an ACL input.
+applicableProductVersionIds omission alone copies the Project default (null → []);
+explicit [] remains empty. References must exist in the same Project, any registry
+state. The shared formal KDoc validator also rejects duplicate block IDs.
+Domain inserts and 24h durable replay record form one transaction; replay rechecks
+Space and Document edit permission/archive without recomputing the initial default.
+Metadata membership PATCH retains its existing If-Match basis; draft/revisions
+remain unimplemented business operations owned by T005/T006.
+
 Formal wire shapes are in [openapi.yaml](openapi.yaml), version 0.7.0. P1-T001
 implements the four Project operations against PostgreSQL; P1-T010 adds the two
 permission operations; P1-T002 implements the six Space lifecycle operations

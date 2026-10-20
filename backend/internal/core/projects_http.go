@@ -42,8 +42,10 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		collectionSingle := strings.HasPrefix(path, "/collections/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		documentSingle := strings.HasPrefix(path, "/documents/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		versionSingle := strings.HasPrefix(path, "/versions/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
+		projectDocuments := len(segment) == 3 && segment[0] == "projects" && segment[2] == "documents" && r.Method == "GET"
+		spaceDocuments := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "documents" && (r.Method == "GET" || r.Method == "POST")
 		if !(permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
-			collectionSingle || documentSingle || versionSingle ||
+			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments ||
 			collection && (r.Method == "GET" || r.Method == "POST") ||
 			single && (r.Method == "GET" || r.Method == "PATCH")) {
 			a.pendingHandler(w, r, fallback)
@@ -96,6 +98,24 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
 		var err error
 		switch {
+		case projectDocuments:
+			result, e := a.ListProjectDocuments(ctx, coreapi.ListProjectDocumentsRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitListProjectDocumentsResponse(w)
+			}
+		case spaceDocuments && r.Method == "GET":
+			result, e := a.ListSpaceDocuments(ctx, coreapi.ListSpaceDocumentsRequestObject{SpaceId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitListSpaceDocumentsResponse(w)
+			}
+		case spaceDocuments:
+			result, e := a.CreateDocument(ctx, coreapi.CreateDocumentRequestObject{SpaceId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateDocumentResponse(w)
+			}
 		case permission:
 			id := strings.TrimSuffix(strings.TrimPrefix(path, "/projects/"), "/permissions")
 			if r.Method == "PUT" {
@@ -292,6 +312,13 @@ func (p *projectResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) e
 	return p.write(w)
 }
 func (p *projectResponse) VisitGetDocumentResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitListProjectDocumentsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitListSpaceDocumentsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error { return p.write(w) }
 func (p *projectResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }

@@ -1,6 +1,11 @@
 # P0-T011 codegen spike
 
-The input is [Core OpenAPI 3.1, version 0.7.0](../../api/openapi.yaml), including all 29 operations and the external [KDoc V1 Schema](../../packages/kdoc-schema/schema.json). Neither formal input is changed by generation.
+The input is [Core OpenAPI 3.1, version 0.8.0](../../api/openapi.yaml), including all 29 operations and the external [KDoc V1 Schema](../../packages/kdoc-schema/schema.json). Neither formal input is changed by generation.
+
+P1-T004 additionally generates `backend/internal/kdoc/schema.gen.go` from the exact
+formal Schema for runtime validation. It preserves all Unicode and definitions;
+codegen:check and a complete source-equality test guard drift. The service uses
+the existing Go validator, including duplicate block IDs, without runtime file I/O.
 
 From the repository root, with the pinned toolchain installed:
 

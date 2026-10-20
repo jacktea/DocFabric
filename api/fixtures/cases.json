@@ -2,6 +2,110 @@
   "version": 1,
   "entries": [
     {
+      "id": "p1-t004-owner-create",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": { "spaceId": "space-1" },
+        "headers": { "idempotency-key": "document-owner-0001" },
+        "body": {
+          "locale": "en",
+          "title": "Guide",
+          "audience": "Private",
+          "ownerUserId": "user-1",
+          "applicableProductVersionIds": [],
+          "membership": { "collectionIds": [], "primaryCollectionId": null },
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": []
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p1-t004-null-owner-create",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": { "spaceId": "space-1" },
+        "headers": { "idempotency-key": "document-owner-0002" },
+        "body": {
+          "locale": "zh-CN",
+          "title": "Guide",
+          "audience": "Customer",
+          "ownerUserId": null,
+          "membership": { "collectionIds": [], "primaryCollectionId": null },
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": []
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p1-t004-owner-shape-rejected",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": { "spaceId": "space-1" },
+        "headers": { "idempotency-key": "document-owner-0003" },
+        "body": {
+          "locale": "en",
+          "title": "Guide",
+          "audience": "Public",
+          "ownerUserId": {},
+          "membership": { "collectionIds": [], "primaryCollectionId": null },
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": []
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "p1-t004-project-space-collection-filter",
+      "operationId": "listProjectDocuments",
+      "direction": "request",
+      "input": {
+        "path": { "projectId": "project-1" },
+        "query": {
+          "spaceId": "space-1",
+          "collectionId": "collection-1",
+          "limit": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p1-t004-space-collection-filter",
+      "operationId": "listSpaceDocuments",
+      "direction": "request",
+      "input": {
+        "path": { "spaceId": "space-1" },
+        "query": { "collectionId": "collection-1", "limit": 1 }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p1-t004-filter-shape-rejected",
+      "operationId": "listProjectDocuments",
+      "direction": "request",
+      "input": {
+        "path": { "projectId": "project-1" },
+        "query": { "spaceId": "bad space" }
+      },
+      "expect": "invalid"
+    },
+    {
       "id": "listProjects-request",
       "operationId": "listProjects",
       "direction": "request",

@@ -1,5 +1,13 @@
 # API Contracts
 
+Current delivery (P1-T004): **0.8.0, 16 paths / 29 operations**. Document creation
+and both management lists now execute against PostgreSQL; only the four draft/
+Revision operations remain 501. Optional Owner and Space/Collection filters are
+formal additive fields, with per-Variant Audience/applicability in live responses.
+See [ADR-014](../docs/adr/ADR-014-document-creation-management.md) and
+[evidence](../docs/issues/evidence/P1-T004.md). The older delivery notes below
+describe their own historical steps.
+
 [openapi.yaml](openapi.yaml) 是 [P0-T009](../docs/issues/phase-0/P0-T009.md)
 交付的正式 OpenAPI 3.1.0 合同，P1-T001 更新为版本 0.3.0。T011 的 [codegen](../tools/codegen/README.md) 覆盖全部 15 操作；P1-T001 已实现四个 Project 操作的真实身份、授权与 PostgreSQL 持久化。其他 11 个操作仍为 501。新增组织 masking 404、创建重放归档 409 和可选 `template: blank`，原有 fixture 语义保留并增加三条协议交换；不可将 fixture probe 当成其余业务通过。
 
@@ -84,13 +92,13 @@ metadata PATCH 要求同目标的强 If-Match，未携带为 428；不支持弱�
 变更输入/仍在执行分别拒绝；权限与归档重验不因重放绕过。具体顺序、期限、绑定、
 恢复与运行时义务以正式协议为准。T010 不交付服务、UI 或 codegen，也不放行 P0-EXIT。
 
-[fixture 矩阵](fixtures/cases.json) 是离线测试索引，不是新 API wire format；96 条
-已按 T010 迁移的显式输入，覆盖每个 operation 的 request/response 成功形状及 36 条反例。
+[fixture 矩阵](fixtures/cases.json) 是离线测试索引，不是新 API wire format；102 条
+已按 T010 迁移的显式输入，覆盖每个 operation 的 request/response 成功形状及 38 条反例。
 包含 nullable 批准基准、零 membership/默认初始化输入、缺 Space/Locale/保存基准、
 伪造授权、多个 Primary、重复版本、HTML/Tiptap、重复块 ID 和 moving latest。
 反例只证明合同拒绝，不证明服务端真实拒绝、批准、并发事务或发布原子性。
 
-[协议矩阵](fixtures/protocol.json)另有 247 个完整交换和 28 个序列，覆盖各操作全部
+[协议矩阵](fixtures/protocol.json)另有 249 个完整交换和 28 个序列，覆盖各操作全部
 声明错误状态、冲突/批准/Locale 一致性、受限信息泄露反例、分页完整性与幂等重放。
 矩阵的 request/input.headers 为解析后的 HTTP 字段包（大小写不敏感，重复拒绝），
 response.input 为 headers/body；Bearer 身份由传输层提供，不在 fixture 存令牌。

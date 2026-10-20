@@ -1293,7 +1293,10 @@ type CreateDocument struct {
 
 	// Membership 0..N distinct Collections of the owning Space for the same Document identity. primaryCollectionId is null or exactly one member of collectionIds. The server verifies same-Space ownership/existence and membership; JSON Schema alone cannot prove these relations. No ACL or Site navigation is created by membership. No reparenting via this DTO.
 	Membership Membership `json:"membership"`
-	Title      Name       `json:"title"`
+
+	// OwnerUserId Omitted means null; non-null must be a member of this Project and its Organization. Metadata only, no ACL grant.
+	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
+	Title       Name                          `json:"title"`
 }
 
 // CreateProject defines model for CreateProject.
@@ -1365,10 +1368,13 @@ type Document struct {
 	DocumentId    Id                   `json:"documentId"`
 
 	// Membership 0..N distinct Collections of the owning Space for the same Document identity. primaryCollectionId is null or exactly one member of collectionIds. The server verifies same-Space ownership/existence and membership; JSON Schema alone cannot prove these relations. No ACL or Site navigation is created by membership. No reparenting via this DTO.
-	Membership Membership       `json:"membership"`
-	ProjectId  Id               `json:"projectId"`
-	SpaceId    Id               `json:"spaceId"`
-	Variants   []VariantSummary `json:"variants"`
+	Membership Membership `json:"membership"`
+
+	// OwnerUserId Optional metadata label only; confers no permissions
+	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
+	ProjectId   Id                            `json:"projectId"`
+	SpaceId     Id                            `json:"spaceId"`
+	Variants    []VariantSummary              `json:"variants"`
 }
 
 // DocumentConflict defines model for DocumentConflict.
@@ -2251,8 +2257,14 @@ type UpdateSpace struct {
 
 // VariantSummary defines model for VariantSummary.
 type VariantSummary struct {
+	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
+	ApplicableProductVersionIds *ProductVersionIds `json:"applicableProductVersionIds,omitempty"`
+
 	// ApprovedRevision Exact revision for this Document/Locale, or null when none
 	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience *Audience `json:"audience,omitempty"`
 
 	// EditorialState Editorial display only; no global published state and no API-definition review state
 	EditorialState VariantSummaryEditorialState `json:"editorialState"`
@@ -2460,6 +2472,12 @@ type ArchiveProjectParams struct {
 
 // ListProjectDocumentsParams defines parameters for ListProjectDocuments.
 type ListProjectDocumentsParams struct {
+	// SpaceId Optional owner Space in this Project; required when filtering by Collection
+	SpaceId *Id `form:"spaceId,omitempty" json:"spaceId,omitempty"`
+
+	// CollectionId Same-Space membership filter; requires spaceId
+	CollectionId *Id `form:"collectionId,omitempty" json:"collectionId,omitempty"`
+
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
@@ -2544,6 +2562,9 @@ type CreateCollectionParams struct {
 
 // ListSpaceDocumentsParams defines parameters for ListSpaceDocuments.
 type ListSpaceDocumentsParams struct {
+	// CollectionId Same-Space membership filter; never grants access
+	CollectionId *Id `form:"collectionId,omitempty" json:"collectionId,omitempty"`
+
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
@@ -4845,6 +4866,32 @@ func (siw *ServerInterfaceWrapper) ListProjectDocuments(w http.ResponseWriter, r
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListProjectDocumentsParams
 
+	// ------------- Optional query parameter "spaceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "spaceId", r.URL.Query(), &params.SpaceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "spaceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "collectionId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "collectionId", r.URL.Query(), &params.CollectionId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "collectionId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "collectionId", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "cursor" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -5508,6 +5555,19 @@ func (siw *ServerInterfaceWrapper) ListSpaceDocuments(w http.ResponseWriter, r *
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListSpaceDocumentsParams
+
+	// ------------- Optional query parameter "collectionId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "collectionId", r.URL.Query(), &params.CollectionId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "collectionId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "collectionId", Err: err})
+		}
+		return
+	}
 
 	// ------------- Optional query parameter "cursor" -------------
 

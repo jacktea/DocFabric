@@ -16,14 +16,14 @@ const matrix = () =>
     readFileSync(resolve(repoRoot, "api/fixtures/cases.json"), "utf8"),
   );
 
-test("real OpenAPI validator, local KDoc reference and all 96 request/response cases", async () => {
+test("real OpenAPI validator, local KDoc reference and all 102 request/response cases", async () => {
   const report = await checkOpenAPI();
   assert.equal(report.operations, 29);
-  assert.equal(report.cases, 96);
+  assert.equal(report.cases, 102);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    36,
+    38,
   );
 });
 
@@ -87,7 +87,9 @@ test("route, auth failure and strict schema drift fail closed", async () => {
 test("fixture expectations, coverage and identities cannot silently drift", async () => {
   const api = await loadOpenAPI();
   const wrong = matrix();
-  wrong.entries[0].expect = "invalid";
+  wrong.entries.find(
+    (/** @type {any} */ e) => e.id === "listProjects-request",
+  ).expect = "invalid";
   assert.throws(() => checkCases(api, wrong), /listProjects-request/);
   const unknown = matrix();
   unknown.entries[0].expect = "skip";

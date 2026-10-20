@@ -185,6 +185,12 @@ export function validateExchange(api, exchange) {
     errors.push("428 requires missing If-Match");
   if (response.status < 400) {
     if (
+      operationId === "listProjectDocuments" &&
+      request.query?.collectionId &&
+      !request.query?.spaceId
+    )
+      errors.push("Collection filter requires a Space");
+    if (
       operationId === "createRevision" &&
       body.sourceWorkingCopyVersion !== request.body.expectedWorkingCopyVersion
     )
@@ -265,6 +271,17 @@ export function validateExchange(api, exchange) {
       if (body.items.length > (request.query?.limit ?? 50))
         errors.push("page exceeds limit");
       for (const item of body.items) {
+        if (
+          ["listProjectDocuments", "listSpaceDocuments"].includes(operationId)
+        ) {
+          if (request.query?.spaceId && item.spaceId !== request.query.spaceId)
+            errors.push("Document Space filter mismatch");
+          if (
+            request.query?.collectionId &&
+            !item.membership.collectionIds.includes(request.query.collectionId)
+          )
+            errors.push("Document Collection filter mismatch");
+        }
         if (
           operationId === "listProjects" &&
           item.organizationId !== request.query?.organizationId
