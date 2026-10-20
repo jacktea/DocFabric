@@ -723,11 +723,11 @@
       "phase": 2,
       "epic": "P2-E02",
       "title": "Properties、Locale 与引用编辑",
-      "status": "Review",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P1-EXIT", "P2-T005", "P2-T004"],
       "owner": "Codex (GPT-6)",
-      "review": "self_review_pending",
+      "review": "self_review_passed",
       "path": "phase-2/P2-T006.md"
     },
     {
