@@ -105,7 +105,7 @@ go list -m
 pnpm -r list --depth -1
 ```
 
-`go.work` 当前仅引用 [backend](./backend/README.md) 的真实 `go.mod`；Go 源码包括 KDoc validator/migration、跨端 CLI、T011 生成的 Core 绑定与 fixture-only probe、P0-T014 的 Core Server 骨架（`cmd/server` + `internal/server`/`internal/core`，业务操作仍为 501 缺口）以及 P0-T015 的 Outbox Worker 骨架（`cmd/worker` + `internal/worker`，仅 probe handler，业务 producer 归后续 Phase）。生成器在独立 `tools/codegen` Go module 中固定，不加入运行 workspace。根级私有 `package.json` 是 pnpm 管理入口，`pnpm-workspace.yaml` 发现 `apps/*` 与 `packages/*`；[core-client](./packages/core-client/README.md) 是首个实际 TS 子包，其余应用仍未实现。
+`go.work` 当前仅引用 [backend](./backend/README.md) 的真实 `go.mod`；Go 源码包括 KDoc validator/migration、跨端 CLI、P0-T011 生成的 Core 绑定与 fixture-only probe、已有 49 个正式操作实现的 Core Server，以及 P0-T015 Outbox Worker。P1-T011 已增加事务内业务 producer 与配对审计；Worker 仍仅 probe handler，业务消费者归后续 Phase。生成器在独立 `tools/codegen` Go module 中固定，不加入运行 workspace。根级私有 `package.json` 是 pnpm 管理入口，`pnpm-workspace.yaml` 发现 `apps/*` 与 `packages/*`；[core-client](./packages/core-client/README.md) 提供生成的 TS 合同；Admin/Renderer 当前仍为离线 fixture 实现。
 
 | 目录                                                                          | 用途与当前交付                                                                                                                                                                                                                                   |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -138,7 +138,7 @@ pnpm validate-contracts
 
 由 [P0-T019](./docs/issues/phase-0/P0-T019.md) 整合交付。目标是新开发者克隆仓库后，只依赖仓库内文档即可完成从环境准备到全部入口启动、健康检查与退出；无需阅读任何聊天记录。除注明 cwd 外，全部命令在仓库根目录执行。
 
-当前四个入口的边界（如实）：Core Server 已实现 Project 和权限操作，其余业务在授权后仍返回 501；Outbox Worker 只有 `outbox.probe` 事件类型，Admin Web 使用离线开发 fixture，Site Renderer 只消费离线 AirPLM fixture —— 本工作流验证的是"入口可启动、健康可观测、退出干净"，不是业务功能。
+当前四个入口的边界：Core Server 已实现正式 OpenAPI 0.11.0 的 49 个操作及事务变更 producer；Outbox Worker 只注册 `outbox.probe` handler，业务事件真实失败/重试/死信；Admin Web 使用离线开发 fixture，Site Renderer 只消费离线 AirPLM fixture。本工作流验证入口启动、健康与退出，业务验证另见各 Issue 的真实集成证据。
 
 ### 1. 前置工具
 

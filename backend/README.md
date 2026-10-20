@@ -32,7 +32,7 @@ Go Modular Monolith 的 module 入口为 `github.com/jacktea/DocFabric/backend`�
 | `cmd/kdocvalidate/`、`cmd/kdocmigrate/`、`cmd/codegenspike/` | KDoc/迁移跨端比对与 codegen spike 入口                                                                                                                                                                                                                                                                                          |
 | `migrations/`                                                | 首批 PostgreSQL Migration 与存储层数据约束（P0-T012/T013）及 outbox `last_error` 列（P0-T015 `0004_outbox_worker.sql`）                                                                                                                                                                                                         |
 
-P1-T001 的项目 API 已交付；P1-T010 已补齐 Space/Document 有效权限；P1-T002 交付 Space 生命周期与 Project/Space 显式归档（ADR-011）；P1-T003 交付 Collection 结构操作与 Document membership 读改（ADR-012），Document 创建/编辑/审核与发布仍归后续 Issue。
+P1-T001 的项目 API、T010 的有效权限、T002 的双归档、T003 的 Collection 结构与 membership、T004～T006 的 Document/WorkingCopy/Revision/编校、T007 的 Asset、T008 的 Snippet、T009 的产品版本和 T011 的事务变更/审计均已实现；发布与业务事件消费者归后续 Phase。上表内旧交付阶段标记保留历史范围，当前合同为 OpenAPI 0.11.0 的 49 个操作。
 
 ## Server 骨架（P0-T014）
 
