@@ -4,7 +4,7 @@ Last updated: 2026-10-20
 
 ## Current Stage
 
-2026-10-20 P2-T005 在 `codex/phase-2-editor-admin` 从干净基线 `f5b86d1c0803c9a59e31c9eb68e0c2b8349e6a15` 开工，Owner Codex (GPT-6)，已完成 Refinement 与 Planned → Ready → In Progress → **Review / self_review_pending**。Tiptap Block-first Editor、稳定块 ID、Context/Properties、草稿并发保存、精确两步提审与归档已实现。根六项、28 项前端测试、真实浏览器/Core/PostgreSQL 89 次请求/响应契约校验、16 个新截图与固定基线审计通过；[证据](docs/issues/evidence/P2-T005.md)。待候选提交后单独自审，尚未声明 Done；未推送。
+2026-10-20 P2-T005 在 `codex/phase-2-editor-admin` 从干净基线 `f5b86d1c0803c9a59e31c9eb68e0c2b8349e6a15` 开工，Owner Codex (GPT-6)，已完成 Refinement 与 Planned → Ready → In Progress → Review → **Done / self_review_passed（单独自审，非独立审查）**。Tiptap Block-first Editor、稳定块 ID、Context/Properties、草稿并发保存、精确两步提审与归档已实现。根六项、29 项前端测试、真实浏览器/Core/PostgreSQL 89 次请求/响应契约校验、16 个新截图与固定基线审计通过；[证据](docs/issues/evidence/P2-T005.md)。Review 实现候选 `ceea4c8` 与自审修复 `8445b3b` 后单独复核通过，[自审记录](docs/issues/evidence/P2-T005-review.md)。Phase 2 已完成 5/15；下一候选只准备 [P2-T006 交接](docs/issues/handoffs/P2-T006-next-session.md)，未认领。变更仅本地，未推送。
 
 2026-10-20 P2-T004 从干净实际基线 `f64b164e93bb09ca6e583fd6f9b13911a5f587bb` 开工，Owner Gemini 3.8 Flash；开工前 `P2-T003-audit.mjs` exit 0（876 个历史文件逐字节保护）。Planned → Ready → In Progress → Review → **Done / self_review_passed（单独自审通过，非独立审查）**。已交付 Space 管理与内容结构四页体系（选定原型 5381cb407acd4f02b3c9dacdaa087597 空间管理列表、55434780443a4991890f936bc704e50c 空间概览、1677ec2b21ab4fd4b0f515b45758fb12 空间内容结构、1f3ef54bcad747e49515014e99126178 空间权限、fe3eb236c4dc46f6b843ff5a5cc600ff 空间设置），严格落实同一文档多 occurrence 不复制、移除 membership 与归档区分、Collection 无 ACL、归档写入限制及状态矩阵全覆盖。根六项检查、19 项前端单元测试全绿（含 7 项 Space 管理新增测试），18 个场景 Headless Chrome 自动化截图通过（含 6 个 P2-T004 全景与响应式场景），固定实际基线审计 exit 0（881 个历史文件逐字节保护）。Phase 2 当前已交付 4/15 项；仅准备 [P2-T005 Block-first Document Editor 交接](docs/issues/handoffs/P2-T005-next-session.md)，未启动。变更只在本地分支 `codex/phase-2-editor-admin`，未推送。
 
@@ -310,7 +310,7 @@ Document 元数据 ETag 同事务轮换；forward 0011（11 迁移 / 32 表）�
 
 设计审批前置已满足；本轮已取得精确候选实际远端 CI 成功结果，P0-EXIT 经单独自审已 Done。T018 已按人工决定使用 RustFS 替代 MinIO，Gate 名称已对齐。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、真实发布编排仍属后续阶段。以下是后续路线，下一项仍需新会话授权与开工复核。
 
-1. P0-EXIT 与 P1-EXIT 均已 **Done**；Phase 1 的 `P1-T001`～`P1-T012` 全部 **12/12 Done**（各任务原自审通过，且经 `P1-EXIT` 跨模型独立复核确认；见 [T012 证据](docs/issues/evidence/P1-T012.md) 与 [P1-EXIT 证据](docs/issues/evidence/P1-EXIT.md)）。Phase 2 已在 `codex/phase-2-editor-admin` 启动，P2-T001～P2-T004 当前 Done / self_review_passed（4/15）；下一候选 [P2-T005](docs/issues/handoffs/P2-T005-next-session.md) 仍 Planned / outline，未认领/执行。
+1. P0-EXIT 与 P1-EXIT 均已 **Done**；Phase 1 的 `P1-T001`～`P1-T012` 全部 **12/12 Done**（各任务原自审通过，且经 `P1-EXIT` 跨模型独立复核确认；见 [T012 证据](docs/issues/evidence/P1-T012.md) 与 [P1-EXIT 证据](docs/issues/evidence/P1-EXIT.md)）。Phase 2 已在 `codex/phase-2-editor-admin` 启动，P2-T001～P2-T005 当前 Done / self_review_passed（5/15）；下一候选 [P2-T006](docs/issues/handoffs/P2-T006-next-session.md) 仍 Planned / outline，未认领/执行。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
 3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike、首批 PostgreSQL Migration 与数据约束（`P0-E06`）已交付；有效 ACL、归档写入拒绝与真实服务事务归 Phase 1+。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
@@ -322,7 +322,7 @@ Document 元数据 ETag 同事务轮换；forward 0011（11 迁移 / 32 表）�
 | ------------------------------ | ----------- | -------------------------------------------------------------------------------------------- |
 | Phase 0 Architecture Bootstrap | Done        | P0-T001～P0-T021 Done（21/21）；P0-EXIT Done；Phase 0 已合并并推送 main                      |
 | Phase 1 Knowledge Core         | Done        | P1-T001～P1-T012 Done（12/12）；P1-EXIT Done（[证据](docs/issues/evidence/P1-EXIT.md)）      |
-| Phase 2 Editor & Admin         | In Progress | 共用 codex/phase-2-editor-admin；P2-T001～P2-T004 Done（4/15），其他 11 项 Planned / outline |
+| Phase 2 Editor & Admin         | In Progress | 共用 codex/phase-2-editor-admin；P2-T001～P2-T005 Done（5/15），其他 10 项 Planned / outline |
 | Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                          |
 | Phase 4 Search                 | Not Started | 管理搜索依赖 Core/基础权限，读者搜索依赖 Phase 3 Active Publication                          |
 | Phase 5 FAQ                    | Not Started | 依赖编辑/编校基础、Phase 3 发布与 Phase 4 搜索                                               |

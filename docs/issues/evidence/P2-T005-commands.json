@@ -1,6 +1,8 @@
 {
   "issue": "P2-T005",
   "baseline": "f5b86d1c0803c9a59e31c9eb68e0c2b8349e6a15",
+  "reviewCandidate": "ceea4c8bf11d805d0bc7fd13dfed692b4b8dcbcc",
+  "reviewFixCandidate": "8445b3b10cd638f8a3691e15dd24982db6bfac6c",
   "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
   "commands": [
     {
@@ -92,6 +94,11 @@
       "command": "git diff --check",
       "exitCode": 0,
       "result": "no whitespace errors"
+    },
+    {
+      "command": "docker rm -fv docfabric-editor-9611 docfabric-editor-9611-storage",
+      "exitCode": 0,
+      "result": "removed the two disposable containers left by early exit-13 harness iteration"
     }
   ],
   "earlierFailures": [

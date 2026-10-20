@@ -6,6 +6,8 @@
 
 ## Git 基线与准入
 
+前序实现候选 `ceea4c8bf11d805d0bc7fd13dfed692b4b8dcbcc`，自审修复候选 `8445b3b10cd638f8a3691e15dd24982db6bfac6c`，随后有本地 Done/自审收尾提交；新任务以现场 HEAD 为准。
+
 P2-T005 开工基线为 `f5b86d1c0803c9a59e31c9eb68e0c2b8349e6a15`，它不是本新任务的开工 HEAD。P2-T005 本地完成的候选与自审提交以 Git 为准。先运行：
 
 ```sh
