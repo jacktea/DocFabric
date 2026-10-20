@@ -540,7 +540,7 @@ func (s *projectSession) list(q url.Values) (*projectResponse, error) {
 	}
 	// Lock current visible inputs before checking the generation. No titles from
 	// an old snapshot are returned after any membership change.
-	rows, err := s.tx.Query(s.ctx, selectProject+" WHERE p.organization_id=$1 ORDER BY p.id FOR SHARE OF p", org, s.principal)
+	rows, err := s.tx.Query(s.ctx, selectProject+` WHERE p.organization_id=$1 ORDER BY p.id COLLATE "C" FOR SHARE OF p`, org, s.principal)
 	if err != nil {
 		return nil, err
 	}

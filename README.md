@@ -1,5 +1,10 @@
 # DocFabric
 
+P1-T012 联合验收已实现并完成验证，等待 Review 后单独自审：
+十二套真实 PostgreSQL/HTTP/RustFS 场景覆盖 49 个操作，1260 条响应及 477 条事件/配对审计；
+修正四类列表受数据库区域排序影响的问题。见 [联合证据](docs/issues/evidence/P1-T012.md)。
+正式合同和十五迁移保持不变；P1-EXIT 仍需单独判定，无完整 UI/发布/搜索完成声明。
+
 P1-T011 接入核心业务变更 Outbox 与同事务不可变审计，正式内部契约为
 [Core Events V1](api/events/README.md)，forward 0015（15 迁移 / 43 表）。
 HTTP OpenAPI 保持 0.11.0。Worker 仍只注册 probe；业务通知真实进入重试/死信，

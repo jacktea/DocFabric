@@ -639,7 +639,7 @@
       "phase": 1,
       "epic": "P1-E04",
       "title": "Knowledge Core API 联合验收",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": [
         "P0-EXIT",
@@ -654,8 +654,8 @@
         "P1-T010",
         "P1-T011"
       ],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex (GPT-6)",
+      "review": "self_review_pending",
       "path": "phase-1/P1-T012.md"
     },
     {

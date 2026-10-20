@@ -208,7 +208,7 @@ func (s *projectSession) listVersions(project string, q url.Values) (*projectRes
 	}
 	// Lock the visibility input before reading the generation, mirroring the
 	// Space list: no keys from an older authorization state are returned.
-	rows, err := s.tx.Query(s.ctx, selectVersion+" WHERE v.project_id=$1 ORDER BY v.id FOR SHARE OF v", project)
+	rows, err := s.tx.Query(s.ctx, selectVersion+` WHERE v.project_id=$1 ORDER BY v.id COLLATE "C" FOR SHARE OF v`, project)
 	if err != nil {
 		return nil, err
 	}

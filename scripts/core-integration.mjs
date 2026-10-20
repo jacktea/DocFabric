@@ -168,12 +168,14 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Events)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Events|KnowledgeCore)Integration",
     ],
     { cwd: new URL("../backend", import.meta.url), env, encoding: "utf8" },
   );
   const validator = compileAPI(await loadOpenAPI());
   let captures = 0;
+  let jointCaptures = 0;
+  const coveredOperations = new Set();
   for (const line of tests.stdout.split("\n")) {
     const marker = line.indexOf("LIVE_CONTRACT ");
     if (marker < 0) {
@@ -192,11 +194,28 @@ try {
       JSON.stringify({ capture, errors: validation.errors }),
     );
     captures++;
+    if (capture.suite === "knowledge-core") jointCaptures++;
+    coveredOperations.add(capture.operationId);
   }
   assert.equal(tests.status, 0, tests.stderr);
-  assert(captures >= 80, "insufficient live response coverage");
+  assert(
+    captures - jointCaptures >= 1140,
+    "predecessor live response coverage lost",
+  );
+  assert(jointCaptures > 0, "joint API journey was not executed");
+  const formalOperations = Object.values((await loadOpenAPI()).paths).flatMap(
+    (path) =>
+      Object.values(path)
+        .filter((op) => op && typeof op === "object" && "operationId" in op)
+        .map((op) => op.operationId),
+  );
+  assert.deepEqual(
+    [...coveredOperations].sort(),
+    formalOperations.sort(),
+    "missing live HTTP operation coverage",
+  );
   console.log(
-    `PASS: ${captures} actual HTTP responses validated against formal OpenAPI schemas and headers.`,
+    `PASS: ${captures} actual HTTP responses (${captures - jointCaptures} predecessor + ${jointCaptures} joint) validated against formal OpenAPI schemas and headers; all ${coveredOperations.size} operations covered.`,
   );
   const events = compileCoreEvents();
   const payloads = query(

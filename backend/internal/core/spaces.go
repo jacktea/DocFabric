@@ -299,7 +299,7 @@ func (s *projectSession) listSpaces(project string, q url.Values) (*projectRespo
 	}
 	// Lock current visible inputs before checking the generation, mirroring the
 	// Project list: no titles from an older authorization state are returned.
-	rows, err := s.tx.Query(s.ctx, selectSpace+" WHERE s.project_id=$1 ORDER BY s.id FOR SHARE OF s", project, s.principal)
+	rows, err := s.tx.Query(s.ctx, selectSpace+` WHERE s.project_id=$1 ORDER BY s.id COLLATE "C" FOR SHARE OF s`, project, s.principal)
 	if err != nil {
 		return nil, err
 	}

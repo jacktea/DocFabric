@@ -318,7 +318,7 @@ func (s *projectSession) listCollections(space string, q url.Values) (*projectRe
 	}
 	// Lock the Space visibility input before reading the generation, mirroring
 	// the Space list: no titles from an older authorization state are returned.
-	rows, err := s.tx.Query(s.ctx, selectCollection+" WHERE c.space_id=$1 ORDER BY c.id FOR SHARE OF s", space, s.principal)
+	rows, err := s.tx.Query(s.ctx, selectCollection+` WHERE c.space_id=$1 ORDER BY c.id COLLATE "C" FOR SHARE OF s`, space, s.principal)
 	if err != nil {
 		return nil, err
 	}

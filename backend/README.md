@@ -1,5 +1,12 @@
 # Backend
 
+P1-T012 adds a reproducible cross-module API journey to `pnpm core:integration`:
+12 real PostgreSQL/HTTP/RustFS suites, 1260 captured responses covering all 49
+operations, and 477 paired Core events/audits. It preserves the original eleven
+suites and fixes four snapshot lists to use the protocol's ASCII identity order
+independently of database locale. See [joint evidence](../docs/issues/evidence/P1-T012.md).
+No HTTP contract, generated binding, migration or production Worker handler changes.
+
 P1-T011 adds authenticated transactional Core change notifications and immutable
 audit under [ADR-019](../docs/adr/ADR-019-core-change-events-audit.md), with the
 [private V1 event contract](../api/events/README.md). Forward 0015 brings **15
