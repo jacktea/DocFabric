@@ -1,8 +1,14 @@
 # Phase 1 — Knowledge Core
 
+P1-T007 经 Review 后单独同模型自审通过，**Done / self_review_passed（非独立审查）**：OpenAPI 0.10.0 的
+Project 级 Asset 库（创建/列表/读取/默认 AltText、追加不可变版本、精确 (assetId, version) 字节读取，
+真实 RustFS 对象存储）、986 条真实响应及全部根/smoke 证据见 [本项](P1-T007.md)。
+当前 Done **9/12**；P1-EXIT 未放行。
+P1-T008 只准备[交接提示词](../handoffs/P1-T008-next-session.md)，未认领或执行。
+以下段落保留 T007 开工前的交接背景；实时状态以 registry.json 为准。
+
 P1-T006 经 Review 后单独同模型自审通过，**Done / self_review_passed（非独立审查）**：OpenAPI 0.9.0 的精确 Revision
 和正式编校动作、886 条真实响应及全部根/smoke 证据见 [本项](P1-T006.md)。
-当前 Done **8/12**；P1-EXIT 未放行。
 P1-T007 只准备[交接提示词](../handoffs/P1-T007-next-session.md)，未认领或执行。
 以下段落保留 T006 开工前的交接背景；实时状态以 registry.json 为准。
 

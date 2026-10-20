@@ -154,6 +154,46 @@
       "command": "node docs/issues/evidence/P1-T007-audit.mjs",
       "exitCode": 0,
       "result": "In Progress audit: 46 changed files inside the allowed set, 822 protected historical files, 93 other Issues, nine Gates, all 111/264/28 historical fixture entries and their text preserved as pure appends, twelve historical migrations preserved, no Go/npm dependency change, Compose RustFS digest read not duplicated, .gitignore negation present, no development secret in evidence or code. Review/Done audit follows after evidence/status updates."
+    },
+    {
+      "command": "git commit (implementation candidate 4b0db1ba40c507ee707316824d99112c461011f5); registry Review/self_review_pending",
+      "exitCode": 0,
+      "result": "Clean worktree Review candidate after all eleven acceptance commands exited 0 on that source."
+    },
+    {
+      "command": "git diff c797e4c0b4809bd57286e4018199b605e3d01d21 4b0db1ba40c507ee707316824d99112c461011f5 (separate same-model self-review of all 49 changed/new files)",
+      "exitCode": 0,
+      "result": "Reviewed authorization/archive precedence, object-write-then-commit ordering and compensation, replay scope/fingerprints, ETag/principal binding, immutable SQL and triggers, generated interface/schema/fixture consistency, scripts and documents. Two findings: explicit JSON null for name/defaultAltText passed json.Unmarshal untouched (accepted as empty on create, silent no-op on PATCH) although the contract forbids null; listAssets ordered by database locale (en_US) instead of the protocol's ASCII identity order, exposed by mixed-case random identities. Not independent review."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "After adding the null rejections, the Node contract validator rejected a listAssets page as 'list order is not strictly ascending' (a_qS… before a_V3… under en_US collation). Fixed with ORDER BY a.id COLLATE \"C\". Observation for follow-up: other list queries use the same locale ordering but their tests only insert lowercase fixed identities; recorded, not changed here."
+    },
+    {
+      "command": "pnpm core:integration (twice)",
+      "exitCode": 0,
+      "result": "Both runs: 986 actual HTTP responses validated (four new null-rejection responses); TestAssetsIntegration PASS with stable byte order."
+    },
+    {
+      "command": "pnpm toolchain:check; pnpm lint; pnpm test; pnpm build; pnpm validate-contracts; pnpm codegen:check",
+      "exitCode": 0,
+      "result": "Corrected source: all six exit 0; Node 57/57, Admin 3/3, Renderer 9/9, strict transport replay 382 exchanges / 39 operations, all Go packages pass."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke; pnpm db:constraints; pnpm server:smoke; pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "Corrected source: all four exit 0; no disposable containers remain."
+    },
+    {
+      "command": "git commit (self-review fix 6327972c1ea26548c848a53c6cb224b0ee396cb1)",
+      "exitCode": 0,
+      "result": "Final implementation candidate: assets.go null rejection and byte-ordered listing, plus live assertions. Then Done/self_review_passed (self-review, not independent review)."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T007-audit.mjs",
+      "exitCode": 0,
+      "result": "Closing Done/self_review_passed audit on the final source: changed files inside the allowed set, 822 protected historical files, 93 other Issues and nine Gates unchanged, all historical fixtures and twelve migrations preserved, every acceptance command recorded with exit 0."
     }
   ]
 }

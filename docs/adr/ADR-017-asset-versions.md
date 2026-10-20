@@ -72,7 +72,7 @@ production stays S3-compatible.
 
 ## Validation
 
-Actual PostgreSQL, RustFS and HTTP evidence (982 contract-validated live
+Actual PostgreSQL, RustFS and HTTP evidence (986 contract-validated live
 responses), failure repairs and the separate self-review are recorded in
 `docs/issues/evidence/P1-T007.md`; offline fixtures are contract evidence only.
 No UI, Snippet, publication, search or translation behavior is delivered.
