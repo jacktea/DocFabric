@@ -41,7 +41,7 @@
     {
       "command": "pnpm test",
       "exitCode": 0,
-      "result": "58 root script tests, 44 admin tests at this run, 9 renderer tests, 61 Adapter tests and Go tests passed; subsequent final admin suite below covers 45 tests"
+      "result": "Post-candidate full run: 58 root script tests, 45 admin tests, 9 renderer tests, 61 Adapter tests and Go tests passed. Final cross-page cleanup fix separately revalidated with 46 admin tests, lint, build, Core/browser and audit below."
     },
     {
       "command": "pnpm build",
@@ -61,7 +61,7 @@
     {
       "command": "pnpm --dir apps/admin-web test",
       "exitCode": 0,
-      "result": "45/45 passed, including 11 new recovery/diff tests"
+      "result": "Final post-review-fix: 46/46 passed, including 12 new recovery/diff tests and a write interleaved inside cross-page removal"
     },
     {
       "command": "node scripts/admin-editor-core.mjs (development runs 1-2)",
@@ -86,7 +86,7 @@
     {
       "command": "node docs/issues/evidence/P2-T007-audit.mjs",
       "exitCode": 0,
-      "result": "In Progress audit: fixed actual baseline, 999 protected historical files, 93 other Issues and 9 Gates unchanged; 15 migrations and 39 historical screenshots preserved. Review/Done audit will be repeated at closure."
+      "result": "In Progress, Review and final Done/self_review_passed audit EXIT 0: 26 changed files, 999 protected historical files, 93 other Issues and 9 Gates unchanged; 15 migrations, 39 historical screenshots and all old report entries preserved; git diff --check also passed."
     }
   ]
 }
