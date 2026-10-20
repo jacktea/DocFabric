@@ -37,6 +37,7 @@ export const SpaceContentStructureTab: React.FC<
     type: "collection" | "document" | "space";
     id: string;
   }>({ type: "space", id: space.id });
+  const [activeMembership, setActiveMembership] = useState<string | null>(null);
 
   // 模态弹窗状态
   const [addMembershipModalOpen, setAddMembershipModalOpen] = useState(false);
@@ -432,12 +433,13 @@ export const SpaceContentStructureTab: React.FC<
                                   return (
                                     <div
                                       key={`${sub.id}-${doc.id}`}
-                                      onClick={() =>
+                                      onClick={() => {
                                         setSelectedNode({
                                           type: "document",
                                           id: doc.id,
-                                        })
-                                      }
+                                        });
+                                        setActiveMembership(sub.id);
+                                      }}
                                       className={`flex items-center justify-between py-1.5 px-2 rounded-md cursor-pointer text-xs transition-colors ${
                                         isDocSelected
                                           ? "bg-brand-100/70 text-brand-900 font-medium"
@@ -502,12 +504,13 @@ export const SpaceContentStructureTab: React.FC<
                           return (
                             <div
                               key={`${col.id}-${doc.id}`}
-                              onClick={() =>
+                              onClick={() => {
                                 setSelectedNode({
                                   type: "document",
                                   id: doc.id,
-                                })
-                              }
+                                });
+                                setActiveMembership(col.id);
+                              }}
                               className={`flex items-center justify-between py-1.5 px-2 rounded-md cursor-pointer text-xs transition-colors ${
                                 isDocSelected
                                   ? "bg-brand-100/70 text-brand-900 font-medium"
@@ -566,9 +569,10 @@ export const SpaceContentStructureTab: React.FC<
                 return (
                   <div
                     key={doc.id}
-                    onClick={() =>
-                      setSelectedNode({ type: "document", id: doc.id })
-                    }
+                    onClick={() => {
+                      setSelectedNode({ type: "document", id: doc.id });
+                      setActiveMembership(null);
+                    }}
                     className={`flex items-center justify-between py-2 px-2.5 rounded-lg cursor-pointer text-xs transition-colors ${
                       isDocSelected
                         ? "bg-brand-100/70 text-brand-900 font-medium"
@@ -630,6 +634,23 @@ export const SpaceContentStructureTab: React.FC<
 
               {/* 文档基本信息 */}
               <div>
+                <button
+                  type="button"
+                  className="text-xs text-brand-700 mb-3 underline"
+                  onClick={() => {
+                    const query = new URLSearchParams({
+                      documentId: selectedDoc.id,
+                      locale: selectedDoc.locales[0] ?? "zh-CN",
+                      demo: "editor",
+                      ...(activeMembership
+                        ? { context: activeMembership }
+                        : {}),
+                    });
+                    window.location.hash = `/project/${space.projectId}/documents?${query}`;
+                  }}
+                >
+                  在此目录上下文打开编辑器 →
+                </button>
                 <div className="flex items-center gap-2 mb-1">
                   <span
                     className={`text-[10px] font-medium px-2 py-0.5 rounded border ${

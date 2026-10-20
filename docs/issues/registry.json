@@ -711,11 +711,11 @@
       "phase": 2,
       "epic": "P2-E02",
       "title": "Block-first Document Editor",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Review",
+      "specification": "execution",
       "depends_on": ["P1-EXIT", "P2-T001", "P2-T003"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex (GPT-6)",
+      "review": "self_review_pending",
       "path": "phase-2/P2-T005.md"
     },
     {

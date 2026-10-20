@@ -1,0 +1,287 @@
+.document-editor {
+  color: #263044;
+}
+.editor-action,
+.editor-primary {
+  border-radius: 5px;
+  padding: 5px 9px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.editor-action:hover {
+  background: #f1f0ff;
+  color: #4936cb;
+}
+.editor-primary {
+  color: white;
+  background: #5540d9;
+  border: 1px solid #5540d9;
+}
+.document-editor button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+.document-editor button:focus-visible,
+.document-editor a:focus-visible,
+.document-editor input:focus-visible {
+  outline: 2px solid #7b67ec;
+  outline-offset: 3px;
+}
+.editor-context {
+  width: 220px;
+  flex-shrink: 0;
+}
+.editor-properties {
+  width: 270px;
+  flex-shrink: 0;
+  background: #fefefe;
+}
+.editor-properties dt {
+  font-size: 11px;
+  color: #7c8293;
+  margin-bottom: 8px;
+}
+.editor-properties dd {
+  font-size: 12px;
+}
+.context-occurrence {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid #e4e4ed;
+  border-radius: 5px;
+  padding: 12px;
+  margin-top: 12px;
+  background: white;
+}
+.context-occurrence.active {
+  color: #4c34c6;
+  background: #f1eeff;
+  border-color: #c7bdf7;
+  border-left: 3px solid #6047e6;
+}
+.context-occurrence small {
+  font-size: 10px;
+  opacity: 0.65;
+}
+.editor-input {
+  display: block;
+  border: 1px solid #d8dbe4;
+  border-radius: 5px;
+  padding: 8px;
+  width: 100%;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.editor-page {
+  position: relative;
+}
+.tiptap {
+  position: relative;
+  outline: none;
+  min-height: 280px;
+  font-size: 15px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.tiptap > .block-rail {
+  position: relative;
+  display: block;
+  height: 0;
+  margin: 0;
+  left: -34px;
+  top: 5px;
+  width: 34px;
+  opacity: 0;
+  font-size: 12px;
+  line-height: 24px;
+  z-index: 2;
+}
+.block-rail button {
+  padding: 0 3px;
+  background: white;
+  color: #857f9d;
+}
+.block-rail button:focus-visible {
+  outline: 2px solid #7b67ec;
+}
+.tiptap[contenteditable="false"] > .block-rail {
+  display: none;
+}
+.tiptap > .block-rail:hover,
+.tiptap > .block-rail:focus-within,
+.tiptap > .block-rail:has(+ :hover) {
+  opacity: 1;
+}
+.tiptap > * {
+  margin: 0 0 18px;
+}
+.tiptap h1,
+.tiptap h2,
+.tiptap h3,
+.tiptap h4 {
+  font-weight: 650;
+  margin-top: 24px;
+  line-height: 1.5;
+}
+.tiptap h1 {
+  font-size: 28px;
+}
+.tiptap h2 {
+  font-size: 21px;
+}
+.tiptap h3 {
+  font-size: 18px;
+}
+.tiptap ul {
+  list-style: disc;
+  padding-left: 24px;
+}
+.tiptap ol {
+  list-style: decimal;
+  padding-left: 24px;
+}
+.tiptap blockquote,
+.tiptap aside {
+  border-left: 3px solid #bcb1ed;
+  background: #f5f3ff;
+  padding: 14px 18px;
+  border-radius: 5px;
+}
+.tiptap pre {
+  background: #142033;
+  color: #e2e8f0;
+  border-radius: 7px;
+  padding: 16px;
+  font-size: 12px;
+  overflow: auto;
+}
+.tiptap code {
+  font-family: ui-monospace, monospace;
+}
+.tiptap p code {
+  background: #eeecf8;
+  padding: 2px 4px;
+}
+.tiptap table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+}
+.tiptap td,
+.tiptap th {
+  border: 1px solid #d8dbe7;
+  padding: 8px;
+  vertical-align: top;
+  min-width: 70px;
+}
+.tiptap th {
+  background: #f5f3ff;
+}
+.tiptap a {
+  color: #5945d4;
+  text-decoration: underline;
+}
+.tiptap .reference-block {
+  border: 1px solid #dad4ef;
+  background: #f8f7fd;
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.block-controls {
+  position: sticky;
+  top: 8px;
+  z-index: 3;
+  width: fit-content;
+  background: #ffffffed;
+  border-radius: 5px;
+  opacity: 0;
+}
+.editor-page:hover .block-controls,
+.editor-page:focus-within .block-controls {
+  opacity: 1;
+}
+.editor-menu {
+  position: absolute;
+  z-index: 10;
+  width: 230px;
+  background: white;
+  border: 1px solid #ddd9ed;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px #27205220;
+  padding: 5px;
+}
+.editor-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  font-size: 13px;
+  border-radius: 4px;
+}
+.editor-menu button:hover,
+.editor-menu button:focus {
+  background: #f2efff;
+  outline: none;
+  color: #4e37cb;
+}
+.editor-bubble {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  gap: 3px;
+  width: fit-content;
+  background: white;
+  border: 1px solid #ddd9ed;
+  box-shadow: 0 4px 12px #28205218;
+  border-radius: 6px;
+  padding: 4px;
+}
+.editor-bubble button {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.editor-bubble button[aria-pressed="true"] {
+  background: #ece8ff;
+}
+.editor-dialog::backdrop {
+  background: #17203366;
+  backdrop-filter: blur(2px);
+}
+@media (max-width: 1279px) {
+  .editor-properties {
+    width: 220px;
+  }
+  .editor-context {
+    width: 180px;
+  }
+  .editor-page {
+    padding: 24px;
+  }
+}
+@media (max-width: 1000px) {
+  .editor-columns {
+    flex-wrap: wrap;
+    overflow-y: auto;
+  }
+  .editor-canvas {
+    flex-basis: 100%;
+    overflow-y: visible;
+    order: 1;
+  }
+  .editor-context,
+  .editor-properties {
+    width: 100%;
+    max-height: 280px;
+    border-bottom: 1px solid #e3e4ed;
+    order: 0;
+  }
+  .editor-properties {
+    order: 2;
+  }
+  .editor-title {
+    font-size: 24px;
+  }
+}

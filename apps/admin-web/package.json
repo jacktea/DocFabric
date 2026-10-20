@@ -12,6 +12,11 @@
     "test": "node --experimental-strip-types --test src/tests/*.test.ts"
   },
   "dependencies": {
+    "@docfabric/core-client": "workspace:*",
+    "@docfabric/kdoc-tiptap": "workspace:*",
+    "@tiptap/core": "3.32.0",
+    "@tiptap/pm": "3.32.0",
+    "@tiptap/react": "3.32.0",
     "react": "19.0.0",
     "react-dom": "19.0.0"
   },

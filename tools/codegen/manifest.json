@@ -13,9 +13,9 @@
     "tools/codegen/go-server.yaml": "37bf532154eb5cfa7d5efb541996df9dcbc6e503184f8436b6dfed84d85fa425",
     "tools/codegen/go.mod": "fb4eef4dee831150b83f953002e6f5e687f446b8d8e530f5522e66dbb69a0ac8",
     "tools/codegen/go.sum": "a7d735a736538478c64c990e3d15e11115654b0e5fb0f022f29e37c78e14996a",
-    "package.json": "4b587ac21c5b9ad800dda0ace07ca182312f5e2d994d4094d3373d406644ac05",
+    "package.json": "eab433298bc29de82b17a789ce826eb29b2a3da0f7bb11cce8a2dec7049ffbf0",
     "packages/core-client/package.json": "6d767ef7f0db419ad05b963c1c74cc86a5613a04260c22aaf4f6f1d34a510961",
-    "pnpm-lock.yaml": "4c47723f23fd9e49bf933ef774e31f9f7d55fb3f1660016f78e54a60d52537d5",
+    "pnpm-lock.yaml": "d58b6290861a87a98a117550b7fbb30e9afd4ab0552ac0803c84d99ef4bf9086",
     "scripts/api-codegen.mjs": "240f076a253981af4955b6d628579a19dde6570683bd8a61ace1b26675849124"
   }
 }

@@ -5,6 +5,11 @@ import { Icon } from "../common/Icon.tsx";
 import { DocumentManagementView } from "../documents/DocumentManagementView.tsx";
 import { SpaceListView } from "../spaces/SpaceListView.tsx";
 import { SpaceDetailView } from "../spaces/SpaceDetailView.tsx";
+const DocumentEditor = React.lazy(() =>
+  import("../editor/DocumentEditor.tsx").then((module) => ({
+    default: module.DocumentEditor,
+  })),
+);
 
 interface WorkspaceSlotProps {
   currentProject: Project;
@@ -22,6 +27,13 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   initialSpaceTab = "overview",
 }) => {
   const currentNav = PROJECT_NAV_ITEMS.find((item) => item.id === activeRoute);
+  const [editorHash, setEditorHash] = useState(window.location.hash);
+  React.useEffect(() => {
+    const update = () => setEditorHash(window.location.hash);
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  const editorParams = new URLSearchParams(editorHash.split("?")[1] ?? "");
 
   // Space 模块内部视图导航状态
   const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(
@@ -82,6 +94,27 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
   // P2-T003 文档管理聚合列表视图 (对应原型 1bfebb39ecba44d7bc775b4dd6c84205)
   if (activeRoute === "documents") {
+    const documentId = editorParams.get("documentId");
+    if (documentId)
+      return (
+        <React.Suspense
+          fallback={
+            <main role="status" className="p-10">
+              正在加载编辑器…
+            </main>
+          }
+        >
+          <DocumentEditor
+            key={`${currentProject.id}/${documentId}/${editorParams.get("locale") ?? "zh-CN"}/${editorParams.get("demo")}/${editorParams.get("scenario")}`}
+            projectId={currentProject.id}
+            documentId={documentId}
+            locale={editorParams.get("locale") ?? "zh-CN"}
+            context={editorParams.get("context")}
+            demo={editorParams.get("demo") === "editor"}
+            scenario={editorParams.get("scenario") ?? ""}
+          />
+        </React.Suspense>
+      );
     return (
       <DocumentManagementView
         currentProject={currentProject}

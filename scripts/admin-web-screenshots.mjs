@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import http from "node:http";
 import { spawn, execFileSync } from "node:child_process";
+import { editorScreenshots } from "./admin-editor-browser.mjs";
 
 const root = process.cwd();
 const distDir = path.resolve(root, "apps/admin-web/dist");
@@ -215,6 +216,9 @@ try {
   ];
 
   const results = [];
+  const previousReport = JSON.parse(
+    fs.readFileSync(path.join(outputDir, "report.json"), "utf8"),
+  );
   const tmpProfile = fs.mkdtempSync(
     path.join(os.tmpdir(), "docfabric-chrome-"),
   );
@@ -222,6 +226,15 @@ try {
   try {
     for (const s of scenarios) {
       const outFile = path.join(outputDir, `${s.name}.png`);
+      // Historical screenshots are frozen evidence from their owning Issues.
+      if (fs.existsSync(outFile)) {
+        results.push(
+          previousReport.find(
+            (/** @type {{scenario:string}} */ r) => r.scenario === s.name,
+          ),
+        );
+        continue;
+      }
       console.log(
         `Capturing scenario '${s.name}' (${s.width}x${s.height}) -> ${outFile}...`,
       );
@@ -255,6 +268,7 @@ try {
       });
     }
 
+    results.push(...(await editorScreenshots(baseUrl, outputDir)));
     const reportPath = path.resolve(
       root,
       "docs/issues/evidence/screenshots/report.json",

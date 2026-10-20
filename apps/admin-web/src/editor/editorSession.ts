@@ -1,0 +1,234 @@
+import {
+  kdocToTiptap,
+  tiptapToKdoc,
+  type KDocDocument,
+  type TiptapDocument,
+} from "@docfabric/kdoc-tiptap";
+import type {
+  EditorService,
+  EditorSnapshot,
+  SaveDraft,
+  Revision,
+} from "../services/editorService.ts";
+import { EditorError } from "../services/editorService.ts";
+
+export class EditorSession {
+  readonly service: EditorService;
+  snapshot: EditorSnapshot;
+  draft: SaveDraft;
+  activeContext: string | null;
+  dirty = false;
+  blocked = false;
+  busy = false;
+  error = "";
+  private generation = 0;
+  private saving: Promise<void> | null = null;
+  private pending: {
+    freezeKey: string;
+    submitKey: string;
+    input: {
+      expectedWorkingCopyVersion: string;
+      expectedApprovedRevision: number | null;
+    };
+    revision?: Revision;
+    editorialEtag: string;
+  } | null = null;
+  private archiveKey: string | null = null;
+  constructor(
+    service: EditorService,
+    snapshot: EditorSnapshot,
+    context?: string | null,
+  ) {
+    this.service = service;
+    this.snapshot = structuredClone(snapshot);
+    const d = snapshot.draft.value;
+    this.draft = {
+      title: d.title,
+      audience: d.audience,
+      applicableProductVersionIds: [...d.applicableProductVersionIds],
+      body: structuredClone(d.body),
+      expectedApprovedRevision: d.approvedRevision,
+    };
+    const members = snapshot.document.membership;
+    this.activeContext =
+      context && members.collectionIds.includes(context)
+        ? context
+        : members.primaryCollectionId;
+    this.content(); // fail closed before editing unknown/invalid KDoc
+  }
+  get writable() {
+    return !this.snapshot.frozen && this.snapshot.actions.includes("edit");
+  }
+  get canSubmit() {
+    return (
+      this.writable &&
+      this.snapshot.actions.includes("submit_review") &&
+      ["draft", "approved"].includes(
+        this.snapshot.editorial.value.editorialState,
+      )
+    );
+  }
+  content(): TiptapDocument {
+    const r = kdocToTiptap(this.draft.body);
+    if (!r.ok)
+      throw new Error(
+        "KDoc 无法安全加载：" +
+          r.issues.map((i) => i.path + " " + i.message).join("; "),
+      );
+    return r.value;
+  }
+  selectContext(id: string | null) {
+    if (
+      id !== null &&
+      !this.snapshot.document.membership.collectionIds.includes(id)
+    )
+      throw new Error("非当前文档的集合归属");
+    this.activeContext = id; // intentionally no I/O, no draft replacement
+  }
+  change(title: string, content: unknown) {
+    if (!this.writable || this.busy || this.pending || this.archiveKey) return;
+    const result = tiptapToKdoc(content);
+    if (!result.ok) {
+      this.error =
+        "内容不符合 KDoc：" +
+        result.issues.map((i) => i.path + " " + i.message).join("; ");
+      this.blocked = true;
+      throw new Error(this.error);
+    }
+    this.draft = {
+      ...this.draft,
+      title,
+      body: result.value as SaveDraft["body"],
+    };
+    this.dirty = true;
+    this.generation++;
+    this.error = "";
+  }
+  private fail(error: unknown) {
+    this.error =
+      error instanceof Error ? error.message : "请求失败，本地输入已保留";
+    // Never silently acquire a new concurrency basis or retry over a conflict.
+    this.blocked = true;
+    if (error instanceof EditorError && [401, 403, 404].includes(error.status))
+      this.snapshot.actions = [];
+    throw error;
+  }
+  save(): Promise<void> {
+    if (this.saving) return this.saving;
+    if (!this.dirty) return Promise.resolve();
+    if (!this.writable || this.blocked)
+      return Promise.reject(new Error(this.error || "当前为只读状态"));
+    const generation = this.generation,
+      sent = structuredClone(this.draft);
+    this.saving = (async () => {
+      try {
+        const saved = await this.service.save(
+          this.snapshot.document.documentId,
+          this.snapshot.draft.value.locale,
+          sent,
+          this.snapshot.draft.etag,
+        );
+        this.snapshot.draft = saved;
+        if (generation === this.generation) this.dirty = false;
+        this.error = "";
+      } catch (error) {
+        this.fail(error);
+      } finally {
+        this.saving = null;
+      }
+    })();
+    return this.saving;
+  }
+  retrySave() {
+    this.blocked = false;
+    return this.save();
+  }
+  async submit() {
+    if (!this.canSubmit || this.blocked || this.busy) return;
+    this.busy = true;
+    try {
+      await this.save();
+      if (this.dirty) await this.save();
+      const d = this.snapshot.draft.value;
+      this.pending ??= {
+        freezeKey: crypto.randomUUID(),
+        submitKey: crypto.randomUUID(),
+        input: {
+          expectedWorkingCopyVersion: d.workingCopyVersion,
+          expectedApprovedRevision: d.approvedRevision,
+        },
+        editorialEtag: this.snapshot.editorial.etag,
+      };
+      const p = this.pending;
+      p.revision ??= await this.service.freeze(
+        d.documentId,
+        d.locale,
+        p.input,
+        p.freezeKey,
+      );
+      this.snapshot.editorial = await this.service.decide(
+        d.documentId,
+        d.locale,
+        {
+          action: "submit",
+          revision: p.revision.revision,
+          expectedApprovedRevision: p.input.expectedApprovedRevision,
+        },
+        p.editorialEtag,
+        p.submitKey,
+      );
+      this.pending = null;
+      this.error = "";
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.busy = false;
+    }
+  }
+  get pendingSubmission() {
+    return this.pending !== null;
+  }
+  get pendingOperation() {
+    return this.pending !== null || this.archiveKey !== null;
+  }
+  get pendingArchive() {
+    return this.archiveKey !== null;
+  }
+  retryArchive() {
+    this.blocked = false;
+    return this.archive();
+  }
+  retrySubmit() {
+    this.blocked = false;
+    return this.submit();
+  }
+  async archive() {
+    if (!this.writable || this.busy || this.pending) return;
+    this.busy = true;
+    try {
+      await this.save();
+      this.archiveKey ??= crypto.randomUUID();
+      const d = this.snapshot.draft.value;
+      this.snapshot.editorial = await this.service.decide(
+        d.documentId,
+        d.locale,
+        {
+          action: "archive",
+          revision: null,
+          expectedApprovedRevision: d.approvedRevision,
+        },
+        this.snapshot.editorial.etag,
+        this.archiveKey,
+      );
+      this.snapshot.frozen = true;
+      this.archiveKey = null;
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.busy = false;
+    }
+  }
+  exportDraft(): KDocDocument {
+    return structuredClone(this.draft.body) as KDocDocument;
+  }
+}

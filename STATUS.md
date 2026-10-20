@@ -4,6 +4,8 @@ Last updated: 2026-10-20
 
 ## Current Stage
 
+2026-10-20 P2-T005 在 `codex/phase-2-editor-admin` 从干净基线 `f5b86d1c0803c9a59e31c9eb68e0c2b8349e6a15` 开工，Owner Codex (GPT-6)，已完成 Refinement 与 Planned → Ready → In Progress → **Review / self_review_pending**。Tiptap Block-first Editor、稳定块 ID、Context/Properties、草稿并发保存、精确两步提审与归档已实现。根六项、28 项前端测试、真实浏览器/Core/PostgreSQL 89 次请求/响应契约校验、16 个新截图与固定基线审计通过；[证据](docs/issues/evidence/P2-T005.md)。待候选提交后单独自审，尚未声明 Done；未推送。
+
 2026-10-20 P2-T004 从干净实际基线 `f64b164e93bb09ca6e583fd6f9b13911a5f587bb` 开工，Owner Gemini 3.8 Flash；开工前 `P2-T003-audit.mjs` exit 0（876 个历史文件逐字节保护）。Planned → Ready → In Progress → Review → **Done / self_review_passed（单独自审通过，非独立审查）**。已交付 Space 管理与内容结构四页体系（选定原型 5381cb407acd4f02b3c9dacdaa087597 空间管理列表、55434780443a4991890f936bc704e50c 空间概览、1677ec2b21ab4fd4b0f515b45758fb12 空间内容结构、1f3ef54bcad747e49515014e99126178 空间权限、fe3eb236c4dc46f6b843ff5a5cc600ff 空间设置），严格落实同一文档多 occurrence 不复制、移除 membership 与归档区分、Collection 无 ACL、归档写入限制及状态矩阵全覆盖。根六项检查、19 项前端单元测试全绿（含 7 项 Space 管理新增测试），18 个场景 Headless Chrome 自动化截图通过（含 6 个 P2-T004 全景与响应式场景），固定实际基线审计 exit 0（881 个历史文件逐字节保护）。Phase 2 当前已交付 4/15 项；仅准备 [P2-T005 Block-first Document Editor 交接](docs/issues/handoffs/P2-T005-next-session.md)，未启动。变更只在本地分支 `codex/phase-2-editor-admin`，未推送。
 
 2026-10-20 P2-T003 从干净基线 `2a541b200ad7502a35c42c18c49a54a602ac7efe` 开工，Owner Gemini 3.8 Flash；开工前 `P2-T002-audit.mjs` exit 0。Planned → Ready → In Progress → Review → **Done / self_review_passed（单独自审通过，非独立审查）**。已交付文档管理聚合列表（选定 ID 1bfebb39ecba44d7bc775b4dd6c84205），实现单行一标识（Single Row per Document Identity）、多 Collection membership 聚合展示与 Primary 明确标识（★ 主集合）、多语言 Variant 聚合展示、严格四类编校状态（草稿/审核中/已批准/已归档，严格禁止 published）、Collection Filter 严格依赖 Space Filter 级联禁用与 422 拒绝、状态矩阵全覆盖（加载中/首个空状态/无结果/错误重试/有权操作）、安全批量操作栏与新建文档弹窗。根六项检查、12 项前端单元测试全绿，12 个场景 Headless Chrome 自动化截图通过（含 4 个 P2-T003 全景与响应式场景），固定实际基线审计 exit 0（876 个历史文件逐字节保护）。Phase 2 当前已交付 3/15 项；仅准备 [P2-T004 Space 管理与内容结构四页交接](docs/issues/handoffs/P2-T004-next-session.md)，未启动。变更只本地，未推送。
@@ -316,18 +318,18 @@ Document 元数据 ETag 同事务轮换；forward 0011（11 迁移 / 32 表）�
 
 ## Phase Status
 
-| Phase                          | Status      | Notes                                                                                   |
-| ------------------------------ | ----------- | --------------------------------------------------------------------------------------- |
-| Phase 0 Architecture Bootstrap | Done        | P0-T001～P0-T021 Done（21/21）；P0-EXIT Done；Phase 0 已合并并推送 main                 |
-| Phase 1 Knowledge Core         | Done        | P1-T001～P1-T012 Done（12/12）；P1-EXIT Done（[证据](docs/issues/evidence/P1-EXIT.md)） |
+| Phase                          | Status      | Notes                                                                                        |
+| ------------------------------ | ----------- | -------------------------------------------------------------------------------------------- |
+| Phase 0 Architecture Bootstrap | Done        | P0-T001～P0-T021 Done（21/21）；P0-EXIT Done；Phase 0 已合并并推送 main                      |
+| Phase 1 Knowledge Core         | Done        | P1-T001～P1-T012 Done（12/12）；P1-EXIT Done（[证据](docs/issues/evidence/P1-EXIT.md)）      |
 | Phase 2 Editor & Admin         | In Progress | 共用 codex/phase-2-editor-admin；P2-T001～P2-T004 Done（4/15），其他 11 项 Planned / outline |
-| Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                     |
-| Phase 4 Search                 | Not Started | 管理搜索依赖 Core/基础权限，读者搜索依赖 Phase 3 Active Publication                     |
-| Phase 5 FAQ                    | Not Started | 依赖编辑/编校基础、Phase 3 发布与 Phase 4 搜索                                          |
-| Phase 6 Developer Portal       | Not Started | 依赖 Publication API 扩展、Phase 4 搜索及 API 原型                                      |
-| Phase 7 Internal Knowledge     | Not Started | 在基础权限上增强 Team / OIDC / 私有站点与受限检索                                       |
-| Phase 8 Governance             | Not Started | 依赖内容/发布/搜索/访问模型；按冻结口径验收治理与分析                                   |
-| Phase 9 Collaboration & AI     | Not Started | 明确延后；V1 UI 不依赖该能力，另行制定计划                                              |
+| Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                          |
+| Phase 4 Search                 | Not Started | 管理搜索依赖 Core/基础权限，读者搜索依赖 Phase 3 Active Publication                          |
+| Phase 5 FAQ                    | Not Started | 依赖编辑/编校基础、Phase 3 发布与 Phase 4 搜索                                               |
+| Phase 6 Developer Portal       | Not Started | 依赖 Publication API 扩展、Phase 4 搜索及 API 原型                                           |
+| Phase 7 Internal Knowledge     | Not Started | 在基础权限上增强 Team / OIDC / 私有站点与受限检索                                            |
+| Phase 8 Governance             | Not Started | 依赖内容/发布/搜索/访问模型；按冻结口径验收治理与分析                                        |
+| Phase 9 Collaboration & AI     | Not Started | 明确延后；V1 UI 不依赖该能力，另行制定计划                                                   |
 
 以上为阶段路线，尚未设定交付日期或完整 V1 发布批次；各阶段验收见 [PLAN.md](PLAN.md)与 [GATES.md](docs/issues/GATES.md)，任务状态以 [registry.json](docs/issues/registry.json) 为准。
 

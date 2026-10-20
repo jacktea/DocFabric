@@ -331,9 +331,15 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
               selectedDocIds={selectedDocIds}
               onToggleSelect={handleToggleSelect}
               onSelectAll={handleSelectAll}
-              onOpenDocument={(doc) => alert(`打开文档: ${doc.title}`)}
-              onEditDocument={(doc) => alert(`编辑草稿: ${doc.title}`)}
-              onSubmitReview={(doc) => alert(`提交审核: ${doc.title}`)}
+              onOpenDocument={(doc) => {
+                window.location.hash = `/project/${currentProject.id}/documents?documentId=${encodeURIComponent(doc.id)}&locale=${encodeURIComponent(doc.locales[0] ?? "zh-CN")}&demo=editor`;
+              }}
+              onEditDocument={(doc) => {
+                window.location.hash = `/project/${currentProject.id}/documents?documentId=${encodeURIComponent(doc.id)}&locale=${encodeURIComponent(doc.locales[0] ?? "zh-CN")}&demo=editor`;
+              }}
+              onSubmitReview={(doc) => {
+                window.location.hash = `/project/${currentProject.id}/documents?documentId=${encodeURIComponent(doc.id)}&locale=${encodeURIComponent(doc.locales[0] ?? "zh-CN")}&demo=editor`;
+              }}
               onReviewNow={(doc) => alert(`即刻审核: ${doc.title}`)}
               onCreateNewDraft={(doc) =>
                 alert(`基于当前已批准版本创建新草稿: ${doc.title}`)

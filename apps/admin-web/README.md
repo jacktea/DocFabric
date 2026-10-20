@@ -2,6 +2,22 @@
 
 React + TypeScript + Vite 管理端应用骨架，由 [P0-T016](../../docs/issues/phase-0/P0-T016.md) 交付。
 
+## P2-T005 编辑器
+
+文档列表或空间目录的打开动作可进入 `#/project/airplm/documents?documentId=doc-1&demo=editor`。该模式明确标注内存演示；`context=<collectionId>` 保留目录 occurrence。取消 `demo` 使用真实 Core HTTP 客户端，默认同源 `/api/v1`；认证失败时用“连接 Core API”填写 API 根地址和 Bearer 凭证（仅页面内存）。生产入口需将同源 `/api/v1` 反代至 Core，或使用允许跨域的部署配置。
+
+编辑器使用 Tiptap 3.32.0 与 `@docfabric/kdoc-tiptap`，草稿保存只写 WorkingCopy。提审先创建 Revision，再提交精确目标；中途失败保留幂等键与目标。Properties 当前提供只读元数据，完整 Locale/引用编辑归 P2-T006；离线恢复、三方合并归 P2-T007，修订差异归 P2-T008。Snippet/Asset 等节点保留精确引用，当前显示引用卡，不解析外部资源。历史窗口显示最近 100 条修订。
+
+当前 Project Hub、列表及 Space 入口仍使用前序 fixture 服务；本项没有改成全站统一认证/项目加载。真实编辑器严格校验 Document 的 Project 与当前 Shell 一致，未知/跨项目文档拒绝加载。可通过独立的真实集成脚本复验浏览器闭环：
+
+```sh
+pnpm build
+node scripts/admin-editor-core.mjs
+node scripts/admin-web-screenshots.mjs
+```
+
+前者使用一次性 PostgreSQL/RustFS、Core 进程和 Chrome，验证请求/响应的正式 OpenAPI，以及数据库修订数、冲突、精确审核、权限撤销和父级归档；不会访问现有业务数据库。后者使用显式 fixture 验证浏览器交互并追加 P2-T005 截图，不覆盖前序图片。
+
 ## 架构与设计规范
 
 本应用骨架严格遵守 [最终设计决定](../../docs/design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved) 与 [选定原型索引](../../docs/design/REVIEW-INDEX.md)：
@@ -55,6 +71,7 @@ pnpm --dir apps/admin-web test
 ## 依赖声明与精确版本
 
 所有直接依赖均精确固定于 `package.json`，传递依赖由根 `pnpm-lock.yaml` 锁定：
+
 - `react`: `19.0.0`
 - `react-dom`: `19.0.0`
 - `vite`: `6.2.0`
