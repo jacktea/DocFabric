@@ -167,7 +167,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets)Integration",
     ],
     { cwd: new URL("../backend", import.meta.url), env, encoding: "utf8" },
   );

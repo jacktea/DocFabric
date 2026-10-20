@@ -7,10 +7,13 @@ import { compileAPI, routes } from "./openapi-contract.mjs";
  * numbers, then the entity identifiers. Assets carry assetId before projectId.
  * @param {any} item */
 function listIdentity(item) {
+  if (item.source && item.pointer)
+    return `${item.documentId}|${item.locale}|${item.source}|${String(item.revision ?? 0).padStart(16, "0")}|${item.pointer}`;
   return (
     item.revision ??
     item.version ??
     item.assetId ??
+    item.snippetId ??
     item.documentId ??
     item.collectionId ??
     item.versionId ??
@@ -75,7 +78,8 @@ export function checkResponseSemantics(operation, status, input) {
       operation.startsWith("create") ||
         operation.startsWith("archive") ||
         operation === "applyEditorialAction" ||
-        operation === "replaceAsset",
+        operation === "replaceAsset" ||
+        operation === "approveSnippetRevision",
       "idempotency error on non-POST",
     );
   if (body.code === "STORAGE_UNAVAILABLE")
@@ -96,6 +100,9 @@ export function checkResponseSemantics(operation, status, input) {
         "updateProjectVersion",
         "updateAsset",
         "applyEditorialAction",
+        "saveSnippetDraft",
+        "approveSnippetRevision",
+        "archiveSnippet",
       ].includes(operation),
       "metadata conflict on wrong operation",
     );
@@ -218,6 +225,50 @@ export function validateExchange(api, exchange) {
   if (response.status === 428 && request.headers?.["if-match"] !== undefined)
     errors.push("428 requires missing If-Match");
   if (response.status < 400) {
+    if (operationId.includes("Snippet") && body.snippetId) {
+      if (operationId === "createSnippet") {
+        if (
+          body.projectId !== request.path?.projectId ||
+          body.name !== request.body?.name ||
+          body.lifecycle !== "active"
+        )
+          errors.push("Snippet creation identity mismatch");
+      } else if (body.snippetId !== request.path?.snippetId)
+        errors.push("Snippet identity mismatch");
+      if (body.locale !== undefined && body.locale !== request.query?.locale)
+        errors.push("Snippet Locale mismatch");
+      if (
+        operationId === "approveSnippetRevision" &&
+        (body.revision !== request.path?.revision ||
+          body.approvedAt === null ||
+          body.approvedBy === null)
+      )
+        errors.push("Snippet approval target mismatch");
+      if (
+        operationId === "saveSnippetDraft" &&
+        canonical(body.body) !== canonical(request.body?.body)
+      )
+        errors.push("Snippet saved body mismatch");
+      if (operationId === "archiveSnippet" && body.lifecycle !== "archived")
+        errors.push("Snippet archive mismatch");
+    }
+    if (operationId === "listSnippets")
+      for (const item of body.items) {
+        if (item.projectId !== request.path?.projectId)
+          errors.push("Snippet Project scope mismatch");
+      }
+    if (["listSnippetRevisions", "listSnippetReferences"].includes(operationId))
+      for (const item of body.items) {
+        if (item.snippetId !== request.path?.snippetId)
+          errors.push("Snippet list scope mismatch");
+        if (
+          operationId === "listSnippetRevisions" &&
+          (item.locale !== request.query?.locale ||
+            (request.query?.revision !== undefined &&
+              item.revision !== request.query.revision))
+        )
+          errors.push("Snippet revision filter mismatch");
+      }
     if (["getEditorial", "applyEditorialAction"].includes(operationId)) {
       if (
         body.documentId !== request.path?.documentId ||
@@ -541,7 +592,8 @@ export function validateSequence(api, sequence) {
         !(
           first.operationId.startsWith("create") ||
           first.operationId.startsWith("archive") ||
-          first.operationId === "replaceAsset"
+          first.operationId === "replaceAsset" ||
+          first.operationId === "approveSnippetRevision"
         ) ||
         current.operationId !== first.operationId ||
         canonical(current.request.path) !== canonical(first.request.path) ||

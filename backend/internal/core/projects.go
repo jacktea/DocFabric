@@ -117,6 +117,15 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "version-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
+	if operation == "snippet-list" || operation == "snippet-references" {
+		allowed = map[string]bool{"cursor": true, "limit": true}
+	}
+	if operation == "snippet-draft" || operation == "snippet-save" || operation == "snippet-freeze" || operation == "snippet-approve" || operation == "snippet-revisions" {
+		allowed["locale"] = true
+		if operation == "snippet-revisions" {
+			allowed["limit"], allowed["cursor"], allowed["revision"] = true, true, true
+		}
+	}
 	if operation == "asset-list" || operation == "asset-version-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
@@ -143,6 +152,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	}
 	var response *projectResponse
 	switch operation {
+	case "snippet-list", "snippet-create", "snippet-get", "snippet-draft", "snippet-save", "snippet-revisions", "snippet-freeze", "snippet-approve", "snippet-archive", "snippet-references":
+		target := 0
+		if operation == "snippet-approve" {
+			target = request.(int)
+		}
+		response, err = s.snippetOperation(id, query, operation, target)
 	case "revision-create", "revision-list", "editorial-get", "editorial-action":
 		response, err = s.revisionOperation(id, query, operation)
 	case "draft-get", "draft-save":

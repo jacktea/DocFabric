@@ -1,5 +1,16 @@
 # First PostgreSQL migrations — P0-T012 / P0-T013 / P0-T015
 
+## P1-T008 forward Snippet migration
+
+0014 preserves all thirteen predecessor SQL files. The manifest now has **14
+migrations / 42 tables**: snippet_working_copies, snippet_requests and
+snippet_list_snapshots add independent drafts, atomic 24h POST replay and durable
+15-minute permission-bound pagination. Identity/Project/terminal archive guards,
+revision allocation locks, metadata rotation and exact approved draft-basis checks
+complement the existing 0003 immutable body/paired terminal approval triggers.
+API permission/archive and KDoc reference validation belong to the Core service;
+the migration alone does not prove business acceptance. See ADR-018 and T008.
+
 ## P1-T007 forward Asset version migration
 
 Forward `0013_asset_versions.sql` brings **13 versions / 39 tables**. It gives

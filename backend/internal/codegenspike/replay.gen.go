@@ -1182,3 +1182,306 @@ func (s *Server) ArchiveSpace(ctx context.Context, request coreapi.ArchiveSpaceR
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) ListSnippets(ctx context.Context, request coreapi.ListSnippetsRequestObject) (coreapi.ListSnippetsResponseObject, error) {
+	e, err := prepare(ctx, "listSnippets", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListSnippets200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListSnippets400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListSnippets401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListSnippets403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListSnippets404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListSnippets422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateSnippet(ctx context.Context, request coreapi.CreateSnippetRequestObject) (coreapi.CreateSnippetResponseObject, error) {
+	e, err := prepare(ctx, "createSnippet", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateSnippet201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateSnippet400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateSnippet401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateSnippet403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateSnippet404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateSnippet409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateSnippet422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetSnippet(ctx context.Context, request coreapi.GetSnippetRequestObject) (coreapi.GetSnippetResponseObject, error) {
+	e, err := prepare(ctx, "getSnippet", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetSnippet200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetSnippet400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetSnippet401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetSnippet403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetSnippet404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetSnippet422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) GetSnippetDraft(ctx context.Context, request coreapi.GetSnippetDraftRequestObject) (coreapi.GetSnippetDraftResponseObject, error) {
+	e, err := prepare(ctx, "getSnippetDraft", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetSnippetDraft200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetSnippetDraft400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetSnippetDraft401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetSnippetDraft403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetSnippetDraft404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetSnippetDraft422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) SaveSnippetDraft(ctx context.Context, request coreapi.SaveSnippetDraftRequestObject) (coreapi.SaveSnippetDraftResponseObject, error) {
+	e, err := prepare(ctx, "saveSnippetDraft", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.SaveSnippetDraft200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.SaveSnippetDraft400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.SaveSnippetDraft401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.SaveSnippetDraft403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.SaveSnippetDraft404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.SaveSnippetDraft409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.SaveSnippetDraft412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.SaveSnippetDraft422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.SaveSnippetDraft428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) ListSnippetRevisions(ctx context.Context, request coreapi.ListSnippetRevisionsRequestObject) (coreapi.ListSnippetRevisionsResponseObject, error) {
+	e, err := prepare(ctx, "listSnippetRevisions", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListSnippetRevisions200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListSnippetRevisions400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListSnippetRevisions401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListSnippetRevisions403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListSnippetRevisions404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListSnippetRevisions422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateSnippetRevision(ctx context.Context, request coreapi.CreateSnippetRevisionRequestObject) (coreapi.CreateSnippetRevisionResponseObject, error) {
+	e, err := prepare(ctx, "createSnippetRevision", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateSnippetRevision201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateSnippetRevision400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateSnippetRevision401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateSnippetRevision403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateSnippetRevision404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateSnippetRevision409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateSnippetRevision422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ApproveSnippetRevision(ctx context.Context, request coreapi.ApproveSnippetRevisionRequestObject) (coreapi.ApproveSnippetRevisionResponseObject, error) {
+	e, err := prepare(ctx, "approveSnippetRevision", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ApproveSnippetRevision200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ApproveSnippetRevision400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ApproveSnippetRevision401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ApproveSnippetRevision403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ApproveSnippetRevision404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ApproveSnippetRevision409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ApproveSnippetRevision412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ApproveSnippetRevision422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.ApproveSnippetRevision428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ArchiveSnippet(ctx context.Context, request coreapi.ArchiveSnippetRequestObject) (coreapi.ArchiveSnippetResponseObject, error) {
+	e, err := prepare(ctx, "archiveSnippet", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ArchiveSnippet200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ArchiveSnippet400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ArchiveSnippet401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ArchiveSnippet403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ArchiveSnippet404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ArchiveSnippet409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ArchiveSnippet412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ArchiveSnippet422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.ArchiveSnippet428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ListSnippetReferences(ctx context.Context, request coreapi.ListSnippetReferencesRequestObject) (coreapi.ListSnippetReferencesResponseObject, error) {
+	e, err := prepare(ctx, "listSnippetReferences", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListSnippetReferences200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListSnippetReferences400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListSnippetReferences401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListSnippetReferences403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListSnippetReferences404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListSnippetReferences422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}

@@ -1,5 +1,9 @@
 # Architecture Decision Records
 
+[ADR-018 — Snippet drafts, approved exact revisions and consumer references](ADR-018-snippet-revisions-references.md)
+is Accepted for P1-T008; runtime acceptance and review remain in its Issue evidence.
+
+
 本目录记录 DocFabric 的关键架构决策。
 
 ## ADR Status

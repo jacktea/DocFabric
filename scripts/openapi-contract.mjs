@@ -26,6 +26,19 @@ export const openapiFiles = [
 // P1-T003 Collection structure operations, the P1-T009 product versions and
 // the P1-T007 Project-owned Asset library with immutable versions.
 export const routes = {
+  listSnippets: ["/projects/{projectId}/snippets", "get"],
+  createSnippet: ["/projects/{projectId}/snippets", "post"],
+  getSnippet: ["/snippets/{snippetId}", "get"],
+  getSnippetDraft: ["/snippets/{snippetId}/draft", "get"],
+  saveSnippetDraft: ["/snippets/{snippetId}/draft", "put"],
+  listSnippetRevisions: ["/snippets/{snippetId}/revisions", "get"],
+  createSnippetRevision: ["/snippets/{snippetId}/revisions", "post"],
+  approveSnippetRevision: [
+    "/snippets/{snippetId}/revisions/{revision}/approve",
+    "post",
+  ],
+  archiveSnippet: ["/snippets/{snippetId}/archive", "post"],
+  listSnippetReferences: ["/snippets/{snippetId}/references", "get"],
   listProjects: ["/projects", "get"],
   createProject: ["/projects", "post"],
   getProject: ["/projects/{projectId}", "get"],

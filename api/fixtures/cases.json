@@ -3308,6 +3308,570 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "listSnippets-request",
+      "operationId": "listSnippets",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippets-response",
+      "operationId": "listSnippets",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "snippetId": "snippet-1",
+              "projectId": "project-1",
+              "name": "Safety",
+              "lifecycle": "active",
+              "authorization": {
+                "principalId": "user-1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "spaceId": null,
+                "role": "administrator"
+              }
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippet-request",
+      "operationId": "createSnippet",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "name": "Safety",
+          "locale": "en",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippet-response",
+      "operationId": "createSnippet",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"snippet-meta-1\""
+        },
+        "body": {
+          "snippetId": "snippet-1",
+          "projectId": "project-1",
+          "name": "Safety",
+          "lifecycle": "active",
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": null,
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippet-request",
+      "operationId": "getSnippet",
+      "direction": "request",
+      "input": {
+        "path": {
+          "snippetId": "snippet-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippet-response",
+      "operationId": "getSnippet",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"snippet-meta-1\""
+        },
+        "body": {
+          "snippetId": "snippet-1",
+          "projectId": "project-1",
+          "name": "Safety",
+          "lifecycle": "active",
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": null,
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippetDraft-request",
+      "operationId": "getSnippetDraft",
+      "direction": "request",
+      "input": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippetDraft-response",
+      "operationId": "getSnippetDraft",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"snippet-draft-1\""
+        },
+        "body": {
+          "snippetId": "snippet-1",
+          "locale": "en",
+          "workingCopyVersion": "snippet-draft-1",
+          "approvedRevision": null,
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-request",
+      "operationId": "saveSnippetDraft",
+      "direction": "request",
+      "input": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"snippet-draft-1\""
+        },
+        "body": {
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          },
+          "expectedApprovedRevision": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-response",
+      "operationId": "saveSnippetDraft",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"snippet-draft-1\""
+        },
+        "body": {
+          "snippetId": "snippet-1",
+          "locale": "en",
+          "workingCopyVersion": "snippet-draft-1",
+          "approvedRevision": null,
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetRevisions-request",
+      "operationId": "listSnippetRevisions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en",
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetRevisions-response",
+      "operationId": "listSnippetRevisions",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "snippetId": "snippet-1",
+              "locale": "en",
+              "revision": 1,
+              "body": {
+                "schema": "kdoc",
+                "version": 1,
+                "type": "document",
+                "content": [
+                  {
+                    "id": "snippet-text",
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Precise content"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "approvedAt": null,
+              "approvedBy": null,
+              "createdAt": "2026-10-20T01:00:00Z"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippetRevision-request",
+      "operationId": "createSnippetRevision",
+      "direction": "request",
+      "input": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "snippet-draft-1",
+          "expectedApprovedRevision": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippetRevision-response",
+      "operationId": "createSnippetRevision",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "snippetId": "snippet-1",
+          "locale": "en",
+          "revision": 1,
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          },
+          "approvedAt": null,
+          "approvedBy": null,
+          "createdAt": "2026-10-20T01:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-request",
+      "operationId": "approveSnippetRevision",
+      "direction": "request",
+      "input": {
+        "path": {
+          "snippetId": "snippet-1",
+          "revision": 1
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        },
+        "body": {
+          "expectedApprovedRevision": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-response",
+      "operationId": "approveSnippetRevision",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "snippetId": "snippet-1",
+          "locale": "en",
+          "revision": 1,
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          },
+          "approvedAt": "2026-10-20T02:00:00Z",
+          "approvedBy": "user-1",
+          "createdAt": "2026-10-20T01:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSnippet-request",
+      "operationId": "archiveSnippet",
+      "direction": "request",
+      "input": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSnippet-response",
+      "operationId": "archiveSnippet",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"snippet-meta-1\""
+        },
+        "body": {
+          "snippetId": "snippet-1",
+          "projectId": "project-1",
+          "name": "Safety",
+          "lifecycle": "archived",
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": null,
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetReferences-request",
+      "operationId": "listSnippetReferences",
+      "direction": "request",
+      "input": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetReferences-response",
+      "operationId": "listSnippetReferences",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "snippetId": "snippet-1",
+              "snippetRevision": 1,
+              "documentId": "document-1",
+              "locale": "en",
+              "source": "working_copy",
+              "revision": null,
+              "blockId": "ref-1",
+              "pointer": "/content/0"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "snippet-moving-latest",
+      "operationId": "createSnippet",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "name": "Safety",
+          "locale": "en",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "snippetRef",
+                "id": "ref-1",
+                "attrs": {
+                  "snippetId": "snippet-1",
+                  "revision": "latest"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

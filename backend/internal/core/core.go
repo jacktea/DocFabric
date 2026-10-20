@@ -200,3 +200,43 @@ func (a *API) ListSpaceDocuments(ctx context.Context, r coreapi.ListSpaceDocumen
 func (a *API) CreateDocument(ctx context.Context, r coreapi.CreateDocumentRequestObject) (coreapi.CreateDocumentResponseObject, error) {
 	return a.projectOperation(ctx, "document-create", r.SpaceId, r)
 }
+
+func (a *API) ListSnippets(ctx context.Context, r coreapi.ListSnippetsRequestObject) (coreapi.ListSnippetsResponseObject, error) {
+	return a.projectOperation(ctx, "snippet-list", r.ProjectId, r)
+}
+
+func (a *API) CreateSnippet(ctx context.Context, r coreapi.CreateSnippetRequestObject) (coreapi.CreateSnippetResponseObject, error) {
+	return a.projectOperation(ctx, "snippet-create", r.ProjectId, r)
+}
+
+func (a *API) GetSnippet(ctx context.Context, r coreapi.GetSnippetRequestObject) (coreapi.GetSnippetResponseObject, error) {
+	return a.projectOperation(ctx, "snippet-get", r.SnippetId, r)
+}
+
+func (a *API) GetSnippetDraft(ctx context.Context, r coreapi.GetSnippetDraftRequestObject) (coreapi.GetSnippetDraftResponseObject, error) {
+	return a.projectOperation(ctx, "snippet-draft", r.SnippetId, r)
+}
+
+func (a *API) SaveSnippetDraft(ctx context.Context, r coreapi.SaveSnippetDraftRequestObject) (coreapi.SaveSnippetDraftResponseObject, error) {
+	return a.projectOperation(ctx, "snippet-save", r.SnippetId, r)
+}
+
+func (a *API) ListSnippetRevisions(ctx context.Context, r coreapi.ListSnippetRevisionsRequestObject) (coreapi.ListSnippetRevisionsResponseObject, error) {
+	return a.projectOperation(ctx, "snippet-revisions", r.SnippetId, r)
+}
+
+func (a *API) CreateSnippetRevision(ctx context.Context, r coreapi.CreateSnippetRevisionRequestObject) (coreapi.CreateSnippetRevisionResponseObject, error) {
+	return a.projectOperation(ctx, "snippet-freeze", r.SnippetId, r)
+}
+
+func (a *API) ApproveSnippetRevision(ctx context.Context, r coreapi.ApproveSnippetRevisionRequestObject) (coreapi.ApproveSnippetRevisionResponseObject, error) {
+	return a.projectOperation(ctx, "snippet-approve", r.SnippetId, r.Revision)
+}
+
+func (a *API) ArchiveSnippet(ctx context.Context, r coreapi.ArchiveSnippetRequestObject) (coreapi.ArchiveSnippetResponseObject, error) {
+	return a.projectOperation(ctx, "snippet-archive", r.SnippetId, r)
+}
+
+func (a *API) ListSnippetReferences(ctx context.Context, r coreapi.ListSnippetReferencesRequestObject) (coreapi.ListSnippetReferencesResponseObject, error) {
+	return a.projectOperation(ctx, "snippet-references", r.SnippetId, r)
+}

@@ -48,6 +48,13 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		draft := len(segment) == 3 && segment[0] == "documents" && segment[2] == "draft" && (r.Method == "GET" || r.Method == "PUT")
 		revision := len(segment) == 3 && segment[0] == "documents" && segment[2] == "revisions" && (r.Method == "GET" || r.Method == "POST")
 		editorial := len(segment) == 3 && segment[0] == "documents" && segment[2] == "editorial" && (r.Method == "GET" || r.Method == "POST")
+		projectSnippets := len(segment) == 3 && segment[0] == "projects" && segment[2] == "snippets" && (r.Method == "GET" || r.Method == "POST")
+		snippetSingle := len(segment) == 2 && segment[0] == "snippets" && r.Method == "GET"
+		snippetDraft := len(segment) == 3 && segment[0] == "snippets" && segment[2] == "draft" && (r.Method == "GET" || r.Method == "PUT")
+		snippetRevisions := len(segment) == 3 && segment[0] == "snippets" && segment[2] == "revisions" && (r.Method == "GET" || r.Method == "POST")
+		snippetApprove := len(segment) == 5 && segment[0] == "snippets" && segment[2] == "revisions" && segment[4] == "approve" && r.Method == "POST"
+		snippetArchive := len(segment) == 3 && segment[0] == "snippets" && segment[2] == "archive" && r.Method == "POST"
+		snippetReferences := len(segment) == 3 && segment[0] == "snippets" && segment[2] == "references" && r.Method == "GET"
 		projectAssets := len(segment) == 3 && segment[0] == "projects" && segment[2] == "assets" && (r.Method == "GET" || r.Method == "POST")
 		assetSingle := strings.HasPrefix(path, "/assets/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		assetVersions := len(segment) == 3 && segment[0] == "assets" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
@@ -56,6 +63,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		if !(permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
+			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			collection && (r.Method == "GET" || r.Method == "POST") ||
 			single && (r.Method == "GET" || r.Method == "PATCH")) {
 			a.pendingHandler(w, r, fallback)
@@ -67,7 +75,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		// uploads carry base64 content, so their transport cap sits above the
 		// contract's 8 MiB decoded maximum; every other body stays at 1 MiB.
 		if r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
-			if projectArchive || spaceArchive {
+			if projectArchive || spaceArchive || snippetArchive {
 				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
@@ -114,6 +122,38 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
 		var err error
 		switch {
+		case projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences:
+			op := "snippet-get"
+			target := 0
+			switch {
+			case projectSnippets:
+				op = "snippet-list"
+				if r.Method == "POST" {
+					op = "snippet-create"
+				}
+			case snippetDraft:
+				op = "snippet-draft"
+				if r.Method == "PUT" {
+					op = "snippet-save"
+				}
+			case snippetRevisions:
+				op = "snippet-revisions"
+				if r.Method == "POST" {
+					op = "snippet-freeze"
+				}
+			case snippetApprove:
+				op = "snippet-approve"
+				target = assetVersionNumber(segment[3])
+			case snippetArchive:
+				op = "snippet-archive"
+			case snippetReferences:
+				op = "snippet-references"
+			}
+			var response *projectResponse
+			response, err = a.projectOperation(ctx, op, segment[1], target)
+			if err == nil {
+				err = response.write(w)
+			}
 		case projectAssets && r.Method == "GET":
 			result, e := a.ListAssets(ctx, coreapi.ListAssetsRequestObject{ProjectId: segment[1]})
 			err = e

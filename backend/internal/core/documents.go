@@ -112,6 +112,9 @@ func (s *projectSession) documentInput(project, space string) (documentInput, *p
 	if verdict, _ := documentValidator.Validate(in.body); verdict != kdoc.VerdictValid {
 		return in, invalid("/body"), nil
 	}
+	if reject, err := s.validateSnippetRefs(project, in.locale, in.body); reject != nil || err != nil {
+		return in, reject, err
+	}
 	return in, nil, nil
 }
 

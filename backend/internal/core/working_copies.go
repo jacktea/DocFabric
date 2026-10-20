@@ -124,6 +124,9 @@ func (s *projectSession) workingCopy(id, locale string, write bool) (*projectRes
 		}
 		return s.draftConflict(current, in.ExpectedApprovedRevision, comparable, status)
 	}
+	if reject, err = s.validateSnippetRefs(project, locale, in.Body); reject != nil || err != nil {
+		return reject, err
+	}
 	versions, _ := json.Marshal(in.ApplicableProductVersionIds)
 	body, _ := json.Marshal(in.Body)
 	if _, err = s.tx.Exec(s.ctx, `UPDATE document_working_copies SET version=$3,title=$4,audience=$5,

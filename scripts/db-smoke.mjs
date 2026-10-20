@@ -74,7 +74,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.match(tableCount, /\b39\b/); // Includes P1-T007 asset replay/snapshot tables.
+  assert.match(tableCount, /\b42\b/); // Includes P1-T007 asset replay/snapshot tables.
   const expectedTables = [
     "organizations",
     "users",
@@ -115,6 +115,9 @@ try {
     "asset_version_create_requests",
     "asset_list_snapshots",
     "asset_version_list_snapshots",
+    "snippet_working_copies",
+    "snippet_requests",
+    "snippet_list_snapshots",
   ];
   assert.deepEqual(
     query(
@@ -204,7 +207,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   );
   assert.match(query("SELECT count(*) FROM snippet_revisions;"), /\b3\b/);
   console.log(
-    `PASS: empty database, ${migrations.length} ordered versions, 39 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.`,
+    `PASS: empty database, ${migrations.length} ordered versions, 42 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.`,
   );
   console.log(
     "LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.",

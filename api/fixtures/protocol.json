@@ -12294,6 +12294,3137 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "listSnippets-200",
+      "operationId": "listSnippets",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "snippetId": "snippet-1",
+                "projectId": "project-1",
+                "name": "Safety",
+                "lifecycle": "active",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": null,
+                  "role": "administrator"
+                }
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippets-MALFORMED_REQUEST",
+      "operationId": "listSnippets",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippets-UNAUTHENTICATED",
+      "operationId": "listSnippets",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippets-FORBIDDEN",
+      "operationId": "listSnippets",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippets-NOT_FOUND",
+      "operationId": "listSnippets",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippets-VALIDATION_FAILED",
+      "operationId": "listSnippets",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/revision",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippet-201",
+      "operationId": "createSnippet",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "name": "Safety",
+          "locale": "en",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"snippet-meta-1\""
+          },
+          "body": {
+            "snippetId": "snippet-1",
+            "projectId": "project-1",
+            "name": "Safety",
+            "lifecycle": "active",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": null,
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippet-MALFORMED_REQUEST",
+      "operationId": "createSnippet",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "name": "Safety",
+          "locale": "en",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippet-UNAUTHENTICATED",
+      "operationId": "createSnippet",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "name": "Safety",
+          "locale": "en",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippet-FORBIDDEN",
+      "operationId": "createSnippet",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "name": "Safety",
+          "locale": "en",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippet-NOT_FOUND",
+      "operationId": "createSnippet",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "name": "Safety",
+          "locale": "en",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippet-VALIDATION_FAILED",
+      "operationId": "createSnippet",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "name": "Safety",
+          "locale": "en",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/revision",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippet-ARCHIVED",
+      "operationId": "createSnippet",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "name": "Safety",
+          "locale": "en",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippet-IDEMPOTENCY_KEY_REUSED",
+      "operationId": "createSnippet",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "name": "Safety",
+          "locale": "en",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippet-IDEMPOTENCY_IN_PROGRESS",
+      "operationId": "createSnippet",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "name": "Safety",
+          "locale": "en",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippet-200",
+      "operationId": "getSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"snippet-meta-1\""
+          },
+          "body": {
+            "snippetId": "snippet-1",
+            "projectId": "project-1",
+            "name": "Safety",
+            "lifecycle": "active",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": null,
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippet-MALFORMED_REQUEST",
+      "operationId": "getSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippet-UNAUTHENTICATED",
+      "operationId": "getSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippet-FORBIDDEN",
+      "operationId": "getSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippet-NOT_FOUND",
+      "operationId": "getSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippet-VALIDATION_FAILED",
+      "operationId": "getSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/revision",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippetDraft-200",
+      "operationId": "getSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"snippet-draft-1\""
+          },
+          "body": {
+            "snippetId": "snippet-1",
+            "locale": "en",
+            "workingCopyVersion": "snippet-draft-1",
+            "approvedRevision": null,
+            "body": {
+              "schema": "kdoc",
+              "version": 1,
+              "type": "document",
+              "content": [
+                {
+                  "id": "snippet-text",
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Precise content"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippetDraft-MALFORMED_REQUEST",
+      "operationId": "getSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippetDraft-UNAUTHENTICATED",
+      "operationId": "getSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippetDraft-FORBIDDEN",
+      "operationId": "getSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippetDraft-NOT_FOUND",
+      "operationId": "getSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippetDraft-VALIDATION_FAILED",
+      "operationId": "getSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/revision",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-200",
+      "operationId": "saveSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"snippet-draft-1\""
+        },
+        "body": {
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          },
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"snippet-draft-1\""
+          },
+          "body": {
+            "snippetId": "snippet-1",
+            "locale": "en",
+            "workingCopyVersion": "snippet-draft-1",
+            "approvedRevision": null,
+            "body": {
+              "schema": "kdoc",
+              "version": 1,
+              "type": "document",
+              "content": [
+                {
+                  "id": "snippet-text",
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Precise content"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-MALFORMED_REQUEST",
+      "operationId": "saveSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"snippet-draft-1\""
+        },
+        "body": {
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          },
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-UNAUTHENTICATED",
+      "operationId": "saveSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"snippet-draft-1\""
+        },
+        "body": {
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          },
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-FORBIDDEN",
+      "operationId": "saveSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"snippet-draft-1\""
+        },
+        "body": {
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          },
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-NOT_FOUND",
+      "operationId": "saveSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"snippet-draft-1\""
+        },
+        "body": {
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          },
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-VALIDATION_FAILED",
+      "operationId": "saveSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"snippet-draft-1\""
+        },
+        "body": {
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          },
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/revision",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-ARCHIVED",
+      "operationId": "saveSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"snippet-draft-1\""
+        },
+        "body": {
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          },
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-RESOURCE_CONFLICT",
+      "operationId": "saveSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"snippet-draft-1\""
+        },
+        "body": {
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          },
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-PRECONDITION_REQUIRED",
+      "operationId": "saveSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {},
+        "body": {
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "id": "snippet-text",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Precise content"
+                  }
+                ]
+              }
+            ]
+          },
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetRevisions-200",
+      "operationId": "listSnippetRevisions",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "snippetId": "snippet-1",
+                "locale": "en",
+                "revision": 1,
+                "body": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "id": "snippet-text",
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Precise content"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "approvedAt": null,
+                "approvedBy": null,
+                "createdAt": "2026-10-20T01:00:00Z"
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetRevisions-MALFORMED_REQUEST",
+      "operationId": "listSnippetRevisions",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetRevisions-UNAUTHENTICATED",
+      "operationId": "listSnippetRevisions",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetRevisions-FORBIDDEN",
+      "operationId": "listSnippetRevisions",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetRevisions-NOT_FOUND",
+      "operationId": "listSnippetRevisions",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetRevisions-VALIDATION_FAILED",
+      "operationId": "listSnippetRevisions",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/revision",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippetRevision-201",
+      "operationId": "createSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "snippet-draft-1",
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "snippetId": "snippet-1",
+            "locale": "en",
+            "revision": 1,
+            "body": {
+              "schema": "kdoc",
+              "version": 1,
+              "type": "document",
+              "content": [
+                {
+                  "id": "snippet-text",
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Precise content"
+                    }
+                  ]
+                }
+              ]
+            },
+            "approvedAt": null,
+            "approvedBy": null,
+            "createdAt": "2026-10-20T01:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippetRevision-MALFORMED_REQUEST",
+      "operationId": "createSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "snippet-draft-1",
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippetRevision-UNAUTHENTICATED",
+      "operationId": "createSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "snippet-draft-1",
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippetRevision-FORBIDDEN",
+      "operationId": "createSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "snippet-draft-1",
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippetRevision-NOT_FOUND",
+      "operationId": "createSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "snippet-draft-1",
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippetRevision-VALIDATION_FAILED",
+      "operationId": "createSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "snippet-draft-1",
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/revision",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippetRevision-ARCHIVED",
+      "operationId": "createSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "snippet-draft-1",
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippetRevision-IDEMPOTENCY_KEY_REUSED",
+      "operationId": "createSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "snippet-draft-1",
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippetRevision-IDEMPOTENCY_IN_PROGRESS",
+      "operationId": "createSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "snippet-draft-1",
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-200",
+      "operationId": "approveSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1",
+          "revision": 1
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        },
+        "body": {
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "snippetId": "snippet-1",
+            "locale": "en",
+            "revision": 1,
+            "body": {
+              "schema": "kdoc",
+              "version": 1,
+              "type": "document",
+              "content": [
+                {
+                  "id": "snippet-text",
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Precise content"
+                    }
+                  ]
+                }
+              ]
+            },
+            "approvedAt": "2026-10-20T02:00:00Z",
+            "approvedBy": "user-1",
+            "createdAt": "2026-10-20T01:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-MALFORMED_REQUEST",
+      "operationId": "approveSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1",
+          "revision": 1
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        },
+        "body": {
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-UNAUTHENTICATED",
+      "operationId": "approveSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1",
+          "revision": 1
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        },
+        "body": {
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-FORBIDDEN",
+      "operationId": "approveSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1",
+          "revision": 1
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        },
+        "body": {
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-NOT_FOUND",
+      "operationId": "approveSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1",
+          "revision": 1
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        },
+        "body": {
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-VALIDATION_FAILED",
+      "operationId": "approveSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1",
+          "revision": 1
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        },
+        "body": {
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/revision",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-ARCHIVED",
+      "operationId": "approveSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1",
+          "revision": 1
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        },
+        "body": {
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-RESOURCE_CONFLICT",
+      "operationId": "approveSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1",
+          "revision": 1
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        },
+        "body": {
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-PRECONDITION_REQUIRED",
+      "operationId": "approveSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1",
+          "revision": 1
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        },
+        "body": {
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-IDEMPOTENCY_KEY_REUSED",
+      "operationId": "approveSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1",
+          "revision": 1
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        },
+        "body": {
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-IDEMPOTENCY_IN_PROGRESS",
+      "operationId": "approveSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1",
+          "revision": 1
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        },
+        "body": {
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSnippet-200",
+      "operationId": "archiveSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"snippet-meta-1\""
+          },
+          "body": {
+            "snippetId": "snippet-1",
+            "projectId": "project-1",
+            "name": "Safety",
+            "lifecycle": "archived",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": null,
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSnippet-MALFORMED_REQUEST",
+      "operationId": "archiveSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSnippet-UNAUTHENTICATED",
+      "operationId": "archiveSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSnippet-FORBIDDEN",
+      "operationId": "archiveSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSnippet-NOT_FOUND",
+      "operationId": "archiveSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSnippet-VALIDATION_FAILED",
+      "operationId": "archiveSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/revision",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSnippet-ARCHIVED",
+      "operationId": "archiveSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSnippet-RESOURCE_CONFLICT",
+      "operationId": "archiveSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSnippet-PRECONDITION_REQUIRED",
+      "operationId": "archiveSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSnippet-IDEMPOTENCY_KEY_REUSED",
+      "operationId": "archiveSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSnippet-IDEMPOTENCY_IN_PROGRESS",
+      "operationId": "archiveSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetReferences-200",
+      "operationId": "listSnippetReferences",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "snippetId": "snippet-1",
+                "snippetRevision": 1,
+                "documentId": "document-1",
+                "locale": "en",
+                "source": "working_copy",
+                "revision": null,
+                "blockId": "ref-1",
+                "pointer": "/content/0"
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetReferences-MALFORMED_REQUEST",
+      "operationId": "listSnippetReferences",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetReferences-UNAUTHENTICATED",
+      "operationId": "listSnippetReferences",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetReferences-FORBIDDEN",
+      "operationId": "listSnippetReferences",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetReferences-NOT_FOUND",
+      "operationId": "listSnippetReferences",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetReferences-VALIDATION_FAILED",
+      "operationId": "listSnippetReferences",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/revision",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "snippet-approval-wrong-target",
+      "operationId": "approveSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1",
+          "revision": 1
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        },
+        "body": {
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "snippetId": "snippet-1",
+            "locale": "en",
+            "revision": 2,
+            "body": {
+              "schema": "kdoc",
+              "version": 1,
+              "type": "document",
+              "content": [
+                {
+                  "id": "snippet-text",
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Precise content"
+                    }
+                  ]
+                }
+              ]
+            },
+            "approvedAt": "2026-10-20T02:00:00Z",
+            "approvedBy": "user-1",
+            "createdAt": "2026-10-20T01:00:00Z"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "snippet-list-wrong-project",
+      "operationId": "listSnippets",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "snippetId": "snippet-1",
+                "projectId": "other",
+                "name": "Safety",
+                "lifecycle": "active",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": null,
+                  "role": "administrator"
+                }
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      },
+      "expect": "invalid"
     }
   ],
   "sequences": [
@@ -15194,6 +18325,696 @@
                     "byteSize": 38,
                     "sha256": "a18c69a44387cb5eb304e38d87e78666488925abe9f3545c3043114e94e6f294",
                     "createdAt": "2026-10-20T10:00:00Z"
+                  }
+                ],
+                "nextCursor": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippet-replay",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "operationId": "createSnippet",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "headers": {
+              "idempotency-key": "snippet-intent-00001"
+            },
+            "body": {
+              "name": "Safety",
+              "locale": "en",
+              "body": {
+                "schema": "kdoc",
+                "version": 1,
+                "type": "document",
+                "content": [
+                  {
+                    "id": "snippet-text",
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Precise content"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"snippet-meta-1\""
+              },
+              "body": {
+                "snippetId": "snippet-1",
+                "projectId": "project-1",
+                "name": "Safety",
+                "lifecycle": "active",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": null,
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        },
+        {
+          "operationId": "createSnippet",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "headers": {
+              "idempotency-key": "snippet-intent-00001"
+            },
+            "body": {
+              "name": "Safety",
+              "locale": "en",
+              "body": {
+                "schema": "kdoc",
+                "version": 1,
+                "type": "document",
+                "content": [
+                  {
+                    "id": "snippet-text",
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Precise content"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"snippet-meta-1\""
+              },
+              "body": {
+                "snippetId": "snippet-1",
+                "projectId": "project-1",
+                "name": "Safety",
+                "lifecycle": "active",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": null,
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "createSnippetRevision-replay",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "operationId": "createSnippetRevision",
+          "request": {
+            "path": {
+              "snippetId": "snippet-1"
+            },
+            "query": {
+              "locale": "en"
+            },
+            "headers": {
+              "idempotency-key": "snippet-intent-00001"
+            },
+            "body": {
+              "expectedWorkingCopyVersion": "snippet-draft-1",
+              "expectedApprovedRevision": null
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "snippetId": "snippet-1",
+                "locale": "en",
+                "revision": 1,
+                "body": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "id": "snippet-text",
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Precise content"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "approvedAt": null,
+                "approvedBy": null,
+                "createdAt": "2026-10-20T01:00:00Z"
+              }
+            }
+          }
+        },
+        {
+          "operationId": "createSnippetRevision",
+          "request": {
+            "path": {
+              "snippetId": "snippet-1"
+            },
+            "query": {
+              "locale": "en"
+            },
+            "headers": {
+              "idempotency-key": "snippet-intent-00001"
+            },
+            "body": {
+              "expectedWorkingCopyVersion": "snippet-draft-1",
+              "expectedApprovedRevision": null
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "snippetId": "snippet-1",
+                "locale": "en",
+                "revision": 1,
+                "body": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "id": "snippet-text",
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Precise content"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "approvedAt": null,
+                "approvedBy": null,
+                "createdAt": "2026-10-20T01:00:00Z"
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-replay",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "operationId": "approveSnippetRevision",
+          "request": {
+            "path": {
+              "snippetId": "snippet-1",
+              "revision": 1
+            },
+            "query": {
+              "locale": "en"
+            },
+            "headers": {
+              "idempotency-key": "snippet-intent-00001",
+              "if-match": "\"snippet-meta-1\""
+            },
+            "body": {
+              "expectedApprovedRevision": null
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "snippetId": "snippet-1",
+                "locale": "en",
+                "revision": 1,
+                "body": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "id": "snippet-text",
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Precise content"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "approvedAt": "2026-10-20T02:00:00Z",
+                "approvedBy": "user-1",
+                "createdAt": "2026-10-20T01:00:00Z"
+              }
+            }
+          }
+        },
+        {
+          "operationId": "approveSnippetRevision",
+          "request": {
+            "path": {
+              "snippetId": "snippet-1",
+              "revision": 1
+            },
+            "query": {
+              "locale": "en"
+            },
+            "headers": {
+              "idempotency-key": "snippet-intent-00001",
+              "if-match": "\"snippet-meta-1\""
+            },
+            "body": {
+              "expectedApprovedRevision": null
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "snippetId": "snippet-1",
+                "locale": "en",
+                "revision": 1,
+                "body": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "id": "snippet-text",
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Precise content"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "approvedAt": "2026-10-20T02:00:00Z",
+                "approvedBy": "user-1",
+                "createdAt": "2026-10-20T01:00:00Z"
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "archiveSnippet-replay",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "operationId": "archiveSnippet",
+          "request": {
+            "path": {
+              "snippetId": "snippet-1"
+            },
+            "headers": {
+              "idempotency-key": "snippet-intent-00001",
+              "if-match": "\"snippet-meta-1\""
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"snippet-meta-1\""
+              },
+              "body": {
+                "snippetId": "snippet-1",
+                "projectId": "project-1",
+                "name": "Safety",
+                "lifecycle": "archived",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": null,
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        },
+        {
+          "operationId": "archiveSnippet",
+          "request": {
+            "path": {
+              "snippetId": "snippet-1"
+            },
+            "headers": {
+              "idempotency-key": "snippet-intent-00001",
+              "if-match": "\"snippet-meta-1\""
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"snippet-meta-1\""
+              },
+              "body": {
+                "snippetId": "snippet-1",
+                "projectId": "project-1",
+                "name": "Safety",
+                "lifecycle": "archived",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": null,
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippets-cursor",
+      "kind": "cursor",
+      "exchanges": [
+        {
+          "operationId": "listSnippets",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "query": {
+              "limit": 1
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "items": [
+                  {
+                    "snippetId": "snippet-1",
+                    "projectId": "project-1",
+                    "name": "Safety",
+                    "lifecycle": "active",
+                    "authorization": {
+                      "principalId": "user-1",
+                      "organizationId": "org-1",
+                      "projectId": "project-1",
+                      "spaceId": null,
+                      "role": "administrator"
+                    }
+                  }
+                ],
+                "nextCursor": "snippet-cursor-1"
+              }
+            }
+          }
+        },
+        {
+          "operationId": "listSnippets",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "query": {
+              "limit": 1,
+              "cursor": "snippet-cursor-1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "items": [
+                  {
+                    "snippetId": "snippet-2",
+                    "projectId": "project-1",
+                    "name": "Safety",
+                    "lifecycle": "active",
+                    "authorization": {
+                      "principalId": "user-1",
+                      "organizationId": "org-1",
+                      "projectId": "project-1",
+                      "spaceId": null,
+                      "role": "administrator"
+                    }
+                  }
+                ],
+                "nextCursor": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetRevisions-cursor",
+      "kind": "cursor",
+      "exchanges": [
+        {
+          "operationId": "listSnippetRevisions",
+          "request": {
+            "path": {
+              "snippetId": "snippet-1"
+            },
+            "query": {
+              "locale": "en",
+              "limit": 1
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "items": [
+                  {
+                    "snippetId": "snippet-1",
+                    "locale": "en",
+                    "revision": 1,
+                    "body": {
+                      "schema": "kdoc",
+                      "version": 1,
+                      "type": "document",
+                      "content": [
+                        {
+                          "id": "snippet-text",
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Precise content"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "approvedAt": null,
+                    "approvedBy": null,
+                    "createdAt": "2026-10-20T01:00:00Z"
+                  }
+                ],
+                "nextCursor": "snippet-cursor-1"
+              }
+            }
+          }
+        },
+        {
+          "operationId": "listSnippetRevisions",
+          "request": {
+            "path": {
+              "snippetId": "snippet-1"
+            },
+            "query": {
+              "locale": "en",
+              "limit": 1,
+              "cursor": "snippet-cursor-1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "items": [
+                  {
+                    "snippetId": "snippet-1",
+                    "locale": "en",
+                    "revision": 2,
+                    "body": {
+                      "schema": "kdoc",
+                      "version": 1,
+                      "type": "document",
+                      "content": [
+                        {
+                          "id": "snippet-text",
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Precise content"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "approvedAt": null,
+                    "approvedBy": null,
+                    "createdAt": "2026-10-20T01:00:00Z"
+                  }
+                ],
+                "nextCursor": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "listSnippetReferences-cursor",
+      "kind": "cursor",
+      "exchanges": [
+        {
+          "operationId": "listSnippetReferences",
+          "request": {
+            "path": {
+              "snippetId": "snippet-1"
+            },
+            "query": {
+              "limit": 1
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "items": [
+                  {
+                    "snippetId": "snippet-1",
+                    "snippetRevision": 1,
+                    "documentId": "document-1",
+                    "locale": "en",
+                    "source": "working_copy",
+                    "revision": null,
+                    "blockId": "ref-1",
+                    "pointer": "/content/0"
+                  }
+                ],
+                "nextCursor": "snippet-cursor-1"
+              }
+            }
+          }
+        },
+        {
+          "operationId": "listSnippetReferences",
+          "request": {
+            "path": {
+              "snippetId": "snippet-1"
+            },
+            "query": {
+              "limit": 1,
+              "cursor": "snippet-cursor-1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "items": [
+                  {
+                    "snippetId": "snippet-1",
+                    "snippetRevision": 1,
+                    "documentId": "document-1",
+                    "locale": "en",
+                    "source": "working_copy",
+                    "revision": null,
+                    "blockId": "ref-1",
+                    "pointer": "/content/1"
                   }
                 ],
                 "nextCursor": null

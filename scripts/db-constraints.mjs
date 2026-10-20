@@ -25,6 +25,11 @@ const guards = [
   "assets_project_immutable",
   "asset_versions_monotonic_insert",
   "asset_versions_rotate_asset",
+  "snippets_identity_guard",
+  "snippet_draft_changed",
+  "snippet_revision_changed",
+  "snippet_draft_basis",
+  "a_snippet_revision_lock",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -445,6 +450,61 @@ $occ$;`,
     /snippet_revisions rows cannot be deleted/,
   );
   assert.match(query(db, "SELECT count(*) FROM snippet_revisions;"), /\b5\b/);
+  query(
+    db,
+    `INSERT INTO snippet_working_copies(snippet_id,locale,version,body,approved_revision) VALUES('snippet','en-US','basis','${literal}',1);`,
+  );
+  const basis = query(
+    db,
+    "SELECT version FROM snippet_working_copies WHERE snippet_id='snippet'",
+  );
+  query(
+    db,
+    "UPDATE snippet_working_copies SET approved_revision=2 WHERE snippet_id='snippet'",
+  );
+  assert.notEqual(
+    query(
+      db,
+      "SELECT version FROM snippet_working_copies WHERE snippet_id='snippet'",
+    ),
+    basis,
+  );
+  query(
+    db,
+    "UPDATE snippet_working_copies SET approved_revision=1 WHERE snippet_id='snippet'",
+  );
+  assert.notEqual(
+    query(
+      db,
+      "SELECT version FROM snippet_working_copies WHERE snippet_id='snippet'",
+    ),
+    basis,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE snippet_working_copies SET approved_revision=4 WHERE snippet_id='snippet'",
+      false,
+    ),
+    /approved basis must be an approved exact Locale revision/,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE snippets SET project_id='project2' WHERE id='snippet'",
+      false,
+    ),
+    /Snippet identity and Project are immutable/,
+  );
+  query(db, "UPDATE snippets SET lifecycle='archived' WHERE id='snippet'");
+  assert.match(
+    query(
+      db,
+      "UPDATE snippets SET lifecycle='active' WHERE id='snippet'",
+      false,
+    ),
+    /Snippet archive is terminal/,
+  );
 }
 try {
   console.log(
@@ -539,7 +599,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b39\b/, // Includes 0013 asset replay/snapshot tables.
+      /\b42\b/, // Includes 0013 asset replay/snapshot tables.
     );
     suite(db);
     console.log(

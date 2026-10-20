@@ -1,5 +1,19 @@
 # Core HTTP protocol — P0-T010
 
+## P1-T008 Snippet exact revisions and consumer upgrades
+
+OpenAPI 0.11.0 adds ten operations on seven paths (28 paths / 49 operations).
+[ADR-018](../docs/adr/ADR-018-snippet-revisions-references.md) defines the complete
+runtime semantics: Project read/edit/submit_review/approve actions; immutable
+snapshots; actor-bound draft and identity If-Match; explicit approval bases;
+24-hour atomic exact POST replay; one-way archive; same-Project and same-Locale
+approved snippetRef validation; permission-filtered direct reference locations;
+15-minute generation-bound list snapshots. All invalid reference identities give
+uniform 422 /body after consumer authorization. Reads of archived approved snapshots
+remain valid. Consumer upgrades use PUT draft and T006 re-submission; approval
+never rewrites existing consumers or publishes. Lists use ASCII identity order;
+references use Document/Locale/source/revision/pointer tuple order. No counts.
+
 ## P1-T007 Assets, immutable versions and object storage
 
 OpenAPI 0.10.0 adds eight Asset operations on four paths (21 paths / 39

@@ -1,5 +1,17 @@
 # API Contracts
 
+Current delivery (P1-T008): **0.11.0, 28 paths / 49 operations**. Ten new
+Snippet operations provide Project identity/list, independent conditional draft,
+immutable exact revisions, reviewer approval, explicit archive and direct consumer
+reference locations filtered by full Document permissions. Consumer upgrades use
+the existing conditional PUT draft and a new T006 review; no propagation.
+See [ADR-018](../docs/adr/ADR-018-snippet-revisions-references.md) and
+[protocol](PROTOCOL.md#p1-t008-snippet-exact-revisions-and-consumer-upgrades).
+**156 cases / 404 exchanges / 39 sequences** preserve all 135 / 323 / 32
+predecessor entries and historical text. Runtime evidence is separate from fixture
+validation. The Snippet minimal API creates one Locale; translation creation and
+pending Snippet submission/return workflows are deferred with the complete UI.
+
 Current delivery (P1-T007): **0.10.0, 21 paths / 39 operations**, all implemented
 with PostgreSQL; the eight Asset operations also write/read immutable version
 bytes in S3-compatible object storage (RustFS locally). `createAsset` commits an

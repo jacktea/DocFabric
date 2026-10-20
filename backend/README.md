@@ -1,5 +1,12 @@
 # Backend
 
+P1-T008 adds the Project Snippet library and exact consumer validation under
+[ADR-018](../docs/adr/ADR-018-snippet-revisions-references.md): independent drafts,
+immutable revisions, explicit approval/archive and ACL-filtered Document locations.
+OpenAPI 0.11.0 has 49 implemented operations. Forward 0014 brings the manifest to
+14 migrations / 42 tables; old 0014 predecessors remain byte-identical.
+
+
 Go Modular Monolith 的 module 入口为 `github.com/jacktea/DocFabric/backend`，由根目录 `go.work` 引用。
 
 ## 目录与模块边界

@@ -1,0 +1,628 @@
+package core
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/kdoc"
+	"github.com/oapi-codegen/nullable"
+)
+
+// ADR-018: Project library admission and immutable exact Locale snapshots.
+// Every operation uses the existing credential/Organization transaction lock.
+func (s *projectSession) snippetOperation(id string, q url.Values, op string, target int) (*projectResponse, error) {
+	project := id
+	if op != "snippet-create" && op != "snippet-list" {
+		if !idPattern.MatchString(id) {
+			return invalid("/snippetId"), nil
+		}
+		err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM snippets WHERE id=$1", id).Scan(&project)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	p, _, reject, err := s.loadProject(project, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	role := string(p.Authorization.Role)
+	action := "read"
+	switch op {
+	case "snippet-create", "snippet-save", "snippet-archive":
+		action = "edit"
+	case "snippet-freeze":
+		action = "submit_review"
+	case "snippet-approve":
+		action = "approve"
+	}
+	if !slices.Contains(actionsFor(role), coreapi.PermissionAction(action)) {
+		return problem("FORBIDDEN"), nil
+	}
+	if action != "read" && p.Lifecycle == "archived" {
+		return problem("ARCHIVED"), nil
+	}
+	if op == "snippet-create" {
+		return s.createSnippet(p)
+	}
+	if op == "snippet-list" {
+		return s.listSnippets(p, q)
+	}
+	n, version, err := s.snippetRepresentation(id, p)
+	if err != nil {
+		return nil, err
+	}
+	if action != "read" && n.Lifecycle == "archived" && op != "snippet-archive" {
+		return problem("ARCHIVED"), nil
+	}
+	tag := snippetETag(n, version)
+	switch op {
+	case "snippet-get":
+		return &projectResponse{status: 200, body: n, etag: tag}, nil
+	case "snippet-references":
+		return s.snippetReferences(n, p.OrganizationId, q)
+	case "snippet-archive":
+		if reject = s.snippetCondition(""); reject != nil {
+			return reject, nil
+		}
+		replay, key, fp, e := s.snippetReplay(id, op)
+		if replay != nil || e != nil {
+			return replay, e
+		}
+		if s.wire.request.Header.Get("If-Match") != tag {
+			return problem("RESOURCE_CONFLICT"), nil
+		}
+		if n.Lifecycle != "archived" {
+			if _, err = s.tx.Exec(s.ctx, "UPDATE snippets SET lifecycle='archived',metadata_version=$2 WHERE id=$1", id, randomToken()); err != nil {
+				return nil, err
+			}
+		}
+		n, version, err = s.snippetRepresentation(id, p)
+		if err != nil {
+			return nil, err
+		}
+		return s.rememberSnippet(id, op, key, fp, &projectResponse{status: 200, body: n, etag: snippetETag(n, version)})
+	}
+	locale := q.Get("locale")
+	if !localePattern.MatchString(locale) {
+		return invalid("/locale"), nil
+	}
+	draft, err := s.snippetDraft(id, locale, role)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	scope := id + "|" + locale
+	switch op {
+	case "snippet-draft":
+		return &projectResponse{status: 200, body: draft, etag: strconv.Quote(draft.WorkingCopyVersion)}, nil
+	case "snippet-revisions":
+		return s.listSnippetRevisions(id, locale, p.OrganizationId, q)
+	case "snippet-save":
+		if reject = s.snippetCondition(""); reject != nil {
+			return reject, nil
+		}
+		if len(s.wire.body) != 2 {
+			return invalid(""), nil
+		}
+		expected, ok := revisionInput(s.wire.body, "expectedApprovedRevision")
+		if !ok {
+			return invalid("/expectedApprovedRevision"), nil
+		}
+		body, reject, e := s.snippetBody(project, locale)
+		if reject != nil || e != nil {
+			return reject, e
+		}
+		if s.wire.request.Header.Get("If-Match") != strconv.Quote(draft.WorkingCopyVersion) {
+			return problem("RESOURCE_CONFLICT"), nil
+		}
+		if !sameRevision(expected, draft.ApprovedRevision) {
+			return problem("EDITORIAL_CONFLICT"), nil
+		}
+		raw, _ := json.Marshal(body)
+		if _, err = s.tx.Exec(s.ctx, "UPDATE snippet_working_copies SET body=$3,version=$4,updated_at=clock_timestamp() WHERE snippet_id=$1 AND locale=$2", id, locale, raw, randomToken()); err != nil {
+			return nil, err
+		}
+		draft, err = s.snippetDraft(id, locale, role)
+		return &projectResponse{status: 200, body: draft, etag: strconv.Quote(draft.WorkingCopyVersion)}, err
+	case "snippet-freeze", "snippet-approve":
+		size := 2
+		if op == "snippet-approve" {
+			size = 1
+			if reject = s.snippetCondition(""); reject != nil {
+				return reject, nil
+			}
+		}
+		if len(s.wire.body) != size {
+			return invalid(""), nil
+		}
+		expected, ok := revisionInput(s.wire.body, "expectedApprovedRevision")
+		if !ok {
+			return invalid("/expectedApprovedRevision"), nil
+		}
+		token := field(s.wire.body, "expectedWorkingCopyVersion")
+		if op == "snippet-freeze" && (len(token) > 128 || !etagPattern.MatchString(strconv.Quote(token))) {
+			return invalid("/expectedWorkingCopyVersion"), nil
+		}
+		if op == "snippet-approve" && (target < 1 || target > 9007199254740991) {
+			return invalid("/revision"), nil
+		}
+		replay, key, fp, e := s.snippetReplay(scope+"|"+strconv.Itoa(target), op)
+		if replay != nil || e != nil {
+			return replay, e
+		}
+		if op == "snippet-approve" && s.wire.request.Header.Get("If-Match") != tag {
+			return problem("RESOURCE_CONFLICT"), nil
+		}
+		if !sameRevision(expected, draft.ApprovedRevision) || op == "snippet-freeze" && token != draft.WorkingCopyVersion {
+			return problem("EDITORIAL_CONFLICT"), nil
+		}
+		status := 200
+		if op == "snippet-freeze" {
+			if reject, e = s.validateSnippetRefs(project, locale, draft.Body); reject != nil || e != nil {
+				return reject, e
+			}
+			if err = s.tx.QueryRow(s.ctx, "SELECT coalesce(max(revision_no),0)+1 FROM snippet_revisions WHERE snippet_id=$1", id).Scan(&target); err != nil {
+				return nil, err
+			}
+			raw, _ := json.Marshal(draft.Body)
+			if _, err = s.tx.Exec(s.ctx, "INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body) VALUES($1,$2,$3,$4)", id, target, locale, raw); err != nil {
+				return nil, err
+			}
+			status = 201
+		} else {
+			revision, e := s.snippetRevision(id, locale, target)
+			if errors.Is(e, pgx.ErrNoRows) {
+				return problem("NOT_FOUND"), nil
+			}
+			if e != nil {
+				return nil, e
+			}
+			if !revision.ApprovedAt.IsNull() {
+				return problem("EDITORIAL_CONFLICT"), nil
+			}
+			if reject, e = s.validateSnippetRefs(project, locale, revision.Body); reject != nil || e != nil {
+				return reject, e
+			}
+			if _, err = s.tx.Exec(s.ctx, "UPDATE snippet_revisions SET approved_at=clock_timestamp(),approved_by=$4 WHERE snippet_id=$1 AND locale=$2 AND revision_no=$3", id, locale, target, s.principal); err != nil {
+				return nil, err
+			}
+			if _, err = s.tx.Exec(s.ctx, "UPDATE snippet_working_copies SET approved_revision=$3 WHERE snippet_id=$1 AND locale=$2", id, locale, target); err != nil {
+				return nil, err
+			}
+		}
+		revision, e := s.snippetRevision(id, locale, target)
+		if e != nil {
+			return nil, e
+		}
+		replayTarget := 0
+		if op == "snippet-approve" {
+			replayTarget = target
+		}
+		return s.rememberSnippet(scope+"|"+strconv.Itoa(replayTarget), op, key, fp, &projectResponse{status: status, body: revision})
+	}
+	return nil, errors.New("unknown Snippet operation")
+}
+
+func (s *projectSession) snippetRepresentation(id string, p coreapi.Project) (coreapi.Snippet, string, error) {
+	var n coreapi.Snippet
+	var version string
+	err := s.tx.QueryRow(s.ctx, "SELECT id,project_id,name,lifecycle,metadata_version FROM snippets WHERE id=$1 FOR UPDATE", id).Scan(&n.SnippetId, &n.ProjectId, &n.Name, &n.Lifecycle, &version)
+	n.Authorization = p.Authorization
+	return n, version, err
+}
+func snippetETag(n coreapi.Snippet, version string) string {
+	b, _ := json.Marshal(n)
+	return strconv.Quote(digest(version + string(b)))
+}
+func (s *projectSession) snippetDraft(id, locale, role string) (coreapi.SnippetDraft, error) {
+	var d coreapi.SnippetDraft
+	var raw []byte
+	var version string
+	var approved *int
+	err := s.tx.QueryRow(s.ctx, "SELECT body,version,approved_revision FROM snippet_working_copies WHERE snippet_id=$1 AND locale=$2 FOR UPDATE", id, locale).Scan(&raw, &version, &approved)
+	if err != nil {
+		return d, err
+	}
+	d.SnippetId, d.Locale = id, locale
+	d.ApprovedRevision = revisionNullable(approved)
+	if err = json.Unmarshal(raw, &d.Body); err != nil {
+		return d, err
+	}
+	b, _ := json.Marshal(d)
+	d.WorkingCopyVersion = digest(version + "|" + s.principal + "|" + role + "|" + string(b))
+	return d, nil
+}
+func (s *projectSession) snippetRevision(id, locale string, n int) (coreapi.SnippetRevision, error) {
+	var r coreapi.SnippetRevision
+	var raw []byte
+	var approvedAt *time.Time
+	var approvedBy *string
+	err := s.tx.QueryRow(s.ctx, "SELECT snippet_id,locale,revision_no,body,approved_at,approved_by,created_at FROM snippet_revisions WHERE snippet_id=$1 AND locale=$2 AND revision_no=$3", id, locale, n).Scan(&r.SnippetId, &r.Locale, &r.Revision, &raw, &approvedAt, &approvedBy, &r.CreatedAt)
+	if err != nil {
+		return r, err
+	}
+	r.ApprovedAt = nullable.NewNullNullable[time.Time]()
+	r.ApprovedBy = nullable.NewNullNullable[string]()
+	if approvedAt != nil {
+		r.ApprovedAt = nullable.NewNullableWithValue(*approvedAt)
+		r.ApprovedBy = nullable.NewNullableWithValue(*approvedBy)
+	}
+	err = json.Unmarshal(raw, &r.Body)
+	return r, err
+}
+func (s *projectSession) snippetCondition(expected string) *projectResponse {
+	h := s.wire.request.Header.Values("If-Match")
+	if len(h) == 0 {
+		return problem("PRECONDITION_REQUIRED")
+	}
+	if len(h) != 1 || !etagPattern.MatchString(h[0]) {
+		return problem("MALFORMED_REQUEST")
+	}
+	if expected != "" && h[0] != expected {
+		return problem("RESOURCE_CONFLICT")
+	}
+	return nil
+}
+func (s *projectSession) snippetBody(project, locale string) (coreapi.KDoc, *projectResponse, error) {
+	var body any
+	var typed coreapi.KDoc
+	if json.Unmarshal(s.wire.body["body"], &body) != nil {
+		return typed, invalid("/body"), nil
+	}
+	if verdict, _ := documentValidator.Validate(body); verdict != kdoc.VerdictValid {
+		return typed, invalid("/body"), nil
+	}
+	if err := json.Unmarshal(s.wire.body["body"], &typed); err != nil {
+		return typed, invalid("/body"), nil
+	}
+	reject, err := s.validateSnippetRefs(project, locale, body)
+	return typed, reject, err
+}
+
+// Scope includes target and Locale. Request records and effects commit together.
+func (s *projectSession) snippetReplay(scope, op string) (*projectResponse, string, string, error) {
+	keys := s.wire.request.Header.Values("Idempotency-Key")
+	if len(keys) != 1 || !keyPattern.MatchString(keys[0]) {
+		return problem("MALFORMED_REQUEST"), "", "", nil
+	}
+	key := keys[0]
+	var locked bool
+	err := s.tx.QueryRow(s.ctx, "SELECT pg_try_advisory_xact_lock(hashtextextended($1,0))", s.principal+"|"+scope+"|"+op+"|"+key).Scan(&locked)
+	if err != nil {
+		return nil, "", "", err
+	}
+	if !locked {
+		return problem("IDEMPOTENCY_IN_PROGRESS"), "", "", nil
+	}
+	fp := digest(canonicalFingerprint(s.wire.body) + "|" + s.wire.request.Header.Get("If-Match"))
+	var old, tag string
+	var data []byte
+	var status int
+	err = s.tx.QueryRow(s.ctx, "SELECT fingerprint,response_body,response_etag,response_status FROM snippet_requests WHERE principal_id=$1 AND scope=$2 AND operation=$3 AND request_key=$4 AND completed_at>clock_timestamp()-interval '24 hours'", s.principal, scope, op, key).Scan(&old, &data, &tag, &status)
+	if err == nil {
+		if old != fp {
+			return problem("IDEMPOTENCY_KEY_REUSED"), "", "", nil
+		}
+		var body any
+		if err = json.Unmarshal(data, &body); err != nil {
+			return nil, "", "", err
+		}
+		return &projectResponse{status: status, body: body, etag: tag}, "", "", nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, "", "", err
+	}
+	_, err = s.tx.Exec(s.ctx, "DELETE FROM snippet_requests WHERE principal_id=$1 AND scope=$2 AND operation=$3 AND request_key=$4", s.principal, scope, op, key)
+	return nil, key, fp, err
+}
+func (s *projectSession) rememberSnippet(scope, op, key, fp string, r *projectResponse) (*projectResponse, error) {
+	raw, _ := json.Marshal(r.body)
+	_, err := s.tx.Exec(s.ctx, "INSERT INTO snippet_requests(principal_id,scope,operation,request_key,fingerprint,response_body,response_etag,response_status) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", s.principal, scope, op, key, fp, raw, r.etag, r.status)
+	return r, err
+}
+func (s *projectSession) createSnippet(p coreapi.Project) (*projectResponse, error) {
+	if len(s.wire.body) != 3 {
+		return invalid(""), nil
+	}
+	name, locale := field(s.wire.body, "name"), field(s.wire.body, "locale")
+	if name == "" {
+		return invalid("/name"), nil
+	}
+	if !localePattern.MatchString(locale) {
+		return invalid("/locale"), nil
+	}
+	body, reject, err := s.snippetBody(p.ProjectId, locale)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	replay, key, fp, err := s.snippetReplay(p.ProjectId, "snippet-create")
+	if err != nil {
+		return nil, err
+	}
+	if replay != nil {
+		// Creation replay still checks the resulting identity archive boundary.
+		if replay.status == 201 {
+			raw, _ := json.Marshal(replay.body)
+			var old coreapi.Snippet
+			_ = json.Unmarshal(raw, &old)
+			current, _, e := s.snippetRepresentation(old.SnippetId, p)
+			if e != nil {
+				return nil, e
+			}
+			if current.Lifecycle == "archived" {
+				return problem("ARCHIVED"), nil
+			}
+		}
+		// Refresh only the acknowledgement's authorization after a role change.
+		if replay.status == 201 {
+			raw, _ := json.Marshal(replay.body)
+			var n coreapi.Snippet
+			if err = json.Unmarshal(raw, &n); err != nil {
+				return nil, err
+			}
+			if !reflect.DeepEqual(n.Authorization, p.Authorization) {
+				n.Authorization = p.Authorization
+				replay.body = n
+				replay.etag = snippetETag(n, replay.etag)
+			}
+		}
+		return replay, nil
+	}
+	id := "sn_" + randomToken()
+	raw, _ := json.Marshal(body)
+	if _, err = s.tx.Exec(s.ctx, "INSERT INTO snippets(id,project_id,name,metadata_version) VALUES($1,$2,$3,$4)", id, p.ProjectId, name, randomToken()); err != nil {
+		return nil, err
+	}
+	if _, err = s.tx.Exec(s.ctx, "INSERT INTO snippet_working_copies(snippet_id,locale,version,body) VALUES($1,$2,$3,$4)", id, locale, randomToken(), raw); err != nil {
+		return nil, err
+	}
+	n, version, err := s.snippetRepresentation(id, p)
+	if err != nil {
+		return nil, err
+	}
+	return s.rememberSnippet(p.ProjectId, "snippet-create", key, fp, &projectResponse{status: 201, body: n, etag: snippetETag(n, version)})
+}
+func snippetLimit(q url.Values) (int, *projectResponse) {
+	n := 50
+	var err error
+	if raw, ok := q["limit"]; ok {
+		n, err = strconv.Atoi(raw[0])
+		if err != nil || n < 1 || n > 100 {
+			return 0, invalid("/limit")
+		}
+	}
+	return n, nil
+}
+func (s *projectSession) listSnippets(p coreapi.Project, q url.Values) (*projectResponse, error) {
+	limit, reject := snippetLimit(q)
+	if reject != nil {
+		return reject, nil
+	}
+	rows, err := s.tx.Query(s.ctx, `SELECT id,project_id,name,lifecycle FROM snippets WHERE project_id=$1 ORDER BY id COLLATE "C"`, p.ProjectId)
+	if err != nil {
+		return nil, err
+	}
+	items := []coreapi.Snippet{}
+	for rows.Next() {
+		var n coreapi.Snippet
+		if err = rows.Scan(&n.SnippetId, &n.ProjectId, &n.Name, &n.Lifecycle); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		n.Authorization = p.Authorization
+		items = append(items, n)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	return s.assetPage(items, "snippet_list_snapshots", "scope", "project|"+p.ProjectId, p.OrganizationId, q, limit)
+}
+func (s *projectSession) listSnippetRevisions(id, locale, org string, q url.Values) (*projectResponse, error) {
+	limit, reject := snippetLimit(q)
+	if reject != nil {
+		return reject, nil
+	}
+	filter := 0
+	if values, ok := q["revision"]; ok {
+		n, e := strconv.ParseInt(values[0], 10, 64)
+		if e != nil || n < 1 || n > 9007199254740991 {
+			return invalid("/revision"), nil
+		}
+		filter = int(n)
+	}
+	rows, err := s.tx.Query(s.ctx, "SELECT revision_no FROM snippet_revisions WHERE snippet_id=$1 AND locale=$2 AND ($3::bigint=0 OR revision_no=$3) ORDER BY revision_no", id, locale, filter)
+	if err != nil {
+		return nil, err
+	}
+	ids := []int{}
+	for rows.Next() {
+		var n int
+		if err = rows.Scan(&n); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		ids = append(ids, n)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	items := []coreapi.SnippetRevision{}
+	for _, n := range ids {
+		r, e := s.snippetRevision(id, locale, n)
+		if e != nil {
+			return nil, e
+		}
+		items = append(items, r)
+	}
+	return s.assetPage(items, "snippet_list_snapshots", "scope", "revisions|"+id+"|"+locale+"|"+strconv.Itoa(filter), org, q, limit)
+}
+
+type snippetOccurrence struct {
+	id, block, pointer string
+	revision           int
+}
+
+func snippetOccurrences(body any) []snippetOccurrence {
+	raw, _ := json.Marshal(body)
+	var value any
+	_ = json.Unmarshal(raw, &value)
+	items := []snippetOccurrence{}
+	var walk func(any, string)
+	walk = func(v any, path string) {
+		switch node := v.(type) {
+		case map[string]any:
+			if node["type"] == "snippetRef" {
+				attrs, _ := node["attrs"].(map[string]any)
+				id, _ := attrs["snippetId"].(string)
+				n, _ := attrs["revision"].(float64)
+				block, _ := node["id"].(string)
+				items = append(items, snippetOccurrence{id, block, path, int(n)})
+			}
+			for key, child := range node {
+				walk(child, path+"/"+strings.ReplaceAll(strings.ReplaceAll(key, "~", "~0"), "/", "~1"))
+			}
+		case []any:
+			for i, child := range node {
+				walk(child, path+"/"+strconv.Itoa(i))
+			}
+		}
+	}
+	walk(value, "")
+	slices.SortFunc(items, func(a, b snippetOccurrence) int { return strings.Compare(a.pointer, b.pointer) })
+	return items
+}
+func (s *projectSession) validateSnippetRefs(project, locale string, body any) (*projectResponse, error) {
+	for _, ref := range snippetOccurrences(body) {
+		var valid bool
+		err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM snippets s JOIN snippet_revisions r ON r.snippet_id=s.id WHERE s.id=$1 AND s.project_id=$2 AND r.revision_no=$3 AND r.locale=$4 AND r.approved_at IS NOT NULL AND r.approved_by IS NOT NULL)`, ref.id, project, ref.revision, locale).Scan(&valid)
+		if err != nil {
+			return nil, err
+		}
+		if !valid {
+			return invalid("/body"), nil
+		}
+	}
+	return nil, nil
+}
+func (s *projectSession) validateConsumerSnippetRefs(document, locale string, body any) (*projectResponse, error) {
+	var project string
+	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1", document).Scan(&project); err != nil {
+		return nil, err
+	}
+	return s.validateSnippetRefs(project, locale, body)
+}
+func referenceKey(r coreapi.SnippetReference) string {
+	n := 0
+	if !r.Revision.IsNull() {
+		n, _ = r.Revision.Get()
+	}
+	return fmt.Sprintf("%s|%s|%s|%016d|%s", r.DocumentId, r.Locale, r.Source, n, r.Pointer)
+}
+func (s *projectSession) snippetReferences(n coreapi.Snippet, org string, q url.Values) (*projectResponse, error) {
+	limit, reject := snippetLimit(q)
+	if reject != nil {
+		return reject, nil
+	}
+	// Collect identities first, close the cursor, then apply the full policy before
+	// reading any bodies. No hidden titles, counts or locations enter the result.
+	rows, err := s.tx.Query(s.ctx, `SELECT id FROM documents WHERE project_id=$1 ORDER BY id COLLATE "C"`, n.ProjectId)
+	if err != nil {
+		return nil, err
+	}
+	ids := []string{}
+	for rows.Next() {
+		var id string
+		if err = rows.Scan(&id); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	items := []coreapi.SnippetReference{}
+	for _, id := range ids {
+		_, deny, e := s.loadDocument(id, false)
+		if e != nil {
+			return nil, e
+		}
+		if deny != nil {
+			continue
+		}
+		bodies, e := s.tx.Query(s.ctx, `SELECT locale,'working_copy'::text,NULL::bigint,body FROM document_working_copies WHERE document_id=$1 UNION ALL SELECT locale,'revision'::text,revision_no,body FROM document_revisions WHERE document_id=$1`, id)
+		if e != nil {
+			return nil, e
+		}
+		for bodies.Next() {
+			var locale, source string
+			var revision *int
+			var raw []byte
+			if err = bodies.Scan(&locale, &source, &revision, &raw); err != nil {
+				bodies.Close()
+				return nil, err
+			}
+			var body any
+			if err = json.Unmarshal(raw, &body); err != nil {
+				bodies.Close()
+				return nil, err
+			}
+			for _, ref := range snippetOccurrences(body) {
+				if ref.id == n.SnippetId {
+					items = append(items, coreapi.SnippetReference{SnippetId: n.SnippetId, SnippetRevision: ref.revision, DocumentId: id, Locale: locale, Source: coreapi.SnippetReferenceSource(source), Revision: revisionNullable(revision), BlockId: ref.block, Pointer: ref.pointer})
+				}
+			}
+		}
+		err = bodies.Err()
+		bodies.Close()
+		if err != nil {
+			return nil, err
+		}
+	}
+	slices.SortFunc(items, func(a, b coreapi.SnippetReference) int { return strings.Compare(referenceKey(a), referenceKey(b)) })
+	return s.assetPage(items, "snippet_list_snapshots", "scope", "references|"+n.SnippetId, org, q, limit)
+}
+
+func (p *projectResponse) VisitListSnippetsResponse(w http.ResponseWriter) error  { return p.write(w) }
+func (p *projectResponse) VisitCreateSnippetResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitGetSnippetResponse(w http.ResponseWriter) error    { return p.write(w) }
+func (p *projectResponse) VisitGetSnippetDraftResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitSaveSnippetDraftResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitListSnippetRevisionsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitCreateSnippetRevisionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitApproveSnippetRevisionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitArchiveSnippetResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitListSnippetReferencesResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}

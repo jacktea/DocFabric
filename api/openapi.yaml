@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core REST API
-  version: 0.10.0
+  version: 0.11.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -1258,6 +1258,478 @@ paths:
                   - { $ref: "#/components/schemas/KeyReusedProblem" }
                   - { $ref: "#/components/schemas/KeyPendingProblem" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/snippets:
+    {
+      "get":
+        {
+          "operationId": "listSnippets",
+          "tags": ["Snippets"],
+          "summary": "listSnippets",
+          "description": "Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.",
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/ProjectId" },
+              { "$ref": "#/components/parameters/Cursor" },
+              { "$ref": "#/components/parameters/Limit" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Authorized Snippet operation; see ADR-018 and PROTOCOL.md",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/SnippetList" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "post":
+        {
+          "operationId": "createSnippet",
+          "tags": ["Snippets"],
+          "summary": "createSnippet",
+          "description": "Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.",
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/ProjectId" },
+              { "$ref": "#/components/parameters/IdempotencyKey" },
+            ],
+          "responses":
+            {
+              "201":
+                {
+                  "description": "Authorized Snippet operation; see ADR-018 and PROTOCOL.md",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema": { "$ref": "#/components/schemas/Snippet" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/SnippetRejected" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/CreateSnippet" },
+                    },
+                },
+            },
+        },
+    }
+  /snippets/{snippetId}:
+    {
+      "get":
+        {
+          "operationId": "getSnippet",
+          "tags": ["Snippets"],
+          "summary": "getSnippet",
+          "description": "Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.",
+          "parameters": [{ "$ref": "#/components/parameters/SnippetId" }],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Authorized Snippet operation; see ADR-018 and PROTOCOL.md",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema": { "$ref": "#/components/schemas/Snippet" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+    }
+  /snippets/{snippetId}/draft:
+    {
+      "get":
+        {
+          "operationId": "getSnippetDraft",
+          "tags": ["Snippets"],
+          "summary": "getSnippetDraft",
+          "description": "Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.",
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/SnippetId" },
+              { "$ref": "#/components/parameters/Locale" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Authorized Snippet operation; see ADR-018 and PROTOCOL.md",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/SnippetDraft" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "put":
+        {
+          "operationId": "saveSnippetDraft",
+          "tags": ["Snippets"],
+          "summary": "saveSnippetDraft",
+          "description": "Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.",
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/SnippetId" },
+              { "$ref": "#/components/parameters/Locale" },
+              { "$ref": "#/components/parameters/IfMatch" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Authorized Snippet operation; see ADR-018 and PROTOCOL.md",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/SnippetDraft" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/SnippetRejected" },
+              "412":
+                { "$ref": "#/components/responses/MetadataPreconditionFailed" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "428": { "$ref": "#/components/responses/PreconditionRequired" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/SaveSnippetDraft" },
+                    },
+                },
+            },
+        },
+    }
+  /snippets/{snippetId}/revisions:
+    {
+      "get":
+        {
+          "operationId": "listSnippetRevisions",
+          "tags": ["Snippets"],
+          "summary": "listSnippetRevisions",
+          "description": "Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.",
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/SnippetId" },
+              { "$ref": "#/components/parameters/Locale" },
+              { "$ref": "#/components/parameters/Cursor" },
+              { "$ref": "#/components/parameters/Limit" },
+              {
+                "name": "revision",
+                "in": "query",
+                "schema": { "$ref": "#/components/schemas/RevisionNumber" },
+              },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Authorized Snippet operation; see ADR-018 and PROTOCOL.md",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/SnippetRevisionList",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "post":
+        {
+          "operationId": "createSnippetRevision",
+          "tags": ["Snippets"],
+          "summary": "createSnippetRevision",
+          "description": "Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.",
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/SnippetId" },
+              { "$ref": "#/components/parameters/Locale" },
+              { "$ref": "#/components/parameters/IdempotencyKey" },
+            ],
+          "responses":
+            {
+              "201":
+                {
+                  "description": "Authorized Snippet operation; see ADR-018 and PROTOCOL.md",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/SnippetRevision" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/SnippetRejected" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/CreateRevision" },
+                    },
+                },
+            },
+        },
+    }
+  /snippets/{snippetId}/revisions/{revision}/approve:
+    {
+      "post":
+        {
+          "operationId": "approveSnippetRevision",
+          "tags": ["Snippets"],
+          "summary": "approveSnippetRevision",
+          "description": "Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.",
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/SnippetId" },
+              { "$ref": "#/components/parameters/Locale" },
+              { "$ref": "#/components/parameters/SnippetRevisionPath" },
+              { "$ref": "#/components/parameters/IfMatch" },
+              { "$ref": "#/components/parameters/IdempotencyKey" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Authorized Snippet operation; see ADR-018 and PROTOCOL.md",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/SnippetRevision" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/SnippetRejected" },
+              "412":
+                { "$ref": "#/components/responses/MetadataPreconditionFailed" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "428": { "$ref": "#/components/responses/PreconditionRequired" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        {
+                          "$ref": "#/components/schemas/ApproveSnippetRevision",
+                        },
+                    },
+                },
+            },
+        },
+    }
+  /snippets/{snippetId}/archive:
+    {
+      "post":
+        {
+          "operationId": "archiveSnippet",
+          "tags": ["Snippets"],
+          "summary": "archiveSnippet",
+          "description": "Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.",
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/SnippetId" },
+              { "$ref": "#/components/parameters/IfMatch" },
+              { "$ref": "#/components/parameters/IdempotencyKey" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Authorized Snippet operation; see ADR-018 and PROTOCOL.md",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema": { "$ref": "#/components/schemas/Snippet" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/SnippetRejected" },
+              "412":
+                { "$ref": "#/components/responses/MetadataPreconditionFailed" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "428": { "$ref": "#/components/responses/PreconditionRequired" },
+            },
+        },
+    }
+  /snippets/{snippetId}/references:
+    {
+      "get":
+        {
+          "operationId": "listSnippetReferences",
+          "tags": ["Snippets"],
+          "summary": "listSnippetReferences",
+          "description": "Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.",
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/SnippetId" },
+              { "$ref": "#/components/parameters/Cursor" },
+              { "$ref": "#/components/parameters/Limit" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Authorized Snippet operation; see ADR-018 and PROTOCOL.md",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/SnippetReferenceList",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+    }
 components:
   securitySchemes:
     bearerAuth:
@@ -1268,6 +1740,20 @@ components:
         Project, Space and Document permissions. Token issuance/SSO is outside
         this contract; clients cannot assert role or bypass Space ACL via Audience.
   parameters:
+    SnippetId:
+      {
+        "name": "snippetId",
+        "in": "path",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/Id" },
+      }
+    SnippetRevisionPath:
+      {
+        "name": "revision",
+        "in": "path",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/RevisionNumber" },
+      }
     Cursor:
       name: cursor
       in: query
@@ -1351,6 +1837,13 @@ components:
       required: true
       schema: { type: string, const: Bearer }
   responses:
+    SnippetRejected:
+      description: Authorized Snippet rejection; no mutation
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/SnippetProblem" }
     Unauthenticated:
       description: Authentication missing or invalid; no object information.
       headers:
@@ -2597,3 +3090,195 @@ components:
             { "$ref": "#/components/schemas/DocumentConflict" },
           ],
       }
+    Snippet:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          ["snippetId", "projectId", "name", "lifecycle", "authorization"],
+        "properties":
+          {
+            "snippetId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "name": { "type": "string", "minLength": 1 },
+            "lifecycle": { "$ref": "#/components/schemas/Lifecycle" },
+            "authorization":
+              { "$ref": "#/components/schemas/AuthorizationContext" },
+          },
+      }
+    SnippetDraft:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "snippetId",
+            "locale",
+            "workingCopyVersion",
+            "approvedRevision",
+            "body",
+          ],
+        "properties":
+          {
+            "snippetId": { "$ref": "#/components/schemas/Id" },
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "workingCopyVersion":
+              { "type": "string", "minLength": 1, "maxLength": 128 },
+            "approvedRevision":
+              { "$ref": "#/components/schemas/NullableRevisionNumber" },
+            "body": { "$ref": "#/components/schemas/KDoc" },
+          },
+      }
+    CreateSnippet:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "locale", "body"],
+        "properties":
+          {
+            "name": { "type": "string", "minLength": 1 },
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "body": { "$ref": "#/components/schemas/KDoc" },
+          },
+      }
+    SaveSnippetDraft:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["body", "expectedApprovedRevision"],
+        "properties":
+          {
+            "body": { "$ref": "#/components/schemas/KDoc" },
+            "expectedApprovedRevision":
+              { "$ref": "#/components/schemas/NullableRevisionNumber" },
+          },
+      }
+    SnippetRevision:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "snippetId",
+            "locale",
+            "revision",
+            "body",
+            "approvedAt",
+            "approvedBy",
+            "createdAt",
+          ],
+        "properties":
+          {
+            "snippetId": { "$ref": "#/components/schemas/Id" },
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "revision": { "$ref": "#/components/schemas/RevisionNumber" },
+            "body": { "$ref": "#/components/schemas/KDoc" },
+            "approvedAt": { "type": ["string", "null"], "format": "date-time" },
+            "approvedBy": { "$ref": "#/components/schemas/NullableId" },
+            "createdAt": { "type": "string", "format": "date-time" },
+          },
+      }
+    SnippetReference:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "snippetId",
+            "snippetRevision",
+            "documentId",
+            "locale",
+            "source",
+            "revision",
+            "blockId",
+            "pointer",
+          ],
+        "properties":
+          {
+            "snippetId": { "$ref": "#/components/schemas/Id" },
+            "snippetRevision":
+              { "$ref": "#/components/schemas/RevisionNumber" },
+            "documentId": { "$ref": "#/components/schemas/Id" },
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "source":
+              { "type": "string", "enum": ["working_copy", "revision"] },
+            "revision":
+              { "$ref": "#/components/schemas/NullableRevisionNumber" },
+            "blockId": { "$ref": "#/components/schemas/Id" },
+            "pointer": { "type": "string", "pattern": "^/" },
+          },
+      }
+    ApproveSnippetRevision:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expectedApprovedRevision"],
+        "properties":
+          {
+            "expectedApprovedRevision":
+              { "$ref": "#/components/schemas/NullableRevisionNumber" },
+          },
+      }
+    SnippetList:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "nextCursor"],
+        "properties":
+          {
+            "items":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/Snippet" },
+              },
+            "nextCursor":
+              {
+                "anyOf":
+                  [{ "type": "string", "minLength": 1 }, { "type": "null" }],
+              },
+          },
+      }
+    SnippetRevisionList:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "nextCursor"],
+        "properties":
+          {
+            "items":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/SnippetRevision" },
+              },
+            "nextCursor":
+              {
+                "anyOf":
+                  [{ "type": "string", "minLength": 1 }, { "type": "null" }],
+              },
+          },
+      }
+    SnippetReferenceList:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "nextCursor"],
+        "properties":
+          {
+            "items":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/SnippetReference" },
+              },
+            "nextCursor":
+              {
+                "anyOf":
+                  [{ "type": "string", "minLength": 1 }, { "type": "null" }],
+              },
+          },
+      }
+    SnippetProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/EditorialProblem" }
+        - { $ref: "#/components/schemas/KeyReusedProblem" }
+        - { $ref: "#/components/schemas/KeyPendingProblem" }

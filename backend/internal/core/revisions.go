@@ -236,6 +236,9 @@ func (s *projectSession) createRevision(id, locale, role string) (*projectRespon
 	if token != w.WorkingCopyVersion || !comparable {
 		return s.draftConflict(w, expected, comparable, 409)
 	}
+	if reject, err := s.validateConsumerSnippetRefs(id, locale, w.Body); reject != nil || err != nil {
+		return reject, err
+	}
 	var n int
 	err = s.tx.QueryRow(s.ctx, "SELECT coalesce(max(revision_no),0)+1 FROM document_revisions WHERE document_id=$1 AND locale=$2", id, locale).Scan(&n)
 	if err != nil {
@@ -309,6 +312,19 @@ func (s *projectSession) editorialAction(e coreapi.Editorial, tag, role string) 
 		}
 		if !exists {
 			return problem("NOT_FOUND"), nil
+		}
+	}
+	if (action == "submit" || action == "approve") && revision != nil {
+		var raw []byte
+		if err := s.tx.QueryRow(s.ctx, "SELECT body FROM document_revisions WHERE document_id=$1 AND locale=$2 AND revision_no=$3", e.DocumentId, e.Locale, *revision).Scan(&raw); err != nil {
+			return nil, err
+		}
+		var body any
+		if err := json.Unmarshal(raw, &body); err != nil {
+			return nil, err
+		}
+		if reject, err := s.validateConsumerSnippetRefs(e.DocumentId, e.Locale, body); reject != nil || err != nil {
+			return reject, err
 		}
 	}
 	state := string(e.EditorialState)

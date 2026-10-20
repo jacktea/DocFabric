@@ -582,11 +582,11 @@
       "phase": 1,
       "epic": "P1-E03",
       "title": "Snippet 修订与消费者引用 API",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": ["P0-EXIT", "P1-T006"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex (GPT-6)",
+      "review": "self_review_pending",
       "path": "phase-1/P1-T008.md"
     },
     {

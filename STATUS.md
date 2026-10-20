@@ -4,6 +4,14 @@ Last updated: 2026-10-20
 
 ## Current Stage
 
+2026-10-20 P1-T008 已复核 P0-EXIT / T006 依赖和 T007 固定审计；从干净实际基线
+`fde271ced6ef59fdb74fecc0a57d4685f45e1f6d` 开工，Owner Codex（GPT-6），
+Planned → Ready → In Progress → **Review / self_review_pending**。OpenAPI 0.11.0 的
+49 操作均有实现；Snippet 独立草稿/精确批准修订/归档与消费者引用校验、权限过滤位置查询，
+forward 0014（14 迁移 / 42 表）、ADR-018。根六项检查、1111 条真实响应（原九套 986 保留）、
+迁移/约束/server/worker smoke 均 exit 0，待单独同模型自审；其他 Issue 未启动。
+
+
 2026-10-20 P1-T007 从干净实际基线 `c797e4c0b4809bd57286e4018199b605e3d01d21`
 执行，Owner ZCode（GLM-5.3），Planned → Ready → In Progress → Review → **Done / self_review_passed（自审，非独立审查）**。
 正式 OpenAPI 0.10.0（21 路径 / 39 操作）全部落地：Project 级 Asset 库（创建/列表/读取/默认

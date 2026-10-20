@@ -384,6 +384,12 @@ func (s *projectSession) assetPage(items any, table, scopeColumn, scope, organiz
 	}
 	var body any
 	switch typed := page.(type) {
+	case []coreapi.Snippet:
+		body = coreapi.SnippetList{Items: typed, NextCursor: next}
+	case []coreapi.SnippetRevision:
+		body = coreapi.SnippetRevisionList{Items: typed, NextCursor: next}
+	case []coreapi.SnippetReference:
+		body = coreapi.SnippetReferenceList{Items: typed, NextCursor: next}
 	case []coreapi.Asset:
 		body = coreapi.AssetList{Items: typed, NextCursor: next}
 	case []coreapi.AssetVersion:

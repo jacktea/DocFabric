@@ -1,0 +1,119 @@
+{
+  "date": "2026-10-20",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "fde271ced6ef59fdb74fecc0a57d4685f45e1f6d",
+  "owner": "Codex (GPT-6)",
+  "evidenceKind": "Actual local command exits and derived output summaries. Self-review is not independent review. All root commands use this cwd; scripts invoke Go from backend. Isolated disposable PostgreSQL/RustFS only; credentials omitted.",
+  "commands": [
+    {
+      "command": "git status --short --branch; git rev-parse HEAD; git log -1 --format='%H %s' -- backend/internal/core/assets.go",
+      "exitCode": 0,
+      "result": "Clean Phase 1 checkout at fde271ced6ef59fdb74fecc0a57d4685f45e1f6d. Asset source commit 6327972 differs from starting HEAD. main/origin/main/P0 branch remain ccd4c73cfead70bde532e6acd03796dc5267a6e3."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T007-audit.mjs",
+      "exitCode": 0,
+      "result": "Preflight Done/self_review_passed, 822 protected files, 93 other Issues, 9 Gates, 111 old cases/264 exchanges/28 sequences and twelve predecessor migrations preserved. Historical audit not changed."
+    },
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "exitCode": 0,
+      "result": "Already up to date; no dependency or lockfile change."
+    },
+    {
+      "command": "pnpm codegen",
+      "exitCode": 0,
+      "result": "Formal OpenAPI 0.11.0 / 49 operations; reproducible Go strict interface, TS schema and fixture-only adapter."
+    },
+    {
+      "command": "go test ./internal/core ./internal/server ./internal/codegenspike (cwd backend)",
+      "exitCode": 1,
+      "result": "Initial generated anonymous response union referenced an undefined Go alias. Replaced inline response union with named formal SnippetProblem, regenerated. Targeted Go compile/test then exit 0."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 1,
+      "result": "Initial new Snippet fixture used KDoc type doc, rejected by formal schema. Corrected new bodies to document; restored an unintentionally touched historical Tiptap negative fixture from exact baseline. Fixed audit verifies all predecessor bytes/values."
+    },
+    {
+      "command": "node scripts/openapi-contract.mjs; node --test scripts/api-protocol.test.mjs",
+      "exitCode": null,
+      "result": "Exploratory combined helper reached 60-second timeout after partial passing results; not counted as full validation. Complete root tests and contracts below later passed."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "Development-only test setup failures: Snippet seed IDs collided with older Spaces seeds; a test referenced nonexistent sites storage; mixed-case ordering expectation had to place fixed IDs before generated sn_ IDs. Isolated names, removed nonexistent-table claim, corrected order fixture. All ten suites later pass."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 1,
+      "result": "Five newly edited files needed Prettier. Formatted only those files; no historical fixture reformatting."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 1,
+      "result": "56/57 root tests passed; fixture rejection count remained 51 after adding the new latest-negative case. Synchronized to 52; full rerun below passes."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Prettier, checkJs/noEmit, workspace lint, gofmt and go vet all passed."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "57 root tests; admin 3 tests; renderer 9 tests; all Go package tests passed. Fixture-only generated HTTP replay 485 complete exchanges across 49 operations, separate from live integration."
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Admin, renderer (8 pages), TS client and all Go packages built."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "14 migration inputs, formal KDoc/Publication/migration/OpenAPI validation, 156 cases / 404 exchanges / 39 sequences, codegen reproducibility passed."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "0.11.0 / 49 operations, Go/TS/manifest reproducible."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "Ten real PostgreSQL + HTTP suites, retaining original nine/986 responses; now 1111 total validated live responses. Isolated Compose-pinned RustFS retained for Assets suite. Snippet suite adds 125 responses; injected undeclared 500s excluded from contract-success count. 14-migration P0-prefix upgrade/replay preserved identities."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "exitCode": 0,
+      "result": "Disposable empty PostgreSQL 17.2: 14 ordered migrations / 42 tables, replay, drift rejection, DDL rollback, retained Asset/Snippet histories and runtime context round trips."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "Fresh and T012-prefix upgrade databases both pass original invariants and new Snippet Project identity/terminal archive, approved exact basis, ABA nonce rotation and trigger inventory checks."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "Real PostgreSQL + RustFS startup/readiness; missing/unreachable configuration failures; health and identity boundary; SIGTERM exit 0 and no remaining connections."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "Real migrated database claim/retry/dead-letter/concurrent SKIP LOCKED; graceful shutdown and no remaining connections. This is existing worker behavior, not T011 business event delivery."
+    },
+    {
+      "command": "node docs/issues/evidence/P1-T008-audit.mjs",
+      "exitCode": 0,
+      "result": "In Progress audit: 840 historical protected files, 93 other Issues, all 9 Gates, thirteen predecessor migrations, old 135/323/32 fixture entries and original 21 OpenAPI path blocks preserved."
+    }
+  ]
+}

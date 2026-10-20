@@ -550,6 +550,158 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/snippets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * listSnippets
+     * @description Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.
+     */
+    get: operations["listSnippets"];
+    put?: never;
+    /**
+     * createSnippet
+     * @description Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.
+     */
+    post: operations["createSnippet"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/snippets/{snippetId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * getSnippet
+     * @description Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.
+     */
+    get: operations["getSnippet"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/snippets/{snippetId}/draft": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * getSnippetDraft
+     * @description Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.
+     */
+    get: operations["getSnippetDraft"];
+    /**
+     * saveSnippetDraft
+     * @description Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.
+     */
+    put: operations["saveSnippetDraft"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/snippets/{snippetId}/revisions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * listSnippetRevisions
+     * @description Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.
+     */
+    get: operations["listSnippetRevisions"];
+    put?: never;
+    /**
+     * createSnippetRevision
+     * @description Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.
+     */
+    post: operations["createSnippetRevision"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/snippets/{snippetId}/revisions/{revision}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * approveSnippetRevision
+     * @description Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.
+     */
+    post: operations["approveSnippetRevision"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/snippets/{snippetId}/archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * archiveSnippet
+     * @description Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.
+     */
+    post: operations["archiveSnippet"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/snippets/{snippetId}/references": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * listSnippetReferences
+     * @description Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.
+     */
+    get: operations["listSnippetReferences"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1133,6 +1285,71 @@ export interface components {
     DocumentWriteProblem:
       | components["schemas"]["ArchivedProblem"]
       | components["schemas"]["DocumentConflict"];
+    Snippet: {
+      snippetId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      name: string;
+      lifecycle: components["schemas"]["Lifecycle"];
+      authorization: components["schemas"]["AuthorizationContext"];
+    };
+    SnippetDraft: {
+      snippetId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      workingCopyVersion: string;
+      approvedRevision: components["schemas"]["NullableRevisionNumber"];
+      body: components["schemas"]["KDoc"];
+    };
+    CreateSnippet: {
+      name: string;
+      locale: components["schemas"]["Locale"];
+      body: components["schemas"]["KDoc"];
+    };
+    SaveSnippetDraft: {
+      body: components["schemas"]["KDoc"];
+      expectedApprovedRevision: components["schemas"]["NullableRevisionNumber"];
+    };
+    SnippetRevision: {
+      snippetId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      revision: components["schemas"]["RevisionNumber"];
+      body: components["schemas"]["KDoc"];
+      /** Format: date-time */
+      approvedAt: string | null;
+      approvedBy: components["schemas"]["NullableId"];
+      /** Format: date-time */
+      createdAt: string;
+    };
+    SnippetReference: {
+      snippetId: components["schemas"]["Id"];
+      snippetRevision: components["schemas"]["RevisionNumber"];
+      documentId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      /** @enum {string} */
+      source: "working_copy" | "revision";
+      revision: components["schemas"]["NullableRevisionNumber"];
+      blockId: components["schemas"]["Id"];
+      pointer: string;
+    };
+    ApproveSnippetRevision: {
+      expectedApprovedRevision: components["schemas"]["NullableRevisionNumber"];
+    };
+    SnippetList: {
+      items: components["schemas"]["Snippet"][];
+      nextCursor: string | null;
+    };
+    SnippetRevisionList: {
+      items: components["schemas"]["SnippetRevision"][];
+      nextCursor: string | null;
+    };
+    SnippetReferenceList: {
+      items: components["schemas"]["SnippetReference"][];
+      nextCursor: string | null;
+    };
+    SnippetProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["EditorialProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"];
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -1427,6 +1644,16 @@ export interface components {
     };
   };
   responses: {
+    /** @description Authorized Snippet rejection; no mutation */
+    SnippetRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SnippetProblem"];
+      };
+    };
     /** @description Authentication missing or invalid; no object information. */
     Unauthenticated: {
       headers: {
@@ -1570,6 +1797,8 @@ export interface components {
     };
   };
   parameters: {
+    SnippetId: components["schemas"]["Id"];
+    SnippetRevisionPath: components["schemas"]["RevisionNumber"];
     /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
     Cursor: components["schemas"]["CursorToken"];
     Limit: number;
@@ -2987,6 +3216,365 @@ export interface operations {
             | components["schemas"]["KeyPendingProblem"];
         };
       };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listSnippets: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized Snippet operation; see ADR-018 and PROTOCOL.md */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SnippetList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createSnippet: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateSnippet"];
+      };
+    };
+    responses: {
+      /** @description Authorized Snippet operation; see ADR-018 and PROTOCOL.md */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Snippet"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SnippetRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getSnippet: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        snippetId: components["parameters"]["SnippetId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized Snippet operation; see ADR-018 and PROTOCOL.md */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Snippet"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getSnippetDraft: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header?: never;
+      path: {
+        snippetId: components["parameters"]["SnippetId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized Snippet operation; see ADR-018 and PROTOCOL.md */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SnippetDraft"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  saveSnippetDraft: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        snippetId: components["parameters"]["SnippetId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveSnippetDraft"];
+      };
+    };
+    responses: {
+      /** @description Authorized Snippet operation; see ADR-018 and PROTOCOL.md */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SnippetDraft"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SnippetRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listSnippetRevisions: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        revision?: components["schemas"]["RevisionNumber"];
+      };
+      header?: never;
+      path: {
+        snippetId: components["parameters"]["SnippetId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized Snippet operation; see ADR-018 and PROTOCOL.md */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SnippetRevisionList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createSnippetRevision: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        snippetId: components["parameters"]["SnippetId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateRevision"];
+      };
+    };
+    responses: {
+      /** @description Authorized Snippet operation; see ADR-018 and PROTOCOL.md */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SnippetRevision"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SnippetRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  approveSnippetRevision: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        snippetId: components["parameters"]["SnippetId"];
+        revision: components["parameters"]["SnippetRevisionPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApproveSnippetRevision"];
+      };
+    };
+    responses: {
+      /** @description Authorized Snippet operation; see ADR-018 and PROTOCOL.md */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SnippetRevision"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SnippetRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  archiveSnippet: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        snippetId: components["parameters"]["SnippetId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized Snippet operation; see ADR-018 and PROTOCOL.md */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Snippet"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SnippetRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listSnippetReferences: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        snippetId: components["parameters"]["SnippetId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized Snippet operation; see ADR-018 and PROTOCOL.md */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SnippetReferenceList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
     };
   };

@@ -1,5 +1,10 @@
 # Phase 1 — Knowledge Core
 
+P1-T008 正在执行：Snippet 草稿/批准精确修订、引用位置与消费者显式升级校验，
+从实际基线 fde271ced6ef59fdb74fecc0a57d4685f45e1f6d 开工；仅本地，待本项 Review。
+P1-T011 未认领，P1-EXIT 未放行。
+
+
 P1-T007 经 Review 后单独同模型自审通过，**Done / self_review_passed（非独立审查）**：OpenAPI 0.10.0 的
 Project 级 Asset 库（创建/列表/读取/默认 AltText、追加不可变版本、精确 (assetId, version) 字节读取，
 真实 RustFS 对象存储）、986 条真实响应及全部根/smoke 证据见 [本项](P1-T007.md)。
