@@ -37,6 +37,13 @@
     "fixedAuditResult": { "status": "Review", "changedFiles": 17, "protectedFiles": 885, "otherIssuesUnchanged": 93, "gatesUnchanged": 9, "historicalMigrationsPreserved": 15 },
     "finding": "Corrected nonexistent docs/plans/PHASE-1.md in the prepared handoff to actual PLAN.md Phase 1 acceptance. Documentation-only correction; no runtime changes after successful required checks."
   },
+  "finalChecks": {
+    "command": "node docs/issues/evidence/P1-T012-audit.mjs",
+    "exitCode": 0,
+    "result": { "status": "Done", "review": "self_review_passed", "changedFiles": 17, "protectedFiles": 885, "otherIssuesUnchanged": 93, "gatesUnchanged": 9, "historicalMigrationsPreserved": 15 },
+    "gitDiffCheckExitCode": 0,
+    "nextGate": { "id": "P1-EXIT", "completedDependencies": 12, "status": "Planned", "owner": null, "review": "not_started", "action": "handoff preparation only" }
+  },
   "limitations": [
     "Self-review is separate from implementation and is not independent review.",
     "No complete UI, reader search, Site/Publication pipeline, translation creation or production business event consumer is claimed.",

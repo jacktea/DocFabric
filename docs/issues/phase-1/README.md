@@ -1,9 +1,11 @@
 # Phase 1 — Knowledge Core
 
-P1-T012 已完成真实 API 联合场景和全部验收命令，当前 Review / self_review_pending。
+P1-T012 已完成真实 API 联合场景和全部验收命令，Review 后单独同模型自审通过，
+**Done / self_review_passed（非独立审查）**；Phase 1 当前 **12/12 Done**。
 1260 条真实响应（保留旧 1140）、477 条事件/配对审计与 P1-EXIT 退出矩阵见
 [T012 证据](../evidence/P1-T012.md)。四类列表已按既有 ASCII 合同修正。
-P1-EXIT 仍 Planned/unowned，候选提交后先单独自审，再确定 T012 Done；不启动 Gate。
+候选 `55e51e0`，自审/交接修正 `30f7e9b`；P1-EXIT 仍 Planned/unowned，
+十二项依赖已复核但不自动放行。仅准备 [Gate 新会话提示词](../handoffs/P1-EXIT-next-session.md)。
 以下保留历史执行记录，实时状态以 registry 为准。
 
 P1-T011 已完成核心 Outbox producer、正式 V1 事件/审计契约与事务验证；候选 `fb3d52e`

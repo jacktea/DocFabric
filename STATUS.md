@@ -6,11 +6,14 @@ Last updated: 2026-10-20
 
 2026-10-20 P1-T012 从干净实际基线 `a4b38f8c5e66b77979659e43474d374f421929db`
 开工，Owner Codex（GPT-6）；P0-EXIT / T001～T011 证据与 T011 固定审计已复核，
-Planned → Ready → In Progress → Review / self_review_pending。
+Planned → Ready → In Progress → Review → **Done / self_review_passed（自审，非独立审查）**。
 十二套真实集成 1260 响应（旧 1140 + 联合 120）、477 事件/配对审计和全部十一条验收命令通过；
 仅修正四类列表的 ASCII 排序，契约/fixture/生成物与十五迁移不变。
-见 [联合矩阵与证据](docs/issues/evidence/P1-T012.md)。P1-EXIT 保持 Planned，待候选提交后单独自审；
-未推送/合并/部署。下方为历史执行记录。
+见 [联合矩阵与证据](docs/issues/evidence/P1-T012.md)。候选 `55e51e0` 经单独同模型自审，
+`30f7e9b` 修正交接路径后 diff/链接/固定基线审计复验通过。
+Phase 1 当前 **12/12 Done**，P1-EXIT 仍 Planned/unowned，未放行；仅准备
+[下一会话门禁判定提示词](docs/issues/handoffs/P1-EXIT-next-session.md)。
+本地提交，未推送/合并/部署，不启动 Phase 2。下方为历史执行记录。
 
 2026-10-20 P1-T011 从干净基线 `ecacad5f47c1a0229827740e09e35238375ea4d7`
 开工，Owner Codex（GPT-6），依赖证据及旧 T008 审计复核后 Planned → Ready → In Progress。

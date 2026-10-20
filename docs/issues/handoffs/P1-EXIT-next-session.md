@@ -23,7 +23,9 @@ node docs/issues/evidence/P1-T012-audit.mjs
 ```
 
 T012 实际干净开工基线为 `a4b38f8c5e66b77979659e43474d374f421929db`；
-其候选/复核提交以 T012-review.md 和实际 Git 为准。
+实现候选 `55e51e0edcd2b97238eb9bfce852ca213170f62d`，单独同模型自审/交接修正
+`30f7e9bda5a68836609acffe3c42313464698f34`，随后还有状态/证据收尾提交。
+这些是审计指针；下一会话必须现场固定实际 HEAD。
 main/origin/main/P0 分支仍应为 `ccd4c73cfead70bde532e6acd03796dc5267a6e3`。
 保护旧审计、证据、其他 Issue/Gate、十五迁移与全部历史契约；Gate 新审计使用现场 HEAD，
 不要改写 T012/旧审计以适应下一任务。
