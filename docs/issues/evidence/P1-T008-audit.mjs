@@ -37,7 +37,7 @@ const cases=JSON.parse(read("api/fixtures/cases.json")),oldCases=JSON.parse(orig
 const protocol=JSON.parse(read("api/fixtures/protocol.json")),oldProtocol=JSON.parse(original("api/fixtures/protocol.json"));
 for(const [now,old] of [[cases.entries,oldCases.entries],[protocol.entries,oldProtocol.entries],[protocol.sequences,oldProtocol.sequences]])
  for(const entry of old)assert.deepEqual(now.find(e=>e.id===entry.id),entry,"Historical fixture changed: "+entry.id);
-assert.equal(cases.entries.length,156);assert.equal(protocol.entries.length,404);assert.equal(protocol.sequences.length,39);
+assert.equal(cases.entries.length,158);assert.equal(protocol.entries.length,406);assert.equal(protocol.sequences.length,39);
 // Historical fixture text is appended to, never rewritten: every old array
 // body survives verbatim (cases: one array; protocol: entries then sequences).
 {

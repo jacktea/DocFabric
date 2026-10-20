@@ -1318,7 +1318,7 @@ export interface components {
       approvedBy: components["schemas"]["NullableId"];
       /** Format: date-time */
       createdAt: string;
-    };
+    } & unknown;
     SnippetReference: {
       snippetId: components["schemas"]["Id"];
       snippetRevision: components["schemas"]["RevisionNumber"];
@@ -1329,7 +1329,7 @@ export interface components {
       revision: components["schemas"]["NullableRevisionNumber"];
       blockId: components["schemas"]["Id"];
       pointer: string;
-    };
+    } & unknown;
     ApproveSnippetRevision: {
       expectedApprovedRevision: components["schemas"]["NullableRevisionNumber"];
     };

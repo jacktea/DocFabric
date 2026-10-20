@@ -15425,6 +15425,98 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "snippet-approval-partial-pair",
+      "operationId": "approveSnippetRevision",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1",
+          "revision": 1
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "snippet-intent-00001",
+          "if-match": "\"snippet-meta-1\""
+        },
+        "body": {
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "snippetId": "snippet-1",
+            "locale": "en",
+            "revision": 1,
+            "body": {
+              "schema": "kdoc",
+              "version": 1,
+              "type": "document",
+              "content": [
+                {
+                  "id": "snippet-text",
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Precise content"
+                    }
+                  ]
+                }
+              ]
+            },
+            "approvedAt": "2026-10-20T02:00:00Z",
+            "approvedBy": null,
+            "createdAt": "2026-10-20T01:00:00Z"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "snippet-reference-source-revision-mismatch",
+      "operationId": "listSnippetReferences",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "snippetId": "snippet-1",
+                "snippetRevision": 1,
+                "documentId": "document-1",
+                "locale": "en",
+                "source": "working_copy",
+                "revision": 1,
+                "blockId": "ref-1",
+                "pointer": "/content/0"
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      },
+      "expect": "invalid"
     }
   ],
   "sequences": [

@@ -3167,6 +3167,18 @@ components:
             "approvedBy",
             "createdAt",
           ],
+        "allOf":
+          [
+            {
+              "if": { "properties": { "approvedAt": { "type": "null" } } },
+              "then": { "properties": { "approvedBy": { "type": "null" } } },
+              "else":
+                {
+                  "properties":
+                    { "approvedBy": { "$ref": "#/components/schemas/Id" } },
+                },
+            },
+          ],
         "properties":
           {
             "snippetId": { "$ref": "#/components/schemas/Id" },
@@ -3192,6 +3204,21 @@ components:
             "revision",
             "blockId",
             "pointer",
+          ],
+        "allOf":
+          [
+            {
+              "if": { "properties": { "source": { "const": "working_copy" } } },
+              "then": { "properties": { "revision": { "type": "null" } } },
+              "else":
+                {
+                  "properties":
+                    {
+                      "revision":
+                        { "$ref": "#/components/schemas/RevisionNumber" },
+                    },
+                },
+            },
           ],
         "properties":
           {

@@ -424,6 +424,15 @@ func TestSnippetsIntegration(t *testing.T) {
 	if !reflect.DeepEqual(statuses, []int{200, 412}) {
 		t.Fatalf("concurrent approval: %v", statuses)
 	}
+	// Legacy approved rows from the original Snippet tables remain readable
+	// without inventing or requiring a post-migration mutable WorkingCopy.
+	exec("INSERT INTO snippets(id,project_id,name) VALUES('legacy-snippet','zsnsp','Legacy'); INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,approved_by) VALUES('legacy-snippet',1,'en',$1,clock_timestamp(),'zsnsa')", jsonOf(textBody("legacy")))
+	legacy := request(0, "listSnippetRevisions", "GET", "/snippets/legacy-snippet/revisions?locale=en&revision=1", "zsnse", "", nil)
+	want(legacy, 200, "")
+	if len(legacy.body["items"].([]any)) != 1 {
+		t.Fatal("legacy approved content disappeared")
+	}
+	want(request(0, "getSnippetDraft", "GET", "/snippets/legacy-snippet/draft?locale=en", "zsnse", "", nil), 404, "NOT_FOUND")
 	// Mixed-case list order follows ASCII; snapshots bind limit, principal/filter.
 	exec("INSERT INTO snippets(id,project_id,name) VALUES('SnA','zsnsp','A'),('SnaZ','zsnsp','a')")
 	list := request(0, "listSnippets", "GET", "/projects/zsnsp/snippets?limit=1", "zsnse", "", nil)

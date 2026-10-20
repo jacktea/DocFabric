@@ -114,6 +114,54 @@
       "command": "node docs/issues/evidence/P1-T008-audit.mjs",
       "exitCode": 0,
       "result": "In Progress audit: 840 historical protected files, 93 other Issues, all 9 Gates, thirteen predecessor migrations, old 135/323/32 fixture entries and original 21 OpenAPI path blocks preserved."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Post-self-review correction rerun. Passed after legacy-read and response-invariant corrections."
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Post-self-review correction rerun. Passed after legacy-read and response-invariant corrections."
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Post-self-review correction rerun. Passed after legacy-read and response-invariant corrections."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Post-self-review correction rerun. 57 root Node tests, 3 admin, 9 renderer and all Go packages passed; fixture-only replay 485 exchanges / 49 operations."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "Post-self-review correction rerun. 158 cases / 406 exchanges / 39 sequences, old 135 / 323 / 32 intact."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "Post-self-review correction rerun. Passed after legacy-read and response-invariant corrections."
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "Post-self-review correction rerun. 1113 real HTTP responses across ten suites; old nine/986 preserved."
+    },
+    {
+      "command": "compileAPI validation of snippet-approval-partial-pair and snippet-reference-source-revision-mismatch; single-field repair",
+      "exitCode": 0,
+      "result": "Both negatives rejected; each becomes valid after changing only its incorrect field, so no unrelated schema error can explain rejection."
     }
-  ]
+  ],
+  "review": {
+    "kind": "same-model separate self-review; not independent",
+    "candidate": "157993a5ca09fe5864749c4901a53ee49485329f",
+    "findings": [
+      "Legacy revision history must not require a new WorkingCopy row; fixed and covered by two real responses.",
+      "Formal response approval pair and source/revision tuple lacked assertions; fixed with conditional schema and focused negative fixtures."
+    ]
+  }
 }

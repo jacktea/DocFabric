@@ -15,14 +15,17 @@ Each Locale has an independent WorkingCopy and last approved pointer. Creation
 opens one Locale. Saving replaces only that draft and rotates its actor-bound
 strong token, even on identical input. Creating a revision requires the exact
 saved wire token and explicit nullable approved basis; it neither approves nor
-publishes. Revision numbering is global per Snippet (0003), allocated under its
+publishes. Historical revisions from the original tables remain readable without a new
+WorkingCopy row; a missing legacy draft is still 404, never synthesized.
+Revision numbering is global per Snippet (0003), allocated under its
 identity lock as max+1, with no implicit latest or Locale fallback.
 
 Approval selects an existing exact Locale/revision, under the current Snippet
 identity If-Match and explicit nullable approved basis. Only an unapproved
 snapshot can receive its one-time (approved_at, approved_by) pair. Approval of an
 already approved target with a new key is 409 EDITORIAL_CONFLICT; exact successful
-replay still works. The selected Locale approved pointer moves to that target.
+replay still works. The selected Locale approved pointer moves to that target. The formal response
+schema requires the approval actor/time pair to be both null or both present.
 The minimal API has no pending-review/return workflow: a full editor workflow
 remains later work. Approval is an explicit reviewer decision, never publication.
 
@@ -58,6 +61,8 @@ or approved Revisions retain their precise body and references. The consumer
 must freeze and submit a new Revision through T006 to approve the upgrade.
 New Snippet approvals never write consumer drafts, Revisions or Publications.
 
+The formal occurrence schema requires a null consumer revision for working_copy
+and a positive precise consumer revision for revision sources.
 Reference lookup returns direct Document WorkingCopy and immutable Revision
 occurrences (block ID plus JSON pointer), including all historical pinned numbers.
 It filters the complete ADR-010 Document chain before exposing any locations,

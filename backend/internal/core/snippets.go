@@ -99,6 +99,19 @@ func (s *projectSession) snippetOperation(id string, q url.Values, op string, ta
 	if !localePattern.MatchString(locale) {
 		return invalid("/locale"), nil
 	}
+	// Historical Snippet revisions predate independent WorkingCopies. Reading
+	// their exact content must not require a newly introduced mutable row.
+	if op == "snippet-revisions" {
+		var exists bool
+		err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM snippet_working_copies WHERE snippet_id=$1 AND locale=$2 UNION ALL SELECT 1 FROM snippet_revisions WHERE snippet_id=$1 AND locale=$2)", id, locale).Scan(&exists)
+		if err != nil {
+			return nil, err
+		}
+		if !exists {
+			return problem("NOT_FOUND"), nil
+		}
+		return s.listSnippetRevisions(id, locale, p.OrganizationId, q)
+	}
 	draft, err := s.snippetDraft(id, locale, role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return problem("NOT_FOUND"), nil
@@ -110,8 +123,6 @@ func (s *projectSession) snippetOperation(id string, q url.Values, op string, ta
 	switch op {
 	case "snippet-draft":
 		return &projectResponse{status: 200, body: draft, etag: strconv.Quote(draft.WorkingCopyVersion)}, nil
-	case "snippet-revisions":
-		return s.listSnippetRevisions(id, locale, p.OrganizationId, q)
 	case "snippet-save":
 		if reject = s.snippetCondition(""); reject != nil {
 			return reject, nil

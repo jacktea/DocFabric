@@ -7,7 +7,7 @@ reference locations filtered by full Document permissions. Consumer upgrades use
 the existing conditional PUT draft and a new T006 review; no propagation.
 See [ADR-018](../docs/adr/ADR-018-snippet-revisions-references.md) and
 [protocol](PROTOCOL.md#p1-t008-snippet-exact-revisions-and-consumer-upgrades).
-**156 cases / 404 exchanges / 39 sequences** preserve all 135 / 323 / 32
+**158 cases / 406 exchanges / 39 sequences** preserve all 135 / 323 / 32
 predecessor entries and historical text. Runtime evidence is separate from fixture
 validation. The Snippet minimal API creates one Locale; translation creation and
 pending Snippet submission/return workflows are deferred with the complete UI.
