@@ -170,20 +170,22 @@ func validateAssetInput(body map[string]json.RawMessage, create bool) (assetUplo
 		}
 	}
 	if create {
-		if raw, ok := body["name"]; !ok || json.Unmarshal(raw, &in.name) != nil || in.name == "" {
+		if raw, ok := body["name"]; !ok || string(raw) == "null" || json.Unmarshal(raw, &in.name) != nil || in.name == "" {
 			return in, invalid("/name")
 		}
+		// json.Unmarshal leaves the target untouched on null; the contract does
+		// not accept null here, so it is rejected explicitly.
 		if raw, ok := body["defaultAltText"]; ok {
-			if json.Unmarshal(raw, &in.altText) != nil || len(in.altText) > 2000 {
+			if string(raw) == "null" || json.Unmarshal(raw, &in.altText) != nil || len(in.altText) > 2000 {
 				return in, invalid("/defaultAltText")
 			}
 		}
 	}
-	if raw, ok := body["mediaType"]; !ok || json.Unmarshal(raw, &in.mediaType) != nil || len(in.mediaType) > 255 || !mediaTypePattern.MatchString(in.mediaType) {
+	if raw, ok := body["mediaType"]; !ok || string(raw) == "null" || json.Unmarshal(raw, &in.mediaType) != nil || len(in.mediaType) > 255 || !mediaTypePattern.MatchString(in.mediaType) {
 		return in, invalid("/mediaType")
 	}
 	var encoded string
-	if raw, ok := body["content"]; !ok || json.Unmarshal(raw, &encoded) != nil || len(encoded) < 4 || len(encoded)%4 != 0 || !base64Pattern.MatchString(encoded) {
+	if raw, ok := body["content"]; !ok || string(raw) == "null" || json.Unmarshal(raw, &encoded) != nil || len(encoded) < 4 || len(encoded)%4 != 0 || !base64Pattern.MatchString(encoded) {
 		return in, invalid("/content")
 	}
 	decoded, err := base64.StdEncoding.Strict().DecodeString(encoded)
@@ -309,7 +311,9 @@ func (s *projectSession) listAssets(project string, q url.Values) (*projectRespo
 			return invalid("/limit"), nil
 		}
 	}
-	rows, err := s.tx.Query(s.ctx, selectAsset+" WHERE a.project_id=$1 ORDER BY a.id FOR SHARE OF a", project)
+	// Identities are mixed-case tokens: order by bytes ("C"), not the database
+	// locale, so the snapshot matches the protocol's ASCII identity order.
+	rows, err := s.tx.Query(s.ctx, selectAsset+` WHERE a.project_id=$1 ORDER BY a.id COLLATE "C" FOR SHARE OF a`, project)
 	if err != nil {
 		return nil, err
 	}
@@ -436,13 +440,15 @@ func (s *projectSession) updateAsset(id string) (*projectResponse, error) {
 		}
 	}
 	name, altText := r.name, r.altText
+	// Explicit null would leave the prior value in place through json.Unmarshal
+	// and turn the write into a silent no-op; the contract rejects it.
 	if raw, ok := body["name"]; ok {
-		if json.Unmarshal(raw, &name) != nil || name == "" {
+		if string(raw) == "null" || json.Unmarshal(raw, &name) != nil || name == "" {
 			return invalid("/name"), nil
 		}
 	}
 	if raw, ok := body["defaultAltText"]; ok {
-		if json.Unmarshal(raw, &altText) != nil || len(altText) > 2000 {
+		if string(raw) == "null" || json.Unmarshal(raw, &altText) != nil || len(altText) > 2000 {
 			return invalid("/defaultAltText"), nil
 		}
 	}

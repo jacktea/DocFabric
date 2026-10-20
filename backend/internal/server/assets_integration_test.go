@@ -231,6 +231,8 @@ func TestAssetsIntegration(t *testing.T) {
 			`{"name":"x","content":"QUJDRA=="}`,
 			`{"name":"x","mediaType":"image/png","content":"QUJDRA==","byteSize":4}`,
 			`{"name":"x","mediaType":"image/png","content":"QUJ="}`,
+			`{"name":"x","defaultAltText":null,"mediaType":"image/png","content":"QUJDRA=="}`,
+			`{"name":null,"mediaType":"image/png","content":"QUJDRA=="}`,
 		} {
 			r := request("POST", "/projects/apj/assets", "aed", bad, key(2))
 			if r.status != 422 && r.status != 400 {
@@ -373,6 +375,9 @@ func TestAssetsIntegration(t *testing.T) {
 		want(patch("aed", `{}`, map[string]string{"If-Match": current.etag}), 422, "VALIDATION_FAILED")
 		want(patch("aed", `{"name":""}`, map[string]string{"If-Match": current.etag}), 422, "VALIDATION_FAILED")
 		want(patch("aed", `{"currentVersion":9}`, map[string]string{"If-Match": current.etag}), 422, "VALIDATION_FAILED")
+		// Explicit null is not a no-op and not "empty": it is invalid input.
+		want(patch("aed", `{"defaultAltText":null}`, map[string]string{"If-Match": current.etag}), 422, "VALIDATION_FAILED")
+		want(patch("aed", `{"name":null}`, map[string]string{"If-Match": current.etag}), 422, "VALIDATION_FAILED")
 		want(patch("avw", `{"defaultAltText":"x"}`, map[string]string{"If-Match": current.etag}), 403, "FORBIDDEN")
 		// The ETag binds the represented principal/role: a reviewer must use the
 		// reviewer's own representation as the If-Match basis.
