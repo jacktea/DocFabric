@@ -1,0 +1,88 @@
+{
+  "date": "2026-10-20",
+  "gate": "P1-EXIT",
+  "owner": "Gemini 4 Argon (High)",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/phase-1-knowledge-core",
+  "baseline": "f15025588eab1224cb23ad8a0cd7125bbabaab95",
+  "environment": "Pinned repository toolchain (Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3); disposable Docker PostgreSQL 17.2 and digest-pinned RustFS 1.0.3; isolated databases only; no remote push or remote CI execution.",
+  "commands": [
+    {
+      "command": "node docs/issues/evidence/P1-T012-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Pre-flight predecessor audit passed on clean baseline f15025588eab1224cb23ad8a0cd7125bbabaab95: 885 protected files, 93 other Issues, 9 Gates, 15 historical migrations preserved."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Root and workspace Prettier, tsc --noEmit, gofmt -l and go vet ./... all passed."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Root Node contract/compatibility tests 58/58 (485 HTTP strict exchanges, 69 Publication KDoc comparisons), Admin Web 3/3, Site Renderer 9/9, core-client tsc and Go unit tests passed. Opt-in DB suites skipped in root test by design."
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Admin Web Vite build, Site Renderer Astro SSG build (8 pages), core-client tsc and go build ./... passed."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "15 ordered SQL migrations, KDoc V1 schema/49 validator cases/23 migration cases, Publication V1 schema/AirPLM 3 packages, Core Events V1 change/audit schemas & 15 fixtures, OpenAPI 0.11.0 (158 cases / 406 exchanges / 39 sequences) and codegen check all passed."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Codegen check: 0.11.0, 49 operations, Go interface / TS paths / manifest reproducible."
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Disposable PostgreSQL 17.2 + RustFS 1.0.3: P0 prefix 1..4 -> 15 upgrade and migration replay passed; identity-bootstrap CLI verified; 12 real integration suites passed; 1260 actual HTTP responses (1140 predecessor + 120 joint) across all 49 operations and 477 live Core events/paired audits across all 18 source kinds and 24 mutation operations validated."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Isolated network=none PostgreSQL 17.2 container (database=docfabric_migration_smoke): empty database, 15 ordered versions, 43 tables, replay, drift rejection, transactional DDL rollback and core invariants passed."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Fresh and T012-prefix upgraded databases: ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation, one-way snippet approval, exact state targets and working-copy optimistic concurrency passed."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Real docfabric-server binary with disposable PostgreSQL 17.2 and RustFS: missing/unreachable config diagnostics exit 1, /healthz and /readyz 200, unauthenticated 401 boundaries, SIGTERM graceful exit 0 and zero remaining pg_stat_activity connections."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Real docfabric-worker binary with disposable PostgreSQL 17.2: config diagnostics, real-DB Go worker tests, FOR UPDATE SKIP LOCKED boundary, outbox.probe completion, unknown event retry/backoff/dead-letter, two concurrent workers processing 8 events exactly once, SIGTERM graceful exit 0."
+    }
+  ],
+  "limitations": [
+    "Cross-model independent review was performed on P1-T001 through P1-T012 implementations and evidence; review of the P1-EXIT Gate package itself is a separate same-model self-review (not independent review).",
+    "No remote git push or new remote CI run was executed in this session; local verification does not claim to be a remote CI run on the new HEAD.",
+    "No complete UI, Site/Publication pipeline, reader/admin Meilisearch indexing or production business Outbox consumer is claimed."
+  ]
+}

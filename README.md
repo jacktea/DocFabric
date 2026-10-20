@@ -1,5 +1,7 @@
 # DocFabric
 
+P1-EXIT 门禁复核 **Review / self_review_pending**：对 `P1-T001`～`P1-T012` 完成跨模型独立复核，并实测根六项、`pnpm core:integration`（12 套真实 PostgreSQL/HTTP/RustFS 套件、49 操作、1260 条响应、477 条 Core 事件与配对审计）及四项 smoke 全部 exit 0；见 [P1-EXIT 证据](docs/issues/evidence/P1-EXIT.md)。下一候选仅准备 [P2-T001 交接](docs/issues/handoffs/P2-T001-next-session.md)，不自动启动 Phase 2。
+
 P1-T012 联合验收 **Done / 自审通过（非独立审查）**：
 十二套真实 PostgreSQL/HTTP/RustFS 场景覆盖 49 个操作，1260 条响应及 477 条事件/配对审计；
 修正四类列表受数据库区域排序影响的问题。见 [联合证据](docs/issues/evidence/P1-T012.md)。
@@ -15,7 +17,6 @@ Snippet identity/独立草稿/精确修订/批准/归档及权限过滤的消费
 创建/保存/修订/提审/批准校验同 Project、同 Locale、精确已批准 snippetRef。
 升级只改 WorkingCopy 并重新提审；新批准不传播至旧消费者。forward 0014 保留旧迁移。
 范围和验证见 [T008 证据](docs/issues/evidence/P1-T008.md)，无完整 UI 或发布实现。
-
 
 P1-T007 当前交付：正式 OpenAPI 0.10.0（21 路径 / 39 操作）已有真实 PostgreSQL
 实现，新增 Project 级 Asset 库：创建/列表/读取/默认 AltText、替换追加不可变版本、

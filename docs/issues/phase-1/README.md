@@ -1,5 +1,7 @@
 # Phase 1 — Knowledge Core
 
+P1-EXIT 门禁复核已进入 **Review / self_review_pending**（Owner Gemini 4 Argon (High)）：`P1-T001`～`P1-T012` 全部 12 项交付经跨模型独立复核确认，受控补勾 `P1-T002`/`T003`/`T007`/`T009` 验收复选框并修正 `P1-T003` ADR-012 相对链接；根六项、`pnpm core:integration`（12 套套件、1260 条响应、49 操作、477 条事件与配对审计）与四项 smoke 全部 exit 0，见 [P1-EXIT 证据](../evidence/P1-EXIT.md)。仅准备 [P2-T001 下一会话提示词](../handoffs/P2-T001-next-session.md)，不自动启动 Phase 2。
+
 P1-T012 已完成真实 API 联合场景和全部验收命令，Review 后单独同模型自审通过，
 **Done / self_review_passed（非独立审查）**；Phase 1 当前 **12/12 Done**。
 1260 条真实响应（保留旧 1140）、477 条事件/配对审计与 P1-EXIT 退出矩阵见
@@ -19,7 +21,6 @@ P1-T008 已完成：Snippet 草稿/批准精确修订、引用位置与消费者
 55654e8 修正后复验通过；**Done / self_review_passed（自审，非独立审查）**。
 当前 Done **10/12**；仅准备 [P1-T011 交接](../handoffs/P1-T011-next-session.md)，未认领。
 P1-EXIT 未放行。下方保留各项当时的历史交付与下一项记录。
-
 
 P1-T007 经 Review 后单独同模型自审通过，**Done / self_review_passed（非独立审查）**：OpenAPI 0.10.0 的
 Project 级 Asset 库（创建/列表/读取/默认 AltText、追加不可变版本、精确 (assetId, version) 字节读取，
