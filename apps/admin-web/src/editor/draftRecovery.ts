@@ -5,6 +5,7 @@ export interface CachedDraft {
   schema: 1;
   scope: string;
   writer: string;
+  entryId: string;
   generation: number;
   savedAt: number;
   etag: string;
@@ -45,6 +46,7 @@ export class DraftRecoveryStore {
   readonly prefix: string;
   warning = "";
   private storage: Storage | null;
+  private lastKey?: string;
   constructor(scope: string, storage?: Storage) {
     this.scope = scope;
     this.prefix = "docfabric:draft:v1:" + encodeURIComponent(scope) + ":";
@@ -71,7 +73,8 @@ export class DraftRecoveryStore {
             r?.schema === 1 &&
             r.scope === this.scope &&
             typeof r.writer === "string" &&
-            key === this.prefix + r.writer &&
+            typeof r.entryId === "string" &&
+            key === this.prefix + r.writer + ":" + r.entryId &&
             Number.isSafeInteger(r.generation) &&
             r.generation >= 0 &&
             Number.isFinite(r.savedAt) &&
@@ -98,12 +101,19 @@ export class DraftRecoveryStore {
         schema: 1,
         scope: this.scope,
         writer: this.writer,
+        entryId: crypto.randomUUID(),
         generation,
         savedAt: Date.now(),
         etag,
         draft: structuredClone(draft),
       };
-      this.storage.setItem(this.prefix + this.writer, JSON.stringify(value));
+      // Each replacement has a unique immutable key. A consuming page can
+      // delete the exact old entry without racing a newer write in its owner.
+      const key = this.prefix + this.writer + ":" + value.entryId;
+      const previous = this.lastKey;
+      this.storage.setItem(key, JSON.stringify(value));
+      this.lastKey = key;
+      if (previous) this.storage.removeItem(previous);
       this.warning = "";
     } catch {
       this.warning =
@@ -113,11 +123,13 @@ export class DraftRecoveryStore {
   remove(record?: CachedDraft) {
     try {
       if (!this.storage) return;
-      const key = this.prefix + (record?.writer ?? this.writer);
-      // A newer generation from another page must survive an older confirmation.
-      if (record && this.storage.getItem(key) !== JSON.stringify(record))
-        return;
+      if (record && record.scope !== this.scope) return;
+      const key = record
+        ? this.prefix + record.writer + ":" + record.entryId
+        : this.lastKey;
+      if (!key) return;
       this.storage.removeItem(key);
+      if (key === this.lastKey) this.lastKey = undefined;
     } catch {
       this.warning = "本地缓存清理失败；再次进入可能仍提示恢复。";
     }

@@ -127,6 +127,25 @@ test("Recovery: independent tab generations survive another tab save/discard and
   assert.equal(store.list().length, 1);
 });
 
+test("Recovery: a write interleaved with consuming an old entry cannot erase the newer input", async () => {
+  const { storage, scope, session: s, store } = await setup();
+  s.change("old entry", s.content());
+  const old = store.list()[0];
+  const other = new DraftRecoveryStore(scope, storage);
+  const remove = storage.removeItem.bind(storage);
+  let interleaved = false;
+  storage.removeItem = (key) => {
+    if (!interleaved) {
+      interleaved = true;
+      s.change("new input during discard", s.content());
+    }
+    remove(key);
+  };
+  other.remove(old);
+  assert.equal(store.list().length, 1);
+  assert.equal(store.list()[0].draft.title, "new input during discard");
+});
+
 test("Recovery: quota or disabled storage keeps in-memory input and reports persistence failure", async () => {
   const storage = new MemoryStorage();
   storage.setItem = () => {
