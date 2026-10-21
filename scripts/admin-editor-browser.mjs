@@ -31,7 +31,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T008-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T009-" && fs.existsSync(file)) {
       const existing = previousReport.find(
         (/** @type {{scenario:string}} */ r) => r.scenario === scenario,
       );
@@ -694,6 +694,85 @@ export async function editorScreenshots(baseUrl, outputDir) {
 
     console.log(
       "PASS: P2-T008 exact revision review diff, stats, expand line diff, approve, return with mandatory reason, 412 retention, responsive 768",
+    );
+
+    // P2-T009: Asset Library, Upload Queue, Version Replacement, Picker Integration & 768 Responsive
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`${baseUrl}/#/project/airplm/assets`);
+    await page.getByRole("heading", { name: "素材库" }).waitFor();
+    await page.getByText("素材详情与引用快照").waitFor();
+
+    // 1. Asset Library Desktop (1440)
+    await shot(
+      "asset-library-desktop",
+      "1440 桌面素材库与选定素材 Inspector（项目隔离、引用计数、类型过滤）",
+      "P2-T009-",
+    );
+
+    // 2. Upload Progress / Error Retry Queue Banner
+    await page.getByText(/异步上传任务队列/).waitFor();
+    await page.getByText(/网络超时/).waitFor();
+    await shot(
+      "asset-upload-progress",
+      "异步上传任务队列进度与网络错误重试恢复横幅",
+      "P2-T009-",
+    );
+
+    // 3. Asset Version Replace Dialog
+    const replaceBtn = page.getByRole("button", { name: /替换此素材/ }).first();
+    await replaceBtn.waitFor();
+    await replaceBtn.click();
+    await page.getByRole("dialog", { name: "替换素材生成新版本" }).waitFor();
+    await page.getByText("版本不可变性规则").waitFor();
+    await shot(
+      "asset-version-replace",
+      "素材版本替换对话框与版本不可变性提示（生成新版本 v2，旧版本锁定）",
+      "P2-T009-",
+    );
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+
+    // 4. Asset Picker in Editor
+    await page.goto(
+      `${baseUrl}/#/project/airplm/documents?documentId=doc-1&demo=editor`,
+    );
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    const discardBtn = page.getByRole("button", { name: "丢弃缓存并重新加载" });
+    if ((await discardBtn.count()) > 0) {
+      page.once("dialog", (d) => d.accept());
+      await discardBtn.click();
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
+    await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+    await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
+    await page.getByRole("dialog", { name: "从项目素材库插入" }).waitFor();
+    await page.getByText("从项目素材库插入").waitFor();
+    await shot(
+      "asset-picker-editor",
+      "文档编辑器插入图片唤起项目素材选择器（网格缩略图、默认 AltText 与覆写）",
+      "P2-T009-",
+    );
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+
+    // 5. Responsive 768px
+    await page.setViewportSize({ width: 768, height: 1000 });
+    await page.goto(`${baseUrl}/#/project/airplm/assets`);
+    await page.getByRole("heading", { name: "素材库" }).waitFor();
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "768 asset view must not have horizontal overflow",
+    );
+    await shot(
+      "asset-responsive-768",
+      "768 移动端响应式单栏自适应布局与 Inspector 底部浮层",
+      "P2-T009-",
+    );
+
+    console.log(
+      "PASS: P2-T009 asset library, upload queue progress/retry, version replacement, editor asset picker, and 768 responsive",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

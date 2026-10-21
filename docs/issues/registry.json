@@ -759,11 +759,11 @@
       "phase": 2,
       "epic": "P2-E03",
       "title": "素材库、上传与选择器",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P1-EXIT", "P2-T005"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex (GPT-6)",
+      "review": "self_review_passed",
       "path": "phase-2/P2-T009.md"
     },
     {

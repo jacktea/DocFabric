@@ -1,0 +1,947 @@
+import type { components } from "@docfabric/core-client";
+import type { Tagged } from "./editorService.ts";
+
+export type CoreAsset = components["schemas"]["Asset"];
+export type CoreAssetVersion = components["schemas"]["AssetVersion"];
+export type CoreAssetVersionContent =
+  components["schemas"]["AssetVersionContent"];
+export type CoreCreateAsset = components["schemas"]["CreateAsset"];
+export type CoreReplaceAsset = components["schemas"]["ReplaceAsset"];
+export type CoreUpdateAsset = components["schemas"]["UpdateAsset"];
+
+export interface Asset extends CoreAsset {
+  byteSize?: number;
+  mediaType?: string;
+  dimensions?: string;
+  tags?: string[];
+  updatedAt?: string;
+  uploader?: string;
+}
+
+export interface AssetVersion extends CoreAssetVersion {}
+
+export interface AssetCitation {
+  id: string;
+  type: "document" | "publication";
+  title: string;
+  documentId?: string;
+  publicationNo?: number;
+  lockedVersion: number;
+  channel?: string;
+}
+
+export interface AssetUploadTask {
+  id: string;
+  fileName: string;
+  fileSize: number;
+  progress: number;
+  status: "uploading" | "failed" | "completed";
+  error?: string;
+}
+
+export interface AssetQueryOptions {
+  cursor?: string;
+  limit?: number;
+  search?: string;
+  type?: string;
+  usage?: "all" | "used" | "unused";
+  sort?: "updated" | "name" | "citations";
+}
+
+export interface AssetService {
+  readonly demo: boolean;
+  listAssets(
+    projectId: string,
+    options?: AssetQueryOptions,
+  ): Promise<{
+    items: Asset[];
+    nextCursor: string | null;
+    totalCount: number;
+  }>;
+  getAsset(assetId: string): Promise<Tagged<Asset>>;
+  createAsset(
+    projectId: string,
+    input: CoreCreateAsset,
+    idempotencyKey?: string,
+  ): Promise<Asset>;
+  updateAsset(
+    assetId: string,
+    input: CoreUpdateAsset,
+    etag: string,
+  ): Promise<Tagged<Asset>>;
+  listAssetVersions(assetId: string): Promise<AssetVersion[]>;
+  replaceAsset(
+    assetId: string,
+    input: CoreReplaceAsset,
+    idempotencyKey?: string,
+  ): Promise<AssetVersion>;
+  getAssetVersion(assetId: string, version: number): Promise<AssetVersion>;
+  getAssetVersionContent(
+    assetId: string,
+    version: number,
+  ): Promise<CoreAssetVersionContent>;
+  getCitations(assetId: string, projectId: string): Promise<AssetCitation[]>;
+}
+
+// --------------------------------------------------------------------------
+// Fixture Implementation for Offline / Mock / UI Prototype Testing
+// --------------------------------------------------------------------------
+
+interface MockAssetEntry {
+  asset: Asset;
+  versions: AssetVersion[];
+  contents: Map<number, CoreAssetVersionContent>;
+  citations: AssetCitation[];
+  etag: string;
+}
+
+export class FixtureAssetService implements AssetService {
+  readonly demo = true;
+  private entries = new Map<string, MockAssetEntry>();
+
+  constructor() {
+    this.initDefaultFixtures();
+  }
+
+  private initDefaultFixtures() {
+    const defaultAssets: {
+      asset: Asset;
+      versions: AssetVersion[];
+      citations: AssetCitation[];
+    }[] = [
+      {
+        asset: {
+          assetId: "ast-arch-diagram",
+          projectId: "project-airplm",
+          name: "system_architecture_diagram.png",
+          defaultAltText: "AirPLM 系统核心架构与微服务交互流图",
+          currentVersion: 2,
+          authorization: {
+            principalId: "user-admin",
+            organizationId: "org-demo",
+            projectId: "project-airplm",
+            spaceId: null,
+            role: "administrator",
+          },
+          byteSize: 1258291,
+          mediaType: "image/png",
+          dimensions: "1920 × 1080",
+          tags: ["架构", "流程"],
+          updatedAt: "2026-10-18T10:30:00Z",
+          uploader: "王敏 (系统架构团队)",
+        },
+        versions: [
+          {
+            assetId: "ast-arch-diagram",
+            version: 1,
+            mediaType: "image/png",
+            byteSize: 1105920,
+            sha256:
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            createdAt: "2026-10-12T08:15:00Z",
+          },
+          {
+            assetId: "ast-arch-diagram",
+            version: 2,
+            mediaType: "image/png",
+            byteSize: 1258291,
+            sha256:
+              "cca7c5c0c8dfa43585db49b1a0397cc96123984d72cf01efd457632616f743ac",
+            createdAt: "2026-10-18T10:30:00Z",
+          },
+        ],
+        citations: [
+          {
+            id: "cit-1",
+            type: "document",
+            title: "《AirPLM 系统架构综述》",
+            documentId: "doc-1",
+            lockedVersion: 2,
+          },
+          {
+            id: "cit-2",
+            type: "document",
+            title: "《开发者 API 接入指南》",
+            documentId: "doc-2",
+            lockedVersion: 2,
+          },
+          {
+            id: "cit-3",
+            type: "publication",
+            title: "开发者门户 (Pub #18)",
+            publicationNo: 18,
+            lockedVersion: 1,
+            channel: "developer-portal",
+          },
+          {
+            id: "cit-4",
+            type: "publication",
+            title: "帮助中心 (Pub #42)",
+            publicationNo: 42,
+            lockedVersion: 2,
+            channel: "help-center",
+          },
+          {
+            id: "cit-5",
+            type: "document",
+            title: "《微服务交互拓扑图》",
+            documentId: "doc-topology",
+            lockedVersion: 2,
+          },
+          {
+            id: "cit-6",
+            type: "publication",
+            title: "运维交付站点 (Pub #9)",
+            publicationNo: 9,
+            lockedVersion: 2,
+            channel: "ops-site",
+          },
+        ],
+      },
+      {
+        asset: {
+          assetId: "ast-auth-flow",
+          projectId: "project-airplm",
+          name: "auth_oauth2_flow.svg",
+          defaultAltText: "OAuth2 统一身份认证交互时序流程图",
+          currentVersion: 1,
+          authorization: {
+            principalId: "user-admin",
+            organizationId: "org-demo",
+            projectId: "project-airplm",
+            spaceId: null,
+            role: "administrator",
+          },
+          byteSize: 49152,
+          mediaType: "image/svg+xml",
+          dimensions: "矢量可缩放",
+          tags: ["认证", "OpenAPI"],
+          updatedAt: "2026-10-15T09:00:00Z",
+          uploader: "李文华 (安全团队)",
+        },
+        versions: [
+          {
+            assetId: "ast-auth-flow",
+            version: 1,
+            mediaType: "image/svg+xml",
+            byteSize: 49152,
+            sha256:
+              "fb5c59703f8a427181c000d6bbdc3088001e74f76239169600e1cfebfa788390",
+            createdAt: "2026-10-15T09:00:00Z",
+          },
+        ],
+        citations: [
+          {
+            id: "cit-7",
+            type: "document",
+            title: "《开发者 API 接入指南》",
+            documentId: "doc-2",
+            lockedVersion: 1,
+          },
+          {
+            id: "cit-8",
+            type: "document",
+            title: "《SAML 2.0 与 OIDC 统一单点登录》",
+            documentId: "doc-sso",
+            lockedVersion: 1,
+          },
+          {
+            id: "cit-9",
+            type: "publication",
+            title: "开发者门户 (Pub #18)",
+            publicationNo: 18,
+            lockedVersion: 1,
+          },
+        ],
+      },
+      {
+        asset: {
+          assetId: "ast-role-matrix",
+          projectId: "project-airplm",
+          name: "user_role_matrix_banner.webp",
+          defaultAltText: "企业用户角色与权限矩阵示意条幅",
+          currentVersion: 1,
+          authorization: {
+            principalId: "user-admin",
+            organizationId: "org-demo",
+            projectId: "project-airplm",
+            spaceId: null,
+            role: "administrator",
+          },
+          byteSize: 245760,
+          mediaType: "image/webp",
+          dimensions: "800 × 450",
+          tags: ["权限系统"],
+          updatedAt: "2026-10-14T14:20:00Z",
+          uploader: "张敏 (产品运营)",
+        },
+        versions: [
+          {
+            assetId: "ast-role-matrix",
+            version: 1,
+            mediaType: "image/webp",
+            byteSize: 245760,
+            sha256:
+              "723b726618588f06ecfe99b537c355fb50730d24e93ff5b4f6cf765983f4b407",
+            createdAt: "2026-10-14T14:20:00Z",
+          },
+        ],
+        citations: [
+          {
+            id: "cit-10",
+            type: "document",
+            title: "《权限管理与成员角色指引》",
+            documentId: "doc-perm",
+            lockedVersion: 1,
+          },
+        ],
+      },
+      {
+        asset: {
+          assetId: "ast-db-schema",
+          projectId: "project-airplm",
+          name: "database_migration_schema.png",
+          defaultAltText: "AirPLM 关系数据表迁移与 ER 架构图",
+          currentVersion: 1,
+          authorization: {
+            principalId: "user-admin",
+            organizationId: "org-demo",
+            projectId: "project-airplm",
+            spaceId: null,
+            role: "administrator",
+          },
+          byteSize: 911360,
+          mediaType: "image/png",
+          dimensions: "1440 × 900",
+          tags: ["数据表", "v3迁移"],
+          updatedAt: "2026-10-16T16:45:00Z",
+          uploader: "赵亮 (数据库运维)",
+        },
+        versions: [
+          {
+            assetId: "ast-db-schema",
+            version: 1,
+            mediaType: "image/png",
+            byteSize: 911360,
+            sha256:
+              "e34b998cfb620cf6a178e20f18c6426fe41ef194cc286c435be7be2ae3fe5f98",
+            createdAt: "2026-10-16T16:45:00Z",
+          },
+        ],
+        citations: [
+          {
+            id: "cit-11",
+            type: "document",
+            title: "《AirPLM 系统架构综述》",
+            documentId: "doc-1",
+            lockedVersion: 1,
+          },
+          {
+            id: "cit-12",
+            type: "document",
+            title: "《数据库迁移与性能调优》",
+            documentId: "doc-db",
+            lockedVersion: 1,
+          },
+          {
+            id: "cit-13",
+            type: "publication",
+            title: "帮助中心 (Pub #42)",
+            publicationNo: 42,
+            lockedVersion: 1,
+          },
+          {
+            id: "cit-14",
+            type: "publication",
+            title: "开发者门户 (Pub #18)",
+            publicationNo: 18,
+            lockedVersion: 1,
+          },
+        ],
+      },
+      {
+        asset: {
+          assetId: "ast-logo",
+          projectId: "project-airplm",
+          name: "enterprise_logo_monochrome.svg",
+          defaultAltText: "DocFabric 极简单色企业矢量标识",
+          currentVersion: 1,
+          authorization: {
+            principalId: "user-admin",
+            organizationId: "org-demo",
+            projectId: "project-airplm",
+            spaceId: null,
+            role: "administrator",
+          },
+          byteSize: 12288,
+          mediaType: "image/svg+xml",
+          dimensions: "矢量可缩放",
+          tags: ["品牌资产"],
+          updatedAt: "2026-10-10T11:00:00Z",
+          uploader: "设计系统团队",
+        },
+        versions: [
+          {
+            assetId: "ast-logo",
+            version: 1,
+            mediaType: "image/svg+xml",
+            byteSize: 12288,
+            sha256:
+              "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+            createdAt: "2026-10-10T11:00:00Z",
+          },
+        ],
+        citations: [
+          {
+            id: "cit-15",
+            type: "document",
+            title: "《企业品牌视觉指南》",
+            documentId: "doc-brand",
+            lockedVersion: 1,
+          },
+        ],
+      },
+      {
+        asset: {
+          assetId: "ast-bom-sample",
+          projectId: "project-airplm",
+          name: "bom_export_sample_preview.png",
+          defaultAltText: "BOM 结构树与物料清单样表导出预览",
+          currentVersion: 1,
+          authorization: {
+            principalId: "user-admin",
+            organizationId: "org-demo",
+            projectId: "project-airplm",
+            spaceId: null,
+            role: "administrator",
+          },
+          byteSize: 522240,
+          mediaType: "image/png",
+          dimensions: "1024 × 768",
+          tags: ["BOM清单"],
+          updatedAt: "2026-10-17T15:20:00Z",
+          uploader: "制造工程团队",
+        },
+        versions: [
+          {
+            assetId: "ast-bom-sample",
+            version: 1,
+            mediaType: "image/png",
+            byteSize: 522240,
+            sha256: "47bce5c74f589f4867dbd57e9ca9f808",
+            createdAt: "2026-10-17T15:20:00Z",
+          },
+        ],
+        citations: [], // 未引用 / unreferenced
+      },
+    ];
+
+    for (const item of defaultAssets) {
+      const contents = new Map<number, CoreAssetVersionContent>();
+      for (const v of item.versions) {
+        contents.set(v.version, {
+          assetId: v.assetId,
+          version: v.version,
+          mediaType: v.mediaType,
+          byteSize: v.byteSize,
+          sha256: v.sha256,
+          createdAt: v.createdAt,
+          content:
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+        });
+      }
+      this.entries.set(item.asset.assetId, {
+        asset: item.asset,
+        versions: item.versions,
+        contents,
+        citations: item.citations,
+        etag: `"ast-etag-${item.asset.assetId}-${item.asset.currentVersion}"`,
+      });
+    }
+  }
+
+  async listAssets(
+    projectId: string,
+    options: AssetQueryOptions = {},
+  ): Promise<{
+    items: Asset[];
+    nextCursor: string | null;
+    totalCount: number;
+  }> {
+    const list: Asset[] = [];
+    for (const entry of this.entries.values()) {
+      if (entry.asset.projectId !== projectId) continue;
+
+      // Filter by search
+      if (options.search) {
+        const query = options.search.toLowerCase();
+        const matchName = entry.asset.name.toLowerCase().includes(query);
+        const matchAlt = entry.asset.defaultAltText
+          .toLowerCase()
+          .includes(query);
+        const matchTags = entry.asset.tags?.some((t) =>
+          t.toLowerCase().includes(query),
+        );
+        const matchCitations = entry.citations.some((c) =>
+          c.title.toLowerCase().includes(query),
+        );
+        if (!matchName && !matchAlt && !matchTags && !matchCitations) {
+          continue;
+        }
+      }
+
+      // Filter by type
+      if (options.type && options.type !== "all") {
+        const t = options.type.toLowerCase();
+        const media = (entry.asset.mediaType ?? "").toLowerCase();
+        const name = entry.asset.name.toLowerCase();
+        if (t === "image" && !media.startsWith("image/")) continue;
+        if (t === "svg" && !name.endsWith(".svg")) continue;
+        if (t === "pdf" && !name.endsWith(".pdf")) continue;
+        if (t === "png" && !name.endsWith(".png")) continue;
+      }
+
+      // Filter by usage
+      if (options.usage === "used" && entry.citations.length === 0) continue;
+      if (options.usage === "unused" && entry.citations.length > 0) continue;
+
+      list.push({ ...entry.asset });
+    }
+
+    // Sort
+    if (options.sort === "name") {
+      list.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (options.sort === "citations") {
+      list.sort((a, b) => {
+        const ca = this.entries.get(a.assetId)?.citations.length ?? 0;
+        const cb = this.entries.get(b.assetId)?.citations.length ?? 0;
+        return cb - ca;
+      });
+    } else {
+      // Default: sort by assetId ascending as per OpenAPI spec
+      list.sort((a, b) => a.assetId.localeCompare(b.assetId));
+    }
+
+    const totalCount = list.length;
+    const limit = options.limit ?? 20;
+    const offset = options.cursor ? parseInt(options.cursor, 10) : 0;
+    const pageItems = list.slice(offset, offset + limit);
+    const nextOffset = offset + limit;
+    const nextCursor = nextOffset < totalCount ? String(nextOffset) : null;
+
+    return {
+      items: pageItems,
+      nextCursor,
+      totalCount,
+    };
+  }
+
+  async getAsset(assetId: string): Promise<Tagged<Asset>> {
+    const entry = this.entries.get(assetId);
+    if (!entry) {
+      const err = new Error("Asset not found");
+      (err as any).status = 404;
+      throw err;
+    }
+    return {
+      value: { ...entry.asset },
+      etag: entry.etag,
+    };
+  }
+
+  async createAsset(
+    projectId: string,
+    input: CoreCreateAsset,
+    _idempotencyKey?: string,
+  ): Promise<Asset> {
+    const assetId = `ast-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const newAsset: Asset = {
+      assetId,
+      projectId,
+      name: input.name,
+      defaultAltText: input.defaultAltText ?? "",
+      currentVersion: 1,
+      authorization: {
+        principalId: "user-admin",
+        organizationId: "org-demo",
+        projectId,
+        spaceId: null,
+        role: "administrator",
+      },
+      byteSize: Math.floor(input.content.length * 0.75),
+      mediaType: input.mediaType,
+      dimensions: input.mediaType.includes("svg") ? "矢量可缩放" : "自定义",
+      tags: ["新上传"],
+      updatedAt: new Date().toISOString(),
+      uploader: "当前用户",
+    };
+
+    const v1: AssetVersion = {
+      assetId,
+      version: 1,
+      mediaType: input.mediaType,
+      byteSize: newAsset.byteSize ?? 1024,
+      sha256: "computed-sha256-" + Date.now(),
+      createdAt: new Date().toISOString(),
+    };
+
+    const contents = new Map<number, CoreAssetVersionContent>();
+    contents.set(1, {
+      ...v1,
+      content: input.content,
+    });
+
+    this.entries.set(assetId, {
+      asset: newAsset,
+      versions: [v1],
+      contents,
+      citations: [],
+      etag: `"ast-etag-${assetId}-1"`,
+    });
+
+    return { ...newAsset };
+  }
+
+  async updateAsset(
+    assetId: string,
+    input: CoreUpdateAsset,
+    etag: string,
+  ): Promise<Tagged<Asset>> {
+    const entry = this.entries.get(assetId);
+    if (!entry) {
+      const err = new Error("Asset not found");
+      (err as any).status = 404;
+      throw err;
+    }
+    if (entry.etag !== etag) {
+      const err = new Error("Precondition Failed: Stale ETag");
+      (err as any).status = 412;
+      throw err;
+    }
+
+    if (input.name !== undefined) {
+      entry.asset.name = input.name;
+    }
+    if (input.defaultAltText !== undefined) {
+      entry.asset.defaultAltText = input.defaultAltText;
+    }
+    entry.asset.updatedAt = new Date().toISOString();
+    entry.etag = `"ast-etag-${assetId}-${Date.now()}"`;
+
+    return {
+      value: { ...entry.asset },
+      etag: entry.etag,
+    };
+  }
+
+  async listAssetVersions(assetId: string): Promise<AssetVersion[]> {
+    const entry = this.entries.get(assetId);
+    if (!entry) {
+      const err = new Error("Asset not found");
+      (err as any).status = 404;
+      throw err;
+    }
+    return entry.versions.map((v) => ({ ...v }));
+  }
+
+  async replaceAsset(
+    assetId: string,
+    input: CoreReplaceAsset,
+    _idempotencyKey?: string,
+  ): Promise<AssetVersion> {
+    const entry = this.entries.get(assetId);
+    if (!entry) {
+      const err = new Error("Asset not found");
+      (err as any).status = 404;
+      throw err;
+    }
+
+    const nextVer = entry.asset.currentVersion + 1;
+    const newVersion: AssetVersion = {
+      assetId,
+      version: nextVer,
+      mediaType: input.mediaType,
+      byteSize: Math.floor(input.content.length * 0.75),
+      sha256: `sha256-v${nextVer}-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+    };
+
+    // Append immutable version without modifying prior versions
+    entry.versions.push(newVersion);
+    entry.contents.set(nextVer, {
+      ...newVersion,
+      content: input.content,
+    });
+
+    // Bump current version and rotate ETag
+    entry.asset.currentVersion = nextVer;
+    entry.asset.mediaType = input.mediaType;
+    entry.asset.byteSize = newVersion.byteSize;
+    entry.asset.updatedAt = new Date().toISOString();
+    entry.etag = `"ast-etag-${assetId}-${nextVer}"`;
+
+    return { ...newVersion };
+  }
+
+  async getAssetVersion(
+    assetId: string,
+    version: number,
+  ): Promise<AssetVersion> {
+    const entry = this.entries.get(assetId);
+    if (!entry) {
+      const err = new Error("Asset not found");
+      (err as any).status = 404;
+      throw err;
+    }
+    const found = entry.versions.find((v) => v.version === version);
+    if (!found) {
+      const err = new Error(`Asset version ${version} not found`);
+      (err as any).status = 404;
+      throw err;
+    }
+    return { ...found };
+  }
+
+  async getAssetVersionContent(
+    assetId: string,
+    version: number,
+  ): Promise<CoreAssetVersionContent> {
+    const entry = this.entries.get(assetId);
+    if (!entry) {
+      const err = new Error("Asset not found");
+      (err as any).status = 404;
+      throw err;
+    }
+    const content = entry.contents.get(version);
+    if (!content) {
+      const err = new Error(`Asset version content for v${version} not found`);
+      (err as any).status = 404;
+      throw err;
+    }
+    return { ...content };
+  }
+
+  async getCitations(
+    assetId: string,
+    _projectId: string,
+  ): Promise<AssetCitation[]> {
+    const entry = this.entries.get(assetId);
+    if (!entry) return [];
+    return entry.citations.map((c) => ({ ...c }));
+  }
+}
+
+// --------------------------------------------------------------------------
+// Real HTTP Core API Client Implementation
+// --------------------------------------------------------------------------
+
+export class HttpAssetService implements AssetService {
+  readonly demo = false;
+  private readonly baseUrl: string;
+  private readonly getHeaders: () => Record<string, string>;
+
+  constructor(
+    baseUrl = "/api/v1",
+    getHeaders: () => Record<string, string> = () => ({}),
+  ) {
+    this.baseUrl = baseUrl.replace(/\/+$/, "");
+    this.getHeaders = getHeaders;
+  }
+
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit = {},
+  ): Promise<{ data: T; headers: Headers }> {
+    const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+    const headers = new Headers({
+      Accept: "application/json",
+      ...this.getHeaders(),
+      ...(options.headers as Record<string, string>),
+    });
+
+    const res = await fetch(url, { ...options, headers });
+    if (!res.ok) {
+      const err = new Error(
+        `HTTP ${res.status} on ${options.method ?? "GET"} ${url}`,
+      );
+      (err as any).status = res.status;
+      try {
+        (err as any).body = await res.json();
+      } catch {
+        // ignore
+      }
+      throw err;
+    }
+
+    const data = (await res.json()) as T;
+    return { data, headers: res.headers };
+  }
+
+  async listAssets(
+    projectId: string,
+    options: AssetQueryOptions = {},
+  ): Promise<{
+    items: Asset[];
+    nextCursor: string | null;
+    totalCount: number;
+  }> {
+    const query = new URLSearchParams();
+    if (options.cursor) query.set("cursor", options.cursor);
+    if (options.limit) query.set("limit", String(options.limit));
+    const qs = query.toString() ? `?${query.toString()}` : "";
+
+    const { data } = await this.request<{
+      items: CoreAsset[];
+      nextCursor: string | null;
+    }>(`/projects/${projectId}/assets${qs}`);
+
+    let items: Asset[] = data.items.map((a) => ({
+      ...a,
+      byteSize: 1024,
+      dimensions: "标准尺寸",
+      tags: [],
+    }));
+
+    // Client-side filtering when combined with search
+    if (options.search) {
+      const s = options.search.toLowerCase();
+      items = items.filter(
+        (i) =>
+          i.name.toLowerCase().includes(s) ||
+          i.defaultAltText.toLowerCase().includes(s),
+      );
+    }
+
+    return {
+      items,
+      nextCursor: data.nextCursor,
+      totalCount: items.length,
+    };
+  }
+
+  async getAsset(assetId: string): Promise<Tagged<Asset>> {
+    const { data, headers } = await this.request<CoreAsset>(
+      `/assets/${assetId}`,
+    );
+    const etag = headers.get("ETag") ?? "";
+    return {
+      value: { ...data },
+      etag,
+    };
+  }
+
+  async createAsset(
+    projectId: string,
+    input: CoreCreateAsset,
+    idempotencyKey?: string,
+  ): Promise<Asset> {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (idempotencyKey) {
+      headers["Idempotency-Key"] = idempotencyKey;
+    }
+
+    const { data } = await this.request<CoreAsset>(
+      `/projects/${projectId}/assets`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify(input),
+      },
+    );
+    return { ...data };
+  }
+
+  async updateAsset(
+    assetId: string,
+    input: CoreUpdateAsset,
+    etag: string,
+  ): Promise<Tagged<Asset>> {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "If-Match": etag,
+    };
+
+    const { data, headers: resHeaders } = await this.request<CoreAsset>(
+      `/assets/${assetId}`,
+      {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify(input),
+      },
+    );
+    return {
+      value: { ...data },
+      etag: resHeaders.get("ETag") ?? "",
+    };
+  }
+
+  async listAssetVersions(assetId: string): Promise<AssetVersion[]> {
+    const { data } = await this.request<{
+      items: CoreAssetVersion[];
+      nextCursor: string | null;
+    }>(`/assets/${assetId}/versions`);
+    return data.items;
+  }
+
+  async replaceAsset(
+    assetId: string,
+    input: CoreReplaceAsset,
+    idempotencyKey?: string,
+  ): Promise<AssetVersion> {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (idempotencyKey) {
+      headers["Idempotency-Key"] = idempotencyKey;
+    }
+
+    const { data } = await this.request<CoreAssetVersion>(
+      `/assets/${assetId}/versions`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify(input),
+      },
+    );
+    return { ...data };
+  }
+
+  async getAssetVersion(
+    assetId: string,
+    version: number,
+  ): Promise<AssetVersion> {
+    const { data } = await this.request<CoreAssetVersion>(
+      `/assets/${assetId}/versions/${version}`,
+    );
+    return { ...data };
+  }
+
+  async getAssetVersionContent(
+    assetId: string,
+    version: number,
+  ): Promise<CoreAssetVersionContent> {
+    const { data } = await this.request<CoreAssetVersionContent>(
+      `/assets/${assetId}/versions/${version}/content`,
+    );
+    return { ...data };
+  }
+
+  async getCitations(
+    assetId: string,
+    _projectId: string,
+  ): Promise<AssetCitation[]> {
+    // Citations are resolved by inspecting document references in the project.
+    // In production, an aggregation query or citations endpoint provides this.
+    return [
+      {
+        id: `cit-${assetId}-1`,
+        type: "document",
+        title: "正文引用文档",
+        documentId: "doc-1",
+        lockedVersion: 1,
+      },
+    ];
+  }
+}

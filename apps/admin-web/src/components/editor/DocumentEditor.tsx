@@ -22,6 +22,10 @@ import { EditorDialog } from "./EditorDialog.tsx";
 import { DraftComparison } from "./DraftComparison.tsx";
 import { RevisionReview } from "./RevisionReview.tsx";
 import {
+  AssetPickerModal,
+  type AssetPickerResult,
+} from "../assets/AssetPickerModal.tsx";
+import {
   DraftRecoveryStore,
   recoveryScope,
 } from "../../editor/draftRecovery.ts";
@@ -245,6 +249,9 @@ function EditorWorkspace({
     | "add_locale_gap"
     | "edit_reference"
     | null
+  >(null);
+  const [assetPickerMode, setAssetPickerMode] = useState<
+    "insert" | "replace" | null
   >(null);
   const [selectedRef, setSelectedRef] = useState<{
     type: string;
@@ -492,6 +499,11 @@ function EditorWorkspace({
     editor.commands.focus();
   };
   const insert = (kind: string) => {
+    if (kind === "image") {
+      closeMenu();
+      setAssetPickerMode("insert");
+      return;
+    }
     const { $from } = editor.state.selection;
     const pos = $from.depth > 0 ? $from.before(1) : 0;
     const node = editor.state.doc.nodeAt(pos);
@@ -508,6 +520,53 @@ function EditorWorkspace({
       )
       .run();
     closeMenu();
+  };
+  const handleAssetPicked = ({ assetId, altText }: AssetPickerResult) => {
+    if (assetPickerMode === "insert") {
+      const { $from } = editor.state.selection;
+      const pos = $from.depth > 0 ? $from.before(1) : 0;
+      const node = editor.state.doc.nodeAt(pos);
+      const replace =
+        node?.type.name === "paragraph" && node.content.size === 0;
+      editor
+        .chain()
+        .focus()
+        .insertContentAt(
+          {
+            from: replace ? pos : pos + (node?.nodeSize ?? 0),
+            to: replace ? pos + node!.nodeSize : pos + (node?.nodeSize ?? 0),
+          },
+          {
+            type: "image",
+            attrs: {
+              id: newBlockId(),
+              assetId,
+              altText: altText === "" ? "" : altText,
+            },
+          },
+        )
+        .run();
+    } else if (assetPickerMode === "replace" && selectedRef) {
+      let targetPos: number | null = null;
+      let targetAttrs: any = null;
+      editor.state.doc.descendants((node, pos) => {
+        if (node.attrs?.id === selectedRef.id) {
+          targetPos = pos;
+          targetAttrs = node.attrs;
+          return false;
+        }
+      });
+      if (targetPos !== null && targetAttrs) {
+        editor.view.dispatch(
+          editor.state.tr.setNodeMarkup(targetPos, undefined, {
+            ...targetAttrs,
+            assetId,
+            altText: altText === "" ? "" : altText,
+          }),
+        );
+      }
+    }
+    setAssetPickerMode(null);
   };
   const blockAction = (action: "duplicate" | "delete" | "up" | "down") => {
     const { $from } = editor.state.selection,
@@ -1017,6 +1076,22 @@ function EditorWorkspace({
                     <span className="font-mono text-slate-500">
                       {editor.getAttributes("image").assetId}
                     </span>
+                    <button
+                      type="button"
+                      className="text-xs text-indigo-600 hover:underline cursor-pointer"
+                      onClick={() => {
+                        const attrs = editor.getAttributes("image");
+                        setSelectedRef({
+                          type: "image",
+                          id: attrs.id,
+                          assetId: attrs.assetId,
+                          altText: attrs.altText,
+                        });
+                        setAssetPickerMode("replace");
+                      }}
+                    >
+                      更换素材
+                    </button>
                     <label className="text-slate-600 ml-1">
                       AltText:{" "}
                       <input
@@ -1540,17 +1615,32 @@ function EditorWorkspace({
                                   : "🔗 外部引用"}
                         </span>
                         {s.writable && (
-                          <button
-                            type="button"
-                            disabled={s.busy}
-                            className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
-                            onClick={() => {
-                              setSelectedRef(ref);
-                              setModal("edit_reference");
-                            }}
-                          >
-                            编辑引用
-                          </button>
+                          <div className="flex items-center gap-2">
+                            {ref.type === "image" && (
+                              <button
+                                type="button"
+                                disabled={s.busy}
+                                className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
+                                onClick={() => {
+                                  setSelectedRef(ref);
+                                  setAssetPickerMode("replace");
+                                }}
+                              >
+                                更换素材
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={s.busy}
+                              className="text-[11px] text-slate-600 hover:underline disabled:opacity-40"
+                              onClick={() => {
+                                setSelectedRef(ref);
+                                setModal("edit_reference");
+                              }}
+                            >
+                              编辑引用
+                            </button>
+                          </div>
                         )}
                       </div>
                       <div className="font-mono text-[11px] text-slate-600 truncate">
@@ -1943,9 +2033,21 @@ function EditorWorkspace({
             </div>
             {selectedRef.type === "image" && (
               <div className="space-y-2">
-                <label className="font-medium block text-slate-700">
-                  AltText 语义
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="font-medium block text-slate-700">
+                    AltText 语义
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModal(null);
+                      setAssetPickerMode("replace");
+                    }}
+                    className="text-[11px] text-indigo-700 hover:underline"
+                  >
+                    从素材库更换图片…
+                  </button>
+                </div>
                 <div className="space-y-1">
                   <label className="flex items-center space-x-2">
                     <input
@@ -2022,6 +2124,19 @@ function EditorWorkspace({
             </div>
           </form>
         </EditorDialog>
+      )}
+      {assetPickerMode && (
+        <AssetPickerModal
+          projectId={s.snapshot.document.projectId}
+          initialAssetId={
+            assetPickerMode === "replace" ? selectedRef?.assetId : undefined
+          }
+          initialAltText={
+            assetPickerMode === "replace" ? selectedRef?.altText : undefined
+          }
+          onSelect={handleAssetPicked}
+          onClose={() => setAssetPickerMode(null)}
+        />
       )}
     </>
   );

@@ -50,7 +50,9 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
               ? "文档"
               : activeRoute === "spaces"
                 ? "知识空间"
-                : activeRoute
+                : activeRoute === "assets"
+                  ? "素材库"
+                  : activeRoute
         }
         onNavigateToHub={onNavigateToHub}
       />

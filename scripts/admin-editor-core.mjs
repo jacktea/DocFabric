@@ -860,6 +860,147 @@ try {
     "PASS: P2-T008 real Core exact revisions, subsequent draft edits never mutate frozen revision, approval null->1->2 does not publish, return requires nonblank reason and retains approved basis, 412 on stale etag",
   );
 
+  // P2-T009: Real Core & S3/RustFS Asset integration verification
+  const v1Bytes = Buffer.from(
+    "DocFabric Real Asset Version 1 Content",
+  ).toString("base64");
+  const createAssetRes = await contractFetch(
+    base + "/projects/project-airplm/assets",
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({
+        name: "system_architecture_diagram.png",
+        mediaType: "image/png",
+        content: v1Bytes,
+        defaultAltText: "AirPLM 系统核心架构与微服务交互流图",
+      }),
+    },
+  );
+  assert.equal(createAssetRes.status, 201);
+  const createdAsset = await createAssetRes.json();
+  const assetEtag = createAssetRes.headers.get("ETag");
+  assert(createdAsset.assetId);
+  assert.equal(createdAsset.currentVersion, 1);
+  assert.equal(
+    createdAsset.defaultAltText,
+    "AirPLM 系统核心架构与微服务交互流图",
+  );
+  assert(assetEtag);
+
+  // Read asset representation
+  const getAssetRes = await contractFetch(
+    base + `/assets/${createdAsset.assetId}`,
+    {
+      headers: auth,
+    },
+  );
+  assert.equal(getAssetRes.status, 200);
+  const fetchedAsset = await getAssetRes.json();
+  assert.equal(fetchedAsset.currentVersion, 1);
+
+  // Stale ETag rejected with 412
+  const staleUpdateRes = await contractFetch(
+    base + `/assets/${createdAsset.assetId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": '"stale-etag-value"' },
+      body: JSON.stringify({
+        defaultAltText: "并发冲突测试说明",
+      }),
+    },
+  );
+  assert.equal(staleUpdateRes.status, 412);
+
+  // Valid update with If-Match rotates ETag
+  const validUpdateRes = await contractFetch(
+    base + `/assets/${createdAsset.assetId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": assetEtag },
+      body: JSON.stringify({
+        defaultAltText: "更新后的架构图默认说明",
+      }),
+    },
+  );
+  assert.equal(validUpdateRes.status, 200);
+  const updatedAsset = await validUpdateRes.json();
+  assert.equal(updatedAsset.defaultAltText, "更新后的架构图默认说明");
+
+  // Replace asset content (generates immutable version 2)
+  const v2Bytes = Buffer.from(
+    "DocFabric Real Asset Version 2 Replacement Content",
+  ).toString("base64");
+  const replaceAssetRes = await contractFetch(
+    base + `/assets/${createdAsset.assetId}/versions`,
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({
+        mediaType: "image/png",
+        content: v2Bytes,
+      }),
+    },
+  );
+  assert.equal(replaceAssetRes.status, 201);
+  const v2Version = await replaceAssetRes.json();
+  assert.equal(v2Version.version, 2);
+
+  // List versions shows v1 and v2
+  const listVersionsRes = await contractFetch(
+    base + `/assets/${createdAsset.assetId}/versions`,
+    {
+      headers: auth,
+    },
+  );
+  assert.equal(listVersionsRes.status, 200);
+  const versionsList = await listVersionsRes.json();
+  assert.equal(versionsList.items.length, 2);
+  assert.equal(versionsList.items[0].version, 1);
+  assert.equal(versionsList.items[1].version, 2);
+
+  // Read v1 and v2 content bytes, proving v1 was preserved and never overwritten
+  const v1ContentRes = await contractFetch(
+    base + `/assets/${createdAsset.assetId}/versions/1/content`,
+    {
+      headers: auth,
+    },
+  );
+  assert.equal(v1ContentRes.status, 200);
+  const v1Content = await v1ContentRes.json();
+  assert.equal(v1Content.content, v1Bytes);
+
+  const v2ContentRes = await contractFetch(
+    base + `/assets/${createdAsset.assetId}/versions/2/content`,
+    {
+      headers: auth,
+    },
+  );
+  assert.equal(v2ContentRes.status, 200);
+  const v2Content = await v2ContentRes.json();
+  assert.equal(v2Content.content, v2Bytes);
+  assert.notEqual(v1Content.content, v2Content.content);
+
+  // List assets includes the created asset
+  const listAssetsRes = await contractFetch(
+    base + "/projects/project-airplm/assets",
+    {
+      headers: auth,
+    },
+  );
+  assert.equal(listAssetsRes.status, 200);
+  const assetsList = await listAssetsRes.json();
+  assert(
+    assetsList.items.some(
+      (/** @type {{assetId: string, currentVersion: number}} */ a) =>
+        a.assetId === createdAsset.assetId && a.currentVersion === 2,
+    ),
+  );
+
+  console.log(
+    "PASS: P2-T009 real Core & S3/RustFS asset create, get, 412 stale, update with ETag, replace immutable v2, read v1/v2 bytes preserved",
+  );
+
   await page.getByRole("button", { name: "归档", exact: true }).click();
   await page.getByRole("button", { name: "确认归档", exact: true }).click();
   await page.getByText(/文档、空间或项目已冻结/).waitFor();
@@ -907,6 +1048,21 @@ try {
     (error) =>
       error instanceof Error && "status" in error && error.status === 403,
   );
+  // Viewer role forbidden from creating assets
+  const viewerCreateAsset = await contractFetch(
+    base + "/projects/project-airplm/assets",
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({
+        name: "viewer_forbidden.png",
+        mediaType: "image/png",
+        content: v1Bytes,
+      }),
+    },
+  );
+  assert.equal(viewerCreateAsset.status, 403);
+
   query(
     "UPDATE project_memberships SET role='administrator' WHERE project_id='project-airplm' AND user_id='editor-user';",
   );

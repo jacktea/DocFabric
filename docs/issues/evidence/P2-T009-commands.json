@@ -1,0 +1,72 @@
+{
+  "issue": "P2-T009",
+  "baseline": "77cd5f4fd9c0ad16631de3c943fab5c8d2d89084",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "commands": [
+    {
+      "command": "git status --short --branch",
+      "exitCode": 0,
+      "result": "Clean baseline; codex/phase-2-editor-admin tracking origin, ahead 15"
+    },
+    {
+      "command": "git rev-parse HEAD",
+      "exitCode": 0,
+      "result": "77cd5f4fd9c0ad16631de3c943fab5c8d2d89084"
+    },
+    {
+      "command": "git log -2 --oneline",
+      "exitCode": 0,
+      "result": "77cd5f4 / c56c486"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Prettier, root strict checkJs, workspace TypeScript, Go vet passed"
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "60 admin tests, 9 renderer tests, 61 Adapter tests and Go tests passed"
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Workspace build: admin-web, renderer, core-client, Adapter and backend binaries passed"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "15 migrations, KDoc/Publication/Core Events and 49 OpenAPI operations validated; generated interfaces reproducible"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "OpenAPI 0.11.0, 49 operations, Go interface / TS paths / manifest reproducible"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "60/60 passed, including 6 new asset-management tests (library list/filtering, upload v1 creation, immutable version replacement, AltText separation & ETag 412, citation queries, HTTP OpenAPI 0.11.0 conformance)"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 0,
+      "result": "5 new P2-T009 screenshots generated (asset-library-desktop, asset-upload-progress, asset-version-replace, asset-picker-editor, asset-responsive-768); 49 historical screenshots and report entries preserved; report total 54 entries"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "exitCode": 0,
+      "result": "Real PostgreSQL/Go Core/Chromium/RustFS S3: 263 requests and responses validated against OpenAPI. Asset creation generates v1, ETag precondition prevents stale updates, version replacement creates immutable v2, both v1 and v2 binary contents preserved in storage; viewer forbidden (403)"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T009-audit.mjs",
+      "exitCode": 0,
+      "result": "Baseline audit passed: 1028 protected historical files, 93 other Issues and 9 Gates unchanged; 15 migrations, 49 historical screenshots and old report entries preserved"
+    }
+  ]
+}

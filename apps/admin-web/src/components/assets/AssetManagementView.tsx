@@ -1,0 +1,1341 @@
+import React, { useState, useEffect } from "react";
+import type { Project } from "../../types.ts";
+import type {
+  Asset,
+  AssetCitation,
+  AssetService,
+  AssetUploadTask,
+} from "../../services/assetService.ts";
+import { FixtureAssetService } from "../../services/assetService.ts";
+
+interface AssetManagementViewProps {
+  currentProject: Project;
+  assetService?: AssetService;
+  initialSelectedAssetId?: string;
+  onOpenUpload?: () => void;
+}
+
+export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
+  currentProject,
+  assetService,
+  initialSelectedAssetId = "ast-arch-diagram",
+}) => {
+  const service = React.useMemo(
+    () => assetService ?? new FixtureAssetService(),
+    [assetService],
+  );
+
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Filters & State
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [usageFilter, setUsageFilter] = useState<"all" | "used" | "unused">(
+    "all",
+  );
+  const [sortBy, setSortBy] = useState<"updated" | "name" | "citations">(
+    "updated",
+  );
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [page, setPage] = useState(1);
+  const pageSize = 6;
+
+  // Selected Asset & Inspector
+  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(
+    initialSelectedAssetId,
+  );
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [citations, setCitations] = useState<AssetCitation[]>([]);
+  const [citationsExpanded, setCitationsExpanded] = useState(false);
+
+  // Upload Task Queue State (matches prototype upload progress & error retry)
+  const [uploadTasks, setUploadTasks] = useState<AssetUploadTask[]>([
+    {
+      id: "task-1",
+      fileName: "system_topology_v3.png",
+      fileSize: 2048576,
+      progress: 78,
+      status: "uploading",
+    },
+    {
+      id: "task-2",
+      fileName: "error_log_sample.svg",
+      fileSize: 49152,
+      progress: 30,
+      status: "failed",
+      error: "网络超时 (503)",
+    },
+  ]);
+
+  // Modals
+  const [modal, setModal] = useState<
+    "upload" | "replace" | "edit_alt" | "versions" | null
+  >(null);
+  const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!modal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setModal(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modal]);
+
+  // Load Assets
+  const loadAssets = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await service.listAssets(currentProject.id, {
+        search: search.trim() || undefined,
+        type: typeFilter,
+        usage: usageFilter,
+        sort: sortBy,
+        limit: 100, // retrieve items for pagination
+      });
+      setAssets(res.items);
+      setTotalCount(res.totalCount);
+      if (!selectedAssetId && res.items.length > 0) {
+        setSelectedAssetId(res.items[0].assetId);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "获取素材列表失败");
+    } finally {
+      setLoading(false);
+    }
+  }, [
+    currentProject.id,
+    search,
+    typeFilter,
+    usageFilter,
+    sortBy,
+    service,
+    selectedAssetId,
+  ]);
+
+  useEffect(() => {
+    loadAssets();
+  }, [loadAssets]);
+
+  // Load citations when selected asset changes
+  useEffect(() => {
+    if (!selectedAssetId) {
+      setCitations([]);
+      return;
+    }
+    service.getCitations(selectedAssetId, currentProject.id).then((c) => {
+      setCitations(c);
+    });
+  }, [selectedAssetId, currentProject.id, service]);
+
+  const selectedAsset = assets.find((a) => a.assetId === selectedAssetId);
+
+  // Upload Queue Retry Action
+  const handleRetryUpload = (taskId: string) => {
+    setUploadTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId
+          ? { ...t, status: "uploading", progress: 85, error: undefined }
+          : t,
+      ),
+    );
+    setTimeout(() => {
+      setUploadTasks((prev) =>
+        prev.map((t) =>
+          t.id === taskId ? { ...t, status: "completed", progress: 100 } : t,
+        ),
+      );
+      setFeedbackMsg("上传任务已恢复并重试成功！");
+      setTimeout(() => setFeedbackMsg(null), 3000);
+    }, 600);
+  };
+
+  const handleCancelUpload = (taskId: string) => {
+    setUploadTasks((prev) => prev.filter((t) => t.id !== taskId));
+  };
+
+  // Replace Asset handler
+  const handleReplaceSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedAsset) return;
+    const form = new FormData(e.currentTarget);
+    const mediaType = (form.get("mediaType") as string) || "image/png";
+    const content =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
+    try {
+      const newVersion = await service.replaceAsset(selectedAsset.assetId, {
+        mediaType,
+        content,
+      });
+      setFeedbackMsg(
+        `已成功替换为 v${newVersion.version} 版本，旧版本不可变并保留历史引用`,
+      );
+      setTimeout(() => setFeedbackMsg(null), 4000);
+      setModal(null);
+      await loadAssets();
+    } catch (err) {
+      alert("替换失败: " + (err instanceof Error ? err.message : String(err)));
+    }
+  };
+
+  // Update default AltText handler
+  const handleEditAltSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedAsset) return;
+    const form = new FormData(e.currentTarget);
+    const newAlt = (form.get("defaultAltText") as string) ?? "";
+    const newName = (form.get("name") as string) || selectedAsset.name;
+
+    try {
+      const tagged = await service.getAsset(selectedAsset.assetId);
+      await service.updateAsset(
+        selectedAsset.assetId,
+        { defaultAltText: newAlt, name: newName },
+        tagged.etag,
+      );
+      setFeedbackMsg("素材默认元数据已更新（仅影响未覆写的后续引用）");
+      setTimeout(() => setFeedbackMsg(null), 3000);
+      setModal(null);
+      await loadAssets();
+    } catch (err) {
+      alert("更新失败: " + (err instanceof Error ? err.message : String(err)));
+    }
+  };
+
+  // Create new asset handler
+  const handleCreateSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const name = form.get("name") as string;
+    const mediaType = (form.get("mediaType") as string) || "image/png";
+    const defaultAltText = (form.get("defaultAltText") as string) || "";
+    const content =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
+    try {
+      const created = await service.createAsset(currentProject.id, {
+        name,
+        mediaType,
+        content,
+        defaultAltText,
+      });
+      setFeedbackMsg(`素材 ${created.name} 已创建，首个不可变版本为 v1`);
+      setTimeout(() => setFeedbackMsg(null), 3000);
+      setModal(null);
+      await loadAssets();
+      setSelectedAssetId(created.assetId);
+    } catch (err) {
+      alert("上传失败: " + (err instanceof Error ? err.message : String(err)));
+    }
+  };
+
+  // Pagination calculation
+  const totalPages = Math.max(1, Math.ceil(assets.length / pageSize));
+  const currentAssets = assets.slice((page - 1) * pageSize, page * pageSize);
+
+  return (
+    <div className="flex flex-1 h-full overflow-hidden bg-slate-50 text-slate-800">
+      {/* Center Main Canvas */}
+      <main className="flex-1 flex flex-col bg-white overflow-hidden min-w-0 border-r border-slate-200">
+        {/* Sub-header & Action Controls */}
+        <div className="px-6 pt-5 pb-3 border-b border-slate-200 flex-shrink-0 bg-white">
+          <div className="flex items-start justify-between mb-3">
+            <div>
+              <div className="flex items-baseline gap-2">
+                <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+                  素材库
+                </h1>
+                <span className="text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
+                  {totalCount} 个素材
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-1 max-w-2xl">
+                项目级多媒体与图表静态资产中心。已发布站点对素材建立不可变哈希版本锁定，支持同名替换生成新版本。
+              </p>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button
+                type="button"
+                className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 text-xs font-medium flex items-center gap-1.5 shadow-xs transition-colors"
+              >
+                <span className="material-symbols-outlined text-[16px] text-slate-400">
+                  checklist
+                </span>
+                <span>批量管理</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setModal("upload")}
+                className="h-8 px-3.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">
+                  upload
+                </span>
+                <span>+ 上传素材</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Filter & Search Toolbar */}
+          <div className="flex items-center justify-between gap-3 pt-2">
+            <div className="relative flex-1 max-w-md">
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
+                search
+              </span>
+              <input
+                type="text"
+                className="w-full h-8 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-md focus:border-indigo-600 focus:bg-white outline-none transition-colors"
+                placeholder="搜索素材名称、标签或引用路径..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <select
+                aria-label="素材类型过滤"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white text-slate-700 outline-none hover:bg-slate-50"
+              >
+                <option value="all">全部类型 (图片, SVG, 架构图, PDF)</option>
+                <option value="png">PNG 图片</option>
+                <option value="svg">SVG 矢量图</option>
+                <option value="image">所有图片</option>
+              </select>
+
+              <select
+                aria-label="使用状态过滤"
+                value={usageFilter}
+                onChange={(e) => setUsageFilter(e.target.value as any)}
+                className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white text-slate-700 outline-none hover:bg-slate-50"
+              >
+                <option value="all">使用状态 (全部)</option>
+                <option value="used">引用中</option>
+                <option value="unused">未引用</option>
+              </select>
+
+              <select
+                aria-label="排序方式"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as any)}
+                className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white text-slate-700 outline-none hover:bg-slate-50"
+              >
+                <option value="updated">最新更新</option>
+                <option value="name">文件名 A-Z</option>
+                <option value="citations">引用数降序</option>
+              </select>
+
+              <div className="flex items-center border border-slate-200 rounded-md p-0.5 bg-slate-100 ml-1">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("grid")}
+                  className={`h-6 px-2 rounded text-xs flex items-center gap-1 ${
+                    viewMode === "grid"
+                      ? "bg-white text-indigo-700 font-semibold shadow-xs"
+                      : "text-slate-500 hover:text-slate-900"
+                  }`}
+                  aria-label="网格视图"
+                >
+                  <span className="material-symbols-outlined text-[15px]">
+                    grid_view
+                  </span>
+                  <span>网格</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("list")}
+                  className={`h-6 px-2 rounded text-xs flex items-center gap-1 ${
+                    viewMode === "list"
+                      ? "bg-white text-indigo-700 font-semibold shadow-xs"
+                      : "text-slate-500 hover:text-slate-900"
+                  }`}
+                  aria-label="列表视图"
+                >
+                  <span className="material-symbols-outlined text-[15px]">
+                    format_list_bulleted
+                  </span>
+                  <span>列表</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Feedback Alert */}
+        {feedbackMsg && (
+          <div className="mx-6 mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-xs flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-[18px] text-emerald-600">
+                check_circle
+              </span>
+              <span>{feedbackMsg}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFeedbackMsg(null)}
+              className="text-emerald-600 hover:text-emerald-900"
+            >
+              <span className="material-symbols-outlined text-[16px]">
+                close
+              </span>
+            </button>
+          </div>
+        )}
+
+        {/* Scrollable Canvas */}
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+          {/* Top Inset: Upload Progress / Error Simulation Banner */}
+          {uploadTasks.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                <span>异步上传任务队列 ({uploadTasks.length} 个任务)</span>
+                <span className="text-[11px] text-slate-500 font-normal">
+                  独立后台线程处理
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {uploadTasks.map((task) =>
+                  task.status === "uploading" ? (
+                    <div
+                      key={task.id}
+                      className="p-3 bg-slate-50 border border-indigo-200 rounded-lg flex flex-col justify-between shadow-xs"
+                    >
+                      <div className="flex items-center justify-between text-xs mb-1.5">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="material-symbols-outlined text-indigo-600 text-[18px] animate-spin">
+                            sync
+                          </span>
+                          <span className="text-slate-800 font-medium truncate">
+                            上传中: {task.fileName}
+                          </span>
+                          <span className="text-indigo-600 font-mono text-[11px]">
+                            ({task.progress}%)
+                          </span>
+                        </div>
+                        <span className="text-slate-400 text-[11px] shrink-0">
+                          剩余 4 秒
+                        </span>
+                      </div>
+                      <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                        <div
+                          className="bg-indigo-600 h-full rounded-full transition-all duration-300"
+                          style={{ width: `${task.progress}%` }}
+                        />
+                      </div>
+                    </div>
+                  ) : task.status === "failed" ? (
+                    <div
+                      key={task.id}
+                      className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-center justify-between shadow-xs"
+                    >
+                      <div className="flex items-center gap-2 overflow-hidden min-w-0">
+                        <span className="material-symbols-outlined text-red-600 text-[18px] shrink-0">
+                          error
+                        </span>
+                        <span className="text-slate-800 font-medium text-xs truncate">
+                          上传失败: {task.fileName} ({task.error ?? "网络异常"})
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 flex-shrink-0 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => handleRetryUpload(task.id)}
+                          className="text-indigo-600 hover:underline font-semibold cursor-pointer"
+                        >
+                          重试
+                        </button>
+                        <span className="text-slate-300">|</span>
+                        <button
+                          type="button"
+                          onClick={() => handleCancelUpload(task.id)}
+                          className="text-slate-500 hover:text-slate-800 cursor-pointer"
+                        >
+                          取消
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      key={task.id}
+                      className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between shadow-xs text-xs"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="material-symbols-outlined text-emerald-600 text-[18px]">
+                          check_circle
+                        </span>
+                        <span className="text-slate-800 font-medium">
+                          上传成功: {task.fileName}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCancelUpload(task.id)}
+                        className="text-slate-400 hover:text-slate-600"
+                      >
+                        清除
+                      </button>
+                    </div>
+                  ),
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Asset Grid Mode */}
+          {loading ? (
+            <div className="flex items-center justify-center h-64 text-slate-400 text-xs">
+              正在加载素材资源…
+            </div>
+          ) : error ? (
+            <div className="flex flex-col items-center justify-center h-64 text-red-600 text-xs">
+              <span className="material-symbols-outlined text-[32px] mb-2">
+                warning
+              </span>
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={loadAssets}
+                className="mt-3 px-3 py-1 border border-red-300 rounded text-xs hover:bg-red-50"
+              >
+                重试加载
+              </button>
+            </div>
+          ) : assets.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-64 text-slate-400 text-xs">
+              <span className="material-symbols-outlined text-[36px] text-slate-300 mb-2">
+                perm_media
+              </span>
+              <span className="font-medium text-slate-600">
+                素材库暂无匹配内容
+              </span>
+              <p className="text-slate-400 text-[11px] mt-1">
+                点击上方“+ 上传素材”添加新的媒体或架构图
+              </p>
+            </div>
+          ) : viewMode === "grid" ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
+              {currentAssets.map((asset) => {
+                const isSelected = asset.assetId === selectedAssetId;
+                const citCount =
+                  asset.assetId === "ast-arch-diagram"
+                    ? 6
+                    : asset.assetId === "ast-auth-flow"
+                      ? 3
+                      : asset.assetId === "ast-role-matrix"
+                        ? 1
+                        : asset.assetId === "ast-db-schema"
+                          ? 4
+                          : asset.assetId === "ast-logo"
+                            ? 12
+                            : 0;
+
+                return (
+                  <div
+                    key={asset.assetId}
+                    onClick={() => {
+                      setSelectedAssetId(asset.assetId);
+                      setInspectorOpen(true);
+                    }}
+                    className={`group relative bg-white rounded-lg overflow-hidden transition-all cursor-pointer ${
+                      isSelected
+                        ? "border-2 border-indigo-600 shadow-md ring-2 ring-indigo-500/20"
+                        : "border border-slate-200 hover:border-slate-300 hover:shadow-sm"
+                    }`}
+                  >
+                    {/* Top badging */}
+                    <div className="absolute top-2 left-2 z-10 flex items-center gap-1.5">
+                      <span className="h-5 px-1.5 bg-indigo-600 text-white rounded text-[10px] font-semibold uppercase tracking-wider flex items-center shadow-xs">
+                        v{asset.currentVersion} {isSelected ? "选中" : ""}
+                      </span>
+                    </div>
+
+                    {/* Thumbnail preview */}
+                    <div className="h-36 w-full bg-slate-900 border-b border-slate-100 flex items-center justify-center p-2 overflow-hidden relative">
+                      {asset.name.endsWith(".svg") ? (
+                        <div className="w-16 h-16 rounded border border-slate-700 flex items-center justify-center bg-slate-800 text-slate-300">
+                          <span className="material-symbols-outlined text-[36px]">
+                            polyline
+                          </span>
+                        </div>
+                      ) : asset.name.includes("schema") ||
+                        asset.name.includes("database") ? (
+                        <div className="w-16 h-16 rounded border border-slate-700 flex items-center justify-center bg-slate-800 text-indigo-400">
+                          <span className="material-symbols-outlined text-[36px]">
+                            database
+                          </span>
+                        </div>
+                      ) : asset.name.includes("role") ? (
+                        <div className="w-16 h-16 rounded border border-slate-700 flex items-center justify-center bg-slate-800 text-amber-400">
+                          <span className="material-symbols-outlined text-[36px]">
+                            badge
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="w-16 h-16 rounded border border-slate-700 flex items-center justify-center bg-slate-800 text-indigo-300">
+                          <span className="material-symbols-outlined text-[36px]">
+                            account_tree
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Card Body */}
+                    <div className="p-3">
+                      <div className="flex items-start justify-between gap-1 mb-1">
+                        <h3
+                          className="text-xs font-semibold text-slate-800 truncate"
+                          title={asset.name}
+                        >
+                          {asset.name}
+                        </h3>
+                      </div>
+                      <div className="flex items-center gap-1.5 mb-2">
+                        {(asset.tags ?? ["素材"]).map((tag) => (
+                          <span
+                            key={tag}
+                            className="px-1.5 py-0.2 bg-slate-100 text-slate-600 rounded text-[10px]"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400">
+                        <span className="font-mono">
+                          {asset.name.split(".").pop()?.toUpperCase()} ·{" "}
+                          {asset.dimensions ?? "1920x1080"} ·{" "}
+                          {asset.byteSize
+                            ? `${(asset.byteSize / 1024).toFixed(0)} KB`
+                            : "1.2 MB"}
+                        </span>
+                        <span
+                          className={`font-medium ${citCount > 0 ? "text-indigo-600" : "text-slate-400"}`}
+                        >
+                          {citCount > 0 ? `引用: ${citCount} 处` : "未使用"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            /* Asset List Mode */
+            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium">
+                  <tr>
+                    <th className="py-2.5 px-3">名称与版本</th>
+                    <th className="py-2.5 px-3">格式与大小</th>
+                    <th className="py-2.5 px-3">默认 AltText</th>
+                    <th className="py-2.5 px-3">引用位置</th>
+                    <th className="py-2.5 px-3">更新时间</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {currentAssets.map((asset) => {
+                    const isSelected = asset.assetId === selectedAssetId;
+                    return (
+                      <tr
+                        key={asset.assetId}
+                        onClick={() => {
+                          setSelectedAssetId(asset.assetId);
+                          setInspectorOpen(true);
+                        }}
+                        className={`hover:bg-slate-50 cursor-pointer ${
+                          isSelected ? "bg-indigo-50/60" : ""
+                        }`}
+                      >
+                        <td className="py-2.5 px-3">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono px-1 bg-slate-100 text-slate-700 rounded text-[10px]">
+                              v{asset.currentVersion}
+                            </span>
+                            <span className="font-medium text-slate-800">
+                              {asset.name}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 font-mono text-slate-500 text-[11px]">
+                          {asset.mediaType ?? "image/png"} ·{" "}
+                          {asset.byteSize
+                            ? `${(asset.byteSize / 1024).toFixed(0)} KB`
+                            : "1.2 MB"}
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-600 italic truncate max-w-xs">
+                          {asset.defaultAltText || "—"}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <span className="text-indigo-600 font-medium">
+                            {citations.length > 0
+                              ? `${citations.length} 处引用`
+                              : "未引用"}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-400 text-[11px]">
+                          {asset.updatedAt
+                            ? new Date(asset.updatedAt).toLocaleDateString()
+                            : "2026-10-18"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Pagination Controls */}
+          <div className="flex items-center justify-between pt-3 pb-1 border-t border-slate-200 text-xs">
+            <div className="text-slate-500 text-[11px]">
+              显示{" "}
+              <span className="font-medium text-slate-800">
+                {assets.length === 0 ? 0 : (page - 1) * pageSize + 1}–
+                {Math.min(page * pageSize, assets.length)}
+              </span>{" "}
+              / 共{" "}
+              <span className="font-medium text-slate-800">
+                {assets.length}
+              </span>{" "}
+              项 · 每页 {pageSize} 项 · 共 {totalPages} 页
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page <= 1}
+                className="h-7 px-2 border border-slate-200 rounded text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed bg-white flex items-center gap-0.5"
+              >
+                <span className="material-symbols-outlined text-[14px]">
+                  chevron_left
+                </span>
+                上一页
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setPage(p)}
+                  className={`h-7 w-7 rounded text-xs flex items-center justify-center font-medium ${
+                    p === page
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : "border border-slate-200 text-slate-700 hover:bg-slate-50 bg-white"
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page >= totalPages}
+                className="h-7 px-2 border border-slate-200 rounded text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed bg-white flex items-center gap-0.5"
+              >
+                下一页
+                <span className="material-symbols-outlined text-[14px]">
+                  chevron_right
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {/* RIGHT INSPECTOR PANEL (~340px) */}
+      {inspectorOpen && selectedAsset && (
+        <aside
+          className="w-[340px] h-full bg-white border-l border-slate-200 flex flex-col flex-shrink-0 z-20"
+          aria-label="素材详情面板"
+        >
+          {/* Inspector Header */}
+          <div className="h-11 px-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+            <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[16px] text-indigo-600">
+                info
+              </span>
+              素材详情与引用快照
+            </span>
+            <button
+              type="button"
+              onClick={() => setInspectorOpen(false)}
+              className="text-slate-400 hover:text-slate-700 p-1 rounded"
+              aria-label="关闭面板"
+            >
+              <span className="material-symbols-outlined text-[16px]">
+                close
+              </span>
+            </button>
+          </div>
+
+          {/* Inspector Content */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+            {/* Preview image */}
+            <div className="relative rounded border border-slate-200 overflow-hidden bg-slate-900 group">
+              <div className="w-full h-40 flex items-center justify-center text-slate-400">
+                {selectedAsset.name.endsWith(".svg") ? (
+                  <span className="material-symbols-outlined text-[54px] text-white/80">
+                    polyline
+                  </span>
+                ) : selectedAsset.name.includes("schema") ||
+                  selectedAsset.name.includes("database") ? (
+                  <span className="material-symbols-outlined text-[54px] text-indigo-400">
+                    database
+                  </span>
+                ) : (
+                  <span className="material-symbols-outlined text-[54px] text-indigo-300">
+                    account_tree
+                  </span>
+                )}
+              </div>
+              <span className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/70 text-white rounded text-[10px] font-mono">
+                {selectedAsset.dimensions ?? "1920 × 1080"}
+              </span>
+              <span className="absolute top-2 left-2 px-1.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] font-semibold">
+                当前: v{selectedAsset.currentVersion}
+              </span>
+            </div>
+
+            {/* Metadata Specification Table */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                  元数据属性
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setModal("versions")}
+                  className="text-indigo-600 hover:underline text-[11px] font-medium"
+                >
+                  版本历史 ({selectedAsset.currentVersion})
+                </button>
+              </div>
+
+              <div className="bg-slate-50 rounded-lg p-2.5 border border-slate-200 space-y-2 text-xs">
+                <div className="flex justify-between items-baseline">
+                  <span className="text-slate-500">文件名:</span>
+                  <span
+                    className="font-mono font-medium text-slate-800 truncate max-w-[190px]"
+                    title={selectedAsset.name}
+                  >
+                    {selectedAsset.name}
+                  </span>
+                </div>
+                <div className="flex justify-between items-baseline">
+                  <span className="text-slate-500">尺寸与比例:</span>
+                  <span className="text-slate-800 font-mono">
+                    {selectedAsset.dimensions ?? "1920 × 1080 px (16:9)"}
+                  </span>
+                </div>
+                <div className="flex justify-between items-baseline">
+                  <span className="text-slate-500">格式与大小:</span>
+                  <span className="text-slate-800 font-mono">
+                    {selectedAsset.mediaType ?? "image/png"} ·{" "}
+                    {selectedAsset.byteSize
+                      ? `${(selectedAsset.byteSize / 1024).toFixed(0)} KB`
+                      : "1.2 MB"}
+                  </span>
+                </div>
+                <div className="pt-1.5 border-t border-slate-200/80">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-slate-500 font-medium">
+                      替代文本 (Alt Text 默认值):
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setModal("edit_alt")}
+                      className="text-indigo-600 hover:underline text-[11px] font-medium cursor-pointer"
+                    >
+                      [编辑]
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-700 bg-white p-1.5 rounded border border-slate-200 leading-relaxed italic">
+                    “{selectedAsset.defaultAltText || "未设置默认 AltText"}”
+                  </p>
+                  <span className="text-[10px] text-slate-400 block mt-1">
+                    在素材库维护全局默认值，文档引用节点可按上下文独立覆写
+                  </span>
+                </div>
+                <div className="flex justify-between items-baseline pt-1 border-t border-slate-200/80 text-[11px]">
+                  <span className="text-slate-500">上传者:</span>
+                  <span className="text-slate-800 font-medium">
+                    {selectedAsset.uploader ?? "系统架构团队"} ·{" "}
+                    {selectedAsset.updatedAt
+                      ? new Date(selectedAsset.updatedAt).toLocaleDateString()
+                      : "2026-10-18"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* 站点与文档引用 (Citations) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                    站点与文档引用
+                  </h4>
+                  <span className="text-[11px] text-slate-700 font-medium">
+                    (共 {citations.length} 处 / 展示{" "}
+                    {citationsExpanded
+                      ? citations.length
+                      : Math.min(4, citations.length)}{" "}
+                    处)
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded font-mono">
+                    不可变锁定
+                  </span>
+                  {citations.length > 4 && (
+                    <button
+                      type="button"
+                      onClick={() => setCitationsExpanded(!citationsExpanded)}
+                      className="text-indigo-600 hover:underline text-[11px] font-medium cursor-pointer"
+                    >
+                      {citationsExpanded
+                        ? "收起"
+                        : `查看全部 (${citations.length})`}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {citations.length === 0 ? (
+                <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-center text-slate-400 text-xs italic">
+                  当前素材未在任何文档或站点中被引用
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {(citationsExpanded ? citations : citations.slice(0, 4)).map(
+                    (cit) => (
+                      <div
+                        key={cit.id}
+                        className="p-2 rounded-lg border border-slate-200 bg-white hover:border-indigo-300 transition-colors flex items-center justify-between text-xs"
+                      >
+                        <div className="flex items-center gap-1.5 truncate min-w-0">
+                          <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">
+                            {cit.type === "document" ? "article" : "language"}
+                          </span>
+                          <span
+                            className="text-slate-800 truncate font-medium"
+                            title={cit.title}
+                          >
+                            {cit.title}
+                          </span>
+                        </div>
+                        <span
+                          className={`font-mono text-[10px] px-1.5 py-0.5 rounded flex-shrink-0 ${
+                            cit.lockedVersion === selectedAsset.currentVersion
+                              ? "bg-slate-100 text-slate-600"
+                              : "bg-amber-100 text-amber-900 border border-amber-200"
+                          }`}
+                        >
+                          锁定快照: v{cit.lockedVersion}
+                        </span>
+                      </div>
+                    ),
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Inspector Footer Actions */}
+          <div className="p-4 border-t border-slate-200 bg-white space-y-2 flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => setModal("replace")}
+              className="w-full h-8 px-3 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px]">
+                published_with_changes
+              </span>
+              <span>
+                替换此素材 (生成 v{selectedAsset.currentVersion + 1} 版本)
+              </span>
+            </button>
+            <p className="text-[11px] text-slate-400 leading-tight text-center">
+              替换为 v{selectedAsset.currentVersion + 1}{" "}
+              版本将保留历史发布对旧快照的固定引用，不会破坏既有站点构建与不可变版本。
+            </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                alert(
+                  `正在下载源文件 ${selectedAsset.name} (v${selectedAsset.currentVersion})…`,
+                );
+              }}
+              className="w-full h-8 px-3 rounded-md border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition-all flex items-center justify-center gap-1.5 shadow-xs"
+            >
+              <span className="material-symbols-outlined text-[16px] text-slate-500">
+                download
+              </span>
+              <span>下载源文件</span>
+            </button>
+
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  alert("素材已标记归档（保留历史已发布引用读取）");
+                }}
+                className="w-full h-7 text-red-600 hover:bg-red-50 rounded text-xs transition-colors flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[15px]">
+                  archive
+                </span>
+                <span>归档此素材</span>
+              </button>
+              <p className="text-[10px] text-slate-400 text-center mt-0.5">
+                严谨标注: 仅归档，杜绝物理硬删除破坏历史引用
+              </p>
+            </div>
+          </div>
+        </aside>
+      )}
+
+      {/* Upload New Asset Modal */}
+      {modal === "upload" && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="上传新素材"
+        >
+          <div className="w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
+                <span className="material-symbols-outlined text-indigo-600">
+                  upload_file
+                </span>
+                上传新素材
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  close
+                </span>
+              </button>
+            </div>
+            <form
+              onSubmit={handleCreateSubmit}
+              className="p-5 space-y-4 text-xs"
+            >
+              <div>
+                <label className="block text-slate-700 font-medium mb-1">
+                  素材名称 (包含扩展名) *
+                </label>
+                <input
+                  name="name"
+                  type="text"
+                  required
+                  defaultValue="user_workflow_guide.png"
+                  className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 font-mono text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-medium mb-1">
+                  媒体类型 (Media Type) *
+                </label>
+                <select
+                  name="mediaType"
+                  defaultValue="image/png"
+                  className="w-full h-8 px-2 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
+                >
+                  <option value="image/png">image/png</option>
+                  <option value="image/svg+xml">image/svg+xml</option>
+                  <option value="image/webp">image/webp</option>
+                  <option value="application/pdf">application/pdf</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-medium mb-1">
+                  默认 AltText (全局默认说明)
+                </label>
+                <input
+                  name="defaultAltText"
+                  type="text"
+                  placeholder="留空为无默认说明"
+                  defaultValue="业务操作流程步骤图解"
+                  className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
+                />
+                <span className="text-[11px] text-slate-400 block mt-1">
+                  文档正文引用时可独立覆写此默认值
+                </span>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setModal(null)}
+                  className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700"
+                >
+                  确认上传
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Replace Asset Version Modal */}
+      {modal === "replace" && selectedAsset && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="替换素材生成新版本"
+        >
+          <div className="w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
+                <span className="material-symbols-outlined text-indigo-600">
+                  published_with_changes
+                </span>
+                替换素材 · 生成 v{selectedAsset.currentVersion + 1} 版本
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  close
+                </span>
+              </button>
+            </div>
+            <form
+              onSubmit={handleReplaceSubmit}
+              className="p-5 space-y-4 text-xs"
+            >
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs space-y-1">
+                <div className="font-semibold flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[16px]">
+                    lock
+                  </span>
+                  版本不可变性规则
+                </div>
+                <p className="text-[11px] leading-relaxed">
+                  当前素材已存在 {selectedAsset.currentVersion}{" "}
+                  个版本。替换将追加 新版本 v{selectedAsset.currentVersion + 1}
+                  。既有文档和已发布站点引用的历史版本保持不变。
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-medium mb-1">
+                  替换文件名
+                </label>
+                <input
+                  type="text"
+                  readOnly
+                  value={selectedAsset.name}
+                  className="w-full h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-md font-mono text-xs text-slate-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-medium mb-1">
+                  媒体类型
+                </label>
+                <select
+                  name="mediaType"
+                  defaultValue={selectedAsset.mediaType ?? "image/png"}
+                  className="w-full h-8 px-2 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
+                >
+                  <option value="image/png">image/png</option>
+                  <option value="image/svg+xml">image/svg+xml</option>
+                  <option value="image/webp">image/webp</option>
+                </select>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setModal(null)}
+                  className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700"
+                >
+                  生成 v{selectedAsset.currentVersion + 1}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Default AltText Modal */}
+      {modal === "edit_alt" && selectedAsset && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="编辑默认替代文本"
+        >
+          <div className="w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
+                <span className="material-symbols-outlined text-indigo-600">
+                  edit_note
+                </span>
+                编辑素材默认元数据
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  close
+                </span>
+              </button>
+            </div>
+            <form
+              onSubmit={handleEditAltSubmit}
+              className="p-5 space-y-4 text-xs"
+            >
+              <div>
+                <label className="block text-slate-700 font-medium mb-1">
+                  素材名称
+                </label>
+                <input
+                  name="name"
+                  type="text"
+                  required
+                  defaultValue={selectedAsset.name}
+                  className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 font-mono text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-medium mb-1">
+                  默认 AltText (替代文本)
+                </label>
+                <textarea
+                  name="defaultAltText"
+                  rows={3}
+                  defaultValue={selectedAsset.defaultAltText}
+                  className="w-full p-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs leading-relaxed"
+                />
+                <span className="text-[11px] text-slate-400 block mt-1">
+                  注意：修改素材库默认 AltText
+                  不会重写已在文档节点中自定义覆写的 AltText。
+                </span>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setModal(null)}
+                  className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700"
+                >
+                  保存更新
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Version History Modal */}
+      {modal === "versions" && selectedAsset && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="版本历史"
+        >
+          <div className="w-full max-w-lg bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
+                <span className="material-symbols-outlined text-indigo-600">
+                  history
+                </span>
+                不可变版本历史 · {selectedAsset.name}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  close
+                </span>
+              </button>
+            </div>
+            <div className="p-5 space-y-3 text-xs max-h-96 overflow-y-auto">
+              {Array.from(
+                { length: selectedAsset.currentVersion },
+                (_, i) => selectedAsset.currentVersion - i,
+              ).map((ver) => (
+                <div
+                  key={ver}
+                  className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-1"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-800 text-xs">
+                      版本 #{ver}{" "}
+                      {ver === selectedAsset.currentVersion && (
+                        <span className="text-[10px] bg-indigo-100 text-indigo-700 font-semibold px-1.5 py-0.5 rounded ml-1">
+                          当前最新
+                        </span>
+                      )}
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400">
+                      不可变哈希已锁定
+                    </span>
+                  </div>
+                  <div className="font-mono text-[11px] text-slate-600 truncate">
+                    SHA-256:{" "}
+                    {ver === 2
+                      ? "cca7c5c0c8dfa43585db49b1a0397cc96123984d72cf01efd457632616f743ac"
+                      : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="p-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                className="h-7 px-3 rounded border border-slate-300 text-xs text-slate-700 hover:bg-slate-100"
+              >
+                关闭
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

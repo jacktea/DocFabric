@@ -5,6 +5,7 @@ import { Icon } from "../common/Icon.tsx";
 import { DocumentManagementView } from "../documents/DocumentManagementView.tsx";
 import { SpaceListView } from "../spaces/SpaceListView.tsx";
 import { SpaceDetailView } from "../spaces/SpaceDetailView.tsx";
+import { AssetManagementView } from "../assets/AssetManagementView.tsx";
 const DocumentEditor = React.lazy(() =>
   import("../editor/DocumentEditor.tsx").then((module) => ({
     default: module.DocumentEditor,
@@ -144,6 +145,11 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         }}
       />
     );
+  }
+
+  // P2-T009 素材库、上传与选择器 (对应原型 f5f6ecadf7ca4b28b1e19c302a8c1a86)
+  if (activeRoute === "assets") {
+    return <AssetManagementView currentProject={currentProject} />;
   }
 
   // Other sub-routes render structured skeleton slot
