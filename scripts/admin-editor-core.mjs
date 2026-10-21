@@ -1844,6 +1844,360 @@ try {
   console.log(
     "PASS: P2-T011 real browser — version create, duplicate-key 409 inline error, default promotion, settings dirty/cancel/save round-trip, archive confirmation gated by exact name",
   );
+  // P2-T012: Real Core effective permissions — server-derived synthesis per
+  // scope, explicit action checks, direct grants + mode switches through
+  // updatePermissions (If-Match/generation), last-administrator protection,
+  // and the truthful server 403 for a demoted principal in the same page.
+  const permSpace = await create("/projects/project-airplm/spaces", {
+    name: "Perms Scope Space",
+  });
+  const permDoc = await create(`/spaces/${permSpace.spaceId}/documents`, {
+    locale: "zh-CN",
+    title: "Perms custom document",
+    audience: "Internal",
+    membership: { collectionIds: [], primaryCollectionId: null },
+    body: { schema: "kdoc", version: 1, type: "document", content: [] },
+  });
+  const permScopeSpace = `?spaceId=${permSpace.spaceId}`;
+  const permScopeDoc = `?documentId=${permDoc.documentId}`;
+  /** @param {string} scopeQuery */
+  const permUrl = (scopeQuery) =>
+    `${base}/projects/project-airplm/permissions${scopeQuery}`;
+  /** @param {string} [scopeQuery] */
+  const permGet = async (scopeQuery = "") => {
+    const response = await contractFetch(permUrl(scopeQuery), {
+      headers: { ...auth },
+    });
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  /** @param {string} [scopeQuery] @returns {Promise<string>} */
+  const permEtag = async (scopeQuery = "") => {
+    const response = await contractFetch(permUrl(scopeQuery), {
+      headers: { ...auth },
+    });
+    const etag = response.headers.get("ETag");
+    assert(etag, "permission views always carry a strong ETag");
+    return etag;
+  };
+  /** @param {string} scopeQuery @param {string} ifMatch @param {unknown} body */
+  const permPut = (scopeQuery, ifMatch, body) =>
+    contractFetch(permUrl(scopeQuery), {
+      method: "PUT",
+      headers: { ...auth, "If-Match": ifMatch },
+      body: JSON.stringify(body),
+    });
+  // Project scope: the administrator's own synthesis carries the full matrix
+  // plus the administrator-only publishing actions — and only his own source.
+  const projectPerms = await permGet();
+  assert.equal(projectPerms.principalId, "editor-user");
+  assert.equal(projectPerms.spaceId, null);
+  assert.equal(projectPerms.documentId, null);
+  assert.deepEqual(projectPerms.actions, [
+    "activate",
+    "approve",
+    "build",
+    "edit",
+    "manage_permissions",
+    "manage_project",
+    "read",
+    "rollback",
+    "submit_review",
+  ]);
+  assert.deepEqual(projectPerms.sources, [
+    {
+      scope: "project",
+      scopeId: "project-airplm",
+      role: "administrator",
+      inherited: false,
+    },
+  ]);
+  // Inherit Space: the project role flows in as an inherited source.
+  const spacePerms = await permGet(permScopeSpace);
+  assert.equal(spacePerms.mode, "inherit");
+  assert.deepEqual(spacePerms.sources, [
+    {
+      scope: "project",
+      scopeId: "project-airplm",
+      role: "administrator",
+      inherited: true,
+    },
+  ]);
+  // Explicit action checks: allowed → 200, unknown action → 422, and the
+  // masked 404 for an absent scope.
+  assert.equal(
+    (
+      await contractFetch(
+        `${permUrl(permScopeSpace)}&action=manage_permissions`,
+        { headers: { ...auth } },
+      )
+    ).status,
+    200,
+  );
+  // An unknown action value is schema-invalid, so the contract validator
+  // refuses to send it — probe the server's 422 with raw fetch.
+  assert.equal(
+    (
+      await fetch(`${permUrl("")}?action=not-an-action`, {
+        headers: { ...auth },
+      })
+    ).status,
+    422,
+  );
+  assert.equal(
+    (
+      await contractFetch(
+        `${base}/projects/project-airplm/permissions?spaceId=does-not-exist`,
+        { headers: { ...auth } },
+      )
+    ).status,
+    404,
+  );
+  // A PUT without If-Match is 428; the contract validator refuses to even
+  // send such a request, so this probe uses raw fetch (T011 lesson).
+  assert.equal(
+    (
+      await fetch(permUrl(permScopeSpace), {
+        method: "PUT",
+        headers: { ...auth },
+        body: JSON.stringify({ userId: "snippet-spare-admin", role: "viewer" }),
+      })
+    ).status,
+    428,
+  );
+  // Direct grant + explicit mode switch in one updatePermissions; the write
+  // bumps the organization permission generation and rotates the ETag.
+  const generationBefore = query(
+    "SELECT permission_generation FROM organizations WHERE id='editor-org'",
+  );
+  const preWriteTag = await permEtag(permScopeSpace);
+  const grantResponse = await permPut(permScopeSpace, preWriteTag, {
+    userId: "snippet-spare-admin",
+    role: "viewer",
+    mode: "restricted",
+  });
+  assert.equal(grantResponse.status, 200);
+  const grantedSpace = await grantResponse.json();
+  assert.equal(grantedSpace.principalId, "editor-user");
+  assert.equal(grantedSpace.mode, "restricted");
+  assert.equal(
+    query(
+      `SELECT role FROM space_role_grants WHERE space_id='${permSpace.spaceId}' AND user_id='snippet-spare-admin'`,
+    ),
+    "viewer",
+  );
+  assert.equal(
+    query(`SELECT permission_mode FROM spaces WHERE id='${permSpace.spaceId}'`),
+    "restricted",
+  );
+  assert.notEqual(
+    query(
+      "SELECT permission_generation FROM organizations WHERE id='editor-org'",
+    ),
+    generationBefore,
+    "grant/mode mutations invalidate the permission generation",
+  );
+  // The pre-write tag is stale after the commit: 412, and the same fresh view
+  // is re-readable under the rotated tag.
+  assert.equal(
+    (
+      await permPut(permScopeSpace, preWriteTag, {
+        userId: "snippet-spare-admin",
+        role: null,
+      })
+    ).status,
+    412,
+  );
+  assert.equal((await permGet(permScopeSpace)).mode, "restricted");
+  // Admission: a user outside the organization membership is 422 /userId;
+  // Project scope mode is immutable on the wire (422 /mode).
+  assert.equal(
+    (
+      await permPut(permScopeSpace, await permEtag(permScopeSpace), {
+        userId: "perm-nobody",
+        role: "viewer",
+      })
+    ).status,
+    422,
+  );
+  assert.equal(
+    (
+      await permPut("", await permEtag(""), {
+        userId: "editor-user",
+        role: "administrator",
+        mode: "restricted",
+      })
+    ).status,
+    422,
+  );
+  // Removing the direct grant keeps the space mode; revoke/regrant never
+  // reuses a generation.
+  assert.equal(
+    (
+      await permPut(permScopeSpace, await permEtag(permScopeSpace), {
+        userId: "snippet-spare-admin",
+        role: null,
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM space_role_grants WHERE space_id='${permSpace.spaceId}' AND user_id='snippet-spare-admin'`,
+    ),
+    "0",
+  );
+  assert.equal(
+    query(`SELECT permission_mode FROM spaces WHERE id='${permSpace.spaceId}'`),
+    "restricted",
+  );
+  // Document custom mode: the space resolves server-side and the ordinary
+  // inherited sources vanish for non-administrators while the administrator
+  // keeps governance.
+  assert.equal((await permGet(permScopeDoc)).mode, "inherit");
+  assert.equal(
+    (
+      await permPut(permScopeDoc, await permEtag(permScopeDoc), {
+        userId: "snippet-spare-admin",
+        role: "viewer",
+        mode: "custom",
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    query(
+      `SELECT permission_mode FROM documents WHERE id='${permDoc.documentId}'`,
+    ),
+    "custom",
+  );
+  const customPerms = await permGet(permScopeDoc);
+  assert.equal(customPerms.mode, "custom");
+  assert.equal(customPerms.spaceId, permSpace.spaceId);
+  assert.deepEqual(customPerms.sources, [
+    {
+      scope: "project",
+      scopeId: "project-airplm",
+      role: "administrator",
+      inherited: true,
+    },
+  ]);
+  // Archived scopes stay readable but freeze permission writes (409).
+  assert.equal(
+    (
+      await contractFetch(`${base}/spaces/${permSpace.spaceId}/archive`, {
+        method: "POST",
+        headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      })
+    ).status,
+    200,
+  );
+  assert.equal((await permGet(permScopeSpace)).actions.includes("read"), true);
+  assert.equal(
+    (
+      await permPut(permScopeSpace, await permEtag(permScopeSpace), {
+        userId: "snippet-spare-admin",
+        role: "viewer",
+      })
+    ).status,
+    409,
+  );
+  // LAST_ADMINISTRATOR via the connected UI: strip the other administrators
+  // via SQL so the actor is the last eligible one; the self-removal is then
+  // rejected 409 in the page and mutates nothing.
+  query(
+    "UPDATE project_memberships SET role='editor' WHERE project_id='project-airplm' AND user_id='snippet-spare-admin';",
+  );
+  await page.goto(
+    `http://127.0.0.1:${frontendAddress.port}/#/project/airplm/members`,
+  );
+  await page
+    .getByRole("button", { name: "连接 Core API", exact: true })
+    .click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page
+    .getByRole("heading", { name: "成员与权限" })
+    .waitFor({ timeout: 10000 });
+  await page.getByText("生效动作（服务器合成，已排序）").waitFor();
+  await page.getByText("管理权限").first().waitFor();
+  // Real Space scope in the connected view: the archived space stays readable
+  // and the inherited administrator source is shown with the restricted mode.
+  await page.getByRole("tab", { name: "空间作用域" }).click();
+  await page.getByLabel("空间 ID (spaceId)").fill(permSpace.spaceId);
+  await page.getByText("受限访问 (Restricted)").first().waitFor();
+  await page.getByText("项目角色（继承）").waitFor();
+  await page.getByRole("tab", { name: "项目作用域" }).click();
+  await page.getByText("项目角色（直接）").waitFor();
+  await page.getByLabel("目标用户 ID").fill("editor-user");
+  await page.getByLabel("直接角色").selectOption("remove");
+  await page.getByRole("button", { name: "提交授权变更" }).click();
+  await page.getByText("最后一名合资格项目管理员保护（409）").waitFor();
+  assert.equal(
+    query(
+      "SELECT role FROM project_memberships WHERE project_id='project-airplm' AND user_id='editor-user'",
+    ),
+    "administrator",
+    "the rejected self-removal mutates nothing",
+  );
+  // Promote a spare, then the acknowledged self-demotion propagates through
+  // the generation: the SAME connected page immediately fails the write path
+  // with the server's 403 — nothing is hidden.
+  query(
+    "UPDATE project_memberships SET role='administrator' WHERE project_id='project-airplm' AND user_id='snippet-spare-admin';",
+  );
+  // The out-of-band promotion bumped the permission generation, so the page's
+  // held If-Match is now stale (a submit would be 412). Re-select the scope to
+  // reload the view under the current generation before writing.
+  await page.getByRole("tab", { name: "空间作用域" }).click();
+  await page.getByRole("tab", { name: "项目作用域" }).click();
+  await page.getByText("项目角色（直接）").waitFor();
+  await page.getByLabel("直接角色").selectOption("viewer");
+  await page.getByRole("button", { name: "提交授权变更" }).click();
+  await page
+    .getByText(/已将 editor-user 的该作用域直接角色设为「查看者」/)
+    .waitFor();
+  assert.equal(
+    query(
+      "SELECT role FROM project_memberships WHERE project_id='project-airplm' AND user_id='editor-user'",
+    ),
+    "viewer",
+  );
+  // A viewer's action check refuses edit but still allows read.
+  await page.getByLabel("检查动作").selectOption("edit");
+  await page.getByRole("button", { name: "检查动作" }).click();
+  await page
+    .getByText("服务器拒绝：当前主体在该作用域不具备所需动作")
+    .first()
+    .waitFor();
+  assert.equal(
+    (
+      await contractFetch(`${permUrl("")}?action=edit`, {
+        headers: { ...auth },
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await contractFetch(`${permUrl("")}?action=read`, {
+        headers: { ...auth },
+      })
+    ).status,
+    200,
+  );
+  // The demoted principal's management write stays clickable and is 403.
+  await page.getByLabel("目标用户 ID").fill("editor-user");
+  await page.getByLabel("直接角色").selectOption("remove");
+  await page.getByRole("button", { name: "提交授权变更" }).click();
+  await page.getByText("服务器拒绝（403）").waitFor();
+  // Restore governance for the remaining sections.
+  query(
+    "UPDATE project_memberships SET role='administrator' WHERE project_id='project-airplm' AND user_id='editor-user';",
+  );
+  console.log(
+    "PASS: P2-T012 real Core effective permissions — per-scope synthesis, action checks 200/403/422, masked 404, direct grant + restricted/custom modes with generation rotation, 428/412/409-ARCHIVED/422 admission, last-administrator 409 via the UI, acknowledged self-demotion with immediate 403 propagation",
+  );
   const frozenDocument = await create(`/spaces/${space.spaceId}/documents`, {
     locale: "zh-CN",
     title: "Parent archive check",

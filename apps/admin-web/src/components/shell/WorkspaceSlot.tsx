@@ -31,6 +31,11 @@ const ProjectSettingsView = React.lazy(() =>
     default: module.ProjectSettingsView,
   })),
 );
+const MembersPermissionsView = React.lazy(() =>
+  import("../members/MembersPermissionsView.tsx").then((module) => ({
+    default: module.MembersPermissionsView,
+  })),
+);
 
 interface WorkspaceSlotProps {
   currentProject: Project;
@@ -235,6 +240,22 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         ) : (
           <ProjectSettingsView currentProject={currentProject} demo={demo} />
         )}
+      </React.Suspense>
+    );
+  }
+
+  // P2-T012 基础成员与有效权限 UI (对应原型 0b523ac9fb0c4e389336e37402f5789f)
+  if (activeRoute === "members") {
+    const demo = editorParams.get("demo") === "fixture";
+    return (
+      <React.Suspense
+        fallback={
+          <main role="status" className="p-10">
+            正在加载成员与权限…
+          </main>
+        }
+      >
+        <MembersPermissionsView currentProject={currentProject} demo={demo} />
       </React.Suspense>
     );
   }

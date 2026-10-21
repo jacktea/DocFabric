@@ -1,0 +1,142 @@
+{
+  "issue": "P2-T012",
+  "baseline": "133995f1c09047243bcf1fd2c6a67478b1e9ef40",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "commands": [
+    {
+      "command": "git status --short --branch",
+      "exitCode": 0,
+      "result": "Clean baseline; codex/phase-2-editor-admin tracking origin, ahead 20"
+    },
+    {
+      "command": "git rev-parse HEAD",
+      "exitCode": 0,
+      "result": "133995f1c09047243bcf1fd2c6a67478b1e9ef40"
+    },
+    {
+      "command": "git log -4 --oneline",
+      "exitCode": 0,
+      "result": "133995f (T011) / 1c3a9de (T010 close) / e198c8e (T010) / 736936b (T009 review fixes)"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T011-audit.mjs",
+      "exitCode": 0,
+      "result": "Predecessor audit passed at start: baseline 1c3a9de, Done/self_review_passed, 1060 protected files, 15 migrations, 60 legacy screenshots"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "97/97 passed (85 prior + 12 P2-T012): ADR-010 role→action matrix with four roles only, per-scope server-derived synthesis (project/inherit space/restricted space/inherit vs custom document), supplement vs removal of Space grants, masked 404 for non-members and cross-scope targets, explicit action checks 200/403/422, updatePermissions manage_permissions 403 + If-Match 428/412 + generation ETag rotation (revoke/regrant never reuses a generation), LAST_ADMINISTRATOR 409 until a spare is promoted, acknowledged self-removal with empty actions, mode constraints per scope with Project mode immutable, target admission 422 /userId, archived Space/Project write freeze with reads open, HTTP composition of the two formal operations with scope query/If-Match/problem mapping"
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): prettier formatting drift in the four new files (permissionService, MembersPermissionsView, SpacePermissionsTab additions, tests); prettier --write applied"
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 2,
+      "result": "Intermediate failure (honest record): checkJs TS7006 implicit-any parameters on the new admin-editor-core.mjs helper arrows, then TS2345 string|null from headers.get flowing into the PUT helper; fixed with JSDoc param annotations and a non-null ETag assert inside permEtag"
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Final lint passed (prettier, tsc project checks, gofmt/go vet, kdoc adapter validator)"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 0,
+      "result": "Admin-web TypeScript check passed (permissionService, MembersPermissionsView, Space tab panel, WorkspaceSlot routing, tests)"
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Root Node test suite 58/58 passed"
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Root build passed (kdoc-tiptap tsc, admin-web vite build with lazy MembersPermissionsView chunk, Go build)"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "Contract validation passed (OpenAPI 0.11.0 unchanged; no schema/protocol fixture changes)"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "Generated Go/TS clients unchanged and reproducible (no contract delta)"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Toolchain versions OK (Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3)"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): first run timed out inside page.screenshot on P2-T012-members-desktop waiting for document.fonts (environment flake — a standalone probe of the same page screenshot fine and fonts settled); second run progressed past the screenshot but the assertion getByText('空间模式：继承 (Inherit)') timed out because the members-view mode badge lacked the 空间模式/文档模式 prefix; added the scope-prefixed badge text (and rendered real SVG paths for info/error/warning/check_circle/shield/sync/verified_user in the offline Icon set instead of literal text fallbacks)"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 0,
+      "result": "Final pass: 7 new P2-T012 screenshots (members desktop, space-inherited scope, document-custom scope, last-administrator 409, grant acknowledgement, 768 responsive, space-tab contract alignment); all 69 legacy screenshots and historical report entries byte-frozen"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): contractFetch request validation rejected the '?action=not-an-action' probe before the wire (schema-invalid values are exactly what the server must answer 422) — probe switched to raw fetch, mirroring the T011 428 lesson"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): the UI self-demotion timed out — the out-of-band SQL promotion of the spare administrator bumped the organization permission_generation, so the page's held If-Match was stale and the server truthfully answered 412 (the UI then auto-reloaded with the conflict feedback instead of success). Fixed by re-selecting the scope tab to reload the view under the current generation before writing"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "exitCode": 0,
+      "result": "Final pass: 376 requests AND responses validated against OpenAPI 0.11.0 (T011's 339 regression exchanges preserved). New P2-T012 exchanges: per-scope getPermissions synthesis (project/space/document with exact sorted action arrays and sources), action checks 200/403/422, masked 404 for absent scopes, PUT without If-Match 428 (raw fetch), direct grant + restricted mode with permission_generation bump and ETag rotation, stale pre-write If-Match 412, admission 422 /userId, Project-mode immutability 422, revoke keeps mode, document custom mode with server-side space resolution, archived space 409 ARCHIVED with reads open, UI-connected space scope showing the restricted badge and inherited administrator source, LAST_ADMINISTRATOR 409 via the UI with zero mutation, acknowledged self-demotion to viewer with immediate server 403 on the same page (action check and management write), governance restored afterwards"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T012-audit.mjs",
+      "exitCode": 0,
+      "result": "Fixed-baseline audit passed (baseline 133995f): registry only P2-T012 status/specification/owner/review changed, 1075 historical files SHA-1 byte-protected, 15 migrations, 69 legacy screenshots and all historical report entries preserved, OpenAPI/core-client untouched"
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Self-review round: lint re-passed after restoring the canonical expanded formatting of registry.json (an earlier prettier --write had re-indented the whole file; reverted to the minimal 4-line target-entry diff, JSON validity re-checked)"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 0,
+      "result": "Self-review fixes type-check: members scope pickers derive from the active service (fixture selects disappear after connecting Core), Space tab panel rebuilds its fixture from the current mode, grant form sends mode only when valid for the active scope and resets it on scope switches"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "Self-review round: 97/97 passed after the three review fixes"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Self-review round: root six re-run all exit 0 (toolchain:check, lint, test, build, validate-contracts, codegen:check)"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 0,
+      "result": "Self-review round: 7 P2-T012 screenshots regenerated from the fixed source; 69 legacy screenshots and all historical report entries byte-frozen"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "exitCode": 0,
+      "result": "Self-review round: 376 requests AND responses re-validated against OpenAPI after the fixes (all P2-T012 sections plus T002–T011 regressions pass)"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T012-audit.mjs",
+      "exitCode": 0,
+      "result": "Final audit for Done/self_review_passed: baseline 133995f, 1075 historical files byte-protected, 15 migrations, 69 legacy screenshots preserved"
+    }
+  ]
+}

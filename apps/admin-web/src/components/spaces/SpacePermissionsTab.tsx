@@ -1,6 +1,19 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { SpaceItem, SpaceDirectGrant } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
+import { EditorDialog } from "../editor/EditorDialog.tsx";
+import type {
+  CorePermissionView,
+  PermissionService,
+} from "../../services/permissionService.ts";
+import {
+  actionLabel,
+  FixturePermissionService,
+  HttpPermissionService,
+  modeLabel,
+  roleLabel,
+  sourceExplanation,
+} from "../../services/permissionService.ts";
 
 interface SpacePermissionsTabProps {
   space: SpaceItem;
@@ -12,6 +25,8 @@ interface SpacePermissionsTabProps {
     grant: Omit<SpaceDirectGrant, "id" | "grantedAt">,
   ) => Promise<void>;
   onRemoveGrant: (grantId: string) => Promise<void>;
+  /** Owning project id for the contract-backed permission panel. */
+  projectId?: string;
 }
 
 export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
@@ -22,8 +37,62 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
   onUpdateMode,
   onAddGrant,
   onRemoveGrant,
+  projectId = "project-airplm",
 }) => {
   const isArchived = space.lifecycle === "archived";
+
+  // P2-T012: contract-backed effective-permission panel (getPermissions with
+  // the current spaceId). Fixture by default — rebuilt from the CURRENT mode
+  // so the panel never shows a stale strategy; real Core after connecting.
+  const [connected, setConnected] = useState<PermissionService | null>(null);
+  const permService = useMemo(() => {
+    if (connected) return connected;
+    const current = space.permissionMode ?? mode;
+    return new FixturePermissionService({
+      spaces: [
+        {
+          id: space.id,
+          name: space.name,
+          mode: current === "restricted" ? "restricted" : "inherit",
+          lifecycle: space.lifecycle === "archived" ? "archived" : "active",
+        },
+      ],
+    });
+  }, [
+    connected,
+    space.id,
+    space.name,
+    space.lifecycle,
+    space.permissionMode,
+    mode,
+  ]);
+  const [permView, setPermView] = useState<CorePermissionView | null>(null);
+  const [permLoading, setPermLoading] = useState(true);
+  const [permError, setPermError] = useState<string | null>(null);
+  const [connectOpen, setConnectOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setPermLoading(true);
+    setPermError(null);
+    permService
+      .getPermissions(projectId, { spaceId: space.id })
+      .then((tagged) => {
+        if (!active) return;
+        setPermView(tagged.value);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setPermView(null);
+        setPermError(err instanceof Error ? err.message : String(err));
+      })
+      .finally(() => {
+        if (active) setPermLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [permService, projectId, space.id, mode]);
 
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -142,6 +211,121 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
         </div>
       </div>
 
+      {/* P2-T012: 当前主体在此空间的生效权限（正式契约 getPermissions）——对应原型「从项目继承 · 只读基准」区 */}
+      <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 mb-4">
+          <div>
+            <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <Icon name="verified_user" size={16} className="text-brand-600" />
+              当前主体在此空间的生效权限
+              <span className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-brand-50 text-brand-700 border border-brand-200">
+                正式契约 getPermissions
+              </span>
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              服务器合成的当前主体视角（动作 + 来源），角色标签单独不构成授权。
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {permService.demo ? (
+              <button
+                type="button"
+                onClick={() => setConnectOpen(true)}
+                className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                连接 Core API
+              </button>
+            ) : (
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                ● LIVE
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                window.location.hash = `/project/${space.projectId}/members`;
+              }}
+              className="text-xs text-brand-700 hover:underline"
+            >
+              前往「成员与权限」→
+            </button>
+          </div>
+        </div>
+
+        {permLoading ? (
+          <div
+            className="animate-pulse space-y-2"
+            role="status"
+            aria-label="正在加载生效权限"
+          >
+            <div className="h-4 w-48 bg-slate-100 rounded" />
+            <div className="h-10 bg-slate-100 rounded" />
+          </div>
+        ) : permError ? (
+          <div
+            className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700"
+            role="alert"
+          >
+            {permError}
+          </div>
+        ) : permView ? (
+          <div>
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                  permView.mode === "inherit"
+                    ? "bg-brand-50 text-brand-700 border-brand-200"
+                    : "bg-amber-50 text-amber-700 border-amber-200"
+                }`}
+              >
+                空间模式：{modeLabel(permView.mode)}
+              </span>
+              {permView.actions.map((action) => (
+                <span
+                  key={action}
+                  className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border bg-white text-slate-700 border-slate-300"
+                >
+                  {actionLabel(action)}
+                </span>
+              ))}
+            </div>
+            {permView.sources.length === 0 ? (
+              <p className="text-xs text-slate-500">无适用来源。</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {permView.sources.map((source) => (
+                  <li
+                    key={`${source.scope}-${source.scopeId}-${source.role}`}
+                    className="flex flex-wrap items-center gap-2 text-xs text-slate-600"
+                  >
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
+                        source.role === "administrator"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : source.role === "reviewer"
+                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                            : source.role === "editor"
+                              ? "bg-blue-50 text-blue-700 border-blue-200"
+                              : "bg-slate-100 text-slate-600 border-slate-200"
+                      }`}
+                    >
+                      {roleLabel(source.role)}
+                    </span>
+                    <span>{sourceExplanation(source)}</span>
+                    {source.scope === "project" && (
+                      <span className="text-[11px] text-slate-400">
+                        （在 inherit
+                        空间自动生效；受限空间仅保留项目管理员治理）
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : null}
+      </div>
+
       {/* 空间访问策略配置卡片 */}
       <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
         <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
@@ -256,6 +440,20 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
               <Icon name="person_add" size={14} />+ 添加成员或团队
             </button>
           )}
+        </div>
+
+        {/* P2-T012 原型/契约差异说明（T004 交付保留为演示数据） */}
+        <div className="px-6 py-2.5 bg-amber-50/60 border-b border-amber-100 text-[11px] text-amber-800 flex items-start gap-2">
+          <Icon name="info" size={14} className="shrink-0 mt-0.5" />
+          <span>
+            <span className="font-semibold">
+              原型演示数据说明（契约差异）：
+            </span>
+            下方列表为 P2-T004 原型演示数据。正式契约（OpenAPI
+            0.11.0）的直接授权按用户 ID
+            写入（updatePermissions），无团队类型、无授予者/授予时间元数据、无授权枚举查询；成员名册与团队授权待
+            Phase 7 开放。可写路径请使用上方「前往成员与权限」页的直接授权管理。
+          </span>
         </div>
 
         {/* 筛选与搜索 */}
@@ -424,6 +622,54 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
           </ul>
         </div>
       </div>
+
+      {/* 连接 Core API（契约面板用） */}
+      {connectOpen && (
+        <EditorDialog
+          title="连接 Core API（生效权限面板）"
+          onClose={() => setConnectOpen(false)}
+        >
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const f = new FormData(event.currentTarget);
+              setConnected(
+                new HttpPermissionService(String(f.get("base")), () => ({
+                  Authorization: `Bearer ${String(f.get("token"))}`,
+                })),
+              );
+              setConnectOpen(false);
+            }}
+          >
+            <p className="text-sm text-slate-500">
+              凭证仅用于当前页面内存；生效权限面板将按当前空间经正式契约加载。
+            </p>
+            <label className="block">
+              API 地址
+              <input
+                required
+                name="base"
+                defaultValue="/api/v1"
+                className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
+              />
+            </label>
+            <label className="block">
+              Bearer 凭证
+              <input
+                required
+                name="token"
+                type="password"
+                autoComplete="off"
+                className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
+              />
+            </label>
+            <button className="px-4 py-2 bg-brand-600 text-white rounded-lg text-xs font-semibold w-full">
+              连接并加载
+            </button>
+          </form>
+        </EditorDialog>
+      )}
 
       {/* 切换策略确认弹窗 */}
       {switchModeModalOpen && (

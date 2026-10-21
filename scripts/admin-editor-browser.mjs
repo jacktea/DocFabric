@@ -31,7 +31,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T011-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T012-" && fs.existsSync(file)) {
       const existing = previousReport.find(
         (/** @type {{scenario:string}} */ r) => r.scenario === scenario,
       );
@@ -1025,6 +1025,110 @@ export async function editorScreenshots(baseUrl, outputDir) {
 
     console.log(
       "PASS: P2-T011 version registry create/duplicate-409/default switch, one-way status freeze, settings dirty/cancel/save and archive confirmation, and 768 responsive",
+    );
+
+    // P2-T012: members & effective permissions (fixture mode mirrors the real
+    // Core synthesis in backend/internal/core/permissions.go)
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`${baseUrl}/#/project/airplm/members?demo=fixture`);
+    await page.getByRole("heading", { name: "成员与权限" }).waitFor();
+    await page.getByText("成员名册后续开放").waitFor();
+    await page.getByText("生效动作（服务器合成，已排序）").waitFor();
+    await page.getByText("管理项目").first().waitFor();
+    assert.equal(
+      (await page.getByText("构建", { exact: true }).count()) > 0,
+      true,
+      "administrator matrix must include build/activate/rollback (no fifth publisher role)",
+    );
+    await shot(
+      "members-desktop",
+      "1440 成员与权限主视图（当前主体有效权限为服务器合成结果、严格四类角色矩阵、成员名册契约缺口明示）",
+      "P2-T012-",
+    );
+
+    // 2. Space scope: inherit mode inherits the project role
+    await page.getByRole("tab", { name: "空间作用域" }).click();
+    await page.getByLabel("空间 ID (spaceId)").selectOption("space-user-guide");
+    await page.getByText("空间模式：继承 (Inherit)").waitFor();
+    await page.getByText("项目角色（继承）").waitFor();
+    await shot(
+      "members-space-inherited",
+      "空间作用域（inherit）：项目角色自动继承为空间生效来源（受限空间未授权成员不可见）",
+      "P2-T012-",
+    );
+
+    // 3. Document scope: custom mode keeps only document grants + admin governance
+    await page.getByRole("tab", { name: "文档作用域" }).click();
+    await page
+      .getByLabel("文档 ID (documentId)")
+      .selectOption("doc-security-audit");
+    await page.getByText("自定义权限 (Custom)").first().waitFor();
+    await shot(
+      "members-document-custom",
+      "文档作用域（custom）：切断普通成员上级继承、仅按文档直接授权计算，项目管理员保留治理（ADR-010）",
+      "P2-T012-",
+    );
+
+    // 4. Last eligible Project administrator protection is reachable (409)
+    await page.getByRole("tab", { name: "项目作用域" }).click();
+    await page.getByLabel("目标用户 ID").fill("user-admin");
+    await page.getByLabel("直接角色").selectOption("remove");
+    await page.getByRole("button", { name: "提交授权变更" }).click();
+    await page.getByText("最后一名合资格项目管理员保护（409）").waitFor();
+    await shot(
+      "members-last-administrator-409",
+      "移除/降级最后一名合资格项目管理员的 409 LAST_ADMINISTRATOR 拒绝路径（可触达、可解释、无变更发生）",
+      "P2-T012-",
+    );
+
+    // 5. A direct grant write is acknowledged with the actor's refreshed view
+    await page.getByLabel("目标用户 ID").fill("user-editor");
+    await page.getByLabel("直接角色").selectOption("reviewer");
+    await page.getByRole("button", { name: "提交授权变更" }).click();
+    await page
+      .getByText(/已将 user-editor 的该作用域直接角色设为「审核者」/)
+      .waitFor();
+    await shot(
+      "members-grant-acknowledged",
+      "直接授权写入成功（updatePermissions 返回操作者更新后的自身生效视图，permission generation 失效并轮换）",
+      "P2-T012-",
+    );
+
+    // 6. Responsive 768px without horizontal overflow
+    await page.setViewportSize({ width: 768, height: 1000 });
+    await page.goto(`${baseUrl}/#/project/airplm/members?demo=fixture`);
+    await page.getByRole("heading", { name: "成员与权限" }).waitFor();
+    await page.getByText("生效动作（服务器合成，已排序）").waitFor();
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "768 members view must not have horizontal overflow",
+    );
+    await shot(
+      "members-responsive-768",
+      "768 移动端成员与权限响应式单栏自适应布局（横向滚动保护）",
+      "P2-T012-",
+    );
+
+    // 7. Space permissions tab alignment: the contract-backed effective
+    // permission panel inside the P2-T004 tab (fixture mode)
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(
+      `${baseUrl}/#/project/airplm/spaces?spaceId=space-user-guide&tab=permissions`,
+    );
+    await page.getByText("当前主体在此空间的生效权限").waitFor();
+    await page.getByText("空间模式：继承 (Inherit)").first().waitFor();
+    await page.getByText("项目角色（继承）").first().waitFor();
+    await page.getByText("原型演示数据说明（契约差异）").waitFor();
+    await shot(
+      "members-space-tab-alignment",
+      "Space 权限 tab 的契约对齐（getPermissions 空间生效权限面板 + T004 演示数据的契约差异说明 + 前往成员与权限链接）",
+      "P2-T012-",
+    );
+
+    console.log(
+      "PASS: P2-T012 members & effective permissions — server-derived synthesis scopes, role matrix without a fifth role, last-administrator 409, direct grant acknowledgement, 768 responsive, and the space-tab contract alignment panel",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

@@ -406,6 +406,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
             onUpdateMode={handleUpdatePermMode}
             onAddGrant={handleAddDirectGrant}
             onRemoveGrant={handleRemoveDirectGrant}
+            projectId={currentProject.id}
           />
         )}
 
