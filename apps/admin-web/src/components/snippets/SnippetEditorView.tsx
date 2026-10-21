@@ -1,0 +1,899 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { EditorContent, useEditor } from "@tiptap/react";
+import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+import {
+  contentForEditor,
+  editorExtensions,
+  editorJSON,
+} from "../../editor/extensions.ts";
+import type {
+  CoreSnippet,
+  CoreSnippetDraft,
+  SnippetBody,
+  CoreSnippetReference,
+  CoreSnippetRevision,
+  SnippetDisplayState,
+  SnippetService,
+} from "../../services/snippetService.ts";
+import {
+  FixtureSnippetService,
+  snippetUpgradeState,
+} from "../../services/snippetService.ts";
+import {
+  SnippetBodyPreview,
+  snippetBodyToTiptap,
+} from "./SnippetBodyPreview.tsx";
+import { StatusChip } from "./SnippetManagementView.tsx";
+import { FIXTURE_DOCUMENTS } from "../../fixtures/mockData.ts";
+import "./../editor/editor.css";
+
+const resolveDocumentTitle = (documentId: string): string | null =>
+  FIXTURE_DOCUMENTS.find((d) => d.id === documentId)?.title ?? null;
+
+const idempotencyKey = (prefix: string) =>
+  `${prefix}-${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}`;
+
+interface SnippetEditorViewProps {
+  projectId: string;
+  snippetId: string;
+  snippetService?: SnippetService;
+  onBack: () => void;
+  onOpenDocument?: (documentId: string) => void;
+}
+
+/**
+ * Snippet 独立编辑器：每个 Locale 独立 WorkingCopy；保存不生成修订；
+ * 提交审核把已保存草稿冻结为不可变修订；批准在修订历史中显式选择精确修订。
+ */
+export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
+  projectId,
+  snippetId,
+  snippetService,
+  onBack,
+  onOpenDocument,
+}) => {
+  const service = useMemo(
+    () => snippetService ?? new FixtureSnippetService(),
+    [snippetService],
+  );
+
+  const [locale, setLocale] = useState("zh-CN");
+  const [snippet, setSnippet] = useState<CoreSnippet | null>(null);
+  const [draft, setDraft] = useState<CoreSnippetDraft | null>(null);
+  const [draftEtag, setDraftEtag] = useState("");
+  const [display, setDisplay] = useState<SnippetDisplayState | null>(null);
+  const [revisions, setRevisions] = useState<CoreSnippetRevision[]>([]);
+  const [references, setReferences] = useState<CoreSnippetReference[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [invalidContent, setInvalidContent] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const [saveState, setSaveState] = useState<"saved" | "saving" | "error">(
+    "saved",
+  );
+  const [busy, setBusy] = useState(false);
+  const [previewMode, setPreviewMode] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [submitOpen, setSubmitOpen] = useState(false);
+  const [approving, setApproving] = useState<number | null>(null);
+  // Bumped on every server reload so the editor surface remounts from the
+  // exact loaded WorkingCopy; autosaves never bump it, keeping cursor/content.
+  const [reloadToken, setReloadToken] = useState(0);
+
+  // Local editing body (KDoc), kept separate from the last-saved draft.
+  const [body, setBody] = useState<SnippetBody | null>(null);
+  const saveTimer = useRef<number | null>(null);
+  const bodyRef = useRef<SnippetBody | null>(null);
+  bodyRef.current = body;
+  // Last body known to match the server WorkingCopy (loaded or saved).
+  const savedBodyRef = useRef<string>("");
+
+  const identityTaggedRef = useRef("");
+
+  const reload = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const identity = await service.getSnippet(snippetId);
+      const [draftTagged, displayState, revs, refs] = await Promise.all([
+        service.getSnippetDraft(snippetId, locale),
+        service.getSnippetDisplayState(snippetId, locale),
+        service.listSnippetRevisions(snippetId, locale),
+        service.listSnippetReferences(snippetId),
+      ]);
+      setSnippet(identity.value);
+      identityTaggedRef.current = identity.etag;
+      setDraft(draftTagged.value);
+      setDraftEtag(draftTagged.etag);
+      setDisplay(displayState);
+      setRevisions(revs);
+      setReferences(refs);
+      setBody(structuredClone(draftTagged.value.body));
+      savedBodyRef.current = JSON.stringify(draftTagged.value.body);
+      setDirty(false);
+      setSaveState("saved");
+      setReloadToken((t) => t + 1);
+    } catch (e) {
+      setError(
+        e instanceof Error && (e as { status?: number }).status === 404
+          ? `该语言 (${locale}) 尚无工作副本；Snippet 创建时仅开启一个 Locale，其余语言后续开放。`
+          : e instanceof Error
+            ? e.message
+            : "加载失败",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [service, snippetId, locale]);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const save = useCallback(async (): Promise<CoreSnippetDraft | null> => {
+    if (!bodyRef.current) return null;
+    const current = draft;
+    if (!current) return null;
+    setSaveState("saving");
+    try {
+      const saved = await service.saveSnippetDraft(
+        snippetId,
+        locale,
+        {
+          body: structuredClone(bodyRef.current),
+          expectedApprovedRevision: current.approvedRevision,
+        },
+        draftEtag,
+      );
+      setDraft(saved.value);
+      setDraftEtag(saved.etag);
+      savedBodyRef.current = JSON.stringify(saved.value.body);
+      setSaveState("saved");
+      setDirty(false);
+      setDisplay(await service.getSnippetDisplayState(snippetId, locale));
+      return saved.value;
+    } catch (e) {
+      setSaveState("error");
+      const status = (e as { status?: number }).status;
+      setNotice(
+        status === 412
+          ? "草稿已被其他会话更新 (412)；本地输入已保留，请比较后重新加载。"
+          : status === 409
+            ? "批准基线已变化 (409)；请刷新草稿后继续编辑。"
+            : e instanceof Error
+              ? e.message
+              : "保存失败",
+      );
+      return null;
+    }
+  }, [draft, draftEtag, locale, service, snippetId]);
+
+  // Debounced autosave; 保存 WorkingCopy 不生成 Revision。
+  useEffect(() => {
+    if (!dirty || saveState === "error" || busy) return;
+    if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      void save();
+    }, 1200);
+    return () => {
+      if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    };
+  }, [dirty, body, save, saveState, busy]);
+
+  const writable =
+    display?.lifecycle !== "archived" && saveState !== "error" && !busy;
+
+  const handleBodyChange = useCallback(
+    (nextBody: SnippetBody | null, invalid: string) => {
+      setInvalidContent(invalid);
+      if (!nextBody) return;
+      setBody(nextBody);
+      // Editor normalization on mount must not count as an edit.
+      if (JSON.stringify(nextBody) !== savedBodyRef.current) setDirty(true);
+    },
+    [],
+  );
+
+  // 提交审核：把已保存草稿冻结为不可变修订（不批准、不发布）。
+  const submitForReview = useCallback(async () => {
+    setBusy(true);
+    setSubmitOpen(false);
+    if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    try {
+      // Freeze binds the exact saved wire token: flush pending edits first and
+      // take the basis from the save response, never from a stale closure.
+      let basis: CoreSnippetDraft | null = draft;
+      if (dirty) basis = await save();
+      if (!basis) throw new Error("草稿尚未成功保存，未冻结修订");
+      const revision = await service.createSnippetRevision(
+        snippetId,
+        locale,
+        {
+          expectedWorkingCopyVersion: basis.workingCopyVersion,
+          expectedApprovedRevision: basis.approvedRevision,
+        },
+        idempotencyKey("snpfreeze"),
+      );
+      setNotice(
+        `已冻结为不可变修订 #${revision.revision}（未批准）；请在修订历史中选择批准。消费者引用不受影响。`,
+      );
+      await reload();
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      setNotice(
+        status === 409
+          ? "冻结失败 (409)：草稿或批准基线已变化，请重新加载后重试。"
+          : e instanceof Error
+            ? e.message
+            : "提交审核失败",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }, [dirty, draft, locale, reload, save, service, snippetId]);
+
+  // 批准精确修订：一次性 approvedAt/approvedBy 对；批准指针移动到该修订。
+  const approveRevision = useCallback(
+    async (revision: number) => {
+      setApproving(revision);
+      try {
+        await service.approveSnippetRevision(
+          snippetId,
+          locale,
+          revision,
+          { expectedApprovedRevision: draft?.approvedRevision ?? null },
+          identityTaggedRef.current,
+          idempotencyKey("snpapprove"),
+        );
+        setNotice(
+          `修订 #${revision} 已批准；批准指针已移动，历史修订与既有消费者引用保持不变。`,
+        );
+        setHistoryOpen(false);
+        await reload();
+      } catch (e) {
+        const status = (e as { status?: number }).status;
+        setNotice(
+          status === 409
+            ? "批准失败 (409)：该修订已批准或批准基线已变化。"
+            : status === 412
+              ? "批准失败 (412)：Snippet 标识已变化，请刷新后重试。"
+              : e instanceof Error
+                ? e.message
+                : "批准失败",
+        );
+      } finally {
+        setApproving(null);
+      }
+    },
+    [draft?.approvedRevision, locale, reload, service, snippetId],
+  );
+
+  const archiveSnippet = useCallback(async () => {
+    setBusy(true);
+    setArchiveOpen(false);
+    try {
+      await service.archiveSnippet(
+        snippetId,
+        identityTaggedRef.current,
+        idempotencyKey("snparchive"),
+      );
+      setNotice(
+        "已归档：该 Snippet 的全部写路径已冻结；既有已批准引用仍可读取。",
+      );
+      await reload();
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      setNotice(
+        status === 412
+          ? "归档失败 (412)：Snippet 标识已变化，请刷新后重试。"
+          : e instanceof Error
+            ? e.message
+            : "归档失败",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }, [reload, service, snippetId]);
+
+  const openDocumentEditor = (documentId: string) => {
+    if (onOpenDocument) {
+      onOpenDocument(documentId);
+      return;
+    }
+    void projectId;
+    window.location.hash = `/project/airplm/documents?documentId=${documentId}`;
+  };
+
+  if (loading)
+    return (
+      <div
+        role="status"
+        className="flex-1 flex items-center justify-center text-sm text-slate-400 bg-white"
+      >
+        正在加载复用内容编辑器…
+      </div>
+    );
+  if (!draft)
+    return (
+      <div className="flex-1 bg-white p-10">
+        <button
+          type="button"
+          onClick={onBack}
+          className="text-xs text-indigo-700 hover:underline mb-4"
+        >
+          ← 返回复用内容列表
+        </button>
+        <div role="alert" className="text-sm text-rose-700">
+          {error || "片段不存在或不可见"}
+        </div>
+      </div>
+    );
+
+  const latestRevision = revisions.reduce(
+    (max, r) => Math.max(max, r.revision),
+    0,
+  );
+  const previewBody: SnippetBody | null =
+    dirty && body ? body : (draft?.body ?? null);
+
+  return (
+    <div className="flex flex-col flex-1 h-full overflow-hidden bg-white">
+      {/* Editor Action Bar */}
+      <div className="h-12 flex items-center gap-3 px-4 border-b border-slate-200 flex-shrink-0 overflow-x-auto">
+        <button
+          type="button"
+          onClick={onBack}
+          className="text-xs text-slate-600 hover:text-indigo-700 hover:underline whitespace-nowrap flex items-center gap-1"
+        >
+          <span className="material-symbols-outlined text-[16px]">
+            arrow_back
+          </span>
+          返回复用内容列表
+        </button>
+        <span className="text-sm font-semibold text-slate-800 truncate">
+          《{snippet?.name ?? snippetId}》
+        </span>
+        <span
+          data-testid="snippet-save-status"
+          className="text-[11px] text-slate-500 flex items-center gap-1 whitespace-nowrap"
+        >
+          {saveState === "saving" ? (
+            <>自动保存中…</>
+          ) : saveState === "error" ? (
+            <span className="text-rose-600">保存失败；本地输入已保留</span>
+          ) : dirty ? (
+            <>有未保存修改</>
+          ) : (
+            <>
+              ✓ 工作副本已自动保存
+              {display?.approvedRevision !== null &&
+                ` (基于修订 #${display?.approvedRevision})`}
+            </>
+          )}
+        </span>
+        {display && <StatusChip state={display} size="sm" />}
+        <select
+          aria-label="编辑语言"
+          value={locale}
+          onChange={(e) => {
+            if (
+              dirty &&
+              !window.confirm("切换语言将离开当前未保存草稿，确定继续？")
+            )
+              return;
+            setLocale(e.target.value);
+          }}
+          className="h-7 px-2 text-xs border border-slate-200 rounded-md bg-white outline-none"
+        >
+          <option value="zh-CN">简体中文 (zh-CN)</option>
+          <option value="en-US">English (en-US)</option>
+        </select>
+        <div className="flex-1" />
+        <button
+          type="button"
+          aria-pressed={previewMode}
+          onClick={() => setPreviewMode(!previewMode)}
+          className="h-7 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium flex items-center gap-1"
+        >
+          <span className="material-symbols-outlined text-[15px]">
+            visibility
+          </span>
+          预览
+        </button>
+        <button
+          type="button"
+          disabled={!writable}
+          onClick={() => setSubmitOpen(true)}
+          className="h-7 px-3 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1 disabled:opacity-40"
+        >
+          <span className="material-symbols-outlined text-[15px]">send</span>
+          提交审核
+        </button>
+        <button
+          type="button"
+          aria-expanded={historyOpen}
+          onClick={() => setHistoryOpen(!historyOpen)}
+          className="h-7 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium flex items-center gap-1"
+        >
+          <span className="material-symbols-outlined text-[15px]">history</span>
+          历史修订
+        </button>
+        <button
+          type="button"
+          disabled={display?.lifecycle === "archived"}
+          onClick={() => setArchiveOpen(true)}
+          title={
+            display?.lifecycle === "archived"
+              ? "已归档：写路径已冻结"
+              : "归档后单向冻结全部写路径"
+          }
+          className="h-7 px-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 disabled:opacity-40"
+          aria-label="归档此复用内容"
+        >
+          <span className="material-symbols-outlined text-[15px]">archive</span>
+        </button>
+      </div>
+
+      {notice && (
+        <div
+          role="status"
+          className="mx-4 mt-2 text-xs text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-md px-3 py-2 flex items-start justify-between gap-3"
+        >
+          <span>{notice}</span>
+          <button
+            type="button"
+            className="text-slate-400 hover:text-slate-600"
+            onClick={() => setNotice("")}
+            aria-label="关闭提示"
+          >
+            <span className="material-symbols-outlined text-[15px]">close</span>
+          </button>
+        </div>
+      )}
+      {invalidContent && (
+        <div
+          role="alert"
+          className="mx-4 mt-2 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-md px-3 py-2"
+        >
+          {invalidContent}
+        </div>
+      )}
+
+      <div className="flex-1 flex overflow-hidden">
+        {/* Editor canvas */}
+        <div className="flex-1 overflow-y-auto min-w-0">
+          <div className="max-w-3xl mx-auto px-8 py-6">
+            <div className="flex items-center gap-2 mb-3 text-[11px] text-slate-500 flex-wrap">
+              <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-medium">
+                可: {display?.typeLabel ?? "富文本"} 模块
+              </span>
+              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                可复用片段 (Block Snippet)
+              </span>
+              <span>
+                {display?.approvedRevision !== null
+                  ? `批准基线：修订 #${display?.approvedRevision}`
+                  : "批准基线：无（尚未批准）"}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400 mb-4">
+              保存仅更新当前语言工作副本，不生成修订；「提交审核」冻结为不可变修订；消费者引用固定精确已批准修订，升级仅在消费者草稿显式进行。
+            </p>
+            {previewMode ? (
+              <div className="border border-slate-200 rounded-lg p-4 bg-slate-50/50">
+                <div className="text-[11px] font-semibold text-slate-500 mb-2">
+                  {dirty
+                    ? "预览：当前编辑内容（未保存草稿）"
+                    : display?.approvedRevision !== null && !display?.draftDirty
+                      ? `预览：不可变修订 #${display?.approvedRevision}`
+                      : "预览：当前工作副本"}
+                </div>
+                {previewBody && <SnippetBodyPreview body={previewBody} />}
+              </div>
+            ) : draft ? (
+              <SnippetEditorSurface
+                key={reloadToken}
+                draft={draft}
+                editable={writable && !previewMode}
+                onBodyChange={handleBodyChange}
+              />
+            ) : null}
+          </div>
+        </div>
+
+        {/* Properties Inspector */}
+        <aside
+          className="w-[290px] flex-shrink-0 border-l border-slate-200 bg-slate-50/60 overflow-y-auto p-4 space-y-5"
+          aria-label="属性检查器"
+        >
+          <section>
+            <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
+              基础属性
+            </h3>
+            <dl className="space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <dt className="text-slate-500">类型</dt>
+                <dd className="text-slate-800 font-medium">
+                  {display?.typeLabel ?? "—"}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-slate-500">生命周期</dt>
+                <dd className="text-slate-800 font-medium">
+                  {display?.lifecycle === "archived"
+                    ? "已归档（写冻结）"
+                    : "使用中"}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-slate-500">当前编辑语言</dt>
+                <dd className="text-slate-800 font-medium">{locale}</dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-slate-500">最新已批准修订</dt>
+                <dd className="text-slate-800 font-medium">
+                  {display?.latestApprovedRevision !== null
+                    ? `#${display?.latestApprovedRevision}`
+                    : "无"}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          {/* Referenced locations with upgrade hints */}
+          <section>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                被引用情况（{new Set(references.map((r) => r.documentId)).size}{" "}
+                篇文档）
+              </h3>
+              <span className="material-symbols-outlined text-[15px] text-slate-400">
+                link
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              {references.length === 0 ? (
+                <div className="text-[11px] text-slate-400 italic">
+                  暂无消费者引用
+                </div>
+              ) : (
+                references.map((ref) => {
+                  const upgrade = display
+                    ? snippetUpgradeState(ref, display)
+                    : null;
+                  const title = resolveDocumentTitle(ref.documentId);
+                  return (
+                    <div
+                      key={`${ref.documentId}-${ref.locale}-${ref.source}-${ref.revision ?? "draft"}-${ref.blockId}`}
+                      className={`p-2 rounded-md border text-[11px] space-y-1 ${
+                        upgrade?.state === "upgradable"
+                          ? "border-amber-300 bg-amber-50/70"
+                          : "border-slate-200 bg-white"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-medium text-slate-700 truncate">
+                          {title ?? ref.documentId}
+                        </span>
+                        {upgrade?.state === "frozen" && (
+                          <span className="text-[10px] px-1 py-0.5 rounded bg-slate-200 text-slate-600 flex-shrink-0">
+                            #{upgrade.revision} 已固化
+                          </span>
+                        )}
+                        {upgrade?.state === "current" && (
+                          <span className="text-[10px] px-1 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0">
+                            #{upgrade.revision} 固化
+                          </span>
+                        )}
+                        {upgrade?.state === "upgradable" && (
+                          <span className="text-[10px] px-1 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-medium flex-shrink-0">
+                            #{upgrade.fromRevision} 待升级（可用 #
+                            {upgrade.toRevision}）
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        {ref.source === "working_copy"
+                          ? "消费者工作副本"
+                          : `消费者不可变修订 #${ref.revision}`}{" "}
+                        · {ref.locale}
+                      </div>
+                      {upgrade?.state === "upgradable" && (
+                        <button
+                          type="button"
+                          className="text-[10px] text-indigo-700 hover:underline"
+                          onClick={() => openDocumentEditor(ref.documentId)}
+                        >
+                          打开文档草稿更新引用
+                        </button>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">
+              升级只修改消费者文档的工作副本并需重新提审；已批准修订与既有发布制品不被追写。
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+              操作
+            </h3>
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(true)}
+              className="w-full h-8 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium flex items-center justify-center gap-1.5"
+            >
+              <span className="material-symbols-outlined text-[15px]">
+                history
+              </span>
+              查看修订历史 {latestRevision > 0 && `(#1 ~ #${latestRevision})`}
+            </button>
+            <button
+              type="button"
+              disabled={display?.lifecycle === "archived"}
+              onClick={() => setArchiveOpen(true)}
+              className="w-full h-8 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-40"
+            >
+              <span className="material-symbols-outlined text-[15px]">
+                archive
+              </span>
+              归档此复用内容
+            </button>
+          </section>
+        </aside>
+      </div>
+
+      {/* Revision history panel */}
+      {historyOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="修订历史与批准"
+        >
+          <div className="w-full max-w-2xl max-h-[85vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
+              <h3 className="font-semibold text-slate-800 text-sm">
+                修订历史与批准（{locale}）
+              </h3>
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(false)}
+                className="text-slate-400 hover:text-slate-600"
+                aria-label="关闭修订历史"
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  close
+                </span>
+              </button>
+            </div>
+            <div className="overflow-y-auto p-4 space-y-3">
+              {revisions.length === 0 ? (
+                <div className="text-xs text-slate-400 italic text-center py-6">
+                  尚无任何修订；编辑草稿后点击「提交审核」冻结第一个不可变修订。
+                </div>
+              ) : (
+                [...revisions]
+                  .sort((a, b) => b.revision - a.revision)
+                  .map((rev) => {
+                    const isCurrentPointer =
+                      display?.approvedRevision === rev.revision;
+                    const canApprove =
+                      rev.approvedAt === null &&
+                      display?.lifecycle !== "archived";
+                    return (
+                      <div
+                        key={rev.revision}
+                        className={`rounded-lg border p-3 space-y-2 ${
+                          isCurrentPointer
+                            ? "border-emerald-300 bg-emerald-50/40"
+                            : "border-slate-200"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-slate-800">
+                            修订 #{rev.revision}
+                            {isCurrentPointer && (
+                              <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                当前批准指针
+                              </span>
+                            )}
+                          </span>
+                          <span className="text-[10px] text-slate-500">
+                            {rev.approvedAt
+                              ? `已批准 · ${new Date(rev.approvedAt).toLocaleString("zh-CN")} · ${rev.approvedBy}`
+                              : "未批准"}
+                          </span>
+                        </div>
+                        <div className="border border-slate-100 rounded-md p-2 bg-slate-50/50 max-h-40 overflow-y-auto">
+                          <SnippetBodyPreview
+                            body={rev.body}
+                            ariaLabel={`修订 #${rev.revision} 内容预览`}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] text-slate-400">
+                            创建于{" "}
+                            {new Date(rev.createdAt).toLocaleString("zh-CN")}
+                            ；修订一经创建不可修改
+                          </span>
+                          {canApprove && (
+                            <button
+                              type="button"
+                              disabled={approving !== null}
+                              onClick={() => void approveRevision(rev.revision)}
+                              className="h-7 px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold disabled:opacity-40"
+                            >
+                              {approving === rev.revision
+                                ? "批准中…"
+                                : `批准此修订 (#${rev.revision})`}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+              )}
+            </div>
+            <div className="px-5 py-3 border-t border-slate-100 text-[10px] text-slate-400 flex-shrink-0">
+              批准选择一个精确已存在的修订；批准指针移动后既有消费者引用保持其原固定修订，绝不静默升级。
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Submit-for-review confirmation */}
+      {submitOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="提交审核确认"
+        >
+          <div className="w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200">
+            <div className="px-5 py-3.5 border-b border-slate-100">
+              <h3 className="font-semibold text-slate-800 text-sm">
+                提交审核：冻结不可变修订
+              </h3>
+            </div>
+            <div className="p-5 text-xs text-slate-600 space-y-3">
+              <p>
+                将把当前工作副本冻结为
+                {locale} 的不可变修订（编号 max+1）。冻结不等于批准：
+                批准需在修订历史中显式选择。
+              </p>
+              <p className="text-[11px] text-slate-400">
+                消费者文档引用的既有已批准修订保持不变；升级引用只在消费者草稿显式进行。
+              </p>
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSubmitOpen(false)}
+                  className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 font-medium"
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void submitForReview()}
+                  disabled={busy}
+                  className="h-8 px-3.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-40"
+                >
+                  冻结为新修订
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Archive confirmation */}
+      {archiveOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="归档确认"
+        >
+          <div className="w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200">
+            <div className="px-5 py-3.5 border-b border-slate-100">
+              <h3 className="font-semibold text-slate-800 text-sm">
+                归档此复用内容（单向操作）
+              </h3>
+            </div>
+            <div className="p-5 text-xs text-slate-600 space-y-3">
+              <p>
+                归档后该 Snippet
+                在所有语言下的草稿保存、修订冻结与批准将被冻结；
+                既有精确已批准引用仍可正常读取，已发布内容不受影响。归档不可撤销。
+              </p>
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setArchiveOpen(false)}
+                  className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 font-medium"
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void archiveSnippet()}
+                  disabled={busy}
+                  className="h-8 px-3.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-semibold disabled:opacity-40"
+                >
+                  确认归档
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/**
+ * Tiptap surface mounted only after the exact WorkingCopy has loaded; creating
+ * the editor against a not-yet-loaded body would seed an id-less empty
+ * paragraph and fail closed at the KDoc boundary.
+ */
+const SnippetEditorSurface: React.FC<{
+  draft: CoreSnippetDraft;
+  editable: boolean;
+  onBodyChange: (body: SnippetBody | null, invalid: string) => void;
+}> = ({ draft, editable, onBodyChange }) => {
+  const initialContent = useMemo(() => {
+    try {
+      return contentForEditor(snippetBodyToTiptap(draft.body));
+    } catch {
+      return {
+        type: "doc",
+        content: [
+          { type: "paragraph", attrs: { id: `b-${crypto.randomUUID()}` } },
+        ],
+      };
+    }
+    // Remount (keyed by reload token) is the only reload path.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const editor = useEditor({
+    extensions: editorExtensions,
+    content: initialContent,
+    editable,
+    enableContentCheck: true,
+    editorProps: {
+      attributes: {
+        "aria-label": "片段正文",
+        role: "textbox",
+        "aria-multiline": "true",
+        spellcheck: "false",
+      },
+    },
+    onUpdate: ({ editor: e }) => {
+      const result = tiptapToKdoc(editorJSON(e));
+      if (!result.ok) {
+        onBodyChange(
+          null,
+          "内容不符合 KDoc：" +
+            result.issues.map((i) => i.path + " " + i.message).join("; "),
+        );
+        return;
+      }
+      onBodyChange(result.value as SnippetBody, "");
+    },
+  });
+  useEffect(() => {
+    editor?.setEditable(editable);
+  }, [editor, editable]);
+  if (!editor) return null;
+  return (
+    <div className="document-editor snippet-editor">
+      <EditorContent editor={editor} />
+    </div>
+  );
+};

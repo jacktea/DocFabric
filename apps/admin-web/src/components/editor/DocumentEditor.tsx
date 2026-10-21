@@ -26,6 +26,11 @@ import {
   type AssetPickerResult,
 } from "../assets/AssetPickerModal.tsx";
 import {
+  FixtureSnippetService,
+  HttpSnippetService,
+  type SnippetService,
+} from "../../services/snippetService.ts";
+import {
   DraftRecoveryStore,
   recoveryScope,
 } from "../../editor/draftRecovery.ts";
@@ -60,6 +65,10 @@ export function DocumentEditor({
     [demo, scenario],
   );
   const [service, setService] = useState<EditorService>(initialService);
+  const snippetService = useMemo<SnippetService>(
+    () => (demo ? new FixtureSnippetService() : new HttpSnippetService()),
+    [demo],
+  );
   const [session, setSession] = useState<EditorSession | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -169,6 +178,7 @@ export function DocumentEditor({
           <EditorWorkspace
             key={`${documentId}/${currentLocale}/${attempt}`}
             session={session}
+            snippetService={snippetService}
             onReload={() => setAttempt((x) => x + 1)}
             onSwitchLocale={switchLocale}
           />
@@ -226,10 +236,12 @@ export function DocumentEditor({
 
 function EditorWorkspace({
   session: s,
+  snippetService,
   onReload,
   onSwitchLocale,
 }: {
   session: EditorSession;
+  snippetService: SnippetService;
   onReload: () => void;
   onSwitchLocale?: (locale: string) => void;
 }) {
@@ -344,6 +356,44 @@ function EditorWorkspace({
     walk(s.draft.body);
     return refs;
   }, [s.draft.body]);
+  // P2-T010 explicit upgrade: resolve per-Snippet approved revisions for every
+  // snippetRef in this draft. Only approved revisions are ever offered; there
+  // is no floating "latest" reference.
+  const [snippetApproved, setSnippetApproved] = useState<
+    Record<string, number[] | null>
+  >({});
+  // One in-flight/settled lookup per Locale+Snippet; the editor's own initial
+  // content update re-runs this effect, so the cache must not live in state
+  // nor be cancelled by effect cleanup.
+  const snippetLookups = useRef(new Map<string, Promise<number[]>>());
+  useEffect(() => {
+    const locale = s.snapshot.draft.value.locale;
+    const snippetIds = [
+      ...new Set(
+        documentReferences
+          .filter((r) => r.type === "snippetRef" && r.snippetId)
+          .map((r) => r.snippetId!),
+      ),
+    ];
+    for (const id of snippetIds) {
+      const key = `${locale}|${id}`;
+      if (snippetLookups.current.has(key)) continue;
+      // Each Locale owns an independent approved pointer (ADR-018).
+      const lookup = snippetService
+        .listSnippetRevisions(id, locale)
+        .then((revisions) =>
+          revisions
+            .filter((rev) => rev.approvedAt !== null)
+            .map((rev) => rev.revision)
+            .sort((a, b) => a - b),
+        )
+        .catch(() => [] as number[]);
+      snippetLookups.current.set(key, lookup);
+      void lookup.then((approved) =>
+        setSnippetApproved((prev) => ({ ...prev, [id]: approved })),
+      );
+    }
+  }, [documentReferences, s.snapshot.draft.value.locale, snippetService]);
   const initialContent = useMemo(() => contentForEditor(s.content()), [s]);
   const editor = useEditor(
     {
@@ -504,6 +554,11 @@ function EditorWorkspace({
       setAssetPickerMode("insert");
       return;
     }
+    if (kind === "snippetRef") {
+      closeMenu();
+      insertSnippetRef();
+      return;
+    }
     const { $from } = editor.state.selection;
     const pos = $from.depth > 0 ? $from.before(1) : 0;
     const node = editor.state.doc.nodeAt(pos);
@@ -520,6 +575,84 @@ function EditorWorkspace({
       )
       .run();
     closeMenu();
+  };
+  /** Insert a snippetRef pinned to an exact approved revision — never a placeholder or floating latest. */
+  const insertSnippetRef = () => {
+    void (async () => {
+      let chosen: { snippetId: string; revision: number } | null = null;
+      try {
+        const { items } = await snippetService.listSnippets(
+          s.snapshot.document.projectId,
+          { limit: 100 },
+        );
+        for (const candidate of items) {
+          const revisions = await snippetService.listSnippetRevisions(
+            candidate.snippetId,
+            s.snapshot.draft.value.locale,
+          );
+          const approved = revisions
+            .filter((r) => r.approvedAt !== null)
+            .map((r) => r.revision);
+          if (approved.length > 0) {
+            chosen = {
+              snippetId: candidate.snippetId,
+              revision: Math.max(...approved),
+            };
+            break;
+          }
+        }
+      } catch {
+        /* treated as no referencable snippet below */
+      }
+      if (!chosen) {
+        setNotice("项目中暂无可引用的复用内容（需要至少一个已批准修订）");
+        return;
+      }
+      const { $from } = editor.state.selection;
+      const pos = $from.depth > 0 ? $from.before(1) : 0;
+      const node = editor.state.doc.nodeAt(pos);
+      const replace =
+        node?.type.name === "paragraph" && node.content.size === 0;
+      editor
+        .chain()
+        .focus()
+        .insertContentAt(
+          {
+            from: replace ? pos : pos + (node?.nodeSize ?? 0),
+            to: replace ? pos + node!.nodeSize : pos + (node?.nodeSize ?? 0),
+          },
+          {
+            type: "snippetRef",
+            attrs: {
+              id: newBlockId(),
+              snippetId: chosen.snippetId,
+              revision: chosen.revision,
+            },
+          },
+        )
+        .run();
+    })();
+  };
+  /** Explicit upgrade: rewrite one snippetRef node attr in this WorkingCopy only. */
+  const updateSnippetRefRevision = (blockId: unknown, revision: number) => {
+    let targetPos: number | null = null;
+    let targetAttrs: any = null;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === "snippetRef" && node.attrs?.id === blockId) {
+        targetPos = pos;
+        targetAttrs = node.attrs;
+        return false;
+      }
+      return true;
+    });
+    if (targetPos !== null && targetAttrs) {
+      editor.view.dispatch(
+        editor.state.tr.setNodeMarkup(targetPos, undefined, {
+          ...targetAttrs,
+          revision,
+        }),
+      );
+    }
   };
   const handleAssetPicked = ({ assetId, altText }: AssetPickerResult) => {
     if (assetPickerMode === "insert") {
@@ -1143,26 +1276,52 @@ function EditorWorkspace({
                     <span className="font-mono text-slate-500">
                       {editor.getAttributes("snippetRef").snippetId}
                     </span>
-                    <label className="text-slate-600 ml-1">
-                      修订号:{" "}
-                      <input
-                        type="number"
-                        min="1"
-                        step="1"
-                        aria-label="片段修订号"
-                        className="border rounded px-1.5 py-0.5 text-xs w-16"
-                        value={editor.getAttributes("snippetRef").revision ?? 1}
-                        onChange={(e) => {
-                          const num = Math.max(
-                            1,
-                            parseInt(e.target.value, 10) || 1,
-                          );
-                          editor.commands.updateAttributes("snippetRef", {
-                            revision: num,
-                          });
-                        }}
-                      />
-                    </label>
+                    {(() => {
+                      const snippetId = editor.getAttributes("snippetRef")
+                        .snippetId as string | undefined;
+                      const approved = snippetId
+                        ? snippetApproved[snippetId]
+                        : undefined;
+                      const current =
+                        (editor.getAttributes("snippetRef").revision as
+                          | number
+                          | undefined) ?? 1;
+                      if (approved && approved.length > 0)
+                        return (
+                          <label className="text-slate-600 ml-1">
+                            已批准修订:{" "}
+                            <select
+                              aria-label="片段修订号"
+                              className="border rounded px-1.5 py-0.5 text-xs"
+                              value={approved.includes(current) ? current : ""}
+                              onChange={(e) => {
+                                const num = parseInt(e.target.value, 10);
+                                if (Number.isSafeInteger(num) && num >= 1)
+                                  editor.commands.updateAttributes(
+                                    "snippetRef",
+                                    { revision: num },
+                                  );
+                              }}
+                            >
+                              {!approved.includes(current) && (
+                                <option value="" disabled>
+                                  #{current} (未批准/不存在)
+                                </option>
+                              )}
+                              {approved.map((rev) => (
+                                <option key={rev} value={rev}>
+                                  #{rev}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        );
+                      return (
+                        <span className="text-slate-400">
+                          修订 #{current}（已批准修订列表不可用）
+                        </span>
+                      );
+                    })()}
                   </div>
                 )}
               </div>
@@ -1690,8 +1849,43 @@ function EditorWorkspace({
                         </div>
                       )}
                       {ref.type === "snippetRef" && (
-                        <div className="text-[10px] text-slate-500">
-                          已批准修订 #{ref.revision ?? 1}
+                        <div className="text-[10px] text-slate-500 space-y-1">
+                          <div>已批准修订 #{ref.revision ?? 1}</div>
+                          {(() => {
+                            const approved =
+                              ref.snippetId != null
+                                ? snippetApproved[ref.snippetId]
+                                : undefined;
+                            if (!approved || approved.length === 0) return null;
+                            const pinned = ref.revision ?? 1;
+                            const latest = Math.max(...approved);
+                            if (latest <= pinned)
+                              return (
+                                <div className="text-emerald-700">
+                                  已是最新已批准修订
+                                </div>
+                              );
+                            return (
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="px-1 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-medium">
+                                  #{pinned} 待升级（可用 #{latest}）
+                                </span>
+                                {s.writable && (
+                                  <button
+                                    type="button"
+                                    disabled={s.busy}
+                                    data-testid={`snippet-upgrade-${ref.id ?? ""}`}
+                                    className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
+                                    onClick={() =>
+                                      updateSnippetRefRevision(ref.id, latest)
+                                    }
+                                  >
+                                    显式升级到 #{latest}
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
                       )}
                     </div>
@@ -2117,19 +2311,52 @@ function EditorWorkspace({
             {selectedRef.type === "snippetRef" && (
               <div className="space-y-2">
                 <label className="font-medium block text-slate-700">
-                  固定已批准修订号 (精确正整数)
+                  固定已批准修订（仅允许精确已批准修订）
                 </label>
-                <input
-                  name="revision"
-                  type="number"
-                  min="1"
-                  step="1"
-                  required
-                  defaultValue={selectedRef.revision ?? 1}
-                  className="editor-input"
-                />
+                {(() => {
+                  const approved = selectedRef.snippetId
+                    ? snippetApproved[selectedRef.snippetId]
+                    : undefined;
+                  const pinned = selectedRef.revision ?? 1;
+                  if (approved && approved.length > 0)
+                    return (
+                      <select
+                        name="revision"
+                        defaultValue={approved.includes(pinned) ? pinned : ""}
+                        className="editor-input"
+                        aria-label="固定已批准修订号"
+                      >
+                        {!approved.includes(pinned) && (
+                          <option value="" disabled>
+                            #{pinned} (未批准或不存在，须重新选择)
+                          </option>
+                        )}
+                        {approved.map((rev) => (
+                          <option key={rev} value={rev}>
+                            修订 #{rev}
+                            {rev === Math.max(...approved)
+                              ? " (最新已批准)"
+                              : ""}
+                          </option>
+                        ))}
+                      </select>
+                    );
+                  return (
+                    <input
+                      name="revision"
+                      type="number"
+                      min="1"
+                      step="1"
+                      required
+                      defaultValue={pinned}
+                      className="editor-input"
+                      aria-label="固定已批准修订号"
+                    />
+                  );
+                })()}
                 <p className="text-[10px] text-slate-400">
-                  显式升级只改消费者草稿并重新提审，不改写源 Snippet。
+                  显式升级只改消费者草稿并重新提审，不改写源 Snippet；无 latest
+                  浮动引用。
                 </p>
               </div>
             )}

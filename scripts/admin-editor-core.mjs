@@ -1001,6 +1001,492 @@ try {
     "PASS: P2-T009 real Core & S3/RustFS asset create, get, 412 stale, update with ETag, replace immutable v2, read v1/v2 bytes preserved",
   );
 
+  // P2-T010: Real Core Snippet lifecycle — independent WorkingCopy, exact
+  // immutable revisions, one-time explicit approval, reverse reference lookup
+  // and consumer-draft-only explicit upgrade
+  /** @param {Response} response */
+  const etagOf = (response) => {
+    const value = response.headers.get("ETag");
+    assert(value, "strong ETag expected");
+    return value;
+  };
+  const snippetBodyV1 = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "paragraph",
+        id: "snp-real-v1",
+        content: [
+          { type: "text", text: "企业安全基线 v1：敏感操作须二次授权" },
+        ],
+      },
+    ],
+  };
+  const createSnippetRes = await contractFetch(
+    base + "/projects/project-airplm/snippets",
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({
+        name: "企业安全与合规提示（真实 Core）",
+        locale: "zh-CN",
+        body: snippetBodyV1,
+      }),
+    },
+  );
+  assert.equal(createSnippetRes.status, 201);
+  const createdSnippet = await createSnippetRes.json();
+  const realSnippetId = createdSnippet.snippetId;
+  assert(realSnippetId);
+  assert.equal(createdSnippet.lifecycle, "active");
+  assert.equal(createdSnippet.projectId, "project-airplm");
+  let snippetIdentityEtag = etagOf(createSnippetRes);
+  assert(snippetIdentityEtag);
+
+  /** @param {{method?: string, headers?: Record<string,string>, body?: any}} [init] */
+  const snippetDraft = async (init = {}) =>
+    contractFetch(base + `/snippets/${realSnippetId}/draft?locale=zh-CN`, {
+      headers: { ...auth, ...init.headers },
+      method: init.method,
+      body: init.body ? JSON.stringify(init.body) : undefined,
+    });
+
+  // Fresh Snippet has a WorkingCopy with no approved revision
+  const freshDraftRes = await snippetDraft();
+  assert.equal(freshDraftRes.status, 200);
+  const freshDraft = await freshDraftRes.json();
+  assert.equal(freshDraft.approvedRevision, null);
+  const firstDraftEtag = etagOf(freshDraftRes);
+
+  // Unopened Locale stays 404 — never synthesized (ADR-018)
+  const missingLocale = await contractFetch(
+    base + `/snippets/${realSnippetId}/draft?locale=en-US`,
+    { headers: auth },
+  );
+  assert.equal(missingLocale.status, 404);
+
+  // Save replaces only that draft and rotates the actor-bound token
+  const snippetBodyV2 = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "paragraph",
+        id: "snp-real-v2",
+        content: [
+          {
+            type: "text",
+            text: "企业安全基线 v2：批量权限变更与数据导出前须 2FA",
+          },
+        ],
+      },
+    ],
+  };
+  const saveDraftRes = await snippetDraft({
+    method: "PUT",
+    headers: { "If-Match": firstDraftEtag },
+    body: { body: snippetBodyV2, expectedApprovedRevision: null },
+  });
+  assert.equal(saveDraftRes.status, 200);
+  const savedDraft = await saveDraftRes.json();
+  const savedDraftEtag = etagOf(saveDraftRes);
+  assert.notEqual(savedDraftEtag, firstDraftEtag);
+
+  // Stale If-Match → 412 without mutation
+  const staleSave = await snippetDraft({
+    method: "PUT",
+    headers: { "If-Match": firstDraftEtag },
+    body: { body: snippetBodyV1, expectedApprovedRevision: null },
+  });
+  assert.equal(staleSave.status, 412);
+
+  // Freeze the saved draft into exact immutable revision 1 (not an approval)
+  const freezeRes = await contractFetch(
+    base + `/snippets/${realSnippetId}/revisions?locale=zh-CN`,
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({
+        expectedWorkingCopyVersion: savedDraft.workingCopyVersion,
+        expectedApprovedRevision: null,
+      }),
+    },
+  );
+  assert.equal(freezeRes.status, 201);
+  const revision1 = await freezeRes.json();
+  assert.equal(revision1.revision, 1);
+  assert.equal(revision1.approvedAt, null);
+  assert.equal(revision1.approvedBy, null);
+
+  // Draft save and revision freeze already rotated the identity generation
+  // (ADR-018); the creation ETag is stale and must be re-read before approval.
+  const identityBeforeV1 = await contractFetch(
+    base + `/snippets/${realSnippetId}`,
+    { headers: auth },
+  );
+  assert.equal(identityBeforeV1.status, 200);
+  assert.notEqual(etagOf(identityBeforeV1), snippetIdentityEtag);
+  const staleCreationApprove = await contractFetch(
+    base + `/snippets/${realSnippetId}/revisions/1/approve?locale=zh-CN`,
+    {
+      method: "POST",
+      headers: {
+        ...auth,
+        "If-Match": snippetIdentityEtag,
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      body: JSON.stringify({ expectedApprovedRevision: null }),
+    },
+  );
+  assert.equal(staleCreationApprove.status, 412);
+  snippetIdentityEtag = etagOf(identityBeforeV1);
+
+  // Explicit approval selects the exact revision under current identity If-Match
+  const approveRes = await contractFetch(
+    base + `/snippets/${realSnippetId}/revisions/1/approve?locale=zh-CN`,
+    {
+      method: "POST",
+      headers: {
+        ...auth,
+        "If-Match": snippetIdentityEtag,
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      body: JSON.stringify({ expectedApprovedRevision: null }),
+    },
+  );
+  assert.equal(approveRes.status, 200);
+  const approved1 = await approveRes.json();
+  assert(approved1.approvedAt);
+  assert(approved1.approvedBy);
+
+  // Approval rotates identity generation and moves the per-Locale pointer
+  const identityAfterApprove = await contractFetch(
+    base + `/snippets/${realSnippetId}`,
+    { headers: auth },
+  );
+  assert.equal(identityAfterApprove.status, 200);
+  snippetIdentityEtag = etagOf(identityAfterApprove);
+  assert.notEqual(snippetIdentityEtag, etagOf(createSnippetRes));
+  const pointerDraft = await (await snippetDraft()).json();
+  assert.equal(pointerDraft.approvedRevision, 1);
+
+  // Re-approval of the already approved exact revision under a new key → 409
+  const reapprove = await contractFetch(
+    base + `/snippets/${realSnippetId}/revisions/1/approve?locale=zh-CN`,
+    {
+      method: "POST",
+      headers: {
+        ...auth,
+        "If-Match": snippetIdentityEtag,
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      body: JSON.stringify({ expectedApprovedRevision: 1 }),
+    },
+  );
+  assert.equal(reapprove.status, 409);
+
+  // Stale identity If-Match on approval → 412
+  const staleApprove = await contractFetch(
+    base + `/snippets/${realSnippetId}/revisions/1/approve?locale=zh-CN`,
+    {
+      method: "POST",
+      headers: {
+        ...auth,
+        "If-Match": etagOf(createSnippetRes),
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      body: JSON.stringify({ expectedApprovedRevision: 1 }),
+    },
+  );
+  assert.equal(staleApprove.status, 412);
+
+  // Consumer document pins the exact approved revision 1 at creation
+  const consumerBodyV1 = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "paragraph",
+        id: "consumer-intro",
+        content: [{ type: "text", text: "消费者文档正文" }],
+      },
+      {
+        type: "snippetRef",
+        id: "consumer-snp",
+        attrs: { snippetId: realSnippetId, revision: 1 },
+      },
+    ],
+  };
+  const consumerDoc = await create(`/spaces/${space.spaceId}/documents`, {
+    locale: "zh-CN",
+    title: "Snippet consumer real",
+    audience: "Customer",
+    membership: { collectionIds: [], primaryCollectionId: null },
+    body: consumerBodyV1,
+  });
+
+  /** SaveWorkingCopy payload from a WorkingCopy representation with a replacement body. */
+  const consumerSave = (
+    /** @type {any} */ workingCopy,
+    /** @type {any} */ body,
+  ) => ({
+    title: workingCopy.title,
+    audience: workingCopy.audience,
+    applicableProductVersionIds: workingCopy.applicableProductVersionIds,
+    body,
+    expectedApprovedRevision: workingCopy.approvedRevision,
+  });
+  /** @param {{method?: string, headers?: Record<string,string>, body?: any}} [init] */
+  const consumerDraft = async (init = {}) =>
+    contractFetch(
+      base + `/documents/${consumerDoc.documentId}/draft?locale=zh-CN`,
+      {
+        headers: { ...auth, ...init.headers },
+        method: init.method,
+        body: init.body ? JSON.stringify(init.body) : undefined,
+      },
+    );
+
+  // Approve a newer Snippet revision 2; the consumer draft must NOT move
+  const basisDraftRes = await snippetDraft();
+  const saveV3Res = await snippetDraft({
+    method: "PUT",
+    headers: { "If-Match": etagOf(basisDraftRes) },
+    body: {
+      body: {
+        schema: "kdoc",
+        version: 1,
+        type: "document",
+        content: [
+          {
+            type: "paragraph",
+            id: "snp-real-v3",
+            content: [
+              { type: "text", text: "企业安全基线 v3：追加风控预警条款" },
+            ],
+          },
+        ],
+      },
+      expectedApprovedRevision: 1,
+    },
+  });
+  assert.equal(saveV3Res.status, 200);
+  const draftV3 = await saveV3Res.json();
+  const freezeV2Res = await contractFetch(
+    base + `/snippets/${realSnippetId}/revisions?locale=zh-CN`,
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({
+        expectedWorkingCopyVersion: draftV3.workingCopyVersion,
+        expectedApprovedRevision: 1,
+      }),
+    },
+  );
+  assert.equal(freezeV2Res.status, 201);
+  const revision2 = await freezeV2Res.json();
+  assert.equal(revision2.revision, 2);
+  // Draft save and revision freeze rotate the identity generation; re-read it.
+  const identityBeforeV2 = await contractFetch(
+    base + `/snippets/${realSnippetId}`,
+    { headers: auth },
+  );
+  const approveV2Res = await contractFetch(
+    base + `/snippets/${realSnippetId}/revisions/2/approve?locale=zh-CN`,
+    {
+      method: "POST",
+      headers: {
+        ...auth,
+        "If-Match": etagOf(identityBeforeV2),
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      body: JSON.stringify({ expectedApprovedRevision: 1 }),
+    },
+  );
+  assert.equal(approveV2Res.status, 200);
+  const consumerStillPinned = await (await consumerDraft()).json();
+  const consumerRef = consumerStillPinned.body.content.find(
+    (/** @type {{type: string}} */ n) => n.type === "snippetRef",
+  );
+  assert.equal(consumerRef.attrs.revision, 1, "no silent consumer upgrade");
+
+  // Explicit upgrade rewrites only the consumer WorkingCopy (conditional PUT)
+  const consumerCurrentRes = await consumerDraft();
+  const upgradeBody = {
+    ...consumerStillPinned.body,
+    content: consumerStillPinned.body.content.map(
+      (/** @type {{type: string, attrs?: any}} */ n) =>
+        n.type === "snippetRef"
+          ? { ...n, attrs: { ...n.attrs, revision: 2 } }
+          : n,
+    ),
+  };
+  const upgradeRes = await consumerDraft({
+    method: "PUT",
+    headers: { "If-Match": etagOf(consumerCurrentRes) },
+    body: consumerSave(consumerStillPinned, upgradeBody),
+  });
+  assert.equal(upgradeRes.status, 200);
+  const upgradedDraft = await upgradeRes.json();
+  const upgradedRef = upgradedDraft.body.content.find(
+    (/** @type {{type: string}} */ n) => n.type === "snippetRef",
+  );
+  assert.equal(upgradedRef.attrs.revision, 2);
+
+  // Referencing a nonexistent or unapproved revision is 422 at /body
+  const invalidRefBody = {
+    ...upgradedDraft.body,
+    content: upgradedDraft.body.content.map(
+      (/** @type {{type: string, attrs?: any}} */ n) =>
+        n.type === "snippetRef"
+          ? { ...n, attrs: { ...n.attrs, revision: 99 } }
+          : n,
+    ),
+  };
+  const invalidRef = await consumerDraft({
+    method: "PUT",
+    headers: { "If-Match": etagOf(upgradeRes) },
+    body: consumerSave(upgradedDraft, invalidRefBody),
+  });
+  assert.equal(invalidRef.status, 422);
+
+  // Freeze (but do not approve) revision 3; referencing it stays 422
+  const saveV4Res = await snippetDraft({
+    method: "PUT",
+    headers: {
+      "If-Match": etagOf(await snippetDraft()),
+    },
+    body: {
+      body: {
+        schema: "kdoc",
+        version: 1,
+        type: "document",
+        content: [
+          {
+            type: "paragraph",
+            id: "snp-real-v4",
+            content: [{ type: "text", text: "企业安全基线草稿（未批准）" }],
+          },
+        ],
+      },
+      expectedApprovedRevision: 2,
+    },
+  });
+  assert.equal(saveV4Res.status, 200);
+  const draftV4 = await saveV4Res.json();
+  const freezeV3Res = await contractFetch(
+    base + `/snippets/${realSnippetId}/revisions?locale=zh-CN`,
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({
+        expectedWorkingCopyVersion: draftV4.workingCopyVersion,
+        expectedApprovedRevision: 2,
+      }),
+    },
+  );
+  assert.equal(freezeV3Res.status, 201);
+  assert.equal((await freezeV3Res.json()).revision, 3);
+  const unapprovedRef = await consumerDraft({
+    method: "PUT",
+    headers: { "If-Match": etagOf(upgradeRes) },
+    body: consumerSave(upgradedDraft, {
+      ...invalidRefBody,
+      content: invalidRefBody.content.map(
+        (/** @type {{type: string, attrs?: any}} */ n) =>
+          n.type === "snippetRef"
+            ? { ...n, attrs: { ...n.attrs, revision: 3 } }
+            : n,
+      ),
+    }),
+  });
+  assert.equal(unapprovedRef.status, 422);
+
+  // Reverse lookup exposes exact occurrences; consumer revision null for WorkingCopy
+  const refsRes = await contractFetch(
+    base + `/snippets/${realSnippetId}/references`,
+    { headers: auth },
+  );
+  assert.equal(refsRes.status, 200);
+  const referenceList = await refsRes.json();
+  const occurrence = referenceList.items.find(
+    (/** @type {{documentId: string}} */ r) =>
+      r.documentId === consumerDoc.documentId,
+  );
+  assert(occurrence, "consumer occurrence listed");
+  assert.equal(occurrence.source, "working_copy");
+  assert.equal(occurrence.revision, null);
+  assert.equal(occurrence.snippetRevision, 2);
+  assert.equal(occurrence.blockId, "consumer-snp");
+
+  // Viewer role cannot create Snippets (library admission, ADR-010/018).
+  // Promote a spare administrator first: the last-administrator guard rejects
+  // demoting the sole project admin via raw SQL.
+  query(
+    "INSERT INTO users(id,display_name) VALUES('snippet-spare-admin','Snippet spare administrator'); INSERT INTO organization_memberships VALUES('editor-org','snippet-spare-admin','administrator'); INSERT INTO project_memberships VALUES('project-airplm','snippet-spare-admin','administrator'); UPDATE project_memberships SET role='viewer' WHERE project_id='project-airplm' AND user_id='editor-user';",
+  );
+  const viewerCreateSnippet = await contractFetch(
+    base + "/projects/project-airplm/snippets",
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({
+        name: "viewer forbidden snippet",
+        locale: "zh-CN",
+        body: snippetBodyV1,
+      }),
+    },
+  );
+  assert.equal(viewerCreateSnippet.status, 403);
+  query(
+    "UPDATE project_memberships SET role='administrator' WHERE project_id='project-airplm' AND user_id='editor-user';",
+  );
+
+  // Archive is one-way; draft writes freeze while approved reference reads stay valid
+  const identityBeforeArchive = await contractFetch(
+    base + `/snippets/${realSnippetId}`,
+    { headers: auth },
+  );
+  const archiveSnippetRes = await contractFetch(
+    base + `/snippets/${realSnippetId}/archive`,
+    {
+      method: "POST",
+      headers: {
+        ...auth,
+        "If-Match": etagOf(identityBeforeArchive),
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+    },
+  );
+  assert.equal(archiveSnippetRes.status, 200);
+  assert.equal((await archiveSnippetRes.json()).lifecycle, "archived");
+  const frozenSnippetSave = await snippetDraft({
+    method: "PUT",
+    headers: { "If-Match": etagOf(await snippetDraft()) },
+    body: {
+      body: snippetBodyV2,
+      expectedApprovedRevision: 2,
+    },
+  });
+  assert.equal(frozenSnippetSave.status, 409);
+
+  // Consumer referencing the archived Snippet's approved revision 2 stays valid
+  const consumerAfterArchive = await consumerDraft();
+  const keepRes = await consumerDraft({
+    method: "PUT",
+    headers: { "If-Match": etagOf(consumerAfterArchive) },
+    body: consumerSave(await consumerAfterArchive.clone().json(), upgradeBody),
+  });
+  assert.equal(keepRes.status, 200);
+
+  console.log(
+    "PASS: P2-T010 real Core snippet draft/ETag rotation, 412/409 guards, exact revision freeze+approve, no silent consumer upgrade, explicit upgrade, 422 invalid/unapproved refs, reverse lookup, viewer 403, archive freeze with references intact",
+  );
+
   await page.getByRole("button", { name: "归档", exact: true }).click();
   await page.getByRole("button", { name: "确认归档", exact: true }).click();
   await page.getByText(/文档、空间或项目已冻结/).waitFor();

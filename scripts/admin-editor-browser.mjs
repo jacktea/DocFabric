@@ -31,7 +31,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T009-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T010-" && fs.existsSync(file)) {
       const existing = previousReport.find(
         (/** @type {{scenario:string}} */ r) => r.scenario === scenario,
       );
@@ -773,6 +773,113 @@ export async function editorScreenshots(baseUrl, outputDir) {
 
     console.log(
       "PASS: P2-T009 asset library, upload queue progress/retry, version replacement, editor asset picker, and 768 responsive",
+    );
+
+    // P2-T010: Snippet Management, Independent Editor, Exact Revision Approval,
+    // Explicit Reference Upgrade & 768 Responsive
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(
+      `${baseUrl}/#/project/airplm/snippets?selected=snp-security-disclaimer`,
+    );
+    await page.getByRole("heading", { name: "复用内容" }).waitFor();
+    await page.getByText("片段详情与内容预览").waitFor();
+
+    // 1. Snippet management desktop (1440) with reverse-reference upgrade hints
+    await page
+      .getByText(/待升级/)
+      .first()
+      .waitFor();
+    await shot(
+      "snippet-library-desktop",
+      "1440 复用内容管理主视图（项目隔离统计、搜索/状态过滤、被引用位置 固化/待升级 徽标）",
+      "P2-T010-",
+    );
+
+    // 2. Create modal with Escape close (explicit entry, no fake import)
+    await page.getByRole("button", { name: "+ 新建复用内容" }).click();
+    await page.getByRole("dialog", { name: "新建复用内容" }).waitFor();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+
+    // 3. Snippet independent editor with WorkingCopy autosave + inspector
+    await page.getByRole("button", { name: "在编辑器中打开" }).first().click();
+    await page.getByRole("textbox", { name: "片段正文" }).waitFor();
+    await page.getByText("基础属性").waitFor();
+    await page.getByText("被引用情况").waitFor();
+    await page
+      .getByText(/待升级（可用 #\d+）/)
+      .first()
+      .waitFor();
+    await shot(
+      "snippet-editor-inspector",
+      "复用内容独立编辑器（工作副本自动保存、状态徽标、被引用情况 待升级/固化 检查器）",
+      "P2-T010-",
+    );
+
+    // 4. Freeze saved draft into an immutable revision, then approve it exactly
+    await page.getByRole("button", { name: "提交审核" }).click();
+    await page.getByRole("dialog", { name: "提交审核确认" }).waitFor();
+    await page.getByRole("button", { name: "冻结为新修订" }).click();
+    await page.getByText(/已冻结为不可变修订 #\d+（未批准）/).waitFor();
+    await page.getByRole("button", { name: "历史修订" }).click();
+    await page.getByRole("dialog", { name: "修订历史与批准" }).waitFor();
+    await shot(
+      "snippet-revision-history-approve",
+      "修订历史与精确批准（一次性 approvedAt/approvedBy 对，批准指针移动，历史不可改写）",
+      "P2-T010-",
+    );
+    const approveButton = page
+      .getByRole("button", { name: /批准此修订/ })
+      .first();
+    await approveButton.click();
+    await page.getByText(/已批准；批准指针已移动/).waitFor();
+
+    // 5. Explicit upgrade inside the consumer document draft (doc-1 pins #3)
+    await page.goto(
+      `${baseUrl}/#/project/airplm/documents?documentId=doc-1&demo=editor`,
+    );
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    const discardBtn2 = page.getByRole("button", {
+      name: "丢弃缓存并重新加载",
+    });
+    if ((await discardBtn2.count()) > 0) {
+      page.once("dialog", (d) => d.accept());
+      await discardBtn2.click();
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
+    await page.getByText(/待升级（可用 #4）/).waitFor();
+    await shot(
+      "document-snippet-upgrade-hint",
+      "消费者文档草稿中的显式升级提示（snippetRef 固定精确已批准修订，绝不静默升级）",
+      "P2-T010-",
+    );
+    await page.getByRole("button", { name: "显式升级到 #4" }).first().click();
+    await page.getByText("已是最新已批准修订").first().waitFor();
+    await shot(
+      "document-snippet-upgraded",
+      "显式升级仅修改消费者草稿节点（修订 #4 待重新保存与提审；源 Snippet 与历史不变）",
+      "P2-T010-",
+    );
+
+    // 6. Responsive 768px
+    await page.setViewportSize({ width: 768, height: 1000 });
+    await page.goto(`${baseUrl}/#/project/airplm/snippets`);
+    await page.getByRole("heading", { name: "复用内容" }).waitFor();
+    await page.getByText("片段详情与内容预览").waitFor();
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "768 snippet view must not have horizontal overflow",
+    );
+    await shot(
+      "snippet-responsive-768",
+      "768 移动端复用内容管理响应式单栏自适应布局",
+      "P2-T010-",
+    );
+
+    console.log(
+      "PASS: P2-T010 snippet library, independent editor with freeze+approve, explicit consumer upgrade, and 768 responsive",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

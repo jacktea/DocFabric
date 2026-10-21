@@ -11,6 +11,16 @@ const DocumentEditor = React.lazy(() =>
     default: module.DocumentEditor,
   })),
 );
+const SnippetManagementView = React.lazy(() =>
+  import("../snippets/SnippetManagementView.tsx").then((module) => ({
+    default: module.SnippetManagementView,
+  })),
+);
+const SnippetEditorView = React.lazy(() =>
+  import("../snippets/SnippetEditorView.tsx").then((module) => ({
+    default: module.SnippetEditorView,
+  })),
+);
 
 interface WorkspaceSlotProps {
   currentProject: Project;
@@ -150,6 +160,53 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   // P2-T009 素材库、上传与选择器 (对应原型 f5f6ecadf7ca4b28b1e19c302a8c1a86)
   if (activeRoute === "assets") {
     return <AssetManagementView currentProject={currentProject} />;
+  }
+
+  // P2-T010 Snippet 管理、编辑与引用升级 (对应原型 63686ade1939488ba596880a439ccb65 / ede9c4384b9646c786fbd4deb1dfd8a9)
+  if (activeRoute === "snippets") {
+    const snippetId = editorParams.get("snippetId");
+    if (snippetId)
+      return (
+        <React.Suspense
+          fallback={
+            <main role="status" className="p-10">
+              正在加载复用内容编辑器…
+            </main>
+          }
+        >
+          <SnippetEditorView
+            key={`${currentProject.id}/${snippetId}/${editorParams.get("locale") ?? "zh-CN"}`}
+            projectId={currentProject.id}
+            snippetId={snippetId}
+            onBack={() => {
+              window.location.hash = `/project/${currentProject.name.toLowerCase()}/snippets`;
+            }}
+            onOpenDocument={(documentId) => {
+              window.location.hash = `/project/${currentProject.name.toLowerCase()}/documents?documentId=${documentId}`;
+            }}
+          />
+        </React.Suspense>
+      );
+    return (
+      <React.Suspense
+        fallback={
+          <main role="status" className="p-10">
+            正在加载复用内容…
+          </main>
+        }
+      >
+        <SnippetManagementView
+          currentProject={currentProject}
+          initialSelectedSnippetId={editorParams.get("selected") ?? undefined}
+          onOpenEditor={(snippetId) => {
+            window.location.hash = `/project/${currentProject.name.toLowerCase()}/snippets?snippetId=${snippetId}`;
+          }}
+          onOpenDocument={(documentId) => {
+            window.location.hash = `/project/${currentProject.name.toLowerCase()}/documents?documentId=${documentId}`;
+          }}
+        />
+      </React.Suspense>
+    );
   }
 
   // Other sub-routes render structured skeleton slot

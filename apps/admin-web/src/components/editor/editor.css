@@ -369,3 +369,25 @@
     max-height: 92vh;
   }
 }
+
+/* P2-T010 Snippet read-only body preview (management Inspector, revision history) */
+.snippet-body-preview .tiptap {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #263044;
+  padding: 0;
+  min-height: 0;
+}
+.snippet-body-preview .tiptap > .block-rail {
+  display: none;
+}
+.snippet-body-preview .tiptap aside {
+  margin: 0 0 8px;
+}
+.snippet-body-preview .tiptap p {
+  margin: 0 0 6px;
+}
+.snippet-body-preview .tiptap pre {
+  font-size: 11px;
+  padding: 10px 12px;
+}
