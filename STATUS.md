@@ -4,6 +4,8 @@ Last updated: 2026-10-21
 
 ## Current Stage
 
+2026-10-21 P2-T010 在 `codex/phase-2-editor-admin` 从干净实际基线 `736936b4f395ab85530d38243b1b070a6700b276` 开工，Owner ZCode (GLM-5.3)。前序 P2-T009 审计 exit 0，已完成 Refinement 与 Planned → Ready → In Progress → Review → **Done / self_review_passed（单独自审，非独立审查）**。已交付选定原型 `63686ade1939488ba596880a439ccb65` 复用内容管理主视图（Project 隔离、统计条、搜索/状态/引用过滤、实时内容预览、被引用位置 固化/待升级 徽标）与 `ede9c4384b9646c786fbd4deb1dfd8a9` 复用内容独立编辑器（每语言独立 WorkingCopy 自动保存、提交审核冻结不可变修订、修订历史精确批准指针、单向归档冻结），以及消费者文档编辑器的显式升级（仅改消费者草稿节点并重新提审，修订选择收敛为仅已批准修订，无 latest 浮动引用）。契约零变更。根六项、71 项前端单测（含 9 项新单测）、真实浏览器/Core/PostgreSQL/RustFS 298 次请求与响应契约校验（含 viewer 403、归档冻结、无静默升级断言）、6 张新增截图和固定审计通过，54 张前序截图保留；自动化发现并修复 3 个前端缺陷（effect 取消竞态、加载前挂载 Tiptap、提审过期基线），[证据](docs/issues/evidence/P2-T010.md) 与 [自审记录](docs/issues/evidence/P2-T010-review.md)。Phase 2 已完成 10/15；下一候选只准备 [P2-T011 交接](docs/issues/handoffs/P2-T011-next-session.md)，未认领。变更仅本地，未推送/合并/部署。
+
 2026-10-21 P2-T009 在 `codex/phase-2-editor-admin` 从干净实际基线 `77cd5f4fd9c0ad16631de3c943fab5c8d2d89084` 开工，Owner Codex (GPT-6)。前序 P2-T008 审计 exit 0，已完成 Refinement 与 Planned → Ready → In Progress → Review → **Done / self_review_passed（单独自审，非独立审查）**。已交付选定原型 `f5f6ecadf7ca4b28b1e19c302a8c1a86` 素材库管理主视图、任务队列横幅与超时重试、版本替换生成不可变新版本（v1/v2 独立共存）、引用计数与快照查询、默认 AltText 与文档节点覆写分离、以及文档编辑器素材选择器（AssetPickerModal）。根六项、62 项前端单测（含 8 项新单测）、真实浏览器/Core/PostgreSQL/S3 263 次请求与响应契约校验、5 张新增截图和固定审计通过，49 张前序截图保留；[证据](docs/issues/evidence/P2-T009.md) 与 [自审记录](docs/issues/evidence/P2-T009-review.md)。Phase 2 已完成 9/15；下一候选只准备 [P2-T010 交接](docs/issues/handoffs/P2-T010-next-session.md)，未认领。变更仅本地，未推送/合并/部署。
 
 2026-10-21 P2-T008 在 `codex/phase-2-editor-admin` 从干净实际基线 `c56c486eefb96b47a23d3886ea99f31b2630c650` 开工，Owner Codex (GPT-6)。前序 P2-T007 审计 exit 0，已完成 Refinement 与 Planned → Ready → In Progress → Review → **Done / self_review_passed（单独自审，非独立审查）**。已交付选定原型 `8dc9c4d65ee340aaa13d9ce165f2ce5e` 精确修订审阅与只读差异主视图、处置说明 textarea、批准与退回（原因必填拦截）、决策历史、409/412/403 批注保留保护、以及批准不发布之发布隔离约束。根六项、54 项前端单测（含 8 项新单测）、真实浏览器/Core/PostgreSQL 253 次请求与响应契约校验、5 张新增截图和固定审计通过，44 张前序截图保留；[证据](docs/issues/evidence/P2-T008.md) 与 [自审记录](docs/issues/evidence/P2-T008-review.md)。Phase 2 已完成 8/15；下一候选只准备 [P2-T009 交接](docs/issues/handoffs/P2-T009-next-session.md)，未认领。变更仅本地，未推送/合并/部署。
@@ -318,7 +320,7 @@ Document 元数据 ETag 同事务轮换；forward 0011（11 迁移 / 32 表）�
 
 设计审批前置已满足；本轮已取得精确候选实际远端 CI 成功结果，P0-EXIT 经单独自审已 Done。T018 已按人工决定使用 RustFS 替代 MinIO，Gate 名称已对齐。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、真实发布编排仍属后续阶段。以下是后续路线，下一项仍需新会话授权与开工复核。
 
-1. P0-EXIT 与 P1-EXIT 均已 **Done**；Phase 1 的 `P1-T001`～`P1-T012` 全部 **12/12 Done**（各任务原自审通过，且经 `P1-EXIT` 跨模型独立复核确认；见 [T012 证据](docs/issues/evidence/P1-T012.md) 与 [P1-EXIT 证据](docs/issues/evidence/P1-EXIT.md)）。Phase 2 已在 `codex/phase-2-editor-admin` 启动，P2-T001～P2-T005 当前 Done / self_review_passed（5/15）；下一候选 [P2-T006](docs/issues/handoffs/P2-T006-next-session.md) 仍 Planned / outline，未认领/执行。
+1. P0-EXIT 与 P1-EXIT 均已 **Done**；Phase 1 的 `P1-T001`～`P1-T012` 全部 **12/12 Done**（各任务原自审通过，且经 `P1-EXIT` 跨模型独立复核确认；见 [T012 证据](docs/issues/evidence/P1-T012.md) 与 [P1-EXIT 证据](docs/issues/evidence/P1-EXIT.md)）。Phase 2 已在 `codex/phase-2-editor-admin` 启动，P2-T001～P2-T010 当前 Done / self_review_passed（10/15）；下一候选 [P2-T011](docs/issues/handoffs/P2-T011-next-session.md) 仍 Planned / outline，未认领/执行。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
 3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike、首批 PostgreSQL Migration 与数据约束（`P0-E06`）已交付；有效 ACL、归档写入拒绝与真实服务事务归 Phase 1+。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
@@ -330,7 +332,7 @@ Document 元数据 ETag 同事务轮换；forward 0011（11 迁移 / 32 表）�
 | ------------------------------ | ----------- | -------------------------------------------------------------------------------------------- |
 | Phase 0 Architecture Bootstrap | Done        | P0-T001～P0-T021 Done（21/21）；P0-EXIT Done；Phase 0 已合并并推送 main                      |
 | Phase 1 Knowledge Core         | Done        | P1-T001～P1-T012 Done（12/12）；P1-EXIT Done（[证据](docs/issues/evidence/P1-EXIT.md)）      |
-| Phase 2 Editor & Admin         | In Progress | 共用 codex/phase-2-editor-admin；P2-T001～P2-T005 Done（5/15），其他 10 项 Planned / outline |
+| Phase 2 Editor & Admin         | In Progress | 共用 codex/phase-2-editor-admin；P2-T001～P2-T010 Done（10/15），其他 5 项 Planned / outline |
 | Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                          |
 | Phase 4 Search                 | Not Started | 管理搜索依赖 Core/基础权限，读者搜索依赖 Phase 3 Active Publication                          |
 | Phase 5 FAQ                    | Not Started | 依赖编辑/编校基础、Phase 3 发布与 Phase 4 搜索                                               |

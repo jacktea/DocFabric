@@ -1,0 +1,152 @@
+{
+  "issue": "P2-T010",
+  "baseline": "736936b4f395ab85530d38243b1b070a6700b276",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "commands": [
+    {
+      "command": "git status --short --branch",
+      "exitCode": 0,
+      "result": "Clean baseline; codex/phase-2-editor-admin tracking origin, ahead 17"
+    },
+    {
+      "command": "git rev-parse HEAD",
+      "exitCode": 0,
+      "result": "736936b4f395ab85530d38243b1b070a6700b276"
+    },
+    {
+      "command": "git log -4 --oneline",
+      "exitCode": 0,
+      "result": "736936b (T009 review fixes) / ebab707 (T009) / 77cd5f4 (T008) / c56c486 (T007 close)"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T009-audit.mjs",
+      "exitCode": 0,
+      "result": "Predecessor audit passed at start: baseline 77cd5f4, Done/self_review_passed, 1028 protected files, 15 migrations, 49 legacy screenshots"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): SnippetManagementView unbalanced JSX paren after .map(); fixed"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): snippet block initially placed in inner EditorWorkspace where demo/service/currentLocale are not in scope; moved service construction to outer DocumentEditor and passed snippetService prop"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): kdoc-tiptap KDocDocument vs core-client KDoc structural mismatch; resolved with SnippetBody alias, asBody fixture boundary and unknown-typed snippetTypeLabel"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 0,
+      "result": "Final admin-web TypeScript check passed (all snippet modules, editor integration, shell wiring)"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): await inside non-async assert.rejects factory; mock URL missed ?limit=10; init.body compared unparsed. Fixed sequentially"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): clean-approval fixtures had draft body differing from approved pointer body; identity ETag rotation collided within one millisecond; saveSnippetDraft lacked archived-write freeze. Fixed all three in fixture service"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): test still referenced remapped fixture id doc-perm; updated to doc-6"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "71/71 passed (62 prior + 9 P2-T010): project isolation/pagination/filters, approved-pointer display state, create-opens-one-Locale + ETag rotation on identical input + 412/409 basis guards, max+1 immutable freeze, one-time approval pair + pointer move + 409/412/404, one-way archive freeze with valid reads/references + replay, exact-revision occurrences + upgrade classification (upgradable/current/frozen/unpublished, no floating latest), type-label derivation, HTTP client contract shapes (paths/If-Match/Idempotency-Key/locale)"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web run build",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): TS6133 unused variable in HTTP test; asserted on saved value instead"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web run build",
+      "exitCode": 0,
+      "result": "vite build passed; lazy chunks SnippetManagementView/SnippetEditorView emitted"
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): prettier formatting drift in 6 new/edited TS/TSX files and later in the new test file and audit script; prettier --write applied"
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Prettier, root strict checkJs (scripts/*.mjs), workspace TypeScript and Go vet all passed"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record, real contract behavior): snippet approval with the creation ETag returned 412 because draft save + revision freeze rotate the identity generation per ADR-018; script now re-reads identity before approval and asserts the stale creation ETag yields 412"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): consumer draft PUT sent a WorkingCopy representation instead of SaveWorkingCopy; added consumerSave() mapping title/audience/applicableProductVersionIds/body/expectedApprovedRevision"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): LAST_ADMINISTRATOR guard rejected demoting the sole project admin to viewer; promoted a spare administrator first"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "exitCode": 0,
+      "result": "PASS: 298 real requests AND responses validated against OpenAPI 0.11.0 end to end (disposable pinned-digest PostgreSQL + RustFS + Go server + real browser). P2-T010 section: snippet create 201/ETag, fresh draft approvedRevision null, unopened Locale 404 never synthesized, draft save rotates actor-bound token, stale If-Match 412, exact revision 1 freeze 201 unapproved, stale creation-ETag approval 412, explicit approval 200 one-time pair, identity generation rotated + pointer moved to #1, re-approval new key 409, stale identity 412, consumer document created pinning exact revision 1, newer revision 2 approved with consumer draft NOT rewritten (no silent upgrade), explicit upgrade rewritten only consumer WorkingCopy via conditional PUT, invalid revision 99 → 422, unapproved revision 3 → 422, reverse lookup occurrence (working_copy, consumer revision null, snippetRevision 2, blockId), viewer 403 on snippet create, one-way archive: draft save 409 while consumer PUT referencing archived snippet's approved revision 2 stays 200"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record, real frontend bug found by automation): upgrade hint never rendered — the snippetApproved effect was cancelled by its own cleanup when the editor's initial content update re-ran it, leaving the lookup stuck at null. Fixed with a ref-keyed (Locale|Snippet) lookup cache without effect-cleanup cancellation"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record, real frontend bug found by automation): 提交审核 froze with a stale draft closure after flushing pending edits (409). Fixed: save() returns the saved draft and the freeze basis binds the exact saved wire token; pending autosave timer cancelled on submit; editor normalization on mount no longer marks the draft dirty"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 0,
+      "result": "PASS: 6 P2-T010 screenshots captured (snippet-library-desktop, snippet-editor-inspector, snippet-revision-history-approve, document-snippet-upgrade-hint, document-snippet-upgraded, snippet-responsive-768) with hard assertions: stats/filters/待升级 badges, editor autosave status + inspector, freeze→revision history dialog with 批准此修订, pointer move notice, consumer #3 待升级（可用 #4）, post-upgrade 已是最新已批准修订, 768 no horizontal overflow. All historical screenshots preserved byte-for-byte (P2-T009- prefix switched from always-recapture to frozen); report.json total 60 entries with all prior entries deep-equal preserved"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "71 admin-web tests (incl. 9 snippet tests), renderer and Adapter suites, root Node tests and Go tests passed"
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Workspace build: admin-web (lazy snippet chunks), renderer, core-client, kdoc packages and backend binaries passed"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "15 migrations, KDoc/Publication/Core Events and 49 OpenAPI 0.11.0 operations validated; contract unchanged by this task"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "OpenAPI 0.11.0, 49 operations, generated Go interface / TS client / manifest reproducible"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T010-audit.mjs",
+      "exitCode": 0,
+      "result": "Fixed-baseline audit passed: actual HEAD preserved, allowed-file whitelist only, byte-identical protection for all historical files, registry deltas limited to P2-T010, 15 migrations and 54 legacy screenshots preserved, 6 P2-T010 screenshots on disk, OpenAPI still 0.11.0"
+    }
+  ]
+}
