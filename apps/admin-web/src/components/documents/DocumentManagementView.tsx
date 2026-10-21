@@ -340,7 +340,14 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
               onSubmitReview={(doc) => {
                 window.location.hash = `/project/${currentProject.id}/documents?documentId=${encodeURIComponent(doc.id)}&locale=${encodeURIComponent(doc.locales[0] ?? "zh-CN")}&demo=editor`;
               }}
-              onReviewNow={(doc) => alert(`即刻审核: ${doc.title}`)}
+              onReviewNow={(doc) => {
+                const targetRev = doc.reviewRevision;
+                const revParam =
+                  targetRev !== null && targetRev !== undefined
+                    ? `&revision=${targetRev}`
+                    : "";
+                window.location.hash = `/project/${currentProject.id}/documents?documentId=${encodeURIComponent(doc.id)}&locale=${encodeURIComponent(doc.locales[0] ?? "zh-CN")}&demo=editor&mode=review${revParam}`;
+              }}
               onCreateNewDraft={(doc) =>
                 alert(`基于当前已批准版本创建新草稿: ${doc.title}`)
               }

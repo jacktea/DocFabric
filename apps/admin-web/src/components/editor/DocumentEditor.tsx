@@ -20,6 +20,7 @@ import {
 import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
 import { EditorDialog } from "./EditorDialog.tsx";
 import { DraftComparison } from "./DraftComparison.tsx";
+import { RevisionReview } from "./RevisionReview.tsx";
 import {
   DraftRecoveryStore,
   recoveryScope,
@@ -258,6 +259,29 @@ function EditorWorkspace({
     provider?: string;
     resourceId?: string;
   } | null>(null);
+  const hashParams = new URLSearchParams(
+    window.location.hash.split("?")[1] ?? "",
+  );
+  const [viewMode, setViewMode] = useState<"editor" | "review">(
+    hashParams.get("mode") === "review" ? "review" : "editor",
+  );
+  const hashRevision =
+    hashParams.get("revision") ?? hashParams.get("targetRevision");
+  const parsedRevision =
+    hashRevision && Number.isInteger(Number(hashRevision))
+      ? Number(hashRevision)
+      : undefined;
+  const hashBaseRev = hashParams.get("baseRevision");
+  const parsedBaseRev =
+    hashBaseRev && Number.isInteger(Number(hashBaseRev))
+      ? Number(hashBaseRev)
+      : undefined;
+  const [selectedReviewRev, setSelectedReviewRev] = useState<
+    number | undefined
+  >(parsedRevision);
+  const [selectedBaseRev, setSelectedBaseRev] = useState<number | undefined>(
+    parsedBaseRev,
+  );
   const [revisions, setRevisions] = useState<Revision[]>([]);
   const [historyError, setHistoryError] = useState("");
   const [comparison, setComparison] = useState("");
@@ -549,6 +573,31 @@ function EditorWorkspace({
       onReload();
     }
   };
+  if (viewMode === "review") {
+    return (
+      <RevisionReview
+        projectId={s.snapshot.document.projectId}
+        documentId={s.snapshot.document.documentId}
+        locale={s.snapshot.draft.value.locale}
+        targetRevisionNumber={selectedReviewRev}
+        baseRevisionNumber={selectedBaseRev}
+        service={s.service}
+        demo={s.service.demo}
+        onBack={() => {
+          setViewMode("editor");
+          setSelectedReviewRev(undefined);
+          setSelectedBaseRev(undefined);
+          if (window.location.hash.includes("mode=review")) {
+            window.location.hash = window.location.hash.replace(
+              /[?&]mode=review(&revision=\d+)?(&baseRevision=\d+)?/,
+              "",
+            );
+          }
+          onReload();
+        }}
+      />
+    );
+  }
   return (
     <>
       <div className="editor-actionbar border-b flex items-center flex-wrap gap-1 px-3 py-2">
@@ -600,6 +649,17 @@ function EditorWorkspace({
         >
           提交审核
         </button>
+        {s.isInReview && (
+          <button
+            className={actionClass}
+            onClick={() => {
+              setSelectedReviewRev(s.reviewRevision ?? undefined);
+              setViewMode("review");
+            }}
+          >
+            审阅修订
+          </button>
+        )}
         <button className={actionClass} onClick={() => void historyOpen()}>
           修订历史
         </button>
@@ -813,6 +873,21 @@ function EditorWorkspace({
                     ? `#${s.draft.expectedApprovedRevision}`
                     : "无"}
                 </span>
+                {s.isInReview && (
+                  <>
+                    <span>·</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedReviewRev(s.reviewRevision ?? undefined);
+                        setViewMode("review");
+                      }}
+                      className="text-xs text-indigo-600 hover:text-indigo-800 underline font-semibold"
+                    >
+                      待审修订 #{s.reviewRevision} (审阅差异)
+                    </button>
+                  </>
+                )}
               </div>
               <input
                 ref={titleRef}
@@ -1565,11 +1640,28 @@ function EditorWorkspace({
             <p role="alert">{historyError}</p>
           ) : revisions.length ? (
             revisions.map((r) => (
-              <div key={r.revision} className="border-b py-2 text-sm">
-                修订 #{r.revision} · {r.title}
-                <p className="text-xs text-slate-400">
-                  {r.sourceWorkingCopyVersion}
-                </p>
+              <div
+                key={r.revision}
+                className="border-b py-2 text-sm flex items-center justify-between"
+              >
+                <div>
+                  <span className="font-semibold">修订 #{r.revision}</span> ·{" "}
+                  {r.title}
+                  <p className="text-xs text-slate-400">
+                    来源草稿: {r.sourceWorkingCopyVersion}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedReviewRev(r.revision);
+                    setModal(null);
+                    setViewMode("review");
+                  }}
+                  className="px-2.5 py-1 text-xs bg-indigo-50 text-indigo-700 rounded border border-indigo-200 hover:bg-indigo-100 font-medium transition-colors"
+                >
+                  审阅差异
+                </button>
               </div>
             ))
           ) : (

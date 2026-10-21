@@ -1,8 +1,10 @@
 # DocFabric Status
 
-Last updated: 2026-10-20
+Last updated: 2026-10-21
 
 ## Current Stage
+
+2026-10-21 P2-T008 在 `codex/phase-2-editor-admin` 从干净实际基线 `c56c486eefb96b47a23d3886ea99f31b2630c650` 开工，Owner Codex (GPT-6)。前序 P2-T007 审计 exit 0，已完成 Refinement 与 Planned → Ready → In Progress → Review → **Done / self_review_passed（单独自审，非独立审查）**。已交付选定原型 `8dc9c4d65ee340aaa13d9ce165f2ce5e` 精确修订审阅与只读差异主视图、处置说明 textarea、批准与退回（原因必填拦截）、决策历史、409/412/403 批注保留保护、以及批准不发布之发布隔离约束。根六项、54 项前端单测（含 8 项新单测）、真实浏览器/Core/PostgreSQL 253 次请求与响应契约校验、5 张新增截图和固定审计通过，44 张前序截图保留；[证据](docs/issues/evidence/P2-T008.md) 与 [自审记录](docs/issues/evidence/P2-T008-review.md)。Phase 2 已完成 8/15；下一候选只准备 [P2-T009 交接](docs/issues/handoffs/P2-T009-next-session.md)，未认领。变更仅本地，未推送/合并/部署。
 
 2026-10-20 P2-T007 在 `codex/phase-2-editor-admin` 从干净实际基线 `36bf7dd5bab59a9fc934590cdfeb95ada069fea4` 开工，Owner Codex (GPT-6)。前序 P2-T006 开工审计 exit 0，依赖与冻结设计已复核；规格 outline → execution，Planned → Ready → In Progress → Review → **Done / self_review_passed（单独自审，非独立审查）**。已交付 1200ms 串行自动保存、按服务/账号/文档/Locale 隔离的代际本地缓存、离线重连/重入恢复提示、同批准基准双栏块与行级差异、完整草稿复制与二次丢弃确认、迟到响应及卸载回调保护。根六项、最终 46 项前端单测、真实浏览器/Core/PostgreSQL 208 次请求与响应契约校验、5 张新增截图和固定审计通过，39 张前序截图保留；[证据](docs/issues/evidence/P2-T007.md)。Review 候选 `7880573`、自审修复 `ea950ec`（独立 entryId 避免跨页清理误删新代际）已复核，[自审记录](docs/issues/evidence/P2-T007-review.md)。Phase 2 已完成 7/15；下一候选只准备 [P2-T008 交接](docs/issues/handoffs/P2-T008-next-session.md)，未认领。变更仅本地，未推送/合并/部署。
 

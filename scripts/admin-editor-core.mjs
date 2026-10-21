@@ -686,6 +686,180 @@ try {
     0,
     "Explicit discard must not recreate a recovery cache",
   );
+
+  // P2-T008: Real Core Exact Revision Review, Diff, Decisions, Draft Isolation & Concurrency
+  const reviewDoc = await create(`/spaces/${space.spaceId}/documents`, {
+    locale: "zh-CN",
+    title: "SSO 统一身份认证与 SAML 规范",
+    audience: "Customer",
+    membership: { collectionIds: [], primaryCollectionId: null },
+    body: {
+      schema: "kdoc",
+      version: 1,
+      type: "document",
+      content: [
+        {
+          type: "heading",
+          id: "sso-h1",
+          attrs: { level: 1 },
+          content: [{ type: "text", text: "SSO 配置指南" }],
+        },
+        {
+          type: "paragraph",
+          id: "sso-p1",
+          content: [{ type: "text", text: "初始版本正文说明" }],
+        },
+      ],
+    },
+  });
+  const rDocId = reviewDoc.documentId;
+  let rSession = new EditorSession(
+    client,
+    await client.load(rDocId, "zh-CN", "project-airplm"),
+  );
+
+  // 1. Submit Revision 1 and approve it (null -> 1)
+  await rSession.submit();
+  assert.equal(rSession.isInReview, true);
+  assert.equal(rSession.reviewRevision, 1);
+  assert.equal(rSession.approvedRevision, null);
+
+  await rSession.approve("初始版本核准通过");
+  assert.equal(rSession.isInReview, false);
+  assert.equal(rSession.approvedRevision, 1);
+  assert.equal(rSession.reviewRevision, null);
+
+  // 2. WorkingCopy modification AFTER approval does NOT modify Revision 1
+  rSession = new EditorSession(
+    client,
+    await client.load(rDocId, "zh-CN", "project-airplm"),
+  );
+  const tiptap = rSession.content();
+  tiptap.content.push({
+    type: "paragraph",
+    attrs: { id: "sso-p2-added" },
+    content: [{ type: "text", text: "新增段落" }],
+  });
+  rSession.change("SSO 配置指南 (草稿修改)", tiptap);
+  await rSession.save();
+  const rev1InDb = query(
+    `SELECT title FROM document_revisions WHERE document_id='${rDocId}' AND revision_no=1`,
+  );
+  assert.equal(
+    rev1InDb,
+    "SSO 统一身份认证与 SAML 规范",
+    "Post-approval WorkingCopy save must NEVER mutate frozen Revision 1",
+  );
+  const rev1FromApi = await client.getRevision(rDocId, "zh-CN", 1);
+  assert(rev1FromApi);
+  assert.equal(rev1FromApi.title, "SSO 统一身份认证与 SAML 规范");
+
+  // 3. Submit Revision 2 for review
+  await rSession.submit();
+  assert.equal(rSession.isInReview, true);
+  assert.equal(rSession.reviewRevision, 2);
+  assert.equal(rSession.approvedRevision, 1);
+
+  // 4. WorkingCopy save mid-review does NOT modify Revision 2
+  rSession.change("审核期间作者继续编写草稿", rSession.content());
+  await rSession.save();
+  const rev2InDb = query(
+    `SELECT title FROM document_revisions WHERE document_id='${rDocId}' AND revision_no=2`,
+  );
+  assert.equal(
+    rev2InDb,
+    "SSO 配置指南 (草稿修改)",
+    "Subsequent draft edit during review must NEVER mutate frozen Revision 2",
+  );
+  const rev2FromApi = await client.getRevision(rDocId, "zh-CN", 2);
+  assert(rev2FromApi);
+  assert.equal(rev2FromApi.title, "SSO 配置指南 (草稿修改)");
+
+  // 5. Stale ETag check on decision (412 Precondition Failed)
+  await assert.rejects(
+    client.decide(
+      rDocId,
+      "zh-CN",
+      {
+        action: "approve",
+        revision: 2,
+        expectedApprovedRevision: 1,
+        reason: "Stale test",
+      },
+      '"stale-etag-token"',
+      crypto.randomUUID(),
+    ),
+    (err) =>
+      err instanceof Error &&
+      "status" in err &&
+      (err.status === 412 || err.status === 409),
+  );
+
+  // 6. Approve Revision 2: updates approvedRevision 1 -> 2, reviewRevision -> null
+  await rSession.approve("安全审计通过，符合 SAML 2.0 规范");
+  assert.equal(rSession.isInReview, false);
+  assert.equal(rSession.approvedRevision, 2);
+  assert.equal(rSession.reviewRevision, null);
+
+  // 7. Verify Approval DOES NOT publish: no publication tables/events, approved_revision updated to 2
+  const variantStatus = query(
+    `SELECT approved_revision || '|' || coalesce(review_revision::text, 'null') FROM document_variants WHERE document_id='${rDocId}' AND locale='zh-CN'`,
+  );
+  assert.equal(
+    variantStatus,
+    "2|null",
+    "Approval must advance approved_revision to 2 and clear review_revision",
+  );
+  const publicationTablesCount = query(
+    "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND (tablename LIKE '%publication%' OR tablename='sites');",
+  );
+  assert.equal(
+    publicationTablesCount,
+    "0",
+    "Core must never contain publication or site tables; approval does not publish",
+  );
+
+  // 8. Submit Revision 3, test return rejection on blank reason, then return with valid reason
+  rSession = new EditorSession(
+    client,
+    await client.load(rDocId, "zh-CN", "project-airplm"),
+  );
+  rSession.change("SSO 规范 (Rev3 实验性修改)", rSession.content());
+  await rSession.submit();
+  assert.equal(rSession.isInReview, true);
+  assert.equal(rSession.reviewRevision, 3);
+
+  // Return decision with blank reason must be rejected
+  await assert.rejects(
+    rSession.returnReview("   "),
+    (err) => err instanceof Error,
+    "Return decision with blank reason must be rejected",
+  );
+
+  // Valid return transitions in_review -> draft, keeps approvedRevision 2
+  await rSession.returnReview("时钟容差配置需要重新测试，请退回修改");
+  assert.equal(rSession.isInReview, false);
+  assert.equal(rSession.reviewRevision, null);
+  assert.equal(
+    rSession.approvedRevision,
+    2,
+    "Approved revision 2 must be retained as historical baseline after return",
+  );
+
+  const rEdAfterReturn = await client.getEditorial(rDocId, "zh-CN");
+  assert(
+    rEdAfterReturn.value.decisions.some(
+      (/** @type {any} */ d) =>
+        d.action === "return" &&
+        d.revision === 3 &&
+        d.reason === "时钟容差配置需要重新测试，请退回修改",
+    ),
+  );
+
+  console.log(
+    "PASS: P2-T008 real Core exact revisions, subsequent draft edits never mutate frozen revision, approval null->1->2 does not publish, return requires nonblank reason and retains approved basis, 412 on stale etag",
+  );
+
   await page.getByRole("button", { name: "归档", exact: true }).click();
   await page.getByRole("button", { name: "确认归档", exact: true }).click();
   await page.getByText(/文档、空间或项目已冻结/).waitFor();
@@ -722,6 +896,17 @@ try {
   );
   assert.equal(parentSession.draft.title, "Edit before permission revoked");
   assert.equal(parentSession.writable, false);
+  await assert.rejects(
+    client.decide(
+      rDocId,
+      "zh-CN",
+      { action: "approve", revision: 2, expectedApprovedRevision: 2 },
+      rEdAfterReturn.etag,
+      crypto.randomUUID(),
+    ),
+    (error) =>
+      error instanceof Error && "status" in error && error.status === 403,
+  );
   query(
     "UPDATE project_memberships SET role='administrator' WHERE project_id='project-airplm' AND user_id='editor-user';",
   );

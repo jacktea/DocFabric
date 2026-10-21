@@ -219,6 +219,32 @@ export class EditorSession {
       )
     );
   }
+  get canApprove() {
+    return (
+      !this.snapshot.frozen &&
+      this.snapshot.actions.includes("approve") &&
+      this.snapshot.editorial.value.editorialState === "in_review" &&
+      this.snapshot.editorial.value.reviewRevision !== null
+    );
+  }
+  get isInReview() {
+    return this.snapshot.editorial.value.editorialState === "in_review";
+  }
+  get isApproved() {
+    return this.snapshot.editorial.value.editorialState === "approved";
+  }
+  get editorialState() {
+    return this.snapshot.editorial.value.editorialState;
+  }
+  get reviewRevision() {
+    return this.snapshot.editorial.value.reviewRevision;
+  }
+  get approvedRevision() {
+    return this.snapshot.editorial.value.approvedRevision;
+  }
+  get decisions() {
+    return this.snapshot.editorial.value.decisions;
+  }
   content(): TiptapDocument {
     const r = kdocToTiptap(this.draft.body);
     if (!r.ok)
@@ -590,6 +616,81 @@ export class EditorSession {
       this.fail(error);
     } finally {
       this.busy = false;
+    }
+  }
+  async approve(reason?: string) {
+    if (
+      !this.canApprove ||
+      this.busy ||
+      this.pending ||
+      this.archiveKey ||
+      this.blocked ||
+      this.offline ||
+      this.recoveryPending
+    )
+      return;
+    this.busy = true;
+    try {
+      const ed = this.snapshot.editorial.value;
+      const key = crypto.randomUUID();
+      this.snapshot.editorial = await this.service.decide(
+        this.snapshot.document.documentId,
+        ed.locale,
+        {
+          action: "approve",
+          revision: ed.reviewRevision,
+          expectedApprovedRevision: ed.approvedRevision,
+          ...(reason ? { reason } : {}),
+        },
+        this.snapshot.editorial.etag,
+        key,
+      );
+      this.draft.expectedApprovedRevision =
+        this.snapshot.editorial.value.approvedRevision;
+      this.error = "";
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.busy = false;
+      this.notify();
+    }
+  }
+  async returnReview(reason: string) {
+    if (
+      !this.canApprove ||
+      this.busy ||
+      this.pending ||
+      this.archiveKey ||
+      this.blocked ||
+      this.offline ||
+      this.recoveryPending
+    )
+      return;
+    if (!reason || !reason.trim()) {
+      throw new Error("退回修改必须填写退回理由");
+    }
+    this.busy = true;
+    try {
+      const ed = this.snapshot.editorial.value;
+      const key = crypto.randomUUID();
+      this.snapshot.editorial = await this.service.decide(
+        this.snapshot.document.documentId,
+        ed.locale,
+        {
+          action: "return",
+          revision: ed.reviewRevision,
+          expectedApprovedRevision: ed.approvedRevision,
+          reason: reason.trim(),
+        },
+        this.snapshot.editorial.etag,
+        key,
+      );
+      this.error = "";
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.busy = false;
+      this.notify();
     }
   }
   exportDraft(): KDocDocument {

@@ -121,6 +121,146 @@ const body: KDocDocument = {
   ],
 };
 
+const SSO_BASE_BODY: KDocDocument = {
+  schema: "kdoc",
+  version: 1,
+  type: "document",
+  content: [
+    {
+      type: "heading",
+      id: "sso-heading-1",
+      attrs: { level: 2 },
+      content: [
+        { type: "text", text: "一、SAML 2.0 与 OIDC 统一单点登录接入配置" },
+      ],
+    },
+    {
+      type: "paragraph",
+      id: "sso-desc",
+      content: [
+        {
+          type: "text",
+          text: "本文档定义了企业级多租户模式下，AirPLM 与主流企业 IdP（包括 Okta、Azure AD、Keycloak）对接 SAML 2.0 及 OIDC 协议时的凭据格式、证书信任链及断言校验规则。",
+        },
+      ],
+    },
+    {
+      type: "paragraph",
+      id: "sso-unchanged-1",
+      content: [
+        {
+          type: "text",
+          text: "1.1 企业单点登录架构与签名验证原则（未变更）：所有进入系统的鉴权请求均以组织专属租户域（Tenant Slug）隔离，在完成证书双向握手前，系统不接受任何非声明重定向请求。",
+        },
+      ],
+    },
+    {
+      type: "paragraph",
+      id: "sso-mod-1",
+      content: [
+        {
+          type: "text",
+          text: "1. 支持基于 SHA-1 或 SHA-256 签名的 IdP 元数据 XML 文件导入。 2. 断言时钟容差（Clock Skew）默认配置为 180 秒，用于容忍网络延迟。",
+        },
+      ],
+    },
+    {
+      type: "paragraph",
+      id: "sso-del-1",
+      content: [
+        {
+          type: "text",
+          text: "已彻底删除明文 Basic Auth 兼容模式，所有客户端必须强制通过 IdP 颁发之短期 Token 交互。",
+        },
+      ],
+    },
+  ],
+};
+
+const SSO_REVIEW_BODY: KDocDocument = {
+  schema: "kdoc",
+  version: 1,
+  type: "document",
+  content: [
+    {
+      type: "heading",
+      id: "sso-heading-1",
+      attrs: { level: 2 },
+      content: [
+        { type: "text", text: "一、SAML 2.0 与 OIDC 统一单点登录接入配置" },
+      ],
+    },
+    {
+      type: "paragraph",
+      id: "sso-desc",
+      content: [
+        {
+          type: "text",
+          text: "本文档定义了企业级多租户模式下，AirPLM 与主流企业 IdP（包括 Okta、Azure AD、Keycloak）对接 SAML 2.0 及 OIDC 协议时的凭据格式、证书信任链及断言校验规则。",
+        },
+      ],
+    },
+    {
+      type: "paragraph",
+      id: "sso-unchanged-1",
+      content: [
+        {
+          type: "text",
+          text: "1.1 企业单点登录架构与签名验证原则（未变更）：所有进入系统的鉴权请求均以组织专属租户域（Tenant Slug）隔离，在完成证书双向握手前，系统不接受任何非声明重定向请求。",
+        },
+      ],
+    },
+    {
+      type: "paragraph",
+      id: "sso-mod-1",
+      content: [
+        {
+          type: "text",
+          text: "1. 强制且仅支持 SHA-256 或 SHA-512 高强度签名算法，完全停止接受弱安全算法 SHA-1。 2. 断言时钟容差（Clock Skew）硬性下调为 60 秒以内，超出阈值立即拒绝认证以防重放攻击。",
+        },
+      ],
+    },
+    {
+      type: "paragraph",
+      id: "sso-add-1",
+      content: [
+        {
+          type: "text",
+          text: "为支持集团统一多渠道发布体系（包括云端控制台、嵌入式工作台与移动网关），所有 SP Initiated 握手均需在 ACS (Assertion Consumer Service) URL 附带安全随机 State 校验参数。",
+        },
+      ],
+    },
+    {
+      type: "codeBlock",
+      id: "sso-add-code",
+      attrs: { language: "http" },
+      content: [
+        {
+          type: "text",
+          text: 'POST /v3/auth/sso/callback HTTP/1.1\nHost: idp-gateway.airplm.com\nContent-Type: application/json; charset=utf-8\n\n{\n  "provider": "OIDC_ENTERPRISE",\n  "org_slug": "zhihui-tech-enterprise",\n  "assertion_jwt": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...",\n  "state_context": {\n    "target_space_id": "spc_core_ops",\n    "relay_state": "/docs/sso-verification"\n  }\n}',
+        },
+      ],
+    },
+    {
+      type: "callout",
+      id: "sso-add-table",
+      attrs: { kind: "info" },
+      content: [
+        {
+          type: "paragraph",
+          id: "sso-add-table-p",
+          content: [
+            {
+              type: "text",
+              text: "跨租户断言属性映射表：sub -> userId 全局唯一主体哈希标识 (不可变)；email -> corporateEmail 企业域工作邮箱；groups -> assignedRoles 自动同步映射至 AirPLM 项目 RBAC 角色。",
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 /** Explicit in-memory demo only. Production errors never fall back to this service. */
 export class FixtureEditorService implements EditorService {
   readonly demo = true;
@@ -147,25 +287,77 @@ export class FixtureEditorService implements EditorService {
     if (!d || !variant) throw new EditorError(404, null);
     const frozen =
       this.scenario === "archived" || d.editorialState === "archived";
+    const isReview = this.scenario.startsWith("review");
+
+    if (isReview && this.revisions.length === 0) {
+      this.revisions = [
+        {
+          documentId: id,
+          locale,
+          revision: 23,
+          sourceWorkingCopyVersion: "demo-wc-rev23",
+          title: "SSO 统一身份认证与 SAML 规范",
+          audience: "Customer",
+          applicableProductVersionIds: ["ver-3-0"],
+          body: structuredClone(SSO_BASE_BODY) as WorkingCopy["body"],
+        },
+        {
+          documentId: id,
+          locale,
+          revision: 24,
+          sourceWorkingCopyVersion: "demo-wc-rev24",
+          title: "SSO 统一身份认证与 SAML 规范",
+          audience: "Customer",
+          applicableProductVersionIds: ["ver-3-0"],
+          body: structuredClone(SSO_REVIEW_BODY) as WorkingCopy["body"],
+        },
+      ];
+    }
+
     const draft: WorkingCopy = {
       documentId: id,
       locale,
-      title: variant.title,
+      title: isReview ? "SSO 统一身份认证与 SAML 规范" : variant.title,
       audience: (variant.audience as WorkingCopy["audience"]) ?? "Customer",
       applicableProductVersionIds: variant.applicableProductVersionIds ?? [],
-      workingCopyVersion: "demo-v1",
-      approvedRevision: variant.approvedRevision,
+      workingCopyVersion: isReview ? "demo-wc-rev24" : "demo-v1",
+      approvedRevision: isReview ? 23 : variant.approvedRevision,
       body: (this.scenario === "empty"
         ? { ...body, content: [] }
-        : structuredClone(body)) as WorkingCopy["body"],
+        : isReview
+          ? structuredClone(SSO_REVIEW_BODY)
+          : structuredClone(body)) as WorkingCopy["body"],
     };
     const editorial: Editorial = {
       documentId: id,
       locale,
-      editorialState: frozen ? "archived" : variant.editorialState,
-      reviewRevision: variant.reviewRevision,
-      approvedRevision: variant.approvedRevision,
-      decisions: [],
+      editorialState: frozen
+        ? "archived"
+        : isReview
+          ? "in_review"
+          : variant.editorialState,
+      reviewRevision: isReview ? 24 : variant.reviewRevision,
+      approvedRevision: isReview ? 23 : variant.approvedRevision,
+      decisions: isReview
+        ? [
+            {
+              sequence: 1,
+              action: "approve",
+              revision: 23,
+              actorId: "admin-user",
+              reason: "初始版本审核通过，可供后续发布选取",
+              createdAt: "2026-10-17T09:00:00.000Z",
+            },
+            {
+              sequence: 2,
+              action: "submit",
+              revision: 24,
+              actorId: "wangmin",
+              reason: "升级 SAML 2.0 算法至 SHA-256 并引入回调验证契约",
+              createdAt: "2026-10-17T10:15:00.000Z",
+            },
+          ]
+        : [],
     };
     this.snapshot = {
       document: {
@@ -180,6 +372,10 @@ export class FixtureEditorService implements EditorService {
         },
         variants: d.variants.map((v) => ({
           ...v,
+          title:
+            isReview && v.locale === locale
+              ? "SSO 统一身份认证与 SAML 规范"
+              : v.title,
           audience: v.audience as WorkingCopy["audience"],
         })),
         authorization: {
@@ -187,16 +383,21 @@ export class FixtureEditorService implements EditorService {
           organizationId: "demo-org",
           projectId: d.projectId,
           spaceId: d.spaceId,
-          role: "editor",
+          role:
+            this.scenario === "viewer" || this.scenario === "review_viewer"
+              ? "viewer"
+              : "editor",
         },
       },
       documentEtag: '"demo-doc-v1"',
       draft: { value: draft, etag: '"demo-v1"' },
       editorial: { value: editorial, etag: '"demo-e1"' },
       actions:
-        this.scenario === "viewer"
+        this.scenario === "viewer" || this.scenario === "review_viewer"
           ? ["read"]
-          : ["read", "edit", "submit_review"],
+          : isReview
+            ? ["read", "edit", "submit_review", "approve"]
+            : ["read", "edit", "submit_review"],
       frozen,
       spaceName: d.spaceName,
       collections: d.collections.map((c) => ({
@@ -380,28 +581,99 @@ export class FixtureEditorService implements EditorService {
   async decide(
     _id: string,
     _locale: string,
-    input: { action: string; revision: number | null },
+    input: {
+      action: string;
+      revision: number | null;
+      expectedApprovedRevision?: number | null;
+      reason?: string;
+    },
     etag: string,
     _key: string,
   ): Promise<Tagged<Editorial>> {
     if (
       !this.snapshot ||
       etag !== this.snapshot.editorial.etag ||
-      this.snapshot.frozen
+      this.snapshot.frozen ||
+      this.scenario === "conflict" ||
+      this.scenario === "review_stale"
     )
       throw new EditorError(412, null);
+
+    const ed = this.snapshot.editorial.value;
+    let nextState = ed.editorialState;
+    let nextReview = ed.reviewRevision;
+    let nextApproved = ed.approvedRevision;
+
+    if (input.action === "approve") {
+      if (
+        ed.editorialState !== "in_review" ||
+        input.revision !== ed.reviewRevision
+      ) {
+        throw new EditorError(409, null);
+      }
+      nextState = "approved";
+      nextApproved = input.revision;
+      nextReview = null;
+    } else if (input.action === "return") {
+      if (
+        ed.editorialState !== "in_review" ||
+        input.revision !== ed.reviewRevision
+      ) {
+        throw new EditorError(409, null);
+      }
+      if (!input.reason || !input.reason.trim()) {
+        throw new EditorError(422, null);
+      }
+      nextState = "draft";
+      nextReview = null;
+    } else if (input.action === "submit") {
+      nextState = "in_review";
+      nextReview = input.revision;
+    } else if (input.action === "archive") {
+      nextState = "archived";
+      nextReview = null;
+      this.snapshot.frozen = true;
+    }
+
+    const decision = {
+      sequence: ed.decisions.length + 1,
+      action: input.action as any,
+      revision: input.revision,
+      actorId: "demo-user",
+      reason: input.reason ?? null,
+      createdAt: new Date().toISOString(),
+    };
+
     this.snapshot.editorial = {
       value: {
-        ...this.snapshot.editorial.value,
-        editorialState: input.action === "archive" ? "archived" : "in_review",
-        reviewRevision: input.action === "submit" ? input.revision : null,
+        ...ed,
+        editorialState: nextState,
+        reviewRevision: nextReview,
+        approvedRevision: nextApproved,
+        decisions: [...ed.decisions, decision],
       },
       etag: `"demo-e-${crypto.randomUUID()}"`,
     };
-    this.snapshot.frozen = input.action === "archive";
     return structuredClone(this.snapshot.editorial);
   }
-  async history() {
+  async history(_id?: string, _locale?: string) {
     return structuredClone(this.revisions);
+  }
+  async getRevision(
+    id: string,
+    locale: string,
+    revision: number,
+  ): Promise<Revision | null> {
+    const found = this.revisions.find(
+      (r) =>
+        r.revision === revision &&
+        (r.documentId === id || !r.documentId) &&
+        (r.locale === locale || !r.locale),
+    );
+    return found ? structuredClone(found) : null;
+  }
+  async getEditorial(_id: string, _locale: string): Promise<Tagged<Editorial>> {
+    if (!this.snapshot) throw new EditorError(404, null);
+    return structuredClone(this.snapshot.editorial);
   }
 }

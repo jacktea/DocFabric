@@ -105,7 +105,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           }
         >
           <DocumentEditor
-            key={`${currentProject.id}/${documentId}/${editorParams.get("locale") ?? "zh-CN"}/${editorParams.get("demo")}/${editorParams.get("scenario")}`}
+            key={`${currentProject.id}/${documentId}/${editorParams.get("locale") ?? "zh-CN"}/${editorParams.get("demo")}/${editorParams.get("scenario")}/${editorParams.get("mode")}`}
             projectId={currentProject.id}
             documentId={documentId}
             locale={editorParams.get("locale") ?? "zh-CN"}

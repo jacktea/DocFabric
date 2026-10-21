@@ -31,7 +31,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T007-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T008-" && fs.existsSync(file)) {
       const existing = previousReport.find(
         (/** @type {{scenario:string}} */ r) => r.scenario === scenario,
       );
@@ -54,7 +54,11 @@ export async function editorScreenshots(baseUrl, outputDir) {
   }
   async function open(scenario = "") {
     await page.goto(url(scenario));
-    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    if (scenario.includes("mode=review")) {
+      await page.getByText("只读对比审校模式").waitFor();
+    } else {
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
   }
   try {
     await open();
@@ -569,6 +573,127 @@ export async function editorScreenshots(baseUrl, outputDir) {
     );
     console.log(
       "PASS: P2-T007 offline/reconnect/re-entry, block/line diff, copy, focus trap/Esc, cancelled discard and 1440/1024/768 responsiveness",
+    );
+
+    // P2-T008: Exact Revision Review & Diff Inspection
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await open("review&mode=review");
+
+    // 1. Read-only review canvas, stats, baseline & immutable scope
+    await page.getByText("只读对比审校模式 (不可行内编辑)").waitFor();
+    await page.getByText("共 5 处变更（3 新增, 1 修改, 1 删除）").waitFor();
+    await page.getByText("基准对比：已批准修订 #23").waitFor();
+    await page.getByText("审核中 (待审修订 #24)").waitFor();
+    await page.getByRole("region", { name: "隔离保护提示" }).waitFor();
+
+    // Verify 4 diff statistics
+    assert(await page.getByText("+3 新增").isVisible());
+    assert(await page.getByText("~1 修改").isVisible());
+    assert(await page.getByText("-1 删除").isVisible());
+
+    // 2. Expand line diff
+    const expandLineBtn = page
+      .getByRole("button", { name: /查看行级差异/ })
+      .first();
+    await expandLineBtn.waitFor();
+    await expandLineBtn.click();
+    await page.getByText("收起行级差异").waitFor();
+
+    // First screenshot: review desktop
+    await shot(
+      "review-desktop",
+      "1440 审校视图、4 处变更统计、稳定块 ID 差异、行级展开与关联发布锁定",
+      "P2-T008-",
+    );
+
+    // 3. Decision: approve revision with comment
+    const reasonInput = page.locator("#review-reason-input");
+    await reasonInput.waitFor();
+    await reasonInput.fill(
+      "经安全团队核对，SAML 2.0 SHA-256 配置符合基线要求，同意合并准入。",
+    );
+    await page.getByRole("button", { name: /批准此修订/ }).click();
+    await page.getByText(/已批准不可变修订 #24/).waitFor();
+    await page.getByText("已批准 (修订 #24)").waitFor();
+
+    // Verify online targets remain locked
+    assert(
+      (await page.getByText("锁定已批准修订 #23").count()) >= 2,
+      "Online publications must stay locked to previous approved revision 23",
+    );
+
+    // Second screenshot: approved decision
+    await shot(
+      "review-decision-approved",
+      "批准修订并记录决策批注；状态流转为已批准，线上站点保持固化不变",
+      "P2-T008-",
+    );
+
+    // 4. Decision: return requires reason (intercept empty reason, then return)
+    await page.goto(url("review&mode=review"));
+    await page.reload();
+    await page.getByText("只读对比审校模式 (不可行内编辑)").waitFor();
+    const returnReasonInput = page.locator("#review-reason-input");
+    await returnReasonInput.fill("");
+    await page.getByRole("button", { name: /退回修改/ }).click();
+    await page.getByText(/退回修改必须填写退回理由/).waitFor();
+
+    await returnReasonInput.fill(
+      "时钟容差需进一步放宽至 90 秒，请补充 Azure AD 细节后重新提审。",
+    );
+    await page.getByRole("button", { name: /退回修改/ }).click();
+    await page.getByText(/已退回修订 #24 至草稿状态/).waitFor();
+    await page.getByText("草稿 (修订 #24)").waitFor();
+
+    // Third screenshot: returned decision
+    await shot(
+      "review-decision-returned",
+      "退回修改必须非空理由拦截；处置成功后重置为草稿状态并保留历史已批准基准",
+      "P2-T008-",
+    );
+
+    // 5. Stale conflict / 412/409 error retains user input
+    await page.goto(url("review_stale&mode=review"));
+    await page.reload();
+    await page.getByText("只读对比审校模式 (不可行内编辑)").waitFor();
+    const staleReasonInput = page.locator("#review-reason-input");
+    await staleReasonInput.fill("并发审校冲突测试保留的意见文本");
+    await page.getByRole("button", { name: /批准此修订/ }).click();
+    await page.getByText(/并发冲突/).waitFor();
+    assert.equal(
+      await staleReasonInput.inputValue(),
+      "并发审校冲突测试保留的意见文本",
+      "Textarea comment must be preserved on 412/409 stale conflict",
+    );
+
+    // Fourth screenshot: stale conflict
+    await shot(
+      "review-stale-conflict",
+      "412/409 并发/过期上下文错误提示，审校者已输入批注严格保留未丢",
+      "P2-T008-",
+    );
+
+    // 6. Responsive 768px
+    await page.setViewportSize({ width: 768, height: 1000 });
+    await page.goto(url("review&mode=review"));
+    await page.reload();
+    await page.getByText("只读对比审校模式 (不可行内编辑)").waitFor();
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "768 review view must not have horizontal overflow",
+    );
+
+    // Fifth screenshot: responsive 768
+    await shot(
+      "review-responsive-768",
+      "768 审校视图响应式单栏适配与无水平溢出",
+      "P2-T008-",
+    );
+
+    console.log(
+      "PASS: P2-T008 exact revision review diff, stats, expand line diff, approve, return with mandatory reason, 412 retention, responsive 768",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

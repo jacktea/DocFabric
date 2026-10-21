@@ -49,6 +49,12 @@ export interface EditorService {
     key: string,
   ): Promise<Tagged<Editorial>>;
   history(documentId: string, locale: string): Promise<Revision[]>;
+  getRevision(
+    documentId: string,
+    locale: string,
+    revision: number,
+  ): Promise<Revision | null>;
+  getEditorial(documentId: string, locale: string): Promise<Tagged<Editorial>>;
   updateMembership(
     documentId: string,
     membership: Schemas["Membership"],
@@ -268,5 +274,23 @@ export class HttpEditorService implements EditorService {
         this.path(id, locale, "revisions") + "&limit=100",
       )
     ).value.items;
+  }
+  async getRevision(
+    id: string,
+    locale: string,
+    revision: number,
+  ): Promise<Revision | null> {
+    const list = await this.request<Schemas["RevisionList"]>(
+      this.path(id, locale, "revisions") +
+        `&revision=${encodeURIComponent(revision)}`,
+    );
+    return list.value.items?.[0] ?? null;
+  }
+  getEditorial(id: string, locale: string): Promise<Tagged<Editorial>> {
+    return this.request<Editorial>(
+      this.path(id, locale, "editorial"),
+      {},
+      true,
+    );
   }
 }

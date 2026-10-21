@@ -1,5 +1,9 @@
 import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
-import type { EditorSnapshot, SaveDraft } from "../services/editorService.ts";
+import type {
+  EditorSnapshot,
+  SaveDraft,
+  Revision,
+} from "../services/editorService.ts";
 
 export interface CachedDraft {
   schema: 1;
@@ -187,8 +191,8 @@ export function compareDrafts(
 }
 /** Bounded line diff; long blocks use a safe complete side-by-side fallback. */
 export function lineDiff(local: string, server: string) {
-  const a = local.split("\n"),
-    b = server.split("\n");
+  const a = (local ?? "").split("\n"),
+    b = (server ?? "").split("\n");
   if (a.length * b.length > 40000) return null;
   const dp = Array.from(
     { length: a.length + 1 },
@@ -212,4 +216,96 @@ export function lineDiff(local: string, server: string) {
     else lines.push({ kind: "server", text: b[j++] });
   }
   return lines;
+}
+
+/** Compare immutable Revisions by stable block IDs; base may be null for initial revision. */
+export function compareRevisions(
+  base: Revision | null,
+  target: Revision,
+): BlockDifference[] {
+  const result: BlockDifference[] = [];
+  if (!base) {
+    result.push({
+      id: "title",
+      kind: "added",
+      local: "",
+      server: JSON.stringify(target.title ?? ""),
+    });
+    for (const [index, b] of (target.body?.content ?? []).entries()) {
+      const blockId = b?.id ? String(b.id) : `blk-${index}`;
+      result.push({
+        id: blockId,
+        kind: "added",
+        local: "",
+        server: JSON.stringify(b, null, 2),
+      });
+    }
+    return result;
+  }
+
+  for (const key of [
+    "title",
+    "audience",
+    "applicableProductVersionIds",
+  ] as const) {
+    const baseVal = base[key] ?? null;
+    const targetVal = target[key] ?? null;
+    const baseStr = JSON.stringify(
+      Array.isArray(baseVal) ? [...baseVal].sort() : baseVal,
+    );
+    const targetStr = JSON.stringify(
+      Array.isArray(targetVal) ? [...targetVal].sort() : targetVal,
+    );
+    if (baseStr !== targetStr) {
+      result.push({
+        id: key,
+        kind: "changed",
+        local: JSON.stringify(baseVal ?? ""),
+        server: JSON.stringify(targetVal ?? ""),
+      });
+    }
+  }
+
+  const left = new Map(
+    (base.body?.content ?? []).map((b, index) => [
+      b?.id ? String(b.id) : `blk-${index}`,
+      { b, index },
+    ]),
+  );
+  const right = new Map(
+    (target.body?.content ?? []).map((b, index) => [
+      b?.id ? String(b.id) : `blk-${index}`,
+      { b, index },
+    ]),
+  );
+
+  const orderedIds: string[] = [];
+  for (const id of right.keys()) {
+    orderedIds.push(id);
+  }
+  for (const id of left.keys()) {
+    if (!right.has(id)) {
+      orderedIds.push(id);
+    }
+  }
+
+  for (const id of orderedIds) {
+    const l = left.get(id),
+      r = right.get(id);
+    const baseText = l ? JSON.stringify(l.b, null, 2) : "";
+    const targetText = r ? JSON.stringify(r.b, null, 2) : "";
+    const kind = !l
+      ? "added"
+      : !r
+        ? "removed"
+        : baseText !== targetText
+          ? "changed"
+          : l.index !== r.index
+            ? "moved"
+            : null;
+    if (kind) {
+      result.push({ id, kind, local: baseText, server: targetText });
+    }
+  }
+  return result;
 }
