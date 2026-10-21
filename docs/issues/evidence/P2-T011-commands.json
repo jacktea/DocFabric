@@ -1,0 +1,137 @@
+{
+  "issue": "P2-T011",
+  "baseline": "1c3a9deea8179d0f9e5503341a0054c69cb3301f",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "commands": [
+    {
+      "command": "git status --short --branch",
+      "exitCode": 0,
+      "result": "Clean baseline; codex/phase-2-editor-admin tracking origin, ahead 19"
+    },
+    {
+      "command": "git rev-parse HEAD",
+      "exitCode": 0,
+      "result": "1c3a9deea8179d0f9e5503341a0054c69cb3301f"
+    },
+    {
+      "command": "git log -4 --oneline",
+      "exitCode": 0,
+      "result": "1c3a9de (T010 close) / e198c8e (T010) / 736936b (T009 review fixes) / ebab707 (T009)"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T010-audit.mjs",
+      "exitCode": 0,
+      "result": "Predecessor audit passed at start: baseline 736936b, Done/self_review_passed, 1041 protected files, 15 migrations, 54 legacy screenshots"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): TS6133 unused 'unauthorized' state in VersionManagementView after connect button made unconditional; removed the state"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): TS2554 at 11 call sites — FixtureProjectAdminService methods declared fewer parameters than the interface; added explicit (_projectId: string) parameters"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 0,
+      "result": "Final admin-web TypeScript check passed (projectAdminService, VersionManagementView, ProjectSettingsView, WorkspaceSlot/TopBar wiring, tests)"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): 2 of 14 new tests failed — fixture updateVersion missed the archived-Project write freeze (updateProject on archived returned success) and HTTP header assertions used the pre-normalization casing ('Authorization'/'If-Match' instead of Headers-iterated lowercase keys). Fixed service guard and assertions"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "85/85 passed (71 prior + 14 P2-T011): key shape, one-way status machine parity with ADR-013, archived-default exclusion, duplicate key 409 VERSION_KEY_EXISTS, idempotent exact replay + changed-body 409, ETag rotation/412/428, reverse 422 + archived frozen 409 with reads intact, archiving current default 422 until cleared, updateProject archived-default 422 + default switch never rotating version tokens, settings dirty/diff-only payload + cancel consistency, stale save 412 + viewer 403 governance + member reads open, project archive one-way no-op freeze with reads intact, HTTP contract shapes (paths/If-Match/Idempotency-Key/problem-code mapping), pointer-specific validation hints"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web run build",
+      "exitCode": 0,
+      "result": "vite build passed; lazy chunks VersionManagementView/ProjectSettingsView/projectAdminService emitted"
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): prettier formatting drift in scripts/admin-editor-core.mjs after inserting the P2-T011 section; prettier --write applied"
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 2,
+      "result": "Intermediate failure (honest record): checkJs TS7006 implicit any for the version registry callback parameter in admin-editor-core.mjs; JSDoc type annotation added"
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Final root lint passed (prettier, eslint, kdoc static validator, gofmt, go vet)"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Root suites green: root scripts 58/58, admin-web 85/85 (14 P2-T011), site-renderer 9/9, api codegen 61/61"
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Root build passed including go build ./... and all workspace builds"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "OpenAPI 0.11.0 / KDoc / Publication / Core Events / protocol validators all passed; contract untouched"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "Codegen check: 0.11.0, 49 operations, Go interface / TS paths / manifest reproducible"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): getByLabel(/版本标识/) timeout — drawer form labels were not programmatically associated with their inputs; fixed with htmlFor/id in CreateVersionDrawer, EditVersionDialog and ProjectSettingsView"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): strict-mode violation on 关闭 (dialog ✕ aria-label vs footer button); scoped with exact: true"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): strict-mode violation on 取消 (settings header button behind the archive modal); scoped to the 归档项目 AirPLM dialog"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 0,
+      "result": "Final run passed: 9 new P2-T011 screenshots (registry desktop, create drawer key hint, duplicate-409, default switched, one-way status edit, archived frozen detail, settings saved, archive confirmation, 768 responsive); 60 prior screenshots and report.json historical entries preserved"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): the client-side contract validator refused to send PATCH updateProjectVersion without the required if-match header, so the planned 428 probe never reached the server; the 428 case now uses raw fetch with an explanatory comment (the validator correctly rejects the request shape)"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "exitCode": 1,
+      "result": "Intermediate failure (honest record): strict-mode violation on 取消 between the settings header button and the archive confirmation dialog in the real-browser section; scoped to the dialog"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "exitCode": 0,
+      "result": "Final run passed: real Docker PostgreSQL/RustFS/Go server + headless browser, 339 requests AND responses validated against OpenAPI 0.11.0 (T010's 298 regression base preserved). P2-T011 coverage: registry exposes P2-T006 version; create v9.9 active; duplicate key 409 VERSION_KEY_EXISTS; idempotent exact replay + changed body 409; missing If-Match 428 (raw fetch); rename rotates ETag; stale If-Match 412; active→maintenance 200; reverse maintenance→active 422 /status; same-status no-op 200 with token rotation; default switch moves only the Project pointer (version ETag unchanged; SQL asserts no working copy gained the new applicable_product_version_ids entry); archiving current default 422 /status; direct active→archived 200 for non-default; archived version write 409 ARCHIVED with read 200; archived default candidate 422 /defaultProductVersionId; clearing default then archiving 200; real browser UI create + inline duplicate-key error + 设为默认 (SQL asserts projects.default_product_version_id) + settings dirty/cancel/save round-trip (SQL asserts default changed, name untouched); archive confirmation gated by exact project name with no archive on cancel (SQL asserts lifecycle active); viewer createProjectVersion 403; archived Project create/updateProject 409 ARCHIVED with registry and representation reads 200"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T011-audit.mjs",
+      "exitCode": 0,
+      "result": "Fixed-baseline audit passed at Review and re-run at Done: SHA-1 byte comparison of every historical file, registry limited to the P2-T011 entry, 15 migrations, 60 prior screenshots, 93 other Issues and 9 Gates untouched, OpenAPI kept at 0.11.0"
+    }
+  ]
+}

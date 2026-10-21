@@ -54,7 +54,11 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
                   ? "素材库"
                   : activeRoute === "snippets"
                     ? "复用内容"
-                    : activeRoute
+                    : activeRoute === "versions"
+                      ? "版本管理"
+                      : activeRoute === "settings"
+                        ? "项目设置"
+                        : activeRoute
         }
         onNavigateToHub={onNavigateToHub}
       />

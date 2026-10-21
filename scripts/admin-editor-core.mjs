@@ -1487,11 +1487,362 @@ try {
     "PASS: P2-T010 real Core snippet draft/ETag rotation, 412/409 guards, exact revision freeze+approve, no silent consumer upgrade, explicit upgrade, 422 invalid/unapproved refs, reverse lookup, viewer 403, archive freeze with references intact",
   );
 
+  // P2-T011: Real Core product versions & project settings — registry
+  // visibility, per-Project key uniqueness, idempotent replay, If-Match
+  // preconditions, the one-way status machine, default-pointer eligibility
+  // and the frozen archived terminal (ADR-013)
+  const versionRegistryRes = await contractFetch(
+    base + "/projects/project-airplm/versions?limit=100",
+    { headers: { Authorization: auth.Authorization } },
+  );
+  assert.equal(versionRegistryRes.status, 200);
+  /** @type {{ items: { key: string; versionId: string; status: string }[] }} */
+  const versionRegistry = await versionRegistryRes.json();
+  assert(
+    versionRegistry.items.some((v) => v.key === "v1.0"),
+    "registry exposes the P2-T006 version",
+  );
+  const managedVersion = await create("/projects/project-airplm/versions", {
+    key: "v9.9",
+    name: "P2-T011 治理验证版",
+  });
+  assert.equal(managedVersion.status, "active");
+  const v99Get = await contractFetch(
+    base + `/versions/${managedVersion.versionId}`,
+    { headers: { Authorization: auth.Authorization } },
+  );
+  assert.equal(v99Get.status, 200);
+  const v99Etag1 = etagOf(v99Get);
+  // Duplicate key in the same Project is 409 VERSION_KEY_EXISTS
+  const duplicateKeyRes = await contractFetch(
+    base + "/projects/project-airplm/versions",
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({ key: "v9.9", name: "同项目重复 key" }),
+    },
+  );
+  assert.equal(duplicateKeyRes.status, 409);
+  assert.equal((await duplicateKeyRes.json()).code, "VERSION_KEY_EXISTS");
+  // Exact idempotent replay returns the identical version; a changed body is rejected
+  const replayKey = crypto.randomUUID();
+  const replayBody = JSON.stringify({ key: "v9.8", name: "幂等重放版" });
+  const replayRes1 = await contractFetch(
+    base + "/projects/project-airplm/versions",
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": replayKey },
+      body: replayBody,
+    },
+  );
+  assert.equal(replayRes1.status, 201);
+  const replayVersion = await replayRes1.json();
+  const replayRes2 = await contractFetch(
+    base + "/projects/project-airplm/versions",
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": replayKey },
+      body: replayBody,
+    },
+  );
+  assert.equal(replayRes2.status, 201);
+  assert.equal((await replayRes2.json()).versionId, replayVersion.versionId);
+  const replayConflict = await contractFetch(
+    base + "/projects/project-airplm/versions",
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": replayKey },
+      body: JSON.stringify({ key: "v9.8", name: "换体重放" }),
+    },
+  );
+  assert.equal(replayConflict.status, 409);
+  // Missing If-Match is 428 (raw fetch: the contract validator correctly
+  // refuses to even send a PATCH without the required if-match header)
+  const noPrecondition = await fetch(
+    base + `/versions/${managedVersion.versionId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth },
+      body: JSON.stringify({ name: "无条件改名" }),
+    },
+  );
+  assert.equal(noPrecondition.status, 428);
+  const renameRes = await contractFetch(
+    base + `/versions/${managedVersion.versionId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": v99Etag1 },
+      body: JSON.stringify({ name: "P2-T011 维护中版本" }),
+    },
+  );
+  assert.equal(renameRes.status, 200);
+  const v99Etag2 = etagOf(renameRes);
+  assert.notEqual(v99Etag2, v99Etag1);
+  const staleRename = await contractFetch(
+    base + `/versions/${managedVersion.versionId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": v99Etag1 },
+      body: JSON.stringify({ name: "过期改名" }),
+    },
+  );
+  assert.equal(staleRename.status, 412);
+  // active→maintenance advances; maintenance→active is 422 /status; the
+  // same-status write is a 200 no-op that still rotates the token
+  const advanceRes = await contractFetch(
+    base + `/versions/${managedVersion.versionId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": v99Etag2 },
+      body: JSON.stringify({ status: "maintenance" }),
+    },
+  );
+  assert.equal(advanceRes.status, 200);
+  assert.equal((await advanceRes.json()).status, "maintenance");
+  const v99Etag3 = etagOf(advanceRes);
+  const reverseRes = await contractFetch(
+    base + `/versions/${managedVersion.versionId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": v99Etag3 },
+      body: JSON.stringify({ status: "active" }),
+    },
+  );
+  assert.equal(reverseRes.status, 422);
+  assert.equal((await reverseRes.json()).errors[0].pointer, "/status");
+  const noopRes = await contractFetch(
+    base + `/versions/${managedVersion.versionId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": v99Etag3 },
+      body: JSON.stringify({ status: "maintenance" }),
+    },
+  );
+  assert.equal(noopRes.status, 200);
+  const v99Etag4 = etagOf(noopRes);
+  assert.notEqual(v99Etag4, v99Etag3);
+  // Switching the Project default moves only the Project pointer: the
+  // version ETag is untouched and existing applicability is never rewritten
+  const projectGet = await contractFetch(base + "/projects/project-airplm", {
+    headers: { Authorization: auth.Authorization },
+  });
+  assert.equal(projectGet.status, 200);
+  const setDefaultRes = await contractFetch(base + "/projects/project-airplm", {
+    method: "PATCH",
+    headers: { ...auth, "If-Match": etagOf(projectGet) },
+    body: JSON.stringify({
+      defaultProductVersionId: managedVersion.versionId,
+    }),
+  });
+  assert.equal(setDefaultRes.status, 200);
+  assert.equal(
+    (await setDefaultRes.json()).defaultProductVersionId,
+    managedVersion.versionId,
+  );
+  const setDefaultEtag = etagOf(setDefaultRes);
+  const afterDefaultGet = await contractFetch(
+    base + `/versions/${managedVersion.versionId}`,
+    { headers: { Authorization: auth.Authorization } },
+  );
+  assert.equal(etagOf(afterDefaultGet), v99Etag4);
+  assert.equal(
+    query(
+      `SELECT count(*) FROM document_working_copies WHERE document_id='${id}' AND applicable_product_version_ids ? '${managedVersion.versionId}'`,
+    ),
+    "0",
+  );
+  // Archiving the current default is 422 /status without any mutation
+  const archiveDefaultRes = await contractFetch(
+    base + `/versions/${managedVersion.versionId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": v99Etag4 },
+      body: JSON.stringify({ status: "archived" }),
+    },
+  );
+  assert.equal(archiveDefaultRes.status, 422);
+  assert.equal((await archiveDefaultRes.json()).errors[0].pointer, "/status");
+  // Direct active→archived is allowed for a non-default version; archived
+  // versions reject every write (409 ARCHIVED) but stay readable
+  const directTarget = await create("/projects/project-airplm/versions", {
+    key: "v9.7",
+    name: "直接归档版",
+  });
+  const directGet = await contractFetch(
+    base + `/versions/${directTarget.versionId}`,
+    { headers: { Authorization: auth.Authorization } },
+  );
+  const directArchive = await contractFetch(
+    base + `/versions/${directTarget.versionId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": etagOf(directGet) },
+      body: JSON.stringify({ status: "archived" }),
+    },
+  );
+  assert.equal(directArchive.status, 200);
+  const frozenWrite = await contractFetch(
+    base + `/versions/${directTarget.versionId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": etagOf(directArchive) },
+      body: JSON.stringify({ name: "唤醒尝试" }),
+    },
+  );
+  assert.equal(frozenWrite.status, 409);
+  assert.equal((await frozenWrite.json()).code, "ARCHIVED");
+  const frozenRead = await contractFetch(
+    base + `/versions/${directTarget.versionId}`,
+    { headers: { Authorization: auth.Authorization } },
+  );
+  assert.equal(frozenRead.status, 200);
+  assert.equal((await frozenRead.json()).status, "archived");
+  // An archived version can never become the default (422)
+  const archivedDefaultRes = await contractFetch(
+    base + "/projects/project-airplm",
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": setDefaultEtag },
+      body: JSON.stringify({ defaultProductVersionId: directTarget.versionId }),
+    },
+  );
+  assert.equal(archivedDefaultRes.status, 422);
+  assert.equal(
+    (await archivedDefaultRes.json()).errors[0].pointer,
+    "/defaultProductVersionId",
+  );
+  // Clearing the default first releases the guard, then archiving succeeds
+  const clearDefault = await contractFetch(base + "/projects/project-airplm", {
+    method: "PATCH",
+    headers: { ...auth, "If-Match": setDefaultEtag },
+    body: JSON.stringify({ defaultProductVersionId: null }),
+  });
+  assert.equal(clearDefault.status, 200);
+  assert.equal((await clearDefault.json()).defaultProductVersionId, null);
+  const archiveNow = await contractFetch(
+    base + `/versions/${managedVersion.versionId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": v99Etag4 },
+      body: JSON.stringify({ status: "archived" }),
+    },
+  );
+  assert.equal(archiveNow.status, 200);
+  assert.equal((await archiveNow.json()).status, "archived");
+  console.log(
+    "PASS: P2-T011 real Core version registry — key uniqueness 409, idempotent replay, 428/412 preconditions, one-way status machine with 422 reverse, default switch without version token rotation or applicability rewrite, archived default guard, frozen archived terminal",
+  );
+
   await page.getByRole("button", { name: "归档", exact: true }).click();
   await page.getByRole("button", { name: "确认归档", exact: true }).click();
   await page.getByText(/文档、空间或项目已冻结/).waitFor();
   await assert.rejects(
     client.save(id, "zh-CN", session.draft, afterBrowser.draft.etag),
+  );
+  // P2-T011 UI: the real browser drives the version registry and the
+  // project settings page against the connected Core API
+  await page.goto(
+    `http://127.0.0.1:${frontendAddress.port}/#/project/airplm/versions`,
+  );
+  await page
+    .getByRole("button", { name: "连接 Core API", exact: true })
+    .click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page
+    .getByRole("heading", { name: "产品版本管理" })
+    .waitFor({ timeout: 10000 });
+  await page.getByRole("row", { name: /v9\.9/ }).waitFor();
+  const uiVersionKey = `v${Date.now().toString(36)}`;
+  await page.getByRole("button", { name: "新建产品版本" }).click();
+  await page.getByRole("dialog", { name: "新建产品版本" }).waitFor();
+  await page.getByLabel(/版本标识/).fill(uiVersionKey);
+  await page.getByLabel(/显示名称/).fill("浏览器 UI 集成版");
+  await page.getByRole("button", { name: "确认创建" }).click();
+  await page.getByText(`产品版本 ${uiVersionKey} 已创建`).waitFor();
+  // The duplicate key surfaces the contract problem code as an inline error
+  await page.getByRole("button", { name: "新建产品版本" }).click();
+  await page.getByRole("dialog", { name: "新建产品版本" }).waitFor();
+  await page.getByLabel(/版本标识/).fill(uiVersionKey);
+  await page.getByLabel(/显示名称/).fill("重复 key");
+  await page.getByRole("button", { name: "确认创建" }).click();
+  await page.getByText(/版本标识已存在/).waitFor();
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("dialog", { name: "新建产品版本" })
+    .waitFor({ state: "hidden" });
+  // Promote the fresh version to the Project default through updateProject
+  await page
+    .getByRole("row", { name: new RegExp(uiVersionKey) })
+    .getByRole("button", { name: "设为默认" })
+    .click();
+  await page.getByText(`默认产品版本已切换为 ${uiVersionKey}`).waitFor();
+  assert.equal(
+    query(
+      "SELECT key FROM project_versions WHERE id=(SELECT default_product_version_id FROM projects WHERE id='project-airplm')",
+    ),
+    uiVersionKey,
+  );
+  // Project settings: dirty indicator, cancel restores the server state,
+  // save PATCHes only the changed default under If-Match
+  await page.goto(
+    `http://127.0.0.1:${frontendAddress.port}/#/project/airplm/settings`,
+  );
+  await page
+    .getByRole("button", { name: "连接 Core API", exact: true })
+    .click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page
+    .getByRole("heading", { name: "项目设置" })
+    .waitFor({ timeout: 10000 });
+  const v10 = versionRegistry.items.find((v) => v.key === "v1.0");
+  assert(v10);
+  await page
+    .getByLabel("切换默认产品版本")
+    .selectOption({ value: v10.versionId });
+  await page.getByText("未保存的更改").waitFor();
+  await page.getByRole("button", { name: "取消" }).click();
+  await page.getByText("未保存的更改").waitFor({ state: "hidden" });
+  await page
+    .getByLabel("切换默认产品版本")
+    .selectOption({ value: v10.versionId });
+  await page.getByText("未保存的更改").waitFor();
+  await page.getByRole("button", { name: "保存更改" }).click();
+  await page.getByText("项目设置已保存").waitFor();
+  assert.equal(
+    query(
+      "SELECT default_product_version_id FROM projects WHERE id='project-airplm'",
+    ),
+    v10.versionId,
+  );
+  assert.equal(
+    query("SELECT name FROM projects WHERE id='project-airplm'"),
+    "AirPLM",
+  );
+  // The danger-zone confirmation requires the exact project name and never
+  // archives on cancel
+  await page.getByRole("button", { name: "归档此项目..." }).click();
+  await page.getByRole("dialog", { name: "归档项目 AirPLM" }).waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "确认归档" }).isDisabled(),
+    true,
+  );
+  await page.getByPlaceholder("AirPLM").fill("AirPLM");
+  assert.equal(
+    await page.getByRole("button", { name: "确认归档" }).isDisabled(),
+    false,
+  );
+  await page
+    .getByRole("dialog", { name: "归档项目 AirPLM" })
+    .getByRole("button", { name: "取消" })
+    .click();
+  assert.equal(
+    query("SELECT lifecycle FROM projects WHERE id='project-airplm'"),
+    "active",
+  );
+  console.log(
+    "PASS: P2-T011 real browser — version create, duplicate-key 409 inline error, default promotion, settings dirty/cancel/save round-trip, archive confirmation gated by exact name",
   );
   const frozenDocument = await create(`/spaces/${space.spaceId}/documents`, {
     locale: "zh-CN",
@@ -1548,6 +1899,16 @@ try {
     },
   );
   assert.equal(viewerCreateAsset.status, 403);
+  // P2-T011: version governance stays administrator-only (manage_project)
+  const viewerCreateVersion = await contractFetch(
+    base + "/projects/project-airplm/versions",
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({ key: "v-viewer", name: "viewer 越权创建" }),
+    },
+  );
+  assert.equal(viewerCreateVersion.status, 403);
 
   query(
     "UPDATE project_memberships SET role='administrator' WHERE project_id='project-airplm' AND user_id='editor-user';",
@@ -1593,6 +1954,38 @@ try {
     },
   );
   await archiveParent("/projects/project-airplm/archive");
+  // P2-T011: an archived Project freezes version and settings writes while
+  // the registry and the Project representation stay readable
+  const frozenCreate = await contractFetch(
+    base + "/projects/project-airplm/versions",
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({ key: "v10", name: "归档后创建" }),
+    },
+  );
+  assert.equal(frozenCreate.status, 409);
+  assert.equal((await frozenCreate.json()).code, "ARCHIVED");
+  const frozenProjectRead = await contractFetch(
+    base + "/projects/project-airplm",
+    { headers: { Authorization: auth.Authorization } },
+  );
+  assert.equal(frozenProjectRead.status, 200);
+  const frozenSettings = await contractFetch(
+    base + "/projects/project-airplm",
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": etagOf(frozenProjectRead) },
+      body: JSON.stringify({ name: "归档后改名" }),
+    },
+  );
+  assert.equal(frozenSettings.status, 409);
+  const frozenList = await contractFetch(
+    base + "/projects/project-airplm/versions?limit=100",
+    { headers: { Authorization: auth.Authorization } },
+  );
+  assert.equal(frozenList.status, 200);
+  assert((await frozenList.json()).items.length >= 4);
   const projectSession = new EditorSession(
     client,
     await client.load(projectDocument.documentId, "zh-CN"),

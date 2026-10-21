@@ -21,6 +21,16 @@ const SnippetEditorView = React.lazy(() =>
     default: module.SnippetEditorView,
   })),
 );
+const VersionManagementView = React.lazy(() =>
+  import("../versions/VersionManagementView.tsx").then((module) => ({
+    default: module.VersionManagementView,
+  })),
+);
+const ProjectSettingsView = React.lazy(() =>
+  import("../settings/ProjectSettingsView.tsx").then((module) => ({
+    default: module.ProjectSettingsView,
+  })),
+);
 
 interface WorkspaceSlotProps {
   currentProject: Project;
@@ -205,6 +215,26 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
             window.location.hash = `/project/${currentProject.name.toLowerCase()}/documents?documentId=${documentId}`;
           }}
         />
+      </React.Suspense>
+    );
+  }
+
+  // P2-T011 产品版本管理与项目设置 (对应原型 f02bdc8ccb33426b8de9c424de5f7339 / 8c2535dcecfb4c51a60002373fcbfb38)
+  if (activeRoute === "versions" || activeRoute === "settings") {
+    const demo = editorParams.get("demo") === "fixture";
+    return (
+      <React.Suspense
+        fallback={
+          <main role="status" className="p-10">
+            正在加载{activeRoute === "versions" ? "版本管理" : "项目设置"}…
+          </main>
+        }
+      >
+        {activeRoute === "versions" ? (
+          <VersionManagementView currentProject={currentProject} demo={demo} />
+        ) : (
+          <ProjectSettingsView currentProject={currentProject} demo={demo} />
+        )}
       </React.Suspense>
     );
   }

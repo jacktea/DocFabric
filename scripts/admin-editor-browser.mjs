@@ -31,7 +31,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T010-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T011-" && fs.existsSync(file)) {
       const existing = previousReport.find(
         (/** @type {{scenario:string}} */ r) => r.scenario === scenario,
       );
@@ -880,6 +880,151 @@ export async function editorScreenshots(baseUrl, outputDir) {
 
     console.log(
       "PASS: P2-T010 snippet library, independent editor with freeze+approve, explicit consumer upgrade, and 768 responsive",
+    );
+
+    // P2-T011: product version management + project settings (fixture mode)
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`${baseUrl}/#/project/airplm/versions?demo=fixture`);
+    await page.getByRole("heading", { name: "产品版本管理" }).waitFor();
+    await page.getByText("产品版本列表（共 3 个版本）").waitFor();
+    await page.getByRole("row", { name: /v3\.0/ }).getByText("★ 是").waitFor();
+
+    // 1. Desktop version registry with status badges, default marker and
+    // the frozen semantics footer
+    await shot(
+      "version-registry-desktop",
+      "1440 产品版本管理主视图（独立分类维度、状态徽章、默认标记、架构与语义约定页脚）",
+      "P2-T011-",
+    );
+
+    // 2. Create drawer: immutable key hint, invalid shape guidance, then a
+    // duplicate-key 409 surfaced inline
+    await page.getByRole("button", { name: "新建产品版本" }).click();
+    await page.getByRole("dialog", { name: "新建产品版本" }).waitFor();
+    await page.getByLabel(/版本标识/).fill("bad key!");
+    await page.getByText(/形状要求/).waitFor();
+    await page.getByLabel(/显示名称/).fill("AirPLM 3.1 智造协同版");
+    await shot(
+      "version-create-drawer-key-hint",
+      "新建产品版本抽屉（key 创建后一键锁定、形状校验提示；无初始状态/站点关联/设为默认输入）",
+      "P2-T011-",
+    );
+    await page.getByLabel(/版本标识/).fill("v3.0");
+    await page.getByRole("button", { name: "确认创建" }).click();
+    await page.getByText(/版本标识已存在/).waitFor();
+    await shot(
+      "version-create-duplicate-409",
+      "同项目重名 key 的 409 VERSION_KEY_EXISTS 抽屉内联错误（跨项目重名合法）",
+      "P2-T011-",
+    );
+    await page.getByLabel(/版本标识/).fill("v3.1");
+    await page.getByRole("button", { name: "确认创建" }).click();
+    await page.getByText("产品版本 v3.1 已创建").waitFor();
+    await page
+      .getByRole("row", { name: /v3\.1/ })
+      .getByText("活跃支持")
+      .waitFor();
+
+    // 3. Default switch moves only the Project pointer
+    await page
+      .getByRole("row", { name: /v3\.1/ })
+      .getByRole("button", { name: "设为默认" })
+      .click();
+    await page.getByText("默认产品版本已切换为 v3.1").waitFor();
+    await page.getByRole("row", { name: /v3\.1/ }).getByText("★ 是").waitFor();
+    await shot(
+      "version-default-switched",
+      "设为默认仅切换 Project 默认指针（★ 标记移动；只影响后续新建，不改写既有适用范围）",
+      "P2-T011-",
+    );
+
+    // 4. One-way status advance then the frozen archived terminal
+    await page
+      .getByRole("row", { name: /v2\.1/ })
+      .getByRole("button", { name: "编辑" })
+      .click();
+    await page.getByRole("heading", { name: "编辑版本 · v2.1" }).waitFor();
+    await page.getByLabel("状态推进（单向）").selectOption("archived");
+    await shot(
+      "version-edit-one-way-status",
+      "版本编辑弹窗（key 不可变、状态仅单向推进；逆向流转与恢复不存在）",
+      "P2-T011-",
+    );
+    await page.getByRole("button", { name: "保存修改" }).click();
+    await page.getByText(/v2\.1 已归档：冻结终态/).waitFor();
+    await page
+      .getByRole("row", { name: /v2\.1/ })
+      .getByRole("button", { name: "查看详情" })
+      .click();
+    await page.getByText("版本详情 · v2.1").waitFor();
+    await page.getByText(/已归档为冻结终态/).waitFor();
+    await shot(
+      "version-archived-frozen-detail",
+      "已归档版本的冻结终态详情（一切写操作被拒绝，读取与既有引用保持有效）",
+      "P2-T011-",
+    );
+    await page.getByRole("button", { name: "关闭", exact: true }).click();
+
+    // 5. Project settings: dirty indicator, cancel restores, save persists
+    await page.goto(`${baseUrl}/#/project/airplm/settings?demo=fixture`);
+    await page.getByRole("heading", { name: "项目设置" }).waitFor();
+    await page
+      .getByLabel("切换默认产品版本")
+      .selectOption("version-airplm-v21");
+    await page.getByText("未保存的更改").waitFor();
+    await page.getByRole("button", { name: "取消" }).click();
+    await page.getByText("未保存的更改").waitFor({ state: "hidden" });
+    await page
+      .getByLabel("切换默认产品版本")
+      .selectOption("version-airplm-v21");
+    await page.getByRole("button", { name: "保存更改" }).click();
+    await page.getByText("项目设置已保存").waitFor();
+    await shot(
+      "project-settings-saved",
+      "项目设置保存成功（Dirty/取消/保存一致；默认版本仅影响后续新建，改默认语言绝不修改已有文档变体）",
+      "P2-T011-",
+    );
+
+    // 6. Danger zone: archive confirmation gated by the exact project name
+    await page.getByRole("button", { name: "归档此项目..." }).click();
+    await page.getByRole("dialog", { name: "归档项目 AirPLM" }).waitFor();
+    assert.equal(
+      await page.getByRole("button", { name: "确认归档" }).isDisabled(),
+      true,
+    );
+    await page.getByPlaceholder("AirPLM").fill("AirPLM");
+    await shot(
+      "project-archive-confirmation",
+      "项目归档二次确认（输入精确项目名称解锁；单向冻结新建/编辑/新发布构建，既有线上站点保留）",
+      "P2-T011-",
+    );
+    await page
+      .getByRole("dialog", { name: "归档项目 AirPLM" })
+      .getByRole("button", { name: "取消" })
+      .click();
+    await page
+      .getByRole("dialog", { name: "归档项目 AirPLM" })
+      .waitFor({ state: "hidden" });
+
+    // 7. Responsive 768px version registry without horizontal overflow
+    await page.setViewportSize({ width: 768, height: 1000 });
+    await page.goto(`${baseUrl}/#/project/airplm/versions?demo=fixture`);
+    await page.getByRole("heading", { name: "产品版本管理" }).waitFor();
+    await page.getByText("产品版本列表（共 3 个版本）").waitFor();
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "768 version view must not have horizontal overflow",
+    );
+    await shot(
+      "version-responsive-768",
+      "768 移动端产品版本管理响应式自适应布局（横向滚动保护）",
+      "P2-T011-",
+    );
+
+    console.log(
+      "PASS: P2-T011 version registry create/duplicate-409/default switch, one-way status freeze, settings dirty/cancel/save and archive confirmation, and 768 responsive",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(
