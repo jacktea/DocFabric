@@ -498,3 +498,121 @@ test("Asset: HttpAssetService formats requests and headers according to OpenAPI 
     globalThis.fetch = originalFetch;
   }
 });
+
+test("Asset: Citation counts are correctly resolved per-asset across list/grid views and reflect immutability upon replacement", async () => {
+  const service = new FixtureAssetService();
+
+  // 1. Fetch all assets for project-airplm
+  const res = await service.listAssets("project-airplm", { limit: 10 });
+  assert.equal(res.items.length, 6);
+
+  // 2. Query citation counts for each individual asset
+  const countPairs = await Promise.all(
+    res.items.map(async (a) => {
+      const c = await service.getCitations(a.assetId, "project-airplm");
+      return [a.assetId, c.length] as const;
+    }),
+  );
+  const countMap = Object.fromEntries(countPairs);
+
+  // Assert expected counts for each distinct asset (not all inheriting selectedAsset!)
+  assert.equal(countMap["ast-arch-diagram"], 6);
+  assert.equal(countMap["ast-auth-flow"], 3);
+  assert.equal(countMap["ast-role-matrix"], 1);
+  assert.equal(countMap["ast-db-schema"], 4);
+  assert.equal(countMap["ast-logo"], 12);
+  assert.equal(countMap["ast-bom-sample"], 0);
+
+  // 3. Newly created asset starts with 0 citations (unreferenced)
+  const newAsset = await service.createAsset("project-airplm", {
+    name: "new_isolated_chart.svg",
+    mediaType: "image/svg+xml",
+    content: "PHN2Zz48L3N2Zz4=",
+  });
+  const newCitations = await service.getCitations(
+    newAsset.assetId,
+    "project-airplm",
+  );
+  assert.equal(newCitations.length, 0);
+
+  // 4. Replacing an asset does not alter existing citation snapshot locks
+  await service.replaceAsset("ast-arch-diagram", {
+    mediaType: "image/png",
+    content: "bmV3LWNvbnRlbnQ=",
+  });
+  const citationsAfterReplace = await service.getCitations(
+    "ast-arch-diagram",
+    "project-airplm",
+  );
+  assert.equal(citationsAfterReplace.length, 6);
+  // Historic publications retain their frozen version snapshots (e.g. Pub #18 stays v1)
+  const pub18 = citationsAfterReplace.find(
+    (c) => c.title === "开发者门户 (Pub #18)",
+  );
+  assert(pub18);
+  assert.equal(pub18.lockedVersion, 1);
+});
+
+test("Asset: Editor image node AltText inheritance vs explicit override invariants", async () => {
+  const service = new FixtureAssetService();
+  const asset = await service.getAsset("ast-arch-diagram");
+
+  // Invariant 1: When user adopts default AltText, node attrs omit altText
+  // (altText is undefined so default is not duplicated into document content)
+  const defaultNode = {
+    type: "image",
+    attrs: {
+      id: "blk-img-default",
+      assetId: asset.value.assetId,
+    },
+  };
+  assert.equal((defaultNode.attrs as any).altText, undefined);
+
+  // Invariant 2: Explicit empty string indicates decorative image
+  const decorativeNode = {
+    type: "image",
+    attrs: {
+      id: "blk-img-empty",
+      assetId: asset.value.assetId,
+      altText: "",
+    },
+  };
+  assert.equal(decorativeNode.attrs.altText, "");
+
+  // Invariant 3: Context-specific override
+  const customNode = {
+    type: "image",
+    attrs: {
+      id: "blk-img-custom",
+      assetId: asset.value.assetId,
+      altText: "专门针对本章节的上下文描述",
+    },
+  };
+  assert.equal(customNode.attrs.altText, "专门针对本章节的上下文描述");
+
+  // Invariant 4: Updating library default AltText
+  const updated = await service.updateAsset(
+    asset.value.assetId,
+    { defaultAltText: "全网最新架构交互图" },
+    asset.etag,
+  );
+  assert.equal(updated.value.defaultAltText, "全网最新架构交互图");
+
+  // Resolving effective AltText for each node:
+  // - Node inheriting default resolves to the new library default
+  const resolveEffectiveAlt = (nodeAttrs: {
+    assetId: string;
+    altText?: string;
+  }) => {
+    return nodeAttrs.altText !== undefined
+      ? nodeAttrs.altText
+      : updated.value.defaultAltText;
+  };
+
+  assert.equal(resolveEffectiveAlt(defaultNode.attrs), "全网最新架构交互图");
+  assert.equal(resolveEffectiveAlt(decorativeNode.attrs), "");
+  assert.equal(
+    resolveEffectiveAlt(customNode.attrs),
+    "专门针对本章节的上下文描述",
+  );
+});

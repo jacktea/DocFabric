@@ -5,7 +5,7 @@ import { Icon } from "../common/Icon.tsx";
 
 export interface AssetPickerResult {
   assetId: string;
-  altText: string;
+  altText?: string;
   assetName: string;
 }
 
@@ -38,6 +38,9 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
     initialAssetId ?? null,
   );
   const [altText, setAltText] = useState(initialAltText ?? "");
+  const [isOverridden, setIsOverridden] = useState(
+    initialAltText !== undefined,
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -78,14 +81,19 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
 
   const handleSelectAsset = (asset: Asset) => {
     setSelectedAssetId(asset.assetId);
-    setAltText(asset.defaultAltText);
+    if (!isOverridden) {
+      setAltText(asset.defaultAltText);
+    }
   };
 
   const handleConfirm = () => {
     if (!selectedAsset) return;
     onSelect({
       assetId: selectedAsset.assetId,
-      altText,
+      altText:
+        isOverridden && altText !== selectedAsset.defaultAltText
+          ? altText
+          : undefined,
       assetName: selectedAsset.name,
     });
   };
@@ -216,15 +224,36 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
               type="text"
               aria-label="已配 Alt"
               className="flex-1 h-7 px-2.5 text-xs bg-white border border-slate-200 rounded-md outline-none focus:border-indigo-600"
-              placeholder="留空为默认/显式空；覆写仅在当前文档生效"
+              placeholder={
+                selectedAsset
+                  ? `默认: “${selectedAsset.defaultAltText || "无"}”`
+                  : "留空为默认"
+              }
               value={altText}
-              onChange={(e) => setAltText(e.target.value)}
+              onChange={(e) => {
+                setAltText(e.target.value);
+                setIsOverridden(true);
+              }}
             />
+            {isOverridden && (
+              <button
+                type="button"
+                className="text-indigo-600 hover:underline text-[11px] shrink-0 cursor-pointer"
+                onClick={() => {
+                  setAltText(selectedAsset?.defaultAltText ?? "");
+                  setIsOverridden(false);
+                }}
+              >
+                恢复默认
+              </button>
+            )}
           </div>
 
           <div className="flex items-center justify-between pt-1">
             <p className="text-[11px] text-slate-400">
-              AltText 继承素材默认值，覆写不修改素材库元数据
+              {isOverridden && altText !== selectedAsset?.defaultAltText
+                ? "当前为节点独立覆写，不会修改素材库元数据"
+                : "继承素材库默认 AltText，节点不保存独立副本"}
             </p>
             <div className="flex items-center gap-2">
               <button

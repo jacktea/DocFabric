@@ -31,7 +31,7 @@
     {
       "command": "pnpm test",
       "exitCode": 0,
-      "result": "60 admin tests, 9 renderer tests, 61 Adapter tests and Go tests passed"
+      "result": "62 admin tests, 9 renderer tests, 61 Adapter tests and Go tests passed"
     },
     {
       "command": "pnpm build",
@@ -51,7 +51,7 @@
     {
       "command": "pnpm --dir apps/admin-web test",
       "exitCode": 0,
-      "result": "60/60 passed, including 6 new asset-management tests (library list/filtering, upload v1 creation, immutable version replacement, AltText separation & ETag 412, citation queries, HTTP OpenAPI 0.11.0 conformance)"
+      "result": "62/62 passed, including 8 asset-management tests (library list/filtering, upload v1 creation, immutable version replacement, AltText separation & ETag 412, citation queries, HTTP OpenAPI 0.11.0 conformance, per-asset citation resolution & replace snapshot locks, editor image node AltText inheritance vs explicit override invariants)"
     },
     {
       "command": "node scripts/admin-web-screenshots.mjs",

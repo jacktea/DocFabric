@@ -10,6 +10,9 @@
 1. **草稿恢复缓存隔离清理**：在执行浏览器全流程回归时，前序 P2-T007 模拟离线崩溃后遗留在浏览器 `localStorage` 中的草稿恢复标记（`recoveryPending`）会导致文档编辑器渲染“发现本地未保存草稿”提示并禁用“＋”（插入内容块）按钮。修复为：在截图自动化脚本进入编辑器时，检测到该提示后显式调用“丢弃缓存并重新加载”以干净状态加载文档，确保块插入菜单与素材选择器稳定可用。
 2. **模态框 Escape 键全局捕获**：在选定原型 `f5f6ecadf7ca4b28b1e19c302a8c1a86` 对话框交互核对中，原实现仅在 `role="dialog"` 容器的局部按键事件中监听 Esc，若焦点落于外部元素则可能漏触发。修复为：在 `AssetManagementView` 和 `AssetPickerModal` 中均增加 `useEffect` 全局 `keydown` 监听，确保无障碍（a11y）标准下的键盘 Esc 操作在任意焦点状态下均能可靠关闭模态框。
 3. **Core 集成测试 JSDoc 强类型签名**：针对 Core 物理集成测试脚本 `admin-editor-core.mjs` 中对素材列表条目的类型推断，明确补充 `(/** @type {{assetId: string, currentVersion: number}} */ a)` JSDoc 注解，彻底杜绝隐式 any，顺利通过根项目 strict `tsc` 校验。
+4. **列表/网格视图引用计数穿帮与全局污染修复**：原实现每行直接读取 `citations.length`（仅代表当前选中素材），导致选中 6 处引用的素材时全表所有行均显示为“6 处引用”；网格视图通过硬编码 ID 判断伪引用计数。修复为：引入 `citationCounts: Record<string, number>` 字典映射，按行精准读取每个素材自身的引用数；删除了硬编码分支，接入真实动态解析。补全 `ast-logo` 对应的全部 12 项原型引用快照明细（`cit-15` 至 `cit-26`），彻底杜绝 Mock 数据矛盾。
+5. **KDoc 规范与 AltText 分离继承语义落地**：依据 `kdoc-schema` 规范——“image 的 altText 省略表示采用解析时素材默认值，空字符串表示显式空覆写，非空字符串表示上下文覆写；默认 AltText 不复制进 image”。修复了原实现在选择素材时强行将默认 AltText 作为覆写值写入节点 `attrs.altText` 的重大缺陷；支持用户未覆写时 `altText` 为 `undefined`（节点完全省略 `altText`，未来素材库默认值变更可自动继承），仅在用户修改或置为空字符串（装饰图）时才生成显式覆写；在编辑器属性侧栏为已覆写节点新增“恢复默认”清空覆写能力。
+6. **对齐设计评审决策与非阻塞内联反馈**：删除上传队列横幅中被评审明令禁止的“独立后台线程处理”文案；在版本历史弹窗中移除直接展示内部伪 SHA-256 hash 字符串，改为展示格式与尺寸；清除破坏性浏览器 `alert()` 弹窗，改造为内联反馈提示 `setFeedbackMsg` 与 `setError`。
 
 ## 逐项复核
 
@@ -23,7 +26,7 @@
 ## 复验与结论
 
 - 根六项检查 `pnpm toolchain:check`、`pnpm lint`、`pnpm test`、`pnpm build`、`pnpm validate-contracts`、`pnpm codegen:check` 全部 exit 0。
-- 前端测试 60/60 全部通过（包含 6 项素材管理单元测试）。
+- 前端测试 62/62 全部通过（包含 8 项素材管理单元测试，覆盖各资产独立引用计数解析、不可变快照锁定与 AltText 继承/覆写不变量）。
 - 真实 Core / PostgreSQL / S3 集成 263 次请求/响应契约校验通过。
 - 浏览器截图生成 5 张 P2-T009 截图，49 张历史截图保留，report 累计 54 项。
 - 固定基线审计脚本 `P2-T009-audit.mjs` 验证 1028 个历史文件字节级一致，exit 0。

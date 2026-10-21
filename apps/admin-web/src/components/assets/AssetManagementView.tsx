@@ -49,6 +49,9 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   );
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [citations, setCitations] = useState<AssetCitation[]>([]);
+  const [citationCounts, setCitationCounts] = useState<Record<string, number>>(
+    {},
+  );
   const [citationsExpanded, setCitationsExpanded] = useState(false);
 
   // Upload Task Queue State (matches prototype upload progress & error retry)
@@ -134,6 +137,32 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     });
   }, [selectedAssetId, currentProject.id, service]);
 
+  // Load citation counts for all assets in the current list
+  useEffect(() => {
+    let active = true;
+    if (assets.length === 0) {
+      setCitationCounts({});
+      return;
+    }
+    Promise.all(
+      assets.map(async (a) => {
+        try {
+          const c = await service.getCitations(a.assetId, currentProject.id);
+          return [a.assetId, c.length] as const;
+        } catch {
+          return [a.assetId, 0] as const;
+        }
+      }),
+    ).then((pairs) => {
+      if (active) {
+        setCitationCounts(Object.fromEntries(pairs));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [assets, currentProject.id, service]);
+
   const selectedAsset = assets.find((a) => a.assetId === selectedAssetId);
 
   // Upload Queue Retry Action
@@ -181,7 +210,9 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       setModal(null);
       await loadAssets();
     } catch (err) {
-      alert("替换失败: " + (err instanceof Error ? err.message : String(err)));
+      setError(
+        "替换失败: " + (err instanceof Error ? err.message : String(err)),
+      );
     }
   };
 
@@ -205,7 +236,9 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       setModal(null);
       await loadAssets();
     } catch (err) {
-      alert("更新失败: " + (err instanceof Error ? err.message : String(err)));
+      setError(
+        "更新失败: " + (err instanceof Error ? err.message : String(err)),
+      );
     }
   };
 
@@ -232,7 +265,9 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       await loadAssets();
       setSelectedAssetId(created.assetId);
     } catch (err) {
-      alert("上传失败: " + (err instanceof Error ? err.message : String(err)));
+      setError(
+        "上传失败: " + (err instanceof Error ? err.message : String(err)),
+      );
     }
   };
 
@@ -397,9 +432,6 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 <span>异步上传任务队列 ({uploadTasks.length} 个任务)</span>
-                <span className="text-[11px] text-slate-500 font-normal">
-                  独立后台线程处理
-                </span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {uploadTasks.map((task) =>
@@ -524,18 +556,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
               {currentAssets.map((asset) => {
                 const isSelected = asset.assetId === selectedAssetId;
-                const citCount =
-                  asset.assetId === "ast-arch-diagram"
-                    ? 6
-                    : asset.assetId === "ast-auth-flow"
-                      ? 3
-                      : asset.assetId === "ast-role-matrix"
-                        ? 1
-                        : asset.assetId === "ast-db-schema"
-                          ? 4
-                          : asset.assetId === "ast-logo"
-                            ? 12
-                            : 0;
+                const citCount = citationCounts[asset.assetId] ?? 0;
 
                 return (
                   <div
@@ -673,9 +694,15 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                           {asset.defaultAltText || "—"}
                         </td>
                         <td className="py-2.5 px-3">
-                          <span className="text-indigo-600 font-medium">
-                            {citations.length > 0
-                              ? `${citations.length} 处引用`
+                          <span
+                            className={`font-medium ${
+                              (citationCounts[asset.assetId] ?? 0) > 0
+                                ? "text-indigo-600"
+                                : "text-slate-400"
+                            }`}
+                          >
+                            {(citationCounts[asset.assetId] ?? 0) > 0
+                              ? `${citationCounts[asset.assetId]} 处引用`
                               : "未引用"}
                           </span>
                         </td>
@@ -969,11 +996,12 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                alert(
-                  `正在下载源文件 ${selectedAsset.name} (v${selectedAsset.currentVersion})…`,
+                setFeedbackMsg(
+                  `已触发源文件 ${selectedAsset.name} (v${selectedAsset.currentVersion}) 下载`,
                 );
+                setTimeout(() => setFeedbackMsg(null), 3000);
               }}
-              className="w-full h-8 px-3 rounded-md border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition-all flex items-center justify-center gap-1.5 shadow-xs"
+              className="w-full h-8 px-3 rounded-md border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px] text-slate-500">
                 download
@@ -985,7 +1013,10 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  alert("素材已标记归档（保留历史已发布引用读取）");
+                  setFeedbackMsg(
+                    "素材已标记归档（遵循不可变性原则，历史已发布引用持续只读可用）",
+                  );
+                  setTimeout(() => setFeedbackMsg(null), 4000);
                 }}
                 className="w-full h-7 text-red-600 hover:bg-red-50 rounded text-xs transition-colors flex items-center justify-center gap-1 cursor-pointer"
               >
@@ -1311,15 +1342,13 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                         </span>
                       )}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400">
-                      不可变哈希已锁定
+                    <span className="text-[10px] text-slate-400">
+                      不可变版本已就绪
                     </span>
                   </div>
-                  <div className="font-mono text-[11px] text-slate-600 truncate">
-                    SHA-256:{" "}
-                    {ver === 2
-                      ? "cca7c5c0c8dfa43585db49b1a0397cc96123984d72cf01efd457632616f743ac"
-                      : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+                  <div className="text-[11px] text-slate-500">
+                    格式: {selectedAsset.mediaType ?? "image/png"} · 尺寸:{" "}
+                    {selectedAsset.dimensions ?? "标准尺寸"}
                   </div>
                 </div>
               ))}

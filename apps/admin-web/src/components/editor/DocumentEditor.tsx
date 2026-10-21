@@ -528,6 +528,13 @@ function EditorWorkspace({
       const node = editor.state.doc.nodeAt(pos);
       const replace =
         node?.type.name === "paragraph" && node.content.size === 0;
+      const attrs: Record<string, any> = {
+        id: newBlockId(),
+        assetId,
+      };
+      if (altText !== undefined) {
+        attrs.altText = altText;
+      }
       editor
         .chain()
         .focus()
@@ -538,11 +545,7 @@ function EditorWorkspace({
           },
           {
             type: "image",
-            attrs: {
-              id: newBlockId(),
-              assetId,
-              altText: altText === "" ? "" : altText,
-            },
+            attrs,
           },
         )
         .run();
@@ -557,12 +560,17 @@ function EditorWorkspace({
         }
       });
       if (targetPos !== null && targetAttrs) {
+        const nextAttrs: Record<string, any> = {
+          ...targetAttrs,
+          assetId,
+        };
+        if (altText !== undefined) {
+          nextAttrs.altText = altText;
+        } else {
+          delete nextAttrs.altText;
+        }
         editor.view.dispatch(
-          editor.state.tr.setNodeMarkup(targetPos, undefined, {
-            ...targetAttrs,
-            assetId,
-            altText: altText === "" ? "" : altText,
-          }),
+          editor.state.tr.setNodeMarkup(targetPos, undefined, nextAttrs),
         );
       }
     }
@@ -1097,7 +1105,11 @@ function EditorWorkspace({
                       <input
                         aria-label="图片 AltText"
                         className="border rounded px-1.5 py-0.5 text-xs w-44"
-                        placeholder="留空为默认/显式空"
+                        placeholder={
+                          editor.getAttributes("image").altText === undefined
+                            ? "(继承素材库默认)"
+                            : "留空为显式空"
+                        }
                         value={editor.getAttributes("image").altText ?? ""}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -1107,6 +1119,20 @@ function EditorWorkspace({
                         }}
                       />
                     </label>
+                    {editor.getAttributes("image").altText !== undefined && (
+                      <button
+                        type="button"
+                        className="text-xs text-indigo-600 hover:underline cursor-pointer"
+                        title="清除节点覆写，恢复继承素材库默认 AltText"
+                        onClick={() => {
+                          editor.commands.updateAttributes("image", {
+                            altText: undefined,
+                          });
+                        }}
+                      >
+                        恢复默认
+                      </button>
+                    )}
                   </div>
                 )}
                 {editor.isActive("snippetRef") && (
