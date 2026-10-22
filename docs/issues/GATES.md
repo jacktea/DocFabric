@@ -45,17 +45,17 @@ Phase 2 — Editor & Admin Foundation
 
 ### Exit Criteria
 
-- [ ] Hub/Space/文档/资源/设置接入真实 Core API，编辑保存、冲突恢复、提审审阅可复验。**Fail（2026-10-22）**：文档、项目设置/版本、成员权限、概览、编辑器/审阅已真实闭环；Hub、Space、素材库/选择器、复用内容库/编辑器仍默认 Fixture，未接入真实 Core。
+- [x] Hub/Space/文档/资源/设置接入真实 Core API，编辑保存、冲突恢复、提审审阅可复验。**Pass（第二轮，2026-10-22，S1～S4 修复后）**：Hub（`HttpProjectService` + 显式 Organization ID）、Space（`HttpSpaceService`）、素材库/选择器（`HttpAssetService`）、复用内容库/编辑器（`HttpSnippetService`）已从第一轮的 Fixture 默认切到真实 Core 默认并保留 `?demo=fixture`；真实 Core 浏览器新增 22 段 S1～S4 PASS。新发现 D1 登记为非阻断跟进项 S6（Space 结构页内嵌新建文档的凭证共享）。第一轮 Fail 记录保留在 [P2-EXIT.md](evidence/P2-EXIT.md)。
 - [x] block-first、上下文导航、五类 Audience、Locale 与安全冲突语义符合设计（Locale 追加变体因 OpenAPI 缺口受控暂停，列入补充验收项 S5）。
 - [x] 适用加载/空/错/无权、键盘焦点与响应式实测；概览中未开放的后续模块明确标记。
 
 ### Evidence Record
 
-- Owner / environment / baseline: ZCode (DeepSeek Flash)，2026-10-22；cwd `/Users/xiaogang/github/jacktea/DocFabric`；干净基线 `codex/phase-2-editor-admin@5c53e470ed1e970a812ef05d1ede90ed7434dda7`；隔离 Docker PostgreSQL 17.2、RustFS 与真实 Core + Playwright。
-- Completed dependencies and review: `P1-EXIT` 与 `P2-T001`～`P2-T015` 全部 15 项依赖 Done / self_review_passed。本轮对 T001～T015 做跨模型证据复核与关键实现抽查（本模型未参与实现），对 Gate 材料自身为单独自审，非独立审查。判定：退出标准 1 Fail，2/3 Pass；Gate 不能 Done，状态 Blocked / not_passed。
-- Actual commands / cwd / exit codes: 开工 `git status` / `git rev-parse HEAD` 与 `P2-T015-audit.mjs` exit 0；根六项、`pnpm --dir apps/admin-web test`（122/122）、`node scripts/admin-editor-core.mjs`（25 段 PASS、613 次请求/响应契约校验）、`node scripts/admin-web-screenshots.mjs`（90 项场景、72 张截图）全部 exit 0；截图脚本重摄的 4 张 T015 PNG 与 report.json 已恢复 HEAD；完整账目见 [P2-EXIT-commands.json](evidence/P2-EXIT-commands.json)。
-- Evidence paths / limitations: [逐条判定与缺陷归属](evidence/P2-EXIT.md)。失败证据：Hub 为无凭证 `defaultProjectService`（`apps/admin-web/src/App.tsx:43`、`services/projectService.ts:302`）；Space 为 `DefaultSpaceService`（`components/spaces/SpaceListView.tsx:35`、`SpaceDetailView.tsx:40`，`spaceService.ts` 无 HTTP 路径）；素材库/选择器为 `FixtureAssetService`（`AssetManagementView.tsx:32`、`AssetPickerModal.tsx:31`）；复用内容库/编辑器为 `FixtureSnippetService`（`SnippetManagementView.tsx:84`、`SnippetEditorView.tsx:58`）。已知限制：侧边栏静态计数、T015 语言筛选演示键位/批量操作/客户端分页、T013 403 整页分支无真实触发场景；均已在对应证据登记。
-- Gate review: **Blocked / not_passed**；退出标准 1 的补充验收项 S1（Hub，P2-T002）、S2（Space，P2-T004）、S3（Assets，P2-T009）、S4（Snippets，P2-T010）完成并重新执行本 Gate 前不得放行；不启动 Phase 3，不推送/合并/部署；下一候选仅准备 [P2-EXIT 修复交接](handoffs/P2-EXIT-remediation-next-session.md)。
+- Owner / environment / baseline: ZCode (DeepSeek Flash)，2026-10-22；cwd `/Users/xiaogang/github/jacktea/DocFabric`；干净基线 `codex/phase-2-editor-admin@20a26320731267ca86ca78e02d0e8b6721133c71`（S1～S4 修复的本地提交）；隔离 Docker PostgreSQL 17.2、RustFS、真实 Core 与 Playwright。第一轮判定基线 `5c53e470ed1e970a812ef05d1ede90ed7434dda7` 及其 Fail 记录保留在 [P2-EXIT.md](evidence/P2-EXIT.md)。
+- Completed dependencies and review: `P1-EXIT` 与 `P2-T001`～`P2-T015` 全部 15 项依赖 Done / self_review_passed。本轮对 15 份证据与自审做跨模型证据复核，并对 S1～S4 修复做页面默认服务与真实浏览器断言抽查（本模型未参与实现）；对 Gate 材料自身为单独自审，非独立审查。判定：退出标准 1/2/3 均 Pass。
+- Actual commands / cwd / exit codes: 准入 `P2-EXIT-remediation-audit.mjs` exit 0（42 个修复文件、1111 个历史文件保护）、`P2-T015-audit.mjs` exit 1 仅门禁条目预期漂移；根六项、`pnpm --dir apps/admin-web test`（126/126）、`node scripts/admin-editor-core.mjs`（47 段 PASS，其中 S1～S4 共 22 段；983 次请求/响应契约校验；第一次运行的 T015 UI-create 断言竞态如实登记后重跑 exit 0）、`node scripts/admin-web-screenshots.mjs`（95 项场景、72 张截图；第一次运行选择器竞态后重跑 exit 0）全部通过；截图重摄的 4 张 T015 PNG 与 report.json 已恢复 HEAD；完整账目见 [P2-EXIT-rejudgment-commands.json](evidence/P2-EXIT-rejudgment-commands.json)。
+- Evidence paths / limitations: [第二轮逐条判定、模块矩阵与缺陷归属](evidence/P2-EXIT-rejudgment.md)、[第一轮失败记录](evidence/P2-EXIT.md)、[S1～S4 修复证据](evidence/P2-EXIT-remediation.md)、[固定基线审计](evidence/P2-EXIT-rejudgment-audit.mjs)。已登记限制：S5 Locale 契约缺口；S6/D1 Space 结构页内嵌新建文档的凭证共享；403 整页分支无真实触发场景；侧边栏静态计数；文档语言筛选演示键位/批量操作/客户端分页；Shell 项目名在连接前为 fixture 标签。截图不证明权限或发布原子性。
+- Gate review: **Done / self_review_passed**；退出标准 1/2/3 均 Pass，S5/S6 为非阻断补充项。不启动 Phase 3，不推送/合并/部署；下一候选仅准备 [P3-T001](handoffs/P3-T001-next-session.md)。
 
 ## P3-EXIT
 

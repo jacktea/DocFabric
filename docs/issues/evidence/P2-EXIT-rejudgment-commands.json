@@ -1,0 +1,202 @@
+{
+  "gate": "P2-EXIT",
+  "round": "second (after S1-S4 remediation)",
+  "date": "2026-10-22",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/phase-2-editor-admin",
+  "baseline": "20a26320731267ca86ca78e02d0e8b6721133c71",
+  "worktreeAtStart": "clean after committing the remediation",
+  "commands": [
+    {
+      "command": "git status --short --branch",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "## codex/phase-2-editor-admin...origin/codex/phase-2-editor-admin [ahead 25]; remediation changes present in the working tree"
+    },
+    {
+      "command": "git rev-parse HEAD",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "245209ed117229dcd607b47a59cf198bb1a20b6c"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-EXIT-remediation-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "changedFiles=42 protectedFiles=1111 gate=Blocked/not_passed historicalScreenshots=90 newScreenshots=5 migrations=15; all remediation changes owned, all historical bytes preserved"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T015-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "Only expected fixed-baseline drift: the P2-EXIT gate entry is Blocked/not_passed/owner:ZCode instead of Planned/not_started/null, plus the documented scope text. In-memory normalization confirmed all 94 Issues and the other 8 Gates are identical to the fixed baseline; no historical bytes changed."
+    },
+    {
+      "command": "node -e \"compare registry against 245209e with only P2-EXIT normalized\"",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "No content difference in issues, epics, statuses or other gates; only the P2-EXIT entry and scope differ."
+    },
+    {
+      "command": "git diff --check 245209e",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "No whitespace errors"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Pre-commit check: Prettier, tsc(checkJs), gofmt and go vet passed"
+    },
+    {
+      "command": "git commit -F - (P2-EXIT remediation S1-S4)",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "20a26320731267ca86ca78e02d0e8b6721133c71 fix(admin): wire Hub, Space, assets and snippets to real Core; local only, not pushed"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3 (run in one sequential && chain with the next five commands; aggregate exit 0)"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Prettier, tsc(checkJs), gofmt and go vet passed (same sequential chain)"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Root Node and Go tests passed (same sequential chain)"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "admin-web, site-renderer, core-client, kdoc-tiptap and Go build passed (same sequential chain)"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "OpenAPI 0.11.0, KDoc, Publication, Core Events, migrations and generated checks passed (same sequential chain)"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Codegen check: 0.11.0, 49 operations, Go interface / TS paths / manifest reproducible (same sequential chain)"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "126 tests, 126 pass, 0 fail (122 historical + 4 remediation HTTP-service tests)"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "Run 1 failed at the T015 UI-create assertion (script line 2621, 'the UI-created document must exist in the real Core') because the script reads the contract immediately after the click without waiting for the POST; test timing race, not used as a product verdict"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Run 2: 47 PASS lines including 22 S1-S4 PASS; 983 requests AND responses validated against OpenAPI 0.11.0; no page exceptions. Same HEAD, no code changes between runs."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "Run 1 failed on a Playwright strict-mode collision: getByRole('heading', {name:'知识空间'}) matched the list heading and a transient Space-detail error heading after a hash navigation; test selector race, no page exception"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Run 2: 95 report scenarios (90 historical frozen + 5 P2-EXIT demo), 72 editor screenshots, all PASS lines, no page exceptions. Same HEAD, no code changes between runs."
+    },
+    {
+      "command": "git checkout -- docs/issues/evidence/screenshots/report.json docs/issues/evidence/screenshots/P2-T015-documents-core-create-modal.png docs/issues/evidence/screenshots/P2-T015-documents-core-desktop.png docs/issues/evidence/screenshots/P2-T015-documents-core-mobile-768.png docs/issues/evidence/screenshots/P2-T015-documents-core-tablet-1024.png",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Frozen T015 PNGs and report.json restored to HEAD; worktree clean again"
+    },
+    {
+      "command": "git status --short --branch",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "## codex/phase-2-editor-admin...origin/codex/phase-2-editor-admin [ahead 26]; clean before the Gate document edits"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-EXIT-rejudgment-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Fixed re-judgment baseline verified: only Gate documents changed; first-round P2-EXIT record, remediation evidence, 1111 historical files, 94 Issues, other 8 Gates and 15 migrations preserved; all P2-EXIT criteria checked"
+    },
+    {
+      "command": "git diff --check 20a2632",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "No whitespace errors"
+    }
+  ],
+  "intermediateFailures": [
+    "`node scripts/admin-editor-core.mjs` first run (same HEAD, no code changes) failed at the T015 UI-create assertion because the script issues the contract read immediately after clicking 创建文档, before the POST completes. The second run passed the full T015 and S1-S4 segments with 983 validated exchanges; the remediation itself also recorded two passing runs. Registered as a test-harness race, not a product defect; a follow-up should wait for the create response or the rendered row.",
+    "`node scripts/admin-web-screenshots.mjs` first run failed on a Playwright strict-mode collision after a hash navigation (list heading 知识空间 plus a transient Space-detail error heading). The second run passed all 95 scenarios with no page exceptions. Registered as a selector/timing fragility in the screenshot journey."
+  ],
+  "staticFindings": [
+    {
+      "finding": "D1: Space detail's embedded create-document modal keeps an unauthenticated HttpDocumentService when the user arrives from a connected Space list",
+      "evidence": [
+        "apps/admin-web/src/components/shell/WorkspaceSlot.tsx:80-82 shares only the SpaceService instance between list and detail",
+        "apps/admin-web/src/components/spaces/SpaceDetailView.tsx:62-90 builds HttpDocumentService/HttpPermissionService from the page-local credentials state, which stays null on the list->detail path",
+        "apps/admin-web/src/components/spaces/SpaceDetailView.tsx:537 passes that documentService to CreateDocumentModal",
+        "apps/admin-web/src/components/documents/CreateDocumentModal.tsx:47-68 silently ignores the collection-read failure and :136 submits without credentials; :193-201 renders only an inline error, with no connect action"
+      ],
+      "impact": "Space content structure -> 新建文档 fails with 401 in the normal connected path. Space's own list/create/rename/412/permissions/archive and structure membership use the authenticated shared SpaceService and are unaffected; Documents-page creation is verified by T015.",
+      "classification": "S6 follow-up, non-blocking; owner P2-T004/P2-T015",
+      "verification": "static code review only; no business code changed during the judgment"
+    },
+    {
+      "finding": "Page defaults are HTTP-first across all criterion-1 modules",
+      "evidence": [
+        "App.tsx:32-35 (Hub), SpaceListView.tsx:45, SpaceDetailView.tsx:55, AssetManagementView.tsx:53, AssetPickerModal.tsx:43, SnippetManagementView.tsx:105, SnippetEditorView.tsx:66, DocumentManagementView.tsx:44",
+        "VersionManagementView.tsx:47, ProjectSettingsView.tsx:43, MembersPermissionsView.tsx:63, ProjectOverviewView.tsx:113, DocumentEditor.tsx:69, RevisionReview.tsx:67-68",
+        "?demo=fixture (or ?demo=editor) remains the explicit offline path"
+      ]
+    },
+    {
+      "finding": "Honest calibers are enforced instead of fabricated data",
+      "evidence": [
+        "assetService.ts:896-907/1111-1120: citations and total unavailable; no fabricated citation rows",
+        "snippetService.ts:1195: totalCount/queryFilters false; SnippetManagementView.tsx:338 labels the loaded-page count",
+        "spaceService.ts:912-977: missing description/audience/owner/timestamps render 未提供",
+        "DocumentEditor exposes the Locale contract gap explicitly (DocumentEditor.tsx:2066-2078)"
+      ]
+    }
+  ],
+  "verdict": {
+    "criterion1": "Pass",
+    "criterion2": "Pass",
+    "criterion3": "Pass",
+    "status": "Done",
+    "review": "self_review_passed",
+    "supplementalItems": [
+      "S5 Locale variant append (contract gap, non-blocking)",
+      "S6 D1 Space detail embedded create-document credential sharing (follow-up, non-blocking)"
+    ]
+  },
+  "businessCodeChangedDuringJudgment": false,
+  "contractOrMigrationChanged": false,
+  "unverified": [
+    "No second executor performed an independent review; this judgment is a self-review of the Gate materials.",
+    "Nothing was pushed, merged or deployed; Phase 3 was not started.",
+    "D1 was established by static code review and was not separately reproduced with a browser assertion in this read-only judgment."
+  ]
+}
