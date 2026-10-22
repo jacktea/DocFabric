@@ -1066,16 +1066,16 @@
       "phase": 2,
       "epic": "P2-E04",
       "title": "Project Overview 与真实聚合",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": [
         "P1-EXIT",
         "P2-T003",
         "P2-T004",
         "P2-T011"
       ],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (GLM-5.3)",
+      "review": "self_review_passed",
       "path": "phase-2/P2-T014.md"
     },
     {

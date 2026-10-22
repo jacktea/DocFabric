@@ -31,7 +31,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T013-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T014-" && fs.existsSync(file)) {
       const existing = previousReport.find(
         (/** @type {{scenario:string}} */ r) => r.scenario === scenario,
       );
@@ -1265,9 +1265,11 @@ export async function editorScreenshots(baseUrl, outputDir) {
     );
 
     // 5. Navigation drawer below 1024: hamburger opens, route click closes.
+    //    The overview route now hosts the real P2-T014 aggregation view, so
+    //    the drawer rides on its fixture mode instead of the retired placeholder.
     await page.setViewportSize({ width: 768, height: 1024 });
-    await page.goto(`${baseUrl}/#/project/airplm/overview`);
-    await page.getByText("SHELL_LOCKED").waitFor();
+    await page.goto(`${baseUrl}/#/project/airplm/overview?demo=fixture`);
+    await page.getByRole("heading", { name: "发布站点" }).waitFor();
     assert.equal(
       await page
         .locator("aside")
@@ -1348,6 +1350,121 @@ export async function editorScreenshots(baseUrl, outputDir) {
 
     console.log(
       "PASS: P2-T013 shared states, keyboard focus and responsive — drawer focus trap/Esc/restore, native dialog baseline, aria error link, no-results reset, 1024 inspector drawer, 768 nav drawer, and three-breakpoint overflow assertions",
+    );
+
+    // P2-T014: Project Overview real aggregation — fixture mode rides the
+    // frozen caliber (explicit not-open modules, pending reviews from
+    // documents only); keyboard activation and the three breakpoints are
+    // asserted with page.keyboard / viewport sizes, never from screenshots.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`${baseUrl}/#/project/airplm/overview?demo=fixture`);
+    await page.getByRole("heading", { name: "发布站点" }).waitFor();
+    await page.getByText("演示模式", { exact: false }).first().waitFor();
+    // Not-open modules render status chips, never numbers or pseudo data.
+    assert.equal(
+      await page.getByText("未开放", { exact: true }).count(),
+      2,
+      "the FAQ and API 定义 cards must show the explicit 未开放 state",
+    );
+    assert.equal(
+      await page.getByText(/未开放 · Phase/).count(),
+      4,
+      "three site slots plus the governance entry must pin their open phase",
+    );
+    assert.equal(
+      await page
+        .locator("main")
+        .getByText("站点槽位", { exact: false })
+        .count(),
+      3,
+      "the site region keeps exactly three fixed slots",
+    );
+    assert.equal(
+      await page.getByText("Publication #", { exact: false }).count(),
+      0,
+      "no pseudo publication badges may appear",
+    );
+    // Real fixture aggregation: 2 open document reviews with exact revisions.
+    await page.getByText("待审核修订", { exact: false }).first().waitFor();
+    const pendingItems = page
+      .getByRole("listitem")
+      .filter({ hasText: "修订 #" });
+    assert.equal(await pendingItems.count(), 2);
+    assert(
+      (await pendingItems.first().textContent())?.includes("修订 #24"),
+      "the pending row must pin the exact open review revision",
+    );
+    // Keyboard: focusing the first review row's action and pressing Enter
+    // must navigate to the exact review target (the editor's own rendering
+    // of that target is exercised against the real Core in
+    // admin-editor-core.mjs, not against cross-fixture demo data).
+    const reviewAction = page.getByRole("button", { name: "打开审阅" }).first();
+    await reviewAction.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(
+      () =>
+        window.location.hash.includes("mode=review") &&
+        window.location.hash.includes("revision=24"),
+    );
+    assert(
+      page.url().includes("documentId=doc-overview-1"),
+      "Enter must activate the focused review action",
+    );
+    await page.goto(`${baseUrl}/#/project/airplm/overview?demo=fixture`);
+    await page.getByRole("heading", { name: "发布站点" }).waitFor();
+    await shot(
+      "overview-fixture-desktop",
+      "项目总览真实聚合（原型 48767a8c 本地修正版：四卡真实计数 + FAQ/API/站点/治理显式未开放 + 我的待审精确修订）",
+      "P2-T014-",
+    );
+
+    // Three acceptance breakpoints stay free of horizontal overflow.
+    for (const check of [
+      { width: 1024, height: 768, name: "overview-fixture-tablet-1024" },
+      { width: 768, height: 1024, name: "overview-fixture-mobile-768" },
+    ]) {
+      await page.setViewportSize({
+        width: check.width,
+        height: check.height,
+      });
+      await page.goto(`${baseUrl}/#/project/airplm/overview?demo=fixture`);
+      await page.getByRole("heading", { name: "发布站点" }).waitFor();
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+        `${check.width} viewport must not have horizontal overflow on the overview`,
+      );
+      await shot(
+        check.name,
+        `${check.width} 响应式项目总览（栅格折叠、无横向溢出、无单字竖排）`,
+        "P2-T014-",
+      );
+    }
+
+    // Unconnected overview against a static host renders the shared generic
+    // error state with retry and the connect secondary action.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`${baseUrl}/#/project/airplm/overview`);
+    await page.getByText("无法打开项目总览").waitFor({ timeout: 10000 });
+    assert.equal(
+      await page.getByRole("button", { name: "重试加载" }).count(),
+      1,
+      "the shared error state keeps the retry action",
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "连接 Core API" }).count(),
+      1,
+      "the shared error state keeps the connect secondary action",
+    );
+    await shot(
+      "overview-error-state",
+      "总览加载失败的共享错误态（未连接时不伪造任何聚合数据，提供重试与连接入口）",
+      "P2-T014-",
+    );
+
+    console.log(
+      "PASS: P2-T014 project overview — frozen aggregation caliber with explicit not-open modules, exact pending reviews with keyboard activation, three-breakpoint overflow guard, and the shared unconnected error state",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

@@ -37,6 +37,11 @@ const MembersPermissionsView = React.lazy(() =>
     default: module.MembersPermissionsView,
   })),
 );
+const ProjectOverviewView = React.lazy(() =>
+  import("../overview/ProjectOverviewView.tsx").then((module) => ({
+    default: module.ProjectOverviewView,
+  })),
+);
 
 interface WorkspaceSlotProps {
   currentProject: Project;
@@ -78,44 +83,17 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     setSelectedSpaceTab(initialSpaceTab);
   }, [initialSpaceTab]);
 
-  // If on canonical default overview, render canonical locked slot from prototype 56ee1707da574ef894916e0c41cb9e51
+  // P2-T014 Project Overview 真实聚合（对应原型 48767a8c08654052b7a7f1d3e6bee3e4 本地语义修正版）。
+  // 原 P0-T016 锁定工作区占位的设计来源声明已移入 docs/issues/evidence/P2-T014.md；
+  // 锁定壳约束（导航隔离 / 无持久创建 CTA / 无 AI 协同占位）由 Shell 与不变量测试继续守护。
   if (activeRoute === "overview") {
+    const demo = editorParams.get("demo") === "fixture";
     return (
-      <main className="flex-1 bg-slate-50/50 flex flex-col overflow-auto relative p-8">
-        <div className="w-full h-full min-h-[520px] rounded-xl border-2 border-dashed border-slate-200 bg-white/60 flex flex-col items-center justify-center p-8 text-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]">
-          <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-3 border border-slate-200/80">
-            <Icon name="space_dashboard" size={24} />
-          </div>
-
-          <h2 className="text-sm font-semibold text-slate-700 tracking-tight">
-            DocFabric Project App Shell V1 — LOCKED
-          </h2>
-
-          <p className="text-xs text-slate-500 max-w-md mt-1.5 leading-relaxed">
-            已整合为单一项目上下文切换器（Project Context Switcher）：项目名称{" "}
-            {currentProject.name} ({currentProject.version})
-            为主要视觉标识，所属组织为二级附属上下文。纯导航面包屑联动，此区域为标准业务工作区插槽。
-          </p>
-
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-              ● SHELL_LOCKED
-            </span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono text-slate-500 bg-slate-100 border border-slate-200">
-              Width: calc(100vw - 240px)
-            </span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono text-slate-500 bg-slate-100 border border-slate-200">
-              TopBar: 48px
-            </span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono text-brand-700 bg-brand-50 border border-brand-200">
-              No Persistent Creation CTA in Sidebar
-            </span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono text-brand-700 bg-brand-50 border border-brand-200">
-              No AI / Collab Placeholders
-            </span>
-          </div>
-        </div>
-      </main>
+      <React.Suspense
+        fallback={<ViewSkeleton variant="compact" label="正在加载项目总览…" />}
+      >
+        <ProjectOverviewView currentProject={currentProject} demo={demo} />
+      </React.Suspense>
     );
   }
 

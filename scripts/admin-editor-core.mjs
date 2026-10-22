@@ -2288,6 +2288,206 @@ try {
     "PASS: P2-T013 shared error state — viewer governance note with disabled CTA and server-side 403 backstop",
   );
 
+  // P2-T014: Project Overview real aggregation — the new page's frozen
+  // caliber against the real Core: counts cross-checked with direct
+  // contract-validated list reads, the shared 401 / masked-404 /
+  // unreachable-base error paths, the empty→pending review transition and
+  // the exact keyboard-free click-through into the real review editor.
+  await page.goto(
+    `http://127.0.0.1:${frontendAddress.port}/#/project/airplm/overview`,
+  );
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  console.log(
+    "PASS: P2-T014 overview — unconnected read receives the real 401 and renders the shared auth-required state",
+  );
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page
+    .getByRole("heading", { name: "发布站点" })
+    .waitFor({ timeout: 10000 });
+  // Not-open modules stay honest: three site slots, no governance counts,
+  // no member-count fabrication and no publication badges at all.
+  assert.equal(await page.getByText(/未开放 · Phase/).count(), 4);
+  assert.equal(
+    await page.getByText("Publication #", { exact: false }).count(),
+    0,
+  );
+  assert(
+    (await page.getByText("暂无待审修订").count()) >= 1,
+    "with every earlier review approved, the aggregate shows the honest empty state (summary bar and review section)",
+  );
+  /** @param {string} route */
+  const overviewApiCount = async (route) => {
+    const items = [];
+    let cursor = null;
+    do {
+      const q = new URLSearchParams({ limit: "100" });
+      if (cursor) q.set("cursor", cursor);
+      const response = await contractFetch(`${base}${route}?${q}`, {
+        headers: { Authorization: auth.Authorization },
+      });
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      items.push(...body.items);
+      cursor = body.nextCursor;
+    } while (cursor);
+    return items.length;
+  };
+  const [apiDocuments, apiSpaces, apiSnippets, apiAssets, apiVersions] =
+    await Promise.all([
+      overviewApiCount("/projects/project-airplm/documents"),
+      overviewApiCount("/projects/project-airplm/spaces"),
+      overviewApiCount("/projects/project-airplm/snippets"),
+      overviewApiCount("/projects/project-airplm/assets"),
+      overviewApiCount("/projects/project-airplm/versions"),
+    ]);
+  /** @param {string} testId @param {number} expected */
+  const assertOverviewCount = async (testId, expected) => {
+    assert.equal(
+      await page.getByTestId(testId).innerText(),
+      String(expected),
+      `${testId} must equal the direct contract read`,
+    );
+  };
+  await assertOverviewCount("overview-stat-documents", apiDocuments);
+  await assertOverviewCount("overview-stat-snippets", apiSnippets);
+  await assertOverviewCount("overview-count-spaces", apiSpaces);
+  await assertOverviewCount("overview-count-assets", apiAssets);
+  await assertOverviewCount("overview-count-versions", apiVersions);
+  console.log(
+    `PASS: P2-T014 overview — aggregation caliber matches direct contract reads (documents=${apiDocuments}, spaces=${apiSpaces}, snippets=${apiSnippets}, assets=${apiAssets}, versions=${apiVersions})`,
+  );
+
+  // A newly submitted exact revision moves the aggregate from the empty
+  // state to one pending row pinning that revision.
+  const overviewDoc = await create(`/spaces/${space.spaceId}/documents`, {
+    locale: "zh-CN",
+    title: "总览待审聚合文档",
+    audience: "Customer",
+    membership: { collectionIds: [], primaryCollectionId: null },
+    body: { schema: "kdoc", version: 1, type: "document", content: [] },
+  });
+  const overviewSession = new EditorSession(
+    client,
+    await client.load(overviewDoc.documentId, "zh-CN", "project-airplm"),
+  );
+  overviewSession.change("总览待审聚合内容", overviewSession.content());
+  await overviewSession.submit();
+  // Same-document hash navigation would not remount the view; route away and
+  // back for a fresh, unconnected aggregate of the new state.
+  await page.goto(
+    `http://127.0.0.1:${frontendAddress.port}/#/project/airplm/versions`,
+  );
+  await page.goto(
+    `http://127.0.0.1:${frontendAddress.port}/#/project/airplm/overview`,
+  );
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  // The frozen revision carries the submitted WorkingCopy title, so the
+  // pending row shows the submitted title, not the create-time one.
+  await page.getByText(/总览待审聚合/).waitFor({ timeout: 10000 });
+  assert.equal(
+    await page.getByTestId("overview-pending-count").innerText(),
+    "1",
+  );
+  assert(
+    (await page
+      .getByRole("listitem")
+      .filter({ hasText: "修订 #1 待审" })
+      .count()) === 1,
+    "the pending row pins the exact open revision",
+  );
+  // The aggregate grows with the new document.
+  await assertOverviewCount("overview-stat-documents", apiDocuments + 1);
+  // Click-through lands on the real editor route for the exact review target.
+  await page.getByRole("button", { name: "打开审阅" }).click();
+  await page.waitForFunction(() =>
+    window.location.hash.includes("mode=review"),
+  );
+  await page
+    .getByRole("button", { name: "连接 Core API", exact: true })
+    .click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.getByText("只读对比审校模式").waitFor({ timeout: 10000 });
+  assert(
+    page.url().includes(overviewDoc.documentId),
+    "the review action must target the aggregated document",
+  );
+  console.log(
+    "PASS: P2-T014 overview — pending review appears with its exact revision and the action opens the real review editor",
+  );
+
+  // An authenticated principal without project membership receives the
+  // masked 404 (same shape for missing and unauthorized) — the overview
+  // renders the shared generic error without leaking the project name.
+  const outsider = JSON.parse(
+    command(
+      "go",
+      [
+        "run",
+        "./cmd/identity-bootstrap",
+        "--user-id",
+        "overview-outsider",
+        "--organization-id",
+        "overview-outsider-org",
+        "--display-name",
+        "Overview Outsider",
+        "--organization-name",
+        "Outsider Org",
+      ],
+      { cwd: path.join(root, "backend"), env },
+    ),
+  );
+  await page.goto(
+    `http://127.0.0.1:${frontendAddress.port}/#/project/airplm/overview`,
+  );
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(outsider.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.getByText("无法打开项目总览").waitFor({ timeout: 10000 });
+  await page.getByText(/同形 404/).waitFor();
+  assert.equal(
+    await page.getByRole("alert").getByText("AirPLM").count(),
+    0,
+    "the error surface itself must not leak the project name (shell chrome keeps its local fixture labels)",
+  );
+  assert.equal(
+    await page
+      .getByRole("alert")
+      .getByText(/待审|发布站点/)
+      .count(),
+    0,
+    "no aggregate data may render on a masked failure",
+  );
+  console.log(
+    "PASS: P2-T014 overview — outsider receives the masked 404 and the page shows the shared generic error without leaking the project",
+  );
+
+  // An unreachable base is the shared generic network error with a working
+  // retry; the same dialog reconnects to the real aggregate.
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("API 地址").fill("http://127.0.0.1:9");
+  await page.getByLabel("Bearer 凭证").fill("unreachable-overview-probe");
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.getByText("无法打开项目总览").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "重试加载" }).click();
+  await page.getByText("无法打开项目总览").waitFor();
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("API 地址").fill("/api/v1");
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page
+    .getByRole("heading", { name: "发布站点" })
+    .waitFor({ timeout: 10000 });
+  console.log(
+    "PASS: P2-T014 overview — unreachable base is the shared generic error with retry, then reconnects to the real aggregate",
+  );
+
   const frozenDocument = await create(`/spaces/${space.spaceId}/documents`, {
     locale: "zh-CN",
     title: "Parent archive check",

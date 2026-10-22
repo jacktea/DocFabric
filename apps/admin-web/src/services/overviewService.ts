@@ -1,0 +1,456 @@
+/**
+ * Project Overview aggregation service (P2-T014)
+ *
+ * 遵循 OpenAPI 0.11.0 与 2026-10-17 批准冻结决定（状态矩阵"Project总览"行）：
+ * 1. 只聚合已冻结能力：文档 / 复用内容 / 空间 / 素材 / 版本计数来自既有列表操作
+ *    （服务器按有效权限过滤后的可见集合），逐页全量拉取后在前端计数；
+ * 2. 未开放模块不冒充实时数据：FAQ（Phase 5）、API 定义（Phase 6）、站点
+ *    （Phase 3，固定 3 槽位）、内容治理（Phase 8）、成员名册计数（Phase 7 契约
+ *    缺口）一律显式 null，由视图呈现"未开放"；
+ * 3. 我的待审 = 变体 editorialState=in_review 且 reviewRevision 非空的
+ *    (document, locale) 聚合；Snippet 批准为直接动作、无审核中状态，故待审
+ *    仅来自文档；
+ * 4. 不显示 API 运行监控与全局 Published 内容状态；Collection 无 ACL、
+ *    Publication 状态属于 Site 的冻结决议不受影响。
+ */
+
+import type { components } from "@docfabric/core-client";
+import type { Tagged } from "./editorService.ts";
+
+/**
+ * 聚合读取的错误映射：只描述读取语义（401 未登录 / 403 无权 / 404 同形掩码 /
+ * 409 归档冻结），不借用写路径的问题文案；正文 code 仅作附注，消息不泄露
+ * 资源路径或名称。
+ */
+interface ProblemBody {
+  code?: string;
+}
+
+export function overviewHttpError(
+  status: number,
+  body: unknown,
+  url: string,
+): Error & { status: number; code?: string; url?: string } {
+  const problem = (body ?? {}) as ProblemBody;
+  const message =
+    status === 401
+      ? "登录凭证缺失或已过期，请连接 Core API"
+      : status === 403
+        ? "当前账号无权读取该项目的聚合数据"
+        : status === 404
+          ? "目标不存在或不可见（同形 404，不区分无权与缺失）"
+          : status === 409
+            ? "目标已归档冻结：读取保持有效，如持续失败请联系项目管理员"
+            : `请求失败（HTTP ${status}）`;
+  const err = new Error(message) as Error & {
+    status: number;
+    code?: string;
+    url?: string;
+  };
+  err.status = status;
+  err.code = problem.code;
+  err.url = url;
+  return err;
+}
+
+export type CoreProject = components["schemas"]["Project"];
+export type CoreSpace = components["schemas"]["Space"];
+export type CoreDocument = components["schemas"]["Document"];
+export type CoreSnippet = components["schemas"]["Snippet"];
+export type CoreAsset = components["schemas"]["Asset"];
+export type CoreProjectVersion = components["schemas"]["ProjectVersion"];
+
+/** 状态矩阵：总览最多展示 3 个重点站点（decisions.md §6），V1 由 Phase 3 接入。 */
+export const OVERVIEW_SITE_SLOTS = 3;
+
+/** 单个固定站点槽位的未开放状态：只有状态，没有伪数据。 */
+export type SiteSlotState = {
+  slot: number;
+  available: false;
+  reason: "site_module_not_open";
+  phase: 3;
+};
+
+/** 固定 3 个站点槽位；Phase 3 前全部显式未开放，不使用 fixture 站点名。 */
+export function siteCardSlots(count = OVERVIEW_SITE_SLOTS): SiteSlotState[] {
+  return Array.from({ length: count }, (_, index) => ({
+    slot: index + 1,
+    available: false as const,
+    reason: "site_module_not_open" as const,
+    phase: 3 as const,
+  }));
+}
+
+/** 一条待审：一个开放审核的 (document, locale) 变体，精确修订号不可变。 */
+export interface PendingReviewItem {
+  documentId: string;
+  spaceId: string;
+  locale: string;
+  title: string;
+  reviewRevision: number;
+  approvedRevision: number | null;
+}
+
+/**
+ * 待审聚合：仅 editorialState=in_review 且 reviewRevision 非空的变体；
+ * 每个变体一行，无则空数组（不发明待办）。
+ */
+export function collectPendingReviews(
+  documents: CoreDocument[],
+): PendingReviewItem[] {
+  const items: PendingReviewItem[] = [];
+  for (const document of documents) {
+    for (const variant of document.variants) {
+      if (variant.editorialState !== "in_review") continue;
+      if (
+        variant.reviewRevision === null ||
+        variant.reviewRevision === undefined
+      )
+        continue;
+      items.push({
+        documentId: document.documentId,
+        spaceId: document.spaceId,
+        locale: variant.locale,
+        title: variant.title,
+        reviewRevision: variant.reviewRevision,
+        approvedRevision: variant.approvedRevision,
+      });
+    }
+  }
+  return items;
+}
+
+export interface OverviewCounts {
+  documents: number;
+  snippets: number;
+  spaces: number;
+  assets: number;
+  versions: number;
+  /** FAQ 未开放（Phase 5）：永远 null，由视图呈现"未开放"。 */
+  faq: null;
+  /** API 定义未开放（Phase 6）：永远 null。 */
+  apiDefinitions: null;
+  /** 成员名册契约未开放（Phase 7）：只有入口，没有人数。 */
+  members: null;
+}
+
+export function overviewCounts(
+  documents: CoreDocument[],
+  snippets: CoreSnippet[],
+  spaces: CoreSpace[],
+  assets: CoreAsset[],
+  versions: CoreProjectVersion[],
+): OverviewCounts {
+  return {
+    documents: documents.length,
+    snippets: snippets.length,
+    spaces: spaces.length,
+    assets: assets.length,
+    versions: versions.length,
+    faq: null,
+    apiDefinitions: null,
+    members: null,
+  };
+}
+
+export interface OverviewAggregate {
+  project: CoreProject;
+  /** 默认产品版本的展示 key；Project 未设置默认时为 null（显式"未设置"）。 */
+  defaultVersionKey: string | null;
+  counts: OverviewCounts;
+  pendingReviews: PendingReviewItem[];
+  sites: SiteSlotState[];
+  spaceNames: Map<string, string>;
+}
+
+export function buildOverviewAggregate(input: {
+  project: CoreProject;
+  spaces: CoreSpace[];
+  documents: CoreDocument[];
+  snippets: CoreSnippet[];
+  assets: CoreAsset[];
+  versions: CoreProjectVersion[];
+}): OverviewAggregate {
+  const defaultVersionKey =
+    input.project.defaultProductVersionId != null
+      ? (input.versions.find(
+          (v) => v.versionId === input.project.defaultProductVersionId,
+        )?.key ?? null)
+      : null;
+  return {
+    project: input.project,
+    defaultVersionKey,
+    counts: overviewCounts(
+      input.documents,
+      input.snippets,
+      input.spaces,
+      input.assets,
+      input.versions,
+    ),
+    pendingReviews: collectPendingReviews(input.documents),
+    sites: siteCardSlots(),
+    spaceNames: new Map(input.spaces.map((s) => [s.spaceId, s.name])),
+  };
+}
+
+// --------------------------------------------------------------------------
+// Service contract
+// --------------------------------------------------------------------------
+
+export interface OverviewService {
+  readonly demo: boolean;
+  /** 一次聚合读取；任一失败抛带 status 的错误，整页如实呈现。 */
+  load(projectId: string): Promise<Tagged<OverviewAggregate>>;
+}
+
+// --------------------------------------------------------------------------
+// Fixture Implementation for Offline / Demo / Unit Tests
+// --------------------------------------------------------------------------
+
+function fixtureDocument(input: {
+  documentId: string;
+  spaceId: string;
+  locale: string;
+  title: string;
+  editorialState: CoreDocument["variants"][number]["editorialState"];
+  approvedRevision: number | null;
+  reviewRevision: number | null;
+}): CoreDocument {
+  return {
+    documentId: input.documentId,
+    projectId: "project-airplm",
+    spaceId: input.spaceId,
+    membership: { collectionIds: [], primaryCollectionId: null },
+    variants: [
+      {
+        locale: input.locale,
+        title: input.title,
+        editorialState: input.editorialState,
+        approvedRevision: input.approvedRevision,
+        reviewRevision: input.reviewRevision,
+      },
+    ],
+    authorization: FixtureOverviewService.authorization,
+  };
+}
+
+export class FixtureOverviewService implements OverviewService {
+  readonly demo = true;
+  static authorization: CoreProject["authorization"] = {
+    principalId: "user-admin",
+    organizationId: "org-1",
+    projectId: "project-airplm",
+    spaceId: null,
+    role: "administrator",
+  };
+
+  async load(_projectId: string): Promise<Tagged<OverviewAggregate>> {
+    const spaces: CoreSpace[] = [
+      {
+        spaceId: "space-user-guide",
+        projectId: "project-airplm",
+        name: "用户指南",
+        lifecycle: "active",
+        authorization: FixtureOverviewService.authorization,
+      },
+      {
+        spaceId: "space-ops",
+        projectId: "project-airplm",
+        name: "运维交付",
+        lifecycle: "active",
+        authorization: FixtureOverviewService.authorization,
+      },
+    ];
+    const documents: CoreDocument[] = [
+      fixtureDocument({
+        documentId: "doc-overview-1",
+        spaceId: "space-user-guide",
+        locale: "zh-CN",
+        title: "SSO 统一身份认证指南",
+        editorialState: "in_review",
+        approvedRevision: 23,
+        reviewRevision: 24,
+      }),
+      fixtureDocument({
+        documentId: "doc-overview-2",
+        spaceId: "space-user-guide",
+        locale: "en",
+        title: "Quick Start",
+        editorialState: "in_review",
+        approvedRevision: 2,
+        reviewRevision: 3,
+      }),
+      fixtureDocument({
+        documentId: "doc-overview-3",
+        spaceId: "space-ops",
+        locale: "zh-CN",
+        title: "发布操作手册",
+        editorialState: "approved",
+        approvedRevision: 4,
+        reviewRevision: null,
+      }),
+      fixtureDocument({
+        documentId: "doc-overview-4",
+        spaceId: "space-user-guide",
+        locale: "zh-CN",
+        title: "账号与权限说明",
+        editorialState: "draft",
+        approvedRevision: null,
+        reviewRevision: null,
+      }),
+      fixtureDocument({
+        documentId: "doc-overview-5",
+        spaceId: "space-ops",
+        locale: "zh-CN",
+        title: "旧版巡检清单",
+        editorialState: "archived",
+        approvedRevision: 9,
+        reviewRevision: null,
+      }),
+    ];
+    const snippets: CoreSnippet[] = [
+      {
+        snippetId: "snippet-1",
+        projectId: "project-airplm",
+        name: "企业安全提示",
+        lifecycle: "active",
+        authorization: FixtureOverviewService.authorization,
+      },
+      {
+        snippetId: "snippet-2",
+        projectId: "project-airplm",
+        name: "用户与角色权限配置指南",
+        lifecycle: "active",
+        authorization: FixtureOverviewService.authorization,
+      },
+    ];
+    const assets: CoreAsset[] = [
+      {
+        assetId: "asset-1",
+        projectId: "project-airplm",
+        name: "architecture-diagram",
+        defaultAltText: "架构图",
+        currentVersion: 2,
+        authorization: FixtureOverviewService.authorization,
+      },
+    ];
+    const versions: CoreProjectVersion[] = [
+      {
+        versionId: "version-airplm-v30",
+        projectId: "project-airplm",
+        key: "v3.0",
+        name: "AirPLM 3.0 企业增强版",
+        status: "active",
+        authorization: FixtureOverviewService.authorization,
+      },
+      {
+        versionId: "version-airplm-v21",
+        projectId: "project-airplm",
+        key: "v2.1",
+        name: "AirPLM 2.1 稳定演进版",
+        status: "maintenance",
+        authorization: FixtureOverviewService.authorization,
+      },
+    ];
+    const project: CoreProject = {
+      projectId: "project-airplm",
+      organizationId: "org-1",
+      name: "AirPLM",
+      lifecycle: "active",
+      defaultLocale: "zh-CN",
+      defaultProductVersionId: "version-airplm-v30",
+      authorization: FixtureOverviewService.authorization,
+    };
+    const aggregate = buildOverviewAggregate({
+      project,
+      spaces,
+      documents,
+      snippets,
+      assets,
+      versions,
+    });
+    return { value: structuredClone(aggregate), etag: '"overview-fixture"' };
+  }
+}
+
+// --------------------------------------------------------------------------
+// HTTP Implementation against the formal OpenAPI 0.11.0 contract
+// --------------------------------------------------------------------------
+
+export class HttpOverviewService implements OverviewService {
+  readonly demo = false;
+  private readonly baseUrl: string;
+  private readonly getHeaders: () => Record<string, string>;
+
+  constructor(
+    baseUrl = "/api/v1",
+    getHeaders: () => Record<string, string> = () => ({}),
+  ) {
+    this.baseUrl = baseUrl.replace(/\/+$/, "");
+    this.getHeaders = getHeaders;
+  }
+
+  private async request<T>(endpoint: string): Promise<T> {
+    const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+    const res = await fetch(url, {
+      headers: new Headers({
+        Accept: "application/json",
+        ...this.getHeaders(),
+      }),
+    });
+    if (!res.ok) {
+      let body: unknown = null;
+      try {
+        body = await res.json();
+      } catch {
+        // problem+json parse failure keeps the status-only message
+      }
+      throw overviewHttpError(res.status, body, url);
+    }
+    return (await res.json()) as T;
+  }
+
+  /** 列表全量分页（limit=100 + cursor），计数必须覆盖授权可见全集。 */
+  private async listAll<T>(
+    endpoint: string,
+    pick: (page: { items: T[]; nextCursor: string | null }) => T[],
+  ): Promise<T[]> {
+    const items: T[] = [];
+    let cursor: string | null = null;
+    do {
+      const query = new URLSearchParams({ limit: "100" });
+      if (cursor) query.set("cursor", cursor);
+      const page = await this.request<{
+        items: T[];
+        nextCursor: string | null;
+      }>(`${endpoint}?${query.toString()}`);
+      items.push(...pick(page));
+      cursor = page.nextCursor;
+    } while (cursor);
+    return items;
+  }
+
+  async load(projectId: string): Promise<Tagged<OverviewAggregate>> {
+    const id = encodeURIComponent(projectId);
+    const project = await this.request<CoreProject>(`/projects/${id}`);
+    const [spaces, documents, snippets, assets, versions] = await Promise.all([
+      this.listAll<CoreSpace>(`/projects/${id}/spaces`, (p) => p.items),
+      this.listAll<CoreDocument>(`/projects/${id}/documents`, (p) => p.items),
+      this.listAll<CoreSnippet>(`/projects/${id}/snippets`, (p) => p.items),
+      this.listAll<CoreAsset>(`/projects/${id}/assets`, (p) => p.items),
+      this.listAll<CoreProjectVersion>(
+        `/projects/${id}/versions`,
+        (p) => p.items,
+      ),
+    ]);
+    const aggregate = buildOverviewAggregate({
+      project,
+      spaces,
+      documents,
+      snippets,
+      assets,
+      versions,
+    });
+    return { value: aggregate, etag: "" };
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "task": "P2-T014",
+  "baseline": "8600bf989c7277f528d3804d845b498324c7c6d8",
+  "branch": "codex/phase-2-editor-admin",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "recordedAt": "2026-10-22",
+  "commands": [
+    {
+      "command": "node docs/issues/evidence/P2-T013-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "开工前前序审计复核（工作树干净、HEAD 8600bf9）",
+      "evidence": "开工准入检查；输出 baseline d432393 / protectedFiles 1072"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根检查 1/6：工具链固定版本",
+      "evidence": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根检查 2/6：prettier + tsc(checkJs) + eslint + gofmt/go vet",
+      "evidence": "首次运行暴露 2 个脚本 tsc 错误与 5 个文件格式漂移，修复后通过"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根检查 3/6：全部工作区测试",
+      "evidence": "根 Node 58/58 + Go 缓存通过 + admin-web 116/116"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根检查 4/6：真实构建（Go build + admin-web tsc/vite + renderer）",
+      "evidence": "admin-web tsc 首次暴露 overviewHttpError 返回类型错误，修复后 built in 1.56s"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根检查 5/6：契约校验",
+      "evidence": "OpenAPI 0.11.0 未变更，全部校验通过"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根检查 6/6：生成物一致性",
+      "evidence": "生成 TS/Go client 与契约一致（本任务零契约变更）"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "前端单测（含新增 project-overview.test.ts 9 项）",
+      "evidence": "tests 116 / pass 116 / fail 0（前序 107 + 新增 9）"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "Headless Chrome 截图与场景断言（always-capture 前缀 P2-T014-）",
+      "evidence": "PASS: editor browser interactions and 67 screenshots; no page exceptions；新增 4 张 P2-T014-（fixture desktop/1024/768 + 共享错误态），81 张历史截图保留"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "真实 PostgreSQL/Core/RustFS + 真实浏览器聚合验证",
+      "evidence": "444 次请求与响应按 OpenAPI 校验（T013 时 384 + T014 段 60）；T014 四段 PASS：未连接 401 共享拒绝态、聚合口径与直连契约读取逐项对账（documents=4/spaces=2/snippets=1/assets=1/versions=5）、待审空→有转变与精确修订点击进入真实审阅编辑器、局外人 masked 404 不泄露项目名、不可达 base 通用错误重试恢复"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T014-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "固定实际基线审计（历史文件逐字节保护 + T014 不变量）",
+      "evidence": "见 P2-T014-audit.mjs 输出"
+    }
+  ],
+  "notes": "所有命令在最终代码状态（prettier 格式化与 tsc 修复之后）复跑并通过；中间失败如实记录于 purpose/evidence。"
+}
