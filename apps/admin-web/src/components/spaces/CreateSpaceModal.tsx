@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Icon } from "../common/Icon.tsx";
+import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import type { CreateSpaceInput } from "../../services/spaceService.ts";
 
 interface CreateSpaceModalProps {
@@ -27,6 +28,12 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
 
   const nameInputRef = useRef<HTMLInputElement>(null);
+  // 键盘收敛（P2-T013）：Tab 循环/Esc 关闭/关闭后焦点恢复；首焦点由下方 name 输入自行管理。
+  const overlayRef = useDialogAccessibility({
+    onClose,
+    active: isOpen,
+    moveFocusOnOpen: false,
+  });
 
   useEffect(() => {
     if (isOpen) {
@@ -42,17 +49,6 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
       setTimeout(() => nameInputRef.current?.focus(), 50);
     }
   }, [isOpen]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -86,6 +82,7 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
 
   return (
     <div
+      ref={overlayRef}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -129,7 +126,11 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
           className="flex-1 overflow-y-auto p-6 space-y-4"
         >
           {error && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg flex items-start gap-2 text-rose-700 text-xs">
+            <div
+              id="create-space-error"
+              className="p-3 bg-rose-50 border border-rose-200 rounded-lg flex items-start gap-2 text-rose-700 text-xs"
+              role="alert"
+            >
               <Icon name="error" size={16} className="shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -143,6 +144,8 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
               ref={nameInputRef}
               type="text"
               required
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "create-space-error" : undefined}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);

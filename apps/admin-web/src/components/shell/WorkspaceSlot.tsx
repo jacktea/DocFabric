@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import type { Project } from "../../types.ts";
 import { PROJECT_NAV_ITEMS } from "../../fixtures/mockData.ts";
 import { Icon } from "../common/Icon.tsx";
+import { ViewSkeleton } from "../common/ListStates.tsx";
 import { DocumentManagementView } from "../documents/DocumentManagementView.tsx";
 import { SpaceListView } from "../spaces/SpaceListView.tsx";
 import { SpaceDetailView } from "../spaces/SpaceDetailView.tsx";
@@ -124,11 +125,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     if (documentId)
       return (
         <React.Suspense
-          fallback={
-            <main role="status" className="p-10">
-              正在加载编辑器…
-            </main>
-          }
+          fallback={<ViewSkeleton variant="compact" label="正在加载编辑器…" />}
         >
           <DocumentEditor
             key={`${currentProject.id}/${documentId}/${editorParams.get("locale") ?? "zh-CN"}/${editorParams.get("demo")}/${editorParams.get("scenario")}/${editorParams.get("mode")}`}
@@ -184,9 +181,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
       return (
         <React.Suspense
           fallback={
-            <main role="status" className="p-10">
-              正在加载复用内容编辑器…
-            </main>
+            <ViewSkeleton variant="compact" label="正在加载复用内容编辑器…" />
           }
         >
           <SnippetEditorView
@@ -204,11 +199,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
       );
     return (
       <React.Suspense
-        fallback={
-          <main role="status" className="p-10">
-            正在加载复用内容…
-          </main>
-        }
+        fallback={<ViewSkeleton variant="compact" label="正在加载复用内容…" />}
       >
         <SnippetManagementView
           currentProject={currentProject}
@@ -230,9 +221,10 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     return (
       <React.Suspense
         fallback={
-          <main role="status" className="p-10">
-            正在加载{activeRoute === "versions" ? "版本管理" : "项目设置"}…
-          </main>
+          <ViewSkeleton
+            variant="compact"
+            label={`正在加载${activeRoute === "versions" ? "版本管理" : "项目设置"}…`}
+          />
         }
       >
         {activeRoute === "versions" ? (
@@ -250,9 +242,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     return (
       <React.Suspense
         fallback={
-          <main role="status" className="p-10">
-            正在加载成员与权限…
-          </main>
+          <ViewSkeleton variant="compact" label="正在加载成员与权限…" />
         }
       >
         <MembersPermissionsView currentProject={currentProject} demo={demo} />

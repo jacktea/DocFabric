@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import type { SpaceItem } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
+import { useDialogAccessibility } from "../common/dialogA11y.ts";
 
 interface ArchiveSpaceModalProps {
   isOpen: boolean;
@@ -33,14 +34,18 @@ export const ArchiveSpaceModal: React.FC<ArchiveSpaceModalProps> = ({
     }
   };
 
+  // 键盘收敛（P2-T013）：焦点移入/Tab 循环/Esc 关闭/关闭后焦点恢复。
+  const overlayRef = useDialogAccessibility({ onClose });
   return (
     <div
+      ref={overlayRef}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
       role="dialog"
       aria-modal="true"
+      aria-label="归档知识空间"
     >
       <div className="bg-white rounded-xl shadow-2xl border border-rose-100 w-full max-w-lg overflow-hidden flex flex-col">
         {/* Header */}

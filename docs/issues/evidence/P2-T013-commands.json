@@ -1,0 +1,74 @@
+{
+  "date": "2026-10-22",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "d43239379d9766c166a916d7aeafdc06c678aed0",
+  "owner": "ZCode (GLM-5.3)",
+  "commands": [
+    {
+      "command": "node docs/issues/evidence/P2-T012-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "开工前前序审计：T012 Done/self_review_passed，1075 个历史文件字节保护，exit 0"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "工具链版本与结构校验通过"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "最终字节通过。中间一次 exit 1：admin-editor-browser.mjs 的正则名修正后未即时格式化（prettier --check 报 style drift），格式化后复跑通过"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "根测试（Go + 共享 validator/契约测试）全部通过"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "真实构建（Go + admin-web + renderer）通过"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "契约校验通过（本项零契约变更）"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "生成物校验通过（本项零生成物变更）"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "107 项通过 / 0 失败（97 项既有回归 + 10 项 P2-T013 新增：viewStateKind 互斥优先级、401/403/generic 拒绝态分流与安全文案、viewErrorFrom、isFocusableElement 判定含 type=hidden 与 tabindex=-1）"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "静态场景冻结保留 + Playwright 63 张截图（含 5 张 P2-T013- 新增）与全部键盘/响应式断言通过，无页面异常。中间如实记录的失败与修复：(a) 首次运行超时——2026-10-20 遗留的孤儿 vite preview（PID 19596）占用 4173 端口导致脚本连到旧 dist，终止后恢复；(b) 严格模式双匹配：导航按钮 accessible name 为「文档 324」（含计数徽标），getByRole 子串匹配同时命中「API 文档」，改用 /^文档\\s*\\d+$/ 精确锚定；(c) 标题断言「文档管理」与实际 h1「文档」不符，改 exact 匹配；(d) 自审发现并修复 2 处实现缺陷：共享焦点 hook 的恢复目标在 effect 期捕获会误记浮层内部 autoFocus 元素（改为渲染期捕获，Esc 关闭后焦点才能回到触发按钮），768 档「新建知识空间」按钮文字换行（单字竖排违规，加 whitespace-nowrap）；(e) 证据截图 route 与名称不符（循环停留在 768 spaces），截图前显式回到 1280 documents"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "真实 Core/PostgreSQL/RustFS + 浏览器全链路：384 次请求与响应按正式 OpenAPI 逐条校验（T012 的 376 + T013 段 8 次）。P2-T013 三个真实错误路径通过：未连接的版本管理页收到服务器真实 401 → 共享拒绝态呈现「需要登录以继续访问」且重试后如实再次 401；连接不可达 base（127.0.0.1:9）→ 通用错误态 + 重试保持失败 + 重连后恢复；SQL 降级 viewer 后治理横幅出现、新建按钮禁用、服务器 403 背书（即使绕过 UI 也拒绝）。中间如实记录的失败：(a) 连接弹窗 Bearer 凭证为 required，未填时表单校验拦截提交致等待超时，补填后通过；(b) 与上一段同 hash 的 page.goto 是同文档导航、视图不重挂载（仍处于已连接态），改为先路由到 overview 再返回 versions 取得全新未连接挂载"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T013-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "固定实际基线 d432393 审计：历史文件字节保护、其他 Issue 与 Gate 未改、契约/生成物/迁移未变、历史截图 report 条目不变、台账与截图在位"
+    }
+  ]
+}

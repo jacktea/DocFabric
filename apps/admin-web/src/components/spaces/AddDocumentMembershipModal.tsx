@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import type { CollectionItem, DocumentItem } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
+import { useDialogAccessibility } from "../common/dialogA11y.ts";
 
 interface AddDocumentMembershipModalProps {
   isOpen: boolean;
@@ -50,14 +51,18 @@ export const AddDocumentMembershipModal: React.FC<
     }
   };
 
+  // 键盘收敛（P2-T013）：焦点移入/Tab 循环/Esc 关闭/关闭后焦点恢复。
+  const overlayRef = useDialogAccessibility({ onClose });
   return (
     <div
+      ref={overlayRef}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
       role="dialog"
       aria-modal="true"
+      aria-label="添加已有文档到集合"
     >
       <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}

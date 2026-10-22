@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
 import { EditorDialog } from "../editor/EditorDialog.tsx";
+import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
+import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import type {
   CorePermissionView,
   PermissionAction,
@@ -76,7 +78,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
   const [view, setView] = useState<CorePermissionView | null>(null);
   const [etag, setEtag] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ViewError | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [connectOpen, setConnectOpen] = useState(false);
 
@@ -117,7 +119,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
     } catch (err) {
       setView(null);
       setEtag("");
-      setError(err instanceof Error ? err.message : String(err));
+      setError(viewErrorFrom(err));
     } finally {
       setLoading(false);
     }
@@ -204,42 +206,21 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
   };
 
   if (loading) {
-    return (
-      <div
-        className="flex-1 p-8 bg-slate-50/50"
-        role="status"
-        aria-label="正在加载有效权限"
-      >
-        <div className="animate-pulse space-y-4 max-w-5xl">
-          <div className="h-8 w-64 bg-slate-200 rounded" />
-          <div className="h-4 w-96 bg-slate-100 rounded" />
-          <div className="h-40 bg-slate-100 rounded-xl" />
-        </div>
-      </div>
-    );
+    return <ViewSkeleton label="正在加载有效权限" />;
   }
 
   if (error && !view) {
     return (
-      <div className="flex-1 p-8 bg-slate-50/50" role="alert">
-        <h1 className="text-lg font-semibold text-slate-800">
-          无法打开成员与权限
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">{error}</p>
-        <div className="flex gap-2 mt-4">
-          <button
-            className="px-3 py-2 bg-brand-600 text-white rounded-lg text-xs font-medium"
-            onClick={() => void load()}
-          >
-            重试加载
-          </button>
-          <button
-            className="px-3 py-2 border border-slate-200 rounded-lg text-xs font-medium text-slate-700"
-            onClick={() => setConnectOpen(true)}
-          >
-            连接 Core API
-          </button>
-        </div>
+      <div className="flex-1 flex flex-col bg-slate-50/50">
+        <ViewErrorState
+          error={error}
+          title="无法打开成员与权限"
+          onRetry={() => void load()}
+          secondary={{
+            label: "连接 Core API",
+            onClick: () => setConnectOpen(true),
+          }}
+        />
         {connectOpen && (
           <CoreConnectDialog
             onClose={() => setConnectOpen(false)}
@@ -304,7 +285,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
           >
             <Icon name="error" size={16} className="shrink-0 mt-0.5" />
             <div>
-              <span>{error}</span>
+              <span>{error.message}</span>
               <button
                 type="button"
                 className="ml-2 underline font-medium"

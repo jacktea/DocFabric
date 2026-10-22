@@ -31,7 +31,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T012-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T013-" && fs.existsSync(file)) {
       const existing = previousReport.find(
         (/** @type {{scenario:string}} */ r) => r.scenario === scenario,
       );
@@ -1129,6 +1129,225 @@ export async function editorScreenshots(baseUrl, outputDir) {
 
     console.log(
       "PASS: P2-T012 members & effective permissions — server-derived synthesis scopes, role matrix without a fifth role, last-administrator 409, direct grant acknowledgement, 768 responsive, and the space-tab contract alignment panel",
+    );
+
+    // P2-T013: shared states, keyboard focus and responsive (horizontal
+    // integration pass over the delivered pages; keyboard paths asserted with
+    // page.keyboard, never from screenshots).
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
+    // 1. Handwritten overlay keyboard convergence: the create-version drawer
+    //    (focus in, Tab cycle, Esc close, focus restore, aria error link).
+    await page.goto(`${baseUrl}/#/project/airplm/versions?demo=fixture`);
+    await page.getByRole("heading", { name: "产品版本管理" }).waitFor();
+    const createTrigger = page.getByRole("button", { name: "新建产品版本" });
+    await createTrigger.click();
+    const drawer = page.getByRole("dialog", { name: "新建产品版本" });
+    await drawer.waitFor();
+    assert(
+      await page.evaluate(() =>
+        document.activeElement?.closest('[role="dialog"]'),
+      ),
+      "drawer open must move focus into the dialog",
+    );
+    // aria: invalid key shape is announced on the field via aria-describedby.
+    await page.getByLabel("版本标识 (Identifier)").fill("a b");
+    await page.getByLabel("版本标识 (Identifier)").blur();
+    assert.equal(
+      await page
+        .getByLabel("版本标识 (Identifier)")
+        .getAttribute("aria-invalid"),
+      "true",
+    );
+    assert(
+      await page.evaluate(() => {
+        const input = document.querySelector("#version-key-input");
+        if (!input) return false;
+        const described = input.getAttribute("aria-describedby");
+        if (!described) return false;
+        const target = input.ownerDocument.getElementById(described);
+        return !!target?.textContent?.includes("形状要求");
+      }),
+      "key error text must be aria-describedby linked to the field",
+    );
+    // Tab cycle: from the last focusable, Tab wraps to a focusable inside.
+    await page
+      .getByRole("button", { name: "确认创建" })
+      .evaluate((el) => el.focus());
+    await page.keyboard.press("Tab");
+    assert(
+      await page.evaluate(() =>
+        document.activeElement?.closest('[role="dialog"]'),
+      ),
+      "Tab from the last element must wrap inside the drawer",
+    );
+    await page.keyboard.press("Escape");
+    await drawer.waitFor({ state: "hidden" });
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.textContent),
+      "新建产品版本",
+      "Esc close must restore focus to the trigger button",
+    );
+    await shot(
+      "shared-states-version-drawer-focus",
+      "新建产品版本抽屉（手写浮层键盘收敛：焦点移入/Tab 循环/Esc 关闭/焦点恢复/报错 aria 关联）",
+      "P2-T013-",
+    );
+
+    // 2. Native <dialog> baseline (EditorDialog): focus inside, Esc closes,
+    //    focus returns to the row's 编辑 trigger.
+    const editTrigger = page
+      .getByRole("row", { name: /v2\.1/ })
+      .getByRole("button", { name: "编辑" });
+    await editTrigger.click();
+    const editDialog = page.getByRole("dialog", { name: /编辑版本 · v2\.1/ });
+    await editDialog.waitFor();
+    assert(
+      await page.evaluate(() => document.activeElement?.closest("dialog")),
+      "native dialog must receive focus on open",
+    );
+    await page.keyboard.press("Escape");
+    await editDialog.waitFor({ state: "hidden" });
+    assert.equal(
+      await page.evaluate(() =>
+        document.activeElement?.closest("tr")?.textContent?.includes("v2.1"),
+      ),
+      true,
+      "native dialog Esc must restore focus to the trigger row",
+    );
+
+    // 3. Filter no-results vs reset (shared ViewNoResults) on the spaces list.
+    await page.goto(`${baseUrl}/#/project/airplm/spaces`);
+    await page.getByRole("heading", { name: "知识空间" }).waitFor();
+    await page
+      .getByPlaceholder("搜索空间名称、标识或描述...")
+      .fill("no-such-space-xyz");
+    await page.getByText("未找到匹配的知识空间").waitFor();
+    await page.getByRole("button", { name: "重置筛选条件" }).click();
+    await page.getByText("未找到匹配的知识空间").waitFor({ state: "hidden" });
+    await shot(
+      "shared-states-spaces-no-results",
+      "筛选无结果与清除筛选（共享四态收敛：与首次空数据互斥）",
+      "P2-T013-",
+    );
+
+    // 4. Inspector drawer at 1024 (persistent aside is desktop-only).
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto(`${baseUrl}/#/project/airplm/spaces`);
+    await page.getByRole("heading", { name: "知识空间" }).waitFor();
+    assert.equal(
+      await page
+        .locator("aside")
+        .filter({ hasText: "空间详情检查器" })
+        .first()
+        .isVisible(),
+      false,
+      "the persistent inspector aside must be desktop-only below 1280",
+    );
+    await page
+      .getByRole("cell", { name: /用户指南/ })
+      .first()
+      .click();
+    const inspector = page.getByRole("dialog", { name: "空间详情检查器" });
+    await inspector.waitFor();
+    assert(
+      await page.evaluate(() =>
+        document.activeElement?.closest('[role="dialog"]'),
+      ),
+      "inspector drawer must move focus into the drawer",
+    );
+    await page.keyboard.press("Escape");
+    await inspector.waitFor({ state: "hidden" });
+    await shot(
+      "responsive-1024-inspector-drawer",
+      "1024 检查器抽屉（<1280 时空间检查器转为可开合抽屉，Esc 关闭）",
+      "P2-T013-",
+    );
+
+    // 5. Navigation drawer below 1024: hamburger opens, route click closes.
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto(`${baseUrl}/#/project/airplm/overview`);
+    await page.getByText("SHELL_LOCKED").waitFor();
+    assert.equal(
+      await page
+        .locator("aside")
+        .filter({ hasText: "帮助与文档" })
+        .first()
+        .isVisible(),
+      false,
+      "the persistent sidebar must be hidden below 1024",
+    );
+    await page.getByRole("button", { name: "打开项目导航" }).click();
+    const navDrawer = page.getByRole("dialog", { name: "项目导航" });
+    await navDrawer.waitFor();
+    await page
+      .getByRole("dialog", { name: "项目导航" })
+      .getByRole("button", { name: /^文档\s*\d+$/ })
+      .click();
+    await navDrawer.waitFor({ state: "hidden" });
+    await page
+      .getByRole("heading", { name: "文档", exact: true })
+      .waitFor({ timeout: 10000 });
+    await shot(
+      "responsive-768-nav-drawer",
+      "≤768 导航抽屉（汉堡开合、路由点击自动关闭、单栏布局）",
+      "P2-T013-",
+    );
+
+    // 6. No horizontal overflow at the three acceptance breakpoints.
+    const overflowChecks = [
+      {
+        width: 1280,
+        height: 800,
+        route: "documents",
+        ready: () =>
+          page.getByRole("heading", { name: "文档", exact: true }).waitFor(),
+      },
+      {
+        width: 1024,
+        height: 768,
+        route: "versions?demo=fixture",
+        ready: () =>
+          page.getByRole("heading", { name: "产品版本管理" }).waitFor(),
+      },
+      {
+        width: 768,
+        height: 1024,
+        route: "members?demo=fixture",
+        ready: () =>
+          page.getByRole("heading", { name: "成员与权限" }).waitFor(),
+      },
+      {
+        width: 768,
+        height: 1024,
+        route: "spaces",
+        ready: () => page.getByRole("heading", { name: "知识空间" }).waitFor(),
+      },
+    ];
+    for (const check of overflowChecks) {
+      await page.setViewportSize({ width: check.width, height: check.height });
+      await page.goto(`${baseUrl}/#/project/airplm/${check.route}`);
+      await check.ready();
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+        `${check.width} viewport must not have horizontal overflow on ${check.route}`,
+      );
+    }
+    // Leave the evidence screenshot on the named route/breakpoint (1280
+    // documents); full standard height avoids fullPage stitching seams.
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await page.goto(`${baseUrl}/#/project/airplm/documents`);
+    await page.getByRole("heading", { name: "文档", exact: true }).waitFor();
+    await shot(
+      "responsive-three-breakpoints-documents",
+      "文档密集表格 1280/1024/768 三档无横向溢出（横滚保护而非单字竖排）",
+      "P2-T013-",
+    );
+
+    console.log(
+      "PASS: P2-T013 shared states, keyboard focus and responsive — drawer focus trap/Esc/restore, native dialog baseline, aria error link, no-results reset, 1024 inspector drawer, 768 nav drawer, and three-breakpoint overflow assertions",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

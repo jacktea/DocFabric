@@ -1,4 +1,5 @@
-import React, { useEffect } from "react";
+import React from "react";
+import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import type { CoreCreateSnippet } from "../../services/snippetService.ts";
 
 const DEFAULT_BODY: CoreCreateSnippet["body"] = {
@@ -24,14 +25,8 @@ export const CreateSnippetModal: React.FC<{
   onClose: () => void;
   onCreate: (input: CoreCreateSnippet) => Promise<void> | void;
 }> = ({ isOpen, onClose, onCreate }) => {
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, onClose]);
+  // 键盘收敛（P2-T013）：焦点移入/Tab 循环/Esc 关闭/关闭后焦点恢复。
+  const overlayRef = useDialogAccessibility({ onClose, active: isOpen });
 
   if (!isOpen) return null;
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -45,6 +40,7 @@ export const CreateSnippetModal: React.FC<{
 
   return (
     <div
+      ref={overlayRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"

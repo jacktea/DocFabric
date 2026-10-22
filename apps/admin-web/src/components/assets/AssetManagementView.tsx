@@ -7,6 +7,14 @@ import type {
   AssetUploadTask,
 } from "../../services/assetService.ts";
 import { FixtureAssetService } from "../../services/assetService.ts";
+import { OverlayDialog } from "../common/OverlayDialog.tsx";
+import {
+  ViewEmptyState,
+  ViewErrorState,
+  ViewNoResults,
+  ViewSkeleton,
+} from "../common/ListStates.tsx";
+import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 
 interface AssetManagementViewProps {
   currentProject: Project;
@@ -28,7 +36,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   const [assets, setAssets] = useState<Asset[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ViewError | null>(null);
 
   // Filters & State
   const [search, setSearch] = useState("");
@@ -79,17 +87,6 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   >(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!modal) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setModal(null);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [modal]);
-
   // Load Assets
   const loadAssets = React.useCallback(async () => {
     setLoading(true);
@@ -108,7 +105,9 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
         setSelectedAssetId(res.items[0].assetId);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "获取素材列表失败");
+      setError(
+        viewErrorFrom(e instanceof Error ? e : new Error("获取素材列表失败")),
+      );
     } finally {
       setLoading(false);
     }
@@ -210,9 +209,11 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       setModal(null);
       await loadAssets();
     } catch (err) {
-      setError(
-        "替换失败: " + (err instanceof Error ? err.message : String(err)),
-      );
+      setError({
+        message:
+          "替换失败: " + (err instanceof Error ? err.message : String(err)),
+        err: undefined,
+      });
     }
   };
 
@@ -236,9 +237,11 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       setModal(null);
       await loadAssets();
     } catch (err) {
-      setError(
-        "更新失败: " + (err instanceof Error ? err.message : String(err)),
-      );
+      setError({
+        message:
+          "更新失败: " + (err instanceof Error ? err.message : String(err)),
+        err: undefined,
+      });
     }
   };
 
@@ -265,9 +268,11 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       await loadAssets();
       setSelectedAssetId(created.assetId);
     } catch (err) {
-      setError(
-        "上传失败: " + (err instanceof Error ? err.message : String(err)),
-      );
+      setError({
+        message:
+          "上传失败: " + (err instanceof Error ? err.message : String(err)),
+        err: undefined,
+      });
     }
   };
 
@@ -523,35 +528,30 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
 
           {/* Asset Grid Mode */}
           {loading ? (
-            <div className="flex items-center justify-center h-64 text-slate-400 text-xs">
-              正在加载素材资源…
-            </div>
+            <ViewSkeleton variant="compact" label="正在加载素材资源…" />
           ) : error ? (
-            <div className="flex flex-col items-center justify-center h-64 text-red-600 text-xs">
-              <span className="material-symbols-outlined text-[32px] mb-2">
-                warning
-              </span>
-              <span>{error}</span>
-              <button
-                type="button"
-                onClick={loadAssets}
-                className="mt-3 px-3 py-1 border border-red-300 rounded text-xs hover:bg-red-50"
-              >
-                重试加载
-              </button>
-            </div>
+            <ViewErrorState
+              error={error}
+              title="载入素材库遇到错误"
+              onRetry={loadAssets}
+            />
           ) : assets.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-64 text-slate-400 text-xs">
-              <span className="material-symbols-outlined text-[36px] text-slate-300 mb-2">
-                perm_media
-              </span>
-              <span className="font-medium text-slate-600">
-                素材库暂无匹配内容
-              </span>
-              <p className="text-slate-400 text-[11px] mt-1">
-                点击上方“+ 上传素材”添加新的媒体或架构图
-              </p>
-            </div>
+            search.trim() || usageFilter !== "all" ? (
+              <ViewNoResults
+                title="素材库暂无匹配内容"
+                hint="没有素材符合当前搜索与筛选条件"
+                onReset={() => {
+                  setSearch("");
+                  setUsageFilter("all");
+                }}
+              />
+            ) : (
+              <ViewEmptyState
+                icon="perm_media"
+                title="素材库暂无内容"
+                hint="点击上方“+ 上传素材”添加新的媒体或架构图"
+              />
+            )
           ) : viewMode === "grid" ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
               {currentAssets.map((asset) => {
@@ -650,72 +650,74 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
           ) : (
             /* Asset List Mode */
             <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium">
-                  <tr>
-                    <th className="py-2.5 px-3">名称与版本</th>
-                    <th className="py-2.5 px-3">格式与大小</th>
-                    <th className="py-2.5 px-3">默认 AltText</th>
-                    <th className="py-2.5 px-3">引用位置</th>
-                    <th className="py-2.5 px-3">更新时间</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {currentAssets.map((asset) => {
-                    const isSelected = asset.assetId === selectedAssetId;
-                    return (
-                      <tr
-                        key={asset.assetId}
-                        onClick={() => {
-                          setSelectedAssetId(asset.assetId);
-                          setInspectorOpen(true);
-                        }}
-                        className={`hover:bg-slate-50 cursor-pointer ${
-                          isSelected ? "bg-indigo-50/60" : ""
-                        }`}
-                      >
-                        <td className="py-2.5 px-3">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono px-1 bg-slate-100 text-slate-700 rounded text-[10px]">
-                              v{asset.currentVersion}
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[680px] text-xs text-left">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium">
+                    <tr>
+                      <th className="py-2.5 px-3">名称与版本</th>
+                      <th className="py-2.5 px-3">格式与大小</th>
+                      <th className="py-2.5 px-3">默认 AltText</th>
+                      <th className="py-2.5 px-3">引用位置</th>
+                      <th className="py-2.5 px-3">更新时间</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {currentAssets.map((asset) => {
+                      const isSelected = asset.assetId === selectedAssetId;
+                      return (
+                        <tr
+                          key={asset.assetId}
+                          onClick={() => {
+                            setSelectedAssetId(asset.assetId);
+                            setInspectorOpen(true);
+                          }}
+                          className={`hover:bg-slate-50 cursor-pointer ${
+                            isSelected ? "bg-indigo-50/60" : ""
+                          }`}
+                        >
+                          <td className="py-2.5 px-3">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono px-1 bg-slate-100 text-slate-700 rounded text-[10px]">
+                                v{asset.currentVersion}
+                              </span>
+                              <span className="font-medium text-slate-800">
+                                {asset.name}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3 font-mono text-slate-500 text-[11px]">
+                            {asset.mediaType ?? "image/png"} ·{" "}
+                            {asset.byteSize
+                              ? `${(asset.byteSize / 1024).toFixed(0)} KB`
+                              : "1.2 MB"}
+                          </td>
+                          <td className="py-2.5 px-3 text-slate-600 italic truncate max-w-xs">
+                            {asset.defaultAltText || "—"}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <span
+                              className={`font-medium ${
+                                (citationCounts[asset.assetId] ?? 0) > 0
+                                  ? "text-indigo-600"
+                                  : "text-slate-400"
+                              }`}
+                            >
+                              {(citationCounts[asset.assetId] ?? 0) > 0
+                                ? `${citationCounts[asset.assetId]} 处引用`
+                                : "未引用"}
                             </span>
-                            <span className="font-medium text-slate-800">
-                              {asset.name}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="py-2.5 px-3 font-mono text-slate-500 text-[11px]">
-                          {asset.mediaType ?? "image/png"} ·{" "}
-                          {asset.byteSize
-                            ? `${(asset.byteSize / 1024).toFixed(0)} KB`
-                            : "1.2 MB"}
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-600 italic truncate max-w-xs">
-                          {asset.defaultAltText || "—"}
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <span
-                            className={`font-medium ${
-                              (citationCounts[asset.assetId] ?? 0) > 0
-                                ? "text-indigo-600"
-                                : "text-slate-400"
-                            }`}
-                          >
-                            {(citationCounts[asset.assetId] ?? 0) > 0
-                              ? `${citationCounts[asset.assetId]} 处引用`
-                              : "未引用"}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-400 text-[11px]">
-                          {asset.updatedAt
-                            ? new Date(asset.updatedAt).toLocaleDateString()
-                            : "2026-10-18"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                          </td>
+                          <td className="py-2.5 px-3 text-slate-400 text-[11px]">
+                            {asset.updatedAt
+                              ? new Date(asset.updatedAt).toLocaleDateString()
+                              : "2026-10-18"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
@@ -778,7 +780,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       {/* RIGHT INSPECTOR PANEL (~340px) */}
       {inspectorOpen && selectedAsset && (
         <aside
-          className="w-[340px] h-full bg-white border-l border-slate-200 flex flex-col flex-shrink-0 z-20"
+          className="max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-40 max-xl:shadow-2xl w-[340px] h-full bg-white border-l border-slate-200 flex flex-col flex-shrink-0 z-20"
           aria-label="素材详情面板"
         >
           {/* Inspector Header */}
@@ -1035,335 +1037,311 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
 
       {/* Upload New Asset Modal */}
       {modal === "upload" && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="上传新素材"
-        >
-          <div className="w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-                <span className="material-symbols-outlined text-indigo-600">
-                  upload_file
-                </span>
-                上传新素材
-              </h3>
+        <OverlayDialog label="上传新素材" onClose={() => setModal(null)}>
+          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
+              <span className="material-symbols-outlined text-indigo-600">
+                upload_file
+              </span>
+              上传新素材
+            </h3>
+            <button
+              type="button"
+              onClick={() => setModal(null)}
+              className="text-slate-400 hover:text-slate-600"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                close
+              </span>
+            </button>
+          </div>
+          <form onSubmit={handleCreateSubmit} className="p-5 space-y-4 text-xs">
+            <div>
+              <label className="block text-slate-700 font-medium mb-1">
+                素材名称 (包含扩展名) *
+              </label>
+              <input
+                name="name"
+                type="text"
+                required
+                defaultValue="user_workflow_guide.png"
+                className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 font-mono text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-700 font-medium mb-1">
+                媒体类型 (Media Type) *
+              </label>
+              <select
+                name="mediaType"
+                defaultValue="image/png"
+                className="w-full h-8 px-2 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
+              >
+                <option value="image/png">image/png</option>
+                <option value="image/svg+xml">image/svg+xml</option>
+                <option value="image/webp">image/webp</option>
+                <option value="application/pdf">application/pdf</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-slate-700 font-medium mb-1">
+                默认 AltText (全局默认说明)
+              </label>
+              <input
+                name="defaultAltText"
+                type="text"
+                placeholder="留空为无默认说明"
+                defaultValue="业务操作流程步骤图解"
+                className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
+              />
+              <span className="text-[11px] text-slate-400 block mt-1">
+                文档正文引用时可独立覆写此默认值
+              </span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setModal(null)}
-                className="text-slate-400 hover:text-slate-600"
+                className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
               >
-                <span className="material-symbols-outlined text-[18px]">
-                  close
-                </span>
+                取消
+              </button>
+              <button
+                type="submit"
+                className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700"
+              >
+                确认上传
               </button>
             </div>
-            <form
-              onSubmit={handleCreateSubmit}
-              className="p-5 space-y-4 text-xs"
-            >
-              <div>
-                <label className="block text-slate-700 font-medium mb-1">
-                  素材名称 (包含扩展名) *
-                </label>
-                <input
-                  name="name"
-                  type="text"
-                  required
-                  defaultValue="user_workflow_guide.png"
-                  className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 font-mono text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-medium mb-1">
-                  媒体类型 (Media Type) *
-                </label>
-                <select
-                  name="mediaType"
-                  defaultValue="image/png"
-                  className="w-full h-8 px-2 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
-                >
-                  <option value="image/png">image/png</option>
-                  <option value="image/svg+xml">image/svg+xml</option>
-                  <option value="image/webp">image/webp</option>
-                  <option value="application/pdf">application/pdf</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-medium mb-1">
-                  默认 AltText (全局默认说明)
-                </label>
-                <input
-                  name="defaultAltText"
-                  type="text"
-                  placeholder="留空为无默认说明"
-                  defaultValue="业务操作流程步骤图解"
-                  className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
-                />
-                <span className="text-[11px] text-slate-400 block mt-1">
-                  文档正文引用时可独立覆写此默认值
-                </span>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setModal(null)}
-                  className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
-                >
-                  取消
-                </button>
-                <button
-                  type="submit"
-                  className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700"
-                >
-                  确认上传
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </OverlayDialog>
       )}
 
       {/* Replace Asset Version Modal */}
       {modal === "replace" && selectedAsset && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="替换素材生成新版本"
+        <OverlayDialog
+          label="替换素材生成新版本"
+          onClose={() => setModal(null)}
         >
-          <div className="w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-                <span className="material-symbols-outlined text-indigo-600">
-                  published_with_changes
+          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
+              <span className="material-symbols-outlined text-indigo-600">
+                published_with_changes
+              </span>
+              替换素材 · 生成 v{selectedAsset.currentVersion + 1} 版本
+            </h3>
+            <button
+              type="button"
+              onClick={() => setModal(null)}
+              className="text-slate-400 hover:text-slate-600"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                close
+              </span>
+            </button>
+          </div>
+          <form
+            onSubmit={handleReplaceSubmit}
+            className="p-5 space-y-4 text-xs"
+          >
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs space-y-1">
+              <div className="font-semibold flex items-center gap-1">
+                <span className="material-symbols-outlined text-[16px]">
+                  lock
                 </span>
-                替换素材 · 生成 v{selectedAsset.currentVersion + 1} 版本
-              </h3>
+                版本不可变性规则
+              </div>
+              <p className="text-[11px] leading-relaxed">
+                当前素材已存在 {selectedAsset.currentVersion} 个版本。替换将追加
+                新版本 v{selectedAsset.currentVersion + 1}
+                。既有文档和已发布站点引用的历史版本保持不变。
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-slate-700 font-medium mb-1">
+                替换文件名
+              </label>
+              <input
+                type="text"
+                readOnly
+                value={selectedAsset.name}
+                className="w-full h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-md font-mono text-xs text-slate-600"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-700 font-medium mb-1">
+                媒体类型
+              </label>
+              <select
+                name="mediaType"
+                defaultValue={selectedAsset.mediaType ?? "image/png"}
+                className="w-full h-8 px-2 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
+              >
+                <option value="image/png">image/png</option>
+                <option value="image/svg+xml">image/svg+xml</option>
+                <option value="image/webp">image/webp</option>
+              </select>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setModal(null)}
-                className="text-slate-400 hover:text-slate-600"
+                className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
               >
-                <span className="material-symbols-outlined text-[18px]">
-                  close
-                </span>
+                取消
+              </button>
+              <button
+                type="submit"
+                className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700"
+              >
+                生成 v{selectedAsset.currentVersion + 1}
               </button>
             </div>
-            <form
-              onSubmit={handleReplaceSubmit}
-              className="p-5 space-y-4 text-xs"
-            >
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs space-y-1">
-                <div className="font-semibold flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[16px]">
-                    lock
-                  </span>
-                  版本不可变性规则
-                </div>
-                <p className="text-[11px] leading-relaxed">
-                  当前素材已存在 {selectedAsset.currentVersion}{" "}
-                  个版本。替换将追加 新版本 v{selectedAsset.currentVersion + 1}
-                  。既有文档和已发布站点引用的历史版本保持不变。
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-medium mb-1">
-                  替换文件名
-                </label>
-                <input
-                  type="text"
-                  readOnly
-                  value={selectedAsset.name}
-                  className="w-full h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-md font-mono text-xs text-slate-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-medium mb-1">
-                  媒体类型
-                </label>
-                <select
-                  name="mediaType"
-                  defaultValue={selectedAsset.mediaType ?? "image/png"}
-                  className="w-full h-8 px-2 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
-                >
-                  <option value="image/png">image/png</option>
-                  <option value="image/svg+xml">image/svg+xml</option>
-                  <option value="image/webp">image/webp</option>
-                </select>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setModal(null)}
-                  className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
-                >
-                  取消
-                </button>
-                <button
-                  type="submit"
-                  className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700"
-                >
-                  生成 v{selectedAsset.currentVersion + 1}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </OverlayDialog>
       )}
 
       {/* Edit Default AltText Modal */}
       {modal === "edit_alt" && selectedAsset && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="编辑默认替代文本"
-        >
-          <div className="w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-                <span className="material-symbols-outlined text-indigo-600">
-                  edit_note
-                </span>
-                编辑素材默认元数据
-              </h3>
+        <OverlayDialog label="编辑默认替代文本" onClose={() => setModal(null)}>
+          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
+              <span className="material-symbols-outlined text-indigo-600">
+                edit_note
+              </span>
+              编辑素材默认元数据
+            </h3>
+            <button
+              type="button"
+              onClick={() => setModal(null)}
+              className="text-slate-400 hover:text-slate-600"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                close
+              </span>
+            </button>
+          </div>
+          <form
+            onSubmit={handleEditAltSubmit}
+            className="p-5 space-y-4 text-xs"
+          >
+            <div>
+              <label className="block text-slate-700 font-medium mb-1">
+                素材名称
+              </label>
+              <input
+                name="name"
+                type="text"
+                required
+                defaultValue={selectedAsset.name}
+                className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 font-mono text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-700 font-medium mb-1">
+                默认 AltText (替代文本)
+              </label>
+              <textarea
+                name="defaultAltText"
+                rows={3}
+                defaultValue={selectedAsset.defaultAltText}
+                className="w-full p-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs leading-relaxed"
+              />
+              <span className="text-[11px] text-slate-400 block mt-1">
+                注意：修改素材库默认 AltText 不会重写已在文档节点中自定义覆写的
+                AltText。
+              </span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setModal(null)}
-                className="text-slate-400 hover:text-slate-600"
+                className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
               >
-                <span className="material-symbols-outlined text-[18px]">
-                  close
-                </span>
+                取消
+              </button>
+              <button
+                type="submit"
+                className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700"
+              >
+                保存更新
               </button>
             </div>
-            <form
-              onSubmit={handleEditAltSubmit}
-              className="p-5 space-y-4 text-xs"
-            >
-              <div>
-                <label className="block text-slate-700 font-medium mb-1">
-                  素材名称
-                </label>
-                <input
-                  name="name"
-                  type="text"
-                  required
-                  defaultValue={selectedAsset.name}
-                  className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 font-mono text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-medium mb-1">
-                  默认 AltText (替代文本)
-                </label>
-                <textarea
-                  name="defaultAltText"
-                  rows={3}
-                  defaultValue={selectedAsset.defaultAltText}
-                  className="w-full p-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs leading-relaxed"
-                />
-                <span className="text-[11px] text-slate-400 block mt-1">
-                  注意：修改素材库默认 AltText
-                  不会重写已在文档节点中自定义覆写的 AltText。
-                </span>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setModal(null)}
-                  className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
-                >
-                  取消
-                </button>
-                <button
-                  type="submit"
-                  className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700"
-                >
-                  保存更新
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </OverlayDialog>
       )}
 
       {/* Version History Modal */}
       {modal === "versions" && selectedAsset && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="版本历史"
+        <OverlayDialog
+          label="版本历史"
+          onClose={() => setModal(null)}
+          panelClassName="w-full max-w-lg bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden"
         >
-          <div className="w-full max-w-lg bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-                <span className="material-symbols-outlined text-indigo-600">
-                  history
-                </span>
-                不可变版本历史 · {selectedAsset.name}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModal(null)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <span className="material-symbols-outlined text-[18px]">
-                  close
-                </span>
-              </button>
-            </div>
-            <div className="p-5 space-y-3 text-xs max-h-96 overflow-y-auto">
-              {Array.from(
-                { length: selectedAsset.currentVersion },
-                (_, i) => selectedAsset.currentVersion - i,
-              ).map((ver) => (
-                <div
-                  key={ver}
-                  className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-1"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800 text-xs">
-                      版本 #{ver}{" "}
-                      {ver === selectedAsset.currentVersion && (
-                        <span className="text-[10px] bg-indigo-100 text-indigo-700 font-semibold px-1.5 py-0.5 rounded ml-1">
-                          当前最新
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-[10px] text-slate-400">
-                      不可变版本已就绪
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    格式: {selectedAsset.mediaType ?? "image/png"} · 尺寸:{" "}
-                    {selectedAsset.dimensions ?? "标准尺寸"}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="p-3 bg-slate-50 border-t border-slate-100 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setModal(null)}
-                className="h-7 px-3 rounded border border-slate-300 text-xs text-slate-700 hover:bg-slate-100"
-              >
-                关闭
-              </button>
-            </div>
+          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
+              <span className="material-symbols-outlined text-indigo-600">
+                history
+              </span>
+              不可变版本历史 · {selectedAsset.name}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setModal(null)}
+              className="text-slate-400 hover:text-slate-600"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                close
+              </span>
+            </button>
           </div>
-        </div>
+          <div className="p-5 space-y-3 text-xs max-h-96 overflow-y-auto">
+            {Array.from(
+              { length: selectedAsset.currentVersion },
+              (_, i) => selectedAsset.currentVersion - i,
+            ).map((ver) => (
+              <div
+                key={ver}
+                className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-1"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-800 text-xs">
+                    版本 #{ver}{" "}
+                    {ver === selectedAsset.currentVersion && (
+                      <span className="text-[10px] bg-indigo-100 text-indigo-700 font-semibold px-1.5 py-0.5 rounded ml-1">
+                        当前最新
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    不可变版本已就绪
+                  </span>
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  格式: {selectedAsset.mediaType ?? "image/png"} · 尺寸:{" "}
+                  {selectedAsset.dimensions ?? "标准尺寸"}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="p-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setModal(null)}
+              className="h-7 px-3 rounded border border-slate-300 text-xs text-slate-700 hover:bg-slate-100"
+            >
+              关闭
+            </button>
+          </div>
+        </OverlayDialog>
       )}
     </div>
   );

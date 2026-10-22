@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import type { SpaceItem, CollectionItem, DocumentItem } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
+import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { AddDocumentMembershipModal } from "./AddDocumentMembershipModal.tsx";
 
 interface SpaceContentStructureTabProps {
@@ -980,65 +981,62 @@ export const SpaceContentStructureTab: React.FC<
 
       {/* 新建集合小弹窗 */}
       {newColModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
+        <OverlayDialog
+          label={newColParentId ? "新建子集合" : "新建顶级集合"}
+          onClose={() => setNewColModalOpen(false)}
         >
-          <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-800">
-                {newColParentId ? "新建子集合" : "新建顶级集合"}
-              </h3>
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-slate-800">
+              {newColParentId ? "新建子集合" : "新建顶级集合"}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setNewColModalOpen(false)}
+              className="text-slate-400 hover:text-slate-600 p-1 rounded"
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+          <form
+            onSubmit={handleCreateCollectionSubmit}
+            className="p-5 space-y-4"
+          >
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                集合名称 <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={newColName}
+                onChange={(e) => setNewColName(e.target.value)}
+                placeholder="例如：快速入门、管理员手册、API 规范"
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+              />
+            </div>
+
+            <div className="text-[11px] text-slate-500 leading-relaxed bg-slate-50 p-2.5 rounded border border-slate-200/60">
+              集合仅用于组织同空间内的文档引用，不形成权限边界，也不直接等于发布站点导航。
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setNewColModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded"
+                className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-600 hover:bg-slate-50"
               >
-                <Icon name="close" size={16} />
+                取消
+              </button>
+              <button
+                type="submit"
+                disabled={submittingCol || !newColName.trim()}
+                className="px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm disabled:opacity-50"
+              >
+                {submittingCol ? "创建中..." : "确认创建"}
               </button>
             </div>
-            <form
-              onSubmit={handleCreateCollectionSubmit}
-              className="p-5 space-y-4"
-            >
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  集合名称 <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newColName}
-                  onChange={(e) => setNewColName(e.target.value)}
-                  placeholder="例如：快速入门、管理员手册、API 规范"
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-                />
-              </div>
-
-              <div className="text-[11px] text-slate-500 leading-relaxed bg-slate-50 p-2.5 rounded border border-slate-200/60">
-                集合仅用于组织同空间内的文档引用，不形成权限边界，也不直接等于发布站点导航。
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setNewColModalOpen(false)}
-                  className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-600 hover:bg-slate-50"
-                >
-                  取消
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingCol || !newColName.trim()}
-                  className="px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm disabled:opacity-50"
-                >
-                  {submittingCol ? "创建中..." : "确认创建"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </OverlayDialog>
       )}
     </div>
   );

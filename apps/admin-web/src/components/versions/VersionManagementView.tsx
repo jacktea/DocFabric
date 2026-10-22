@@ -2,6 +2,13 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
 import { EditorDialog } from "../editor/EditorDialog.tsx";
+import {
+  ViewEmptyState,
+  ViewErrorState,
+  ViewSkeleton,
+} from "../common/ListStates.tsx";
+import { useDialogAccessibility } from "../common/dialogA11y.ts";
+import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import type {
   CoreProject,
   CoreProjectVersion,
@@ -47,7 +54,7 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
   const [projectEtag, setProjectEtag] = useState("");
   const [versions, setVersions] = useState<CoreProjectVersion[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ViewError | null>(null);
   const [connectOpen, setConnectOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<TaggedVersion | null>(null);
@@ -72,7 +79,7 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
       setProjectEtag(tagged.etag);
       setVersions(list.items);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(viewErrorFrom(err));
     } finally {
       setLoading(false);
     }
@@ -97,7 +104,7 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
       const tagged = await admin.getVersion(version.versionId);
       setEditTarget({ version: tagged.value, etag: tagged.etag });
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(viewErrorFrom(err));
     }
   };
 
@@ -117,7 +124,7 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
         `默认产品版本已切换为 ${version.key}；仅影响后续新建文档/FAQ/站点的初始值，既有内容适用范围与来源规则不变。`,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(viewErrorFrom(err));
       if ((err as { status?: number }).status === 412) await load();
     } finally {
       setRowBusy(null);
@@ -131,42 +138,21 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
       : null;
 
   if (loading) {
-    return (
-      <div
-        className="flex-1 p-8 bg-slate-50/50"
-        role="status"
-        aria-label="正在加载版本注册表"
-      >
-        <div className="animate-pulse space-y-4 max-w-5xl">
-          <div className="h-8 w-64 bg-slate-200 rounded" />
-          <div className="h-4 w-96 bg-slate-100 rounded" />
-          <div className="h-40 bg-slate-100 rounded-xl" />
-        </div>
-      </div>
-    );
+    return <ViewSkeleton label="正在加载版本注册表" />;
   }
 
   if (error && !project) {
     return (
-      <div className="flex-1 p-8 bg-slate-50/50" role="alert">
-        <h1 className="text-lg font-semibold text-slate-800">
-          无法打开版本管理
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">{error}</p>
-        <div className="flex gap-2 mt-4">
-          <button
-            className="px-3 py-2 bg-brand-600 text-white rounded-lg text-xs font-medium"
-            onClick={() => void load()}
-          >
-            重试加载
-          </button>
-          <button
-            className="px-3 py-2 border border-slate-200 rounded-lg text-xs font-medium text-slate-700"
-            onClick={() => setConnectOpen(true)}
-          >
-            连接 Core API
-          </button>
-        </div>
+      <div className="flex-1 flex flex-col bg-slate-50/50">
+        <ViewErrorState
+          error={error}
+          title="无法打开版本管理"
+          onRetry={() => void load()}
+          secondary={{
+            label: "连接 Core API",
+            onClick: () => setConnectOpen(true),
+          }}
+        />
         {connectOpen && (
           <CoreConnectDialog
             onClose={() => setConnectOpen(false)}
@@ -257,7 +243,7 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
             role="alert"
           >
             <Icon name="error" size={16} className="shrink-0 mt-0.5" />
-            <span>{error}</span>
+            <span>{error.message}</span>
           </div>
         )}
         {feedback && (
@@ -281,12 +267,11 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
             </span>
           </header>
           {versions.length === 0 ? (
-            <div className="p-10 text-center" role="status">
-              <p className="text-sm text-slate-500">尚无产品版本</p>
-              <p className="text-xs text-slate-400 mt-1">
-                新建第一个版本后，新建文档/FAQ 即可选择适用范围
-              </p>
-            </div>
+            <ViewEmptyState
+              icon="layers"
+              title="尚无产品版本"
+              hint="新建第一个版本后，新建文档/FAQ 即可选择适用范围"
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
@@ -536,14 +521,8 @@ function CreateVersionDrawer({
   const [name, setName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  // 手写抽屉的键盘收敛：焦点移入/Tab 循环/Esc 关闭/关闭后焦点恢复（P2-T013）。
+  const overlayRef = useDialogAccessibility({ onClose });
 
   const keyValid = VERSION_KEY_PATTERN.test(key);
   const canSubmit = keyValid && name.trim().length > 0 && !submitting;
@@ -572,6 +551,7 @@ function CreateVersionDrawer({
       }}
     >
       <div
+        ref={overlayRef}
         role="dialog"
         aria-modal="true"
         aria-label="新建产品版本"
@@ -621,6 +601,10 @@ function CreateVersionDrawer({
               value={key}
               onChange={(e) => setKey(e.target.value)}
               placeholder="例如 v3.1"
+              aria-invalid={key ? !keyValid : undefined}
+              aria-describedby={
+                key && !keyValid ? "version-key-error" : undefined
+              }
               className={`w-full px-3 py-2 border rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 ${
                 key && !keyValid
                   ? "border-rose-300 bg-rose-50"
@@ -631,7 +615,10 @@ function CreateVersionDrawer({
               版本标识支持创建前自定义编辑，创建后将作为元数据键一键锁定（同项目唯一、不可变）。
             </p>
             {key && !keyValid && (
-              <p className="text-[11px] text-rose-600 mt-1">
+              <p
+                id="version-key-error"
+                className="text-[11px] text-rose-600 mt-1"
+              >
                 形状要求：1-64 位，字母或数字开头，仅含字母、数字与 . _ -
               </p>
             )}

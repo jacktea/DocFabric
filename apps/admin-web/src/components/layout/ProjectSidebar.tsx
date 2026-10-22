@@ -20,6 +20,8 @@ interface ProjectSidebarProps {
   onSelectProject: (project: Project) => void;
   onNavigateToHub: () => void;
   onOpenCreateProject?: () => void;
+  /** 附加显示类（响应式宿主用于隐藏常驻侧栏，如 "hidden lg:flex"）。 */
+  className?: string;
 }
 
 export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
@@ -33,6 +35,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   onSelectProject,
   onNavigateToHub,
   onOpenCreateProject,
+  className = "",
 }) => {
   const [switcherOpen, setSwitcherOpen] = useState(initialSwitcherOpen);
   const triggerRef = useRef<HTMLDivElement>(null);
@@ -99,7 +102,9 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   );
 
   return (
-    <aside className="w-60 bg-white border-r border-slate-200 flex flex-col justify-between shrink-0 select-none z-30 relative h-full">
+    <aside
+      className={`w-60 bg-white border-r border-slate-200 flex-col justify-between shrink-0 select-none z-30 relative h-full ${className}`}
+    >
       {/* Project Switcher Header (Single Switcher, No Org Switcher inside Project) */}
       <div className="p-2.5 border-b border-slate-200/80 bg-slate-50/50">
         <div className="relative">

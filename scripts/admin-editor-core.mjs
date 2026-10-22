@@ -2198,6 +2198,96 @@ try {
   console.log(
     "PASS: P2-T012 real Core effective permissions — per-scope synthesis, action checks 200/403/422, masked 404, direct grant + restricted/custom modes with generation rotation, 428/412/409-ARCHIVED/422 admission, last-administrator 409 via the UI, acknowledged self-demotion with immediate 403 propagation",
   );
+
+  // P2-T013: the shared error states against the real Core — an unconnected
+  // versions view receives the server's real 401 and renders the auth-required
+  // refusal; an unreachable base renders the generic network error with a
+  // working retry; a viewer renders the governance note with a disabled CTA.
+  await page.goto(
+    `http://127.0.0.1:${frontendAddress.port}/#/project/airplm/versions`,
+  );
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  assert.equal(
+    await page.getByRole("alert").getByText("重试加载").count(),
+    1,
+    "the auth-required shared state keeps the retry action",
+  );
+  // Retry without credentials still receives the server's 401 — honestly
+  // re-presented instead of silently succeeding.
+  await page.getByRole("button", { name: "重试加载" }).click();
+  await page.getByText("需要登录以继续访问").waitFor();
+  console.log(
+    "PASS: P2-T013 shared error state — real Core 401 rendered as auth-required with retry",
+  );
+
+  // An unreachable base is presented as the generic network error; retry keeps
+  // failing while the endpoint is down, then the same dialog reconnects.
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("API 地址").fill("http://127.0.0.1:9");
+  await page.getByLabel("Bearer 凭证").fill("unreachable-probe");
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.getByText("无法打开版本管理").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "重试加载" }).click();
+  await page.getByText("无法打开版本管理").waitFor();
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("API 地址").fill("/api/v1");
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page
+    .getByRole("heading", { name: "产品版本管理" })
+    .waitFor({ timeout: 10000 });
+  await page.getByRole("row", { name: /v1\.0/ }).waitFor();
+  console.log(
+    "PASS: P2-T013 shared error state — unreachable base is a generic error with working retry, then reconnects",
+  );
+
+  // A viewer reads the registry but the governance note appears and the
+  // create CTA is disabled; the server independently refuses the write 403.
+  query(
+    "UPDATE project_memberships SET role='viewer' WHERE project_id='project-airplm' AND user_id='editor-user';",
+  );
+  // The previous segment ended on this very route: a same-hash goto would be
+  // a same-document navigation without remounting the view, so route away and
+  // back to get a fresh, unconnected versions view.
+  await page.goto(
+    `http://127.0.0.1:${frontendAddress.port}/#/project/airplm/overview`,
+  );
+  await page.goto(
+    `http://127.0.0.1:${frontendAddress.port}/#/project/airplm/versions`,
+  );
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page
+    .getByRole("heading", { name: "产品版本管理" })
+    .waitFor({ timeout: 10000 });
+  await page
+    .getByText("版本治理（创建/改名/状态推进/设为默认）需要项目管理员权限")
+    .waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "新建产品版本" }).isDisabled(),
+    true,
+    "the create CTA must be disabled for the viewer role",
+  );
+  assert.equal(
+    (
+      await contractFetch(base + "/projects/project-airplm/versions", {
+        method: "POST",
+        headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify({ key: "v-viewer-t013", name: "viewer 越权" }),
+      })
+    ).status,
+    403,
+    "the server refuses the viewer's write even if the UI were bypassed",
+  );
+  query(
+    "UPDATE project_memberships SET role='administrator' WHERE project_id='project-airplm' AND user_id='editor-user';",
+  );
+  console.log(
+    "PASS: P2-T013 shared error state — viewer governance note with disabled CTA and server-side 403 backstop",
+  );
+
   const frozenDocument = await create(`/spaces/${space.spaceId}/documents`, {
     locale: "zh-CN",
     title: "Parent archive check",

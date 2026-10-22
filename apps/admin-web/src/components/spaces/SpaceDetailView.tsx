@@ -8,6 +8,8 @@ import type {
   SpaceDirectGrant,
 } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
+import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
+import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import {
   DefaultSpaceService,
   type SpaceService,
@@ -48,7 +50,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
   }, [initialTab]);
 
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ViewError | null>(null);
   const [space, setSpace] = useState<SpaceItem | null>(null);
   const [collections, setCollections] = useState<CollectionItem[]>([]);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
@@ -96,7 +98,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
       setPermGrants(perms.grants);
       setDocExceptionsCount(perms.documentExceptionsCount);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "载入空间详情失败");
+      setError(viewErrorFrom(err));
     } finally {
       setLoading(false);
     }
@@ -174,36 +176,23 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
 
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-12 bg-slate-50/50">
-        <Icon
-          name="refresh"
-          size={24}
-          className="animate-spin text-brand-600 mb-3"
-        />
-        <p className="text-xs text-slate-500">正在载入空间数据与内容结构...</p>
-      </div>
+      <ViewSkeleton variant="compact" label="正在载入空间数据与内容结构..." />
     );
   }
 
   if (error || !space) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-12 bg-slate-50/50">
-        <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mb-3">
-          <Icon name="error" size={24} />
-        </div>
-        <h3 className="text-sm font-semibold text-slate-800">
-          未能载入知识空间
-        </h3>
-        <p className="text-xs text-slate-500 mt-1 max-w-sm text-center">
-          {error}
-        </p>
-        <button
-          type="button"
-          onClick={onBackToList}
-          className="mt-4 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-medium hover:bg-slate-50 shadow-sm"
-        >
-          返回空间列表
-        </button>
+      <div className="flex-1 flex flex-col bg-slate-50/50">
+        <ViewErrorState
+          error={
+            error ?? {
+              message: "载入空间详情失败",
+              err: undefined,
+            }
+          }
+          title="未能载入知识空间"
+          secondary={{ label: "返回空间列表", onClick: onBackToList }}
+        />
       </div>
     );
   }

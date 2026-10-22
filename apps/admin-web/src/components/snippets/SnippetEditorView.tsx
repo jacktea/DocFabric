@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
+import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
 import {
@@ -307,27 +309,18 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   };
 
   if (loading)
-    return (
-      <div
-        role="status"
-        className="flex-1 flex items-center justify-center text-sm text-slate-400 bg-white"
-      >
-        正在加载复用内容编辑器…
-      </div>
-    );
+    return <ViewSkeleton variant="compact" label="正在加载复用内容编辑器…" />;
   if (!draft)
     return (
-      <div className="flex-1 bg-white p-10">
-        <button
-          type="button"
-          onClick={onBack}
-          className="text-xs text-indigo-700 hover:underline mb-4"
-        >
-          ← 返回复用内容列表
-        </button>
-        <div role="alert" className="text-sm text-rose-700">
-          {error || "片段不存在或不可见"}
-        </div>
+      <div className="flex-1 flex flex-col bg-white">
+        <ViewErrorState
+          error={{
+            message: error || "片段不存在或不可见",
+            err: undefined,
+          }}
+          title="无法打开复用内容编辑器"
+          secondary={{ label: "← 返回复用内容列表", onClick: onBack }}
+        />
       </div>
     );
 
@@ -650,188 +643,173 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
 
       {/* Revision history panel */}
       {historyOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="修订历史与批准"
+        <OverlayDialog
+          label="修订历史与批准"
+          onClose={() => setHistoryOpen(false)}
+          panelClassName="w-full max-w-2xl max-h-[85vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col"
         >
-          <div className="w-full max-w-2xl max-h-[85vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col">
-            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
-              <h3 className="font-semibold text-slate-800 text-sm">
-                修订历史与批准（{locale}）
-              </h3>
-              <button
-                type="button"
-                onClick={() => setHistoryOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-                aria-label="关闭修订历史"
-              >
-                <span className="material-symbols-outlined text-[18px]">
-                  close
-                </span>
-              </button>
-            </div>
-            <div className="overflow-y-auto p-4 space-y-3">
-              {revisions.length === 0 ? (
-                <div className="text-xs text-slate-400 italic text-center py-6">
-                  尚无任何修订；编辑草稿后点击「提交审核」冻结第一个不可变修订。
-                </div>
-              ) : (
-                [...revisions]
-                  .sort((a, b) => b.revision - a.revision)
-                  .map((rev) => {
-                    const isCurrentPointer =
-                      display?.approvedRevision === rev.revision;
-                    const canApprove =
-                      rev.approvedAt === null &&
-                      display?.lifecycle !== "archived";
-                    return (
-                      <div
-                        key={rev.revision}
-                        className={`rounded-lg border p-3 space-y-2 ${
-                          isCurrentPointer
-                            ? "border-emerald-300 bg-emerald-50/40"
-                            : "border-slate-200"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-slate-800">
-                            修订 #{rev.revision}
-                            {isCurrentPointer && (
-                              <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 border border-emerald-200">
-                                当前批准指针
-                              </span>
-                            )}
-                          </span>
-                          <span className="text-[10px] text-slate-500">
-                            {rev.approvedAt
-                              ? `已批准 · ${new Date(rev.approvedAt).toLocaleString("zh-CN")} · ${rev.approvedBy}`
-                              : "未批准"}
-                          </span>
-                        </div>
-                        <div className="border border-slate-100 rounded-md p-2 bg-slate-50/50 max-h-40 overflow-y-auto">
-                          <SnippetBodyPreview
-                            body={rev.body}
-                            ariaLabel={`修订 #${rev.revision} 内容预览`}
-                          />
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] text-slate-400">
-                            创建于{" "}
-                            {new Date(rev.createdAt).toLocaleString("zh-CN")}
-                            ；修订一经创建不可修改
-                          </span>
-                          {canApprove && (
-                            <button
-                              type="button"
-                              disabled={approving !== null}
-                              onClick={() => void approveRevision(rev.revision)}
-                              className="h-7 px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold disabled:opacity-40"
-                            >
-                              {approving === rev.revision
-                                ? "批准中…"
-                                : `批准此修订 (#${rev.revision})`}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })
-              )}
-            </div>
-            <div className="px-5 py-3 border-t border-slate-100 text-[10px] text-slate-400 flex-shrink-0">
-              批准选择一个精确已存在的修订；批准指针移动后既有消费者引用保持其原固定修订，绝不静默升级。
-            </div>
+          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
+            <h3 className="font-semibold text-slate-800 text-sm">
+              修订历史与批准（{locale}）
+            </h3>
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(false)}
+              className="text-slate-400 hover:text-slate-600"
+              aria-label="关闭修订历史"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                close
+              </span>
+            </button>
           </div>
-        </div>
+          <div className="overflow-y-auto p-4 space-y-3">
+            {revisions.length === 0 ? (
+              <div className="text-xs text-slate-400 italic text-center py-6">
+                尚无任何修订；编辑草稿后点击「提交审核」冻结第一个不可变修订。
+              </div>
+            ) : (
+              [...revisions]
+                .sort((a, b) => b.revision - a.revision)
+                .map((rev) => {
+                  const isCurrentPointer =
+                    display?.approvedRevision === rev.revision;
+                  const canApprove =
+                    rev.approvedAt === null &&
+                    display?.lifecycle !== "archived";
+                  return (
+                    <div
+                      key={rev.revision}
+                      className={`rounded-lg border p-3 space-y-2 ${
+                        isCurrentPointer
+                          ? "border-emerald-300 bg-emerald-50/40"
+                          : "border-slate-200"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-800">
+                          修订 #{rev.revision}
+                          {isCurrentPointer && (
+                            <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 border border-emerald-200">
+                              当前批准指针
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-[10px] text-slate-500">
+                          {rev.approvedAt
+                            ? `已批准 · ${new Date(rev.approvedAt).toLocaleString("zh-CN")} · ${rev.approvedBy}`
+                            : "未批准"}
+                        </span>
+                      </div>
+                      <div className="border border-slate-100 rounded-md p-2 bg-slate-50/50 max-h-40 overflow-y-auto">
+                        <SnippetBodyPreview
+                          body={rev.body}
+                          ariaLabel={`修订 #${rev.revision} 内容预览`}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] text-slate-400">
+                          创建于{" "}
+                          {new Date(rev.createdAt).toLocaleString("zh-CN")}
+                          ；修订一经创建不可修改
+                        </span>
+                        {canApprove && (
+                          <button
+                            type="button"
+                            disabled={approving !== null}
+                            onClick={() => void approveRevision(rev.revision)}
+                            className="h-7 px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold disabled:opacity-40"
+                          >
+                            {approving === rev.revision
+                              ? "批准中…"
+                              : `批准此修订 (#${rev.revision})`}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+            )}
+          </div>
+          <div className="px-5 py-3 border-t border-slate-100 text-[10px] text-slate-400 flex-shrink-0">
+            批准选择一个精确已存在的修订；批准指针移动后既有消费者引用保持其原固定修订，绝不静默升级。
+          </div>
+        </OverlayDialog>
       )}
 
       {/* Submit-for-review confirmation */}
       {submitOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="提交审核确认"
+        <OverlayDialog
+          label="提交审核确认"
+          onClose={() => setSubmitOpen(false)}
         >
-          <div className="w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200">
-            <div className="px-5 py-3.5 border-b border-slate-100">
-              <h3 className="font-semibold text-slate-800 text-sm">
-                提交审核：冻结不可变修订
-              </h3>
-            </div>
-            <div className="p-5 text-xs text-slate-600 space-y-3">
-              <p>
-                将把当前工作副本冻结为
-                {locale} 的不可变修订（编号 max+1）。冻结不等于批准：
-                批准需在修订历史中显式选择。
-              </p>
-              <p className="text-[11px] text-slate-400">
-                消费者文档引用的既有已批准修订保持不变；升级引用只在消费者草稿显式进行。
-              </p>
-              <div className="flex justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setSubmitOpen(false)}
-                  className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 font-medium"
-                >
-                  取消
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void submitForReview()}
-                  disabled={busy}
-                  className="h-8 px-3.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-40"
-                >
-                  冻结为新修订
-                </button>
-              </div>
+          <div className="px-5 py-3.5 border-b border-slate-100">
+            <h3 className="font-semibold text-slate-800 text-sm">
+              提交审核：冻结不可变修订
+            </h3>
+          </div>
+          <div className="p-5 text-xs text-slate-600 space-y-3">
+            <p>
+              将把当前工作副本冻结为
+              {locale} 的不可变修订（编号 max+1）。冻结不等于批准：
+              批准需在修订历史中显式选择。
+            </p>
+            <p className="text-[11px] text-slate-400">
+              消费者文档引用的既有已批准修订保持不变；升级引用只在消费者草稿显式进行。
+            </p>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setSubmitOpen(false)}
+                className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 font-medium"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={() => void submitForReview()}
+                disabled={busy}
+                className="h-8 px-3.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-40"
+              >
+                冻结为新修订
+              </button>
             </div>
           </div>
-        </div>
+        </OverlayDialog>
       )}
 
       {/* Archive confirmation */}
       {archiveOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="归档确认"
-        >
-          <div className="w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200">
-            <div className="px-5 py-3.5 border-b border-slate-100">
-              <h3 className="font-semibold text-slate-800 text-sm">
-                归档此复用内容（单向操作）
-              </h3>
-            </div>
-            <div className="p-5 text-xs text-slate-600 space-y-3">
-              <p>
-                归档后该 Snippet
-                在所有语言下的草稿保存、修订冻结与批准将被冻结；
-                既有精确已批准引用仍可正常读取，已发布内容不受影响。归档不可撤销。
-              </p>
-              <div className="flex justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setArchiveOpen(false)}
-                  className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 font-medium"
-                >
-                  取消
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void archiveSnippet()}
-                  disabled={busy}
-                  className="h-8 px-3.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-semibold disabled:opacity-40"
-                >
-                  确认归档
-                </button>
-              </div>
+        <OverlayDialog label="归档确认" onClose={() => setArchiveOpen(false)}>
+          <div className="px-5 py-3.5 border-b border-slate-100">
+            <h3 className="font-semibold text-slate-800 text-sm">
+              归档此复用内容（单向操作）
+            </h3>
+          </div>
+          <div className="p-5 text-xs text-slate-600 space-y-3">
+            <p>
+              归档后该 Snippet 在所有语言下的草稿保存、修订冻结与批准将被冻结；
+              既有精确已批准引用仍可正常读取，已发布内容不受影响。归档不可撤销。
+            </p>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setArchiveOpen(false)}
+                className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 font-medium"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={() => void archiveSnippet()}
+                disabled={busy}
+                className="h-8 px-3.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-semibold disabled:opacity-40"
+              >
+                确认归档
+              </button>
             </div>
           </div>
-        </div>
+        </OverlayDialog>
       )}
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import type { SpaceItem, SpaceDirectGrant } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
 import { EditorDialog } from "../editor/EditorDialog.tsx";
+import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import type {
   CorePermissionView,
   PermissionService,
@@ -506,102 +507,107 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
           </span>
         </div>
 
-        {/* 表格 */}
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-slate-50/70 border-b border-slate-100 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-              <th className="py-2.5 px-6">成员 / 团队</th>
-              <th className="py-2.5 px-4">类型</th>
-              <th className="py-2.5 px-4">空间角色</th>
-              <th className="py-2.5 px-4">来源</th>
-              <th className="py-2.5 px-4">授予者</th>
-              <th className="py-2.5 px-4">更新时间</th>
-              <th className="py-2.5 px-6 text-right">操作</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 text-xs">
-            {filteredGrants.map((g) => (
-              <tr key={g.id} className="hover:bg-slate-50/60 transition-colors">
-                <td className="py-3 px-6">
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold ${
-                        g.targetType === "team"
-                          ? "bg-indigo-50 text-indigo-700"
-                          : "bg-slate-100 text-slate-600"
+        {/* 表格（窄屏保持可访问：横向滚动而非单字竖排） */}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50/70 border-b border-slate-100 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <th className="py-2.5 px-6">成员 / 团队</th>
+                <th className="py-2.5 px-4">类型</th>
+                <th className="py-2.5 px-4">空间角色</th>
+                <th className="py-2.5 px-4">来源</th>
+                <th className="py-2.5 px-4">授予者</th>
+                <th className="py-2.5 px-4">更新时间</th>
+                <th className="py-2.5 px-6 text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-xs">
+              {filteredGrants.map((g) => (
+                <tr
+                  key={g.id}
+                  className="hover:bg-slate-50/60 transition-colors"
+                >
+                  <td className="py-3 px-6">
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold ${
+                          g.targetType === "team"
+                            ? "bg-indigo-50 text-indigo-700"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        <Icon
+                          name={g.targetType === "team" ? "groups" : "person"}
+                          size={16}
+                        />
+                      </div>
+                      <div>
+                        <span className="font-semibold text-slate-900 block">
+                          {g.targetName}
+                        </span>
+                        {g.email && (
+                          <span className="text-[11px] text-slate-400 font-mono block">
+                            {g.email}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+
+                  <td className="py-3 px-4 text-slate-600">
+                    {g.targetType === "team" ? "团队" : "成员"}
+                  </td>
+
+                  <td className="py-3 px-4">
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
+                        g.role === "administrator"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : g.role === "editor"
+                            ? "bg-blue-50 text-blue-700 border-blue-200"
+                            : g.role === "reviewer"
+                              ? "bg-amber-50 text-amber-700 border-amber-200"
+                              : "bg-slate-100 text-slate-600 border-slate-200"
                       }`}
                     >
-                      <Icon
-                        name={g.targetType === "team" ? "groups" : "person"}
-                        size={16}
-                      />
-                    </div>
-                    <div>
-                      <span className="font-semibold text-slate-900 block">
-                        {g.targetName}
-                      </span>
-                      {g.email && (
-                        <span className="text-[11px] text-slate-400 font-mono block">
-                          {g.email}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </td>
-
-                <td className="py-3 px-4 text-slate-600">
-                  {g.targetType === "team" ? "团队" : "成员"}
-                </td>
-
-                <td className="py-3 px-4">
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
-                      g.role === "administrator"
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      {g.role === "administrator"
+                        ? "空间负责人"
                         : g.role === "editor"
-                          ? "bg-blue-50 text-blue-700 border-blue-200"
+                          ? "编辑者"
                           : g.role === "reviewer"
-                            ? "bg-amber-50 text-amber-700 border-amber-200"
-                            : "bg-slate-100 text-slate-600 border-slate-200"
-                    }`}
-                  >
-                    {g.role === "administrator"
-                      ? "空间负责人"
-                      : g.role === "editor"
-                        ? "编辑者"
-                        : g.role === "reviewer"
-                          ? "审核者"
-                          : "查看者"}
-                  </span>
-                </td>
+                            ? "审核者"
+                            : "查看者"}
+                    </span>
+                  </td>
 
-                <td className="py-3 px-4 text-slate-500 text-[11px]">
-                  {g.source}
-                </td>
+                  <td className="py-3 px-4 text-slate-500 text-[11px]">
+                    {g.source}
+                  </td>
 
-                <td className="py-3 px-4 text-slate-600">{g.grantedBy}</td>
+                  <td className="py-3 px-4 text-slate-600">{g.grantedBy}</td>
 
-                <td className="py-3 px-4 text-slate-500 font-mono text-[11px]">
-                  {g.grantedAt}
-                </td>
+                  <td className="py-3 px-4 text-slate-500 font-mono text-[11px]">
+                    {g.grantedAt}
+                  </td>
 
-                <td className="py-3 px-6 text-right">
-                  {!isArchived && (
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onRemoveGrant(g.id)}
-                        className="text-xs text-rose-600 hover:text-rose-700 hover:underline"
-                      >
-                        移除授权
-                      </button>
-                    </div>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  <td className="py-3 px-6 text-right">
+                    {!isArchived && (
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onRemoveGrant(g.id)}
+                          className="text-xs text-rose-600 hover:text-rose-700 hover:underline"
+                        >
+                          移除授权
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
         {/* 底部业务语义提示 (ADR-010) */}
         <div className="p-4 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
@@ -673,174 +679,169 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
 
       {/* 切换策略确认弹窗 */}
       {switchModeModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
+        <OverlayDialog
+          label="确认切换空间访问策略"
+          onClose={() => setSwitchModeModalOpen(false)}
+          panelClassName="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden p-6 space-y-4"
         >
-          <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden p-6 space-y-4">
-            <div className="w-10 h-10 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Icon name="warning" size={20} />
-            </div>
+          <div className="w-10 h-10 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
+            <Icon name="warning" size={20} />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">
+              确认切换空间访问策略？
+            </h3>
+            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              切换为{" "}
+              <span className="font-semibold text-slate-800">
+                {pendingMode === "restricted"
+                  ? "受限访问 (Restricted)"
+                  : "继承项目权限 (Inherit)"}
+              </span>{" "}
+              将改变所有项目成员的基础可见性。受限模式下未获得直接授权的普通项目成员将无法访问该空间内容。
+            </p>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setSwitchModeModalOpen(false)}
+              className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-700 hover:bg-slate-50"
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmSwitchMode}
+              disabled={submittingMode}
+              className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-medium shadow-sm disabled:opacity-50"
+            >
+              {submittingMode ? "切换中..." : "确认切换"}
+            </button>
+          </div>
+        </OverlayDialog>
+      )}
+
+      {/* 添加授权弹窗 */}
+      {addModalOpen && (
+        <OverlayDialog
+          label="添加空间直接授权"
+          onClose={() => setAddModalOpen(false)}
+        >
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-slate-800">
+              添加空间直接授权
+            </h3>
+            <button
+              type="button"
+              onClick={() => setAddModalOpen(false)}
+              className="text-slate-400 hover:text-slate-600 p-1"
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+          <form onSubmit={handleAddSubmit} className="p-5 space-y-3.5">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                确认切换空间访问策略？
-              </h3>
-              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                切换为{" "}
-                <span className="font-semibold text-slate-800">
-                  {pendingMode === "restricted"
-                    ? "受限访问 (Restricted)"
-                    : "继承项目权限 (Inherit)"}
-                </span>{" "}
-                将改变所有项目成员的基础可见性。受限模式下未获得直接授权的普通项目成员将无法访问该空间内容。
-              </p>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                授权目标类型
+              </label>
+              <div className="flex items-center gap-4 text-xs">
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="targetType"
+                    value="user"
+                    checked={targetType === "user"}
+                    onChange={() => setTargetType("user")}
+                  />
+                  <span>成员用户</span>
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="targetType"
+                    value="team"
+                    checked={targetType === "team"}
+                    onChange={() => setTargetType("team")}
+                  />
+                  <span>团队</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                目标名称 <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={targetName}
+                onChange={(e) => setTargetName(e.target.value)}
+                placeholder={
+                  targetType === "team" ? "例如：研发效能组" : "例如：张华"
+                }
+                className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                邮箱 (可选)
+              </label>
+              <input
+                type="email"
+                value={targetEmail}
+                onChange={(e) => setTargetEmail(e.target.value)}
+                placeholder="name@company.com"
+                className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                空间角色
+              </label>
+              <select
+                value={targetRole}
+                onChange={(e) =>
+                  setTargetRole(
+                    e.target.value as
+                      | "administrator"
+                      | "editor"
+                      | "reviewer"
+                      | "viewer",
+                  )
+                }
+                className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs"
+              >
+                <option value="editor">编辑者 (可创建并修改文档)</option>
+                <option value="reviewer">审核者 (可审阅批准修订)</option>
+                <option value="viewer">查看者 (仅只读浏览)</option>
+                <option value="administrator">
+                  空间负责人 (完整空间内容管理)
+                </option>
+              </select>
             </div>
 
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => setSwitchModeModalOpen(false)}
-                className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-700 hover:bg-slate-50"
+                onClick={() => setAddModalOpen(false)}
+                className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-600"
               >
                 取消
               </button>
               <button
-                type="button"
-                onClick={handleConfirmSwitchMode}
-                disabled={submittingMode}
-                className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-medium shadow-sm disabled:opacity-50"
+                type="submit"
+                disabled={submittingGrant || !targetName.trim()}
+                className="px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm disabled:opacity-50"
               >
-                {submittingMode ? "切换中..." : "确认切换"}
+                {submittingGrant ? "添加中..." : "确认授权"}
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* 添加授权弹窗 */}
-      {addModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-800">
-                添加空间直接授权
-              </h3>
-              <button
-                type="button"
-                onClick={() => setAddModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1"
-              >
-                <Icon name="close" size={16} />
-              </button>
-            </div>
-            <form onSubmit={handleAddSubmit} className="p-5 space-y-3.5">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  授权目标类型
-                </label>
-                <div className="flex items-center gap-4 text-xs">
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="targetType"
-                      value="user"
-                      checked={targetType === "user"}
-                      onChange={() => setTargetType("user")}
-                    />
-                    <span>成员用户</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="targetType"
-                      value="team"
-                      checked={targetType === "team"}
-                      onChange={() => setTargetType("team")}
-                    />
-                    <span>团队</span>
-                  </label>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  目标名称 <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={targetName}
-                  onChange={(e) => setTargetName(e.target.value)}
-                  placeholder={
-                    targetType === "team" ? "例如：研发效能组" : "例如：张华"
-                  }
-                  className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  邮箱 (可选)
-                </label>
-                <input
-                  type="email"
-                  value={targetEmail}
-                  onChange={(e) => setTargetEmail(e.target.value)}
-                  placeholder="name@company.com"
-                  className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  空间角色
-                </label>
-                <select
-                  value={targetRole}
-                  onChange={(e) =>
-                    setTargetRole(
-                      e.target.value as
-                        | "administrator"
-                        | "editor"
-                        | "reviewer"
-                        | "viewer",
-                    )
-                  }
-                  className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs"
-                >
-                  <option value="editor">编辑者 (可创建并修改文档)</option>
-                  <option value="reviewer">审核者 (可审阅批准修订)</option>
-                  <option value="viewer">查看者 (仅只读浏览)</option>
-                  <option value="administrator">
-                    空间负责人 (完整空间内容管理)
-                  </option>
-                </select>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setAddModalOpen(false)}
-                  className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-600"
-                >
-                  取消
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingGrant || !targetName.trim()}
-                  className="px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm disabled:opacity-50"
-                >
-                  {submittingGrant ? "添加中..." : "确认授权"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </OverlayDialog>
       )}
     </div>
   );

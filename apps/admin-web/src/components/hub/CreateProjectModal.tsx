@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import type { Organization, Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
 import { defaultProjectService } from "../../services/projectService.ts";
@@ -35,17 +36,12 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
     }
   }, [isOpen]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  // 键盘收敛（P2-T013）：Tab 循环/Esc 关闭/关闭后焦点恢复；输入焦点由下方 autoFocus/ref 自行管理。
+  const overlayRef = useDialogAccessibility({
+    onClose,
+    active: isOpen,
+    moveFocusOnOpen: false,
+  });
 
   if (!isOpen) return null;
 
@@ -84,6 +80,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in"
+      ref={overlayRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-project-title"

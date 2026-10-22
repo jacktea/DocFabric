@@ -13,6 +13,11 @@ import {
   FixtureSnippetService,
   snippetUpgradeState,
 } from "../../services/snippetService.ts";
+import {
+  ViewEmptyState,
+  ViewNoResults,
+  ViewSkeleton,
+} from "../common/ListStates.tsx";
 import { SnippetBodyPreview } from "./SnippetBodyPreview.tsx";
 import { CreateSnippetModal } from "./CreateSnippetModal.tsx";
 
@@ -108,15 +113,6 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
 
   const [createOpen, setCreateOpen] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!createOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setCreateOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [createOpen]);
 
   const loadSnippets = React.useCallback(async () => {
     setLoading(true);
@@ -437,31 +433,28 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
           </div>
         )}
         {loading ? (
-          <div
-            role="status"
-            className="flex-1 flex items-center justify-center text-sm text-slate-400"
-          >
-            正在加载复用内容…
-          </div>
+          <ViewSkeleton variant="compact" label="正在加载复用内容…" />
         ) : snippets.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-center p-10">
-            <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">
-              token
-            </span>
-            <p className="text-sm text-slate-500 font-medium">
-              {search || statusFilter !== "all" || usageFilter !== "all"
-                ? "没有匹配的复用内容"
-                : "尚无复用内容"}
-            </p>
-            <p className="text-xs text-slate-400 mt-1">
-              {search || statusFilter !== "all" || usageFilter !== "all"
-                ? "请调整搜索关键字或过滤器"
-                : "新建第一个跨文档共享的内容片段"}
-            </p>
-          </div>
+          search || statusFilter !== "all" || usageFilter !== "all" ? (
+            <ViewNoResults
+              title="没有匹配的复用内容"
+              hint="请调整搜索关键字或过滤器"
+              onReset={() => {
+                setSearch("");
+                setStatusFilter("all");
+                setUsageFilter("all");
+              }}
+            />
+          ) : (
+            <ViewEmptyState
+              icon="token"
+              title="尚无复用内容"
+              hint="新建第一个跨文档共享的内容片段"
+            />
+          )
         ) : viewMode === "list" ? (
           <div className="flex-1 overflow-auto">
-            <table className="w-full text-xs">
+            <table className="w-full min-w-[640px] text-xs">
               <thead className="text-slate-400 bg-slate-50/80 sticky top-0">
                 <tr className="text-left">
                   <th className="px-6 py-2.5 font-medium">复用内容名称</th>

@@ -8,6 +8,8 @@ interface TopBarProps {
   activeScope: "org" | "project";
   pageTitle?: string;
   onNavigateToHub: () => void;
+  /** <1024 时打开项目导航抽屉（P2-T013 响应式，≤768 单栏/导航抽屉）。 */
+  onOpenNavDrawer?: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -17,11 +19,23 @@ export const TopBar: React.FC<TopBarProps> = ({
   activeScope,
   pageTitle = "当前页面",
   onNavigateToHub,
+  onOpenNavDrawer,
 }) => {
   return (
     <header className="h-12 w-full bg-white border-b border-slate-200 flex items-center justify-between px-4 shrink-0 z-40">
       {/* Left: Brand + Breadcrumbs */}
       <div className="flex items-center gap-3 min-w-0">
+        {onOpenNavDrawer && (
+          <button
+            type="button"
+            onClick={onOpenNavDrawer}
+            aria-label="打开项目导航"
+            aria-haspopup="dialog"
+            className="lg:hidden p-1.5 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          >
+            <Icon name="dashboard" size={18} />
+          </button>
+        )}
         <button
           onClick={onNavigateToHub}
           className="flex items-center gap-2 group cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-500 rounded"

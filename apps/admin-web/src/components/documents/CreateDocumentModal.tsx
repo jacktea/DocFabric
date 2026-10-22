@@ -3,6 +3,7 @@ import type { SpaceItem, CollectionItem, DocumentItem } from "../../types.ts";
 import type { CreateDocumentInput } from "../../services/documentService.ts";
 import { defaultDocumentService } from "../../services/documentService.ts";
 import { Icon } from "../common/Icon.tsx";
+import { useDialogAccessibility } from "../common/dialogA11y.ts";
 
 interface CreateDocumentModalProps {
   projectId: string;
@@ -65,15 +66,12 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
   }, [isOpen, spaces, spaceId]);
 
   // 支持 Escape 键关闭
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  // 键盘收敛（P2-T013）：Tab 循环/Esc 关闭/关闭后焦点恢复；标题输入焦点由下方自行管理。
+  const overlayRef = useDialogAccessibility({
+    onClose,
+    active: isOpen,
+    moveFocusOnOpen: false,
+  });
 
   if (!isOpen) return null;
 
@@ -139,6 +137,7 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
 
   return (
     <div
+      ref={overlayRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-document-title"

@@ -196,7 +196,11 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
       <div className="p-6 space-y-6 max-w-7xl">
         {/* Loading State: Skeleton */}
         {loading && (
-          <div className="space-y-4">
+          <div
+            className="space-y-4"
+            role="status"
+            aria-label="正在加载项目列表"
+          >
             <div className="h-6 w-32 bg-slate-200 rounded animate-pulse"></div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="h-44 bg-white border border-slate-200 rounded-lg p-4 animate-pulse"></div>
@@ -207,7 +211,10 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
 
         {/* Error State with Retry */}
         {error && !loading && (
-          <div className="w-full rounded-lg border border-red-200 bg-red-50/70 p-6 flex flex-col items-center justify-center text-center">
+          <div
+            className="w-full rounded-lg border border-red-200 bg-red-50/70 p-6 flex flex-col items-center justify-center text-center"
+            role="alert"
+          >
             <Icon name="error" size={36} className="text-red-500 mb-2" />
             <h3 className="text-sm font-semibold text-red-800">
               加载项目列表失败

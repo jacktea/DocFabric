@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import type { Asset, AssetService } from "../../services/assetService.ts";
 import { FixtureAssetService } from "../../services/assetService.ts";
 import { Icon } from "../common/Icon.tsx";
+import { useDialogAccessibility } from "../common/dialogA11y.ts";
 
 export interface AssetPickerResult {
   assetId: string;
@@ -42,15 +43,8 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
     initialAltText !== undefined,
   );
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  // 键盘收敛（P2-T013）：焦点移入/Tab 循环/Esc 关闭/关闭后焦点恢复。
+  const overlayRef = useDialogAccessibility({ onClose });
 
   useEffect(() => {
     let active = true;
@@ -100,16 +94,11 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
 
   return (
     <div
+      ref={overlayRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
       aria-label="从项目素材库插入"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          onClose();
-        }
-      }}
     >
       <div className="w-full max-w-2xl bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
         {/* Header */}
