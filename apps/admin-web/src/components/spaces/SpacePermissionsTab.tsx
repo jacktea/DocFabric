@@ -20,7 +20,7 @@ interface SpacePermissionsTabProps {
   space: SpaceItem;
   mode: "inherit" | "restricted";
   grants: SpaceDirectGrant[];
-  documentExceptionsCount: number;
+  documentExceptionsCount: number | null;
   onUpdateMode: (mode: "inherit" | "restricted") => Promise<void>;
   onAddGrant: (
     grant: Omit<SpaceDirectGrant, "id" | "grantedAt">,
@@ -28,6 +28,10 @@ interface SpacePermissionsTabProps {
   onRemoveGrant: (grantId: string) => Promise<void>;
   /** Owning project id for the contract-backed permission panel. */
   projectId?: string;
+  /** false: contract exposes only the current principal's effective sources. */
+  contractMode?: boolean;
+  /** Contract-backed panel injected by the detail view (same credentials). */
+  permissionService?: PermissionService;
 }
 
 export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
@@ -39,6 +43,8 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
   onAddGrant,
   onRemoveGrant,
   projectId = "project-airplm",
+  contractMode = false,
+  permissionService,
 }) => {
   const isArchived = space.lifecycle === "archived";
 
@@ -48,6 +54,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
   const [connected, setConnected] = useState<PermissionService | null>(null);
   const permService = useMemo(() => {
     if (connected) return connected;
+    if (permissionService) return permissionService;
     const current = space.permissionMode ?? mode;
     return new FixturePermissionService({
       spaces: [
@@ -61,6 +68,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
     });
   }, [
     connected,
+    permissionService,
     space.id,
     space.name,
     space.lifecycle,
@@ -182,8 +190,9 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
             <span>直接授权</span>
           </div>
           <span className="text-sm font-bold text-slate-900">
-            {grants.filter((g) => g.targetType === "team").length} 个团队 ·{" "}
-            {grants.filter((g) => g.targetType === "user").length} 位成员
+            {contractMode
+              ? "未提供（契约不枚举成员/团队）"
+              : `${grants.filter((g) => g.targetType === "team").length} 个团队 · ${grants.filter((g) => g.targetType === "user").length} 位成员`}
           </span>
         </div>
 
@@ -193,7 +202,9 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
             <span>文档级例外</span>
           </div>
           <span className="text-sm font-bold text-slate-900">
-            {documentExceptionsCount} 篇文档
+            {documentExceptionsCount === null
+              ? "未提供（契约无文档级例外枚举）"
+              : `${documentExceptionsCount} 篇文档`}
           </span>
         </div>
 
@@ -207,7 +218,9 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
             <span>空间负责人</span>
           </div>
           <span className="text-sm font-bold text-slate-900 truncate block">
-            {space.ownerTeam} ({space.ownerName})
+            {space.ownerTeam === undefined && space.ownerName === undefined
+              ? "未提供"
+              : `${space.ownerTeam ?? ""} (${space.ownerName ?? ""})`}
           </span>
         </div>
       </div>
@@ -347,9 +360,17 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
                 setPendingMode(mode === "inherit" ? "restricted" : "inherit");
                 setSwitchModeModalOpen(true);
               }}
-              className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium transition-colors"
+              disabled={contractMode}
+              title={
+                contractMode
+                  ? "PermissionUpdate 必填 userId+role；请在成员与权限页以显式用户 ID 提交策略切换"
+                  : undefined
+              }
+              className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              切换访问策略...
+              {contractMode
+                ? "策略切换请在成员与权限页执行"
+                : "切换访问策略..."}
             </button>
           )}
         </div>
@@ -436,7 +457,13 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
             <button
               type="button"
               onClick={() => setAddModalOpen(true)}
-              className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm transition-colors flex items-center gap-1.5"
+              disabled={contractMode}
+              title={
+                contractMode
+                  ? "正式契约没有成员名册与团队授权；请在成员与权限页以显式用户 ID 直接授权"
+                  : undefined
+              }
+              className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Icon name="person_add" size={14} />+ 添加成员或团队
             </button>
@@ -448,12 +475,13 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
           <Icon name="info" size={14} className="shrink-0 mt-0.5" />
           <span>
             <span className="font-semibold">
-              原型演示数据说明（契约差异）：
+              {contractMode
+                ? "真实 Core 模式（契约差异）："
+                : "原型演示数据说明（契约差异）："}
             </span>
-            下方列表为 P2-T004 原型演示数据。正式契约（OpenAPI
-            0.11.0）的直接授权按用户 ID
-            写入（updatePermissions），无团队类型、无授予者/授予时间元数据、无授权枚举查询；成员名册与团队授权待
-            Phase 7 开放。可写路径请使用上方「前往成员与权限」页的直接授权管理。
+            {contractMode
+              ? " 正式契约 getPermissions 只返回当前主体的有效权限来源，不枚举成员名册或空间直接授权；因此下方列表为空且不伪造授权记录。访问策略切换仍走 updatePermissions；直接授权的增删请在「成员与权限」页以显式用户 ID 操作。"
+              : " 下方列表为 P2-T004 原型演示数据。正式契约（OpenAPI 0.11.0）的直接授权按用户 ID 写入（updatePermissions），无团队类型、无授予者/授予时间元数据、无授权枚举查询；成员名册与团队授权待 Phase 7 开放。可写路径请使用上方「前往成员与权限」页的直接授权管理。"}
           </span>
         </div>
 
@@ -605,6 +633,18 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
                   </td>
                 </tr>
               ))}
+              {filteredGrants.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="py-6 px-6 text-center text-xs text-slate-400"
+                  >
+                    {contractMode
+                      ? "正式契约不枚举空间直接授权；当前主体的生效权限见上方契约面板。"
+                      : "暂无匹配的直接授权记录"}
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

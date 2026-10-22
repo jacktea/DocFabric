@@ -1,22 +1,47 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type { Organization, Project } from "./types.ts";
 import {
   FIXTURE_USER,
   FIXTURE_ORGS,
   FIXTURE_PROJECTS,
 } from "./fixtures/mockData.ts";
-import { defaultProjectService } from "./services/projectService.ts";
+import {
+  defaultProjectService,
+  HttpProjectService,
+  type ProjectService,
+} from "./services/projectService.ts";
 import { TopBar } from "./components/layout/TopBar.tsx";
 import { OrgSidebar } from "./components/layout/OrgSidebar.tsx";
 import { ProjectHub } from "./components/hub/ProjectHub.tsx";
 import { ProjectAppShell } from "./components/shell/ProjectAppShell.tsx";
 import { CreateProjectModal } from "./components/hub/CreateProjectModal.tsx";
+import { CoreConnectDialog } from "./components/common/CoreConnectDialog.tsx";
+import {
+  viewErrorFrom,
+  type ViewError,
+} from "./components/common/listStates.ts";
 
+/**
+ * App shell entry. P2-EXIT remediation S1: the Project Hub defaults to the
+ * real Core (listProjects/createProject/getProject) and keeps the offline
+ * fixture journey behind ?demo=fixture. Organization enumeration has no
+ * OpenAPI 0.11.0 operation, so the hub takes an explicit Organization ID.
+ */
 export const App: React.FC = () => {
-  const [organizations, setOrganizations] =
-    useState<Organization[]>(FIXTURE_ORGS);
+  const [organizationId, setOrganizationId] = useState("");
+  const [service, setService] = useState<ProjectService>(() =>
+    window.location.hash.includes("demo=fixture")
+      ? defaultProjectService
+      : new HttpProjectService(),
+  );
+  // Hub list (real Core by default; fixture in demo mode).
+  const [projects, setProjects] = useState<Project[]>([]);
+  // Shell projects: real list once connected, fixture shell identity for
+  // direct project routes before the hub connects.
+  const [shellProjects, setShellProjects] =
+    useState<Project[]>(FIXTURE_PROJECTS);
   const [currentOrg, setCurrentOrg] = useState<Organization>(FIXTURE_ORGS[0]);
-  const [projects, setProjects] = useState<Project[]>(FIXTURE_PROJECTS);
+  const [connectedOrg, setConnectedOrg] = useState<Organization | null>(null);
   const [currentProject, setCurrentProject] = useState<Project>(
     FIXTURE_PROJECTS[0],
   );
@@ -33,25 +58,42 @@ export const App: React.FC = () => {
   >("overview");
   const [shellCreateModalOpen, setShellCreateModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [hubError, setHubError] = useState<ViewError | null>(null);
+  const [enterError, setEnterError] = useState<ViewError | null>(null);
+  const [connectOpen, setConnectOpen] = useState(false);
 
-  // 加载当前组织的项目
-  const loadProjectsForOrg = useCallback(async (orgId: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await defaultProjectService.listProjects(orgId);
-      setProjects(res.projects);
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("加载项目失败");
+  const demo = service.demo;
+
+  // Load Projects for the connected/explicit organization.
+  const loadProjectsForOrg = useCallback(
+    async (orgId: string, activeService: ProjectService = service) => {
+      setLoading(true);
+      setHubError(null);
+      try {
+        const res = await activeService.listProjects(orgId);
+        setProjects(res.projects);
+        if (!activeService.demo) {
+          setShellProjects(res.projects);
+          const org: Organization = {
+            id: orgId,
+            name: orgId,
+            fullName: orgId,
+            plan: "由连接配置提供（无组织枚举操作）",
+            projectsCount: res.projects.length,
+            membersCount: 0,
+            isCurrent: true,
+          };
+          setConnectedOrg(org);
+          setCurrentOrg(org);
+        }
+      } catch (err) {
+        setHubError(viewErrorFrom(err));
+      } finally {
+        setLoading(false);
       }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    [service],
+  );
 
   // Synchronize with URL hash for reproducible testing & navigation
   useEffect(() => {
@@ -59,6 +101,11 @@ export const App: React.FC = () => {
       const rawHash = window.location.hash.replace(/^#\/?/, "");
       const [path, queryString] = rawHash.split("?");
       const searchParams = new URLSearchParams(queryString || "");
+
+      const demoParam = searchParams.get("demo") === "fixture";
+      const explicitOrg =
+        searchParams.get("organizationId") ?? searchParams.get("orgId");
+      if (explicitOrg) setOrganizationId(explicitOrg);
 
       const switcherParam = searchParams.get("switcher") === "open";
       setInitialSwitcherOpen(switcherParam);
@@ -90,9 +137,17 @@ export const App: React.FC = () => {
         setActiveScope("project");
         const parts = path.split("/");
         if (parts[1]) {
-          const match = projects.find(
+          // Hash segments arrive percent-encoded for non-ASCII names/spaces.
+          const routeName = (() => {
+            try {
+              return decodeURIComponent(parts[1]);
+            } catch {
+              return parts[1];
+            }
+          })();
+          const match = shellProjects.find(
             (p) =>
-              p.name.toLowerCase() === parts[1].toLowerCase() ||
+              p.name.toLowerCase() === routeName.toLowerCase() ||
               p.id === parts[1],
           );
           if (match) setCurrentProject(match);
@@ -101,19 +156,44 @@ export const App: React.FC = () => {
           setActiveProjectRoute(parts[2]);
         }
       }
+
+      if (demoParam !== demo) {
+        if (demoParam) {
+          setService(defaultProjectService);
+        } else {
+          setService(new HttpProjectService());
+        }
+      }
     };
 
     parseHash();
     window.addEventListener("hashchange", parseHash);
     return () => window.removeEventListener("hashchange", parseHash);
-  }, [projects]);
+  }, [shellProjects, demo]);
 
-  // Navigate to Project App Shell
-  const handleEnterProject = (project: Project) => {
-    setCurrentProject(project);
-    setActiveScope("project");
-    setActiveProjectRoute("overview");
-    window.location.hash = `/project/${project.name.toLowerCase()}/overview`;
+  // Real-mode initial read: with an explicit Organization ID and no credential
+  // the Core answers a real 401 (rendered by the shared refusal state).
+  useEffect(() => {
+    if (service.demo) {
+      void loadProjectsForOrg("org-1", service);
+      return;
+    }
+    if (!organizationId) return;
+    void loadProjectsForOrg(organizationId, service);
+  }, [service, organizationId, loadProjectsForOrg]);
+
+  // Navigate to Project App Shell (getProject confirms the exact projectId)
+  const handleEnterProject = async (project: Project) => {
+    setEnterError(null);
+    try {
+      const confirmed = await service.getProject(project.id);
+      setCurrentProject(confirmed);
+      setActiveScope("project");
+      setActiveProjectRoute("overview");
+      window.location.hash = `/project/${confirmed.name.toLowerCase()}/overview`;
+    } catch (err) {
+      setEnterError(viewErrorFrom(err));
+    }
   };
 
   // Navigate to Organization Project Hub
@@ -137,17 +217,48 @@ export const App: React.FC = () => {
   // Select organization (Hub scope only)
   const handleSelectOrg = (org: Organization) => {
     setCurrentOrg(org);
-    setOrganizations((prev) =>
-      prev.map((o) => ({ ...o, isCurrent: o.id === org.id })),
-    );
     loadProjectsForOrg(org.id);
   };
 
   // Handle Project Created (from Hub or Shell)
   const handleProjectCreated = (newProject: Project) => {
     setProjects((prev) => [newProject, ...prev]);
-    // 自动定位到新项目
+    setShellProjects((prev) => [newProject, ...prev]);
     setCurrentProject(newProject);
+  };
+
+  const organizations = useMemo(() => {
+    if (demo) return FIXTURE_ORGS;
+    return connectedOrg ? [connectedOrg] : [];
+  }, [demo, connectedOrg]);
+
+  const shellOrg = demo ? currentOrg : (connectedOrg ?? currentOrg);
+
+  const hubProjects = projects;
+  const shellList = demo && projects.length > 0 ? projects : shellProjects;
+
+  const orgFilteredHub = hubProjects.filter(
+    (p) => p.orgId === shellOrg.id || shellOrg.id === "org-1",
+  );
+  const orgFilteredShell = shellList.filter(
+    (p) => p.orgId === shellOrg.id || shellOrg.id === "org-1",
+  );
+
+  const handleConnect = (next: {
+    baseUrl: string;
+    token: string;
+    organizationId?: string;
+  }) => {
+    const org = next.organizationId?.trim() || organizationId;
+    const nextService = new HttpProjectService(
+      next.baseUrl,
+      (): Record<string, string> =>
+        next.token ? { Authorization: `Bearer ${next.token}` } : {},
+    );
+    setOrganizationId(org);
+    setService(nextService);
+    setConnectOpen(false);
+    if (org) void loadProjectsForOrg(org, nextService);
   };
 
   // Render Hub Scope
@@ -156,7 +267,7 @@ export const App: React.FC = () => {
       <div className="h-full flex flex-col overflow-hidden bg-slate-50">
         <TopBar
           user={FIXTURE_USER}
-          currentOrg={currentOrg}
+          currentOrg={shellOrg}
           currentProject={null}
           activeScope="org"
           pageTitle="项目中心"
@@ -164,8 +275,8 @@ export const App: React.FC = () => {
         />
         <div className="flex-1 flex overflow-hidden">
           <OrgSidebar
-            currentOrg={currentOrg}
-            organizations={organizations}
+            currentOrg={shellOrg}
+            organizations={organizations.length ? organizations : [shellOrg]}
             user={FIXTURE_USER}
             activeNav={activeOrgNav}
             initialOrgSwitcherOpen={initialSwitcherOpen}
@@ -173,19 +284,33 @@ export const App: React.FC = () => {
             onSelectOrg={handleSelectOrg}
           />
           <ProjectHub
-            currentOrg={currentOrg}
-            projects={projects.filter(
-              (p) => p.orgId === currentOrg.id || currentOrg.id === "org-1",
-            )}
+            currentOrg={shellOrg}
+            projects={orgFilteredHub}
             loading={loading}
-            error={error}
+            error={hubError}
+            enterError={enterError}
+            demo={demo}
+            organizationId={organizationId}
+            onConnectRequest={() => setConnectOpen(true)}
             initialSearchTerm={initialSearchTerm}
             initialCreateModalOpen={initialCreateModalOpen}
-            onEnterProject={handleEnterProject}
+            onEnterProject={(p) => void handleEnterProject(p)}
             onProjectCreated={handleProjectCreated}
-            onRetry={() => loadProjectsForOrg(currentOrg.id)}
+            onRetry={() =>
+              void loadProjectsForOrg(organizationId || shellOrg.id)
+            }
+            projectService={service}
           />
         </div>
+        {connectOpen && (
+          <CoreConnectDialog
+            requireOrganization
+            initialOrganizationId={organizationId}
+            onClose={() => setConnectOpen(false)}
+            onConnect={handleConnect}
+            note="Project Hub 使用 listProjects/createProject/getProject；不存在的项目与无权项目同形 404。"
+          />
+        )}
       </div>
     );
   }
@@ -194,11 +319,9 @@ export const App: React.FC = () => {
   return (
     <>
       <ProjectAppShell
-        currentOrg={currentOrg}
+        currentOrg={shellOrg}
         currentProject={currentProject}
-        projects={projects.filter(
-          (p) => p.orgId === currentOrg.id || currentOrg.id === "org-1",
-        )}
+        projects={orgFilteredShell}
         user={FIXTURE_USER}
         activeRoute={activeProjectRoute}
         initialSwitcherOpen={initialSwitcherOpen}
@@ -213,14 +336,23 @@ export const App: React.FC = () => {
 
       {/* 新建项目 Modal (从 Project Switcher 触发时) */}
       <CreateProjectModal
-        currentOrg={currentOrg}
+        currentOrg={shellOrg}
         isOpen={shellCreateModalOpen}
         onClose={() => setShellCreateModalOpen(false)}
+        projectService={service}
         onSuccess={(created) => {
           handleProjectCreated(created);
-          handleEnterProject(created);
+          void handleEnterProject(created);
         }}
       />
+      {connectOpen && (
+        <CoreConnectDialog
+          requireOrganization
+          initialOrganizationId={organizationId}
+          onClose={() => setConnectOpen(false)}
+          onConnect={handleConnect}
+        />
+      )}
     </>
   );
 };

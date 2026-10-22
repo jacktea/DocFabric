@@ -4,17 +4,25 @@ import { ProjectCard } from "./ProjectCard.tsx";
 import { ProjectFilterToolbar } from "./ProjectFilterToolbar.tsx";
 import { CreateProjectModal } from "./CreateProjectModal.tsx";
 import { Icon } from "../common/Icon.tsx";
+import { ViewErrorState } from "../common/ListStates.tsx";
+import type { ViewError } from "../common/listStates.ts";
+import type { ProjectService } from "../../services/projectService.ts";
 
 interface ProjectHubProps {
   currentOrg: Organization;
   projects: Project[];
   loading?: boolean;
-  error?: string | null;
+  error?: ViewError | null;
+  enterError?: ViewError | null;
+  demo?: boolean;
+  organizationId?: string;
+  onConnectRequest?: () => void;
   initialSearchTerm?: string;
   initialCreateModalOpen?: boolean;
   onEnterProject: (project: Project) => void;
   onProjectCreated?: (project: Project) => void;
   onRetry?: () => void;
+  projectService?: ProjectService;
 }
 
 export const ProjectHub: React.FC<ProjectHubProps> = ({
@@ -22,16 +30,21 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
   projects,
   loading = false,
   error = null,
+  enterError = null,
+  demo = true,
+  organizationId = "",
+  onConnectRequest,
   initialSearchTerm = "",
   initialCreateModalOpen = false,
   onEnterProject,
   onProjectCreated,
   onRetry,
+  projectService,
 }) => {
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
   const [statusFilter, setStatusFilter] = useState("all");
   const [teamFilter, setTeamFilter] = useState("all");
-  const [sortBy, setSortBy] = useState("updated");
+  const [sortBy, setSortBy] = useState(demo ? "updated" : "name");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [createModalOpen, setCreateModalOpen] = useState(
     initialCreateModalOpen,
@@ -48,25 +61,29 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
 
   // 获取所有独立团队
   const teams = useMemo(() => {
+    if (!demo) return [];
     const set = new Set<string>();
     projects.forEach((p) => {
       if (p.team) set.add(p.team);
     });
     return Array.from(set);
-  }, [projects]);
+  }, [projects, demo]);
 
-  // 核心指标统计
+  // 核心指标统计（仅演示模式有口径；真实 Core 契约不提供这些计数）
   const totalContents = useMemo(
-    () => projects.reduce((acc, p) => acc + (p.contentCount || 0), 0),
-    [projects],
+    () =>
+      demo ? projects.reduce((acc, p) => acc + (p.contentCount || 0), 0) : null,
+    [projects, demo],
   );
   const totalSites = useMemo(
-    () => projects.reduce((acc, p) => acc + (p.sitesCount || 0), 0),
-    [projects],
+    () =>
+      demo ? projects.reduce((acc, p) => acc + (p.sitesCount || 0), 0) : null,
+    [projects, demo],
   );
   const totalMembers = useMemo(
-    () => projects.reduce((acc, p) => acc + (p.membersCount || 0), 0),
-    [projects],
+    () =>
+      demo ? projects.reduce((acc, p) => acc + (p.membersCount || 0), 0) : null,
+    [projects, demo],
   );
 
   // 筛选与排序
@@ -74,31 +91,34 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
     return projects
       .filter((p) => {
         if (statusFilter !== "all" && p.status !== statusFilter) return false;
-        if (teamFilter !== "all" && p.team !== teamFilter) return false;
+        if (demo && teamFilter !== "all" && p.team !== teamFilter) return false;
         if (searchTerm.trim()) {
           const term = searchTerm.toLowerCase().trim();
           return (
             p.name.toLowerCase().includes(term) ||
             p.code.toLowerCase().includes(term) ||
-            p.version.toLowerCase().includes(term) ||
-            p.team.toLowerCase().includes(term) ||
-            p.description.toLowerCase().includes(term)
+            p.description.toLowerCase().includes(term) ||
+            (demo &&
+              (p.version.toLowerCase().includes(term) ||
+                p.team.toLowerCase().includes(term)))
           );
         }
         return true;
       })
       .sort((a, b) => {
         if (sortBy === "name") return a.name.localeCompare(b.name, "zh-CN");
-        if (sortBy === "content") return b.contentCount - a.contentCount;
-        if (sortBy === "sites") return b.sitesCount - a.sitesCount;
-        return 0; // 默认最近更新排序
+        if (demo && sortBy === "content")
+          return b.contentCount - a.contentCount;
+        if (demo && sortBy === "sites") return b.sitesCount - a.sitesCount;
+        return 0; // 默认最近更新排序（演示模式）／契约顺序（真实模式）
       });
-  }, [projects, searchTerm, statusFilter, teamFilter, sortBy]);
+  }, [projects, searchTerm, statusFilter, teamFilter, sortBy, demo]);
 
-  // 最近访问项目（取前 2 个活跃项目）
+  // 最近访问项目（取前 2 个活跃项目）；真实 Core 无访问时间口径，不展示该区块
   const recentProjects = useMemo(() => {
+    if (!demo) return [];
     return projects.filter((p) => p.status !== "archived").slice(0, 2);
-  }, [projects]);
+  }, [projects, demo]);
 
   const handleCreateSuccess = (newProject: Project) => {
     setSuccessToast(`项目「${newProject.name}」创建成功！`);
@@ -164,7 +184,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
             <Icon name="menu_book" size={16} className="text-slate-400" />
             <span>
               <strong className="font-semibold text-slate-800 font-mono">
-                {totalContents}
+                {totalContents ?? "未提供"}
               </strong>{" "}
               项知识内容
             </span>
@@ -174,7 +194,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
             <Icon name="public" size={16} className="text-slate-400" />
             <span>
               <strong className="font-semibold text-slate-800 font-mono">
-                {totalSites}
+                {totalSites ?? "未提供"}
               </strong>{" "}
               个发布站点
             </span>
@@ -184,11 +204,16 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
             <Icon name="groups" size={16} className="text-slate-400" />
             <span>
               <strong className="font-semibold text-slate-800 font-mono">
-                {totalMembers}
+                {totalMembers ?? "未提供"}
               </strong>{" "}
               位成员
             </span>
           </div>
+          {!demo && (
+            <span className="text-[11px] text-slate-400">
+              （契约 0.11.0 未提供内容/站点/成员统计口径）
+            </span>
+          )}
         </div>
       </div>
 
@@ -209,30 +234,57 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
           </div>
         )}
 
-        {/* Error State with Retry */}
+        {/* 共享 401/403/网络状态（P2-EXIT S1） */}
         {error && !loading && (
+          <ViewErrorState
+            error={error}
+            title="加载项目列表失败"
+            onRetry={onRetry}
+            secondary={
+              onConnectRequest
+                ? { label: "连接 Core API", onClick: onConnectRequest }
+                : undefined
+            }
+          />
+        )}
+
+        {/* 进入项目被拒绝（同形 404 / 403） */}
+        {enterError && !loading && (
           <div
-            className="w-full rounded-lg border border-red-200 bg-red-50/70 p-6 flex flex-col items-center justify-center text-center"
+            className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 flex items-start gap-2"
             role="alert"
           >
-            <Icon name="error" size={36} className="text-red-500 mb-2" />
-            <h3 className="text-sm font-semibold text-red-800">
-              加载项目列表失败
+            <Icon name="error" size={16} className="shrink-0 mt-0.5" />
+            <span>{enterError.message}</span>
+          </div>
+        )}
+
+        {/* 真实模式尚无 Organization ID：不发起伪造请求，明确连接前置 */}
+        {!demo && !organizationId && !error && !loading && (
+          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
+            <div className="mx-auto w-12 h-12 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center mb-3">
+              <Icon name="hub" size={24} />
+            </div>
+            <h3 className="text-sm font-bold text-slate-800">
+              需要连接 Core API 并指定 Organization ID
             </h3>
-            <p className="text-xs text-red-600 mt-1 max-w-md">{error}</p>
-            {onRetry && (
-              <button
-                onClick={onRetry}
-                className="mt-4 px-3.5 py-1.5 rounded-md bg-white border border-red-300 text-red-700 hover:bg-red-50 text-xs font-medium cursor-pointer shadow-xs"
-              >
-                重试加载
-              </button>
-            )}
+            <p className="text-xs text-slate-500 mt-1.5 max-w-xl mx-auto leading-relaxed">
+              OpenAPI 0.11.0
+              没有组织枚举或身份发现操作，因此项目中心不使用演示组织名：
+              请显式输入组织 ID，凭证仅保留在当前页面内存。
+            </p>
+            <button
+              type="button"
+              onClick={onConnectRequest}
+              className="mt-4 h-8 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-md text-xs font-medium"
+            >
+              连接 Core API
+            </button>
           </div>
         )}
 
         {/* Normal Content Flow */}
-        {!loading && !error && (
+        {!loading && !error && !(!demo && !organizationId) && (
           <>
             {/* Empty State: 组织下完全没有项目 */}
             {projects.length === 0 ? (
@@ -345,6 +397,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                   viewMode={viewMode}
                   onViewModeChange={setViewMode}
                   teams={teams}
+                  metricsAvailable={demo}
                 />
 
                 {/* All Projects Cards Section */}
@@ -447,6 +500,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
         currentOrg={currentOrg}
         isOpen={createModalOpen}
         onClose={() => setCreateModalOpen(false)}
+        projectService={projectService}
         onSuccess={handleCreateSuccess}
       />
     </main>

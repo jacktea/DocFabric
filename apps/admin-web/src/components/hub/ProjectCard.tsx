@@ -45,6 +45,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
   // 冻结决定 9：最多展示 3 个站点，多出展示 +N
   const visibleSites = project.sites.slice(0, 3);
   const extraSitesCount = project.sites.length - visibleSites.length;
+  const metricsAvailable = project.metricsAvailable !== false;
 
   if (viewMode === "list") {
     return (
@@ -79,12 +80,20 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
 
         <div className="flex items-center space-x-4 shrink-0">
           <div className="text-right hidden md:block">
-            <div className="text-xs font-mono font-medium text-slate-700">
-              {project.contentCount} 项内容 · {project.sitesCount} 个站点
-            </div>
-            <div className="text-[11px] text-slate-400">
-              {project.lastVisited}
-            </div>
+            {metricsAvailable ? (
+              <>
+                <div className="text-xs font-mono font-medium text-slate-700">
+                  {project.contentCount} 项内容 · {project.sitesCount} 个站点
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  {project.lastVisited}
+                </div>
+              </>
+            ) : (
+              <div className="text-[11px] text-slate-400">
+                内容/站点统计未提供
+              </div>
+            )}
           </div>
 
           <button
@@ -136,65 +145,81 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
         </div>
 
         {/* Project Metrics Summary (项知识内容 / 发布站点 / 待复核隐患) */}
-        <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-100 bg-slate-50/70 rounded-md p-2 text-xs">
-          <div className="px-2">
-            <div className="text-[11px] text-slate-500 font-medium">
-              知识内容
+        {metricsAvailable ? (
+          <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-100 bg-slate-50/70 rounded-md p-2 text-xs">
+            <div className="px-2">
+              <div className="text-[11px] text-slate-500 font-medium">
+                知识内容
+              </div>
+              <div className="text-sm font-semibold text-slate-800 mt-0.5 font-mono">
+                {project.contentCount}{" "}
+                <span className="text-xs font-normal text-slate-400">项</span>
+              </div>
             </div>
-            <div className="text-sm font-semibold text-slate-800 mt-0.5 font-mono">
-              {project.contentCount}{" "}
-              <span className="text-xs font-normal text-slate-400">项</span>
+            <div className="px-2 border-l border-slate-200">
+              <div className="text-[11px] text-slate-500 font-medium">
+                发布站点
+              </div>
+              <div className="text-sm font-semibold text-slate-800 mt-0.5 font-mono">
+                {project.sitesCount}{" "}
+                <span className="text-xs font-normal text-slate-400">个</span>
+              </div>
+            </div>
+            <div className="px-2 border-l border-slate-200">
+              <div className="text-[11px] text-slate-500 font-medium">
+                待复核隐患
+              </div>
+              <div
+                className={`text-sm font-semibold mt-0.5 font-mono ${
+                  project.risksCount > 0 ? "text-amber-700" : "text-emerald-700"
+                }`}
+              >
+                {project.risksCount} 项
+                {project.risksCount === 0 && (
+                  <span className="text-[10px] font-sans ml-1 text-emerald-600">
+                    (良好)
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-          <div className="px-2 border-l border-slate-200">
-            <div className="text-[11px] text-slate-500 font-medium">
-              发布站点
-            </div>
-            <div className="text-sm font-semibold text-slate-800 mt-0.5 font-mono">
-              {project.sitesCount}{" "}
-              <span className="text-xs font-normal text-slate-400">个</span>
-            </div>
+        ) : (
+          <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400 leading-relaxed">
+            正式契约未提供知识内容、发布站点、成员与时间戳统计；此处不显示演示数字。
           </div>
-          <div className="px-2 border-l border-slate-200">
-            <div className="text-[11px] text-slate-500 font-medium">
-              待复核隐患
-            </div>
-            <div
-              className={`text-sm font-semibold mt-0.5 font-mono ${
-                project.risksCount > 0 ? "text-amber-700" : "text-emerald-700"
-              }`}
-            >
-              {project.risksCount} 项
-              {project.risksCount === 0 && (
-                <span className="text-[10px] font-sans ml-1 text-emerald-600">
-                  (良好)
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
+        )}
 
         {/* Sites Badges (最多展示 3 个，超过展示 +N) */}
         <div className="flex flex-wrap items-center gap-1.5 mt-3">
           <span className="text-[11px] text-slate-400 mr-1">发布站点:</span>
-          {visibleSites.map((site) => (
-            <span
-              key={site.id}
-              className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] border font-medium ${getSiteBadgeClass(
-                site.type,
-              )}`}
-            >
-              <Icon name={getSiteIcon(site.type)} size={13} />
-              <span>{site.name}</span>
+          {metricsAvailable ? (
+            <>
+              {visibleSites.map((site) => (
+                <span
+                  key={site.id}
+                  className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] border font-medium ${getSiteBadgeClass(
+                    site.type,
+                  )}`}
+                >
+                  <Icon name={getSiteIcon(site.type)} size={13} />
+                  <span>{site.name}</span>
+                </span>
+              ))}
+              {extraSitesCount > 0 && (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono text-slate-500 bg-slate-100 border border-slate-200">
+                  +{extraSitesCount}
+                </span>
+              )}
+              {project.sites.length === 0 && (
+                <span className="text-[11px] text-slate-400 italic">
+                  暂无站点
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="text-[11px] text-slate-400 italic">
+              未开放（Phase 3 发布站点）
             </span>
-          ))}
-          {extraSitesCount > 0 && (
-            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono text-slate-500 bg-slate-100 border border-slate-200">
-              +{extraSitesCount}
-            </span>
-          )}
-          {project.sites.length === 0 && (
-            <span className="text-[11px] text-slate-400 italic">暂无站点</span>
           )}
         </div>
       </div>
@@ -203,10 +228,18 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
       <div className="px-4 py-2.5 bg-slate-50/50 flex items-center justify-between text-xs">
         <div className="flex items-center space-x-2 text-slate-500 truncate min-w-0 mr-2">
           <span className="truncate">{project.team}</span>
-          <span>·</span>
-          <span className="shrink-0">成员 {project.membersCount} 位</span>
-          <span>·</span>
-          <span className="font-mono shrink-0">{project.lastUpdated}</span>
+          {metricsAvailable ? (
+            <>
+              <span>·</span>
+              <span className="shrink-0">成员 {project.membersCount} 位</span>
+              <span>·</span>
+              <span className="font-mono shrink-0">{project.lastUpdated}</span>
+            </>
+          ) : (
+            <span className="text-[11px] text-slate-400">
+              · 成员与更新时间未提供
+            </span>
+          )}
         </div>
 
         <button

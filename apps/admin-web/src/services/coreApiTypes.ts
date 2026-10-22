@@ -58,6 +58,8 @@ export interface CoreCollection {
   projectId: string;
   parentId: string | null;
   name: string;
+  /** Dense 1-based sibling slot under the same parent (contract required). */
+  position?: number;
   path?: string;
 }
 

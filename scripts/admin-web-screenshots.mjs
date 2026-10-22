@@ -206,6 +206,46 @@ try {
       description:
         "空间设置与归档页（对应选定原型 fe3eb236c4dc46f6b843ff5a5cc600ff / 本地语义修正版，空间基础设置、新建文档默认值、站点引用与归档入口）",
     },
+    // P2-EXIT remediation: the offline demo entry points remain available for
+    // every page whose default became real Core. These are NEW scenarios; all
+    // historical frozen screenshots stay untouched.
+    {
+      name: "P2-EXIT-S1-hub-fixture",
+      url: `${baseUrl}/#/org?demo=fixture`,
+      width: 1440,
+      height: 1000,
+      description:
+        "P2-EXIT S1：Project Hub 显式演示模式（?demo=fixture）仍可离线浏览",
+    },
+    {
+      name: "P2-EXIT-S2-spaces-fixture",
+      url: `${baseUrl}/#/project/airplm/spaces?demo=fixture`,
+      width: 1440,
+      height: 1000,
+      description: "P2-EXIT S2：知识空间列表显式演示模式（?demo=fixture）",
+    },
+    {
+      name: "P2-EXIT-S2-space-structure-fixture",
+      url: `${baseUrl}/#/project/airplm/spaces?spaceId=space-user-guide&tab=structure&demo=fixture`,
+      width: 1440,
+      height: 1000,
+      description:
+        "P2-EXIT S2：空间内容结构显式演示模式（多 occurrence、Primary 与移除语义）",
+    },
+    {
+      name: "P2-EXIT-S3-assets-fixture",
+      url: `${baseUrl}/#/project/airplm/assets?demo=fixture`,
+      width: 1440,
+      height: 1000,
+      description: "P2-EXIT S3：素材库显式演示模式（?demo=fixture）",
+    },
+    {
+      name: "P2-EXIT-S4-snippets-fixture",
+      url: `${baseUrl}/#/project/airplm/snippets?demo=fixture`,
+      width: 1440,
+      height: 1000,
+      description: "P2-EXIT S4：复用内容库显式演示模式（?demo=fixture）",
+    },
     {
       name: "P2-T004-spaces-tablet-1024",
       url: `${baseUrl}/#/project/airplm/spaces`,
@@ -227,12 +267,13 @@ try {
     for (const s of scenarios) {
       const outFile = path.join(outputDir, `${s.name}.png`);
       // Historical screenshots are frozen evidence from their owning Issues.
-      if (fs.existsSync(outFile)) {
-        results.push(
-          previousReport.find(
-            (/** @type {{scenario:string}} */ r) => r.scenario === s.name,
-          ),
-        );
+      // A file without a historical report entry (e.g. a new scenario whose
+      // first capture followed a failed run) is captured, never reported null.
+      const prior = previousReport
+        .filter(Boolean)
+        .find((/** @type {{scenario:string}} */ r) => r.scenario === s.name);
+      if (fs.existsSync(outFile) && prior) {
+        results.push(prior);
         continue;
       }
       console.log(

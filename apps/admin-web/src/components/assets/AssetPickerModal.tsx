@@ -1,13 +1,20 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import type { Asset, AssetService } from "../../services/assetService.ts";
-import { FixtureAssetService } from "../../services/assetService.ts";
+import {
+  FixtureAssetService,
+  HttpAssetService,
+} from "../../services/assetService.ts";
 import { Icon } from "../common/Icon.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
+import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+import { errorStatus } from "../common/listStates.ts";
 
 export interface AssetPickerResult {
   assetId: string;
   altText?: string;
   assetName: string;
+  /** Exact current version at selection time (publication pins assetId+version). */
+  assetVersion: number;
 }
 
 interface AssetPickerModalProps {
@@ -15,6 +22,8 @@ interface AssetPickerModalProps {
   assetService?: AssetService;
   initialAssetId?: string;
   initialAltText?: string;
+  /** ?demo=fixture keeps the T009 offline picker; default is real Core. */
+  demo?: boolean;
   onSelect: (result: AssetPickerResult) => void;
   onClose: () => void;
 }
@@ -24,13 +33,21 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
   assetService,
   initialAssetId,
   initialAltText,
+  demo = false,
   onSelect,
   onClose,
 }) => {
-  const service = React.useMemo(
-    () => assetService ?? new FixtureAssetService(),
-    [assetService],
+  const baseService = useMemo(
+    () =>
+      assetService ??
+      (demo ? new FixtureAssetService() : new HttpAssetService()),
+    [assetService, demo],
   );
+  const [service, setService] = useState<AssetService>(baseService);
+  useEffect(() => setService(baseService), [baseService]);
+  const canConnect = !assetService;
+  const [connectOpen, setConnectOpen] = useState(false);
+  const [error, setError] = useState<unknown>(null);
 
   const [assets, setAssets] = useState<Asset[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,6 +66,7 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError(null);
     service
       .listAssets(projectId, { search: search.trim() || undefined, limit: 30 })
       .then((res) => {
@@ -63,12 +81,16 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
         }
         setLoading(false);
       })
-      .catch(() => {
-        if (active) setLoading(false);
+      .catch((err) => {
+        if (!active) return;
+        setAssets([]);
+        setError(err);
+        setLoading(false);
       });
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, search, service]);
 
   const selectedAsset = assets.find((a) => a.assetId === selectedAssetId);
@@ -89,6 +111,7 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
           ? altText
           : undefined,
       assetName: selectedAsset.name,
+      assetVersion: selectedAsset.currentVersion,
     });
   };
 
@@ -131,6 +154,35 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
           {loading ? (
             <div className="flex items-center justify-center h-40 text-slate-400 text-xs">
               正在加载素材库…
+            </div>
+          ) : error ? (
+            <div
+              className="flex flex-col items-center justify-center h-40 text-slate-500 text-xs gap-2"
+              role="alert"
+            >
+              <Icon
+                name={errorStatus(error) === 403 ? "lock" : "error"}
+                size={24}
+                className="text-slate-300"
+              />
+              <span>
+                {errorStatus(error) === 401
+                  ? "需要登录以读取素材库（401）"
+                  : errorStatus(error) === 403
+                    ? "当前账号无权读取素材库（403）"
+                    : error instanceof Error
+                      ? error.message
+                      : "读取素材库失败"}
+              </span>
+              {canConnect && (
+                <button
+                  type="button"
+                  onClick={() => setConnectOpen(true)}
+                  className="mt-1 text-indigo-600 hover:underline text-[11px]"
+                >
+                  连接 Core API
+                </button>
+              )}
             </div>
           ) : assets.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-40 text-slate-400 text-xs">
@@ -185,7 +237,10 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
                         {asset.name}
                       </span>
                       <span className="text-[10px] text-slate-400 truncate block">
-                        {asset.dimensions ?? "1920 × 1080"}
+                        {asset.dimensions ??
+                          (service.capabilities.dimensions
+                            ? "1920 × 1080"
+                            : "尺寸未提供")}
                       </span>
                     </div>
 
@@ -267,6 +322,22 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
           </div>
         </div>
       </div>
+      {connectOpen && (
+        <CoreConnectDialog
+          onClose={() => setConnectOpen(false)}
+          onConnect={({ baseUrl, token }) => {
+            setService(
+              new HttpAssetService(
+                baseUrl,
+                (): Record<string, string> =>
+                  token ? { Authorization: `Bearer ${token}` } : {},
+              ),
+            );
+            setConnectOpen(false);
+          }}
+          note="选择器按当前项目读取授权素材；插入时使用该素材的精确 assetId，发布解析固定 (assetId, version) 快照。"
+        />
+      )}
     </div>
   );
 };

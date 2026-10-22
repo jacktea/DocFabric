@@ -8,12 +8,15 @@ interface SpaceSettingsTabProps {
   space: SpaceItem;
   onUpdateSpace: (input: UpdateSpaceInput, ifMatch?: string) => Promise<void>;
   onArchiveSpace: () => Promise<void>;
+  /** false: formal UpdateSpace only accepts `name`; other fields are read-only. */
+  contractMode?: boolean;
 }
 
 export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
   space,
   onUpdateSpace,
   onArchiveSpace,
+  contractMode = false,
 }) => {
   const isArchived = space.lifecycle === "archived";
 
@@ -45,18 +48,19 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
     setDefaultVersion(space.defaultVersion || "v3.0");
     setOwnerTeam(space.ownerTeam || "产品知识团队");
     setOwnerName(space.ownerName || "刘芳");
-    setError(null);
-    setSuccessMsg(null);
+    // Keep success/412 banners across the post-save representation refresh;
+    // explicit reset and the next submit clear them.
   }, [space]);
 
-  const isDirty =
-    name !== space.name ||
-    description !== (space.description || "") ||
-    defaultLocale !== (space.defaultLocale || "zh-CN") ||
-    defaultAudience !== (space.defaultAudience || "customer") ||
-    defaultVersion !== (space.defaultVersion || "v3.0") ||
-    ownerTeam !== (space.ownerTeam || "产品知识团队") ||
-    ownerName !== (space.ownerName || "刘芳");
+  const isDirty = contractMode
+    ? name !== space.name
+    : name !== space.name ||
+      description !== (space.description || "") ||
+      defaultLocale !== (space.defaultLocale || "zh-CN") ||
+      defaultAudience !== (space.defaultAudience || "customer") ||
+      defaultVersion !== (space.defaultVersion || "v3.0") ||
+      ownerTeam !== (space.ownerTeam || "产品知识团队") ||
+      ownerName !== (space.ownerName || "刘芳");
 
   const handleReset = () => {
     setName(space.name);
@@ -82,15 +86,17 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
       setError(null);
       setSuccessMsg(null);
       await onUpdateSpace(
-        {
-          name: name.trim(),
-          description: description.trim(),
-          defaultLocale,
-          defaultAudience,
-          defaultVersion,
-          ownerTeam,
-          ownerName,
-        },
+        contractMode
+          ? { name: name.trim() }
+          : {
+              name: name.trim(),
+              description: description.trim(),
+              defaultLocale,
+              defaultAudience,
+              defaultVersion,
+              ownerTeam,
+              ownerName,
+            },
         space.etag,
       );
       setSuccessMsg("空间设置已成功保存");
@@ -166,12 +172,15 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              空间描述
+              空间描述{contractMode ? "（契约未提供）" : ""}
             </label>
             <textarea
               rows={3}
-              disabled={isArchived}
-              value={description}
+              disabled={isArchived || contractMode}
+              value={contractMode ? "" : description}
+              placeholder={
+                contractMode ? "正式契约 UpdateSpace 仅支持名称" : undefined
+              }
               onChange={(e) => setDescription(e.target.value)}
               className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500 resize-none"
             />
@@ -180,10 +189,10 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                负责团队
+                负责团队{contractMode ? "（契约未提供）" : ""}
               </label>
               <select
-                disabled={isArchived}
+                disabled={isArchived || contractMode}
                 value={ownerTeam}
                 onChange={(e) => setOwnerTeam(e.target.value)}
                 className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
@@ -197,29 +206,35 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                空间负责人
+                空间负责人{contractMode ? "（契约未提供）" : ""}
               </label>
               <input
                 type="text"
-                disabled={isArchived}
-                value={ownerName}
+                disabled={isArchived || contractMode}
+                value={contractMode ? "" : ownerName}
+                placeholder={contractMode ? "未提供" : undefined}
                 onChange={(e) => setOwnerName(e.target.value)}
                 className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
               />
             </div>
           </div>
           <p className="text-[11px] text-slate-400">
-            负责人用于内容责任分配；实际操作权限由项目角色与空间直接授权严格决定。
+            {contractMode
+              ? "真实 Core 模式：正式契约 Space 只包含名称、生命周期与授权上下文；描述/负责人没有契约字段，提交时不会发送。"
+              : "负责人用于内容责任分配；实际操作权限由项目角色与空间直接授权严格决定。"}
           </p>
         </div>
 
         {/* 新建文档默认值卡片 */}
         <div className="pt-4 border-t border-slate-100 space-y-4">
           <div>
-            <h3 className="text-xs font-bold text-slate-800">新建文档默认值</h3>
+            <h3 className="text-xs font-bold text-slate-800">
+              新建文档默认值{contractMode ? "（契约未提供）" : ""}
+            </h3>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              这些默认值仅用于后续新建文档的初始表单预填，已有文档及历史
-              Revision 不受影响
+              {contractMode
+                ? "正式契约 Space 不包含新建文档默认值字段；这些选项仅存在于演示模式，不会发送到 Core。"
+                : "这些默认值仅用于后续新建文档的初始表单预填，已有文档及历史 Revision 不受影响"}
             </p>
           </div>
 
@@ -229,7 +244,7 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
                 默认主语言
               </label>
               <select
-                disabled={isArchived}
+                disabled={isArchived || contractMode}
                 value={defaultLocale}
                 onChange={(e) => setDefaultLocale(e.target.value)}
                 className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
@@ -244,7 +259,7 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
                 默认适用产品版本
               </label>
               <select
-                disabled={isArchived}
+                disabled={isArchived || contractMode}
                 value={defaultVersion}
                 onChange={(e) => setDefaultVersion(e.target.value)}
                 className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
@@ -259,7 +274,7 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
                 默认受众分类
               </label>
               <select
-                disabled={isArchived}
+                disabled={isArchived || contractMode}
                 value={defaultAudience}
                 onChange={(e) =>
                   setDefaultAudience(
@@ -312,7 +327,7 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
                 <input
                   type="text"
                   disabled
-                  value={space.slug || space.id}
+                  value={space.slug ?? "未提供（契约无 slug 字段）"}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-500"
                 />
                 <span className="text-[11px] text-slate-400 mt-1 block">
@@ -367,7 +382,11 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
           <Icon name="public" size={16} className="text-brand-600" />
           站点引用（只读）
         </h3>
-        {space.sites && space.sites.length > 0 ? (
+        {space.sites === undefined ? (
+          <div className="p-4 bg-slate-50 rounded-lg text-center text-xs text-slate-400">
+            发布站点信息未开放（Phase 3）
+          </div>
+        ) : space.sites.length > 0 ? (
           <div className="space-y-2">
             {space.sites.map((st) => (
               <div
@@ -391,7 +410,9 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
           </div>
         ) : (
           <div className="p-4 bg-slate-50 rounded-lg text-center text-xs text-slate-400">
-            暂无发布站点引用本空间
+            {space.sites === undefined
+              ? "发布站点信息未开放（Phase 3）"
+              : "暂无发布站点引用本空间"}
           </div>
         )}
       </div>

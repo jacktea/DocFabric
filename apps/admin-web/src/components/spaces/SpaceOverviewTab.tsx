@@ -12,6 +12,8 @@ interface SpaceOverviewTabProps {
   stats: SpaceStats;
   collections: CollectionItem[];
   documents: DocumentItem[];
+  /** false: contract-backed view; fields without a caliber render 未提供. */
+  contractMode?: boolean;
   onNavigateTab: (tab: "structure" | "permissions" | "settings") => void;
   onCreateDocument: () => void;
 }
@@ -21,6 +23,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
   stats,
   collections,
   documents,
+  contractMode = false,
   onNavigateTab,
   onCreateDocument,
 }) => {
@@ -31,8 +34,11 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
     .filter((c) => c.parentId === null)
     .sort((a, b) => (a.position ?? 1) - (b.position ?? 1));
 
-  // 最近更新文档（前 5 篇）
+  // 最近更新文档（前 5 篇；契约无时间戳时按契约顺序）
   const recentDocs = documents.slice(0, 5);
+  const docsInCollection = (collectionId: string) =>
+    documents.filter((d) => d.collections.some((c) => c.id === collectionId))
+      .length;
 
   return (
     <div className="p-8 space-y-6 max-w-7xl mx-auto">
@@ -292,7 +298,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                         {subCols.length > 0
                           ? `${subCols.length} 个子集合 · `
                           : ""}
-                        {col.docCount ?? 3} 篇文档
+                        {docsInCollection(col.id)} 篇文档
                       </span>
                     </div>
 
@@ -313,7 +319,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                               <span>{sub.name}</span>
                             </div>
                             <span className="text-slate-400">
-                              {sub.docCount ?? 2} 篇
+                              {docsInCollection(sub.id)} 篇
                             </span>
                           </div>
                         ))}
@@ -349,11 +355,17 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                 引用本空间的发布站点
               </span>
               <span className="text-[11px] font-normal text-slate-400">
-                {space.sitesCount ?? 0} 个站点
+                {space.sitesCount === undefined
+                  ? "未提供"
+                  : `${space.sitesCount} 个站点`}
               </span>
             </h3>
 
-            {space.sites && space.sites.length > 0 ? (
+            {space.sites === undefined ? (
+              <div className="p-4 bg-slate-50 rounded-lg text-center text-xs text-slate-400">
+                发布站点信息未开放（Phase 3）
+              </div>
+            ) : space.sites.length > 0 ? (
               <div className="space-y-2">
                 {space.sites.map((st) => (
                   <div
@@ -405,33 +417,35 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
             <div className="flex justify-between py-1 border-b border-slate-50">
               <span className="text-slate-500">负责团队</span>
               <span className="text-slate-800 font-medium">
-                {space.ownerTeam}
+                {space.ownerTeam ?? "未提供"}
               </span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-50">
               <span className="text-slate-500">空间负责人</span>
               <span className="text-slate-800 font-medium">
-                {space.ownerName}
+                {space.ownerName ?? "未提供"}
               </span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-50">
               <span className="text-slate-500">默认受众</span>
               <span className="text-brand-700 font-semibold uppercase text-[11px]">
-                {space.defaultAudience || "customer"}
+                {space.defaultAudience ?? "未提供"}
               </span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-50">
               <span className="text-slate-500">默认适用版本</span>
               <span className="text-slate-700 font-mono">
-                {space.defaultVersion || "v3.0"}
+                {space.defaultVersion ?? "未提供"}
               </span>
             </div>
             <div className="flex justify-between py-1">
               <span className="text-slate-500">权限模式</span>
               <span className="text-slate-700 font-medium">
-                {space.permissionMode === "restricted"
-                  ? "受限访问 (Restricted)"
-                  : "继承项目权限 (Inherit)"}
+                {space.permissionMode === undefined
+                  ? "未提供（以权限页契约读取为准）"
+                  : space.permissionMode === "restricted"
+                    ? "受限访问 (Restricted)"
+                    : "继承项目权限 (Inherit)"}
               </span>
             </div>
           </div>
@@ -444,7 +458,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
           <div className="flex items-center gap-2">
             <Icon name="history" size={18} className="text-slate-600" />
             <h2 className="text-sm font-semibold text-slate-800">
-              最近更新文档
+              {contractMode ? "文档列表（契约顺序）" : "最近更新文档"}
             </h2>
           </div>
           <button
@@ -501,7 +515,9 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                     </div>
                     <p className="text-[11px] text-slate-400 mt-0.5">
                       主集合：{primaryCol ? primaryCol.name : "空间根节点"} ·
-                      最后更新：{doc.lastUpdated} ({doc.lastUpdatedBy})
+                      {contractMode
+                        ? " 契约未提供更新时间戳"
+                        : ` 最后更新：${doc.lastUpdated} (${doc.lastUpdatedBy})`}
                     </p>
                   </div>
                 </div>

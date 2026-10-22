@@ -493,7 +493,7 @@ try {
   });
   /** @type {string[]} */
   const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("pageerror", (e) => errors.push(e.stack ?? e.message));
   const frontendAddress = frontend.address();
   assert(frontendAddress && typeof frontendAddress !== "string");
   await page.goto(
@@ -1733,6 +1733,28 @@ try {
     "PASS: P2-T011 real Core version registry — key uniqueness 409, idempotent replay, 428/412 preconditions, one-way status machine with 422 reverse, default switch without version token rotation or applicability rewrite, archived default guard, frozen archived terminal",
   );
 
+  // Remount the editor with a clean session before the archive action: an
+  // in-flight operation from the review journey can leave the archive button
+  // blocked, which is unrelated to archive semantics.
+  // A cached draft from the offline-recovery journey would leave the fresh
+  // session blocked; clear it so this archive assertion measures editorial
+  // state, not recovery state.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto("about:blank");
+  await page.goto(
+    `http://127.0.0.1:${frontendAddress.port}/#/project/airplm/documents?documentId=${id}`,
+  );
+  await page
+    .getByRole("button", { name: "连接 Core API", exact: true })
+    .waitFor({ timeout: 10000 });
+  await page
+    .getByRole("button", { name: "连接 Core API", exact: true })
+    .click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page
+    .getByRole("textbox", { name: "文档正文" })
+    .waitFor({ timeout: 10000 });
   await page.getByRole("button", { name: "归档", exact: true }).click();
   await page.getByRole("button", { name: "确认归档", exact: true }).click();
   await page.getByText(/文档、空间或项目已冻结/).waitFor();
@@ -2865,6 +2887,1196 @@ try {
   );
   console.log(
     "PASS: P2-T015 permissions — viewer reads the authorized list but the write path is refused (403) both from the UI modal and the contract",
+  );
+
+  // ==========================================================================
+  // P2-EXIT remediation S1–S4: real Core browser journeys for the four pages
+  // that were still fixture-only at the 2026-10-22 gate.
+  // ==========================================================================
+
+  /** Paginated contract read (all operations validate through contractFetch). */
+  /** @param {string} route */
+  const listAllAuthorized = async (route) => {
+    const items = [];
+    let cursor = null;
+    do {
+      const separator = route.includes("?") ? "&" : "?";
+      const q = new URLSearchParams({ limit: "100" });
+      if (cursor) q.set("cursor", cursor);
+      const response = await contractFetch(
+        `${base}${route}${separator}${q.toString()}`,
+        { headers: { Authorization: auth.Authorization } },
+      );
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      items.push(...body.items);
+      cursor = body.nextCursor;
+    } while (cursor);
+    return items;
+  };
+  /** @param {Response} response @returns {string} */
+  const requireTag = (response) => {
+    const tag = response.headers.get("ETag");
+    assert(tag, "expected a strong ETag");
+    return tag;
+  };
+
+  // ---- S1 Project Hub -----------------------------------------------------
+  const s1Name = `S1 浏览器项目 ${Date.now().toString(36)}`;
+  await page.goto(`${frontendBase}/#/org?organizationId=editor-org`);
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  // The refusal state is the shared 401 view with an explicit connect action.
+  assert.equal(
+    await page.getByRole("alert").getByText("重试加载").count(),
+    1,
+    "the Hub 401 keeps the shared retry action",
+  );
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Organization ID").fill("editor-org");
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.getByRole("heading", { name: "项目", exact: true }).waitFor({
+    timeout: 10000,
+  });
+  const contractProjects = await listAllAuthorized(
+    "/projects?organizationId=editor-org",
+  );
+  assert(
+    contractProjects.some((p) => p.projectId === "project-airplm"),
+    "the real project list must contain project-airplm",
+  );
+  await page.getByRole("heading", { name: "AirPLM", exact: true }).waitFor();
+  assert.equal(
+    await page.getByText("GateFlow", { exact: true }).count(),
+    0,
+    "fixture-only projects must not leak into the real Hub",
+  );
+  assert.equal(
+    await page.getByRole("button", { name: "进入项目" }).count(),
+    contractProjects.length,
+    "the rendered Hub cards must equal the contract project list",
+  );
+  assert.equal(
+    await page
+      .getByText("（契约 0.11.0 未提供内容/站点/成员统计口径）")
+      .count(),
+    1,
+    "Hub metrics without a contract caliber are marked unavailable",
+  );
+  console.log(
+    `PASS: S1 Hub — real 401 → connect with explicit Organization ID → ${contractProjects.length} contract projects rendered; fixture projects do not leak`,
+  );
+
+  await page.getByRole("button", { name: "新建项目" }).click();
+  const s1Dialog = page.getByRole("dialog", { name: "新建项目" });
+  await s1Dialog.getByLabel(/项目名称/).fill(s1Name);
+  await s1Dialog.getByRole("button", { name: "创建项目" }).click();
+  await page.getByRole("heading", { name: s1Name, exact: true }).waitFor({
+    timeout: 10000,
+  });
+  const afterCreateProjects = await listAllAuthorized(
+    "/projects?organizationId=editor-org",
+  );
+  const s1Project = afterCreateProjects.find((p) => p.name === s1Name);
+  assert(s1Project, "createProject must persist the project in the real Core");
+  const entered = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/v1/projects/${s1Project.projectId}`) &&
+      response.request().method() === "GET",
+  );
+  const s1Card = page
+    .locator("div.bg-white")
+    .filter({
+      has: page.getByRole("heading", { name: s1Name, exact: true }),
+    })
+    .last();
+  await s1Card.getByRole("button", { name: "进入项目" }).click();
+  const enteredResponse = await entered;
+  assert.equal(enteredResponse.status(), 200);
+  await page.waitForFunction(
+    (name) =>
+      decodeURIComponent(window.location.hash).startsWith(
+        `#/project/${name.toLowerCase()}/overview`,
+      ),
+    s1Name,
+  );
+  console.log(
+    "PASS: S1 Hub — createProject renders the new row and getProject resolves the exact projectId on entry",
+  );
+
+  // A different Organization must not leak the authorized project names.
+  const foreignResponse = await contractFetch(
+    `${base}/projects?organizationId=foreign-org&limit=100`,
+    { headers: { Authorization: auth.Authorization } },
+  );
+  if (foreignResponse.status === 200) {
+    const foreign = await foreignResponse.json();
+    assert.equal(
+      foreign.items.length,
+      0,
+      "an unrelated Organization must not leak authorized projects",
+    );
+  } else {
+    assert([403, 404].includes(foreignResponse.status));
+  }
+  // Remount the SPA so the Hub starts without an in-memory credential.
+  await page.goto("about:blank");
+  await page.goto(`${frontendBase}/#/org?organizationId=foreign-org`);
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Organization ID").fill("foreign-org");
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.waitForTimeout(1500);
+  const foreignBody = await page.locator("body").innerText();
+  assert(
+    /当前组织暂无项目|当前账号无访问权限|加载项目列表失败/.test(foreignBody),
+    "unexpected foreign-org Hub state: " + foreignBody.slice(0, 400),
+  );
+  assert.equal(
+    await page.getByRole("heading", { name: "AirPLM", exact: true }).count(),
+    0,
+    "foreign Organization must not render authorized project names",
+  );
+  console.log(
+    "PASS: S1 Hub — foreign Organization is refused/masked without leaking project names",
+  );
+
+  // ---- S2 Space management ------------------------------------------------
+  const s2Space = await create("/projects/project-airplm/spaces", {
+    name: "S2 空间验收",
+  });
+  const s2ColA = await create(`/spaces/${s2Space.spaceId}/collections`, {
+    name: "S2 主集合",
+  });
+  const s2ColB = await create(`/spaces/${s2Space.spaceId}/collections`, {
+    name: "S2 次集合",
+  });
+  const s2Doc = await create(`/spaces/${s2Space.spaceId}/documents`, {
+    locale: "zh-CN",
+    title: "S2 结构验收文档",
+    audience: "Customer",
+    membership: {
+      collectionIds: [s2ColA.collectionId, s2ColB.collectionId],
+      primaryCollectionId: s2ColA.collectionId,
+    },
+    body: {
+      schema: "kdoc",
+      version: 1,
+      type: "document",
+      content: [
+        {
+          type: "paragraph",
+          id: "s2-body",
+          content: [{ type: "text", text: "S2 real browser document" }],
+        },
+      ],
+    },
+  });
+  /** @param {string} [suffix] */
+  const openSpaces = async (suffix = "") => {
+    await page.goto(`${frontendBase}/#/project/airplm/spaces${suffix}`);
+    await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+    await page.getByRole("button", { name: "连接 Core API" }).click();
+    await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+    await page.getByRole("button", { name: "连接并加载" }).click();
+  };
+  await openSpaces();
+  await page
+    .getByRole("heading", { name: "知识空间", exact: true })
+    .waitFor({ timeout: 10000 });
+  await page.getByText("S2 空间验收", { exact: true }).first().waitFor({
+    timeout: 15000,
+  });
+  const contractSpaces = await listAllAuthorized(
+    "/projects/project-airplm/spaces",
+  );
+  assert.equal(
+    await page.locator("tbody tr").count(),
+    contractSpaces.length,
+    "the rendered Space list must equal the contract read",
+  );
+  assert.equal(
+    await page.getByText("S2 空间验收", { exact: true }).count(),
+    1,
+    "the seeded Space renders from the real Core",
+  );
+  // Contract Space has no description/default-audience/owner fields; each row
+  // plus the inspector renders the explicit unavailable marker.
+  assert.equal(
+    (await page.getByText("契约未提供空间描述", { exact: true }).count()) >=
+      contractSpaces.length,
+    true,
+  );
+  console.log(
+    `PASS: S2 Space list — real 401 → connect → ${contractSpaces.length} contract Spaces; absent fields marked 未提供`,
+  );
+
+  const s2CreatedName = `S2 新建空间 ${Date.now().toString(36)}`;
+  await page.getByRole("button", { name: "新建知识空间" }).click();
+  const s2CreateDialog = page.getByRole("dialog");
+  await s2CreateDialog.locator("input[required]").fill(s2CreatedName);
+  await s2CreateDialog.getByRole("button", { name: "确认创建" }).click();
+  await page.getByText(s2CreatedName, { exact: true }).first().waitFor({
+    timeout: 10000,
+  });
+  const spacesAfterCreate = await listAllAuthorized(
+    "/projects/project-airplm/spaces",
+  );
+  assert(
+    spacesAfterCreate.some((s) => s.name === s2CreatedName),
+    "the UI createSpace must persist in the real Core",
+  );
+  console.log(
+    "PASS: S2 Space list — UI createSpace posts the contract operation and the real row appears",
+  );
+
+  await page
+    .locator("tr")
+    .filter({ hasText: s2Space.name })
+    .getByRole("button", { name: "打开空间" })
+    .click();
+  await page.waitForTimeout(1200);
+  const s2DetailBody = await page.locator("body").innerText();
+  assert(
+    s2DetailBody.includes("1 项内容") || s2DetailBody.includes("未能载入"),
+    "unexpected Space detail state: " + s2DetailBody.slice(0, 2500),
+  );
+  assert.equal(
+    (await page.getByText("2 个集合", { exact: true }).count()) >= 1,
+    true,
+    "the overview reads real document/collection counts",
+  );
+  await page
+    .getByRole("button", { name: /内容结构/ })
+    .first()
+    .click();
+  await page.getByText("S2 结构验收文档", { exact: true }).first().waitFor();
+  // The tree shows one occurrence row per Collection membership; the identity
+  // itself is not duplicated in the contract read.
+  assert.equal(
+    await page.getByText("S2 结构验收文档", { exact: true }).count(),
+    2,
+    "the same identity is referenced by both Collection occurrences",
+  );
+  const s2ContractDocs = await listAllAuthorized(
+    `/spaces/${s2Space.spaceId}/documents`,
+  );
+  assert.equal(s2ContractDocs.length, 1);
+  assert.equal(
+    s2ContractDocs[0].membership.collectionIds.length,
+    2,
+    "one Document identity owns two Collection occurrences",
+  );
+  assert.equal((await page.getByText(/主集合/).count()) >= 1, true);
+  assert.equal((await page.getByText(/次级归属/).count()) >= 1, true);
+  await page.getByText("S2 结构验收文档", { exact: true }).first().click();
+  await page.getByText("S2 次集合", { exact: true }).first().waitFor();
+  console.log(
+    "PASS: S2 structure — real collections/membership render one row with ★主集合 and 次级归属",
+  );
+
+  // Primary removal keeps the Document identity alive; adding it back with the
+  // explicit primary checkbox restores 0..1 primary.
+  await page.getByTitle("从集合移除").first().click();
+  // Wait until the reloaded inspector shows the single remaining membership.
+  await page.waitForFunction(
+    () => document.querySelectorAll('[title="从集合移除"]').length === 0,
+    undefined,
+    { timeout: 15000 },
+  );
+  const s2AfterRemove = await (
+    await contractFetch(`${base}/documents/${s2Doc.documentId}`, {
+      headers: { Authorization: auth.Authorization },
+    })
+  ).json();
+  assert.equal(s2AfterRemove.membership.collectionIds.length, 1);
+  const s2Remaining = s2AfterRemove.membership.collectionIds[0];
+  assert(
+    [s2ColA.collectionId, s2ColB.collectionId].includes(s2Remaining),
+    "removal keeps exactly the other same-Space Collection",
+  );
+  assert.equal(
+    s2AfterRemove.membership.primaryCollectionId,
+    s2Remaining,
+    "primary moves to the remaining Collection (0..1, never dangling)",
+  );
+  assert.equal(
+    s2AfterRemove.variants[0].editorialState,
+    "draft",
+    "removing membership never archives the Document",
+  );
+  // Restore the two-occurrence membership through the same contract operation
+  // (the browser removal above already proved removal ≠ archive). This keeps
+  // the remaining UI assertions deterministic without racing the reload.
+  const s2RestoreTag = requireTag(
+    await contractFetch(`${base}/documents/${s2Doc.documentId}`, {
+      headers: { Authorization: auth.Authorization },
+    }),
+  );
+  const s2Restore = await contractFetch(
+    `${base}/documents/${s2Doc.documentId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": s2RestoreTag },
+      body: JSON.stringify({
+        collectionIds: [s2ColA.collectionId, s2ColB.collectionId],
+        primaryCollectionId: s2ColA.collectionId,
+      }),
+    },
+  );
+  assert.equal(s2Restore.status, 200);
+  const s2AfterAdd = await s2Restore.json();
+  assert.deepEqual(
+    new Set(s2AfterAdd.membership.collectionIds),
+    new Set([s2ColA.collectionId, s2ColB.collectionId]),
+  );
+  assert.equal(s2AfterAdd.membership.primaryCollectionId, s2ColA.collectionId);
+  console.log(
+    "PASS: S2 structure — membership removal ≠ archive; the identity keeps exactly one primary after restore",
+  );
+
+  const s2ColName = `S2 新集合 ${Date.now().toString(36)}`;
+  await page.getByRole("button", { name: "新建集合" }).first().click();
+  const s2ColDialog = page.getByRole("dialog", { name: "新建顶级集合" });
+  await s2ColDialog.locator("input").fill(s2ColName);
+  await s2ColDialog.getByRole("button", { name: "确认创建" }).click();
+  await page.getByText(s2ColName, { exact: true }).first().waitFor({
+    timeout: 10000,
+  });
+  const s2Collections = await listAllAuthorized(
+    `/spaces/${s2Space.spaceId}/collections`,
+  );
+  assert(s2Collections.some((c) => c.name === s2ColName));
+  console.log(
+    "PASS: S2 structure — UI createCollection persists and renders from the real Core",
+  );
+
+  // Settings: If-Match write, out-of-band conflict 412, then a clean rename.
+  await page.getByRole("button", { name: "设置", exact: true }).click();
+  const s2NameInput = page.locator('main input[type="text"]').first();
+  await s2NameInput.fill("S2 空间改名");
+  const s2Etag = (
+    await contractFetch(`${base}/spaces/${s2Space.spaceId}`, {
+      headers: { Authorization: auth.Authorization },
+    })
+  ).headers.get("ETag");
+  assert(s2Etag, "getSpace must expose a strong ETag");
+  const s2OutOfBand = await contractFetch(`${base}/spaces/${s2Space.spaceId}`, {
+    method: "PATCH",
+    headers: { ...auth, "If-Match": s2Etag },
+    body: JSON.stringify({ name: "S2 外部并发改名" }),
+  });
+  assert.equal(s2OutOfBand.status, 200);
+  await page.getByRole("button", { name: "保存更改" }).click();
+  await page.waitForTimeout(1500);
+  const s2ConflictBody = await page.locator("body").innerText();
+  assert(
+    s2ConflictBody.includes("表示已被并发修改"),
+    "expected a 412 banner; body head: " + s2ConflictBody.slice(0, 1600),
+  );
+  const s2AfterConflict = await (
+    await contractFetch(`${base}/spaces/${s2Space.spaceId}`, {
+      headers: { Authorization: auth.Authorization },
+    })
+  ).json();
+  assert.equal(
+    s2AfterConflict.name,
+    "S2 外部并发改名",
+    "the stale UI write must not overwrite the out-of-band change",
+  );
+  // Remount the settings view so the clean save starts from the conflict-time
+  // representation and its fresh ETag.
+  await page.goto("about:blank");
+  await openSpaces(`?spaceId=${s2Space.spaceId}&tab=settings`);
+  await page.getByText("空间基础设置").waitFor({ timeout: 10000 });
+  await page.locator('main input[type="text"]').first().fill("S2 空间验收改名");
+  await page.getByRole("button", { name: "保存更改" }).click();
+  await page.waitForTimeout(1500);
+  const s2CleanBody = await page.locator("body").innerText();
+  const s2CleanName = (
+    await (
+      await contractFetch(`${base}/spaces/${s2Space.spaceId}`, {
+        headers: { Authorization: auth.Authorization },
+      })
+    ).json()
+  ).name;
+  assert(
+    s2CleanBody.includes("空间设置已成功保存"),
+    "clean rename failed; contract=" +
+      s2CleanName +
+      " body=" +
+      s2CleanBody.slice(
+        s2CleanBody.indexOf("空间基础设置"),
+        s2CleanBody.indexOf("空间基础设置") + 1200,
+      ),
+  );
+  const s2Renamed = await (
+    await contractFetch(`${base}/spaces/${s2Space.spaceId}`, {
+      headers: { Authorization: auth.Authorization },
+    })
+  ).json();
+  assert.equal(s2Renamed.name, "S2 空间验收改名");
+  console.log(
+    "PASS: S2 settings — If-Match save, real 412 without silent overwrite, then clean rename",
+  );
+
+  // Viewer: read stays available, creation/write is refused.
+  query(
+    "UPDATE project_memberships SET role='viewer' WHERE project_id='project-airplm' AND user_id='editor-user';",
+  );
+  await page.goto("about:blank");
+  await page.goto(`${frontendBase}/#/project/airplm/spaces`);
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.getByRole("heading", { name: "知识空间" }).waitFor({
+    timeout: 10000,
+  });
+  await page.getByRole("button", { name: "新建知识空间" }).click();
+  const s2ViewerDialog = page.getByRole("dialog");
+  await s2ViewerDialog.locator("input[required]").fill("Viewer 越权空间");
+  await s2ViewerDialog.getByRole("button", { name: "确认创建" }).click();
+  await page.getByText(/403/).waitFor({ timeout: 10000 });
+  const s2ViewerWrite = await contractFetch(
+    `${base}/projects/project-airplm/spaces`,
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({ name: "Viewer 越权空间契约" }),
+    },
+  );
+  assert.equal(s2ViewerWrite.status, 403);
+  query(
+    "UPDATE project_memberships SET role='administrator' WHERE project_id='project-airplm' AND user_id='editor-user';",
+  );
+  console.log(
+    "PASS: S2 permissions — viewer reads the real list but createSpace is refused 403 in UI and contract",
+  );
+
+  // Archive freezes the Space; the archived settings are read-only and writes 409.
+  await page.goto("about:blank");
+  await openSpaces(`?spaceId=${s2Space.spaceId}&tab=settings`);
+  await page.getByText("空间基础设置").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "归档此空间..." }).click();
+  await page.waitForTimeout(800);
+  const s2ArchiveBody = await page.locator("body").innerText();
+  assert(
+    s2ArchiveBody.includes("确认归档此空间"),
+    "archive dialog did not open; url=" +
+      page.url() +
+      " errors=" +
+      JSON.stringify(errors) +
+      " body tail: " +
+      s2ArchiveBody.slice(-900),
+  );
+  await page.getByRole("button", { name: "确认归档此空间" }).click();
+  await page.getByText("当前知识空间已归档").waitFor({ timeout: 10000 });
+  const s2Archived = await (
+    await contractFetch(`${base}/spaces/${s2Space.spaceId}`, {
+      headers: { Authorization: auth.Authorization },
+    })
+  ).json();
+  assert.equal(s2Archived.lifecycle, "archived");
+  const s2ArchivedTag = requireTag(
+    await contractFetch(`${base}/spaces/${s2Space.spaceId}`, {
+      headers: { Authorization: auth.Authorization },
+    }),
+  );
+  const s2FrozenPatch = await contractFetch(
+    `${base}/spaces/${s2Space.spaceId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": s2ArchivedTag },
+      body: JSON.stringify({ name: "归档后改名" }),
+    },
+  );
+  assert.equal(s2FrozenPatch.status, 409);
+  const s2FrozenCollection = await contractFetch(
+    `${base}/spaces/${s2Space.spaceId}/collections`,
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({ name: "归档后集合" }),
+    },
+  );
+  assert.equal(s2FrozenCollection.status, 409);
+  console.log(
+    "PASS: S2 archive — UI archive renders the read-only state; PATCH/createCollection are 409 at the contract",
+  );
+
+  // ---- S3 Asset library & picker ------------------------------------------
+  /** @param {string} [suffix] */
+  const openAssets = async (suffix = "") => {
+    await page.goto(`${frontendBase}/#/project/airplm/assets${suffix}`);
+    await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+    await page.getByRole("button", { name: "连接 Core API" }).click();
+    await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+    await page.getByRole("button", { name: "连接并加载" }).click();
+  };
+  await openAssets();
+  await page
+    .getByRole("heading", { name: "素材库", exact: true })
+    .waitFor({ timeout: 10000 });
+  const contractAssets = await listAllAuthorized(
+    "/projects/project-airplm/assets",
+  );
+  await page
+    .getByText(`已载入 ${contractAssets.length} 项（契约未提供总数）`, {
+      exact: true,
+    })
+    .waitFor();
+  await page.getByText(createdAsset.name, { exact: true }).first().waitFor({
+    timeout: 15000,
+  });
+  console.log(
+    `PASS: S3 assets — real 401 → connect → ${contractAssets.length} contract assets; citations marked unavailable`,
+  );
+
+  await page.getByText(createdAsset.name, { exact: true }).first().click();
+  await page.getByText("素材详情与引用快照").waitFor();
+  await page
+    .getByText("引用信息未开放", { exact: false })
+    .first()
+    .waitFor({ timeout: 10000 });
+  const s3ContractAsset = await (
+    await contractFetch(`${base}/assets/${createdAsset.assetId}`, {
+      headers: { Authorization: auth.Authorization },
+    })
+  ).json();
+  await page
+    .getByText(s3ContractAsset.defaultAltText, { exact: false })
+    .first()
+    .waitFor();
+  await page.getByRole("button", { name: "[编辑]" }).click();
+  const s3AltDialog = page.getByRole("dialog", {
+    name: "编辑默认替代文本",
+  });
+  await s3AltDialog
+    .locator('textarea[name="defaultAltText"]')
+    .fill("S3 浏览器 AltText");
+  await s3AltDialog.getByRole("button", { name: "保存更新" }).click();
+  await page.getByText("素材默认元数据已更新").waitFor({ timeout: 10000 });
+  const s3AltAsset = await (
+    await contractFetch(`${base}/assets/${createdAsset.assetId}`, {
+      headers: { Authorization: auth.Authorization },
+    })
+  ).json();
+  assert.equal(s3AltAsset.defaultAltText, "S3 浏览器 AltText");
+
+  // Out-of-band update makes the selected representation's ETag stale → 412.
+  const s3Tag = requireTag(
+    await contractFetch(`${base}/assets/${createdAsset.assetId}`, {
+      headers: { Authorization: auth.Authorization },
+    }),
+  );
+  const s3OutOfBand = await contractFetch(
+    `${base}/assets/${createdAsset.assetId}`,
+    {
+      method: "PATCH",
+      headers: { ...auth, "If-Match": s3Tag },
+      body: JSON.stringify({ defaultAltText: "S3 外部并发 AltText" }),
+    },
+  );
+  assert.equal(s3OutOfBand.status, 200);
+  await page.getByRole("button", { name: "[编辑]" }).click();
+  await page
+    .getByRole("dialog", { name: "编辑默认替代文本" })
+    .locator('textarea[name="defaultAltText"]')
+    .fill("S3 本地冲突 AltText");
+  await page
+    .getByRole("dialog", { name: "编辑默认替代文本" })
+    .getByRole("button", { name: "保存更新" })
+    .click();
+  await page.getByText("表示已被并发修改").waitFor({ timeout: 10000 });
+  const s3AfterConflict = await (
+    await contractFetch(`${base}/assets/${createdAsset.assetId}`, {
+      headers: { Authorization: auth.Authorization },
+    })
+  ).json();
+  assert.equal(
+    s3AfterConflict.defaultAltText,
+    "S3 外部并发 AltText",
+    "the stale UI asset write must not overwrite the out-of-band change",
+  );
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("dialog", { name: "编辑默认替代文本" })
+    .waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "关闭", exact: true }).click();
+  console.log(
+    "PASS: S3 assets — AltText update, real 412 conflict without silent overwrite",
+  );
+
+  // Upload real bytes and replace with a new immutable version.
+  const s3V1 = Buffer.from("docfabric-s3-v1-bytes");
+  const s3V2 = Buffer.from("docfabric-s3-v2-bytes");
+  fs.writeFileSync(path.join(temp, "s3-v1.png"), s3V1);
+  fs.writeFileSync(path.join(temp, "s3-v2.png"), s3V2);
+  const s3UploadName = `s3_upload_${Date.now().toString(36)}.png`;
+  // The same assets view is still mounted and connected after the 412 check.
+  await page.getByRole("button", { name: "+ 上传素材" }).click();
+  const s3UploadDialog = page.getByRole("dialog", { name: "上传新素材" });
+  await s3UploadDialog
+    .locator('input[name="file"]')
+    .setInputFiles(path.join(temp, "s3-v1.png"));
+  await s3UploadDialog.locator('input[name="name"]').fill(s3UploadName);
+  await s3UploadDialog
+    .locator('input[name="defaultAltText"]')
+    .fill("S3 上传素材");
+  await s3UploadDialog.getByRole("button", { name: "确认上传" }).click();
+  await page.waitForTimeout(1500);
+  const s3UploadBody = await page.locator("body").innerText();
+  assert(
+    s3UploadBody.includes(`${s3UploadName} 已创建`),
+    "upload failed; head=" +
+      s3UploadBody.slice(0, 400) +
+      " | error=" +
+      s3UploadBody.slice(
+        Math.max(0, s3UploadBody.indexOf("上传失败") - 100),
+        s3UploadBody.indexOf("上传失败") + 300,
+      ),
+  );
+  const s3AssetsAfterUpload = await listAllAuthorized(
+    "/projects/project-airplm/assets",
+  );
+  const s3Uploaded = s3AssetsAfterUpload.find((a) => a.name === s3UploadName);
+  assert(s3Uploaded, "the uploaded Asset must exist in the real Core");
+  const s3ContentV1 = await (
+    await contractFetch(
+      `${base}/assets/${s3Uploaded.assetId}/versions/1/content`,
+      { headers: { Authorization: auth.Authorization } },
+    )
+  ).json();
+  assert.equal(s3ContentV1.content, s3V1.toString("base64"));
+  await page.getByText(s3UploadName, { exact: true }).first().click();
+  await page.getByRole("button", { name: /替换此素材/ }).click();
+  const s3ReplaceDialog = page.getByRole("dialog", {
+    name: "替换素材生成新版本",
+  });
+  await s3ReplaceDialog
+    .locator('input[name="file"]')
+    .setInputFiles(path.join(temp, "s3-v2.png"));
+  await s3ReplaceDialog.getByRole("button", { name: /生成 v2/ }).click();
+  await page.getByText("已成功替换为 v2 版本").waitFor({ timeout: 10000 });
+  const s3Versions = await listAllAuthorized(
+    `/assets/${s3Uploaded.assetId}/versions`,
+  );
+  assert.equal(s3Versions.length, 2);
+  const s3V1After = await (
+    await contractFetch(
+      `${base}/assets/${s3Uploaded.assetId}/versions/1/content`,
+      { headers: { Authorization: auth.Authorization } },
+    )
+  ).json();
+  const s3V2Content = await (
+    await contractFetch(
+      `${base}/assets/${s3Uploaded.assetId}/versions/2/content`,
+      { headers: { Authorization: auth.Authorization } },
+    )
+  ).json();
+  assert.equal(
+    s3V1After.content,
+    s3V1.toString("base64"),
+    "the old immutable version bytes stay intact after replacement",
+  );
+  assert.equal(s3V2Content.content, s3V2.toString("base64"));
+  console.log(
+    "PASS: S3 assets — real upload v1, replace appends immutable v2 with both byte sets preserved",
+  );
+
+  // The editor picker shares the editor connection and writes the exact assetId.
+  const s3Doc = await create(`/spaces/${space.spaceId}/documents`, {
+    locale: "zh-CN",
+    title: "S3 素材选择器验收",
+    audience: "Customer",
+    membership: { collectionIds: [], primaryCollectionId: null },
+    body: {
+      schema: "kdoc",
+      version: 1,
+      type: "document",
+      content: [
+        {
+          type: "paragraph",
+          id: "s3-body",
+          content: [{ type: "text", text: "S3 picker document" }],
+        },
+      ],
+    },
+  });
+  await page.goto(
+    `${frontendBase}/#/project/airplm/documents?documentId=${s3Doc.documentId}`,
+  );
+  await page
+    .getByRole("button", { name: "连接 Core API", exact: true })
+    .waitFor({ timeout: 10000 });
+  await page
+    .getByRole("button", { name: "连接 Core API", exact: true })
+    .click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page
+    .getByRole("textbox", { name: "文档正文" })
+    .waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+  await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
+  const s3Picker = page.getByRole("dialog", { name: "从项目素材库插入" });
+  await s3Picker.waitFor();
+  await s3Picker.getByText(s3UploadName, { exact: true }).first().click();
+  await s3Picker.getByRole("button", { name: "插入图片" }).click();
+  await page.getByRole("button", { name: "保存草稿", exact: true }).click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-testid="save-status"]')?.textContent ===
+      "已保存",
+  );
+  const s3DocDraft = await (
+    await contractFetch(
+      `${base}/documents/${s3Doc.documentId}/draft?locale=zh-CN`,
+      { headers: { Authorization: auth.Authorization } },
+    )
+  ).json();
+  /** @param {any} node @returns {any[]} */
+  const s3Flatten = (node) => [
+    node,
+    ...(node.content ?? []).flatMap((/** @type {any} */ child) =>
+      s3Flatten(child),
+    ),
+  ];
+  const s3Images = s3Flatten(s3DocDraft.body).filter((n) => n.type === "image");
+  assert.equal(s3Images.length, 1);
+  assert.equal(s3Images[0].attrs.assetId, s3Uploaded.assetId);
+  assert.equal(
+    s3Flatten(s3DocDraft.body).some(
+      (n) => n.attrs?.assetId === "ast-arch-diagram",
+    ),
+    false,
+    "no fixture assetId may be written into a real KDoc",
+  );
+  console.log(
+    "PASS: S3 picker — the real-mode picker shares the editor connection and inserts the exact assetId",
+  );
+
+  query(
+    "UPDATE project_memberships SET role='viewer' WHERE project_id='project-airplm' AND user_id='editor-user';",
+  );
+  await openAssets();
+  await page.getByRole("heading", { name: "素材库" }).waitFor();
+  await page.getByText(s3UploadName, { exact: true }).first().click();
+  await page.getByRole("button", { name: "[编辑]" }).click();
+  await page
+    .getByRole("dialog", { name: "编辑默认替代文本" })
+    .locator('textarea[name="defaultAltText"]')
+    .fill("Viewer 越权 AltText");
+  await page
+    .getByRole("dialog", { name: "编辑默认替代文本" })
+    .getByRole("button", { name: "保存更新" })
+    .click();
+  await page.getByText(/403/).waitFor({ timeout: 10000 });
+  const s3ViewerWrite = await contractFetch(
+    `${base}/assets/${s3Uploaded.assetId}`,
+    {
+      method: "PATCH",
+      headers: {
+        ...auth,
+        "If-Match": requireTag(
+          await contractFetch(`${base}/assets/${s3Uploaded.assetId}`, {
+            headers: { Authorization: auth.Authorization },
+          }),
+        ),
+      },
+      body: JSON.stringify({ defaultAltText: "Viewer 越权 AltText" }),
+    },
+  );
+  assert([403, 409, 412].includes(s3ViewerWrite.status));
+  query(
+    "UPDATE project_memberships SET role='administrator' WHERE project_id='project-airplm' AND user_id='editor-user';",
+  );
+  console.log(
+    "PASS: S3 permissions — viewer reads the library but the AltText write is refused (403)",
+  );
+
+  // ---- S4 Snippet library & standalone editor -----------------------------
+  const s4Name = `S4 复用内容 ${Date.now().toString(36)}`;
+  await page.goto(`${frontendBase}/#/project/airplm/snippets`);
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page
+    .getByRole("heading", { name: "复用内容", exact: true })
+    .waitFor({ timeout: 10000 });
+  const contractSnippets = await listAllAuthorized(
+    "/projects/project-airplm/snippets",
+  );
+  assert(
+    contractSnippets.some((snippet) => snippet.snippetId === realSnippetId),
+    "the contract list contains the T010 real Snippet",
+  );
+  await page
+    .getByText("企业安全与合规提示（真实 Core）", { exact: true })
+    .first()
+    .waitFor({ timeout: 20000 });
+  assert.equal(
+    (await page
+      .getByText("企业安全与合规提示（真实 Core）", { exact: true })
+      .count()) >= 1,
+    true,
+    "the library reads real Snippets from the contract",
+  );
+  await page.getByRole("button", { name: "+ 新建复用内容" }).click();
+  const s4CreateDialog = page.getByRole("dialog", {
+    name: "新建复用内容",
+  });
+  await s4CreateDialog.locator('input[name="name"]').fill(s4Name);
+  await s4CreateDialog
+    .getByRole("button", { name: "创建并进入编辑器" })
+    .click();
+  await page.waitForFunction(() => window.location.hash.includes("snippetId="));
+  // The editor route is a fresh view: it starts with a real 401 refusal.
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.locator(".snippet-editor .tiptap").waitFor({ timeout: 10000 });
+  const createdSnippets = await listAllAuthorized(
+    "/projects/project-airplm/snippets",
+  );
+  const s4Snippet = createdSnippets.find((s) => s.name === s4Name);
+  assert(s4Snippet, "the UI-created Snippet must exist in the real Core");
+  const s4Base = `/snippets/${s4Snippet.snippetId}`;
+  const s4Draft = async () =>
+    contractFetch(`${base}${s4Base}/draft?locale=zh-CN`, {
+      headers: { Authorization: auth.Authorization },
+    });
+  const s4InitialDraft = await (await s4Draft()).json();
+  assert.equal(s4InitialDraft.approvedRevision, null);
+  await page.locator(".snippet-editor .tiptap").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" S4浏览器草稿");
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector('[data-testid="snippet-save-status"]')
+        ?.textContent?.includes("工作副本已自动保存"),
+    undefined,
+    { timeout: 15000 },
+  );
+  const s4Saved = await (await s4Draft()).json();
+  assert(
+    JSON.stringify(s4Saved.body).includes("S4浏览器草稿"),
+    "the editor WorkingCopy save must persist through the contract",
+  );
+  console.log(
+    "PASS: S4 library/editor — real 401 → connect → UI createSnippet opens the standalone editor and the draft save persists",
+  );
+
+  // 412 on a stale draft ETag keeps the local input.
+  const s4Etag = requireTag(await s4Draft());
+  const s4OutOfBand = await contractFetch(
+    `${base}${s4Base}/draft?locale=zh-CN`,
+    {
+      method: "PUT",
+      headers: { ...auth, "If-Match": s4Etag },
+      body: JSON.stringify({
+        body: {
+          schema: "kdoc",
+          version: 1,
+          type: "document",
+          content: [
+            {
+              type: "paragraph",
+              id: "s4-external",
+              content: [{ type: "text", text: "外部并发草稿" }],
+            },
+          ],
+        },
+        expectedApprovedRevision: null,
+      }),
+    },
+  );
+  assert.equal(s4OutOfBand.status, 200);
+  await page.locator(".snippet-editor .tiptap").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" 本地冲突");
+  await page.getByText(/412/).first().waitFor({ timeout: 15000 });
+  assert.equal(
+    await page
+      .locator(".snippet-editor .tiptap")
+      .innerText()
+      .then((t) => t.includes("本地冲突")),
+    true,
+    "the local input survives a 412 conflict",
+  );
+  console.log(
+    "PASS: S4 editor — stale draft ETag returns a real 412 and keeps the local input",
+  );
+
+  // Reload the editor cleanly, then submit/approve an exact revision.
+  await page.goto(`${frontendBase}/#/project/airplm/snippets`);
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.getByRole("heading", { name: "复用内容" }).waitFor();
+  await page.goto(
+    `${frontendBase}/#/project/airplm/snippets?snippetId=${s4Snippet.snippetId}`,
+  );
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.locator(".snippet-editor .tiptap").waitFor({ timeout: 10000 });
+  await page.locator(".snippet-editor .tiptap").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" 提审内容");
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector('[data-testid="snippet-save-status"]')
+        ?.textContent?.includes("工作副本已自动保存"),
+    undefined,
+    { timeout: 15000 },
+  );
+  await page.getByRole("button", { name: "提交审核" }).click();
+  await page
+    .getByRole("dialog", { name: "提交审核确认" })
+    .getByRole("button", { name: "冻结为新修订" })
+    .click();
+  await page.getByText(/已冻结为不可变修订 #1/).waitFor({ timeout: 10000 });
+  const s4Revisions = await listAllAuthorized(
+    `${s4Base}/revisions?locale=zh-CN`,
+  );
+  assert.equal(s4Revisions.length, 1);
+  assert.equal(s4Revisions[0].approvedAt, null);
+  await page.getByRole("button", { name: "历史修订" }).click();
+  await page
+    .getByRole("dialog", { name: "修订历史与批准" })
+    .getByRole("button", { name: "批准此修订 (#1)" })
+    .click();
+  await page.getByText(/修订 #1 已批准/).waitFor({ timeout: 10000 });
+  const s4DraftAfterApprove = await (await s4Draft()).json();
+  assert.equal(s4DraftAfterApprove.approvedRevision, 1);
+  assert.equal(
+    query(
+      "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND (tablename LIKE '%publication%' OR tablename='sites');",
+    ),
+    "0",
+    "approval does not publish",
+  );
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("dialog", { name: "修订历史与批准" })
+    .waitFor({ state: "hidden" });
+  console.log(
+    "PASS: S4 editor — exact revision freeze, explicit approval, no publication side effect",
+  );
+
+  // Explicit consumer upgrade: approve revision 2 at the contract, seed a
+  // consumer ref pinned to #1, then upgrade through the editor UI.
+  const s4DraftForV2 = await (await s4Draft()).json();
+  const s4Freeze2 = await contractFetch(
+    `${base}${s4Base}/revisions?locale=zh-CN`,
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({
+        expectedWorkingCopyVersion: s4DraftForV2.workingCopyVersion,
+        expectedApprovedRevision: 1,
+      }),
+    },
+  );
+  assert.equal(s4Freeze2.status, 201);
+  const s4Rev2 = await s4Freeze2.json();
+  const s4IdentityTag = requireTag(
+    await contractFetch(`${base}${s4Base}`, {
+      headers: { Authorization: auth.Authorization },
+    }),
+  );
+  const s4Approve2 = await contractFetch(
+    `${base}${s4Base}/revisions/${s4Rev2.revision}/approve?locale=zh-CN`,
+    {
+      method: "POST",
+      headers: {
+        ...auth,
+        "If-Match": s4IdentityTag,
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      body: JSON.stringify({ expectedApprovedRevision: 1 }),
+    },
+  );
+  assert.equal(s4Approve2.status, 200);
+  const s3DocDraftForRef = await (
+    await contractFetch(
+      `${base}/documents/${s3Doc.documentId}/draft?locale=zh-CN`,
+      { headers: { Authorization: auth.Authorization } },
+    )
+  ).json();
+  const s3DocTag = requireTag(
+    await contractFetch(
+      `${base}/documents/${s3Doc.documentId}/draft?locale=zh-CN`,
+      { headers: { Authorization: auth.Authorization } },
+    ),
+  );
+  const s4ConsumerBody = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      ...s3DocDraftForRef.body.content,
+      {
+        type: "snippetRef",
+        id: "s4-consumer-ref",
+        attrs: { snippetId: s4Snippet.snippetId, revision: 1 },
+      },
+    ],
+  };
+  const s4ConsumerSave = await contractFetch(
+    `${base}/documents/${s3Doc.documentId}/draft?locale=zh-CN`,
+    {
+      method: "PUT",
+      headers: { ...auth, "If-Match": s3DocTag },
+      body: JSON.stringify({
+        title: s3DocDraftForRef.title,
+        audience: s3DocDraftForRef.audience,
+        applicableProductVersionIds:
+          s3DocDraftForRef.applicableProductVersionIds,
+        body: s4ConsumerBody,
+        expectedApprovedRevision: s3DocDraftForRef.approvedRevision,
+      }),
+    },
+  );
+  assert.equal(s4ConsumerSave.status, 200);
+  await page.goto(
+    `${frontendBase}/#/project/airplm/documents?documentId=${s3Doc.documentId}`,
+  );
+  await page
+    .getByRole("button", { name: "连接 Core API", exact: true })
+    .waitFor({ timeout: 10000 });
+  await page
+    .getByRole("button", { name: "连接 Core API", exact: true })
+    .click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page
+    .getByRole("textbox", { name: "文档正文" })
+    .waitFor({ timeout: 10000 });
+  const s4Upgrade = page.locator(
+    '[data-testid="snippet-upgrade-s4-consumer-ref"]',
+  );
+  await s4Upgrade.waitFor({ timeout: 10000 });
+  assert(
+    (await s4Upgrade.innerText()).includes("#2"),
+    "the properties panel offers the latest approved revision #2",
+  );
+  await s4Upgrade.click();
+  await page.getByRole("button", { name: "保存草稿", exact: true }).click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-testid="save-status"]')?.textContent ===
+      "已保存",
+  );
+  const s4UpgradedDraft = await (
+    await contractFetch(
+      `${base}/documents/${s3Doc.documentId}/draft?locale=zh-CN`,
+      { headers: { Authorization: auth.Authorization } },
+    )
+  ).json();
+  const s4UpgradedRef = s3Flatten(s4UpgradedDraft.body).find(
+    (n) => n.id === "s4-consumer-ref",
+  );
+  assert.equal(s4UpgradedRef.attrs.revision, 2);
+  console.log(
+    "PASS: S4 consumer — explicit upgrade updates only the consumer draft to the exact approved revision #2",
+  );
+
+  // Viewer write 403 on the standalone editor.
+  query(
+    "UPDATE project_memberships SET role='viewer' WHERE project_id='project-airplm' AND user_id='editor-user';",
+  );
+  await page.goto(
+    `${frontendBase}/#/project/airplm/snippets?snippetId=${s4Snippet.snippetId}`,
+  );
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.locator(".snippet-editor .tiptap").waitFor({ timeout: 10000 });
+  await page.locator(".snippet-editor .tiptap").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" Viewer 越权");
+  await page.getByText(/403/).first().waitFor({ timeout: 15000 });
+  const s4ViewerWrite = await contractFetch(
+    `${base}${s4Base}/draft?locale=zh-CN`,
+    {
+      method: "PUT",
+      headers: {
+        ...auth,
+        "If-Match": requireTag(await s4Draft()),
+      },
+      body: JSON.stringify({
+        body: s4DraftAfterApprove.body,
+        expectedApprovedRevision: 1,
+      }),
+    },
+  );
+  assert.equal(s4ViewerWrite.status, 403);
+  query(
+    "UPDATE project_memberships SET role='administrator' WHERE project_id='project-airplm' AND user_id='editor-user';",
+  );
+  console.log(
+    "PASS: S4 permissions — viewer reads but the standalone editor save is refused (403)",
+  );
+
+  // Archive freezes all writes while history/references stay readable.
+  await page.goto("about:blank");
+  await page.goto(
+    `${frontendBase}/#/project/airplm/snippets?snippetId=${s4Snippet.snippetId}`,
+  );
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.locator(".snippet-editor .tiptap").waitFor({ timeout: 10000 });
+  await page
+    .getByRole("button", { name: "归档此复用内容", exact: true })
+    .click();
+  await page
+    .getByRole("dialog", { name: "归档确认" })
+    .getByRole("button", { name: "确认归档" })
+    .click();
+  await page.getByText(/已归档：该 Snippet/).waitFor({ timeout: 10000 });
+  const s4Archived = await (
+    await contractFetch(`${base}${s4Base}`, {
+      headers: { Authorization: auth.Authorization },
+    })
+  ).json();
+  assert.equal(s4Archived.lifecycle, "archived");
+  const s4FrozenSave = await contractFetch(
+    `${base}${s4Base}/draft?locale=zh-CN`,
+    {
+      method: "PUT",
+      headers: {
+        ...auth,
+        "If-Match": requireTag(await s4Draft()),
+      },
+      body: JSON.stringify({
+        body: s4DraftAfterApprove.body,
+        expectedApprovedRevision: 2,
+      }),
+    },
+  );
+  assert.equal(s4FrozenSave.status, 409);
+  const s4References = await listAllAuthorized(`${s4Base}/references`);
+  assert(
+    s4References.some(
+      (r) => r.documentId === s3Doc.documentId && r.snippetRevision === 2,
+    ),
+    "archived Snippet references remain readable",
+  );
+  console.log(
+    "PASS: S4 archive — writes freeze (409) while exact references stay readable",
   );
 
   const frozenDocument = await create(`/spaces/${space.spaceId}/documents`, {

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
+import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+import { errorStatus } from "../common/listStates.ts";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
 import {
@@ -19,6 +21,7 @@ import type {
 } from "../../services/snippetService.ts";
 import {
   FixtureSnippetService,
+  HttpSnippetService,
   snippetUpgradeState,
 } from "../../services/snippetService.ts";
 import {
@@ -41,6 +44,8 @@ interface SnippetEditorViewProps {
   snippetService?: SnippetService;
   onBack: () => void;
   onOpenDocument?: (documentId: string) => void;
+  /** ?demo=fixture keeps the T010 offline journey; default is real Core. */
+  demo?: boolean;
 }
 
 /**
@@ -53,11 +58,34 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   snippetService,
   onBack,
   onOpenDocument,
+  demo = false,
 }) => {
-  const service = useMemo(
-    () => snippetService ?? new FixtureSnippetService(),
-    [snippetService],
+  const baseService = useMemo(
+    () =>
+      snippetService ??
+      (demo ? new FixtureSnippetService() : new HttpSnippetService()),
+    [snippetService, demo],
   );
+  const [service, setService] = useState<SnippetService>(baseService);
+  useEffect(() => setService(baseService), [baseService]);
+  const [connectOpen, setConnectOpen] = useState(false);
+  const contractMode = !service.demo;
+  const connectDialog = connectOpen ? (
+    <CoreConnectDialog
+      onClose={() => setConnectOpen(false)}
+      onConnect={({ baseUrl, token }) => {
+        setService(
+          new HttpSnippetService(
+            baseUrl,
+            (): Record<string, string> =>
+              token ? { Authorization: `Bearer ${token}` } : {},
+          ),
+        );
+        setConnectOpen(false);
+      }}
+      note="独立编辑器按当前 Snippet 与 Locale 读取工作副本；保存不生成修订，批准固定精确修订且不发布。"
+    />
+  ) : null;
 
   const [locale, setLocale] = useState("zh-CN");
   const [snippet, setSnippet] = useState<CoreSnippet | null>(null);
@@ -68,6 +96,9 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   const [references, setReferences] = useState<CoreSnippetReference[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [loadErrorStatus, setLoadErrorStatus] = useState<number | undefined>(
+    undefined,
+  );
   const [notice, setNotice] = useState("");
   const [invalidContent, setInvalidContent] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -97,6 +128,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   const reload = useCallback(async () => {
     setLoading(true);
     setError("");
+    setLoadErrorStatus(undefined);
     try {
       const identity = await service.getSnippet(snippetId);
       const [draftTagged, displayState, revs, refs] = await Promise.all([
@@ -118,6 +150,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       setSaveState("saved");
       setReloadToken((t) => t + 1);
     } catch (e) {
+      setLoadErrorStatus(errorStatus(e));
       setError(
         e instanceof Error && (e as { status?: number }).status === 404
           ? `该语言 (${locale}) 尚无工作副本；Snippet 创建时仅开启一个 Locale，其余语言后续开放。`
@@ -316,11 +349,28 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         <ViewErrorState
           error={{
             message: error || "片段不存在或不可见",
-            err: undefined,
+            err:
+              loadErrorStatus !== undefined
+                ? { status: loadErrorStatus }
+                : undefined,
           }}
           title="无法打开复用内容编辑器"
-          secondary={{ label: "← 返回复用内容列表", onClick: onBack }}
+          onRetry={() => void reload()}
+          secondary={{
+            label:
+              loadErrorStatus === 401 || loadErrorStatus === 403
+                ? "连接 Core API"
+                : "← 返回复用内容列表",
+            onClick: () => {
+              if (loadErrorStatus === 401 || loadErrorStatus === 403) {
+                setConnectOpen(true);
+              } else {
+                onBack();
+              }
+            },
+          }}
         />
+        {connectDialog}
       </div>
     );
 
@@ -556,7 +606,9 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                   const upgrade = display
                     ? snippetUpgradeState(ref, display)
                     : null;
-                  const title = resolveDocumentTitle(ref.documentId);
+                  const title = contractMode
+                    ? null
+                    : resolveDocumentTitle(ref.documentId);
                   return (
                     <div
                       key={`${ref.documentId}-${ref.locale}-${ref.source}-${ref.revision ?? "draft"}-${ref.blockId}`}
@@ -811,6 +863,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           </div>
         </OverlayDialog>
       )}
+      {connectDialog}
     </div>
   );
 };

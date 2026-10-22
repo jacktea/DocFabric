@@ -19,6 +19,14 @@ import type {
   SpaceDirectGrant,
   SpaceStats,
 } from "../types.ts";
+import type {
+  CoreSpace,
+  CoreCollection,
+  CoreDocument,
+  CorePermissionSource,
+  CorePermissionView,
+} from "./coreApiTypes.ts";
+import { adaptCoreDocumentToItem } from "./documentService.ts";
 import {
   FIXTURE_SPACES,
   FIXTURE_COLLECTIONS,
@@ -42,6 +50,9 @@ export interface SpaceListResult {
     archivedSpaces: number;
     totalCollections: number;
     totalDocs: number;
+    /** false when the contract-side count read failed; the view renders 未提供. */
+    docsAvailable?: boolean;
+    collectionsAvailable?: boolean;
   };
 }
 
@@ -49,10 +60,17 @@ export interface SpacePermissionsData {
   spaceId: string;
   mode: "inherit" | "restricted";
   grants: SpaceDirectGrant[];
-  documentExceptionsCount: number;
+  /**
+   * null = the contract has no operation to enumerate document-level
+   * exceptions for a Space; the view renders an unavailable state.
+   */
+  documentExceptionsCount: number | null;
   ownerTeam: string;
   ownerName: string;
   etag: string;
+  /** Contract-backed effective sources for the current principal. */
+  sources?: CorePermissionSource[];
+  principalId?: string;
 }
 
 export interface CreateSpaceInput {
@@ -77,6 +95,8 @@ export interface UpdateSpaceInput {
 }
 
 export interface SpaceService {
+  /** true for the offline fixture demo (the HTTP implementation is false). */
+  readonly demo: boolean;
   listSpaces(
     projectId: string,
     params?: SpaceFilterParams,
@@ -135,6 +155,7 @@ export interface SpaceService {
 }
 
 export class DefaultSpaceService implements SpaceService {
+  readonly demo = true;
   private spaces: SpaceItem[];
   private collections: CollectionItem[];
   private documents: DocumentItem[];
@@ -233,6 +254,8 @@ export class DefaultSpaceService implements SpaceService {
         archivedSpaces,
         totalCollections,
         totalDocs,
+        docsAvailable: true,
+        collectionsAvailable: true,
       },
     };
   }
@@ -704,6 +727,587 @@ export class DefaultSpaceService implements SpaceService {
       rootDocsCount,
       multiCollectionDocsCount,
       approvedRate,
+    };
+  }
+}
+
+// --------------------------------------------------------------------------
+// Real HTTP Core API implementation (P2-EXIT S2)
+//
+// Consumes only existing OpenAPI 0.11.0 operations: listSpaces/getSpace/
+// createSpace/updateSpace/archiveSpace, listCollections/createCollection/
+// updateCollection, getPermissions/updatePermissions, and — for the content
+// structure and overview pages — the existing listSpaceDocuments/getDocument/
+// updateDocument reads/writes. There is no fabricated field: the contract
+// Space carries identity, lifecycle, name and authorization only.
+// --------------------------------------------------------------------------
+
+interface SpaceProblemBody {
+  code?: string;
+  errors?: { pointer?: string; code?: string }[];
+}
+
+export function spaceHttpError(
+  status: number,
+  body: unknown,
+  url: string,
+): Error {
+  const problem = (body ?? {}) as SpaceProblemBody;
+  const pointer = problem.errors?.[0]?.pointer ?? "";
+  let message: string;
+  switch (problem.code) {
+    case "ARCHIVED":
+      message = "目标已归档冻结：归档的项目/空间拒绝新建与编辑，读取保持有效。";
+      break;
+    case "RESOURCE_CONFLICT":
+      message = "表示已被并发修改（ETag 不一致），请重新加载后再提交。";
+      break;
+    case "PRECONDITION_REQUIRED":
+      message = "缺少 If-Match 前置条件，无法安全提交。";
+      break;
+    case "FORBIDDEN":
+      message = "服务器拒绝：当前身份在该作用域不具备所需动作（403）。";
+      break;
+    case "NOT_FOUND":
+      message = "目标不存在或不可见（同形 404，不区分无权与缺失）。";
+      break;
+    case "VALIDATION_FAILED":
+      if (pointer === "/name") message = "名称不能为空或不符合契约长度限制。";
+      else if (pointer === "/parentId")
+        message = "父级集合不存在或不属于同一知识空间。";
+      else message = "输入校验失败，请检查各字段。";
+      break;
+    default:
+      if (status === 401) message = "登录已失效，请连接 Core API。";
+      else if (status === 403) message = "当前账号无访问权限（403）。";
+      else if (status === 404) message = "目标不存在或不可见（404）。";
+      else if (status === 409) message = "目标状态拒绝该操作（409）。";
+      else if (status === 412)
+        message = "并发前置条件失败（412），请重新加载。";
+      else message = `请求失败（HTTP ${status}）。`;
+  }
+  const err = new Error(message);
+  (err as Error & { status: number }).status = status;
+  (err as Error & { code?: string }).code = problem.code;
+  (err as Error & { body: unknown }).body = body;
+  (err as Error & { url?: string }).url = url;
+  return err;
+}
+
+function adaptCoreSpace(
+  core: CoreSpace,
+  extra: {
+    etag?: string;
+    docCount?: number;
+    collectionCount?: number;
+  } = {},
+): SpaceItem {
+  return {
+    id: core.spaceId,
+    projectId: core.projectId,
+    name: core.name,
+    lifecycle: core.lifecycle,
+    docCount: extra.docCount,
+    collectionCount: extra.collectionCount,
+    etag: extra.etag,
+  };
+}
+
+function adaptCoreCollection(
+  core: CoreCollection,
+  etag?: string,
+): CollectionItem {
+  return {
+    id: core.collectionId,
+    spaceId: core.spaceId,
+    projectId: core.projectId,
+    parentId: core.parentId,
+    name: core.name,
+    position: core.position,
+    etag,
+  };
+}
+
+function permissionViewToSpace(
+  view: CorePermissionView,
+  etag: string,
+): SpacePermissionsData {
+  return {
+    spaceId: view.spaceId ?? "",
+    mode: view.mode === "restricted" ? "restricted" : "inherit",
+    // The contract exposes the current principal's effective sources, not a
+    // member roster or an enumerable direct-grant list (Phase 7).
+    grants: [],
+    documentExceptionsCount: null,
+    ownerTeam: "",
+    ownerName: "",
+    etag,
+    sources: view.sources,
+    principalId: view.principalId,
+  };
+}
+
+export class HttpSpaceService implements SpaceService {
+  readonly demo = false;
+  private readonly baseUrl: string;
+  private readonly getHeaders: () => Record<string, string>;
+
+  constructor(
+    baseUrl = "/api/v1",
+    getHeaders: () => Record<string, string> = () => ({}),
+  ) {
+    this.baseUrl = baseUrl.replace(/\/+$/, "");
+    this.getHeaders = getHeaders;
+  }
+
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit = {},
+  ): Promise<{ data: T; headers: Headers }> {
+    const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+    const headers = new Headers({
+      Accept: "application/json",
+      ...this.getHeaders(),
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers as Record<string, string>),
+    });
+    const res = await fetch(url, { ...options, headers });
+    if (!res.ok) {
+      let body: unknown = null;
+      try {
+        body = await res.json();
+      } catch {
+        // status-only error remains visible
+      }
+      throw spaceHttpError(res.status, body, url);
+    }
+    const data = (await res.json()) as T;
+    return { data, headers: res.headers };
+  }
+
+  private async listAll<T>(endpoint: string, key: "items"): Promise<T[]> {
+    const items: T[] = [];
+    let cursor: string | null = null;
+    do {
+      const query = new URLSearchParams({ limit: "100" });
+      if (cursor) query.set("cursor", cursor);
+      const { data } = await this.request<Record<string, unknown>>(
+        `${endpoint}?${query.toString()}`,
+      );
+      items.push(...((data[key] as T[]) ?? []));
+      cursor = (data.nextCursor as string | null) ?? null;
+    } while (cursor);
+    return items;
+  }
+
+  async listSpaces(
+    projectId: string,
+    params: SpaceFilterParams = {},
+  ): Promise<SpaceListResult> {
+    const cores = await this.listAll<CoreSpace>(
+      `/projects/${encodeURIComponent(projectId)}/spaces`,
+      "items",
+    );
+
+    // Honest counts from existing contract reads. Secondary reads never turn a
+    // visible Space list into a failure: an unreadable scope stays unavailable.
+    let docsAvailable = true;
+    let collectionsAvailable = true;
+    const [docs, collectionsBySpace] = await Promise.all([
+      this.listAll<CoreDocument>(
+        `/projects/${encodeURIComponent(projectId)}/documents`,
+        "items",
+      ).catch(() => {
+        docsAvailable = false;
+        return [] as CoreDocument[];
+      }),
+      Promise.all(
+        cores.map((s) =>
+          this.listAll<CoreCollection>(
+            `/spaces/${encodeURIComponent(s.spaceId)}/collections`,
+            "items",
+          )
+            .then((cols) => [s.spaceId, cols] as const)
+            .catch(() => {
+              collectionsAvailable = false;
+              return [s.spaceId, null] as const;
+            }),
+        ),
+      ),
+    ]);
+    const collections = new Map(collectionsBySpace);
+
+    let spaces = cores.map((core) => {
+      const cols = collections.get(core.spaceId);
+      return adaptCoreSpace(core, {
+        docCount: docs.filter((d) => d.spaceId === core.spaceId).length,
+        collectionCount: cols ? cols.length : undefined,
+      });
+    });
+
+    if (params.status && params.status !== "all") {
+      spaces = spaces.filter((s) => s.lifecycle === params.status);
+    }
+    if (params.search?.trim()) {
+      const q = params.search.trim().toLowerCase();
+      spaces = spaces.filter((s) => s.name.toLowerCase().includes(q));
+    }
+    // Audience/owner filters and updated/docs/created sorts have no contract
+    // caliber; the view disables them and the contract order is preserved.
+    if (params.sort === "name") {
+      spaces = [...spaces].sort((a, b) =>
+        a.name.localeCompare(b.name, "zh-CN"),
+      );
+    }
+
+    return {
+      spaces,
+      summary: {
+        totalSpaces: cores.length,
+        activeSpaces: cores.filter((s) => s.lifecycle === "active").length,
+        archivedSpaces: cores.filter((s) => s.lifecycle === "archived").length,
+        totalCollections: Array.from(collections.values()).reduce(
+          (acc, cols) => acc + (cols?.length ?? 0),
+          0,
+        ),
+        totalDocs: docs.length,
+        docsAvailable,
+        collectionsAvailable,
+      },
+    };
+  }
+
+  async getSpace(spaceId: string): Promise<SpaceItem | null> {
+    try {
+      const { data, headers } = await this.request<CoreSpace>(
+        `/spaces/${encodeURIComponent(spaceId)}`,
+      );
+      return adaptCoreSpace(data, { etag: headers.get("ETag") ?? "" });
+    } catch (err) {
+      if ((err as { status?: number }).status === 404) return null;
+      throw err;
+    }
+  }
+
+  async createSpace(
+    projectId: string,
+    input: CreateSpaceInput,
+    idempotencyKey?: string,
+  ): Promise<SpaceItem> {
+    if (!input.name?.trim()) throw new Error("422: 空间名称不能为空");
+    const { data, headers } = await this.request<CoreSpace>(
+      `/projects/${encodeURIComponent(projectId)}/spaces`,
+      {
+        method: "POST",
+        headers: { "Idempotency-Key": idempotencyKey ?? crypto.randomUUID() },
+        body: JSON.stringify({ name: input.name.trim() }),
+      },
+    );
+    return adaptCoreSpace(data, { etag: headers.get("ETag") ?? "" });
+  }
+
+  async updateSpace(
+    spaceId: string,
+    input: UpdateSpaceInput,
+    ifMatch?: string,
+  ): Promise<SpaceItem> {
+    if (input.name === undefined) {
+      throw new Error(
+        "正式契约 UpdateSpace 仅支持名称字段；描述/负责人/默认值没有契约操作。",
+      );
+    }
+    const { data, headers } = await this.request<CoreSpace>(
+      `/spaces/${encodeURIComponent(spaceId)}`,
+      {
+        method: "PATCH",
+        headers: { "If-Match": ifMatch ?? "" },
+        body: JSON.stringify({ name: input.name.trim() }),
+      },
+    );
+    return adaptCoreSpace(data, { etag: headers.get("ETag") ?? "" });
+  }
+
+  async archiveSpace(
+    spaceId: string,
+    idempotencyKey?: string,
+  ): Promise<SpaceItem> {
+    const { data, headers } = await this.request<CoreSpace>(
+      `/spaces/${encodeURIComponent(spaceId)}/archive`,
+      {
+        method: "POST",
+        headers: { "Idempotency-Key": idempotencyKey ?? crypto.randomUUID() },
+      },
+    );
+    return adaptCoreSpace(data, { etag: headers.get("ETag") ?? "" });
+  }
+
+  async listCollections(spaceId: string): Promise<CollectionItem[]> {
+    const cores = await this.listAll<CoreCollection>(
+      `/spaces/${encodeURIComponent(spaceId)}/collections`,
+      "items",
+    );
+    return cores
+      .map((core) => adaptCoreCollection(core))
+      .sort((a, b) => (a.position ?? 1) - (b.position ?? 1));
+  }
+
+  async createCollection(
+    spaceId: string,
+    input: { name: string; parentId?: string | null },
+    idempotencyKey?: string,
+  ): Promise<CollectionItem> {
+    if (!input.name?.trim()) throw new Error("422: 集合名称不能为空");
+    const { data, headers } = await this.request<CoreCollection>(
+      `/spaces/${encodeURIComponent(spaceId)}/collections`,
+      {
+        method: "POST",
+        headers: { "Idempotency-Key": idempotencyKey ?? crypto.randomUUID() },
+        body: JSON.stringify({
+          name: input.name.trim(),
+          ...(input.parentId ? { parentId: input.parentId } : {}),
+        }),
+      },
+    );
+    return adaptCoreCollection(data, headers.get("ETag") ?? "");
+  }
+
+  private async collectionEtag(collectionId: string): Promise<string> {
+    const { headers } = await this.request<CoreCollection>(
+      `/collections/${encodeURIComponent(collectionId)}`,
+    );
+    return headers.get("ETag") ?? "";
+  }
+
+  async updateCollection(
+    collectionId: string,
+    input: { name?: string; parentId?: string | null; position?: number },
+    ifMatch?: string,
+  ): Promise<CollectionItem> {
+    const etag = ifMatch || (await this.collectionEtag(collectionId));
+    const body: Record<string, unknown> = {};
+    if (input.name !== undefined) body.name = input.name.trim();
+    if (input.parentId !== undefined) body.parentId = input.parentId;
+    if (input.position !== undefined) body.position = input.position;
+    const { data, headers } = await this.request<CoreCollection>(
+      `/collections/${encodeURIComponent(collectionId)}`,
+      {
+        method: "PATCH",
+        headers: { "If-Match": etag },
+        body: JSON.stringify(body),
+      },
+    );
+    return adaptCoreCollection(data, headers.get("ETag") ?? "");
+  }
+
+  private async permissionView(
+    projectId: string,
+    spaceId: string,
+  ): Promise<{ view: CorePermissionView; etag: string }> {
+    const { data, headers } = await this.request<CorePermissionView>(
+      `/projects/${encodeURIComponent(projectId)}/permissions?spaceId=${encodeURIComponent(spaceId)}`,
+    );
+    return { view: data, etag: headers.get("ETag") ?? "" };
+  }
+
+  async getSpacePermissions(
+    projectId: string,
+    spaceId: string,
+  ): Promise<SpacePermissionsData> {
+    const { view, etag } = await this.permissionView(projectId, spaceId);
+    return permissionViewToSpace(view, etag);
+  }
+
+  async updateSpacePermissionMode(
+    projectId: string,
+    spaceId: string,
+    mode: "inherit" | "restricted",
+    ifMatch?: string,
+  ): Promise<SpacePermissionsData> {
+    // PermissionUpdate requires [userId, role]; the contract has no member
+    // roster to pick a target from, and creating a direct grant for the actor
+    // just to change the mode would change effective semantics. The explicit
+    // user-id path lives on the Members & Permissions page (T012).
+    void projectId;
+    void spaceId;
+    void mode;
+    void ifMatch;
+    throw new Error(
+      "空间访问策略切换需要显式的目标 userId + role（PermissionUpdate 必填）；请在「成员与权限」页以显式用户 ID 提交，本页不伪造目标成员。",
+    );
+  }
+
+  async addSpaceDirectGrant(
+    projectId: string,
+    spaceId: string,
+    grant: Omit<SpaceDirectGrant, "id" | "grantedAt">,
+  ): Promise<SpaceDirectGrant> {
+    const current = await this.permissionView(projectId, spaceId);
+    await this.request<CorePermissionView>(
+      `/projects/${encodeURIComponent(projectId)}/permissions?spaceId=${encodeURIComponent(spaceId)}`,
+      {
+        method: "PUT",
+        headers: { "If-Match": current.etag },
+        body: JSON.stringify({ userId: grant.targetId, role: grant.role }),
+      },
+    );
+    return {
+      ...grant,
+      id: grant.targetId,
+      grantedAt: new Date().toISOString().slice(0, 10),
+    };
+  }
+
+  async removeSpaceDirectGrant(
+    _projectId: string,
+    _spaceId: string,
+    _grantId: string,
+  ): Promise<boolean> {
+    // The contract removes a direct grant by exact userId (PermissionUpdate
+    // role:null); the contract exposes no grant-id → userId enumeration.
+    throw new Error(
+      "正式契约按显式 userId 移除直接授权；本页不枚举成员名册，请在成员与权限页以显式用户 ID 操作。",
+    );
+  }
+
+  async getSpaceDocuments(spaceId: string): Promise<DocumentItem[]> {
+    const [cores, space, collections] = await Promise.all([
+      this.listAll<CoreDocument>(
+        `/spaces/${encodeURIComponent(spaceId)}/documents`,
+        "items",
+      ),
+      this.getSpace(spaceId),
+      this.listCollections(spaceId),
+    ]);
+    if (!space) return [];
+    const coreSpaces: CoreSpace[] = [
+      {
+        spaceId: space.id,
+        projectId: space.projectId,
+        name: space.name,
+        lifecycle: space.lifecycle,
+        authorization: {
+          principalId: "",
+          organizationId: "",
+          projectId: space.projectId,
+          spaceId: space.id,
+          role: "viewer",
+        },
+      },
+    ];
+    const coreCollections: CoreCollection[] = collections.map((c) => ({
+      collectionId: c.id,
+      spaceId: c.spaceId,
+      projectId: c.projectId,
+      parentId: c.parentId,
+      name: c.name,
+      position: c.position ?? 1,
+    }));
+    return cores.map((core) =>
+      adaptCoreDocumentToItem(core, coreSpaces, coreCollections),
+    );
+  }
+
+  async updateDocumentMembership(
+    documentId: string,
+    membership: { collectionIds: string[]; primaryCollectionId: string | null },
+    ifMatch?: string,
+  ): Promise<DocumentItem> {
+    const current = await this.request<CoreDocument>(
+      `/documents/${encodeURIComponent(documentId)}`,
+    );
+    const etag = ifMatch || current.headers.get("ETag") || "";
+    const { data } = await this.request<CoreDocument>(
+      `/documents/${encodeURIComponent(documentId)}`,
+      {
+        method: "PATCH",
+        headers: { "If-Match": etag },
+        body: JSON.stringify({
+          collectionIds: membership.collectionIds,
+          primaryCollectionId: membership.primaryCollectionId,
+        }),
+      },
+    );
+    const [space, collections] = await Promise.all([
+      this.getSpace(data.spaceId),
+      this.listCollections(data.spaceId),
+    ]);
+    const coreSpaces = space
+      ? [
+          {
+            spaceId: space.id,
+            projectId: space.projectId,
+            name: space.name,
+            lifecycle: space.lifecycle,
+            authorization: {
+              principalId: "",
+              organizationId: "",
+              projectId: space.projectId,
+              spaceId: space.id,
+              role: "viewer" as const,
+            },
+          },
+        ]
+      : [];
+    const coreCollections = collections.map((c) => ({
+      collectionId: c.id,
+      spaceId: c.spaceId,
+      projectId: c.projectId,
+      parentId: c.parentId,
+      name: c.name,
+      position: c.position ?? 1,
+    }));
+    return adaptCoreDocumentToItem(data, coreSpaces, coreCollections);
+  }
+
+  async archiveDocument(_documentId: string): Promise<DocumentItem> {
+    // Document archival is per-Locale editorial state (applyEditorialAction);
+    // an identity-wide archive would silently freeze only one Locale.
+    throw new Error(
+      "文档归档按 Locale 在文档编辑器中执行（applyEditorialAction）；内容结构页不提供身份级归档。移除 membership 与归档是不同操作。",
+    );
+  }
+
+  async getSpaceStats(spaceId: string): Promise<SpaceStats> {
+    const [docs, collections] = await Promise.all([
+      this.getSpaceDocuments(spaceId),
+      this.listCollections(spaceId),
+    ]);
+    const totalDocs = docs.length;
+    const draftDocs = docs.filter((d) => d.editorialState === "draft").length;
+    const inReviewDocs = docs.filter(
+      (d) => d.editorialState === "in_review",
+    ).length;
+    const approvedDocs = docs.filter(
+      (d) => d.editorialState === "approved",
+    ).length;
+    const rootDocsCount = docs.filter((d) => d.collections.length === 0).length;
+    const multiCollectionDocsCount = docs.filter(
+      (d) => d.collections.length > 1,
+    ).length;
+    const byId = new Map(collections.map((c) => [c.id, c]));
+    let maxDepth = collections.length > 0 ? 1 : 0;
+    for (const col of collections) {
+      let depth = 1;
+      let parent = col.parentId;
+      const seen = new Set<string>();
+      while (parent && byId.has(parent) && !seen.has(parent)) {
+        seen.add(parent);
+        depth += 1;
+        parent = byId.get(parent)?.parentId ?? null;
+      }
+      maxDepth = Math.max(maxDepth, depth);
+    }
+    return {
+      totalDocs,
+      draftDocs,
+      inReviewDocs,
+      approvedDocs,
+      collectionCount: collections.length,
+      maxDepth,
+      rootDocsCount,
+      multiCollectionDocsCount,
+      approvedRate:
+        totalDocs > 0 ? Math.round((approvedDocs / totalDocs) * 1000) / 10 : 0,
     };
   }
 }

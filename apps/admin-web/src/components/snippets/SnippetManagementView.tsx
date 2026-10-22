@@ -11,13 +11,21 @@ import type {
 } from "../../services/snippetService.ts";
 import {
   FixtureSnippetService,
+  HttpSnippetService,
   snippetUpgradeState,
 } from "../../services/snippetService.ts";
 import {
   ViewEmptyState,
+  ViewErrorState,
   ViewNoResults,
   ViewSkeleton,
 } from "../common/ListStates.tsx";
+import {
+  errorStatus,
+  viewErrorFrom,
+  type ViewError,
+} from "../common/listStates.ts";
+import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
 import { SnippetBodyPreview } from "./SnippetBodyPreview.tsx";
 import { CreateSnippetModal } from "./CreateSnippetModal.tsx";
 
@@ -32,6 +40,14 @@ export const StatusChip: React.FC<{
 }> = ({ state, size = "xs" }) => {
   const pad =
     size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-1.5 py-0.5 text-[10px]";
+  if (state.stateUnavailable)
+    return (
+      <span
+        className={`inline-flex items-center gap-1 rounded font-medium bg-slate-50 text-slate-500 border border-slate-200 ${pad}`}
+      >
+        状态未提供
+      </span>
+    );
   if (state.lifecycle === "archived")
     return (
       <span
@@ -71,6 +87,8 @@ interface SnippetManagementViewProps {
   initialSelectedSnippetId?: string;
   onOpenEditor?: (snippetId: string) => void;
   onOpenDocument?: (documentId: string) => void;
+  /** ?demo=fixture keeps the T010 offline journey; default is real Core. */
+  demo?: boolean;
 }
 
 export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
@@ -79,18 +97,25 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
   initialSelectedSnippetId,
   onOpenEditor,
   onOpenDocument,
+  demo = false,
 }) => {
-  const service = React.useMemo(
-    () => snippetService ?? new FixtureSnippetService(),
-    [snippetService],
+  const baseService = React.useMemo(
+    () =>
+      snippetService ??
+      (demo ? new FixtureSnippetService() : new HttpSnippetService()),
+    [snippetService, demo],
   );
+  const [service, setService] = useState<SnippetService>(baseService);
+  useEffect(() => setService(baseService), [baseService]);
+  const [connectOpen, setConnectOpen] = useState(false);
+  const contractMode = !service.demo;
 
   const [snippets, setSnippets] = useState<CoreSnippet[]>([]);
   const [states, setStates] = useState<Record<string, SnippetDisplayState>>({});
   const [refCounts, setRefCounts] = useState<Record<string, number>>({});
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ViewError | null>(null);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] =
@@ -120,12 +145,11 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     try {
       const res = await service.listSnippets(currentProject.id, {
         search: search.trim() || undefined,
-        status: statusFilter,
-        usage: usageFilter,
+        ...(service.capabilities.queryFilters
+          ? { status: statusFilter, usage: usageFilter }
+          : {}),
         limit: 100,
       });
-      setSnippets(res.items);
-      setTotalCount(res.totalCount);
       const nextStates: Record<string, SnippetDisplayState> = {};
       await Promise.all(
         res.items.map(async (s) => {
@@ -139,31 +163,68 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
               lifecycle: s.lifecycle,
               approvedRevision: null,
               latestApprovedRevision: null,
-              draftDirty: true,
-              typeLabel: "富文本",
+              draftDirty: false,
+              typeLabel: "未提供",
+              stateUnavailable: true,
             };
           }
         }),
       );
       setStates(nextStates);
       const counts: Record<string, number> = {};
+      const countsUnavailable: Record<string, boolean> = {};
       await Promise.all(
         res.items.map(async (s) => {
           try {
             const refs = await service.listSnippetReferences(s.snippetId);
             counts[s.snippetId] = new Set(refs.map((r) => r.documentId)).size;
           } catch {
-            counts[s.snippetId] = 0;
+            // -1 marks "unavailable" rather than a false zero.
+            counts[s.snippetId] = -1;
+            countsUnavailable[s.snippetId] = true;
           }
         }),
       );
       setRefCounts(counts);
+      // No status/usage query parameters exist in the contract: derive the
+      // two filters over the loaded authorized page instead of claiming the
+      // server filtered them.
+      let items = res.items;
+      if (!service.capabilities.queryFilters) {
+        items = items.filter((s) => {
+          const st = nextStates[s.snippetId];
+          if (statusFilter === "approved")
+            return (
+              st.lifecycle !== "archived" &&
+              st.approvedRevision !== null &&
+              !st.draftDirty
+            );
+          if (statusFilter === "draft")
+            return (
+              st.lifecycle !== "archived" &&
+              (st.approvedRevision === null || st.draftDirty)
+            );
+          if (statusFilter === "archived") return st.lifecycle === "archived";
+          if (usageFilter === "referenced")
+            return (
+              !countsUnavailable[s.snippetId] && (counts[s.snippetId] ?? 0) > 0
+            );
+          if (usageFilter === "unreferenced")
+            return (
+              !countsUnavailable[s.snippetId] &&
+              (counts[s.snippetId] ?? 0) === 0
+            );
+          return true;
+        });
+      }
+      setSnippets(items);
+      setTotalCount(items.length);
       setSelectedSnippetId((prev) => {
-        if (prev && res.items.some((i) => i.snippetId === prev)) return prev;
-        return res.items[0]?.snippetId ?? null;
+        if (prev && items.some((i) => i.snippetId === prev)) return prev;
+        return items[0]?.snippetId ?? null;
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "获取复用内容列表失败");
+      setError(viewErrorFrom(e));
     } finally {
       setLoading(false);
     }
@@ -248,9 +309,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
       setSelectedSnippetId(created.snippetId);
       onOpenEditor?.(created.snippetId);
     } catch (err) {
-      setError(
-        "创建失败: " + (err instanceof Error ? err.message : String(err)),
-      );
+      setError(viewErrorFrom(err));
     }
   };
 
@@ -274,7 +333,9 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                   复用内容
                 </h1>
                 <span className="text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
-                  {totalCount} 个片段
+                  {service.capabilities.totalCount
+                    ? `${totalCount} 个片段`
+                    : `已载入 ${snippets.length} 项（契约未提供总数）`}
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-1 max-w-2xl">
@@ -417,23 +478,45 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
             {feedbackMsg}
           </div>
         )}
-        {error && (
+        {error && snippets.length > 0 && (
           <div
             role="alert"
             className="mx-6 mt-3 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-md px-3 py-2 flex items-center justify-between"
           >
-            <span>{error}</span>
-            <button
-              type="button"
-              className="underline hover:no-underline"
-              onClick={() => void loadSnippets()}
-            >
-              重试
-            </button>
+            <span>{error.message}</span>
+            <div className="flex items-center gap-3">
+              {(errorStatus(error.err) === 401 ||
+                errorStatus(error.err) === 403) && (
+                <button
+                  type="button"
+                  className="underline hover:no-underline"
+                  onClick={() => setConnectOpen(true)}
+                >
+                  连接 Core API
+                </button>
+              )}
+              <button
+                type="button"
+                className="underline hover:no-underline"
+                onClick={() => void loadSnippets()}
+              >
+                重试
+              </button>
+            </div>
           </div>
         )}
         {loading ? (
           <ViewSkeleton variant="compact" label="正在加载复用内容…" />
+        ) : error && snippets.length === 0 ? (
+          <ViewErrorState
+            error={error}
+            title="无法加载复用内容库"
+            onRetry={() => void loadSnippets()}
+            secondary={{
+              label: "连接 Core API",
+              onClick: () => setConnectOpen(true),
+            }}
+          />
         ) : snippets.length === 0 ? (
           search || statusFilter !== "all" || usageFilter !== "all" ? (
             <ViewNoResults
@@ -507,7 +590,11 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                         {state ? <StatusChip state={state} /> : "—"}
                       </td>
                       <td className="px-3 py-3 text-slate-600">
-                        {(refCounts[snippet.snippetId] ?? 0) > 0 ? (
+                        {(refCounts[snippet.snippetId] ?? 0) < 0 ? (
+                          <span className="text-slate-400 italic">
+                            引用未提供
+                          </span>
+                        ) : (refCounts[snippet.snippetId] ?? 0) > 0 ? (
                           <span className="inline-flex items-center gap-1">
                             <span className="material-symbols-outlined text-[14px] text-indigo-500">
                               link
@@ -552,7 +639,9 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                   <div className="mt-2 flex items-center justify-between">
                     {state ? <StatusChip state={state} /> : null}
                     <span className="text-[10px] text-slate-500">
-                      {refCounts[snippet.snippetId] ?? 0} 篇文档引用
+                      {(refCounts[snippet.snippetId] ?? 0) < 0
+                        ? "引用未提供"
+                        : `${refCounts[snippet.snippetId] ?? 0} 篇文档引用`}
                     </span>
                   </div>
                 </button>
@@ -686,7 +775,9 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                     : references.slice(0, 4)
                   ).map((ref) => {
                     const upgrade = snippetUpgradeState(ref, selectedState);
-                    const title = resolveDocumentTitle(ref.documentId);
+                    const title = contractMode
+                      ? null
+                      : resolveDocumentTitle(ref.documentId);
                     return (
                       <div
                         key={`${ref.documentId}-${ref.locale}-${ref.source}-${ref.revision ?? "draft"}-${ref.blockId}`}
@@ -780,6 +871,22 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
         onClose={() => setCreateOpen(false)}
         onCreate={handleCreate}
       />
+      {connectOpen && (
+        <CoreConnectDialog
+          onClose={() => setConnectOpen(false)}
+          onConnect={({ baseUrl, token }) => {
+            setService(
+              new HttpSnippetService(
+                baseUrl,
+                (): Record<string, string> =>
+                  token ? { Authorization: `Bearer ${token}` } : {},
+              ),
+            );
+            setConnectOpen(false);
+          }}
+          note="复用内容库使用既有 10 个 Snippet 契约操作；总数、状态/引用筛选在载入的授权页内派生，不伪造全量统计。"
+        />
+      )}
     </div>
   );
 };

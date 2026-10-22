@@ -6,6 +6,7 @@ import { ViewSkeleton } from "../common/ListStates.tsx";
 import { DocumentManagementView } from "../documents/DocumentManagementView.tsx";
 import { SpaceListView } from "../spaces/SpaceListView.tsx";
 import { SpaceDetailView } from "../spaces/SpaceDetailView.tsx";
+import type { SpaceService } from "../../services/spaceService.ts";
 import { AssetManagementView } from "../assets/AssetManagementView.tsx";
 const DocumentEditor = React.lazy(() =>
   import("../editor/DocumentEditor.tsx").then((module) => ({
@@ -74,6 +75,11 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   const [selectedSpaceTab, setSelectedSpaceTab] = useState<
     "overview" | "structure" | "permissions" | "settings"
   >(initialSpaceTab);
+  // The list and its detail drill-down share one in-memory connection so that
+  // entering a Space never silently drops the credential and re-renders 401.
+  const [spaceService, setSpaceService] = useState<SpaceService | undefined>(
+    undefined,
+  );
 
   React.useEffect(() => {
     setSelectedSpaceId(initialSpaceId);
@@ -130,12 +136,16 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
   // P2-T004 Space 管理与内容结构四页 (对应原型 5381cb407acd4f02b3c9dacdaa087597 / 55434780443a4991890f936bc704e50c / 1677ec2b21ab4fd4b0f515b45758fb12 / 1f3ef54bcad747e49515014e99126178 / fe3eb236c4dc46f6b843ff5a5cc600ff)
   if (activeRoute === "spaces") {
+    const spacesDemo = editorParams.get("demo") === "fixture";
     if (selectedSpaceId) {
       return (
         <SpaceDetailView
           currentProject={currentProject}
           spaceId={selectedSpaceId}
           initialTab={selectedSpaceTab}
+          demo={spacesDemo}
+          spaceService={spaceService}
+          onServiceChange={setSpaceService}
           onBackToList={() => setSelectedSpaceId(null)}
         />
       );
@@ -143,6 +153,9 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     return (
       <SpaceListView
         currentProject={currentProject}
+        demo={spacesDemo}
+        spaceService={spaceService}
+        onServiceChange={setSpaceService}
         onSelectSpace={(spaceId, tab = "overview") => {
           setSelectedSpaceId(spaceId);
           setSelectedSpaceTab(tab);
@@ -153,11 +166,15 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
   // P2-T009 素材库、上传与选择器 (对应原型 f5f6ecadf7ca4b28b1e19c302a8c1a86)
   if (activeRoute === "assets") {
-    return <AssetManagementView currentProject={currentProject} />;
+    const assetsDemo = editorParams.get("demo") === "fixture";
+    return (
+      <AssetManagementView currentProject={currentProject} demo={assetsDemo} />
+    );
   }
 
   // P2-T010 Snippet 管理、编辑与引用升级 (对应原型 63686ade1939488ba596880a439ccb65 / ede9c4384b9646c786fbd4deb1dfd8a9)
   if (activeRoute === "snippets") {
+    const snippetsDemo = editorParams.get("demo") === "fixture";
     const snippetId = editorParams.get("snippetId");
     if (snippetId)
       return (
@@ -167,11 +184,12 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           }
         >
           <SnippetEditorView
-            key={`${currentProject.id}/${snippetId}/${editorParams.get("locale") ?? "zh-CN"}`}
+            key={`${currentProject.id}/${snippetId}/${editorParams.get("locale") ?? "zh-CN"}/${snippetsDemo}`}
             projectId={currentProject.id}
             snippetId={snippetId}
+            demo={snippetsDemo}
             onBack={() => {
-              window.location.hash = `/project/${currentProject.name.toLowerCase()}/snippets`;
+              window.location.hash = `/project/${currentProject.name.toLowerCase()}/snippets${snippetsDemo ? "?demo=fixture" : ""}`;
             }}
             onOpenDocument={(documentId) => {
               window.location.hash = `/project/${currentProject.name.toLowerCase()}/documents?documentId=${documentId}`;
@@ -185,9 +203,10 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
       >
         <SnippetManagementView
           currentProject={currentProject}
+          demo={snippetsDemo}
           initialSelectedSnippetId={editorParams.get("selected") ?? undefined}
           onOpenEditor={(snippetId) => {
-            window.location.hash = `/project/${currentProject.name.toLowerCase()}/snippets?snippetId=${snippetId}`;
+            window.location.hash = `/project/${currentProject.name.toLowerCase()}/snippets?snippetId=${snippetId}${snippetsDemo ? "&demo=fixture" : ""}`;
           }}
           onOpenDocument={(documentId) => {
             window.location.hash = `/project/${currentProject.name.toLowerCase()}/documents?documentId=${documentId}`;

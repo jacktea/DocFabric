@@ -10,11 +10,18 @@ import type {
 import { Icon } from "../common/Icon.tsx";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
 import {
   DefaultSpaceService,
+  HttpSpaceService,
   type SpaceService,
   type UpdateSpaceInput,
 } from "../../services/spaceService.ts";
+import { HttpDocumentService } from "../../services/documentService.ts";
+import {
+  HttpPermissionService,
+  type PermissionService,
+} from "../../services/permissionService.ts";
 import { SpaceOverviewTab } from "./SpaceOverviewTab.tsx";
 import { SpaceContentStructureTab } from "./SpaceContentStructureTab.tsx";
 import { SpacePermissionsTab } from "./SpacePermissionsTab.tsx";
@@ -27,6 +34,10 @@ interface SpaceDetailViewProps {
   initialTab?: "overview" | "structure" | "permissions" | "settings";
   onBackToList: () => void;
   spaceService?: SpaceService;
+  /** Shares the detail-established connection back with the list. */
+  onServiceChange?: (service: SpaceService) => void;
+  /** ?demo=fixture keeps the T004 offline journey; default is real Core. */
+  demo?: boolean;
 }
 
 export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
@@ -35,10 +46,48 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
   initialTab = "overview",
   onBackToList,
   spaceService: injectedService,
+  onServiceChange,
+  demo = false,
 }) => {
-  const service = useMemo(
-    () => injectedService ?? new DefaultSpaceService(),
-    [injectedService],
+  const baseService = useMemo(
+    () =>
+      injectedService ??
+      (demo ? new DefaultSpaceService() : new HttpSpaceService()),
+    [injectedService, demo],
+  );
+  const [service, setService] = useState<SpaceService>(baseService);
+  useEffect(() => setService(baseService), [baseService]);
+  const [connectOpen, setConnectOpen] = useState(false);
+  const contractMode = !service.demo;
+  const [credentials, setCredentials] = useState<{
+    baseUrl: string;
+    token: string;
+  } | null>(null);
+  const documentService = useMemo(
+    () =>
+      contractMode
+        ? new HttpDocumentService(
+            credentials?.baseUrl ?? "/api/v1",
+            (): Record<string, string> =>
+              credentials?.token
+                ? { Authorization: `Bearer ${credentials.token}` }
+                : {},
+          )
+        : undefined,
+    [contractMode, credentials],
+  );
+  const permissionService = useMemo<PermissionService | undefined>(
+    () =>
+      contractMode
+        ? new HttpPermissionService(
+            credentials?.baseUrl ?? "/api/v1",
+            (): Record<string, string> =>
+              credentials?.token
+                ? { Authorization: `Bearer ${credentials.token}` }
+                : {},
+          )
+        : undefined,
+    [contractMode, credentials],
   );
 
   const [activeTab, setActiveTab] = useState<
@@ -69,14 +118,17 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
   // 权限数据
   const [permMode, setPermMode] = useState<"inherit" | "restricted">("inherit");
   const [permGrants, setPermGrants] = useState<SpaceDirectGrant[]>([]);
-  const [docExceptionsCount, setDocExceptionsCount] = useState(2);
+  const [permEtag, setPermEtag] = useState("");
+  const [docExceptionsCount, setDocExceptionsCount] = useState<number | null>(
+    null,
+  );
 
   // 新建文档弹窗
   const [createDocModalOpen, setCreateDocModalOpen] = useState(false);
 
-  const loadSpaceData = async () => {
+  const loadSpaceData = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
       const s = await service.getSpace(spaceId);
       if (!s) {
@@ -96,31 +148,41 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
       setStats(st);
       setPermMode(perms.mode);
       setPermGrants(perms.grants);
+      setPermEtag(perms.etag);
       setDocExceptionsCount(perms.documentExceptionsCount);
     } catch (err) {
       setError(viewErrorFrom(err));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadSpaceData();
-  }, [spaceId, currentProject.id]);
+    void loadSpaceData();
+  }, [spaceId, currentProject.id, service]);
 
-  // 更新空间设置
+  // 更新空间设置（If-Match；412 后重新读取最新表示再让用户重试）
   const handleUpdateSpace = async (
     input: UpdateSpaceInput,
     ifMatch?: string,
   ) => {
-    const updated = await service.updateSpace(spaceId, input, ifMatch);
-    setSpace(updated);
+    try {
+      const updated = await service.updateSpace(spaceId, input, ifMatch);
+      setSpace(updated);
+    } catch (err) {
+      // Silent reload keeps the settings tab mounted so the 412 banner and
+      // the fresh ETag are both observable to the operator.
+      if ((err as { status?: number }).status === 412)
+        await loadSpaceData(true);
+      throw err;
+    }
   };
 
-  // 归档空间
+  // 归档空间（显式 Idempotency-Key；归档后重新读取冻结表示）
   const handleArchiveSpace = async () => {
-    const archived = await service.archiveSpace(spaceId);
+    const archived = await service.archiveSpace(spaceId, crypto.randomUUID());
     setSpace(archived);
+    await loadSpaceData();
   };
 
   // 新建集合
@@ -147,15 +209,16 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
     await loadSpaceData();
   };
 
-  // 切换空间权限模式
+  // 切换空间权限模式（契约 getPermissions 的 ETag 作为 If-Match 基准）
   const handleUpdatePermMode = async (mode: "inherit" | "restricted") => {
     const res = await service.updateSpacePermissionMode(
       currentProject.id,
       spaceId,
       mode,
-      space?.etag,
+      permEtag || space?.etag,
     );
     setPermMode(res.mode);
+    setPermEtag(res.etag);
   };
 
   // 添加空间直接授权
@@ -165,6 +228,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
     await service.addSpaceDirectGrant(currentProject.id, spaceId, grant);
     const perms = await service.getSpacePermissions(currentProject.id, spaceId);
     setPermGrants(perms.grants);
+    setPermEtag(perms.etag);
   };
 
   // 移除空间直接授权
@@ -172,6 +236,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
     await service.removeSpaceDirectGrant(currentProject.id, spaceId, grantId);
     const perms = await service.getSpacePermissions(currentProject.id, spaceId);
     setPermGrants(perms.grants);
+    setPermEtag(perms.etag);
   };
 
   if (loading) {
@@ -191,8 +256,42 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
             }
           }
           title="未能载入知识空间"
-          secondary={{ label: "返回空间列表", onClick: onBackToList }}
+          onRetry={() => void loadSpaceData()}
+          secondary={{
+            label: "连接 Core API",
+            onClick: () => setConnectOpen(true),
+          }}
         />
+        {connectOpen && (
+          <CoreConnectDialog
+            onClose={() => setConnectOpen(false)}
+            onConnect={({ baseUrl, token }) => {
+              setCredentials({ baseUrl, token });
+              setService(
+                new HttpSpaceService(
+                  baseUrl,
+                  (): Record<string, string> =>
+                    token ? { Authorization: `Bearer ${token}` } : {},
+                ),
+              );
+              setConnectOpen(false);
+              onServiceChange?.(
+                new HttpSpaceService(
+                  baseUrl,
+                  (): Record<string, string> =>
+                    token ? { Authorization: `Bearer ${token}` } : {},
+                ),
+              );
+            }}
+          />
+        )}
+        <button
+          type="button"
+          onClick={onBackToList}
+          className="mx-8 mb-6 self-start px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs"
+        >
+          返回空间列表
+        </button>
       </div>
     );
   }
@@ -259,8 +358,10 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
                 )}
               </div>
               <p className="text-xs text-slate-500 mt-1 line-clamp-1 max-w-2xl">
-                {space.description ||
-                  "面向产品用户的使用说明、操作指南与常见任务。"}
+                {space.description ??
+                  (contractMode
+                    ? "正式契约未提供空间描述"
+                    : "面向产品用户的使用说明、操作指南与常见任务。")}
               </p>
               <div className="flex flex-wrap items-center gap-3 mt-2 text-[11px] text-slate-500">
                 <span>{documents.length} 项内容</span>
@@ -269,18 +370,29 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
                 <span>·</span>
                 <span>
                   默认语言：
-                  {space.defaultLocale === "en-US" ? "English" : "简体中文"}
+                  {space.defaultLocale === undefined
+                    ? "未提供"
+                    : space.defaultLocale === "en-US"
+                      ? "English"
+                      : "简体中文"}
                 </span>
                 <span>·</span>
                 <span>
                   默认受众：
                   <span className="font-semibold text-slate-700">
-                    {space.defaultAudience || "Customer"}
+                    {space.defaultAudience === undefined
+                      ? "未提供"
+                      : space.defaultAudience.charAt(0).toUpperCase() +
+                        space.defaultAudience.slice(1)}
                   </span>
                 </span>
                 <span>·</span>
                 <span>
-                  负责人：{space.ownerTeam} ({space.ownerName})
+                  负责人：
+                  {space.ownerTeam === undefined &&
+                  space.ownerName === undefined
+                    ? "未提供"
+                    : `${space.ownerTeam ?? ""} (${space.ownerName ?? ""})`}
                 </span>
               </div>
             </div>
@@ -369,6 +481,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
             stats={stats}
             collections={collections}
             documents={documents}
+            contractMode={contractMode}
             onNavigateTab={(tab) => setActiveTab(tab)}
             onCreateDocument={() => setCreateDocModalOpen(true)}
           />
@@ -379,6 +492,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
             space={space}
             collections={collections}
             documents={documents}
+            contractMode={contractMode}
             onCreateDocument={() => setCreateDocModalOpen(true)}
             onCreateCollection={handleCreateCollection}
             onUpdateMembership={handleUpdateMembership}
@@ -392,16 +506,19 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
             mode={permMode}
             grants={permGrants}
             documentExceptionsCount={docExceptionsCount}
+            contractMode={contractMode}
             onUpdateMode={handleUpdatePermMode}
             onAddGrant={handleAddDirectGrant}
             onRemoveGrant={handleRemoveDirectGrant}
             projectId={currentProject.id}
+            permissionService={permissionService}
           />
         )}
 
         {activeTab === "settings" && (
           <SpaceSettingsTab
             space={space}
+            contractMode={contractMode}
             onUpdateSpace={handleUpdateSpace}
             onArchiveSpace={handleArchiveSpace}
           />
@@ -417,6 +534,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
         }}
         spaces={[space]}
         projectId={currentProject.id}
+        service={documentService}
       />
     </div>
   );

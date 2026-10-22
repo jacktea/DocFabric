@@ -15,6 +15,8 @@ interface SpaceContentStructureTabProps {
     membership: { collectionIds: string[]; primaryCollectionId: string | null },
   ) => Promise<void>;
   onArchiveDocument: (documentId: string) => Promise<void>;
+  /** false: document archival is per-Locale in the document editor, not here. */
+  contractMode?: boolean;
 }
 
 export const SpaceContentStructureTab: React.FC<
@@ -27,6 +29,7 @@ export const SpaceContentStructureTab: React.FC<
   onCreateCollection,
   onUpdateMembership,
   onArchiveDocument,
+  contractMode = false,
 }) => {
   const isArchived = space.lifecycle === "archived";
 
@@ -791,19 +794,25 @@ export const SpaceContentStructureTab: React.FC<
                 <div className="flex justify-between py-1 text-slate-600">
                   <span className="text-slate-400">负责人</span>
                   <span>
-                    {selectedDoc.ownerTeam} ({selectedDoc.ownerName})
+                    {selectedDoc.ownerTeam === "" &&
+                    (selectedDoc.ownerName === "" ||
+                      selectedDoc.ownerName === "未分配")
+                      ? "未提供"
+                      : `${selectedDoc.ownerTeam} (${selectedDoc.ownerName})`}
                   </span>
                 </div>
                 <div className="flex justify-between py-1 text-slate-600">
                   <span className="text-slate-400">目标受众</span>
                   <span className="text-brand-700 font-semibold">
-                    {selectedDoc.audience}
+                    {selectedDoc.audience || "未提供"}
                   </span>
                 </div>
                 <div className="flex justify-between py-1 text-slate-600">
                   <span className="text-slate-400">适用产品版本</span>
                   <span className="font-mono">
-                    {selectedDoc.applicableVersions.join(", ")}
+                    {selectedDoc.applicableVersions.length > 0
+                      ? selectedDoc.applicableVersions.join(", ")
+                      : "未提供"}
                   </span>
                 </div>
                 <div className="flex justify-between py-1 text-slate-600">
@@ -813,7 +822,9 @@ export const SpaceContentStructureTab: React.FC<
                 <div className="flex justify-between py-1 text-slate-600">
                   <span className="text-slate-400">最近更新</span>
                   <span>
-                    {selectedDoc.lastUpdated} ({selectedDoc.lastUpdatedBy})
+                    {contractMode || !selectedDoc.lastUpdated
+                      ? "契约未提供时间戳"
+                      : `${selectedDoc.lastUpdated} (${selectedDoc.lastUpdatedBy})`}
                   </span>
                 </div>
               </div>
@@ -824,14 +835,23 @@ export const SpaceContentStructureTab: React.FC<
                   type="button"
                   onClick={() => onArchiveDocument(selectedDoc.id)}
                   disabled={
-                    isArchived || selectedDoc.editorialState === "archived"
+                    isArchived ||
+                    contractMode ||
+                    selectedDoc.editorialState === "archived"
+                  }
+                  title={
+                    contractMode
+                      ? "文档归档按 Locale 在文档编辑器中执行（applyEditorialAction）"
+                      : undefined
                   }
                   className="w-full py-2 bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <Icon name="archive" size={14} />
                   {selectedDoc.editorialState === "archived"
                     ? "文档已归档"
-                    : "归档文档"}
+                    : contractMode
+                      ? "归档请在文档编辑器按 Locale 执行"
+                      : "归档文档"}
                 </button>
                 <p className="text-[10px] text-slate-400 text-center mt-1">
                   归档文档将冻结其编校状态，区别于从单个集合中移除

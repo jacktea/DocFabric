@@ -32,9 +32,9 @@ export async function editorScreenshots(baseUrl, outputDir) {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
     if (prefix !== "P2-T015-" && fs.existsSync(file)) {
-      const existing = previousReport.find(
-        (/** @type {{scenario:string}} */ r) => r.scenario === scenario,
-      );
+      const existing = previousReport
+        .filter(Boolean)
+        .find((/** @type {{scenario:string}} */ r) => r.scenario === scenario);
       if (existing) {
         results.push(existing);
         return;
@@ -698,7 +698,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
 
     // P2-T009: Asset Library, Upload Queue, Version Replacement, Picker Integration & 768 Responsive
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto(`${baseUrl}/#/project/airplm/assets`);
+    await page.goto(`${baseUrl}/#/project/airplm/assets?demo=fixture`);
     await page.getByRole("heading", { name: "素材库" }).waitFor();
     await page.getByText("素材详情与引用快照").waitFor();
 
@@ -757,7 +757,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
 
     // 5. Responsive 768px
     await page.setViewportSize({ width: 768, height: 1000 });
-    await page.goto(`${baseUrl}/#/project/airplm/assets`);
+    await page.goto(`${baseUrl}/#/project/airplm/assets?demo=fixture`);
     await page.getByRole("heading", { name: "素材库" }).waitFor();
     assert(
       await page.evaluate(
@@ -779,7 +779,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
     // Explicit Reference Upgrade & 768 Responsive
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(
-      `${baseUrl}/#/project/airplm/snippets?selected=snp-security-disclaimer`,
+      `${baseUrl}/#/project/airplm/snippets?selected=snp-security-disclaimer&demo=fixture`,
     );
     await page.getByRole("heading", { name: "复用内容" }).waitFor();
     await page.getByText("片段详情与内容预览").waitFor();
@@ -863,7 +863,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
 
     // 6. Responsive 768px
     await page.setViewportSize({ width: 768, height: 1000 });
-    await page.goto(`${baseUrl}/#/project/airplm/snippets`);
+    await page.goto(`${baseUrl}/#/project/airplm/snippets?demo=fixture`);
     await page.getByRole("heading", { name: "复用内容" }).waitFor();
     await page.getByText("片段详情与内容预览").waitFor();
     assert(
@@ -1115,7 +1115,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
     // permission panel inside the P2-T004 tab (fixture mode)
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(
-      `${baseUrl}/#/project/airplm/spaces?spaceId=space-user-guide&tab=permissions`,
+      `${baseUrl}/#/project/airplm/spaces?spaceId=space-user-guide&tab=permissions&demo=fixture`,
     );
     await page.getByText("当前主体在此空间的生效权限").waitFor();
     await page.getByText("空间模式：继承 (Inherit)").first().waitFor();
@@ -1217,7 +1217,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
     );
 
     // 3. Filter no-results vs reset (shared ViewNoResults) on the spaces list.
-    await page.goto(`${baseUrl}/#/project/airplm/spaces`);
+    await page.goto(`${baseUrl}/#/project/airplm/spaces?demo=fixture`);
     await page.getByRole("heading", { name: "知识空间" }).waitFor();
     await page
       .getByPlaceholder("搜索空间名称、标识或描述...")
@@ -1233,7 +1233,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
 
     // 4. Inspector drawer at 1024 (persistent aside is desktop-only).
     await page.setViewportSize({ width: 1024, height: 768 });
-    await page.goto(`${baseUrl}/#/project/airplm/spaces`);
+    await page.goto(`${baseUrl}/#/project/airplm/spaces?demo=fixture`);
     await page.getByRole("heading", { name: "知识空间" }).waitFor();
     assert.equal(
       await page

@@ -26,6 +26,11 @@ import {
   type AssetPickerResult,
 } from "../assets/AssetPickerModal.tsx";
 import {
+  FixtureAssetService,
+  HttpAssetService,
+  type AssetService,
+} from "../../services/assetService.ts";
+import {
   FixtureSnippetService,
   HttpSnippetService,
   type SnippetService,
@@ -65,9 +70,37 @@ export function DocumentEditor({
     [demo, scenario],
   );
   const [service, setService] = useState<EditorService>(initialService);
+  // S3: the picker must use the SAME connection as the editor in real mode,
+  // otherwise a fixture assetId could be written into a real KDoc.
+  const [credentials, setCredentials] = useState<{
+    baseUrl: string;
+    token: string;
+  } | null>(null);
+  const assetService = useMemo<AssetService>(
+    () =>
+      demo
+        ? new FixtureAssetService()
+        : new HttpAssetService(
+            credentials?.baseUrl ?? "/api/v1",
+            (): Record<string, string> =>
+              credentials?.token
+                ? { Authorization: `Bearer ${credentials.token}` }
+                : {},
+          ),
+    [demo, credentials],
+  );
   const snippetService = useMemo<SnippetService>(
-    () => (demo ? new FixtureSnippetService() : new HttpSnippetService()),
-    [demo],
+    () =>
+      demo
+        ? new FixtureSnippetService()
+        : new HttpSnippetService(
+            credentials?.baseUrl ?? "/api/v1",
+            (): Record<string, string> =>
+              credentials?.token
+                ? { Authorization: `Bearer ${credentials.token}` }
+                : {},
+          ),
+    [demo, credentials],
   );
   const [session, setSession] = useState<EditorSession | null>(null);
   const [error, setError] = useState("");
@@ -179,6 +212,7 @@ export function DocumentEditor({
             key={`${documentId}/${currentLocale}/${attempt}`}
             session={session}
             snippetService={snippetService}
+            assetService={assetService}
             onReload={() => setAttempt((x) => x + 1)}
             onSwitchLocale={switchLocale}
           />
@@ -194,12 +228,10 @@ export function DocumentEditor({
             onSubmit={(event) => {
               event.preventDefault();
               const f = new FormData(event.currentTarget);
-              setService(
-                new HttpEditorService(
-                  String(f.get("base")),
-                  String(f.get("token")),
-                ),
-              );
+              const baseUrl = String(f.get("base"));
+              const token = String(f.get("token"));
+              setCredentials({ baseUrl, token });
+              setService(new HttpEditorService(baseUrl, token));
               setConnection(false);
             }}
           >
@@ -237,11 +269,13 @@ export function DocumentEditor({
 function EditorWorkspace({
   session: s,
   snippetService,
+  assetService,
   onReload,
   onSwitchLocale,
 }: {
   session: EditorSession;
   snippetService: SnippetService;
+  assetService: AssetService;
   onReload: () => void;
   onSwitchLocale?: (locale: string) => void;
 }) {
@@ -2381,6 +2415,7 @@ function EditorWorkspace({
       {assetPickerMode && (
         <AssetPickerModal
           projectId={s.snapshot.document.projectId}
+          assetService={assetService}
           initialAssetId={
             assetPickerMode === "replace" ? selectedRef?.assetId : undefined
           }

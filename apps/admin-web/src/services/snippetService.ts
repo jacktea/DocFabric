@@ -33,6 +33,8 @@ export interface SnippetDisplayState {
   draftDirty: boolean;
   /** Display-only derivation from the body's first block type. */
   typeLabel: string;
+  /** true when the per-Locale draft/revision read was refused or unavailable. */
+  stateUnavailable?: boolean;
 }
 
 export type SnippetUpgradeState =
@@ -71,6 +73,14 @@ export function snippetUpgradeState(
 
 export interface SnippetService {
   readonly demo: boolean;
+  /**
+   * The contract list has no total count and no status/usage query params;
+   * false means the view derives filters over the loaded authorized page only.
+   */
+  readonly capabilities: {
+    totalCount: boolean;
+    queryFilters: boolean;
+  };
   listSnippets(
     projectId: string,
     options?: SnippetQueryOptions,
@@ -170,6 +180,55 @@ function httpError(status: number, message: string): Error {
   return err;
 }
 
+interface SnippetProblemBody {
+  code?: string;
+  errors?: { pointer?: string; code?: string }[];
+}
+
+export function snippetHttpError(
+  status: number,
+  body: unknown,
+  url: string,
+): Error {
+  const problem = (body ?? {}) as SnippetProblemBody;
+  let message: string;
+  switch (problem.code) {
+    case "ARCHIVED":
+      message = "目标已归档冻结：Snippet 与归档项目拒绝写入。";
+      break;
+    case "RESOURCE_CONFLICT":
+      message = "表示已被并发修改（ETag 不一致），请重新加载。";
+      break;
+    case "PRECONDITION_REQUIRED":
+      message = "缺少 If-Match 前置条件，无法安全提交。";
+      break;
+    case "FORBIDDEN":
+      message = "服务器拒绝：当前身份不具备该 Snippet 操作权限（403）。";
+      break;
+    case "NOT_FOUND":
+      message = "Snippet 不存在或不可见（同形 404，不区分无权与缺失）。";
+      break;
+    case "VALIDATION_FAILED":
+      message = "Snippet 输入或精确修订引用校验失败（422）。";
+      break;
+    default:
+      if (status === 401) message = "登录已失效，请连接 Core API。";
+      else if (status === 403) message = "当前账号无访问权限（403）。";
+      else if (status === 404) message = "Snippet 不存在或不可见（404）。";
+      else if (status === 409)
+        message = "表示已变化或状态拒绝该操作（409），请核对后重试。";
+      else if (status === 412)
+        message = "并发前置条件失败（412），请重新加载。";
+      else message = `请求失败（HTTP ${status}）。`;
+  }
+  const err = new Error(message);
+  (err as Error & { status: number }).status = status;
+  (err as Error & { code?: string }).code = problem.code;
+  (err as Error & { body: unknown }).body = body;
+  (err as Error & { url?: string }).url = url;
+  return err;
+}
+
 // --------------------------------------------------------------------------
 // Fixture Implementation for Offline / Mock / UI Prototype Testing
 // --------------------------------------------------------------------------
@@ -185,6 +244,7 @@ interface FixtureSnippetEntry {
 
 export class FixtureSnippetService implements SnippetService {
   readonly demo = true;
+  readonly capabilities = { totalCount: true, queryFilters: true };
   private entries = new Map<string, FixtureSnippetEntry>();
   private versionCounter = 0;
 
@@ -1132,6 +1192,7 @@ export class FixtureSnippetService implements SnippetService {
 
 export class HttpSnippetService implements SnippetService {
   readonly demo = false;
+  readonly capabilities = { totalCount: false, queryFilters: false };
   private readonly baseUrl: string;
   private readonly getHeaders: () => Record<string, string>;
 
@@ -1156,16 +1217,13 @@ export class HttpSnippetService implements SnippetService {
     });
     const res = await fetch(url, { ...options, headers });
     if (!res.ok) {
-      const err = httpError(
-        res.status,
-        `HTTP ${res.status} on ${options.method ?? "GET"} ${url}`,
-      );
+      let body: unknown = null;
       try {
-        (err as Error & { body: unknown }).body = await res.json();
+        body = await res.json();
       } catch {
-        // ignore
+        // status-only error remains visible
       }
-      throw err;
+      throw snippetHttpError(res.status, body, url);
     }
     const data = (await res.json()) as T;
     return { data, headers: res.headers };
@@ -1209,8 +1267,9 @@ export class HttpSnippetService implements SnippetService {
     input: CoreCreateSnippet,
     idempotencyKey?: string,
   ): Promise<CoreSnippet> {
-    const headers: Record<string, string> = {};
-    if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
+    const headers: Record<string, string> = {
+      "Idempotency-Key": idempotencyKey ?? crypto.randomUUID(),
+    };
     const { data } = await this.request<CoreSnippet>(
       `/projects/${projectId}/snippets`,
       { method: "POST", headers, body: JSON.stringify(input) },

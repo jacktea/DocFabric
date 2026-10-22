@@ -1,0 +1,103 @@
+{
+  "date": "2026-10-22",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "245209ed117229dcd607b47a59cf198bb1a20b6c",
+  "owner": "ZCode (DeepSeek Flash)",
+  "commands": [
+    {
+      "command": "git status --short --branch",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "## codex/phase-2-editor-admin...origin/codex/phase-2-editor-admin [ahead 25]; working tree clean before remediation"
+    },
+    {
+      "command": "git rev-parse HEAD",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "245209ed117229dcd607b47a59cf198bb1a20b6c"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T015-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "Admission audit only reported the expected P2-EXIT gate-entry drift: fixed baseline expected Planned/not_started/owner:null, actual Blocked/not_passed/owner:ZCode (written by the 2026-10-22 judgment). No other registry, byte, migration or other-Issue difference was reported. Historical evidence was not rewritten."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Go 1.25.5; Node 24.12.0; pnpm 10.27.0; TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Prettier, tsc checkJs and gofmt/go vet passed"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Root Node and Go tests passed"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "admin-web, site-renderer, core-client, kdoc-tiptap and Go build passed"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "OpenAPI 0.11.0, KDoc, Publication, Core Events, migrations and codegen checks passed; no contract change"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "0.11.0, 49 operations, Go interface / TS paths / manifest reproducible"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "126 tests passed / 0 failed (122 historical + 4 new HTTP-service failure-path tests)"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "22 new S1–S4 PASS segments; 990 requests AND responses validated against OpenAPI 0.11.0; no page exceptions. S1 Hub 401→connect→list/create/getProject; S2 list/structure/settings 412/viewer 403/archive 409; S3 AltText 412/upload v1/replace immutable v2/picker exact assetId/viewer 403; S4 library+editor save/submit/approve/explicit upgrade/viewer 403/archive freeze."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "95 report scenarios (90 historical frozen + 5 new P2-EXIT demo scenarios); 72 editor screenshots; no page exceptions. Script recaptured the 4 P2-T015 PNGs by its fixed prefix; they were restored to HEAD and report.json was restored to the 90 historical entries plus the 5 new P2-EXIT entries."
+    },
+    {
+      "command": "git diff --check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "No whitespace errors"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-EXIT-remediation-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Fixed remediation baseline verified: owned changes only, historical bytes and 90 frozen screenshot entries preserved, 15 migrations and contract/generated clients unchanged, P2-EXIT still Blocked/not_passed, five new demo screenshots present."
+    }
+  ],
+  "intermediateFailures": [
+    "Repeated core-script iterations exposed real wiring defects rather than test-only issues: missing ConnectDialog close, Space detail losing the list connection, React #310 from a hook after an early return, missing Idempotency-Key on asset/snippet create, unauthenticated editor snippet/asset services, editor error branch not rendering the connect dialog, 412 success/error banners cleared by reload, closed CreateDocumentModal issuing unauthenticated collection reads, and demo route not propagated from snippet library to editor. Each was fixed and re-run.",
+    "The screenshots run initially failed because the editor screenshot journeys still navigated to assets/snippets/spaces without ?demo=fixture after defaults flipped to real Core; the journeys were updated to keep the explicit demo switch. A first failed run left new demo PNGs without report entries, so the reuse guard was changed to capture any file lacking a historical entry; the report was then rebuilt as 90 historical + 5 new entries.",
+    "One intermediate core run hit a pre-existing flaky disabled editor archive button caused by a cached draft recovery record from the T007 offline journey. The script now clears localStorage and remounts the editor before that archive assertion; the final run and a subsequent run both exited 0.",
+    "Early T011 archive-button and T015 category-count failures were transient; final verification was repeated after all fixes and exited 0."
+  ],
+  "unverified": [
+    "No second executor performed an independent review; this record is a self-review.",
+    "Nothing was pushed, merged, deployed, or sent to an external execution model; Phase 3 was not started.",
+    "P2-EXIT was intentionally left Blocked / not_passed; a fresh gate judgment is still required."
+  ]
+}

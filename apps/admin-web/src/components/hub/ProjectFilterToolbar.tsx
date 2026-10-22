@@ -13,6 +13,8 @@ interface ProjectFilterToolbarProps {
   viewMode: "grid" | "list";
   onViewModeChange: (mode: "grid" | "list") => void;
   teams: string[];
+  /** false: the contract provides no counts/teams/timestamps; disable those choices. */
+  metricsAvailable?: boolean;
 }
 
 export const ProjectFilterToolbar: React.FC<ProjectFilterToolbarProps> = ({
@@ -27,6 +29,7 @@ export const ProjectFilterToolbar: React.FC<ProjectFilterToolbarProps> = ({
   viewMode,
   onViewModeChange,
   teams,
+  metricsAvailable = true,
 }) => {
   return (
     <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2">
@@ -76,10 +79,13 @@ export const ProjectFilterToolbar: React.FC<ProjectFilterToolbarProps> = ({
         <div className="relative">
           <select
             value={teamFilter}
+            disabled={!metricsAvailable}
             onChange={(e) => onTeamFilterChange(e.target.value)}
-            className="h-8 pl-2.5 pr-8 text-xs bg-white border border-slate-200 rounded text-slate-700 hover:border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 appearance-none cursor-pointer"
+            className="h-8 pl-2.5 pr-8 text-xs bg-white border border-slate-200 rounded text-slate-700 hover:border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <option value="all">归属团队: 全部团队</option>
+            <option value="all">
+              归属团队: {metricsAvailable ? "全部团队" : "未提供"}
+            </option>
             {teams.map((t) => (
               <option key={t} value={t}>
                 {t}
@@ -102,10 +108,17 @@ export const ProjectFilterToolbar: React.FC<ProjectFilterToolbarProps> = ({
             onChange={(e) => onSortByChange(e.target.value)}
             className="h-8 pl-2.5 pr-8 text-xs bg-white border border-slate-200 rounded text-slate-700 hover:border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 appearance-none cursor-pointer"
           >
-            <option value="updated">排序: 最近更新</option>
+            <option value="updated" disabled={!metricsAvailable}>
+              排序:{" "}
+              {metricsAvailable ? "最近更新" : "契约顺序（未提供更新时间）"}
+            </option>
             <option value="name">按项目名称 (A-Z)</option>
-            <option value="content">按知识内容篇数</option>
-            <option value="sites">按发布站点数</option>
+            <option value="content" disabled={!metricsAvailable}>
+              按知识内容篇数{metricsAvailable ? "" : "（未提供）"}
+            </option>
+            <option value="sites" disabled={!metricsAvailable}>
+              按发布站点数{metricsAvailable ? "" : "（未提供）"}
+            </option>
           </select>
           <Icon
             name="sort"

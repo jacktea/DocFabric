@@ -18,6 +18,9 @@ export const ArchiveSpaceModal: React.FC<ArchiveSpaceModalProps> = ({
 }) => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 键盘收敛（P2-T013）：该弹窗由父组件常驻挂载并以 isOpen 控制，hook 必须在
+  // 早退之前调用，否则 false→true 时 hook 数量变化会触发 React #310。
+  const overlayRef = useDialogAccessibility({ onClose, active: isOpen });
 
   if (!isOpen) return null;
 
@@ -34,8 +37,6 @@ export const ArchiveSpaceModal: React.FC<ArchiveSpaceModalProps> = ({
     }
   };
 
-  // 键盘收敛（P2-T013）：焦点移入/Tab 循环/Esc 关闭/关闭后焦点恢复。
-  const overlayRef = useDialogAccessibility({ onClose });
   return (
     <div
       ref={overlayRef}

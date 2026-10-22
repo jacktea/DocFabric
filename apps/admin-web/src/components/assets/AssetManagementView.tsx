@@ -1,13 +1,18 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import type { Project } from "../../types.ts";
 import type {
   Asset,
   AssetCitation,
   AssetService,
   AssetUploadTask,
+  AssetVersion,
 } from "../../services/assetService.ts";
-import { FixtureAssetService } from "../../services/assetService.ts";
+import {
+  FixtureAssetService,
+  HttpAssetService,
+} from "../../services/assetService.ts";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
+import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
 import {
   ViewEmptyState,
   ViewErrorState,
@@ -16,27 +21,49 @@ import {
 } from "../common/ListStates.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 
+/** Browser File → standard padded base64 (no data URL prefix). */
+async function fileToBase64(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
 interface AssetManagementViewProps {
   currentProject: Project;
   assetService?: AssetService;
   initialSelectedAssetId?: string;
   onOpenUpload?: () => void;
+  /** ?demo=fixture keeps the T009 offline journey; default is real Core. */
+  demo?: boolean;
 }
 
 export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   currentProject,
   assetService,
-  initialSelectedAssetId = "ast-arch-diagram",
+  initialSelectedAssetId,
+  demo = false,
 }) => {
-  const service = React.useMemo(
-    () => assetService ?? new FixtureAssetService(),
-    [assetService],
+  const baseService = useMemo(
+    () =>
+      assetService ??
+      (demo ? new FixtureAssetService() : new HttpAssetService()),
+    [assetService, demo],
   );
+  const [service, setService] = useState<AssetService>(baseService);
+  useEffect(() => setService(baseService), [baseService]);
+  const [connectOpen, setConnectOpen] = useState(false);
+  const capabilities = service.capabilities;
 
   const [assets, setAssets] = useState<Asset[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
+  /** Write-path failures stay inline so the authorized library is not replaced. */
+  const [actionError, setActionError] = useState<ViewError | null>(null);
 
   // Filters & State
   const [search, setSearch] = useState("");
@@ -53,7 +80,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
 
   // Selected Asset & Inspector
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(
-    initialSelectedAssetId,
+    initialSelectedAssetId ?? null,
   );
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [citations, setCitations] = useState<AssetCitation[]>([]);
@@ -62,24 +89,35 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   );
   const [citationsExpanded, setCitationsExpanded] = useState(false);
 
-  // Upload Task Queue State (matches prototype upload progress & error retry)
-  const [uploadTasks, setUploadTasks] = useState<AssetUploadTask[]>([
-    {
-      id: "task-1",
-      fileName: "system_topology_v3.png",
-      fileSize: 2048576,
-      progress: 78,
-      status: "uploading",
-    },
-    {
-      id: "task-2",
-      fileName: "error_log_sample.svg",
-      fileSize: 49152,
-      progress: 30,
-      status: "failed",
-      error: "网络超时 (503)",
-    },
-  ]);
+  // Upload Task Queue State (matches prototype upload progress & error retry).
+  // Real Core mode starts empty: the demo queue is not core-verified data.
+  const [uploadTasks, setUploadTasks] = useState<AssetUploadTask[]>(() =>
+    demo
+      ? [
+          {
+            id: "task-1",
+            fileName: "system_topology_v3.png",
+            fileSize: 2048576,
+            progress: 78,
+            status: "uploading",
+          },
+          {
+            id: "task-2",
+            fileName: "error_log_sample.svg",
+            fileSize: 49152,
+            progress: 30,
+            status: "failed",
+            error: "网络超时 (503)",
+          },
+        ]
+      : [],
+  );
+
+  // Exact current-version metadata from the contract (Asset has no bytes/media).
+  const [versionMeta, setVersionMeta] = useState<AssetVersion | null>(null);
+  const [versionHistory, setVersionHistory] = useState<AssetVersion[]>([]);
+  // Strong ETag of the selected Asset representation (If-Match basis).
+  const [assetEtag, setAssetEtag] = useState("");
 
   // Modals
   const [modal, setModal] = useState<
@@ -131,15 +169,19 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       setCitations([]);
       return;
     }
+    if (!capabilities.citations) {
+      setCitations([]);
+      return;
+    }
     service.getCitations(selectedAssetId, currentProject.id).then((c) => {
       setCitations(c);
     });
-  }, [selectedAssetId, currentProject.id, service]);
+  }, [selectedAssetId, currentProject.id, service, capabilities.citations]);
 
   // Load citation counts for all assets in the current list
   useEffect(() => {
     let active = true;
-    if (assets.length === 0) {
+    if (assets.length === 0 || !capabilities.citations) {
       setCitationCounts({});
       return;
     }
@@ -160,7 +202,92 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     return () => {
       active = false;
     };
-  }, [assets, currentProject.id, service]);
+  }, [assets, currentProject.id, service, capabilities.citations]);
+
+  // Load the exact selected version metadata (bytes/mediaType/sha256/createdAt).
+  useEffect(() => {
+    let active = true;
+    if (!selectedAssetId) {
+      setVersionMeta(null);
+      return;
+    }
+    const asset = assets.find((a) => a.assetId === selectedAssetId);
+    if (!asset) {
+      setVersionMeta(null);
+      return;
+    }
+    service
+      .getAssetVersion(asset.assetId, asset.currentVersion)
+      .then((v) => {
+        if (active) setVersionMeta(v);
+      })
+      .catch(() => {
+        if (active) setVersionMeta(null);
+      });
+    service
+      .getAsset(asset.assetId)
+      .then((tagged) => {
+        if (active) setAssetEtag(tagged.etag);
+      })
+      .catch(() => {
+        if (active) setAssetEtag("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedAssetId, assets, service]);
+
+  // Version history comes from listAssetVersions, never a synthesized range.
+  useEffect(() => {
+    let active = true;
+    if (modal !== "versions" || !selectedAssetId) {
+      setVersionHistory([]);
+      return;
+    }
+    service
+      .listAssetVersions(selectedAssetId)
+      .then((versions) => {
+        if (active) setVersionHistory(versions);
+      })
+      .catch(() => {
+        if (active) setVersionHistory([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [modal, selectedAssetId, service]);
+
+  const handleDownload = async () => {
+    if (!selectedAsset) return;
+    try {
+      const content = await service.getAssetVersionContent(
+        selectedAsset.assetId,
+        selectedAsset.currentVersion,
+      );
+      const binary = atob(content.content);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1)
+        bytes[i] = binary.charCodeAt(i);
+      const url = URL.createObjectURL(
+        new Blob([bytes], { type: content.mediaType }),
+      );
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = selectedAsset.name;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setFeedbackMsg(
+        `已下载 ${selectedAsset.name} (v${selectedAsset.currentVersion} 精确版本字节)`,
+      );
+      setTimeout(() => setFeedbackMsg(null), 3000);
+    } catch (err) {
+      setActionError({
+        message:
+          "下载失败: " + (err instanceof Error ? err.message : String(err)),
+        err,
+      });
+    }
+  };
 
   const selectedAsset = assets.find((a) => a.assetId === selectedAssetId);
 
@@ -188,14 +315,30 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     setUploadTasks((prev) => prev.filter((t) => t.id !== taskId));
   };
 
-  // Replace Asset handler
+  // Replace Asset handler — real bytes come from the selected file, never a
+  // synthesized placeholder.
   const handleReplaceSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!selectedAsset) return;
     const form = new FormData(e.currentTarget);
-    const mediaType = (form.get("mediaType") as string) || "image/png";
-    const content =
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+    const file = form.get("file");
+    const mediaType =
+      (form.get("mediaType") as string) ||
+      (file instanceof File && file.type) ||
+      "image/png";
+    let content: string;
+    if (file instanceof File && file.size > 0) {
+      content = await fileToBase64(file);
+    } else if (demo) {
+      content =
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+    } else {
+      setActionError({
+        message: "真实 Core 模式必须选择要上传的源文件；不会发送占位字节。",
+        err: undefined,
+      });
+      return;
+    }
 
     try {
       const newVersion = await service.replaceAsset(selectedAsset.assetId, {
@@ -209,10 +352,10 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       setModal(null);
       await loadAssets();
     } catch (err) {
-      setError({
+      setActionError({
         message:
           "替换失败: " + (err instanceof Error ? err.message : String(err)),
-        err: undefined,
+        err,
       });
     }
   };
@@ -226,34 +369,61 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     const newName = (form.get("name") as string) || selectedAsset.name;
 
     try {
-      const tagged = await service.getAsset(selectedAsset.assetId);
-      await service.updateAsset(
+      const tagged = assetEtag
+        ? { value: selectedAsset, etag: assetEtag }
+        : await service.getAsset(selectedAsset.assetId);
+      const updated = await service.updateAsset(
         selectedAsset.assetId,
         { defaultAltText: newAlt, name: newName },
         tagged.etag,
       );
+      setAssetEtag(updated.etag);
       setFeedbackMsg("素材默认元数据已更新（仅影响未覆写的后续引用）");
       setTimeout(() => setFeedbackMsg(null), 3000);
       setModal(null);
       await loadAssets();
     } catch (err) {
-      setError({
+      setActionError({
         message:
           "更新失败: " + (err instanceof Error ? err.message : String(err)),
-        err: undefined,
+        err,
       });
+      if ((err as { status?: number }).status === 412) {
+        // Reload the representation so the next save uses the fresh ETag.
+        try {
+          const fresh = await service.getAsset(selectedAsset.assetId);
+          setAssetEtag(fresh.etag);
+        } catch {
+          setAssetEtag("");
+        }
+      }
     }
   };
 
-  // Create new asset handler
+  // Create new asset handler — real bytes from the chosen file.
   const handleCreateSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const name = form.get("name") as string;
-    const mediaType = (form.get("mediaType") as string) || "image/png";
+    const file = form.get("file");
+    const mediaType =
+      (form.get("mediaType") as string) ||
+      (file instanceof File && file.type) ||
+      "image/png";
     const defaultAltText = (form.get("defaultAltText") as string) || "";
-    const content =
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+    let content: string;
+    if (file instanceof File && file.size > 0) {
+      content = await fileToBase64(file);
+    } else if (demo) {
+      content =
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+    } else {
+      setActionError({
+        message: "真实 Core 模式必须选择要上传的源文件；不会发送占位字节。",
+        err: undefined,
+      });
+      return;
+    }
 
     try {
       const created = await service.createAsset(currentProject.id, {
@@ -268,10 +438,10 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       await loadAssets();
       setSelectedAssetId(created.assetId);
     } catch (err) {
-      setError({
+      setActionError({
         message:
           "上传失败: " + (err instanceof Error ? err.message : String(err)),
-        err: undefined,
+        err,
       });
     }
   };
@@ -293,7 +463,9 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                   素材库
                 </h1>
                 <span className="text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
-                  {totalCount} 个素材
+                  {capabilities.totalCount
+                    ? `${totalCount} 个素材`
+                    : `已载入 ${assets.length} 项（契约未提供总数）`}
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-1 max-w-2xl">
@@ -354,10 +526,15 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               <select
                 aria-label="使用状态过滤"
                 value={usageFilter}
+                disabled={!capabilities.usageFilter}
                 onChange={(e) => setUsageFilter(e.target.value as any)}
-                className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white text-slate-700 outline-none hover:bg-slate-50"
+                className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white text-slate-700 outline-none hover:bg-slate-50 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <option value="all">使用状态 (全部)</option>
+                <option value="all">
+                  {capabilities.usageFilter
+                    ? "使用状态 (全部)"
+                    : "使用状态：未提供（无引用聚合操作）"}
+                </option>
                 <option value="used">引用中</option>
                 <option value="unused">未引用</option>
               </select>
@@ -368,9 +545,13 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 onChange={(e) => setSortBy(e.target.value as any)}
                 className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white text-slate-700 outline-none hover:bg-slate-50"
               >
-                <option value="updated">最新更新</option>
+                <option value="updated" disabled={!capabilities.updatedAt}>
+                  最新更新{capabilities.updatedAt ? "" : "（未提供时间戳）"}
+                </option>
                 <option value="name">文件名 A-Z</option>
-                <option value="citations">引用数降序</option>
+                <option value="citations" disabled={!capabilities.citations}>
+                  引用数降序{capabilities.citations ? "" : "（未提供）"}
+                </option>
               </select>
 
               <div className="flex items-center border border-slate-200 rounded-md p-0.5 bg-slate-100 ml-1">
@@ -410,6 +591,21 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
         </div>
 
         {/* Feedback Alert */}
+        {actionError && (
+          <div
+            role="alert"
+            className="mx-6 mt-3 p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs flex items-center justify-between"
+          >
+            <span>{actionError.message}</span>
+            <button
+              type="button"
+              onClick={() => setActionError(null)}
+              className="text-rose-600 hover:text-rose-900"
+            >
+              关闭
+            </button>
+          </div>
+        )}
         {feedbackMsg && (
           <div className="mx-6 mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-xs flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -534,6 +730,10 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               error={error}
               title="载入素材库遇到错误"
               onRetry={loadAssets}
+              secondary={{
+                label: "连接 Core API",
+                onClick: () => setConnectOpen(true),
+              }}
             />
           ) : assets.length === 0 ? (
             search.trim() || usageFilter !== "all" ? (
@@ -630,16 +830,30 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                       </div>
                       <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400">
                         <span className="font-mono">
-                          {asset.name.split(".").pop()?.toUpperCase()} ·{" "}
-                          {asset.dimensions ?? "1920x1080"} ·{" "}
+                          {asset.mediaType ??
+                            (capabilities.byteSize
+                              ? asset.name.split(".").pop()?.toUpperCase()
+                              : "格式见版本")}{" "}
+                          ·{" "}
+                          {asset.dimensions ??
+                            (capabilities.dimensions
+                              ? "1920x1080"
+                              : "未提供")}{" "}
+                          ·{" "}
                           {asset.byteSize
                             ? `${(asset.byteSize / 1024).toFixed(0)} KB`
-                            : "1.2 MB"}
+                            : capabilities.byteSize
+                              ? "1.2 MB"
+                              : "字节数未提供"}
                         </span>
                         <span
                           className={`font-medium ${citCount > 0 ? "text-indigo-600" : "text-slate-400"}`}
                         >
-                          {citCount > 0 ? `引用: ${citCount} 处` : "未使用"}
+                          {!capabilities.citations
+                            ? "引用信息未开放"
+                            : citCount > 0
+                              ? `引用: ${citCount} 处`
+                              : "未使用"}
                         </span>
                       </div>
                     </div>
@@ -686,10 +900,13 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                             </div>
                           </td>
                           <td className="py-2.5 px-3 font-mono text-slate-500 text-[11px]">
-                            {asset.mediaType ?? "image/png"} ·{" "}
-                            {asset.byteSize
-                              ? `${(asset.byteSize / 1024).toFixed(0)} KB`
-                              : "1.2 MB"}
+                            {asset.mediaType ??
+                              versionMeta?.mediaType ??
+                              "未提供"}{" "}
+                            ·{" "}
+                            {(asset.byteSize ?? versionMeta?.byteSize)
+                              ? `${((asset.byteSize ?? versionMeta?.byteSize ?? 0) / 1024).toFixed(0)} KB`
+                              : "未提供"}
                           </td>
                           <td className="py-2.5 px-3 text-slate-600 italic truncate max-w-xs">
                             {asset.defaultAltText || "—"}
@@ -702,15 +919,19 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                                   : "text-slate-400"
                               }`}
                             >
-                              {(citationCounts[asset.assetId] ?? 0) > 0
-                                ? `${citationCounts[asset.assetId]} 处引用`
-                                : "未引用"}
+                              {!capabilities.citations
+                                ? "引用信息未开放"
+                                : (citationCounts[asset.assetId] ?? 0) > 0
+                                  ? `${citationCounts[asset.assetId]} 处引用`
+                                  : "未引用"}
                             </span>
                           </td>
                           <td className="py-2.5 px-3 text-slate-400 text-[11px]">
                             {asset.updatedAt
                               ? new Date(asset.updatedAt).toLocaleDateString()
-                              : "2026-10-18"}
+                              : capabilities.updatedAt
+                                ? "2026-10-18"
+                                : "未提供"}
                           </td>
                         </tr>
                       );
@@ -824,7 +1045,8 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 )}
               </div>
               <span className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/70 text-white rounded text-[10px] font-mono">
-                {selectedAsset.dimensions ?? "1920 × 1080"}
+                {selectedAsset.dimensions ??
+                  (capabilities.dimensions ? "1920 × 1080" : "尺寸未提供")}
               </span>
               <span className="absolute top-2 left-2 px-1.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] font-semibold">
                 当前: v{selectedAsset.currentVersion}
@@ -859,16 +1081,31 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 <div className="flex justify-between items-baseline">
                   <span className="text-slate-500">尺寸与比例:</span>
                   <span className="text-slate-800 font-mono">
-                    {selectedAsset.dimensions ?? "1920 × 1080 px (16:9)"}
+                    {selectedAsset.dimensions ??
+                      (capabilities.dimensions
+                        ? "1920 × 1080 px (16:9)"
+                        : "未提供（契约无尺寸字段）")}
                   </span>
                 </div>
                 <div className="flex justify-between items-baseline">
                   <span className="text-slate-500">格式与大小:</span>
                   <span className="text-slate-800 font-mono">
-                    {selectedAsset.mediaType ?? "image/png"} ·{" "}
-                    {selectedAsset.byteSize
-                      ? `${(selectedAsset.byteSize / 1024).toFixed(0)} KB`
-                      : "1.2 MB"}
+                    {versionMeta?.mediaType ??
+                      selectedAsset.mediaType ??
+                      "未提供"}{" "}
+                    ·{" "}
+                    {(versionMeta?.byteSize ?? selectedAsset.byteSize)
+                      ? `${(((versionMeta?.byteSize ?? selectedAsset.byteSize) as number) / 1024).toFixed(0)} KB`
+                      : "未提供"}
+                  </span>
+                </div>
+                <div className="flex justify-between items-baseline">
+                  <span className="text-slate-500">SHA-256:</span>
+                  <span
+                    className="text-slate-600 font-mono text-[10px] truncate max-w-[190px]"
+                    title={versionMeta?.sha256 ?? ""}
+                  >
+                    {versionMeta?.sha256 ?? "未提供"}
                   </span>
                 </div>
                 <div className="pt-1.5 border-t border-slate-200/80">
@@ -894,10 +1131,12 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 <div className="flex justify-between items-baseline pt-1 border-t border-slate-200/80 text-[11px]">
                   <span className="text-slate-500">上传者:</span>
                   <span className="text-slate-800 font-medium">
-                    {selectedAsset.uploader ?? "系统架构团队"} ·{" "}
+                    {selectedAsset.uploader ?? "未提供（契约无上传者字段）"} ·{" "}
                     {selectedAsset.updatedAt
                       ? new Date(selectedAsset.updatedAt).toLocaleDateString()
-                      : "2026-10-18"}
+                      : versionMeta?.createdAt
+                        ? `版本创建 ${new Date(versionMeta.createdAt).toLocaleDateString()}`
+                        : "未提供"}
                   </span>
                 </div>
               </div>
@@ -911,11 +1150,13 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                     站点与文档引用
                   </h4>
                   <span className="text-[11px] text-slate-700 font-medium">
-                    (共 {citations.length} 处 / 展示{" "}
-                    {citationsExpanded
-                      ? citations.length
-                      : Math.min(4, citations.length)}{" "}
-                    处)
+                    {capabilities.citations
+                      ? `(共 ${citations.length} 处 / 展示 ${
+                          citationsExpanded
+                            ? citations.length
+                            : Math.min(4, citations.length)
+                        } 处)`
+                      : "（契约未提供引用聚合）"}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -936,7 +1177,11 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 </div>
               </div>
 
-              {citations.length === 0 ? (
+              {!capabilities.citations ? (
+                <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-center text-slate-400 text-xs">
+                  引用信息未开放：正式契约没有素材引用聚合操作，此处不显示推测的文档或站点引用。
+                </div>
+              ) : citations.length === 0 ? (
                 <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-center text-slate-400 text-xs italic">
                   当前素材未在任何文档或站点中被引用
                 </div>
@@ -997,38 +1242,42 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
 
             <button
               type="button"
-              onClick={() => {
-                setFeedbackMsg(
-                  `已触发源文件 ${selectedAsset.name} (v${selectedAsset.currentVersion}) 下载`,
-                );
-                setTimeout(() => setFeedbackMsg(null), 3000);
-              }}
+              onClick={() => void handleDownload()}
               className="w-full h-8 px-3 rounded-md border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px] text-slate-500">
                 download
               </span>
-              <span>下载源文件</span>
+              <span>下载精确版本源文件</span>
             </button>
 
             <div className="pt-1">
               <button
                 type="button"
+                disabled={!demo}
+                title={
+                  demo
+                    ? undefined
+                    : "正式契约没有素材归档操作；旧版本按不可变规则保留"
+                }
                 onClick={() => {
+                  if (!demo) return;
                   setFeedbackMsg(
                     "素材已标记归档（遵循不可变性原则，历史已发布引用持续只读可用）",
                   );
                   setTimeout(() => setFeedbackMsg(null), 4000);
                 }}
-                className="w-full h-7 text-red-600 hover:bg-red-50 rounded text-xs transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                className="w-full h-7 text-red-600 hover:bg-red-50 rounded text-xs transition-colors flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <span className="material-symbols-outlined text-[15px]">
                   archive
                 </span>
-                <span>归档此素材</span>
+                <span>{demo ? "归档此素材" : "素材归档未开放"}</span>
               </button>
               <p className="text-[10px] text-slate-400 text-center mt-0.5">
-                严谨标注: 仅归档，杜绝物理硬删除破坏历史引用
+                {demo
+                  ? "严谨标注: 仅归档，杜绝物理硬删除破坏历史引用"
+                  : "正式契约没有素材归档操作；版本不可变，旧引用按精确版本保留。"}
               </p>
             </div>
           </div>
@@ -1056,6 +1305,22 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
             </button>
           </div>
           <form onSubmit={handleCreateSubmit} className="p-5 space-y-4 text-xs">
+            <div>
+              <label className="block text-slate-700 font-medium mb-1">
+                源文件 *
+              </label>
+              <input
+                name="file"
+                type="file"
+                accept="image/*,application/pdf"
+                required={!demo}
+                className="w-full text-xs border border-slate-200 rounded-md p-1.5"
+              />
+              <span className="text-[11px] text-slate-400 block mt-1">
+                真实模式读取所选文件的精确字节（base64）并提交 createAsset；
+                {demo ? "演示模式可留空使用占位字节。" : "不会使用占位内容。"}
+              </span>
+            </div>
             <div>
               <label className="block text-slate-700 font-medium mb-1">
                 素材名称 (包含扩展名) *
@@ -1159,6 +1424,22 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 新版本 v{selectedAsset.currentVersion + 1}
                 。既有文档和已发布站点引用的历史版本保持不变。
               </p>
+            </div>
+
+            <div>
+              <label className="block text-slate-700 font-medium mb-1">
+                替换文件 *
+              </label>
+              <input
+                name="file"
+                type="file"
+                accept="image/*,application/pdf"
+                required={!demo}
+                className="w-full text-xs border border-slate-200 rounded-md p-1.5"
+              />
+              <span className="text-[11px] text-slate-400 block mt-1">
+                新版本使用所选文件的精确字节；既有版本保持不变。
+              </span>
             </div>
 
             <div>
@@ -1304,33 +1585,44 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
             </button>
           </div>
           <div className="p-5 space-y-3 text-xs max-h-96 overflow-y-auto">
-            {Array.from(
-              { length: selectedAsset.currentVersion },
-              (_, i) => selectedAsset.currentVersion - i,
-            ).map((ver) => (
-              <div
-                key={ver}
-                className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-1"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-800 text-xs">
-                    版本 #{ver}{" "}
-                    {ver === selectedAsset.currentVersion && (
-                      <span className="text-[10px] bg-indigo-100 text-indigo-700 font-semibold px-1.5 py-0.5 rounded ml-1">
-                        当前最新
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-[10px] text-slate-400">
-                    不可变版本已就绪
-                  </span>
-                </div>
-                <div className="text-[11px] text-slate-500">
-                  格式: {selectedAsset.mediaType ?? "image/png"} · 尺寸:{" "}
-                  {selectedAsset.dimensions ?? "标准尺寸"}
-                </div>
+            {versionHistory.length === 0 ? (
+              <div className="p-3 text-center text-slate-400">
+                版本历史加载中或不可用
               </div>
-            ))}
+            ) : (
+              versionHistory
+                .slice()
+                .sort((a, b) => b.version - a.version)
+                .map((ver) => (
+                  <div
+                    key={ver.version}
+                    className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-1"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-800 text-xs">
+                        版本 #{ver.version}{" "}
+                        {ver.version === selectedAsset.currentVersion && (
+                          <span className="text-[10px] bg-indigo-100 text-indigo-700 font-semibold px-1.5 py-0.5 rounded ml-1">
+                            当前最新
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        {new Date(ver.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 font-mono">
+                      {ver.mediaType} · {(ver.byteSize / 1024).toFixed(1)} KB
+                    </div>
+                    <div
+                      className="text-[10px] text-slate-400 font-mono truncate"
+                      title={ver.sha256}
+                    >
+                      sha256: {ver.sha256}
+                    </div>
+                  </div>
+                ))
+            )}
           </div>
           <div className="p-3 bg-slate-50 border-t border-slate-100 flex justify-end">
             <button
@@ -1342,6 +1634,22 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
             </button>
           </div>
         </OverlayDialog>
+      )}
+      {connectOpen && (
+        <CoreConnectDialog
+          onClose={() => setConnectOpen(false)}
+          onConnect={({ baseUrl, token }) => {
+            setService(
+              new HttpAssetService(
+                baseUrl,
+                (): Record<string, string> =>
+                  token ? { Authorization: `Bearer ${token}` } : {},
+              ),
+            );
+            setConnectOpen(false);
+          }}
+          note="素材列表、上传、替换、AltText 与精确版本读取均走既有 OpenAPI 0.11.0 操作；引用聚合与素材归档没有契约操作，界面显示为未开放。"
+        />
       )}
     </div>
   );

@@ -38,6 +38,12 @@ export interface Project {
   lastUpdated: string;
   starred?: boolean;
   status: "active" | "archived";
+  /**
+   * false when the representation comes from Core: the formal contract has no
+   * content/site/member counts or activity timestamps, so the Hub renders them
+   * as unavailable instead of fabricated numbers.
+   */
+  metricsAvailable?: boolean;
 }
 
 export interface OperatorUser {

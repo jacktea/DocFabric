@@ -9,8 +9,10 @@ import {
 } from "../common/ListStates.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
 import {
   DefaultSpaceService,
+  HttpSpaceService,
   type SpaceService,
   type SpaceFilterParams,
   type CreateSpaceInput,
@@ -24,27 +26,49 @@ interface SpaceListViewProps {
     initialTab?: "overview" | "structure" | "permissions" | "settings",
   ) => void;
   spaceService?: SpaceService;
+  /** Shares a list-established connection with the detail drill-down. */
+  onServiceChange?: (service: SpaceService) => void;
+  /** ?demo=fixture keeps the T004 offline journey; default is real Core. */
+  demo?: boolean;
 }
 
 export const SpaceListView: React.FC<SpaceListViewProps> = ({
   currentProject,
   onSelectSpace,
   spaceService: injectedService,
+  onServiceChange,
+  demo = false,
 }) => {
-  const service = useMemo(
-    () => injectedService ?? new DefaultSpaceService(),
-    [injectedService],
+  const baseService = useMemo(
+    () =>
+      injectedService ??
+      (demo ? new DefaultSpaceService() : new HttpSpaceService()),
+    [injectedService, demo],
   );
+  const [service, setService] = useState<SpaceService>(baseService);
+  useEffect(() => setService(baseService), [baseService]);
+  const [connectOpen, setConnectOpen] = useState(false);
+  const contractMode = !service.demo;
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
   const [spaces, setSpaces] = useState<SpaceItem[]>([]);
-  const [summary, setSummary] = useState({
+  const [summary, setSummary] = useState<{
+    totalSpaces: number;
+    activeSpaces: number;
+    archivedSpaces: number;
+    totalCollections: number;
+    totalDocs: number;
+    docsAvailable: boolean;
+    collectionsAvailable: boolean;
+  }>({
     totalSpaces: 0,
     activeSpaces: 0,
     archivedSpaces: 0,
     totalCollections: 0,
     totalDocs: 0,
+    docsAvailable: true,
+    collectionsAvailable: true,
   });
 
   // 筛选与排序状态
@@ -55,7 +79,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     "active" | "archived" | "all"
   >("all");
   const [sortBy, setSortBy] = useState<"updated" | "name" | "docs" | "created">(
-    "updated",
+    demo ? "updated" : "name",
   );
 
   // 当前选中高亮行（对应右侧 Inspector 检查器）
@@ -80,7 +104,11 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
       };
       const res = await service.listSpaces(currentProject.id, params);
       setSpaces(res.spaces);
-      setSummary(res.summary);
+      setSummary({
+        ...res.summary,
+        docsAvailable: res.summary.docsAvailable ?? true,
+        collectionsAvailable: res.summary.collectionsAvailable ?? true,
+      });
       if (
         res.spaces.length > 0 &&
         (!selectedSpaceId || !res.spaces.some((s) => s.id === selectedSpaceId))
@@ -103,6 +131,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     ownerFilter,
     statusFilter,
     sortBy,
+    service,
   ]);
 
   const handleCreateSpace = async (input: CreateSpaceInput) => {
@@ -120,7 +149,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     setAudienceFilter("all");
     setOwnerFilter("all");
     setStatusFilter("all");
-    setSortBy("updated");
+    setSortBy(demo ? "updated" : "name");
   };
 
   return (
@@ -176,14 +205,16 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
             <div className="flex items-center gap-1.5">
               <Icon name="collections" size={16} className="text-slate-400" />
               <span className="font-semibold text-slate-800">
-                {summary.totalCollections || 32}
+                {summary.collectionsAvailable === false
+                  ? "未提供"
+                  : summary.totalCollections}
               </span>{" "}
               个集合
             </div>
             <div className="flex items-center gap-1.5">
               <Icon name="description" size={16} className="text-slate-400" />
               <span className="font-semibold text-slate-800">
-                {summary.totalDocs || 324}
+                {summary.docsAvailable === false ? "未提供" : summary.totalDocs}
               </span>{" "}
               篇文档
             </div>
@@ -195,6 +226,12 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
               />
               <span>严格归属：1篇文档仅属1个空间</span>
             </div>
+            {contractMode && (
+              <div className="text-[11px] text-slate-400">
+                统计来自既有契约读取（listSpaces/listCollections/listProjectDocuments）；
+                契约未提供的描述、默认值、负责人等字段显示为未提供。
+              </div>
+            )}
           </div>
 
           <div className="text-[11px] text-slate-400 flex items-center gap-1">
@@ -235,10 +272,13 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
             <span className="text-slate-400">默认受众:</span>
             <select
               value={audienceFilter}
+              disabled={contractMode}
               onChange={(e) => setAudienceFilter(e.target.value)}
-              className="bg-transparent text-slate-700 font-medium focus:outline-none cursor-pointer"
+              className="bg-transparent text-slate-700 font-medium focus:outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <option value="all">全部</option>
+              <option value="all">
+                {contractMode ? "未提供（契约无受众字段）" : "全部"}
+              </option>
               <option value="public">Public</option>
               <option value="customer">Customer</option>
               <option value="internal">Internal</option>
@@ -252,10 +292,13 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
             <span className="text-slate-400">负责人:</span>
             <select
               value={ownerFilter}
+              disabled={contractMode}
               onChange={(e) => setOwnerFilter(e.target.value)}
-              className="bg-transparent text-slate-700 font-medium focus:outline-none cursor-pointer"
+              className="bg-transparent text-slate-700 font-medium focus:outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <option value="all">全部</option>
+              <option value="all">
+                {contractMode ? "未提供（契约无负责人字段）" : "全部"}
+              </option>
               <option value="产品知识团队">产品知识团队</option>
               <option value="API 团队">API 团队</option>
               <option value="研发效能团队">研发效能团队</option>
@@ -292,10 +335,16 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
             }
             className="bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-slate-700 font-medium focus:outline-none cursor-pointer"
           >
-            <option value="updated">最近更新</option>
+            <option value="updated" disabled={contractMode}>
+              最近更新{contractMode ? "（未提供时间戳）" : ""}
+            </option>
             <option value="name">名称 (A-Z)</option>
-            <option value="docs">文档规模 (多到少)</option>
-            <option value="created">创建时间</option>
+            <option value="docs" disabled={contractMode}>
+              文档规模 (多到少){contractMode ? "（未提供）" : ""}
+            </option>
+            <option value="created" disabled={contractMode}>
+              创建时间{contractMode ? "（未提供）" : ""}
+            </option>
           </select>
         </div>
       </div>
@@ -311,6 +360,10 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
               error={error}
               title="载入知识空间遇到错误"
               onRetry={loadData}
+              secondary={{
+                label: "连接 Core API",
+                onClick: () => setConnectOpen(true),
+              }}
             />
           ) : spaces.length === 0 ? (
             // 空状态机覆盖：筛选无结果与首次空数据互斥
@@ -410,7 +463,10 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                                   )}
                                 </div>
                                 <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
-                                  {s.description || "暂无描述"}
+                                  {s.description ??
+                                    (contractMode
+                                      ? "契约未提供空间描述"
+                                      : "暂无描述")}
                                 </p>
                               </div>
                             </div>
@@ -418,50 +474,65 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
 
                           {/* 文档规模 */}
                           <td className="py-3.5 px-4 font-medium text-slate-700">
-                            {s.docCount ?? 0} 篇
+                            {s.docCount === undefined
+                              ? "未提供"
+                              : `${s.docCount} 篇`}
                           </td>
 
                           {/* 集合数 */}
                           <td className="py-3.5 px-4 text-slate-600">
-                            {s.collectionCount ?? 0} 个集合
+                            {s.collectionCount === undefined
+                              ? "未提供"
+                              : `${s.collectionCount} 个集合`}
                           </td>
 
                           {/* 默认语言 */}
                           <td className="py-3.5 px-4 text-slate-600 font-mono text-[11px]">
-                            {s.defaultLocale === "en-US"
-                              ? "English (en-US)"
-                              : "简体中文 (zh-CN)"}
+                            {s.defaultLocale === undefined
+                              ? "未提供"
+                              : s.defaultLocale === "en-US"
+                                ? "English (en-US)"
+                                : "简体中文 (zh-CN)"}
                           </td>
 
                           {/* 默认受众 */}
                           <td className="py-3.5 px-4">
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
-                                s.defaultAudience === "public"
-                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                  : s.defaultAudience === "internal"
-                                    ? "bg-amber-50 text-amber-700 border-amber-200"
-                                    : "bg-indigo-50 text-indigo-700 border-indigo-200"
-                              }`}
-                            >
-                              {s.defaultAudience
-                                ? s.defaultAudience.charAt(0).toUpperCase() +
-                                  s.defaultAudience.slice(1)
-                                : "Customer"}
-                            </span>
+                            {s.defaultAudience === undefined ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-50 text-slate-500 border-slate-200">
+                                未提供
+                              </span>
+                            ) : (
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
+                                  s.defaultAudience === "public"
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    : s.defaultAudience === "internal"
+                                      ? "bg-amber-50 text-amber-700 border-amber-200"
+                                      : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                }`}
+                              >
+                                {s.defaultAudience.charAt(0).toUpperCase() +
+                                  s.defaultAudience.slice(1)}
+                              </span>
+                            )}
                           </td>
 
                           {/* 负责人 */}
                           <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-1.5">
-                              <div className="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] font-semibold">
-                                {s.ownerName ? s.ownerName.charAt(0) : "负"}
+                            {s.ownerTeam === undefined &&
+                            s.ownerName === undefined ? (
+                              <span className="text-slate-400">未提供</span>
+                            ) : (
+                              <div className="flex items-center gap-1.5">
+                                <div className="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] font-semibold">
+                                  {s.ownerName ? s.ownerName.charAt(0) : "负"}
+                                </div>
+                                <span className="text-slate-700">
+                                  {s.ownerTeam}{" "}
+                                  {s.ownerName ? `(${s.ownerName})` : ""}
+                                </span>
                               </div>
-                              <span className="text-slate-700">
-                                {s.ownerTeam}{" "}
-                                {s.ownerName ? `(${s.ownerName})` : ""}
-                              </span>
-                            </div>
+                            )}
                           </td>
 
                           {/* 状态 */}
@@ -547,6 +618,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
             <SpaceInspectorContent
               space={selectedSpace}
               onSelectSpace={onSelectSpace}
+              contractMode={contractMode}
             />
           </aside>
         )}
@@ -554,6 +626,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
           <SpaceInspectorDrawer
             space={selectedSpace}
             onSelectSpace={onSelectSpace}
+            contractMode={contractMode}
             onClose={() => setInspectorDrawerOpen(false)}
           />
         )}
@@ -565,7 +638,31 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
         onClose={() => setCreateModalOpen(false)}
         onSubmit={handleCreateSpace}
         projectId={currentProject.id}
+        demo={demo}
       />
+      {connectOpen && (
+        <CoreConnectDialog
+          onClose={() => setConnectOpen(false)}
+          onConnect={({ baseUrl, token }) => {
+            setService(
+              new HttpSpaceService(
+                baseUrl,
+                (): Record<string, string> =>
+                  token ? { Authorization: `Bearer ${token}` } : {},
+              ),
+            );
+            setConnectOpen(false);
+            onServiceChange?.(
+              new HttpSpaceService(
+                baseUrl,
+                (): Record<string, string> =>
+                  token ? { Authorization: `Bearer ${token}` } : {},
+              ),
+            );
+          }}
+          note="空间列表、概览、内容结构、设置与归档均按当前项目上下文读取；契约未提供的字段会显示为未提供。"
+        />
+      )}
     </div>
   );
 };
@@ -574,12 +671,14 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
 function SpaceInspectorContent({
   space,
   onSelectSpace,
+  contractMode,
 }: {
   space: SpaceItem;
   onSelectSpace: (
     spaceId: string,
     initialTab?: "overview" | "structure" | "permissions" | "settings",
   ) => void;
+  contractMode: boolean;
 }) {
   return (
     <>
@@ -613,7 +712,8 @@ function SpaceInspectorContent({
             </div>
             <h3 className="text-sm font-bold text-slate-900">{space.name}</h3>
             <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              {space.description || "暂无空间描述"}
+              {space.description ??
+                (contractMode ? "契约未提供空间描述" : "暂无空间描述")}
             </p>
           </div>
 
@@ -621,22 +721,26 @@ function SpaceInspectorContent({
             <div className="flex items-center justify-between">
               <span className="text-slate-500">文档规模</span>
               <span className="font-semibold text-slate-800">
-                {space.docCount ?? 0} 篇
+                {space.docCount === undefined
+                  ? "未提供"
+                  : `${space.docCount} 篇`}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-500">集合体系</span>
               <span className="font-semibold text-slate-800">
-                {space.collectionCount ?? 0} 个集合 (无ACL控制)
+                {space.collectionCount === undefined
+                  ? "未提供"
+                  : `${space.collectionCount} 个集合 (无ACL控制)`}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-500">默认受众分类</span>
               <span className="font-semibold text-brand-700">
-                {space.defaultAudience
-                  ? space.defaultAudience.charAt(0).toUpperCase() +
-                    space.defaultAudience.slice(1)
-                  : "Customer"}
+                {space.defaultAudience === undefined
+                  ? "未提供"
+                  : space.defaultAudience.charAt(0).toUpperCase() +
+                    space.defaultAudience.slice(1)}
               </span>
             </div>
             <div className="flex items-center justify-between">
@@ -646,7 +750,9 @@ function SpaceInspectorContent({
             <div className="flex items-center justify-between">
               <span className="text-slate-500">负责人</span>
               <span className="text-slate-800 font-medium">
-                {space.ownerTeam} ({space.ownerName})
+                {space.ownerTeam === undefined && space.ownerName === undefined
+                  ? "未提供"
+                  : `${space.ownerTeam ?? ""} (${space.ownerName ?? ""})`}
               </span>
             </div>
           </div>
@@ -656,10 +762,16 @@ function SpaceInspectorContent({
             <h4 className="text-xs font-semibold text-slate-700 mb-2 flex items-center justify-between">
               <span>发布站点引用关系</span>
               <span className="text-[11px] font-normal text-slate-400">
-                {space.sitesCount ?? 0} 站点引用
+                {space.sitesCount === undefined
+                  ? "未提供"
+                  : `${space.sitesCount} 站点引用`}
               </span>
             </h4>
-            {space.sites && space.sites.length > 0 ? (
+            {space.sites === undefined ? (
+              <div className="p-3 bg-slate-50 rounded-lg text-center text-xs text-slate-400 border border-slate-100">
+                发布站点信息未开放（Phase 3）
+              </div>
+            ) : space.sites.length > 0 ? (
               <div className="space-y-1.5">
                 {space.sites.map((st) => (
                   <div
@@ -722,6 +834,7 @@ function SpaceInspectorContent({
 function SpaceInspectorDrawer({
   space,
   onSelectSpace,
+  contractMode,
   onClose,
 }: {
   space: SpaceItem;
@@ -729,6 +842,7 @@ function SpaceInspectorDrawer({
     spaceId: string,
     initialTab?: "overview" | "structure" | "permissions" | "settings",
   ) => void;
+  contractMode: boolean;
   onClose: () => void;
 }) {
   const overlayRef = useDialogAccessibility({ onClose });
@@ -756,7 +870,11 @@ function SpaceInspectorDrawer({
             <Icon name="close" size={18} />
           </button>
         </div>
-        <SpaceInspectorContent space={space} onSelectSpace={onSelectSpace} />
+        <SpaceInspectorContent
+          space={space}
+          onSelectSpace={onSelectSpace}
+          contractMode={contractMode}
+        />
       </aside>
     </div>
   );

@@ -42,21 +42,30 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
 
   const titleInputRef = useRef<HTMLInputElement>(null);
 
-  // 当选择的 spaceId 变化时，重新加载该 Space 下的 Collections
+  // 当弹窗打开且 spaceId 变化时，重新加载该 Space 下的 Collections。
+  // 关闭状态不发请求（真实模式下避免无凭证的悬挂读取）。
   useEffect(() => {
+    if (!isOpen) return;
     if (spaceId) {
-      service.listCollections(spaceId).then((cols) => {
-        setAvailableCollections(cols);
-        // 清理不属于新 Space 的已选集合
-        setSelectedColIds([]);
-        setPrimaryColId(null);
-      });
+      service
+        .listCollections(spaceId)
+        .then((cols) => {
+          setAvailableCollections(cols);
+          // 清理不属于新 Space 的已选集合
+          setSelectedColIds([]);
+          setPrimaryColId(null);
+        })
+        .catch(() => {
+          setAvailableCollections([]);
+          setSelectedColIds([]);
+          setPrimaryColId(null);
+        });
     } else {
       setAvailableCollections([]);
       setSelectedColIds([]);
       setPrimaryColId(null);
     }
-  }, [spaceId, service]);
+  }, [spaceId, service, isOpen]);
 
   // 打开弹窗时初始化并聚焦
   useEffect(() => {

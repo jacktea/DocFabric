@@ -48,8 +48,27 @@ export interface AssetQueryOptions {
   sort?: "updated" | "name" | "citations";
 }
 
+/**
+ * Which derived fields the service can actually fill. The formal Asset
+ * representation carries only identity/metadata/currentVersion; bytes, media
+ * type and createdAt live on versions, and there is no citation aggregation.
+ */
+export interface AssetCapabilities {
+  byteSize: boolean;
+  dimensions: boolean;
+  tags: boolean;
+  updatedAt: boolean;
+  uploader: boolean;
+  citations: boolean;
+  /** The list response has no total-count field; false means loaded-count only. */
+  totalCount: boolean;
+  usageFilter: boolean;
+}
+
 export interface AssetService {
   readonly demo: boolean;
+  /** Calibers the underlying representation can honestly provide. */
+  readonly capabilities: AssetCapabilities;
   listAssets(
     projectId: string,
     options?: AssetQueryOptions,
@@ -97,6 +116,16 @@ interface MockAssetEntry {
 
 export class FixtureAssetService implements AssetService {
   readonly demo = true;
+  readonly capabilities: AssetCapabilities = {
+    byteSize: true,
+    dimensions: true,
+    tags: true,
+    updatedAt: true,
+    uploader: true,
+    citations: true,
+    totalCount: true,
+    usageFilter: true,
+  };
   private entries = new Map<string, MockAssetEntry>();
 
   constructor() {
@@ -812,8 +841,70 @@ export class FixtureAssetService implements AssetService {
 // Real HTTP Core API Client Implementation
 // --------------------------------------------------------------------------
 
+interface AssetProblemBody {
+  code?: string;
+  errors?: { pointer?: string; code?: string }[];
+}
+
+export function assetHttpError(
+  status: number,
+  body: unknown,
+  url: string,
+): Error {
+  const problem = (body ?? {}) as AssetProblemBody;
+  let message: string;
+  switch (problem.code) {
+    case "ARCHIVED":
+      message = "目标已归档冻结：归档的项目拒绝素材写入。";
+      break;
+    case "RESOURCE_CONFLICT":
+      message = "素材表示已被并发修改（ETag 不一致），请重新加载。";
+      break;
+    case "PRECONDITION_REQUIRED":
+      message = "缺少 If-Match 前置条件，无法安全提交。";
+      break;
+    case "FORBIDDEN":
+      message = "服务器拒绝：当前身份不具备该素材操作权限（403）。";
+      break;
+    case "NOT_FOUND":
+      message = "素材不存在或不可见（同形 404，不区分无权与缺失）。";
+      break;
+    case "VALIDATION_FAILED":
+      message = "素材内容或元数据校验失败（422）。";
+      break;
+    default:
+      if (status === 401) message = "登录已失效，请连接 Core API。";
+      else if (status === 403) message = "当前账号无访问权限（403）。";
+      else if (status === 404) message = "素材不存在或不可见（404）。";
+      else if (status === 409) message = "目标状态拒绝该操作（409）。";
+      else if (status === 412)
+        message = "并发前置条件失败（412），请重新加载。";
+      else if (status === 503)
+        message = "对象存储暂不可用（503）；元数据未提交，可用同一幂等键重试。";
+      else message = `请求失败（HTTP ${status}）。`;
+  }
+  const err = new Error(message);
+  (err as Error & { status: number }).status = status;
+  (err as Error & { code?: string }).code = problem.code;
+  (err as Error & { body: unknown }).body = body;
+  (err as Error & { url?: string }).url = url;
+  return err;
+}
+
 export class HttpAssetService implements AssetService {
   readonly demo = false;
+  readonly capabilities: AssetCapabilities = {
+    // Asset carries no bytes/tags/dimensions/updatedAt/uploader, and the
+    // contract has no citation aggregation or list total.
+    byteSize: false,
+    dimensions: false,
+    tags: false,
+    updatedAt: false,
+    uploader: false,
+    citations: false,
+    totalCount: false,
+    usageFilter: false,
+  };
   private readonly baseUrl: string;
   private readonly getHeaders: () => Record<string, string>;
 
@@ -833,21 +924,19 @@ export class HttpAssetService implements AssetService {
     const headers = new Headers({
       Accept: "application/json",
       ...this.getHeaders(),
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(options.headers as Record<string, string>),
     });
 
     const res = await fetch(url, { ...options, headers });
     if (!res.ok) {
-      const err = new Error(
-        `HTTP ${res.status} on ${options.method ?? "GET"} ${url}`,
-      );
-      (err as any).status = res.status;
+      let body: unknown = null;
       try {
-        (err as any).body = await res.json();
+        body = await res.json();
       } catch {
-        // ignore
+        // status-only error remains visible
       }
-      throw err;
+      throw assetHttpError(res.status, body, url);
     }
 
     const data = (await res.json()) as T;
@@ -862,37 +951,55 @@ export class HttpAssetService implements AssetService {
     nextCursor: string | null;
     totalCount: number;
   }> {
-    const query = new URLSearchParams();
-    if (options.cursor) query.set("cursor", options.cursor);
-    if (options.limit) query.set("limit", String(options.limit));
-    const qs = query.toString() ? `?${query.toString()}` : "";
+    const items: Asset[] = [];
+    let cursor = options.cursor ?? null;
+    let first = true;
+    do {
+      const query = new URLSearchParams();
+      if (cursor) query.set("cursor", cursor);
+      if (options.limit) query.set("limit", String(options.limit));
+      else if (!first) query.set("limit", "100");
+      const qs = query.toString() ? `?${query.toString()}` : "";
+      const { data } = await this.request<{
+        items: CoreAsset[];
+        nextCursor: string | null;
+      }>(`/projects/${projectId}/assets${qs}`);
+      items.push(...data.items.map((a) => ({ ...a })));
+      cursor = data.nextCursor;
+      first = false;
+    } while (cursor);
 
-    const { data } = await this.request<{
-      items: CoreAsset[];
-      nextCursor: string | null;
-    }>(`/projects/${projectId}/assets${qs}`);
-
-    let items: Asset[] = data.items.map((a) => ({
-      ...a,
-      byteSize: 1024,
-      dimensions: "标准尺寸",
-      tags: [],
-    }));
-
-    // Client-side filtering when combined with search
+    let filtered = items;
     if (options.search) {
       const s = options.search.toLowerCase();
-      items = items.filter(
+      filtered = filtered.filter(
         (i) =>
           i.name.toLowerCase().includes(s) ||
           i.defaultAltText.toLowerCase().includes(s),
       );
     }
+    if (options.type && options.type !== "all") {
+      const t = options.type.toLowerCase();
+      filtered = filtered.filter((i) => {
+        if (t === "svg") return i.name.toLowerCase().endsWith(".svg");
+        if (t === "png") return i.name.toLowerCase().endsWith(".png");
+        if (t === "pdf") return i.name.toLowerCase().endsWith(".pdf");
+        return true;
+      });
+    }
+    if (options.sort === "name") {
+      filtered = [...filtered].sort((a, b) => a.name.localeCompare(b.name));
+    } else {
+      filtered = [...filtered].sort((a, b) =>
+        a.assetId.localeCompare(b.assetId),
+      );
+    }
 
     return {
-      items,
-      nextCursor: data.nextCursor,
-      totalCount: items.length,
+      items: filtered,
+      nextCursor: null,
+      // The contract list has no total; this is the loaded authorized count.
+      totalCount: filtered.length,
     };
   }
 
@@ -914,10 +1021,8 @@ export class HttpAssetService implements AssetService {
   ): Promise<Asset> {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey ?? crypto.randomUUID(),
     };
-    if (idempotencyKey) {
-      headers["Idempotency-Key"] = idempotencyKey;
-    }
 
     const { data } = await this.request<CoreAsset>(
       `/projects/${projectId}/assets`,
@@ -969,10 +1074,8 @@ export class HttpAssetService implements AssetService {
   ): Promise<AssetVersion> {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey ?? crypto.randomUUID(),
     };
-    if (idempotencyKey) {
-      headers["Idempotency-Key"] = idempotencyKey;
-    }
 
     const { data } = await this.request<CoreAssetVersion>(
       `/assets/${assetId}/versions`,
@@ -1009,16 +1112,10 @@ export class HttpAssetService implements AssetService {
     assetId: string,
     _projectId: string,
   ): Promise<AssetCitation[]> {
-    // Citations are resolved by inspecting document references in the project.
-    // In production, an aggregation query or citations endpoint provides this.
-    return [
-      {
-        id: `cit-${assetId}-1`,
-        type: "document",
-        title: "正文引用文档",
-        documentId: "doc-1",
-        lockedVersion: 1,
-      },
-    ];
+    // The formal contract has no citation/usage aggregation operation. Return
+    // an empty list and let the view render the explicit unavailable state
+    // (capabilities.citations=false); never fabricate citation rows.
+    void assetId;
+    return [];
   }
 }

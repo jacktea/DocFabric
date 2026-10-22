@@ -8,12 +8,15 @@ interface CreateSpaceModalProps {
   onClose: () => void;
   onSubmit: (data: CreateSpaceInput) => Promise<void>;
   projectId: string;
+  /** false: CreateSpace is `{name}` only; extra demo fields are hidden. */
+  demo?: boolean;
 }
 
 export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
   isOpen,
   onClose,
   onSubmit,
+  demo = true,
 }) => {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -65,12 +68,16 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
       setError(null);
       await onSubmit({
         name: name.trim(),
-        slug: slug.trim() || undefined,
-        description: description.trim() || undefined,
-        defaultAudience,
-        defaultLocale,
-        ownerTeam,
-        ownerName,
+        ...(demo
+          ? {
+              slug: slug.trim() || undefined,
+              description: description.trim() || undefined,
+              defaultAudience,
+              defaultLocale,
+              ownerTeam,
+              ownerName,
+            }
+          : {}),
       });
       onClose();
     } catch (err) {
@@ -166,7 +173,7 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              空间标识符 (Slug)
+              空间标识符 (Slug){demo ? "" : "（契约未提供）"}
             </label>
             <div className="flex items-center">
               <span className="px-3 py-2 bg-slate-100 border border-r-0 border-slate-300 rounded-l-lg text-xs text-slate-500 font-mono">
@@ -175,33 +182,42 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
               <input
                 type="text"
                 value={slug}
+                disabled={!demo}
                 onChange={(e) => setSlug(e.target.value)}
-                placeholder="user-guide"
-                className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-r-lg text-sm font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors"
+                placeholder={
+                  demo ? "user-guide" : "正式契约 CreateSpace 仅接受名称"
+                }
+                className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-r-lg text-sm font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors disabled:bg-slate-50 disabled:text-slate-400"
               />
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              空间描述
+              空间描述{demo ? "" : "（契约未提供）"}
             </label>
             <textarea
               rows={2}
               value={description}
+              disabled={!demo}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="简述该空间的面向对象、内容范畴及维护目的..."
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors resize-none"
+              placeholder={
+                demo
+                  ? "简述该空间的面向对象、内容范畴及维护目的..."
+                  : "正式契约 CreateSpace 仅接受名称"
+              }
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors resize-none disabled:bg-slate-50 disabled:text-slate-400"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                新建文档默认受众
+                新建文档默认受众{demo ? "" : "（契约未提供）"}
               </label>
               <select
                 value={defaultAudience}
+                disabled={!demo}
                 onChange={(e) =>
                   setDefaultAudience(
                     e.target.value as
@@ -212,7 +228,7 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
                       | "private",
                   )
                 }
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors"
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors disabled:bg-slate-50 disabled:text-slate-400"
               >
                 <option value="customer">Customer (客户可见)</option>
                 <option value="public">Public (公开受众)</option>
@@ -224,12 +240,13 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                默认主语言
+                默认主语言{demo ? "" : "（契约未提供）"}
               </label>
               <select
                 value={defaultLocale}
+                disabled={!demo}
                 onChange={(e) => setDefaultLocale(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors"
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors disabled:bg-slate-50 disabled:text-slate-400"
               >
                 <option value="zh-CN">简体中文 (zh-CN)</option>
                 <option value="en-US">English (en-US)</option>
@@ -240,12 +257,13 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                负责团队
+                负责团队{demo ? "" : "（契约未提供）"}
               </label>
               <select
                 value={ownerTeam}
+                disabled={!demo}
                 onChange={(e) => setOwnerTeam(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors"
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors disabled:bg-slate-50 disabled:text-slate-400"
               >
                 <option value="产品知识团队">产品知识团队</option>
                 <option value="API 团队">API 团队</option>
@@ -256,17 +274,28 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                空间负责人
+                空间负责人{demo ? "" : "（契约未提供）"}
               </label>
               <input
                 type="text"
                 value={ownerName}
+                disabled={!demo}
                 onChange={(e) => setOwnerName(e.target.value)}
-                placeholder="例如：刘芳"
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors"
+                placeholder={
+                  demo ? "例如：刘芳" : "正式契约 CreateSpace 仅接受名称"
+                }
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors disabled:bg-slate-50 disabled:text-slate-400"
               />
             </div>
           </div>
+
+          {!demo && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-[11px] text-amber-900 leading-relaxed">
+              真实 Core 模式：正式契约 <code>CreateSpace</code> 只接受
+              <code>name</code>
+              ；描述、Slug、默认值与负责人没有契约操作，提交时不会发送，也不会伪造。
+            </div>
+          )}
 
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-500 leading-relaxed">
             <span className="font-semibold text-slate-700">

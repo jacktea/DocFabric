@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-10-22",
-  "scope": "P0-T001 through P0-T021 and P0-EXIT Done; P1-T001 through P1-T012 Done; P1-EXIT Done; Phase 1 pushed and fast-forward merged into remote main at 9b509bf with user authorization on 2026-10-20. Shared Phase 2 branch codex/phase-2-editor-admin active; P2-T001 through P2-T015 Done / self_review_passed. P2-EXIT reviewed on 2026-10-22 and Blocked / not_passed: exit criterion 1 fails because Hub, Space, asset library/picker and snippet library/editor remain fixture-only; documents, project settings/versions, members, overview and the editor/review loop are real-Core verified. Phase 2 implementation remains local; no deployment or external model dispatch.",
+  "scope": "P0-T001 through P0-T021 and P0-EXIT Done; P1-T001 through P1-T012 Done; P1-EXIT Done; Phase 1 pushed and fast-forward merged into remote main at 9b509bf with user authorization on 2026-10-20. Shared Phase 2 branch codex/phase-2-editor-admin active; P2-T001 through P2-T015 Done / self_review_passed. P2-EXIT reviewed on 2026-10-22 and Blocked / not_passed: exit criterion 1 failed because Hub, Space, asset library/picker and snippet library/editor were fixture-only. The P2-EXIT remediation (S1–S4) is implemented on the same branch: Hub, Space, assets and snippets now default to real Core with fixture demo switches, real browser evidence is recorded in docs/issues/evidence/P2-EXIT-remediation.md, and P2-EXIT intentionally remains Blocked / not_passed pending a fresh gate judgment. Phase 2 implementation remains local; no deployment or external model dispatch.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",

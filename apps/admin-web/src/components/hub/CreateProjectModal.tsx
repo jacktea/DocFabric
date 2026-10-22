@@ -2,13 +2,17 @@ import React, { useState, useEffect, useRef } from "react";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import type { Organization, Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
-import { defaultProjectService } from "../../services/projectService.ts";
+import {
+  defaultProjectService,
+  type ProjectService,
+} from "../../services/projectService.ts";
 
 interface CreateProjectModalProps {
   currentOrg: Organization;
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (project: Project) => void;
+  projectService?: ProjectService;
 }
 
 export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
@@ -16,6 +20,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
+  projectService = defaultProjectService,
 }) => {
   const [name, setName] = useState("");
   const [defaultLocale, setDefaultLocale] = useState("zh-CN");
@@ -57,7 +62,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
     setErrorMsg(null);
 
     try {
-      const created = await defaultProjectService.createProject({
+      const created = await projectService.createProject({
         organizationId: currentOrg.id,
         name: name.trim(),
         defaultLocale,
