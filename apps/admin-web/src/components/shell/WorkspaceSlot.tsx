@@ -97,7 +97,9 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     );
   }
 
-  // P2-T003 文档管理聚合列表视图 (对应原型 1bfebb39ecba44d7bc775b4dd6c84205)
+  // P2-T003 文档管理聚合列表视图 (对应原型 1bfebb39ecba44d7bc775b4dd6c84205)。
+  // P2-T015 起列表默认读取真实 Core（HttpDocumentService），?demo=fixture 保留
+  // T003 演示模式；编辑器子路由沿用 ?demo=editor 的演示开关。
   if (activeRoute === "documents") {
     const documentId = editorParams.get("documentId");
     if (documentId)
@@ -116,10 +118,12 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           />
         </React.Suspense>
       );
+    const listDemo = editorParams.get("demo") === "fixture";
     return (
       <DocumentManagementView
         currentProject={currentProject}
         initialCreateOpen={initialCreateOpen}
+        demo={listDemo}
       />
     );
   }

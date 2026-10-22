@@ -12,7 +12,15 @@ interface DocumentToolbarProps {
   filters: DocumentFilterParams;
   onFilterChange: (filters: Partial<DocumentFilterParams>) => void;
   onResetFilters: () => void;
+  /** 适用版本筛选选项：真实模式由 listProjectVersions 提供契约键位。 */
+  versionOptions?: string[];
+  /** 契约是否提供成员名册（负责人显示名）；Phase 7 前真实模式为 false。 */
+  ownerDirectory?: boolean;
 }
+
+/** T003 演示键位（真实模式由服务提供契约口径，缺省保留冻结演示选项）。 */
+const DEMO_VERSION_OPTIONS = ["v3.0", "v2.1", "v1.x", "全版本"];
+const DEMO_OWNER_OPTIONS = ["李文华", "刘芳", "王敏", "陈晨", "研发效能团队"];
 
 export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
   spaces,
@@ -20,8 +28,12 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
   filters,
   onFilterChange,
   onResetFilters,
+  versionOptions,
+  ownerDirectory = true,
 }) => {
   const isSpaceSelected = Boolean(filters.spaceId && filters.spaceId !== "all");
+  const versions = versionOptions ?? DEMO_VERSION_OPTIONS;
+  const ownerOptions = ownerDirectory ? DEMO_OWNER_OPTIONS : [];
 
   return (
     <div className="bg-white border border-slate-200/90 rounded-lg p-2.5 flex flex-wrap items-center justify-between gap-2.5 shadow-2xs">
@@ -108,17 +120,18 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
           <option value="archived">已归档</option>
         </select>
 
-        {/* 4. 适用版本筛选 */}
+        {/* 4. 适用版本筛选（真实模式选项来自 listProjectVersions 契约键位） */}
         <select
           value={filters.version ?? "all"}
           onChange={(e) => onFilterChange({ version: e.target.value })}
           className="border border-slate-200 text-xs py-1 px-2 pr-6 rounded bg-white text-slate-700 hover:border-slate-300 focus:ring-1 focus:ring-indigo-600 focus:border-indigo-600 outline-none cursor-pointer"
         >
           <option value="all">适用版本: 全部版本</option>
-          <option value="v3.0">v3.0</option>
-          <option value="v2.1">v2.1</option>
-          <option value="v1.x">v1.x</option>
-          <option value="全版本">全版本</option>
+          {versions.map((v) => (
+            <option key={v} value={v}>
+              {v}
+            </option>
+          ))}
         </select>
 
         {/* 5. 受众筛选 */}
@@ -146,18 +159,30 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
           <option value="en-US">en-US</option>
         </select>
 
-        {/* 7. 负责人筛选 */}
+        {/* 7. 负责人筛选（契约未开放成员名册时显式不可用，Phase 7） */}
         <select
           value={filters.owner ?? "all"}
+          disabled={!ownerDirectory}
+          title={
+            ownerDirectory
+              ? undefined
+              : "正式契约未提供成员显示名（Phase 7 未开放），负责人筛选不可用"
+          }
           onChange={(e) => onFilterChange({ owner: e.target.value })}
-          className="border border-slate-200 text-xs py-1 px-2 pr-6 rounded bg-white text-slate-700 hover:border-slate-300 focus:ring-1 focus:ring-indigo-600 focus:border-indigo-600 outline-none cursor-pointer"
+          className={`border text-xs py-1 px-2 pr-6 rounded outline-none transition-colors ${
+            ownerDirectory
+              ? "border-slate-200 bg-white text-slate-700 hover:border-slate-300 focus:ring-1 focus:ring-indigo-600 focus:border-indigo-600 cursor-pointer"
+              : "border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed"
+          }`}
         >
-          <option value="all">负责人: 全部负责人</option>
-          <option value="李文华">李文华</option>
-          <option value="刘芳">刘芳</option>
-          <option value="王敏">王敏</option>
-          <option value="陈晨">陈晨</option>
-          <option value="研发效能团队">研发效能团队</option>
+          <option value="all">
+            {ownerDirectory ? "负责人: 全部负责人" : "负责人: 未开放"}
+          </option>
+          {ownerOptions.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
         </select>
 
         {/* 重置筛选按钮 */}

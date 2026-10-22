@@ -31,7 +31,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T014-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T015-" && fs.existsSync(file)) {
       const existing = previousReport.find(
         (/** @type {{scenario:string}} */ r) => r.scenario === scenario,
       );
@@ -1287,6 +1287,12 @@ export async function editorScreenshots(baseUrl, outputDir) {
       .getByRole("button", { name: /^文档\s*\d+$/ })
       .click();
     await navDrawer.waitFor({ state: "hidden" });
+    // P2-T015 起 documents 路由默认读取真实 Core：抽屉段只断言路由切换与
+    // 抽屉关闭，演示态证据改由 ?demo=fixture 显式复现。
+    await page.waitForFunction(() =>
+      window.location.hash.includes("/documents"),
+    );
+    await page.goto(`${baseUrl}/#/project/airplm/documents?demo=fixture`);
     await page
       .getByRole("heading", { name: "文档", exact: true })
       .waitFor({ timeout: 10000 });
@@ -1301,7 +1307,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
       {
         width: 1280,
         height: 800,
-        route: "documents",
+        route: "documents?demo=fixture",
         ready: () =>
           page.getByRole("heading", { name: "文档", exact: true }).waitFor(),
       },
@@ -1340,7 +1346,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
     // Leave the evidence screenshot on the named route/breakpoint (1280
     // documents); full standard height avoids fullPage stitching seams.
     await page.setViewportSize({ width: 1280, height: 1000 });
-    await page.goto(`${baseUrl}/#/project/airplm/documents`);
+    await page.goto(`${baseUrl}/#/project/airplm/documents?demo=fixture`);
     await page.getByRole("heading", { name: "文档", exact: true }).waitFor();
     await shot(
       "responsive-three-breakpoints-documents",
@@ -1465,6 +1471,301 @@ export async function editorScreenshots(baseUrl, outputDir) {
 
     console.log(
       "PASS: P2-T014 project overview — frozen aggregation caliber with explicit not-open modules, exact pending reviews with keyboard activation, three-breakpoint overflow guard, and the shared unconnected error state",
+    );
+
+    // P2-T015: 文档管理闭环（UI 段）— the documents list now defaults to the
+    // real Core caliber. This static-host segment stubs the formal contract
+    // responses to verify the real-mode UI (shared 401 state, connect dialog,
+    // honest unavailable calibers, keyboard activation, three-breakpoint
+    // overflow); the true end-to-end loop runs in admin-editor-core.mjs.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    let coreConnected = false;
+    const coreAuth = {
+      principalId: "user-admin",
+      organizationId: "org-1",
+      projectId: "project-airplm",
+      spaceId: null,
+      role: "administrator",
+    };
+    const coreSpace = {
+      spaceId: "space-guide",
+      projectId: "project-airplm",
+      name: "用户指南",
+      lifecycle: "active",
+      authorization: coreAuth,
+    };
+    const coreCollections = [
+      {
+        collectionId: "col-guide",
+        spaceId: "space-guide",
+        projectId: "project-airplm",
+        parentId: null,
+        name: "快速指南",
+      },
+    ];
+    /** @param {any} [overrides] */
+    const coreDocument = (overrides = {}) => ({
+      documentId: "doc-core-1",
+      projectId: "project-airplm",
+      spaceId: "space-guide",
+      ownerUserId: "user-admin",
+      membership: {
+        collectionIds: ["col-guide"],
+        primaryCollectionId: "col-guide",
+      },
+      variants: [
+        {
+          locale: "zh-CN",
+          title: "T015 真实聚合文档",
+          editorialState: "in_review",
+          approvedRevision: 1,
+          reviewRevision: 2,
+          audience: "Customer",
+          applicableProductVersionIds: ["pv-2"],
+        },
+      ],
+      authorization: coreAuth,
+      ...overrides,
+    });
+    const coreDocuments = [
+      coreDocument(),
+      coreDocument({
+        documentId: "doc-core-2",
+        ownerUserId: null,
+        membership: { collectionIds: [], primaryCollectionId: null },
+        variants: [
+          {
+            locale: "zh-CN",
+            title: "T015 归档状态文档",
+            editorialState: "archived",
+            approvedRevision: 1,
+            reviewRevision: null,
+            audience: "Internal",
+            applicableProductVersionIds: [],
+          },
+        ],
+      }),
+    ];
+    await page.route("**/api/v1/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      const method = request.method();
+      /** @param {any} data @param {number} [status] */
+      const json = (data, status = 200) =>
+        route.fulfill({
+          status,
+          contentType: "application/json",
+          body: JSON.stringify(data),
+        });
+      if (!coreConnected)
+        return json(
+          { code: "UNAUTHENTICATED", message: "missing bearer" },
+          401,
+        );
+      if (method === "GET" && path === "/api/v1/projects/project-airplm")
+        return json({
+          projectId: "project-airplm",
+          organizationId: "org-1",
+          name: "AirPLM",
+          lifecycle: "active",
+          defaultLocale: "zh-CN",
+          defaultProductVersionId: "pv-2",
+          authorization: coreAuth,
+        });
+      if (
+        method === "GET" &&
+        path === "/api/v1/projects/project-airplm/documents"
+      )
+        return json({ items: coreDocuments, nextCursor: null });
+      if (method === "GET" && path === "/api/v1/projects/project-airplm/spaces")
+        return json({ items: [coreSpace], nextCursor: null });
+      if (
+        method === "GET" &&
+        path === "/api/v1/projects/project-airplm/versions"
+      )
+        return json({
+          items: [{ versionId: "pv-2", key: "v3.0", name: "Current" }],
+          nextCursor: null,
+        });
+      if (method === "GET" && path === "/api/v1/spaces/space-guide/collections")
+        return json({ items: coreCollections, nextCursor: null });
+      if (
+        method === "POST" &&
+        path === "/api/v1/spaces/space-guide/documents"
+      ) {
+        const body = request.postDataJSON();
+        coreDocuments.unshift(
+          coreDocument({
+            documentId: "doc-core-3",
+            variants: [
+              {
+                locale: body.locale,
+                title: body.title,
+                editorialState: "draft",
+                approvedRevision: null,
+                reviewRevision: null,
+                audience: body.audience,
+                applicableProductVersionIds: [],
+              },
+            ],
+          }),
+        );
+        return json(coreDocuments[0], 201);
+      }
+      return json({ code: "NOT_FOUND" }, 404);
+    });
+
+    await page.goto(`${baseUrl}/#/project/airplm/documents`);
+    await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+    assert.equal(
+      await page.getByRole("button", { name: "重试加载" }).count(),
+      1,
+      "the shared auth-required state keeps the retry action",
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "连接 Core API" }).count(),
+      1,
+      "the shared auth-required state keeps the connect secondary action",
+    );
+    await shot(
+      "documents-core-auth-required",
+      "文档列表真实模式未连接（共享 401 拒绝态：不伪造任何行与计数，提供重试与连接入口）",
+      "P2-T015-",
+    );
+
+    await page.getByRole("button", { name: "连接 Core API" }).click();
+    const coreConnectDialog = page.getByRole("dialog", {
+      name: "连接 Core API",
+    });
+    await coreConnectDialog.waitFor();
+    await coreConnectDialog
+      .getByLabel("Bearer 凭证")
+      .fill("browser-t015-token");
+    coreConnected = true;
+    await coreConnectDialog.getByRole("button", { name: "连接并加载" }).click();
+    await page
+      .getByRole("heading", { name: "文档", exact: true })
+      .waitFor({ timeout: 10000 });
+    assert.equal(
+      await page.locator("tbody tr").count(),
+      2,
+      "the real-mode list renders the contract payload rows",
+    );
+    assert.equal(
+      await page.getByText("用户与角色权限配置指南").count(),
+      0,
+      "fixture rows must not leak into the real-mode list",
+    );
+    // 契约未开放的口径显式标记：时间戳快捷视图禁用、负责人筛选不可用，
+    // 且不出现伪造的负责人显示名/更新时间戳。
+    assert.equal(
+      await page.getByRole("button", { name: /最近更新/ }).isDisabled(),
+      true,
+    );
+    assert.equal(
+      await page.getByRole("button", { name: /长期草稿/ }).isDisabled(),
+      true,
+    );
+    assert.equal(
+      await page
+        .locator("select")
+        .filter({ hasText: "负责人: 未开放" })
+        .count(),
+      1,
+    );
+    assert.equal(
+      await page
+        .locator('span[title="正式契约未提供文档更新时间戳口径"]')
+        .count(),
+      2,
+      "each real-mode row marks the timestamp caliber as explicitly unavailable (no fabricated last-updated-by lines)",
+    );
+    // 适用版本选项来自 listProjectVersions 的契约 key，而非演示键位。
+    assert.equal(
+      await page
+        .locator("select")
+        .filter({ hasText: "适用版本" })
+        .locator('option[value="v3.0"]')
+        .count(),
+      1,
+    );
+    await shot(
+      "documents-core-desktop",
+      "文档列表真实 Core 模式（正式契约行、集合归属与版本 key、未开放口径显式标记）",
+      "P2-T015-",
+    );
+
+    // 键盘激活：Tab 进入快捷视图后 Enter 切换"我的文档"（ownerUserId 口径）。
+    await page.getByRole("button", { name: /全部文档/ }).focus();
+    await page.keyboard.press("Tab");
+    assert(
+      await page.evaluate(() =>
+        document.activeElement?.textContent?.includes("我的文档"),
+      ),
+      "Tab must move focus into the saved views",
+    );
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(
+      () => document.querySelectorAll("tbody tr").length === 1,
+      { timeout: 10000 },
+    );
+    const myViewLabel = await page
+      .getByRole("button", { name: /我的文档/ })
+      .innerText();
+    assert(
+      myViewLabel.includes("1"),
+      "my-documents caliber counts only owned documents",
+    );
+    await page.getByRole("button", { name: /全部文档/ }).click();
+    await page.waitForFunction(
+      () => document.querySelectorAll("tbody tr").length === 2,
+      { timeout: 10000 },
+    );
+
+    // 真实模式新建弹窗：集合来自 listCollections，创建经正式 createDocument。
+    await page.getByRole("button", { name: "新建文档" }).click();
+    const coreCreateDialog = page.getByRole("dialog", { name: "新建知识文档" });
+    await coreCreateDialog.waitFor();
+    await coreCreateDialog.getByText("快速指南").waitFor();
+    await coreCreateDialog.getByLabel("文档标题").fill("T015 新建闭环文档");
+    await shot(
+      "documents-core-create-modal",
+      "真实模式新建文档弹窗（所属空间必选、集合归属同空间、创建经正式 createDocument）",
+      "P2-T015-",
+    );
+    await coreCreateDialog.getByRole("button", { name: "创建文档" }).click();
+    await page.waitForFunction(
+      () => document.querySelectorAll("tbody tr").length === 3,
+      { timeout: 10000 },
+    );
+    await page
+      .getByRole("cell", { name: /T015 新建闭环文档/ })
+      .waitFor({ timeout: 10000 });
+
+    // 三档响应式：真实模式列表无横向溢出（保持已连接视图，仅切换视口）。
+    for (const check of [
+      { width: 1024, height: 768, name: "documents-core-tablet-1024" },
+      { width: 768, height: 1024, name: "documents-core-mobile-768" },
+    ]) {
+      await page.setViewportSize({ width: check.width, height: check.height });
+      await page
+        .getByRole("heading", { name: "文档", exact: true })
+        .waitFor({ timeout: 10000 });
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+        `${check.width} viewport must not have horizontal overflow on the real-mode documents list`,
+      );
+      await shot(
+        check.name,
+        `${check.width} 响应式文档列表（真实模式，栅格折叠、无横向溢出）`,
+        "P2-T015-",
+      );
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    console.log(
+      "PASS: P2-T015 documents UI — real-mode shared 401 state, connect dialog, honest unavailable calibers, keyboard saved-view activation, create through the formal operation, and three-breakpoint overflow guard",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

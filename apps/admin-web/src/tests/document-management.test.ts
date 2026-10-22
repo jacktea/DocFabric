@@ -61,7 +61,7 @@ test("Document Management: Single row per Document Identity (no duplication by l
         editorialState: "approved",
         approvedRevision: 10,
         reviewRevision: null,
-        audience: "customer",
+        audience: "Customer",
         applicableProductVersionIds: ["v3.0"],
       },
       {
@@ -70,7 +70,7 @@ test("Document Management: Single row per Document Identity (no duplication by l
         editorialState: "approved",
         approvedRevision: 10,
         reviewRevision: null,
-        audience: "customer",
+        audience: "Customer",
         applicableProductVersionIds: ["v3.0"],
       },
       {
@@ -79,7 +79,7 @@ test("Document Management: Single row per Document Identity (no duplication by l
         editorialState: "draft",
         approvedRevision: null,
         reviewRevision: null,
-        audience: "customer",
+        audience: "Customer",
         applicableProductVersionIds: ["v3.0"],
       },
     ],

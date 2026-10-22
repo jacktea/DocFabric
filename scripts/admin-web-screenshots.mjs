@@ -138,7 +138,7 @@ try {
     },
     {
       name: "P2-T003-documents-desktop",
-      url: `${baseUrl}/#/project/airplm/documents`,
+      url: `${baseUrl}/#/project/airplm/documents?demo=fixture`,
       width: 1440,
       height: 1000,
       description:
@@ -146,7 +146,7 @@ try {
     },
     {
       name: "P2-T003-documents-create-modal",
-      url: `${baseUrl}/#/project/airplm/documents?create=open`,
+      url: `${baseUrl}/#/project/airplm/documents?create=open&demo=fixture`,
       width: 1440,
       height: 1000,
       description:
@@ -154,14 +154,14 @@ try {
     },
     {
       name: "P2-T003-documents-tablet-1024",
-      url: `${baseUrl}/#/project/airplm/documents`,
+      url: `${baseUrl}/#/project/airplm/documents?demo=fixture`,
       width: 1024,
       height: 768,
       description: "1024x768 平板响应式文档列表视图（高密度横滚保护）",
     },
     {
       name: "P2-T003-documents-mobile-768",
-      url: `${baseUrl}/#/project/airplm/documents`,
+      url: `${baseUrl}/#/project/airplm/documents?demo=fixture`,
       width: 768,
       height: 1024,
       description: "768x1024 窄屏移动端文档列表视图",

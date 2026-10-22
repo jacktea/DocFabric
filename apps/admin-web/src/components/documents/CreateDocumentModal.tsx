@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import type { SpaceItem, CollectionItem, DocumentItem } from "../../types.ts";
-import type { CreateDocumentInput } from "../../services/documentService.ts";
+import type {
+  CreateDocumentInput,
+  DocumentService,
+} from "../../services/documentService.ts";
 import { defaultDocumentService } from "../../services/documentService.ts";
 import { Icon } from "../common/Icon.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
@@ -11,6 +14,8 @@ interface CreateDocumentModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (newDoc: DocumentItem) => void;
+  /** 文档服务实例：真实模式由列表视图注入 HttpDocumentService。 */
+  service?: DocumentService;
 }
 
 export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
@@ -19,6 +24,7 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
+  service = defaultDocumentService,
 }) => {
   const [spaceId, setSpaceId] = useState<string>(spaces[0]?.id || "");
   const [availableCollections, setAvailableCollections] = useState<
@@ -39,7 +45,7 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
   // 当选择的 spaceId 变化时，重新加载该 Space 下的 Collections
   useEffect(() => {
     if (spaceId) {
-      defaultDocumentService.listCollections(spaceId).then((cols) => {
+      service.listCollections(spaceId).then((cols) => {
         setAvailableCollections(cols);
         // 清理不属于新 Space 的已选集合
         setSelectedColIds([]);
@@ -50,7 +56,7 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
       setSelectedColIds([]);
       setPrimaryColId(null);
     }
-  }, [spaceId]);
+  }, [spaceId, service]);
 
   // 打开弹窗时初始化并聚焦
   useEffect(() => {
@@ -114,10 +120,11 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
         audience,
         collectionIds: selectedColIds,
         primaryCollectionId: primaryColId,
-        applicableProductVersionIds: ["v3.0"],
+        // 适用产品版本不在此硬编码：真实模式经正式契约省略即继承 Project 默认
+        // （AGENTS：默认产品版本只影响后续新建文档初始值），fixture 服务保留演示默认。
       };
 
-      const created = await defaultDocumentService.createDocument(input);
+      const created = await service.createDocument(input);
       // 清空表单
       setTitle("");
       setSelectedColIds([]);

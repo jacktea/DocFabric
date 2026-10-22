@@ -226,9 +226,12 @@ export const DocumentTable: React.FC<DocumentTableProps> = ({
                       >
                         {doc.title}
                       </button>
-                      <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">
-                        {doc.summary}
-                      </p>
+                      {/* 正式契约未提供文档摘要口径时如实留空（真实模式），不伪造文案 */}
+                      {doc.summary && (
+                        <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">
+                          {doc.summary}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </td>
@@ -310,24 +313,37 @@ export const DocumentTable: React.FC<DocumentTableProps> = ({
                   </div>
                 </td>
 
-                {/* 负责人 */}
+                {/* 负责人（真实模式：契约只提供 ownerUserId 标识，无显示名/团队） */}
                 <td className="py-3 px-2.5 align-top whitespace-nowrap">
                   <div className="text-xs text-slate-800 font-medium">
                     {doc.ownerName}
                   </div>
-                  <div className="text-[10px] text-slate-400">
-                    {doc.ownerTeam}
-                  </div>
+                  {doc.ownerTeam && (
+                    <div className="text-[10px] text-slate-400">
+                      {doc.ownerTeam}
+                    </div>
+                  )}
                 </td>
 
-                {/* 最近更新 */}
+                {/* 最近更新（契约未提供时间戳口径时显式未开放，真实模式） */}
                 <td className="py-3 px-2.5 align-top whitespace-nowrap">
-                  <div className="text-[11px] text-slate-600">
-                    {doc.lastUpdated}
-                  </div>
-                  <div className="text-[10px] text-slate-400">
-                    由 {doc.lastUpdatedBy}
-                  </div>
+                  {doc.lastUpdated ? (
+                    <>
+                      <div className="text-[11px] text-slate-600">
+                        {doc.lastUpdated}
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        由 {doc.lastUpdatedBy}
+                      </div>
+                    </>
+                  ) : (
+                    <span
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-500 border border-slate-200"
+                      title="正式契约未提供文档更新时间戳口径"
+                    >
+                      未开放
+                    </span>
+                  )}
                 </td>
 
                 {/* 操作列 (具备权限的安全操作) */}

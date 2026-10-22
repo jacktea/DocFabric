@@ -2488,6 +2488,385 @@ try {
     "PASS: P2-T014 overview — unreachable base is the shared generic error with retry, then reconnects to the real aggregate",
   );
 
+  // P2-T015: 管理端文档闭环 — the T003 document management list now reads the
+  // real Core aggregate through the formal contract operations
+  // (listProjectDocuments + listSpaces + listCollections + listProjectVersions),
+  // creation runs the formal createDocument operation from the UI modal, and
+  // the editor loop (save → 412 conflict without losing input → submit review
+  // → exact-revision approve/return) links back into the list states and the
+  // overview pending aggregation. The project id stays the fixture-side
+  // `project-airplm` so the same route serves both calibers.
+  const frontendBase = `http://127.0.0.1:${frontendAddress.port}`;
+  await page.goto(`${frontendBase}/#/project/airplm/documents`);
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  console.log(
+    "PASS: P2-T015 documents list — unconnected read receives the real 401 and renders the shared auth-required state",
+  );
+  // 列表视图的服务实例按挂载创建：每次路由进入都以连接对话框重新携带凭证
+  // （与 P2-T014 概览段同一模式），凭证仅存于页面内存。
+  /** @param {string} token */
+  const openDocumentsAs = async (token) => {
+    await page.goto(`${frontendBase}/#/project/airplm/documents`);
+    await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+    await page.getByRole("button", { name: "连接 Core API" }).click();
+    await page.getByLabel("Bearer 凭证").fill(token);
+    await page.getByRole("button", { name: "连接并加载" }).click();
+    await page
+      .getByRole("heading", { name: "文档", exact: true })
+      .waitFor({ timeout: 10000 });
+  };
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page
+    .getByRole("heading", { name: "文档", exact: true })
+    .waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "新建文档" }).waitFor();
+
+  /** @param {string} route */
+  const listAllDocuments = async (route) => {
+    const items = [];
+    let cursor = null;
+    do {
+      const q = new URLSearchParams({ limit: "100" });
+      if (cursor) q.set("cursor", cursor);
+      const response = await contractFetch(`${base}${route}?${q}`, {
+        headers: { Authorization: auth.Authorization },
+      });
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      items.push(...body.items);
+      cursor = body.nextCursor;
+    } while (cursor);
+    return items;
+  };
+  const contractDocs = await listAllDocuments(
+    "/projects/project-airplm/documents",
+  );
+  const renderedRows = await page.locator("tbody tr").count();
+  assert.equal(
+    renderedRows,
+    contractDocs.length,
+    `the rendered list must equal the direct contract read (${contractDocs.length} authorized documents)`,
+  );
+  assert.equal(
+    await page.getByText("用户与角色权限配置指南").count(),
+    0,
+    "fixture-only rows must not leak into the real aggregate list",
+  );
+  assert(
+    (await page.getByText("Competing real server draft").count()) >= 1,
+    "the real Core documents render in the management list (the T007 flow renamed its doc)",
+  );
+  // 契约没有口径的字段必须显式未开放：负责人筛选（Phase 7 名册未开放）与
+  // 最近更新/长期草稿时间戳视图，不得用演示数据冒充。
+  assert.equal(
+    await page.locator("select").filter({ hasText: "负责人: 未开放" }).count(),
+    1,
+  );
+  assert.equal(
+    await page.getByRole("button", { name: /最近更新/ }).isDisabled(),
+    true,
+    "recent saved view is disabled in real mode (no timestamp caliber)",
+  );
+  assert.equal(
+    await page.getByRole("button", { name: /长期草稿/ }).isDisabled(),
+    true,
+    "stale_draft saved view is disabled in real mode (no timestamp caliber)",
+  );
+  console.log(
+    `PASS: P2-T015 documents list — real aggregate matches the contract read (${renderedRows} rows), unavailable calibers marked 未开放`,
+  );
+
+  // UI 新建文档走正式 createDocument 操作（Idempotency-Key + KDoc 初始正文）。
+  await page.getByRole("button", { name: "新建文档" }).click();
+  const createDialog = page.getByRole("dialog", { name: "新建知识文档" });
+  await createDialog.waitFor();
+  await createDialog.getByLabel("所属知识空间").selectOption(space.spaceId);
+  await createDialog.getByLabel("文档标题").fill("T015 闭环验收文档");
+  await createDialog.getByRole("button", { name: "创建文档" }).click();
+  const createdDocs = await listAllDocuments(
+    "/projects/project-airplm/documents",
+  );
+  const loopDoc = createdDocs.find(
+    /** @param {any} d */
+    (d) =>
+      d.variants.some(
+        /** @param {any} v */
+        (v) => v.title === "T015 闭环验收文档",
+      ),
+  );
+  assert(loopDoc, "the UI-created document must exist in the real Core");
+  const createdRow = page
+    .locator("tbody tr")
+    .filter({ hasText: "T015 闭环验收文档" });
+  await createdRow.waitFor();
+  assert.equal(
+    query(
+      `SELECT count(*) FROM document_revisions WHERE document_id='${loopDoc.documentId}'`,
+    ),
+    "0",
+    "creation never creates a Revision",
+  );
+  console.log(
+    "PASS: P2-T015 create — the UI modal posts the formal createDocument operation and the row renders from the real aggregate",
+  );
+
+  // 从列表进入真实编辑器（无 demo 参数 = HttpEditorService），WorkingCopy 保存不生成修订。
+  await createdRow.getByRole("button", { name: "编辑" }).click();
+  await page.waitForFunction(
+    (docId) => window.location.hash.includes("documentId=" + docId),
+    loopDoc.documentId,
+  );
+  await page
+    .getByRole("button", { name: "连接 Core API", exact: true })
+    .click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page
+    .getByRole("textbox", { name: "文档正文" })
+    .waitFor({ timeout: 10000 });
+  const loopTitle = page.getByRole("textbox", { name: "文档标题" });
+  await loopTitle.fill("T015 闭环验收文档（已保存）");
+  await page.getByRole("button", { name: "保存草稿", exact: true }).click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-testid="save-status"]')?.textContent ===
+      "已保存",
+  );
+  const loopSessionDoc = await client.load(loopDoc.documentId, "zh-CN");
+  assert.equal(loopSessionDoc.draft.value.title, "T015 闭环验收文档（已保存）");
+  assert.equal(
+    query(
+      `SELECT count(*) FROM document_revisions WHERE document_id='${loopDoc.documentId}'`,
+    ),
+    "0",
+    "WorkingCopy save never creates a Revision",
+  );
+
+  // 412 冲突不丢输入：另一写入者先落服务器草稿，本地保存撞上过期并发基准。
+  const loopCompeting = new EditorSession(
+    client,
+    await client.load(loopDoc.documentId, "zh-CN"),
+  );
+  loopCompeting.change("Competing T015 server draft", loopCompeting.content());
+  await loopCompeting.save();
+  await loopTitle.fill("T015 本地冲突输入不得丢失");
+  await page.getByRole("button", { name: "保存草稿", exact: true }).click();
+  await page
+    .getByRole("button", { name: "比较服务器草稿", exact: true })
+    .waitFor();
+  assert.equal(
+    await loopTitle.inputValue(),
+    "T015 本地冲突输入不得丢失",
+    "conflict must retain the local input",
+  );
+  // 打开服务器草稿对比并用服务器草稿替换本地（确认弹窗 accept）。
+  await page
+    .getByRole("button", { name: "比较服务器草稿", exact: true })
+    .click();
+  await page.getByText("● 服务器端最新草稿", { exact: true }).waitFor();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page
+    .getByRole("button", { name: "重新加载服务器草稿", exact: true })
+    .click();
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+  await page
+    .getByRole("textbox", { name: "文档标题" })
+    .waitFor({ timeout: 10000 });
+  console.log(
+    "PASS: P2-T015 edit loop — real WorkingCopy save without Revision, then a real 412 conflict that keeps the local input",
+  );
+
+  // 提审 → 精确修订 → 文档列表状态联动 + 概览待审聚合联动。
+  await page.getByRole("button", { name: "提交审核" }).click();
+  await page.getByRole("button", { name: "确认提交审核" }).click();
+  await page
+    .getByText("审核中", { exact: true })
+    .first()
+    .waitFor({ timeout: 10000 });
+  const afterSubmit = await listAllDocuments(
+    "/projects/project-airplm/documents",
+  );
+  const submittedDoc = afterSubmit.find(
+    /** @param {any} d */
+    (d) => d.documentId === loopDoc.documentId,
+  );
+  assert.equal(submittedDoc.variants[0].editorialState, "in_review");
+  assert.equal(
+    query(
+      `SELECT count(*) FROM document_revisions WHERE document_id='${loopDoc.documentId}'`,
+    ),
+    "1",
+    "submitting creates exactly one immutable Revision",
+  );
+
+  // 回到列表：行状态变为审核中并提供即刻审核入口（聚合联动）。
+  await openDocumentsAs(credential.bearerToken);
+  const reviewRow = page
+    .locator("tbody tr")
+    .filter({ hasText: "Competing T015 server draft" });
+  await reviewRow.waitFor();
+  await reviewRow.getByRole("button", { name: "即刻审核" }).click();
+  await page.waitForFunction(() =>
+    window.location.hash.includes("mode=review"),
+  );
+  await page
+    .getByRole("button", { name: "连接 Core API", exact: true })
+    .click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.getByText("只读对比审校模式").waitFor({ timeout: 10000 });
+  // 精确修订审阅：批准固定修订 #1（审阅永远针对精确修订，批准不发布）。
+  await client.decide(
+    loopDoc.documentId,
+    "zh-CN",
+    { action: "approve", revision: 1, expectedApprovedRevision: null },
+    (await client.load(loopDoc.documentId, "zh-CN")).editorial.etag,
+    crypto.randomUUID(),
+  );
+  await openDocumentsAs(credential.bearerToken);
+  const approvedRow = page
+    .locator("tbody tr")
+    .filter({ hasText: "Competing T015 server draft" });
+  await approvedRow.getByText("已批准").waitFor({ timeout: 10000 });
+  console.log(
+    "PASS: P2-T015 review loop — UI submit creates the exact revision, the list row links into review mode, approve flips the aggregate row to 已批准",
+  );
+
+  // 概览待审聚合联动：新建第二篇并提审，概览待审数与契约一致；退回后同步回落。
+  await page.getByRole("button", { name: "新建文档" }).click();
+  const secondDialog = page.getByRole("dialog", { name: "新建知识文档" });
+  await secondDialog.waitFor();
+  await secondDialog.getByLabel("所属知识空间").selectOption(space.spaceId);
+  await secondDialog.getByLabel("文档标题").fill("T015 退回路径文档");
+  await secondDialog.getByRole("button", { name: "创建文档" }).click();
+  const secondDocs = await listAllDocuments(
+    "/projects/project-airplm/documents",
+  );
+  const secondDoc = secondDocs.find(
+    /** @param {any} d */
+    (d) =>
+      d.variants.some(
+        /** @param {any} v */
+        (v) => v.title === "T015 退回路径文档",
+      ),
+  );
+  assert(secondDoc, "second UI-created document must exist");
+  const secondSession = new EditorSession(
+    client,
+    await client.load(secondDoc.documentId, "zh-CN"),
+  );
+  await secondSession.submit();
+  await page.goto(`${frontendBase}/#/project/airplm/overview`);
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.getByTestId("overview-pending-count").waitFor({ timeout: 10000 });
+  const overviewPendingAfterSubmit = Number(
+    await page.getByTestId("overview-pending-count").innerText(),
+  );
+  const expectedSecond = await listAllDocuments(
+    "/projects/project-airplm/documents",
+  );
+  const pendingInContract = expectedSecond.filter(
+    /** @param {any} d */
+    (d) =>
+      d.variants.some(
+        /** @param {any} v */
+        (v) => v.editorialState === "in_review" && v.reviewRevision !== null,
+      ),
+  ).length;
+  assert.equal(
+    overviewPendingAfterSubmit,
+    pendingInContract,
+    "overview pending aggregation must match the contract pending set",
+  );
+  // 退回必须填理由；退回后列表行回到草稿，概览待审同步回落。
+  await secondSession.returnReview("T015 退回路径需要补充鉴权说明");
+  await openDocumentsAs(credential.bearerToken);
+  const returnedRow = page
+    .locator("tbody tr")
+    .filter({ hasText: "T015 退回路径文档" });
+  await returnedRow
+    .getByText("草稿", { exact: true })
+    .waitFor({ timeout: 10000 });
+  await page.goto(`${frontendBase}/#/project/airplm/overview`);
+  await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page.getByTestId("overview-pending-count").waitFor({ timeout: 10000 });
+  assert.equal(
+    Number(await page.getByTestId("overview-pending-count").innerText()),
+    overviewPendingAfterSubmit - 1,
+    "the returned review must leave the pending aggregation",
+  );
+  console.log(
+    "PASS: P2-T015 aggregation linkage — list rows and the overview pending count follow submit/approve/return against the real Core",
+  );
+
+  // viewer 只读：列表仍可读（授权过滤），写入路径 403（UI 弹窗 + 契约直呼）。
+  query(
+    "UPDATE project_memberships SET role='viewer' WHERE project_id='project-airplm' AND user_id='editor-user';",
+  );
+  await openDocumentsAs(credential.bearerToken);
+  await page.getByRole("button", { name: "连接 Core API" }).click();
+  await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+  await page.getByRole("button", { name: "连接并加载" }).click();
+  await page
+    .getByRole("button", { name: "新建文档" })
+    .waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "新建文档" }).click();
+  const viewerDialog = page.getByRole("dialog", { name: "新建知识文档" });
+  await viewerDialog.waitFor();
+  await viewerDialog.getByLabel("所属知识空间").selectOption(space.spaceId);
+  await viewerDialog.getByLabel("文档标题").fill("T015 viewer 越权文档");
+  await viewerDialog.getByRole("button", { name: "创建文档" }).click();
+  await viewerDialog.getByText(/无权|失败/).waitFor({ timeout: 10000 });
+  const viewerDocs = await listAllDocuments(
+    "/projects/project-airplm/documents",
+  );
+  const viewerRows = await page.locator("tbody tr").count();
+  assert.equal(
+    viewerRows,
+    viewerDocs.length,
+    "the rendered viewer list matches the viewer-authorized contract read",
+  );
+  assert.equal(
+    viewerDocs.some((d) => d.documentId === permDoc.documentId),
+    false,
+    "the restricted-space document (P2-T012 permDoc) is masked from the viewer's management list",
+  );
+  assert.equal(
+    viewerDocs.length,
+    renderedRows + 1,
+    "viewer reads the authorized aggregate minus the restricted-space document (permission filtering), and the two UI creates happened",
+  );
+  await viewerDialog.getByRole("button", { name: "取消", exact: true }).click();
+  const viewerWrite = await contractFetch(
+    `${base}/spaces/${space.spaceId}/documents`,
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({
+        locale: "zh-CN",
+        title: "T015 viewer 直接越权",
+        audience: "Customer",
+        membership: { collectionIds: [], primaryCollectionId: null },
+        body: { schema: "kdoc", version: 1, type: "document", content: [] },
+      }),
+    },
+  );
+  assert.equal(viewerWrite.status, 403);
+  query(
+    "UPDATE project_memberships SET role='administrator' WHERE project_id='project-airplm' AND user_id='editor-user';",
+  );
+  console.log(
+    "PASS: P2-T015 permissions — viewer reads the authorized list but the write path is refused (403) both from the UI modal and the contract",
+  );
+
   const frozenDocument = await create(`/spaces/${space.spaceId}/documents`, {
     locale: "zh-CN",
     title: "Parent archive check",

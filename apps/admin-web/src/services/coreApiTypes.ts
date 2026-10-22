@@ -83,7 +83,8 @@ export interface CoreVariantSummary {
   editorialState: CoreEditorialState;
   approvedRevision: number | null;
   reviewRevision: number | null;
-  audience?: "public" | "customer" | "partner" | "internal" | "private";
+  /** 正式契约 Audience 枚举（首字母大写），与 OpenAPI 0.11.0 一致。 */
+  audience?: "Public" | "Customer" | "Partner" | "Internal" | "Private";
   applicableProductVersionIds?: string[];
 }
 
@@ -106,7 +107,8 @@ export interface CoreCreateDocumentRequest {
   ownerUserId?: string | null;
   locale: string;
   title: string;
-  audience: "public" | "customer" | "partner" | "internal" | "private";
+  /** 正式契约 Audience 枚举（首字母大写），与 OpenAPI 0.11.0 一致。 */
+  audience: "Public" | "Customer" | "Partner" | "Internal" | "Private";
   applicableProductVersionIds?: string[];
   body: Record<string, unknown>;
   membership: CoreMembership;

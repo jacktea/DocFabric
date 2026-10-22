@@ -9,15 +9,21 @@ interface DocumentSavedViewsProps {
     total: number;
     my: number;
     pendingReview: number;
-    staleDraft: number;
+    /** 契约未提供时间戳口径时为 null（真实模式显式不可用，不伪造计数）。 */
+    staleDraft: number | null;
   };
+  /** 正式契约没有口径的快捷视图：禁用并显式标记，而不是伪数据。 */
+  unavailableViews?: SavedViewType[];
 }
 
 export const DocumentSavedViews: React.FC<DocumentSavedViewsProps> = ({
   activeView,
   onSelectView,
   counts,
+  unavailableViews = [],
 }) => {
+  const isUnavailable = (view: SavedViewType) =>
+    unavailableViews.includes(view);
   return (
     <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs font-medium">
       {/* 全部文档 */}
@@ -87,15 +93,21 @@ export const DocumentSavedViews: React.FC<DocumentSavedViewsProps> = ({
         </span>
       </button>
 
-      {/* 最近更新 */}
+      {/* 最近更新（契约未提供时间戳口径时显式不可用） */}
       <button
         type="button"
+        disabled={isUnavailable("recent")}
+        title={
+          isUnavailable("recent")
+            ? "正式契约未提供更新时间戳口径，真实模式下不可用"
+            : undefined
+        }
         onClick={() => onSelectView("recent")}
         className={`px-3 py-1 rounded-full font-medium shrink-0 flex items-center gap-1 transition-colors ${
           activeView === "recent"
             ? "bg-slate-900 text-white shadow-2xs"
             : "bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-        }`}
+        } ${isUnavailable("recent") ? "opacity-45 cursor-not-allowed hover:bg-white hover:text-slate-600" : ""}`}
       >
         <Icon
           name="schedule"
@@ -105,28 +117,45 @@ export const DocumentSavedViews: React.FC<DocumentSavedViewsProps> = ({
           }
         />
         <span>最近更新</span>
+        {isUnavailable("recent") && (
+          <span className="text-[10px] px-1 rounded bg-slate-100 text-slate-400 border border-slate-200">
+            未开放
+          </span>
+        )}
       </button>
 
-      {/* 长期草稿 */}
+      {/* 长期草稿（契约未提供时间戳口径时显式不可用） */}
       <button
         type="button"
+        disabled={isUnavailable("stale_draft")}
+        title={
+          isUnavailable("stale_draft")
+            ? "正式契约未提供更新时间戳口径，真实模式下不可用"
+            : undefined
+        }
         onClick={() => onSelectView("stale_draft")}
         className={`px-3 py-1 rounded-full font-medium shrink-0 flex items-center gap-1.5 transition-colors ${
           activeView === "stale_draft"
             ? "bg-slate-900 text-white shadow-2xs"
             : "bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-        }`}
+        } ${isUnavailable("stale_draft") ? "opacity-45 cursor-not-allowed hover:bg-white hover:text-slate-600" : ""}`}
       >
         <span>长期草稿</span>
-        <span
-          className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-            activeView === "stale_draft"
-              ? "bg-amber-500 text-white"
-              : "bg-amber-50 text-amber-700"
-          }`}
-        >
-          {counts.staleDraft}
-        </span>
+        {isUnavailable("stale_draft") ? (
+          <span className="text-[10px] px-1 rounded bg-slate-100 text-slate-400 border border-slate-200">
+            未开放
+          </span>
+        ) : (
+          <span
+            className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+              activeView === "stale_draft"
+                ? "bg-amber-500 text-white"
+                : "bg-amber-50 text-amber-700"
+            }`}
+          >
+            {counts.staleDraft}
+          </span>
+        )}
       </button>
     </div>
   );

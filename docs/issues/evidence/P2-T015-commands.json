@@ -1,0 +1,93 @@
+{
+  "task": "P2-T015",
+  "baseline": "150db03a0cb452d20a7d5f7171631fa161ede6e4",
+  "branch": "codex/phase-2-editor-admin",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "recordedAt": "2026-10-22",
+  "commands": [
+    {
+      "command": "git status --short --branch && git rev-parse HEAD && git log -4 --oneline",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "基线准入：分支正确、工作树干净、固定实际 HEAD 150db03a0cb452d20a7d5f7171631fa161ede6e4",
+      "evidence": "handoff P2-T015-next-session.md 准入段"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T014-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "开工前门禁：前序 P2-T014 审计在实际 HEAD 上 exit 0",
+      "evidence": "开工前执行记录（本审计不重跑历史审计）"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根六项：工具链版本",
+      "evidence": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根六项：prettier + tsc（含 admin-web/src 与 scripts）+ gofmt + go vet",
+      "evidence": "/tmp/t015-lint.log"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根六项：scripts node:test + 各 workspace 测试 + go test",
+      "evidence": "/tmp/t015-test.log"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根六项：全 workspace 构建（含 apps/admin-web vite build，产出 T015 段所需 dist）",
+      "evidence": "/tmp/t015-build.log"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根六项：OpenAPI/契约校验",
+      "evidence": "/tmp/t015-validate.log"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "根六项：0.11.0, 49 operations, Go interface / TS paths / manifest reproducible",
+      "evidence": "/tmp/t015-codegen.log"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "专项：前端单测 122 项（含新增 document-service-http.test.ts 6 项；T003 冻结 5 项全过）",
+      "evidence": "/tmp/t015-web-test.log"
+    },
+    {
+      "command": "node scripts/admin-editor-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "专项：真实 PostgreSQL/RustFS/Core + 真实浏览器闭环，25 段 PASS，613 个请求与响应按 OpenAPI 校验，含 T015 闭环段（401→连接→真实列表=契约读取→UI 新建→保存不生成修订→412 不丢输入→提审精确修订→批准/退回→列表与概览聚合联动→viewer 只读过滤与 403）",
+      "evidence": "/tmp/t015-core.log"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "专项：Headless Chrome 截图与键盘/响应式断言，90 个场景（新增 5 张 P2-T015-），历史截图全部冻结复用",
+      "evidence": "/tmp/t015-shots.log；docs/issues/evidence/screenshots/report.json"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T015-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "purpose": "审计：固定实际 HEAD，保护全部历史文件/迁移/截图/契约，校验 T015 不变量与命令台账",
+      "evidence": "docs/issues/evidence/P2-T015-audit.mjs"
+    }
+  ]
+}

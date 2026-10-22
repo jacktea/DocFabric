@@ -8,7 +8,11 @@ import type {
   DocumentSummaryCounts,
   SavedViewType,
 } from "../../types.ts";
-import { defaultDocumentService } from "../../services/documentService.ts";
+import {
+  defaultDocumentService,
+  HttpDocumentService,
+  type DocumentService,
+} from "../../services/documentService.ts";
 import { DocumentSummaryStrip } from "./DocumentSummaryStrip.tsx";
 import { DocumentSavedViews } from "./DocumentSavedViews.tsx";
 import { DocumentToolbar } from "./DocumentToolbar.tsx";
@@ -17,19 +21,36 @@ import { DocumentBulkActionBar } from "./DocumentBulkActionBar.tsx";
 import { DocumentEmptyState } from "./DocumentEmptyState.tsx";
 import { CreateDocumentModal } from "./CreateDocumentModal.tsx";
 import { Icon } from "../common/Icon.tsx";
+import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
+import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+import { EditorDialog } from "../editor/EditorDialog.tsx";
 
 interface DocumentManagementViewProps {
   currentProject: Project;
   initialCreateOpen?: boolean;
+  service?: DocumentService;
+  /** Offline fixture mode (mirrors the editor's demo switch). */
+  demo?: boolean;
 }
 
 export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   currentProject,
   initialCreateOpen = false,
+  service,
+  demo = false,
 }) => {
+  const baseService = useMemo(
+    () =>
+      service ?? (demo ? defaultDocumentService : new HttpDocumentService()),
+    [service, demo],
+  );
+  const [docService, setDocService] = useState<DocumentService>(baseService);
+  useEffect(() => setDocService(baseService), [baseService]);
+
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [spaces, setSpaces] = useState<SpaceItem[]>([]);
   const [collections, setCollections] = useState<CollectionItem[]>([]);
+  const [versions, setVersions] = useState<string[]>([]);
   const [summary, setSummary] = useState<DocumentSummaryCounts>({
     total: 0,
     draft: 0,
@@ -39,7 +60,11 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   });
 
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ViewError | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  // 乱序响应守卫：筛选切换或重连并发时，迟到的旧响应不得覆盖新状态。
+  const loadSeq = React.useRef(0);
+  const [connectOpen, setConnectOpen] = useState(false);
 
   // 筛选与视图状态
   const [filters, setFilters] = useState<DocumentFilterParams>({
@@ -64,88 +89,67 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   const [pageSize, setPageSize] = useState(50);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // 1. 加载当前项目的所有知识空间
-  const loadSpaces = useCallback(async () => {
-    try {
-      const sps = await defaultDocumentService.listSpaces(currentProject.id);
-      setSpaces(sps);
-    } catch {
-      // 容错保留
-    }
-  }, [currentProject.id]);
-
-  // 2. 加载当前选定空间下的集合
-  const loadCollections = useCallback(async (spaceId: string) => {
-    if (!spaceId || spaceId === "all") {
-      setCollections([]);
-      return;
-    }
-    try {
-      const cols = await defaultDocumentService.listCollections(spaceId);
-      setCollections(cols);
-    } catch {
-      setCollections([]);
-    }
-  }, []);
-
-  // 3. 加载文档列表与态势统计
-  const loadDocuments = useCallback(async () => {
+  // 加载文档列表、知识空间与适用版本选项（真实模式读取正式契约）
+  const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     setError(null);
     try {
-      const result = await defaultDocumentService.listDocuments(
-        currentProject.id,
-        filters,
-      );
+      const [result, spaceList, versionList] = await Promise.all([
+        docService.listDocuments(currentProject.id, filters),
+        docService.listSpaces(currentProject.id),
+        docService.listVersions(currentProject.id),
+      ]);
+      if (seq !== loadSeq.current) return;
       setDocuments(result.documents);
       setSummary(result.summary);
+      setSpaces(spaceList);
+      setVersions(versionList);
+      setLoaded(true);
       setSelectedDocIds(new Set()); // 清理跨筛选选择
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("加载文档列表失败，请重试");
-      }
+    } catch (err) {
+      if (seq !== loadSeq.current) return;
+      setError(viewErrorFrom(err));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
-  }, [currentProject.id, filters]);
+  }, [docService, currentProject.id, filters]);
 
-  // 初始化加载 Spaces
   useEffect(() => {
-    loadSpaces();
-  }, [loadSpaces]);
+    void load();
+  }, [load]);
 
-  // 当 spaceId 变化时，联动加载 Collections
+  // 当 spaceId 变化时，联动加载该空间的集合（集合筛选依赖空间，ADR-014）
   useEffect(() => {
     if (filters.spaceId && filters.spaceId !== "all") {
-      loadCollections(filters.spaceId);
+      docService
+        .listCollections(filters.spaceId)
+        .then((cols) => setCollections(cols))
+        .catch(() => setCollections([]));
     } else {
       setCollections([]);
     }
-  }, [filters.spaceId, loadCollections]);
+  }, [filters.spaceId, docService]);
 
-  // 依赖 filters 触发文档检索
-  useEffect(() => {
-    loadDocuments();
-  }, [loadDocuments]);
-
-  // 快捷视图统计指标
+  // 快捷视图统计指标（"我的文档"判定与"长期草稿"口径由服务按契约能力提供）
   const savedViewCounts = useMemo(() => {
     return {
       total: summary.total,
-      my: documents.filter(
-        (d) =>
-          d.ownerName.includes("李文华") || d.lastUpdatedBy.includes("李文华"),
-      ).length,
+      my: documents.filter((d) => docService.isMine(d)).length,
       pendingReview: summary.inReview,
-      staleDraft: documents.filter(
-        (d) =>
-          d.editorialState === "draft" &&
-          (d.lastUpdated.includes("天前") || d.lastUpdated.includes("-")),
-      ).length,
+      staleDraft: docService.capabilities.timestamps
+        ? documents.filter(
+            (d) =>
+              d.editorialState === "draft" &&
+              (d.lastUpdated.includes("天前") || d.lastUpdated.includes("-")),
+          ).length
+        : null,
     };
-  }, [summary, documents]);
+  }, [summary, documents, docService]);
+
+  const unavailableViews: SavedViewType[] = docService.capabilities.timestamps
+    ? []
+    : ["recent", "stale_draft"];
 
   // 筛选器变更处理器
   const handleFilterChange = (newFilters: Partial<DocumentFilterParams>) => {
@@ -203,6 +207,12 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     }
   };
 
+  // 打开编辑器：fixture 模式保留演示编辑器开关，真实模式走正式 HttpEditorService
+  const openDocument = (doc: DocumentItem, extra = "") => {
+    const demoParam = docService.demo ? "&demo=editor" : "";
+    window.location.hash = `/project/${currentProject.id}/documents?documentId=${encodeURIComponent(doc.id)}&locale=${encodeURIComponent(doc.locales[0] ?? "zh-CN")}${demoParam}${extra}`;
+  };
+
   // 成功新建文档后的回调
   const handleDocumentCreated = (newDoc: DocumentItem) => {
     setDocuments((prev) => [newDoc, ...prev]);
@@ -239,6 +249,43 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     }
   };
 
+  if (loading) {
+    return <ViewSkeleton label="正在加载文档管理列表" />;
+  }
+
+  if (error && !loaded) {
+    return (
+      <div className="flex-1 flex flex-col bg-slate-50/50">
+        <ViewErrorState
+          error={error}
+          title="无法打开文档管理"
+          onRetry={() => void load()}
+          secondary={
+            docService.demo
+              ? undefined
+              : {
+                  label: "连接 Core API",
+                  onClick: () => setConnectOpen(true),
+                }
+          }
+        />
+        {connectOpen && (
+          <CoreConnectDialog
+            onClose={() => setConnectOpen(false)}
+            onConnect={(baseUrl, token) => {
+              setDocService(
+                new HttpDocumentService(baseUrl, () => ({
+                  Authorization: `Bearer ${token}`,
+                })),
+              );
+              setConnectOpen(false);
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <main className="flex-1 flex flex-col min-w-0 bg-slate-50 overflow-y-auto">
       <div className="p-6 max-w-7xl w-full mx-auto space-y-4">
@@ -256,6 +303,16 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
 
           {/* Header Actions */}
           <div className="flex items-center gap-2.5 shrink-0">
+            {!docService.demo && (
+              <button
+                type="button"
+                onClick={() => setConnectOpen(true)}
+                className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 px-3 py-1.5 rounded text-xs font-medium shadow-2xs flex items-center gap-1.5 transition-colors"
+              >
+                <Icon name="link" size={16} className="text-slate-500" />
+                <span>连接 Core API</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => alert("导入文档功能待后续接入")}
@@ -284,6 +341,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
           activeView={filters.view ?? "all"}
           onSelectView={handleSelectView}
           counts={savedViewCounts}
+          unavailableViews={unavailableViews}
         />
 
         {/* 3. 搜索与级联筛选工具栏 */}
@@ -293,6 +351,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
           filters={filters}
           onFilterChange={handleFilterChange}
           onResetFilters={handleResetFilters}
+          versionOptions={docService.demo ? undefined : versions}
+          ownerDirectory={docService.capabilities.ownerDirectory}
         />
 
         {/* 4. 高密度企业级文档表格与状态矩阵 */}
@@ -307,13 +367,11 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
           />
 
           {/* 状态机判断与渲染 */}
-          {loading ? (
-            <DocumentEmptyState type="loading" />
-          ) : error ? (
+          {error ? (
             <DocumentEmptyState
               type="error"
-              errorMessage={error}
-              onRetry={loadDocuments}
+              errorMessage={error.message}
+              onRetry={() => void load()}
             />
           ) : summary.total === 0 ? (
             <DocumentEmptyState
@@ -331,22 +389,16 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
               selectedDocIds={selectedDocIds}
               onToggleSelect={handleToggleSelect}
               onSelectAll={handleSelectAll}
-              onOpenDocument={(doc) => {
-                window.location.hash = `/project/${currentProject.id}/documents?documentId=${encodeURIComponent(doc.id)}&locale=${encodeURIComponent(doc.locales[0] ?? "zh-CN")}&demo=editor`;
-              }}
-              onEditDocument={(doc) => {
-                window.location.hash = `/project/${currentProject.id}/documents?documentId=${encodeURIComponent(doc.id)}&locale=${encodeURIComponent(doc.locales[0] ?? "zh-CN")}&demo=editor`;
-              }}
-              onSubmitReview={(doc) => {
-                window.location.hash = `/project/${currentProject.id}/documents?documentId=${encodeURIComponent(doc.id)}&locale=${encodeURIComponent(doc.locales[0] ?? "zh-CN")}&demo=editor`;
-              }}
+              onOpenDocument={openDocument}
+              onEditDocument={openDocument}
+              onSubmitReview={openDocument}
               onReviewNow={(doc) => {
                 const targetRev = doc.reviewRevision;
                 const revParam =
                   targetRev !== null && targetRev !== undefined
                     ? `&revision=${targetRev}`
                     : "";
-                window.location.hash = `/project/${currentProject.id}/documents?documentId=${encodeURIComponent(doc.id)}&locale=${encodeURIComponent(doc.locales[0] ?? "zh-CN")}&demo=editor&mode=review${revParam}`;
+                openDocument(doc, `&mode=review${revParam}`);
               }}
               onCreateNewDraft={(doc) =>
                 alert(`基于当前已批准版本创建新草稿: ${doc.title}`)
@@ -415,7 +467,73 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
         isOpen={createModalOpen}
         onClose={() => setCreateModalOpen(false)}
         onSuccess={handleDocumentCreated}
+        service={docService}
       />
+
+      {connectOpen && (
+        <CoreConnectDialog
+          onClose={() => setConnectOpen(false)}
+          onConnect={(baseUrl, token) => {
+            setDocService(
+              new HttpDocumentService(baseUrl, () => ({
+                Authorization: `Bearer ${token}`,
+              })),
+            );
+            setConnectOpen(false);
+          }}
+        />
+      )}
     </main>
   );
 };
+
+/** 真实模式的 Core 连接入口：凭证仅存于当前页面内存（与概览/版本视图同一模式）。 */
+function CoreConnectDialog({
+  onClose,
+  onConnect,
+}: {
+  onClose: () => void;
+  onConnect: (baseUrl: string, token: string) => void;
+}) {
+  return (
+    <EditorDialog title="连接 Core API" onClose={onClose}>
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const f = new FormData(event.currentTarget);
+          onConnect(String(f.get("base")), String(f.get("token")));
+        }}
+      >
+        <p className="text-sm text-slate-500">
+          凭证仅用于当前页面内存。文档列表、知识空间与适用版本按正式契约
+          （listProjectDocuments / listSpaces / listCollections /
+          listProjectVersions）加载。
+        </p>
+        <label className="block">
+          API 地址
+          <input
+            autoFocus
+            required
+            name="base"
+            defaultValue="/api/v1"
+            className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
+          />
+        </label>
+        <label className="block">
+          Bearer 凭证
+          <input
+            required
+            name="token"
+            type="password"
+            autoComplete="off"
+            className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
+          />
+        </label>
+        <button className="px-4 py-2 bg-brand-600 text-white rounded-lg text-xs font-semibold w-full">
+          连接并加载
+        </button>
+      </form>
+    </EditorDialog>
+  );
+}
