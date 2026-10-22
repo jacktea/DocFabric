@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-10-22",
-  "scope": "P0-T001 through P0-T021 and P0-EXIT Done; P1-T001 through P1-T012 Done; P1-EXIT Done; Phase 1 pushed and fast-forward merged into remote main at 9b509bf with user authorization on 2026-10-20. Shared Phase 2 branch codex/phase-2-editor-admin active; P2-T001 through P2-T013 Done / self_review_passed; other Phase 2 issues Planned/outline. Phase 2 implementation remains local; no deployment or external model dispatch.",
+  "scope": "P0-T001 through P0-T021 and P0-EXIT Done; P1-T001 through P1-T012 Done; P1-EXIT Done; Phase 1 pushed and fast-forward merged into remote main at 9b509bf with user authorization on 2026-10-20. Shared Phase 2 branch codex/phase-2-editor-admin active; P2-T001 through P2-T015 Done / self_review_passed. P2-EXIT reviewed on 2026-10-22 and Blocked / not_passed: exit criterion 1 fails because Hub, Space, asset library/picker and snippet library/editor remain fixture-only; documents, project settings/versions, members, overview and the editor/review loop are real-Core verified. Phase 2 implementation remains local; no deployment or external model dispatch.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",
@@ -1489,7 +1489,7 @@
       "id": "P2-EXIT",
       "phase": 2,
       "title": "Editor & Admin Foundation Exit",
-      "status": "Planned",
+      "status": "Blocked",
       "depends_on": [
         "P2-T001",
         "P2-T002",
@@ -1508,8 +1508,8 @@
         "P2-T015"
       ],
       "path": "GATES.md#p2-exit",
-      "owner": null,
-      "review": "not_started"
+      "owner": "ZCode (DeepSeek Flash)",
+      "review": "not_passed"
     },
     {
       "id": "P3-EXIT",

@@ -4,6 +4,8 @@ Last updated: 2026-10-22
 
 ## Current Stage
 
+2026-10-22 P2-EXIT 在 `codex/phase-2-editor-admin` 从干净实际基线 `5c53e470ed1e970a812ef05d1ede90ed7434dda7` 完成联合门禁判定：P1-EXIT 与 P2-T001～P2-T015 均 Done / self_review_passed；现场复跑根六项、122 项前端单测、真实 Core 613 次请求/响应（25 段 PASS）、90 项截图场景与 T015 审计均 exit 0。**退出标准 1 判定 Fail**：Hub（`App.tsx` 仍用无凭证 `defaultProjectService`）、Space（`DefaultSpaceService`，`spaceService.ts` 无 HTTP 路径）、素材库/选择器（`FixtureAssetService`）、复用内容库/编辑器（`FixtureSnippetService`）未接入真实 Core；文档、项目设置/版本、成员权限、概览、编辑器/审阅已真实闭环。退出标准 2、3 Pass（含已登记的 Locale 契约缺口与 403 分支限制）。Gate 登记 **Blocked / not_passed**，补充验收项 S1～S4 归 P2-T002/T004/T009/T010；[判定证据](docs/issues/evidence/P2-EXIT.md) 与 [命令台账](docs/issues/evidence/P2-EXIT-commands.json)。未改业务代码/契约/迁移；截图脚本重摄的 T015 产物已恢复 HEAD。Phase 3 不启动，仅准备 [P2-EXIT 修复交接](docs/issues/handoffs/P2-EXIT-remediation-next-session.md)。变更仅本地，未推送/合并/部署。
+
 2026-10-22 P2-T015 在 `codex/phase-2-editor-admin` 从干净实际基线 `150db03a0cb452d20a7d5f7171631fa161ede6e4` 开工，Owner ZCode (MiniMax M3.1)。前序 P2-T014 审计 exit 0，已完成 Refinement 与 Planned → Ready → In Progress → Review → **Done / self_review_passed（单独自审，非独立审查）**。本项为横向闭环验收（不新增契约操作/领域模型/迁移，契约三文件与生成物零变更）：**闭合 T003 已知口径缺口**——文档管理聚合列表新增 `HttpDocumentService`（Fixture/HTTP 双服务，只消费既有 listProjectDocuments/listSpaces/listCollections/listProjectVersions/createDocument；契约 Idempotency-Key、KDoc 初始正文、省略 applicableProductVersionIds 即继承 Project 默认；`coreApiTypes` Audience 对齐契约枚举），`#/project/airplm/documents` 默认真实 Core 模式（共享 401 拒绝态 + 连接对话框），`?demo=fixture` 保留 T003 演示态；Fixture 与 HTTP 共享同一筛选/统计管线（`filterDocumentItems`/`summarizeDocuments`，T003 冻结 5 项单测零语义改动通过）。不发明统计：摘要/负责人显示名/时间戳/成员名册等契约没有的口径全部显式"未开放"（时间戳快捷视图禁用 + `UNAVAILABLE_VIEW` 读取前拒绝、负责人筛选 Phase 7 禁用），"我的文档"按 `ownerUserId === principalId` 真实口径实现。**真实 Core 端到端闭环**（`admin-editor-core.mjs` T015 段，累计 613 请求/响应契约校验）：未连接 401 → 连接 → 渲染行==契约授权全集 → UI 新建（创建不生成修订）→ 真实编辑器 WorkingCopy 保存（修订数 0）→ 真实 412 冲突本地输入逐字保留 → UI 提审恰生成精确修订 #1 → 列表行"即刻审核"进入审校模式 → 批准后行变"已批准" → 第二篇提审/退回与概览待审聚合数和契约集合互证增减 → viewer 只读：渲染行==viewer 授权读取且 T012 受限空间文档被掩码（列表级权限过滤实证）、UI 弹窗与契约直呼创建均 403。根六项、122 项前端单测（含 6 项新增）、5 张新增截图（always-capture 前缀切至 `P2-T015-`，85 张历史冻结复用）和固定审计通过（保护全部历史文件/迁移/契约）；自审发现并修复 9 处缺陷（断言目标过时、变量遮蔽、状态机误用、权限过滤误判、严格模式冲突等），[证据](docs/issues/evidence/P2-T015.md) 与 [自审记录](docs/issues/evidence/P2-T015-review.md)。**Phase 2 已完成 15/15**；下一步仅准备 [P2-EXIT 门禁判定交接](docs/issues/handoffs/P2-EXIT-next-session.md)，未执行 Gate。变更仅本地，未推送/合并/部署。
 2026-10-22 P2-T014 在 `codex/phase-2-editor-admin` 从干净实际基线 `8600bf989c7277f528d3804d845b498324c7c6d8` 开工，Owner ZCode (GLM-5.3)。前序 P2-T013 审计 exit 0，已完成 Refinement 与 Planned → Ready → In Progress → Review → **Done / self_review_passed（单独自审，非独立审查）**。已将 `WorkspaceSlot` 的 `SHELL_LOCKED` 锁定占位替换为真实聚合 Project Overview（对应原型 `48767a8c08654052b7a7f1d3e6bee3e4` 本地语义修正版与状态矩阵"Project总览"行）：新增 `overviewService`（只消费既有 OpenAPI 0.11.0 六个列表/读取操作全量分页聚合，契约/迁移/生成物零变更）与 `ProjectOverviewView`（四卡：文档/复用内容真实计数、FAQ/API 定义显式未开放；"发布站点"3 个固定槽位显式"未开放 · Phase 3"；待审核修订计数 + 内容治理"未开放 · Phase 8" + 成员仅入口；我的待审逐变体精确修订并一键进入真实审阅编辑器；默认版本 key/默认语言/当前角色真实徽标与归档冻结横幅），状态全部复用 T013 公共实现（加载/401/403 分流/空态/连接对话框）。"最近更新"区域因契约无时间戳口径不实现（显式偏差记录）。根六项、116 项前端单测（含 9 项新增聚合口径/不伪数据断言）、真实 Core 444 次请求与响应契约校验（T013 时 384 + T014 段 60：未连接真实 401 共享拒绝态、聚合数与直连契约读取逐项对账 documents=4/spaces=2/snippets=1/assets=1/versions=5、待审空→有转变与精确修订 #1 点击进入真实审阅 UI、局外人 masked 404 不泄露项目名、不可达 base 重试后重连恢复）、`page.keyboard` 实测焦点+Enter 激活与 1024/768 无横向溢出、4 张新增截图（always-capture 前缀切至 `P2-T014-`，81 张历史冻结）和固定审计通过（1109 个历史文件逐字节保护）；自审发现并修复 1 处实现缺陷（并发 load 乱序响应守卫），[证据](docs/issues/evidence/P2-T014.md) 与 [自审记录](docs/issues/evidence/P2-T014-review.md)。Phase 2 已完成 14/15；下一候选只准备 [P2-T015 交接](docs/issues/handoffs/P2-T015-next-session.md)，未认领。变更仅本地，未推送/合并/部署。
 
@@ -329,7 +331,7 @@ Document 元数据 ETag 同事务轮换；forward 0011（11 迁移 / 32 表）�
 
 设计审批前置已满足；本轮已取得精确候选实际远端 CI 成功结果，P0-EXIT 经单独自审已 Done。T018 已按人工决定使用 RustFS 替代 MinIO，Gate 名称已对齐。正式合同和历史证据保留；业务授权/problem+json 协议、运行时并发、真实发布编排仍属后续阶段。以下是后续路线，下一项仍需新会话授权与开工复核。
 
-1. P0-EXIT 与 P1-EXIT 均已 **Done**；Phase 1 的 `P1-T001`～`P1-T012` 全部 **12/12 Done**（各任务原自审通过，且经 `P1-EXIT` 跨模型独立复核确认；见 [T012 证据](docs/issues/evidence/P1-T012.md) 与 [P1-EXIT 证据](docs/issues/evidence/P1-EXIT.md)）。Phase 2 已在 `codex/phase-2-editor-admin` 启动，P2-T001～P2-T014 当前 Done / self_review_passed（14/15）；下一候选 [P2-T015](docs/issues/handoffs/P2-T015-next-session.md) 仍 Planned / outline，未认领/执行。
+1. P0-EXIT 与 P1-EXIT 均已 **Done**；Phase 1 的 `P1-T001`～`P1-T012` 全部 **12/12 Done**（各任务原自审通过，且经 `P1-EXIT` 跨模型独立复核确认；见 [T012 证据](docs/issues/evidence/P1-T012.md) 与 [P1-EXIT 证据](docs/issues/evidence/P1-EXIT.md)）。Phase 2 的 `P2-T001`～`P2-T015` 全部 **15/15 Done / self_review_passed**；`P2-EXIT` 于 2026-10-22 判定为 **Blocked / not_passed**（退出标准 1 的 Hub/Space/素材/复用内容页面仍为 Fixture），见 [判定证据](docs/issues/evidence/P2-EXIT.md)；下一候选仅为 [P2-EXIT 修复交接](docs/issues/handoffs/P2-EXIT-remediation-next-session.md)，未认领/执行。
 2. 首批架构决策记录 [ADR-001～008](docs/adr/README.md)（`P0-E02`）已交付并经自审与独立复核确认，Accepted 仅表示决策采纳。
 3. KDoc Schema V1、fixture/validator、current-version migration、Publication Schema V1 与完整 fixture、OpenAPI/统一协议/codegen spike、首批 PostgreSQL Migration 与数据约束（`P0-E06`）已交付；有效 ACL、归档写入拒绝与真实服务事务归 Phase 1+。
 4. 完成 Go Server / Worker / Admin Web / Astro Renderer 最小骨架、Docker Compose 与 CI 契约测试（`P0-E07` ~ `P0-E09`）。
@@ -337,18 +339,18 @@ Document 元数据 ETag 同事务轮换；forward 0011（11 迁移 / 32 表）�
 
 ## Phase Status
 
-| Phase                          | Status      | Notes                                                                                      |
-| ------------------------------ | ----------- | ------------------------------------------------------------------------------------------ |
-| Phase 0 Architecture Bootstrap | Done        | P0-T001～P0-T021 Done（21/21）；P0-EXIT Done；Phase 0 已合并并推送 main                    |
-| Phase 1 Knowledge Core         | Done        | P1-T001～P1-T012 Done（12/12）；P1-EXIT Done（[证据](docs/issues/evidence/P1-EXIT.md)）    |
-| Phase 2 Editor & Admin         | In Progress | 共用 codex/phase-2-editor-admin；P2-T001～P2-T014 Done（14/15），P2-T015 Planned / outline |
-| Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                        |
-| Phase 4 Search                 | Not Started | 管理搜索依赖 Core/基础权限，读者搜索依赖 Phase 3 Active Publication                        |
-| Phase 5 FAQ                    | Not Started | 依赖编辑/编校基础、Phase 3 发布与 Phase 4 搜索                                             |
-| Phase 6 Developer Portal       | Not Started | 依赖 Publication API 扩展、Phase 4 搜索及 API 原型                                         |
-| Phase 7 Internal Knowledge     | Not Started | 在基础权限上增强 Team / OIDC / 私有站点与受限检索                                          |
-| Phase 8 Governance             | Not Started | 依赖内容/发布/搜索/访问模型；按冻结口径验收治理与分析                                      |
-| Phase 9 Collaboration & AI     | Not Started | 明确延后；V1 UI 不依赖该能力，另行制定计划                                                 |
+| Phase                          | Status      | Notes                                                                                                                                                                      |
+| ------------------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Phase 0 Architecture Bootstrap | Done        | P0-T001～P0-T021 Done（21/21）；P0-EXIT Done；Phase 0 已合并并推送 main                                                                                                    |
+| Phase 1 Knowledge Core         | Done        | P1-T001～P1-T012 Done（12/12）；P1-EXIT Done（[证据](docs/issues/evidence/P1-EXIT.md)）                                                                                    |
+| Phase 2 Editor & Admin         | Blocked     | 共用 codex/phase-2-editor-admin；P2-T001～P2-T015 Done（15/15）；P2-EXIT Blocked（退出标准 1：Hub/Space/素材/复用内容仍 Fixture；[证据](docs/issues/evidence/P2-EXIT.md)） |
+| Phase 3 Publishing             | Not Started | 依赖精确已批准修订、内容管理与 Publication Contract；公开站点先闭环                                                                                                        |
+| Phase 4 Search                 | Not Started | 管理搜索依赖 Core/基础权限，读者搜索依赖 Phase 3 Active Publication                                                                                                        |
+| Phase 5 FAQ                    | Not Started | 依赖编辑/编校基础、Phase 3 发布与 Phase 4 搜索                                                                                                                             |
+| Phase 6 Developer Portal       | Not Started | 依赖 Publication API 扩展、Phase 4 搜索及 API 原型                                                                                                                         |
+| Phase 7 Internal Knowledge     | Not Started | 在基础权限上增强 Team / OIDC / 私有站点与受限检索                                                                                                                          |
+| Phase 8 Governance             | Not Started | 依赖内容/发布/搜索/访问模型；按冻结口径验收治理与分析                                                                                                                      |
+| Phase 9 Collaboration & AI     | Not Started | 明确延后；V1 UI 不依赖该能力，另行制定计划                                                                                                                                 |
 
 以上为阶段路线，尚未设定交付日期或完整 V1 发布批次；各阶段验收见 [PLAN.md](PLAN.md)与 [GATES.md](docs/issues/GATES.md)，任务状态以 [registry.json](docs/issues/registry.json) 为准。
 

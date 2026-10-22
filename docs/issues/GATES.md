@@ -45,17 +45,17 @@ Phase 2 — Editor & Admin Foundation
 
 ### Exit Criteria
 
-- [ ] Hub/Space/文档/资源/设置接入真实 Core API，编辑保存、冲突恢复、提审审阅可复验。
-- [ ] block-first、上下文导航、五类 Audience、Locale 与安全冲突语义符合设计。
-- [ ] 适用加载/空/错/无权、键盘焦点与响应式实测；概览中未开放的后续模块明确标记。
+- [ ] Hub/Space/文档/资源/设置接入真实 Core API，编辑保存、冲突恢复、提审审阅可复验。**Fail（2026-10-22）**：文档、项目设置/版本、成员权限、概览、编辑器/审阅已真实闭环；Hub、Space、素材库/选择器、复用内容库/编辑器仍默认 Fixture，未接入真实 Core。
+- [x] block-first、上下文导航、五类 Audience、Locale 与安全冲突语义符合设计（Locale 追加变体因 OpenAPI 缺口受控暂停，列入补充验收项 S5）。
+- [x] 适用加载/空/错/无权、键盘焦点与响应式实测；概览中未开放的后续模块明确标记。
 
 ### Evidence Record
 
-- Owner / environment / baseline: 未开始
-- Completed dependencies and review: 未验证
-- Actual commands / cwd / exit codes: 未执行
-- Evidence paths / limitations: 未记录
-- Gate review: 未审查；复核通过后更新注册表，不自动部署/发布。
+- Owner / environment / baseline: ZCode (DeepSeek Flash)，2026-10-22；cwd `/Users/xiaogang/github/jacktea/DocFabric`；干净基线 `codex/phase-2-editor-admin@5c53e470ed1e970a812ef05d1ede90ed7434dda7`；隔离 Docker PostgreSQL 17.2、RustFS 与真实 Core + Playwright。
+- Completed dependencies and review: `P1-EXIT` 与 `P2-T001`～`P2-T015` 全部 15 项依赖 Done / self_review_passed。本轮对 T001～T015 做跨模型证据复核与关键实现抽查（本模型未参与实现），对 Gate 材料自身为单独自审，非独立审查。判定：退出标准 1 Fail，2/3 Pass；Gate 不能 Done，状态 Blocked / not_passed。
+- Actual commands / cwd / exit codes: 开工 `git status` / `git rev-parse HEAD` 与 `P2-T015-audit.mjs` exit 0；根六项、`pnpm --dir apps/admin-web test`（122/122）、`node scripts/admin-editor-core.mjs`（25 段 PASS、613 次请求/响应契约校验）、`node scripts/admin-web-screenshots.mjs`（90 项场景、72 张截图）全部 exit 0；截图脚本重摄的 4 张 T015 PNG 与 report.json 已恢复 HEAD；完整账目见 [P2-EXIT-commands.json](evidence/P2-EXIT-commands.json)。
+- Evidence paths / limitations: [逐条判定与缺陷归属](evidence/P2-EXIT.md)。失败证据：Hub 为无凭证 `defaultProjectService`（`apps/admin-web/src/App.tsx:43`、`services/projectService.ts:302`）；Space 为 `DefaultSpaceService`（`components/spaces/SpaceListView.tsx:35`、`SpaceDetailView.tsx:40`，`spaceService.ts` 无 HTTP 路径）；素材库/选择器为 `FixtureAssetService`（`AssetManagementView.tsx:32`、`AssetPickerModal.tsx:31`）；复用内容库/编辑器为 `FixtureSnippetService`（`SnippetManagementView.tsx:84`、`SnippetEditorView.tsx:58`）。已知限制：侧边栏静态计数、T015 语言筛选演示键位/批量操作/客户端分页、T013 403 整页分支无真实触发场景；均已在对应证据登记。
+- Gate review: **Blocked / not_passed**；退出标准 1 的补充验收项 S1（Hub，P2-T002）、S2（Space，P2-T004）、S3（Assets，P2-T009）、S4（Snippets，P2-T010）完成并重新执行本 Gate 前不得放行；不启动 Phase 3，不推送/合并/部署；下一候选仅准备 [P2-EXIT 修复交接](handoffs/P2-EXIT-remediation-next-session.md)。
 
 ## P3-EXIT
 
