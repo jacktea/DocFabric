@@ -902,10 +902,10 @@
       "phase": 2,
       "epic": "P2-E05",
       "title": "任务列表块复选框与交互",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": ["P1-EXIT", "P2-T005"],
-      "owner": null,
+      "owner": "ZCode (GLM-5.3-Flash)",
       "review": "not_started",
       "path": "phase-2/P2-T019.md"
     },

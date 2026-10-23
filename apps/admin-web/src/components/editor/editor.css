@@ -128,6 +128,41 @@
   list-style: decimal;
   padding-left: 24px;
 }
+/* P2-T019: task lists are visually distinct from bullet lists — no disc
+   marker; each item renders its own checkbox (TaskItemNodeView <input>).
+   The checkbox is outside the caret path (stopEvent + contenteditable=false)
+   and disabled in read-only views. */
+.tiptap ul[data-node="taskList"] {
+  list-style: none;
+  padding-left: 8px;
+}
+.tiptap li[data-node="taskItem"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 1px 0;
+}
+.tiptap li[data-node="taskItem"] > input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  margin: 7px 0 0;
+  accent-color: #5540d9;
+  cursor: pointer;
+}
+.tiptap li[data-node="taskItem"] > .task-item-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.tiptap li[data-node="taskItem"][data-checked="true"] > .task-item-body {
+  opacity: 0.55;
+}
+.tiptap[contenteditable="false"]
+  li[data-node="taskItem"]
+  > input[type="checkbox"] {
+  pointer-events: none;
+  cursor: default;
+}
 .tiptap blockquote,
 .tiptap aside {
   border-left: 3px solid #bcb1ed;

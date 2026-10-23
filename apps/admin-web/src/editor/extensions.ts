@@ -14,6 +14,7 @@ import {
 } from "@tiptap/pm/schema-list";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { ImageNodeView } from "./imageNodeView.ts";
+import { TaskItemNodeView } from "./taskItem.ts";
 import type { ImageDisplayRef } from "./imageDisplay.ts";
 
 export const newBlockId = () => `b-${crypto.randomUUID()}`;
@@ -133,6 +134,17 @@ export const createEditorExtensions = (imageDisplay?: ImageDisplayRef) => [
       isolating: ["tableCell", "tableHeader"].includes(name),
       addAttributes: () =>
         attrs(["id", ...(spec.attrs ?? [])], { id: null, ...spec.defaults }),
+      // P2-T019: taskItem renders a real clickable checkbox (the checked
+      // attr stays rendered:false — the DOM state is NodeView-owned and the
+      // serialization shape is unchanged).
+      ...(name === "taskItem"
+        ? {
+            addNodeView: () => (props: { node: ProseMirrorNode }) =>
+              new TaskItemNodeView(
+                props as ConstructorParameters<typeof TaskItemNodeView>[0],
+              ),
+          }
+        : {}),
       renderHTML: ({ node }) => {
         const tag = name === "heading" ? `h${node.attrs.level}` : spec.tag;
         const html = {
@@ -240,9 +252,17 @@ export const createEditorExtensions = (imageDisplay?: ImageDisplayRef) => [
           sinkListItem(this.editor.schema.nodes.listItem)(
             this.editor.state,
             this.editor.view.dispatch,
+          ) ||
+          sinkListItem(this.editor.schema.nodes.taskItem)(
+            this.editor.state,
+            this.editor.view.dispatch,
           ),
         "Shift-Tab": () =>
           liftListItem(this.editor.schema.nodes.listItem)(
+            this.editor.state,
+            this.editor.view.dispatch,
+          ) ||
+          liftListItem(this.editor.schema.nodes.taskItem)(
             this.editor.state,
             this.editor.view.dispatch,
           ),

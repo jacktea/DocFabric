@@ -1,0 +1,178 @@
+{
+  "date": "2026-10-23",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "7dc3dae199d1bdf570179638b29216faf0476e3f",
+  "branch": "codex/phase-3-publishing",
+  "owner": "ZCode (GLM-5.3-Flash)",
+  "notes": "P2-E05 fourth item. Real failures are recorded verbatim; the admin-editor-core failure at line 816 is the registered known conflict (assertion untouched). Intermediate failing admin-web-screenshots runs are the real journey failure/fix chain.",
+  "commands": [
+    {
+      "command": "git status --short && git rev-parse HEAD && git branch --show-current",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "clean tree; baseline 7dc3dae199d1bdf570179638b29216faf0476e3f (P2-T018 closing commit) on codex/phase-3-publishing"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T018-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "{\"cwd\":\"/Users/xiaogang/github/jacktea/DocFabric\",\"baseline\":\"0dc7628dad9766f485a0dd26a9f9f022bfc14d12\",\"status\":\"Done\",\"review\":\"self_review_passed\",\"changedFiles\":14,\"protectedFiles\":1208,\"newScreenshots\":2,\"historicalReportEntries\":103}"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "real failure: 3 type errors — taskItem.ts ignoreMutation MutationRecord vs ViewMutationRecord; extensions.ts Parameters<typeof TaskItemNodeView> constraint (needs ConstructorParameters); task-list.test.ts applied(Selection) instead of tr.setSelection"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "clean after fixes (ViewMutationRecord import, ConstructorParameters, tr.setSelection wrapping)"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "159/159 pass (151 baseline + 8 new task-list tests), 0 fail"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "tsc && vite build ok (chunk-size warning pre-existing)"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "real failure: prettier --check warns scripts/admin-editor-browser.mjs (new journey segment formatting)"
+    },
+    {
+      "command": "pnpm exec prettier --write scripts/admin-editor-browser.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "formatting fix; no assertion changed"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 2,
+      "result": "real failure: tsc checkJs on the journey script — querySelector possibly null (listStyleType), Element.click for the synthetic checkbox click, t019SavedItem narrowed to never"
+    },
+    {
+      "command": "pnpm exec prettier --write scripts/admin-editor-browser.mjs apps/admin-web/src/tests/task-list.test.ts apps/admin-web/src/editor/taskItem.ts apps/admin-web/src/editor/extensions.ts apps/admin-web/src/components/editor/editor.css",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "formatting fix after the type fixes (browser script already clean, test file + extensions.ts reformatted); no assertion changed"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "full toolchain lint OK (prettier + admin-web tsc + kdoc validator + gofmt + go vet)"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "159/159 pass after prettier reformat (no regression)"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "dist rebuilt from the final sources"
+    },
+    {
+      "command": "node scripts/admin-editor-browser.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "no-op: export-only module without a CLI entry; the issue's expected command runs via node scripts/admin-web-screenshots.mjs"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "real failure #1: TimeoutError waiting for the editor textbox at open(empty) — the P2-T018 real-mode leg left the session-shared CoreConnection connected in memory and a hash-only goto stays on real Core with the route mocks removed; fixed like the T017/T018 fixture legs with an explicit goto + page.reload()"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "real failure #2: isChecked() false right after a successful toggle (data-checked=true) — Chrome's checkbox canceled-activation rollback reverts input.checked AFTER the click listeners, so preventDefault undid the PM DOM sync; probe (/tmp, since removed) confirmed attr/checked divergence; NodeView click strategy redesigned (native toggle stands when editable, preventDefault only in read-only), dist rebuilt"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "real failure #3: Enter split assertion 1 !== 2 after the undo/redo cycle — history restores its own selection; first fix attempt re-anchors the caret with a fresh paragraph click before End/Enter (insufficient, see #4)"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "real failure #4: same assertion — probe with the exact journey sequence exposed the true cause: the typed text landed in the preceding bullet item because the handle-based append keeps the caret in the previous block, leaving the task item empty (Enter cannot split an empty single item); fixed by clicking into the inserted task item before typing (same pattern as the existing table leg)"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "real failure #5: playwright keyboard.press: Unknown key \"Shift-Tab\"; fixed to \"Shift+Tab\""
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "real failure #6: duplicate assertion expected 2 task items, actual 4 — the block menu duplicates the whole taskList block which holds both sibling items; assertion corrected to 4 items all data-checked=true"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "real failure #7: route leg editor never mounted — probe showed the KDoc loader alert \"KDoc 无法安全加载：/schema must have required property 'schema'\" because the wire draft fixture lacked the KDoc envelope and used Tiptap node shapes; fixed to the full KDoc envelope (schema/version/type=document) with node-level ids"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "real failure #8: ReferenceError assert is not defined inside page.evaluate (Node assert unavailable in the browser context); moved the existence check out of the browser context"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "full journey PASS: all P2-T005..T018 segments plus the new P2-T019 segment; 85 screenshots (3 new P2-T019-*, historical frozen PNGs reused byte-identical), report.json purely additive (+24/-0), no page exceptions"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node scripts/admin-editor-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "known conflict: fails exactly at the registered line 816 assertion 'Core must never contain publication or site tables; approval does not publish' ('1' !== '0'); the 2 preceding segments PASS, everything after is not executed — assertion left untouched for the Phase 3 task"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final rerun at the delivered state: exit 0"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final rerun: tests 159 / pass 159 / fail 0"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final rerun: clean"
+    },
+    {
+      "command": "node scripts/admin-editor-browser.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final rerun: no-op (export-only module, no CLI entry), recorded honestly per the ledger contract"
+    }
+  ]
+}

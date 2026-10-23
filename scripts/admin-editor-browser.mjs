@@ -37,7 +37,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T018-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T019-" && fs.existsSync(file)) {
       const existing = previousReport
         .filter(Boolean)
         .find((/** @type {{scenario:string}} */ r) => r.scenario === scenario);
@@ -3549,6 +3549,409 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page.unroute("**/api/v1/**");
     console.log(
       "PASS: P2-T018 structure quick actions — the inspector's enter-editor and read-only-preview buttons navigate with the working caliber (demo=editor only in fixture mode, never in real mode; the clicked membership rides along as the Active Context), the mode=preview view renders the latest WorkingCopy read-only with save/submit/archive/autosave and the block handle hidden, the non-publication-snapshot banner and Esc/exit path present, P2-T017 image bytes keep rendering, and archived degradation stays unit-covered",
+    );
+    // P2-T019: task list checkboxes — the checked attr never reached the DOM
+    // before (rendered:false + the shared ul{disc} rule) and had no write
+    // path; Tab/Shift-Tab only handled listItem. Fixture leg: insert a bullet
+    // list and a task list side by side, assert the visual distinction
+    // (computed list-style + a real checkbox only inside task items),
+    // click-toggle with undo/redo, Enter split, Tab sink/Shift-Tab lift and
+    // the block menu duplicate/move/delete on the task list block.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    // The T018 real-mode leg connected the session-shared CoreConnection in
+    // memory; a hash-only goto would keep the app on real Core. Reload like
+    // the T017/T018 fixture legs to clear it so demo=editor applies.
+    await page.goto(url("empty"));
+    await page.reload();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    const t019Discard = page.getByRole("button", {
+      name: "丢弃缓存并重新加载",
+    });
+    if ((await t019Discard.count()) > 0) {
+      page.once("dialog", (d) => d.accept());
+      await t019Discard.click();
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
+    await page.getByRole("textbox", { name: "文档正文" }).click();
+    await page.keyboard.type("/");
+    await page.getByRole("menu", { name: "插入内容" }).waitFor();
+    await page.getByRole("menuitem", { name: "无序列表", exact: true }).click();
+    await page.keyboard.type("项目符号要点");
+    await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+    await page.getByRole("menuitem", { name: "任务列表", exact: true }).click();
+    // The handle append keeps the caret in the previous block (same as the
+    // table leg); click into the inserted item before typing.
+    await page.locator('.tiptap li[data-node="taskItem"] p').first().click();
+    await page.keyboard.type("待办：核对任务列表勾选");
+    const t019Bullet = page.locator('.tiptap ul[data-node="bulletList"]');
+    const t019Task = page.locator('.tiptap ul[data-node="taskList"]');
+    await t019Task.waitFor();
+    assert.equal(await t019Bullet.count(), 1);
+    assert.equal(await t019Task.count(), 1);
+    assert.deepEqual(
+      await page.evaluate(() => [
+        getComputedStyle(
+          /** @type {Element} */ (
+            document.querySelector('.tiptap ul[data-node="bulletList"]')
+          ),
+        ).listStyleType,
+        getComputedStyle(
+          /** @type {Element} */ (
+            document.querySelector('.tiptap ul[data-node="taskList"]')
+          ),
+        ).listStyleType,
+      ]),
+      ["disc", "none"],
+      "the task list drops the disc marker and stays visually distinct",
+    );
+    const t019Boxes = page.locator(
+      '.tiptap li[data-node="taskItem"] > input[type="checkbox"]',
+    );
+    assert.equal(
+      await t019Boxes.count(),
+      1,
+      "each task item renders its own checkbox",
+    );
+    assert.equal(
+      await page
+        .locator('.tiptap li[data-node="listItem"] input[type="checkbox"]')
+        .count(),
+      0,
+      "bullet list items render no checkbox",
+    );
+    const t019FirstItem = page
+      .locator('.tiptap li[data-node="taskItem"]')
+      .first();
+    assert.equal(await t019FirstItem.getAttribute("data-checked"), "false");
+    assert(
+      await t019Boxes.first().isVisible(),
+      "the checkbox is really rendered, not a hidden attribute",
+    );
+    const t019BoxRect = await t019Boxes.first().boundingBox();
+    assert(
+      t019BoxRect && t019BoxRect.width > 6 && t019BoxRect.height > 6,
+      "the checkbox has a real clickable size",
+    );
+    await shot(
+      "tasklist-checkbox-vs-bullet",
+      "任务列表与无序列表视觉可区分：taskList 无 disc 项目符号，taskItem 渲染可点击复选框，项目符号列表保持 disc",
+      "P2-T019-",
+    );
+    await t019Boxes.first().click();
+    assert.equal(
+      await t019FirstItem.getAttribute("data-checked"),
+      "true",
+      "clicking the checkbox toggles checked immediately",
+    );
+    assert.equal(await t019Boxes.first().isChecked(), true);
+    // 勾选切换计入撤销历史：撤销/重做经编辑器键位（ProseMirror 的 Mod- 在
+    // macOS 映射 Cmd，其他平台为 Ctrl——两种都尝试，断言保持严格）。
+    const t019Undo = async () => {
+      await page.keyboard.press("Meta+z");
+      if ((await t019FirstItem.getAttribute("data-checked")) !== "false")
+        await page.keyboard.press("Control+z");
+    };
+    const t019Redo = async () => {
+      await page.keyboard.press("Meta+Shift+z");
+      if ((await t019FirstItem.getAttribute("data-checked")) !== "true")
+        await page.keyboard.press("Control+Shift+z");
+    };
+    await page.locator('.tiptap li[data-node="taskItem"] p').first().click();
+    await t019Undo();
+    assert.equal(
+      await t019FirstItem.getAttribute("data-checked"),
+      "false",
+      "the checkbox toggle joins the undo history",
+    );
+    assert.equal(await t019Boxes.first().isChecked(), false);
+    await t019Redo();
+    assert.equal(
+      await t019FirstItem.getAttribute("data-checked"),
+      "true",
+      "redo re-applies the check",
+    );
+    // History undo/redo restores its own selection; re-anchor the caret at
+    // the end of the first item's text before the split.
+    await page.locator('.tiptap li[data-node="taskItem"] p').first().click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("子任务项");
+    assert.equal(
+      await page.locator('.tiptap li[data-node="taskItem"]').count(),
+      2,
+      "Enter splits a task item into a sibling like a list item",
+    );
+    await page.keyboard.press("Tab");
+    assert.equal(
+      await page.locator('.tiptap ul[data-node="taskList"]').count(),
+      2,
+      "Tab sinks the task item into a nested task list",
+    );
+    await page.keyboard.press("Shift+Tab");
+    assert.equal(
+      await page.locator('.tiptap ul[data-node="taskList"]').count(),
+      1,
+      "Shift-Tab lifts the task item back to the sibling level",
+    );
+    await shot(
+      "tasklist-toggle-undo-nesting",
+      "点击勾选即时生效且计入撤销/重做，Enter 分裂新任务项，Tab/Shift-Tab 对任务项缩进与升出",
+      "P2-T019-",
+    );
+    // 块菜单复制/上移/删除在任务列表块上行为正常（经 hover 手柄定位）。
+    const t019BlockMenu = page.getByRole("button", {
+      name: "块菜单",
+      exact: true,
+    });
+    await t019FirstItem.hover();
+    await t019BlockMenu.hover();
+    await t019BlockMenu.click();
+    await page.getByRole("menuitem", { name: "复制块", exact: true }).click();
+    assert.equal(
+      await page.locator('.tiptap > ul[data-node="taskList"]').count(),
+      2,
+      "the block menu duplicates the task list block",
+    );
+    assert.deepEqual(
+      await page
+        .locator('.tiptap li[data-node="taskItem"]')
+        .evaluateAll((nodes) =>
+          nodes.map((n) => n.getAttribute("data-checked")),
+        ),
+      ["true", "true", "true", "true"],
+      "duplicated task items keep their checked state (the block duplicates with both sibling items) with fresh block ids",
+    );
+    const t019DupIds = await page
+      .locator('.tiptap li[data-node="taskItem"]')
+      .evaluateAll((nodes) =>
+        nodes.map((n) => n.getAttribute("data-block-id")),
+      );
+    assert.equal(
+      new Set(t019DupIds).size,
+      t019DupIds.length,
+      "duplicated task items get fresh block ids",
+    );
+    const t019ListIdsBefore = await page
+      .locator('.tiptap > ul[data-node="taskList"]')
+      .evaluateAll((nodes) =>
+        nodes.map((n) => n.getAttribute("data-block-id")),
+      );
+    await page.locator('.tiptap > ul[data-node="taskList"]').nth(1).hover();
+    await t019BlockMenu.hover();
+    await t019BlockMenu.click();
+    await page.getByRole("menuitem", { name: "上移", exact: true }).click();
+    assert.deepEqual(
+      await page
+        .locator('.tiptap > ul[data-node="taskList"]')
+        .evaluateAll((nodes) =>
+          nodes.map((n) => n.getAttribute("data-block-id")),
+        ),
+      [t019ListIdsBefore[1], t019ListIdsBefore[0]],
+      "the block menu moves the task list block up",
+    );
+    await page.locator('.tiptap > ul[data-node="taskList"]').first().hover();
+    await t019BlockMenu.hover();
+    await t019BlockMenu.click();
+    await page.getByRole("menuitem", { name: "删除块", exact: true }).click();
+    assert.equal(
+      await page.locator('.tiptap > ul[data-node="taskList"]').count(),
+      1,
+      "the block menu deletes the duplicated copy",
+    );
+    assert.equal(
+      await page
+        .locator('.tiptap > ul[data-node="taskList"]')
+        .first()
+        .getAttribute("data-block-id"),
+      t019ListIdsBefore[0],
+      "the original task list survives the duplicate deletion",
+    );
+    // 保存→重开：勾选状态经真实 draft PUT 进 KDoc 并在重开后保留。
+    const t019Snapshot = await new FixtureEditorService().load(
+      "doc-1",
+      "zh-CN",
+    );
+    // Wire draft = KDoc envelope + KDoc node shape (ids at node level).
+    t019Snapshot.draft.value.body = {
+      schema: "kdoc",
+      version: 1,
+      type: "document",
+      content: [
+        {
+          type: "taskList",
+          id: "t019-tl",
+          content: [
+            {
+              type: "taskItem",
+              id: "t019-ti",
+              attrs: { checked: false },
+              content: [
+                {
+                  type: "paragraph",
+                  id: "t019-ti-p",
+                  content: [{ type: "text", text: "T019 持久化检查项" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    let t019SavedBody = null;
+    let t019PutCount = 0;
+    await page.route("**/api/v1/**", async (route) => {
+      const pathname = new URL(route.request().url()).pathname;
+      let value = t019Snapshot.document;
+      if (pathname.endsWith("/draft")) {
+        value = t019Snapshot.draft.value;
+        if (route.request().method() === "PUT") {
+          t019PutCount += 1;
+          t019SavedBody = route.request().postDataJSON().body;
+          value = {
+            ...value,
+            ...route.request().postDataJSON(),
+            workingCopyVersion: "t019-saved",
+          };
+          t019Snapshot.draft.value = value;
+        }
+      } else if (pathname.endsWith("/editorial"))
+        value = t019Snapshot.editorial.value;
+      else if (pathname.endsWith("/permissions"))
+        value = { actions: t019Snapshot.actions };
+      else if (pathname.includes("/spaces/"))
+        value = { name: "T019 fixture Space", lifecycle: "active" };
+      else if (pathname.includes("/collections/"))
+        value = { name: "Collection" };
+      else if (pathname.includes("/projects/")) value = { lifecycle: "active" };
+      await route.fulfill({ json: value, headers: { ETag: '"t019-v1"' } });
+    });
+    await page.goto(`${baseUrl}/#/project/airplm/documents?documentId=doc-1`);
+    await page
+      .getByRole("textbox", { name: "文档正文" })
+      .waitFor({ timeout: 15000 });
+    const t019PersistItem = page
+      .locator('.tiptap li[data-node="taskItem"]')
+      .first();
+    await t019PersistItem.waitFor();
+    assert.equal(
+      await t019PersistItem.getAttribute("data-checked"),
+      "false",
+      "the route-served draft starts unchecked",
+    );
+    // 纯点击勾选（不点保存）：真实勾选切换 docChanged 且 isEditable，经
+    // P2-T018 的 onUpdate 门槛标脏并触发自动保存 PUT。
+    await page
+      .locator('.tiptap li[data-node="taskItem"] > input[type="checkbox"]')
+      .first()
+      .click();
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('.tiptap li[data-node="taskItem"]')
+          ?.getAttribute("data-checked") === "true",
+    );
+    const t019Deadline = Date.now() + 10000;
+    while (!t019SavedBody && Date.now() < t019Deadline)
+      await page.waitForTimeout(150);
+    assert(
+      t019SavedBody,
+      "the pure checkbox click marks the draft dirty and reaches the autosave PUT",
+    );
+    /** @type {any} */
+    let t019SavedItem = null;
+    /** @param {any} node */
+    const t019FindItem = (node) => {
+      if (node.type === "taskItem" && node.id === "t019-ti")
+        t019SavedItem = node;
+      node.content?.forEach(t019FindItem);
+    };
+    t019FindItem(t019SavedBody);
+    assert.ok(t019SavedItem, "the wire KDoc contains the task item");
+    assert.equal(
+      t019SavedItem.attrs?.checked,
+      true,
+      "the saved wire KDoc carries checked=true",
+    );
+    await page.reload();
+    await page
+      .getByRole("textbox", { name: "文档正文" })
+      .waitFor({ timeout: 15000 });
+    await page.locator('.tiptap li[data-node="taskItem"]').waitFor();
+    assert.equal(
+      await page
+        .locator('.tiptap li[data-node="taskItem"]')
+        .first()
+        .getAttribute("data-checked"),
+      "true",
+      "保存→重开：勾选状态经 KDoc 往返保留（编辑器挂载即 KDoc 校验通过）",
+    );
+    assert.equal(
+      await page
+        .locator('.tiptap li[data-node="taskItem"] > input[type="checkbox"]')
+        .first()
+        .isChecked(),
+      true,
+    );
+    await shot(
+      "tasklist-persist-reopen",
+      "保存→重开：勾选状态经真实 draft PUT 写入 KDoc，重开后复选框恢复勾选态（编辑器挂载即 KDoc 校验通过）",
+      "P2-T019-",
+    );
+    // 只读预览：复选框仍渲染但切换被 editable 守卫拒绝，无任何写副作用。
+    await page.goto(
+      `${baseUrl}/#/project/airplm/documents?documentId=doc-1&mode=preview`,
+    );
+    await page.getByTestId("preview-banner").waitFor({ timeout: 15000 });
+    await page
+      .getByRole("textbox", { name: "文档正文" })
+      .waitFor({ timeout: 15000 });
+    assert.equal(
+      await page
+        .getByRole("textbox", { name: "文档正文" })
+        .getAttribute("contenteditable"),
+      "false",
+      "the preview renders read-only",
+    );
+    assert.equal(
+      await page
+        .locator('.tiptap li[data-node="taskItem"] > input[type="checkbox"]')
+        .count(),
+      1,
+      "the checkbox still renders in the read-only preview",
+    );
+    const t019PutsBefore = t019PutCount;
+    assert(
+      await page.evaluate(() => {
+        const box = /** @type {HTMLElement | null} */ (
+          document.querySelector(
+            '.tiptap li[data-node="taskItem"] > input[type="checkbox"]',
+          )
+        );
+        if (!box) return false;
+        // synthetic DOM click: the CSS disables pointer events in read-only
+        // views, so this reaches the NodeView guard directly.
+        box.click();
+        return true;
+      }),
+      "the preview checkbox must exist",
+    );
+    assert.equal(
+      await page
+        .locator('.tiptap li[data-node="taskItem"]')
+        .first()
+        .getAttribute("data-checked"),
+      "true",
+      "the preview checkbox click is rejected by the editable guard",
+    );
+    await page.waitForTimeout(1500);
+    assert.equal(
+      t019PutCount,
+      t019PutsBefore,
+      "the rejected preview toggle has no write side effect (no dirty, no autosave PUT)",
+    );
+    await page.unroute("**/api/v1/**");
+    console.log(
+      "PASS: P2-T019 task list checkboxes — task lists render a real clickable checkbox (computed list-style none vs disc, checkbox only inside task items), click-toggle is instant and undoable (Ctrl+Z/Ctrl+Shift+Z), Enter splits and Tab/Shift-Tab sink/lift task items, the block menu duplicates/moves/deletes the task list block with fresh ids and preserved checked state, the pure checkbox toggle flows through the dirty/autosave gate into the wire KDoc (checked=true) and survives save→reopen, and the read-only preview keeps the checkbox inert with zero write side effects",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(
