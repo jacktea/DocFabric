@@ -890,11 +890,11 @@
       "phase": 2,
       "epic": "P2-E05",
       "title": "空间结构页快捷操作接线与只读预览",
-      "status": "Review",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P1-EXIT", "P2-T004"],
       "owner": "ZCode (GLM-5.3-Flash)",
-      "review": "not_started",
+      "review": "self_review_passed",
       "path": "phase-2/P2-T018.md"
     },
     {
