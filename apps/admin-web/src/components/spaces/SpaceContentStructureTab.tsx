@@ -3,6 +3,7 @@ import type { SpaceItem, CollectionItem, DocumentItem } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { AddDocumentMembershipModal } from "./AddDocumentMembershipModal.tsx";
+import { buildEditorHash, editorEntryState } from "./structureActions.ts";
 
 interface SpaceContentStructureTabProps {
   space: SpaceItem;
@@ -109,6 +110,22 @@ export const SpaceContentStructureTab: React.FC<
         : null,
     [selectedNode, collections],
   );
+
+  // P2-T018 快捷操作口径：fixture（非 contract）模式才追加 demo=editor，
+  // 真实模式导航不得被污染；归档 Space/文档把"进入编辑器"降级为只读提示。
+  const selectedDocEntry = selectedDoc
+    ? editorEntryState(space, selectedDoc)
+    : null;
+  const navigateToEditor = (doc: DocumentItem, preview = false) => {
+    window.location.hash = buildEditorHash({
+      projectId: space.projectId,
+      documentId: doc.id,
+      locale: doc.locales[0] ?? "zh-CN",
+      context: activeMembership,
+      demo: !contractMode,
+      preview,
+    });
+  };
 
   // 处理新建集合提交
   const handleCreateCollectionSubmit = async (e: React.FormEvent) => {
@@ -641,17 +658,7 @@ export const SpaceContentStructureTab: React.FC<
                 <button
                   type="button"
                   className="text-xs text-brand-700 mb-3 underline"
-                  onClick={() => {
-                    const query = new URLSearchParams({
-                      documentId: selectedDoc.id,
-                      locale: selectedDoc.locales[0] ?? "zh-CN",
-                      demo: "editor",
-                      ...(activeMembership
-                        ? { context: activeMembership }
-                        : {}),
-                    });
-                    window.location.hash = `/project/${space.projectId}/documents?${query}`;
-                  }}
+                  onClick={() => navigateToEditor(selectedDoc)}
                 >
                   在此目录上下文打开编辑器 →
                 </button>
@@ -683,23 +690,40 @@ export const SpaceContentStructureTab: React.FC<
                 </span>
               </div>
 
-              {/* 快捷操作：进入编辑器 / 只读预览 */}
+              {/* 快捷操作：进入编辑器 / 只读预览（P2-T018 接线：
+                  归档降级为只读提示，只读预览在可读取时始终可用） */}
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  className="py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm transition-colors flex items-center justify-center gap-1"
+                  disabled={!!selectedDocEntry && !selectedDocEntry.active}
+                  title={
+                    selectedDocEntry && !selectedDocEntry.active
+                      ? selectedDocEntry.hint
+                      : undefined
+                  }
+                  onClick={() => navigateToEditor(selectedDoc)}
+                  className="py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm transition-colors flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Icon name="edit_document" size={14} />
                   进入编辑器
                 </button>
                 <button
                   type="button"
+                  onClick={() => navigateToEditor(selectedDoc, true)}
                   className="py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1"
                 >
                   <Icon name="visibility" size={14} />
                   只读预览
                 </button>
               </div>
+              {selectedDocEntry && !selectedDocEntry.active && (
+                <p
+                  role="status"
+                  className="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1 leading-relaxed"
+                >
+                  {selectedDocEntry.hint}（编辑冻结、读取保留，请使用只读预览）
+                </p>
+              )}
 
               {/* 所在集合 (Collections) 管理 */}
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-3">

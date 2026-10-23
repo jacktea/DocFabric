@@ -37,7 +37,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T017-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T018-" && fs.existsSync(file)) {
       const existing = previousReport
         .filter(Boolean)
         .find((/** @type {{scenario:string}} */ r) => r.scenario === scenario);
@@ -3069,6 +3069,486 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page.unroute("**/api/v1/**");
     console.log(
       "PASS: P2-T017 editor inline images — seeded and picker-inserted image blocks render real version bytes via the editor-held assetService → Blob URL in fixture and route-mocked real modes, session display versions stay out of the wire KDoc (exactly id/assetId/altText), unknown/403 assets render honest placeholders with the re-pick toolbar entry (also immediately after a picker insert of a 403 asset), and save→reload→reconnect falls back to the explained latest-version caliber",
+    );
+
+    // P2-T018: structure page quick actions — both inspector buttons were
+    // dead markup since P2-T004 (no onClick, never clicked by any script).
+    // Fixture leg: select a document in the tree → enter the editor with the
+    // working URL caliber (demo=editor only, clicked membership as Active
+    // Context) → back → read-only preview (input ineffective, save/submit/
+    // autosave hidden, seeded image bytes still rendering, Esc exits).
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const t018TreeDoc = () =>
+      page
+        .locator("div.cursor-pointer", { hasText: "用户与角色权限配置指南" })
+        .first();
+    await page.goto(
+      `${baseUrl}/#/project/airplm/spaces?spaceId=space-user-guide&tab=structure&demo=fixture`,
+    );
+    await page.reload();
+    await t018TreeDoc().waitFor();
+    await t018TreeDoc().click();
+    // The quick-action buttons carry an icon ligature inside their accessible
+    // name, so match by text instead of an exact role name.
+    const t018Enter = page
+      .getByRole("button")
+      .filter({ hasText: "进入编辑器" });
+    await t018Enter.waitFor();
+    await t018Enter.click();
+    const t018FixtureEditorHash =
+      "#/project/project-airplm/documents?documentId=doc-1&locale=zh-CN&demo=editor&context=col-admin-guide";
+    assert.equal(
+      await page.evaluate(() => window.location.hash),
+      t018FixtureEditorHash,
+      "the quick action navigates with the working caliber: demo=editor only in fixture mode, the clicked membership as Active Context",
+    );
+    await page
+      .getByRole("textbox", { name: "文档正文" })
+      .waitFor({ timeout: 15000 });
+    const t018Discard = page.getByRole("button", {
+      name: "丢弃缓存并重新加载",
+    });
+    if ((await t018Discard.count()) > 0) {
+      page.once("dialog", (d) => d.accept());
+      await t018Discard.click();
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
+    // 基线 §3: the membership clicked in the tree stays the Active Context.
+    await page.getByRole("button", { name: "空间上下文", exact: true }).click();
+    assert.equal(
+      await page
+        .getByRole("button")
+        .filter({ hasText: "管理员指南" })
+        .getAttribute("aria-pressed"),
+      "true",
+      "the tree membership arrives as the editor's Active Context",
+    );
+    await page.getByRole("button", { name: "空间上下文", exact: true }).click();
+
+    await page.goBack();
+    await t018TreeDoc().waitFor();
+    await t018TreeDoc().click();
+    // The existing context link shares the same fixed navigation caliber.
+    await page
+      .getByRole("button")
+      .filter({ hasText: "在此目录上下文打开编辑器" })
+      .click();
+    assert.equal(
+      await page.evaluate(() => window.location.hash),
+      t018FixtureEditorHash,
+      "the context link keeps the same working caliber as the quick action",
+    );
+    await page
+      .getByRole("textbox", { name: "文档正文" })
+      .waitFor({ timeout: 15000 });
+
+    await page.goBack();
+    await t018TreeDoc().waitFor();
+    await t018TreeDoc().click();
+    await page.getByRole("button").filter({ hasText: "只读预览" }).click();
+    assert.match(
+      await page.evaluate(() => window.location.hash),
+      /documentId=doc-1&locale=zh-CN&demo=editor&mode=preview&context=col-admin-guide/,
+      "the read-only preview requests mode=preview",
+    );
+    await page.getByTestId("preview-banner").waitFor();
+    assert.match(
+      (await page.getByTestId("preview-banner").textContent()) ?? "",
+      /非发布快照/,
+      "the preview is explicitly labeled as the current draft, not a publication snapshot",
+    );
+    await page
+      .getByRole("textbox", { name: "文档正文" })
+      .waitFor({ timeout: 15000 });
+    assert.equal(
+      await page
+        .getByRole("textbox", { name: "文档正文" })
+        .getAttribute("contenteditable"),
+      "false",
+      "the preview renders the WorkingCopy with editable=false",
+    );
+    assert.equal(
+      await page.getByRole("textbox", { name: "文档标题" }).isDisabled(),
+      true,
+      "the title input is disabled in the preview",
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "保存草稿", exact: true }).count(),
+      0,
+      "the save entry is hidden in the preview",
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "提交审核", exact: true }).count(),
+      0,
+      "the submit entry is hidden in the preview",
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "归档", exact: true }).count(),
+      0,
+    );
+    assert.equal(
+      await page.getByTestId("save-status").count(),
+      0,
+      "the autosave indicator is hidden in the preview",
+    );
+    assert.equal(
+      await page
+        .getByRole("button", { name: "插入内容块", exact: true })
+        .count(),
+      0,
+      "the block handle is not offered in the preview",
+    );
+    const t018BodyBefore = await page.locator(".tiptap").innerHTML();
+    await page.locator(".tiptap").click();
+    await page.keyboard.type("preview input must be ineffective");
+    assert.equal(
+      await page.locator(".tiptap").innerHTML(),
+      t018BodyBefore,
+      "typing into the preview does not change the document",
+    );
+    await page
+      .locator(
+        '.tiptap [data-block-id="editor-asset-img"] img[data-image-display-state="image"]',
+      )
+      .waitFor({ timeout: 15000 });
+    assert(
+      await page.evaluate(() => {
+        const img = /** @type {HTMLImageElement | null} */ (
+          document.querySelector(
+            '.tiptap [data-block-id="editor-asset-img"] img[data-image-display-state="image"]',
+          )
+        );
+        return !!img && img.complete && img.naturalWidth === 1;
+      }),
+      "the P2-T017 image display keeps working in the read-only preview without edit side effects",
+    );
+    assert.equal(
+      await page
+        .getByRole("button", { name: "空间上下文", exact: true })
+        .count(),
+      1,
+      "the read-only context toolbar stays available",
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "修订历史", exact: true }).count(),
+      1,
+    );
+    await shot(
+      "structure-quick-actions-preview-fixture",
+      "只读预览（fixture）：最新 WorkingCopy 以 editable=false 渲染，保存/提审/自动保存指示与浮动块手柄隐藏，横幅明示当前草稿非发布快照，种子图片正常显示，空间上下文工具条保留",
+      "P2-T018-",
+    );
+    // Esc is the keyboard exit; the hash drops mode=preview and the working
+    // editor remounts editable again.
+    await page.keyboard.press("Escape");
+    await page.getByTestId("save-status").waitFor({ timeout: 15000 });
+    assert.equal(
+      (await page.evaluate(() => window.location.hash)).includes(
+        "mode=preview",
+      ),
+      false,
+      "Esc exits the preview by dropping mode=preview",
+    );
+    await page
+      .getByRole("textbox", { name: "文档正文" })
+      .waitFor({ timeout: 15000 });
+    assert.equal(
+      await page
+        .getByRole("textbox", { name: "文档正文" })
+        .getAttribute("contenteditable"),
+      "true",
+      "the working editor is editable again after the preview",
+    );
+
+    // Real-mode leg (route-intercepted contract Core): the credential comes
+    // from the shared CoreConnection; the quick action navigates WITHOUT
+    // demo=editor (AC#4) and the read-only preview renders the real
+    // WorkingCopy with a real asset image.
+    const t018Token = "browser-t018-token";
+    let t018Connected = false;
+    const t018Auth = {
+      principalId: "user-admin",
+      organizationId: "org-1",
+      projectId: "project-airplm",
+      spaceId: "space-core-18",
+      role: "administrator",
+    };
+    const t018Document = () => ({
+      documentId: "doc-core-18",
+      projectId: "project-airplm",
+      spaceId: "space-core-18",
+      ownerUserId: "user-admin",
+      membership: {
+        collectionIds: ["col-core-18"],
+        primaryCollectionId: "col-core-18",
+      },
+      variants: [
+        {
+          locale: "zh-CN",
+          title: "T018 真实模式结构页快捷操作检查",
+          editorialState: "draft",
+          approvedRevision: null,
+          reviewRevision: null,
+          audience: "Customer",
+          applicableProductVersionIds: [],
+        },
+      ],
+      authorization: t018Auth,
+    });
+    const t018DraftBody = {
+      schema: "kdoc",
+      version: 1,
+      type: "document",
+      content: [
+        {
+          type: "paragraph",
+          id: "t018-intro",
+          content: [{ type: "text", text: "P2-T018 真实模式只读预览检查" }],
+        },
+        {
+          type: "image",
+          id: "t018-photo",
+          attrs: { assetId: "ast-core-18" },
+        },
+      ],
+    };
+    await page.route("**/api/v1/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      const method = request.method();
+      /** @param {any} data @param {number} [status] */
+      const json = (data, status = 200) =>
+        route.fulfill({
+          status,
+          contentType: "application/json",
+          body: JSON.stringify(data),
+        });
+      /** @param {any} data @param {string} etag */
+      const tagged = (data, etag) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { ETag: etag },
+          body: JSON.stringify(data),
+        });
+      if (
+        !t018Connected ||
+        (request.headers()["authorization"] ?? "") !== `Bearer ${t018Token}`
+      )
+        return json(
+          { code: "UNAUTHENTICATED", message: "missing bearer" },
+          401,
+        );
+      if (method === "GET" && path === "/api/v1/spaces/space-core-18")
+        return json({
+          spaceId: "space-core-18",
+          projectId: "project-airplm",
+          name: "T018 结构空间",
+          lifecycle: "active",
+          authorization: t018Auth,
+        });
+      if (
+        method === "GET" &&
+        path === "/api/v1/spaces/space-core-18/collections"
+      )
+        return json({
+          items: [
+            {
+              collectionId: "col-core-18",
+              spaceId: "space-core-18",
+              projectId: "project-airplm",
+              parentId: null,
+              name: "T018 核心集合",
+            },
+          ],
+          nextCursor: null,
+        });
+      if (method === "GET" && path === "/api/v1/spaces/space-core-18/documents")
+        return json({ items: [t018Document()], nextCursor: null });
+      if (method === "GET" && path === "/api/v1/documents/doc-core-18")
+        return tagged(t018Document(), '"doc-core-18-1"');
+      if (
+        method === "GET" &&
+        path.startsWith("/api/v1/documents/doc-core-18/draft")
+      )
+        return tagged(
+          {
+            documentId: "doc-core-18",
+            locale: "zh-CN",
+            workingCopyVersion: 3,
+            approvedRevision: null,
+            title: "T018 真实模式结构页快捷操作检查",
+            audience: "Customer",
+            applicableProductVersionIds: [],
+            body: t018DraftBody,
+          },
+          '"3"',
+        );
+      if (
+        method === "GET" &&
+        path.startsWith("/api/v1/documents/doc-core-18/editorial")
+      )
+        return tagged(
+          {
+            documentId: "doc-core-18",
+            locale: "zh-CN",
+            editorialState: "draft",
+            reviewRevision: null,
+            approvedRevision: null,
+            decisions: [],
+          },
+          '"ed-18"',
+        );
+      if (
+        method === "GET" &&
+        path === "/api/v1/projects/project-airplm/permissions"
+      )
+        return json({
+          principalId: "user-admin",
+          organizationId: "org-1",
+          projectId: "project-airplm",
+          spaceId: "space-core-18",
+          mode: "inherit",
+          actions: ["read", "edit", "submit_review", "manage_project"],
+          sources: [
+            {
+              scope: "project",
+              scopeId: "project-airplm",
+              role: "administrator",
+              inherited: true,
+            },
+          ],
+        });
+      if (method === "GET" && path === "/api/v1/projects/project-airplm")
+        return json({
+          projectId: "project-airplm",
+          organizationId: "org-1",
+          name: "AirPLM",
+          lifecycle: "active",
+          defaultLocale: "zh-CN",
+          authorization: t018Auth,
+        });
+      if (
+        method === "GET" &&
+        path === "/api/v1/projects/project-airplm/versions"
+      )
+        return json({ items: [], nextCursor: null });
+      if (method === "GET" && path === "/api/v1/assets/ast-core-18")
+        return tagged(
+          {
+            assetId: "ast-core-18",
+            projectId: "project-airplm",
+            name: "t018_core_photo.png",
+            defaultAltText: "T018 真实模式素材默认描述",
+            currentVersion: 1,
+            authorization: t018Auth,
+          },
+          '"ast-core-18-1"',
+        );
+      const t018Content = path.match(
+        /^\/api\/v1\/assets\/([^/]+)\/versions\/(\d+)\/content$/,
+      );
+      if (method === "GET" && t018Content)
+        return json({
+          assetId: "ast-core-18",
+          version: 1,
+          mediaType: "image/png",
+          byteSize: 74,
+          sha256:
+            "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+          createdAt: "2026-10-23T09:00:00Z",
+          content: T016_PNG_8X8_BASE64,
+        });
+      return route.fallback();
+    });
+
+    await page.goto(
+      `${baseUrl}/#/project/airplm/spaces?spaceId=space-core-18&tab=structure`,
+    );
+    await page.getByRole("button", { name: "连接 Core API" }).click();
+    const t018Connect = page.getByRole("dialog", { name: "连接 Core API" });
+    await t018Connect.waitFor();
+    await t018Connect.getByLabel("Bearer 凭证").fill(t018Token);
+    t018Connected = true;
+    await t018Connect.getByRole("button", { name: "连接并加载" }).click();
+    await page
+      .locator("div.cursor-pointer", {
+        hasText: "T018 真实模式结构页快捷操作检查",
+      })
+      .waitFor({ timeout: 15000 });
+    await page
+      .locator("div.cursor-pointer", {
+        hasText: "T018 真实模式结构页快捷操作检查",
+      })
+      .click();
+    await page.getByRole("button").filter({ hasText: "进入编辑器" }).click();
+    assert.equal(
+      await page.evaluate(() => window.location.hash),
+      "#/project/project-airplm/documents?documentId=doc-core-18&locale=zh-CN&context=col-core-18",
+      "the real-mode quick action is never polluted with demo=editor",
+    );
+    await page
+      .getByRole("textbox", { name: "文档正文" })
+      .waitFor({ timeout: 15000 });
+
+    await page.goBack();
+    await page
+      .locator("div.cursor-pointer", {
+        hasText: "T018 真实模式结构页快捷操作检查",
+      })
+      .waitFor({ timeout: 15000 });
+    await page
+      .locator("div.cursor-pointer", {
+        hasText: "T018 真实模式结构页快捷操作检查",
+      })
+      .click();
+    await page.getByRole("button").filter({ hasText: "只读预览" }).click();
+    assert.match(
+      await page.evaluate(() => window.location.hash),
+      /documentId=doc-core-18&locale=zh-CN&mode=preview&context=col-core-18/,
+    );
+    assert.equal(
+      (await page.evaluate(() => window.location.hash)).includes("demo="),
+      false,
+    );
+    await page.getByTestId("preview-banner").waitFor();
+    await page
+      .getByRole("textbox", { name: "文档正文" })
+      .waitFor({ timeout: 15000 });
+    assert.equal(
+      await page
+        .getByRole("textbox", { name: "文档正文" })
+        .getAttribute("contenteditable"),
+      "false",
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "保存草稿", exact: true }).count(),
+      0,
+    );
+    await page
+      .locator(
+        '.tiptap [data-block-id="t018-photo"] img[data-image-display-state="image"]',
+      )
+      .waitFor({ timeout: 15000 });
+    assert(
+      await page.evaluate(() => {
+        const img = /** @type {HTMLImageElement | null} */ (
+          document.querySelector(
+            '.tiptap [data-block-id="t018-photo"] img[data-image-display-state="image"]',
+          )
+        );
+        return !!img && img.complete && img.naturalWidth === 8;
+      }),
+      "the real-mode preview renders the contract asset bytes read-only",
+    );
+    await shot(
+      "structure-quick-actions-preview-core",
+      "只读预览（真实模式，共享 CoreConnection 凭证）：导航无 demo 参数，WorkingCopy 只读渲染真实素材字节，编辑专属操作全部隐藏",
+      "P2-T018-",
+    );
+    await page.unroute("**/api/v1/**");
+    console.log(
+      "PASS: P2-T018 structure quick actions — the inspector's enter-editor and read-only-preview buttons navigate with the working caliber (demo=editor only in fixture mode, never in real mode; the clicked membership rides along as the Active Context), the mode=preview view renders the latest WorkingCopy read-only with save/submit/archive/autosave and the block handle hidden, the non-publication-snapshot banner and Esc/exit path present, P2-T017 image bytes keep rendering, and archived degradation stays unit-covered",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

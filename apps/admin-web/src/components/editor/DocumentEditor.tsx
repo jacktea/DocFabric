@@ -48,6 +48,7 @@ import {
   DraftRecoveryStore,
   recoveryScope,
 } from "../../editor/draftRecovery.ts";
+import { exitPreviewHash, parsePreviewMode } from "../../editor/previewMode.ts";
 import {
   coreBaseUrl,
   coreHeaders,
@@ -440,6 +441,15 @@ function EditorWorkspace({
   const hashParams = new URLSearchParams(
     window.location.hash.split("?")[1] ?? "",
   );
+  // P2-T018 read-only draft preview: the latest WorkingCopy rendered with
+  // editable=false. Editor-only actions are hidden, the read-only context
+  // toolbar stays, and Esc/the exit button drops mode=preview from the hash
+  // (the workspace key remounts the working editor). The preview is the
+  // current draft content — never a publication snapshot (Phase 3 scope).
+  const previewMode = parsePreviewMode(window.location.hash);
+  const exitPreview = useCallback(() => {
+    window.location.hash = exitPreviewHash(window.location.hash);
+  }, []);
   const [viewMode, setViewMode] = useState<"editor" | "review">(
     hashParams.get("mode") === "review" ? "review" : "editor",
   );
@@ -603,7 +613,7 @@ function EditorWorkspace({
     {
       extensions: createEditorExtensions(imageDisplay),
       content: initialContent,
-      editable: s.writable,
+      editable: s.writable && !previewMode,
       enableContentCheck: true,
       editorProps: {
         attributes: {
@@ -636,7 +646,12 @@ function EditorWorkspace({
         },
       },
       onCreate: ({ editor: e }) => syncFloating(e),
-      onUpdate: ({ editor: e }) => {
+      onUpdate: ({ editor: e, transaction }) => {
+        // setEditable emits an update with an empty transaction too, and a
+        // non-editable view cannot hold user content input: only a real doc
+        // change marks the draft dirty (the P2-T018 read-only preview must
+        // never write a recovery cache or trigger an autosave).
+        if (!transaction.docChanged || !e.isEditable) return;
         try {
           s.change(s.draft.title, editorJSON(e));
         } catch {
@@ -693,11 +708,24 @@ function EditorWorkspace({
   }, [s, refresh]);
   useEffect(() => {
     editor?.setEditable(
-      s.writable && !s.busy && !s.pendingOperation && !s.recoveryPending,
+      !previewMode &&
+        s.writable &&
+        !s.busy &&
+        !s.pendingOperation &&
+        !s.recoveryPending,
     );
-  }, [editor, s, s.busy, s.pendingOperation, s.writable, s.recoveryPending]);
+  }, [
+    editor,
+    s,
+    s.busy,
+    s.pendingOperation,
+    s.writable,
+    s.recoveryPending,
+    previewMode,
+  ]);
   useEffect(() => {
     if (
+      previewMode ||
       !s.dirty ||
       s.blocked ||
       s.busy ||
@@ -735,8 +763,21 @@ function EditorWorkspace({
     };
     const keyboard = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        // Read-only preview never saves; the browser's own dialog is fine.
+        if (previewMode) return;
         event.preventDefault();
         void run(() => s.save());
+        return;
+      }
+      // Esc is the keyboard exit of the read-only preview; an open dialog
+      // keeps its own Escape handling and must not be closed twice.
+      if (
+        previewMode &&
+        event.key === "Escape" &&
+        !document.querySelector("dialog")
+      ) {
+        event.preventDefault();
+        exitPreview();
       }
     };
     window.addEventListener("beforeunload", unload);
@@ -747,7 +788,7 @@ function EditorWorkspace({
       window.removeEventListener("hashchange", navigate, true);
       window.removeEventListener("keydown", keyboard);
     };
-  }, [s, run]);
+  }, [s, run, previewMode, exitPreview]);
   useEffect(() => {
     if (menu)
       menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
@@ -849,8 +890,14 @@ function EditorWorkspace({
     if (rect.right > bounds.right)
       el.style.left = `${Math.max(0, menuAnchor.left - (rect.right - bounds.right) - 8)}px`;
   }, [menu, menuAnchor]);
+  // Preview disables every editing affordance: title input, floating handle,
+  // contextual toolbar, insert/block menus and the bubble all key off this.
   const disabled =
-    !s.writable || s.busy || s.pendingOperation || s.recoveryPending;
+    previewMode ||
+    !s.writable ||
+    s.busy ||
+    s.pendingOperation ||
+    s.recoveryPending;
   const bubbleVisible =
     !!bubbleAnchor &&
     selection &&
@@ -1167,22 +1214,26 @@ function EditorWorkspace({
   return (
     <>
       <div className="editor-actionbar border-b flex items-center flex-wrap gap-1 px-3 py-2">
-        <button
-          className={actionClass}
-          aria-label="撤销"
-          disabled={disabled || !undo(editor.state)}
-          onClick={() => undo(editor.state, editor.view.dispatch)}
-        >
-          ↶
-        </button>
-        <button
-          className={actionClass}
-          aria-label="重做"
-          disabled={disabled || !redo(editor.state)}
-          onClick={() => redo(editor.state, editor.view.dispatch)}
-        >
-          ↷
-        </button>
+        {!previewMode && (
+          <>
+            <button
+              className={actionClass}
+              aria-label="撤销"
+              disabled={disabled || !undo(editor.state)}
+              onClick={() => undo(editor.state, editor.view.dispatch)}
+            >
+              ↶
+            </button>
+            <button
+              className={actionClass}
+              aria-label="重做"
+              disabled={disabled || !redo(editor.state)}
+              onClick={() => redo(editor.state, editor.view.dispatch)}
+            >
+              ↷
+            </button>
+          </>
+        )}
         <button
           className={actionClass}
           aria-pressed={focus}
@@ -1201,20 +1252,24 @@ function EditorWorkspace({
           空间上下文
         </button>
         <span className="flex-1" />
-        <button
-          className={actionClass}
-          disabled={disabled || s.blocked || s.offline || !s.dirty}
-          onClick={() => void run(() => s.save())}
-        >
-          保存草稿
-        </button>
-        <button
-          className="editor-primary"
-          disabled={disabled || !s.canSubmit || s.blocked || s.offline}
-          onClick={() => setModal("submit")}
-        >
-          提交审核
-        </button>
+        {!previewMode && (
+          <>
+            <button
+              className={actionClass}
+              disabled={disabled || s.blocked || s.offline || !s.dirty}
+              onClick={() => void run(() => s.save())}
+            >
+              保存草稿
+            </button>
+            <button
+              className="editor-primary"
+              disabled={disabled || !s.canSubmit || s.blocked || s.offline}
+              onClick={() => setModal("submit")}
+            >
+              提交审核
+            </button>
+          </>
+        )}
         {s.isInReview && (
           <button
             className={actionClass}
@@ -1229,13 +1284,15 @@ function EditorWorkspace({
         <button className={actionClass} onClick={() => void historyOpen()}>
           修订历史
         </button>
-        <button
-          className={actionClass}
-          disabled={disabled || s.blocked || s.offline}
-          onClick={() => setModal("archive")}
-        >
-          归档
-        </button>
+        {!previewMode && (
+          <button
+            className={actionClass}
+            disabled={disabled || s.blocked || s.offline}
+            onClick={() => setModal("archive")}
+          >
+            归档
+          </button>
+        )}
         <button
           className={actionClass}
           aria-expanded={propertiesOpen}
@@ -1244,7 +1301,22 @@ function EditorWorkspace({
           属性
         </button>
       </div>
-      {s.cacheWarning && (
+      {previewMode && (
+        <div
+          role="status"
+          data-testid="preview-banner"
+          className="p-3 bg-slate-100 text-sm border-b flex flex-wrap items-center gap-x-3 gap-y-1"
+        >
+          <span>
+            只读预览 ·
+            当前草稿内容（最新工作副本），非发布快照；发布预览由站点构建提供
+          </span>
+          <button className={actionClass} onClick={exitPreview}>
+            退出预览 (Esc)
+          </button>
+        </div>
+      )}
+      {!previewMode && s.cacheWarning && (
         <div role="alert" className="p-3 bg-amber-50 text-sm">
           {s.cacheWarning}
         </div>
@@ -1254,7 +1326,7 @@ function EditorWorkspace({
           离线 · 自动保存暂停，联网后需核对服务器草稿
         </div>
       )}
-      {s.recoveryPending && (
+      {!previewMode && s.recoveryPending && (
         <div role="alert" className="p-3 bg-indigo-50 text-sm space-y-2">
           <p>
             发现本地未保存草稿。请明确选择恢复或丢弃；未自动覆盖服务器内容。
@@ -1424,23 +1496,28 @@ function EditorWorkspace({
                 <span className="text-amber-700">
                   {stateNames[s.snapshot.editorial.value.editorialState]}
                 </span>
-                <span>·</span>
-                <span data-testid="save-status">
-                  {s.busy
-                    ? "处理中…"
-                    : s.savingDraft
-                      ? "正在保存…"
-                      : s.blocked
-                        ? "保存已暂停"
-                        : s.dirty
-                          ? "未保存"
-                          : "已保存"}
-                </span>
+                {!previewMode && (
+                  <>
+                    <span>·</span>
+                    <span data-testid="save-status">
+                      {s.busy
+                        ? "处理中…"
+                        : s.savingDraft
+                          ? "正在保存…"
+                          : s.blocked
+                            ? "保存已暂停"
+                            : s.dirty
+                              ? "未保存"
+                              : "已保存"}
+                    </span>
+                  </>
+                )}
                 <span>
-                  · 基于批准修订{" "}
-                  {s.draft.expectedApprovedRevision
-                    ? `#${s.draft.expectedApprovedRevision}`
-                    : "无"}
+                  · {previewMode ? "预览为当前草稿内容" : "基于批准修订"}{" "}
+                  {!previewMode &&
+                    (s.draft.expectedApprovedRevision
+                      ? `#${s.draft.expectedApprovedRevision}`
+                      : "无")}
                 </span>
                 {s.isInReview && (
                   <>

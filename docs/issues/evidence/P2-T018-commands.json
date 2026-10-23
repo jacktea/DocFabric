@@ -1,0 +1,156 @@
+{
+  "date": "2026-10-23",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "0dc7628dad9766f485a0dd26a9f9f022bfc14d12",
+  "branch": "codex/phase-3-publishing",
+  "owner": "ZCode (GLM-5.3-Flash)",
+  "notes": [
+    "registry.json was edited manually only; prettier was never run on it.",
+    "STATUS.md and GATES.md were not modified (batch closure belongs to the scheduler).",
+    "api/ contracts, backend/ migrations, generated code, fixture seeds and every P2-T016/P2-T017 deliverable were not modified.",
+    "All git operations were local; no push/merge/rebase/deploy.",
+    "The P2-T017 always-capture prefix in admin-editor-browser.mjs moved from P2-T017- to P2-T018-; historical PNGs are frozen and reused. The report.json diff vs HEAD is purely additive (16 inserted lines, 0 deleted) and no historical PNG was rewritten.",
+    "The known admin-editor-core.mjs line-816 site-table conflict was NOT modified; the real Core journey stays unverified past segment 2 because of it.",
+    "Two implementation defects found by the browser journey were fixed with real failure entries below: Tiptap 3.32 setEditable emits an update with an empty transaction, which must not mark the draft dirty."
+  ],
+  "commands": [
+    {
+      "command": "git status --short && git rev-parse HEAD && git branch --show-current",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "clean tree; baseline 0dc7628dad9766f485a0dd26a9f9f022bfc14d12 (P2-T017 closing commit) on codex/phase-3-publishing"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T017-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "{\"baseline\":\"9af6a78...\",\"status\":\"Done\",\"review\":\"self_review_passed\",\"changedFiles\":17,\"protectedFiles\":1197,\"newScreenshots\":4,\"historicalReportEntries\":99}"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "clean after the first implementation pass (structureActions.ts, previewMode.ts, SpaceContentStructureTab.tsx, DocumentEditor.tsx, new unit tests)"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "151/151 pass (141 baseline + 10 new P2-T018)"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "REAL FAILURE: prettier --check flagged scripts/admin-editor-browser.mjs after adding the P2-T018 journey segment"
+    },
+    {
+      "command": "pnpm exec prettier --write scripts/admin-editor-browser.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "formatting fix; no assertion changed"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "REAL FAILURE: prettier --check then flagged DocumentEditor.tsx, SpaceContentStructureTab.tsx and structure-quick-actions.test.ts"
+    },
+    {
+      "command": "pnpm exec prettier --write apps/admin-web/src/components/editor/DocumentEditor.tsx apps/admin-web/src/components/spaces/SpaceContentStructureTab.tsx apps/admin-web/src/tests/structure-quick-actions.test.ts apps/admin-web/src/components/spaces/structureActions.ts apps/admin-web/src/editor/previewMode.ts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "formatting fix; no logic change"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "lint clean (prettier check + gofmt + go vet + tsc project references)"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "151/151 pass after formatting"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web run build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "vite build ok (pre-existing chunk-size warning only)"
+    },
+    {
+      "command": "node scripts/admin-editor-browser.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "no-op: export-only module without a CLI entry; the issue's expected command is executed through node scripts/admin-web-screenshots.mjs (build dist + preview server + full journey)"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "REAL FAILURE: fixture leg timed out waiting for getByRole('button', { name: '进入编辑器', exact: true }) — the quick-action buttons carry the icon ligature inside their accessible name ('edit_document进入编辑器'), so exact-name matching cannot find them; fixed by matching with hasText filters (no assertion weakened: the same buttons are clicked and the same navigation asserted)"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm exec prettier --write scripts/admin-editor-browser.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "formatting fix after the locator change; pnpm lint exit 0"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "REAL FAILURE: 'the working editor is editable again after the preview' failed (contenteditable 'false' !== 'true') — Tiptap 3.32 setEditable(editable, emitUpdate = true) emits an update with an empty transaction (transaction: this.state.tr, docChanged=false) on every call, so the mount-time setEditable flip fired onUpdate → s.change → dirty → a generation-1 recovery cache was written by the preview session; the exit remount then found the cache (recoveryPending) and setEditable stayed false. Fixed in DocumentEditor.tsx onUpdate: skip updates without transaction.docChanged or with a non-editable editor"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit && PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test && PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "tsc clean, 151/151 tests, vite build ok after the isEditable-only first fix attempt"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "REAL FAILURE (same assertion): the isEditable guard alone was not enough — standalone probes were clean but the journey still wrote the cache at the FIRST editor mount (before the preview), because the setEditable(true) mount flip also emits (isEditable already true at emit time, so the guard passed). Temporary diagnostic probes (deleted afterwards) traced the write via a Storage.setItem stack hook to Editor.setEditable → emit('update') → onUpdate → s.change. Fixed by guarding on transaction.docChanged"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit && PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test && PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "tsc clean, 151/151 tests, vite build ok after the docChanged fix"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "full journey PASS: 82 screenshots, no page exceptions; P2-T018 segment asserts fixture enter-editor navigation (#/project/project-airplm/documents?documentId=doc-1&locale=zh-CN&demo=editor&context=col-admin-guide), the Active Context preservation (基线 §3), the context link sharing the same fixed caliber, the read-only preview (input ineffective, save/submit/archive/autosave-indicator/block-handle hidden, non-publication-snapshot banner, seeded image bytes rendering, context toolbar kept, Esc exit back to an editable editor) and the real-mode leg (shared CoreConnection credential, navigation without demo, read-only preview rendering the contract asset bytes). report.json is purely additive vs HEAD (16 insertions, 0 deletions); all historical PNGs frozen"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node scripts/admin-editor-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "KNOWN CONFLICT (registered, assertion NOT modified): fails exactly at line 816 'Core must never contain publication or site tables; approval does not publish' (actual '1' ≠ expected '0'; P3-T001 landed 0016_sites.sql). Segments 1-2 PASS; every later segment — including the real Core server editor journey — did not execute, so this task's real-server verification stays 未验证（已知冲突）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final lint clean"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final typecheck clean"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final 151/151 pass (141 baseline + 10 new P2-T018)"
+    }
+  ]
+}
