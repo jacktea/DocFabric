@@ -386,7 +386,24 @@ try {
     .getByLabel("站点名称", { exact: true })
     .fill("P3 真实帮助中心");
   await screenshot("create-dialog");
+  await page.route("**/api/v1/projects/project-airplm/sites", async (route) => {
+    if (route.request().method() === "POST")
+      await new Promise((r) => setTimeout(r, 800));
+    await route.continue();
+  });
   await page.getByRole("button", { name: "创建站点", exact: true }).click();
+  assert(
+    await page
+      .getByRole("dialog")
+      .getByLabel("站点名称", { exact: true })
+      .isDisabled(),
+  );
+  assert(
+    await page
+      .getByRole("dialog")
+      .getByLabel("负责人 User ID", { exact: true })
+      .isDisabled(),
+  );
   await page
     .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
     .waitFor();
@@ -401,7 +418,16 @@ try {
   await page
     .getByLabel("主题初始预设", { exact: true })
     .fill("developer-portal");
+  await page.route("**/api/v1/sites/*/draft", async (route) => {
+    await new Promise((r) => setTimeout(r, 800));
+    await route.continue();
+  });
   await page.getByRole("button", { name: "保存站点草稿", exact: true }).click();
+  assert(
+    await page
+      .getByRole("button", { name: "连接 Core API", exact: true })
+      .isDisabled(),
+  );
   await page
     .getByText("已保存到站点草稿；当前 Publication 保持不变。", { exact: true })
     .waitFor();

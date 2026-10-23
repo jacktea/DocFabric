@@ -217,6 +217,42 @@
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "exitCode": 0,
       "summary": "No whitespace errors."
+    },
+    {
+      "command": "git commit -m 'feat(publishing): implement Site drafts, owners and overview pins'",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Review candidate 041d63a1288a72d41871d444a11da7fb3819aaa2; 67 scoped files; working tree was clean immediately after commit."
+    },
+    {
+      "command": "git ls-remote origin refs/heads/main",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Verified remote main remains exactly f38fa437e92bf12bde30180accd355ad0681c6c8."
+    },
+    {
+      "command": "pnpm --dir apps/admin-web build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Review correction: disabled connection switching during writes and create-form editing while pending; TypeScript/Vite build passed."
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Review correction verified with delayed real upstream POST/PUT: create controls disabled while pending and connection button disabled during draft save; all 70 exchanges and original journeys passed."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Root lint after review correction passed."
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Review correction: 126 / 126 admin tests passed."
     }
   ]
 }

@@ -220,7 +220,11 @@ export function SiteManagementView({
             </p>
           </div>
           <div className="flex gap-2">
-            <button className={buttonClass} onClick={() => setConnect(true)}>
+            <button
+              className={buttonClass}
+              disabled={busy}
+              onClick={() => setConnect(true)}
+            >
               连接 Core API
             </button>
             {!selected && (
@@ -919,6 +923,7 @@ export function SiteManagementView({
               站点名称
               <input
                 name="name"
+                disabled={busy}
                 autoFocus
                 required
                 maxLength={200}
@@ -927,7 +932,7 @@ export function SiteManagementView({
             </label>
             <label className="block text-sm">
               创建模板
-              <select name="template" className={fieldClass}>
+              <select name="template" className={fieldClass} disabled={busy}>
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -939,6 +944,7 @@ export function SiteManagementView({
               负责人 User ID
               <input
                 name="owner"
+                disabled={busy}
                 required
                 defaultValue={context.project.authorization.principalId}
                 className={fieldClass}
