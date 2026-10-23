@@ -124,11 +124,20 @@ const target = after.issues.find((i) => i.id === "P2-T016");
 const oldTarget = before.issues.find((i) => i.id === "P2-T016");
 assert.equal(target.specification, "execution");
 assert.equal(target.owner, "ZCode (GLM-5.3-Flash)");
-assert(["In Progress", "Review"].includes(target.status));
+assert(["In Progress", "Review", "Done"].includes(target.status));
 if (target.status === "Review") {
   assert.equal(target.review, "not_started", "Done stays with the scheduler");
   for (const key of Object.keys(oldTarget)) {
     if (!["status", "owner"].includes(key))
+      assert.deepEqual(target[key], oldTarget[key], "field " + key);
+  }
+}
+// Lifecycle: only the status/review/owner fields may move (claim + closure
+// after the cross-context self review; mirrors the P3-T001 audit pattern).
+if (target.status === "Done") {
+  assert.equal(target.review, "self_review_passed");
+  for (const key of Object.keys(oldTarget)) {
+    if (!["status", "review", "owner"].includes(key))
       assert.deepEqual(target[key], oldTarget[key], "field " + key);
   }
 }
