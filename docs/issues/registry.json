@@ -914,10 +914,10 @@
       "phase": 2,
       "epic": "P2-E05",
       "title": "提示块（Callout）类型视觉区分与切换生效",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": ["P1-EXIT", "P2-T005", "P2-T006"],
-      "owner": null,
+      "owner": "ZCode (GLM-5.3-Flash)",
       "review": "not_started",
       "path": "phase-2/P2-T020.md"
     },

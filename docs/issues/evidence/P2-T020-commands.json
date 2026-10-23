@@ -1,0 +1,148 @@
+{
+  "date": "2026-10-23",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "1d64fe1c8acde0cc4a83f99f25734d8d97cd9eb6",
+  "branch": "codex/phase-3-publishing",
+  "owner": "ZCode (GLM-5.3-Flash)",
+  "notes": "P2-E05 fifth item. Real failures are recorded verbatim; the admin-editor-core failure at line 816-818 is the registered known conflict (assertion untouched). Both journey runs passed on the first try; the intermediate test/tsc/lint failures are the real development failure/fix chain.",
+  "commands": [
+    {
+      "command": "git status --short && git rev-parse HEAD && git branch --show-current",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "clean tree; baseline 1d64fe1c8acde0cc4a83f99f25734d8d97cd9eb6 (P2-T019 closing commit) on codex/phase-3-publishing"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T019-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "{\"cwd\":\"/Users/xiaogang/github/jacktea/DocFabric\",\"baseline\":\"7dc3dae199d1bdf570179638b29216faf0476e3f\",\"status\":\"Done\",\"review\":\"self_review_passed\",\"changedFiles\":14,\"protectedFiles\":1216,\"newScreenshots\":3,\"historicalReportEntries\":105}"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "real failure: 5 type errors — callout-kind.test.ts findCallout closure assignment narrows to never (4 sites) and back.value.content possibly undefined; fixed with an array collector plus the established assert.ok + if-guard narrowing"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "clean after the narrowing fixes"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "real failure #1: the offline-icon assertion doesNotMatch(/https?:\\/\\//) also hit the data-URI's xmlns='http://www.w3.org/2000/svg' XML namespace identifier (an identifier, not a network request); assertion retargeted to url(\"https?:"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "real failure #2: the test documents used the KDoc node shape (id at node level) instead of the Tiptap shape (id inside attrs) — schema.nodeFromJSON dropped the id (attrs.id=null) and tiptapToKdoc flagged the node-level id as unexpected_property; documents rebuilt in the Tiptap shape (attrs {id, kind})"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "164/164 pass (159 baseline + 5 new callout-kind tests), 0 fail"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "tsc && vite build ok (pre-existing chunk-size warning only); dist rebuilt for the journey"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "first full journey run PASS: all P2-T005..T019 segments plus the new P2-T020 segment (read-only preview leg, fixture switch/build leg, snippet preview leg); 88 screenshots (3 new P2-T020-* captured, historical frozen PNGs reused byte-identical), report.json purely additive (+24/-0), no page exceptions"
+    },
+    {
+      "command": "pnpm exec prettier --write scripts/admin-editor-browser.mjs apps/admin-web/src/tests/callout-kind.test.ts apps/admin-web/src/components/editor/editor.css",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "formatting fix (editor.css already clean); no assertion changed"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 2,
+      "result": "real failure: tsc checkJs on the journey script — t020Styles indexed by a plain string needs a Record signature, and t020Pick/t020SnippetStyle results are possibly null; fixed with a JSDoc Record type and a t020Require narrowing helper (assert.ok + return)"
+    },
+    {
+      "command": "pnpm exec prettier --write scripts/admin-editor-browser.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "reformat after the t020Require refactor; no assertion changed"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "full toolchain lint OK (prettier + admin-web tsc + kdoc validator + gofmt + go vet)"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final delivered-state rerun PASS: 16 PASS lines (rich fixture + P2-T005..T020 segments + summary), 88 screenshots, report.json purely additive (+24/-0 vs HEAD), historical frozen PNGs untouched"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final rerun: tests 164 / pass 164 / fail 0"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final rerun: clean"
+    },
+    {
+      "command": "node scripts/admin-editor-browser.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "no-op: export-only module without a CLI entry; the issue's expected command runs via node scripts/admin-web-screenshots.mjs"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node scripts/admin-editor-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "known conflict: fails exactly at the registered line 816-818 assertion 'Core must never contain publication or site tables; approval does not publish' ('1' !== '0', the P3-T001 sites table); the 2 preceding segments PASS, everything after is not executed — assertion left untouched for the Phase 3 task"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T020-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "real failure: the issue-document baseline assertion expected the 12-char hash prefix 1d64fe1c8acd but the Execution Record carried the short form 1d64fe1c; fixed the record to the 13-char form 1d64fe1c8acde (P2-T019 doc style)"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T020-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "{\"cwd\":\"/Users/xiaogang/github/jacktea/DocFabric\",\"baseline\":\"1d64fe1c8acde0cc4a83f99f25734d8d97cd9eb6\",\"status\":\"Review\",\"review\":\"not_started\",\"changedFiles\":12,\"protectedFiles\":1225,\"newScreenshots\":3,\"historicalReportEntries\":108}"
+    },
+    {
+      "command": "pnpm exec prettier --check docs/issues/evidence/P2-T020.md docs/issues/evidence/P2-T020-commands.json docs/issues/evidence/P2-T020-audit.mjs docs/issues/phase-2/P2-T020.md",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "evidence files prettier-clean (registry.json deliberately never formatted)"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final rerun at the delivered state: exit 0"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final rerun: tests 164 / pass 164 / fail 0"
+    }
+  ]
+}

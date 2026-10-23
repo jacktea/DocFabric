@@ -37,7 +37,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T019-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T020-" && fs.existsSync(file)) {
       const existing = previousReport
         .filter(Boolean)
         .find((/** @type {{scenario:string}} */ r) => r.scenario === scenario);
@@ -3952,6 +3952,343 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page.unroute("**/api/v1/**");
     console.log(
       "PASS: P2-T019 task list checkboxes — task lists render a real clickable checkbox (computed list-style none vs disc, checkbox only inside task items), click-toggle is instant and undoable (Ctrl+Z/Ctrl+Shift+Z), Enter splits and Tab/Shift-Tab sink/lift task items, the block menu duplicates/moves/deletes the task list block with fresh ids and preserved checked state, the pure checkbox toggle flows through the dirty/autosave gate into the wire KDoc (checked=true) and survives save→reopen, and the read-only preview keeps the checkbox inert with zero write side effects",
+    );
+    // P2-T020: callout kinds — the switch command already wrote data-kind, but
+    // zero CSS keyed on it (one shared blockquote/aside rule), so all four
+    // kinds rendered identically and indistinguishable from quotes. Expected
+    // computed values for every kind (border-left-color, background-color) —
+    // shared by the editor, the snippet preview and the read-only preview.
+    const t020Kinds = ["info", "tip", "warning", "danger"];
+    /** @type {Record<string, string[]>} */
+    const t020Styles = {
+      info: ["rgb(37, 99, 235)", "rgb(239, 246, 255)"],
+      tip: ["rgb(5, 150, 105)", "rgb(236, 253, 245)"],
+      warning: ["rgb(217, 119, 6)", "rgb(255, 251, 235)"],
+      danger: ["rgb(220, 38, 38)", "rgb(254, 242, 242)"],
+    };
+    const t020QuoteStyle = ["rgb(188, 177, 237)", "rgb(245, 243, 255)"];
+    const t020Pick = (/** @type {string} */ selector) =>
+      page.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return null;
+        const cs = getComputedStyle(el);
+        const icon = getComputedStyle(el, "::before");
+        return {
+          border: cs.borderLeftColor,
+          bg: cs.backgroundColor,
+          iconBg: icon.backgroundColor,
+          iconMask: icon.maskImage || icon.webkitMaskImage || "",
+          iconWidth: icon.width,
+        };
+      }, selector);
+    /** t020Pick narrowing: the block must really render before its style is read. */
+    const t020Require = (
+      /** @type {{ border: string, bg: string, iconBg: string, iconMask: string, iconWidth: string } | null} */ style,
+      /** @type {string} */ label,
+    ) => {
+      assert.ok(style, label + " must render");
+      return style;
+    };
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    // Read-only preview leg first: the session-shared CoreConnection is still
+    // connected from the T018 leg, so route mocks + a plain goto render the
+    // preview (a distinct documentId forces a fresh route mount).
+    const t020Snapshot = await new FixtureEditorService().load(
+      "doc-1",
+      "zh-CN",
+    );
+    t020Snapshot.document = {
+      ...t020Snapshot.document,
+      documentId: "doc-020",
+    };
+    const t020Callout = (
+      /** @type {string} */ id,
+      /** @type {string} */ kind,
+      /** @type {string} */ text,
+    ) => ({
+      type: "callout",
+      id,
+      attrs: { kind },
+      content: [
+        {
+          type: "paragraph",
+          id: `${id}-p`,
+          content: [{ type: "text", text }],
+        },
+      ],
+    });
+    t020Snapshot.draft.value.body = {
+      schema: "kdoc",
+      version: 1,
+      type: "document",
+      content: [
+        {
+          type: "blockquote",
+          id: "t020-quote",
+          content: [
+            {
+              type: "paragraph",
+              id: "t020-quote-p",
+              content: [
+                {
+                  type: "text",
+                  text: "引用内容：外部标准原文摘录，不属于提示块。",
+                },
+              ],
+            },
+          ],
+        },
+        t020Callout(
+          "t020-c-info",
+          "info",
+          "信息提示：集合用于组织同一文档的多个入口。",
+        ),
+        t020Callout(
+          "t020-c-tip",
+          "tip",
+          "建议提示：先在预览环境验证站点配置。",
+        ),
+        t020Callout(
+          "t020-c-warning",
+          "warning",
+          "警告提示：批量变更前须取得双重授权。",
+        ),
+        t020Callout(
+          "t020-c-danger",
+          "danger",
+          "危险提示：未经授权的数据调取将被审计固化。",
+        ),
+      ],
+    };
+    await page.route("**/api/v1/**", async (route) => {
+      const pathname = new URL(route.request().url()).pathname;
+      let value = t020Snapshot.document;
+      if (pathname.endsWith("/draft")) {
+        value = t020Snapshot.draft.value;
+      } else if (pathname.endsWith("/editorial"))
+        value = t020Snapshot.editorial.value;
+      else if (pathname.endsWith("/permissions"))
+        value = { actions: t020Snapshot.actions };
+      else if (pathname.includes("/spaces/"))
+        value = { name: "T020 fixture Space", lifecycle: "active" };
+      else if (pathname.includes("/collections/"))
+        value = { name: "Collection" };
+      else if (pathname.includes("/projects/")) value = { lifecycle: "active" };
+      await route.fulfill({ json: value, headers: { ETag: '"t020-v1"' } });
+    });
+    await page.goto(
+      `${baseUrl}/#/project/airplm/documents?documentId=doc-020&mode=preview`,
+    );
+    await page.getByTestId("preview-banner").waitFor({ timeout: 15000 });
+    await page
+      .getByRole("textbox", { name: "文档正文" })
+      .waitFor({ timeout: 15000 });
+    assert.equal(
+      await page
+        .getByRole("textbox", { name: "文档正文" })
+        .getAttribute("contenteditable"),
+      "false",
+      "the preview renders read-only",
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "保存草稿", exact: true }).count(),
+      0,
+      "save stays hidden in the preview",
+    );
+    assert.equal(
+      await page.getByLabel("提示类型").count(),
+      0,
+      "the kind switch is an editing action and stays hidden in the preview",
+    );
+    assert.equal(
+      await page.locator('.tiptap blockquote[data-node="blockquote"]').count(),
+      1,
+    );
+    assert.equal(
+      await page.locator('.tiptap aside[data-node="callout"]').count(),
+      4,
+    );
+    for (const kind of t020Kinds) {
+      const style = t020Require(
+        await t020Pick(`.tiptap aside[data-block-id="t020-c-${kind}"]`),
+        `the ${kind} callout`,
+      );
+      assert.deepEqual(
+        [style.border, style.bg],
+        t020Styles[kind],
+        `the preview renders the ${kind} kind with its own visuals`,
+      );
+      assert.equal(style.iconBg, t020Styles[kind][0]);
+      assert.match(style.iconMask, /data:image\/svg\+xml/);
+      assert.equal(style.iconWidth, "17px");
+    }
+    const t020PreviewQuote = t020Require(
+      await t020Pick('.tiptap blockquote[data-block-id="t020-quote"]'),
+      "the preview quote",
+    );
+    assert.deepEqual(
+      [t020PreviewQuote.border, t020PreviewQuote.bg],
+      t020QuoteStyle,
+      "the preview quote keeps its own violet style",
+    );
+    await shot(
+      "callout-preview-readonly",
+      "只读预览（真实模式 route 仿真）：类型下拉等编辑操作隐藏，四类提示与引用照常按各自视觉渲染",
+      "P2-T020-",
+    );
+    await page.unroute("**/api/v1/**");
+    // Fixture leg: switch kinds on a live callout — only the dropdown moves,
+    // no reselect/reload — then build quote + all four kinds in one screen.
+    await page.goto(url("empty"));
+    await page.reload();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    const t020Discard = page.getByRole("button", {
+      name: "丢弃缓存并重新加载",
+    });
+    if ((await t020Discard.count()) > 0) {
+      page.once("dialog", (d) => d.accept());
+      await t020Discard.click();
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
+    await page.getByRole("textbox", { name: "文档正文" }).click();
+    await page.keyboard.type("/");
+    await page.getByRole("menu", { name: "插入内容" }).waitFor();
+    await page
+      .getByRole("menuitem", { name: "提示 Callout", exact: true })
+      .click();
+    await page.keyboard.type("信息提示：集合不形成权限边界。");
+    const t020Aside = page
+      .locator('.tiptap aside[data-node="callout"]')
+      .first();
+    await t020Aside.waitFor();
+    assert.equal(
+      await t020Aside.getAttribute("data-kind"),
+      "info",
+      "a new callout starts as info",
+    );
+    const t020Select = page.getByLabel("提示类型");
+    for (const kind of t020Kinds) {
+      await t020Select.selectOption(kind);
+      assert.equal(
+        await t020Aside.getAttribute("data-kind"),
+        kind,
+        `selecting ${kind} applies immediately`,
+      );
+      const style = t020Require(
+        await t020Pick('.tiptap aside[data-node="callout"]'),
+        "the callout",
+      );
+      assert.deepEqual(
+        [style.border, style.bg],
+        t020Styles[kind],
+        `computed style switches to ${kind} without reselecting or reloading`,
+      );
+      assert.equal(style.iconBg, t020Styles[kind][0]);
+      assert.match(style.iconMask, /data:image\/svg\+xml/);
+    }
+    await t020Select.selectOption("info");
+    // Quote via the handle: lands after the callout and keeps its own style.
+    const t020InsertBlock = page.getByRole("button", {
+      name: "插入内容块",
+      exact: true,
+    });
+    await t020Aside.hover();
+    await t020InsertBlock.hover();
+    await t020InsertBlock.click();
+    await page.getByRole("menuitem", { name: "引用", exact: true }).click();
+    await page
+      .locator('.tiptap blockquote[data-node="blockquote"] p')
+      .first()
+      .click();
+    await page.keyboard.type("引用内容：外部标准原文。");
+    const t020QuoteLoc = page.locator(
+      '.tiptap blockquote[data-node="blockquote"]',
+    );
+    await t020QuoteLoc.waitFor();
+    // Three more callouts after the quote: tip, warning, danger.
+    const t020Asides = page.locator('.tiptap aside[data-node="callout"]');
+    for (const [index, [kind, text]] of [
+      ["tip", "建议提示：先在预览环境验证站点配置。"],
+      ["warning", "警告提示：批量变更前须取得双重授权。"],
+      ["danger", "危险提示：未经授权的数据调取将被审计固化。"],
+    ].entries()) {
+      await t020Asides.nth(index).hover();
+      await t020InsertBlock.hover();
+      await t020InsertBlock.click();
+      await page
+        .getByRole("menuitem", { name: "提示 Callout", exact: true })
+        .click();
+      await t020Asides.nth(index + 1).waitFor();
+      await t020Asides
+        .nth(index + 1)
+        .locator("p")
+        .first()
+        .click();
+      await page.keyboard.type(text);
+      await page.getByLabel("提示类型").selectOption(kind);
+    }
+    assert.equal(await t020Asides.count(), 4);
+    assert.equal(await t020QuoteLoc.count(), 1);
+    assert.deepEqual(
+      await t020Asides.evaluateAll((nodes) =>
+        nodes.map((n) => n.getAttribute("data-kind")),
+      ),
+      ["info", "tip", "warning", "danger"],
+    );
+    const t020Borders = [];
+    for (let i = 0; i < 4; i++)
+      t020Borders.push(
+        await t020Asides
+          .nth(i)
+          .evaluate((el) => getComputedStyle(el).borderLeftColor),
+      );
+    assert.deepEqual(
+      t020Borders,
+      t020Kinds.map((k) => t020Styles[k][0]),
+      "each kind block shows exactly its accent border in the editor",
+    );
+    const t020EditorQuoteBorder = await t020QuoteLoc.evaluate(
+      (el) => getComputedStyle(el).borderLeftColor,
+    );
+    assert.equal(t020EditorQuoteBorder, t020QuoteStyle[0]);
+    assert.equal(
+      new Set([...t020Borders, t020EditorQuoteBorder]).size,
+      5,
+      "quote + four callout kinds are pairwise distinct within one screen",
+    );
+    await shot(
+      "callout-kinds-vs-quote",
+      "四类提示（信息/建议/警告/危险）与引用在一屏内各自左边框、底色与图标可区分",
+      "P2-T020-",
+    );
+    // Reusable-content preview: the snippet body preview shares the same
+    // `.tiptap` scope, so the warning callout renders identically there.
+    await page.goto(
+      `${baseUrl}/#/project/airplm/snippets?selected=snp-security-disclaimer&demo=fixture`,
+    );
+    await page.getByRole("heading", { name: "复用内容" }).waitFor();
+    await page.getByText("片段详情与内容预览").waitFor();
+    const t020SnippetCallout =
+      '.snippet-body-preview .tiptap aside[data-kind="warning"]';
+    await page.locator(t020SnippetCallout).waitFor();
+    const t020SnippetStyle = t020Require(
+      await t020Pick(t020SnippetCallout),
+      "the snippet preview callout",
+    );
+    assert.deepEqual(
+      [t020SnippetStyle.border, t020SnippetStyle.bg],
+      t020Styles.warning,
+      "the snippet preview renders the warning kind identically to the editor",
+    );
+    assert.equal(t020SnippetStyle.iconBg, t020Styles.warning[0]);
+    assert.match(t020SnippetStyle.iconMask, /data:image\/svg\+xml/);
+    await shot(
+      "callout-snippet-preview-warning",
+      "复用内容预览与编辑器内样式一致：warning 提示同款左边框、底色与离线图标",
+      "P2-T020-",
+    );
+    console.log(
+      "PASS: P2-T020 callout kinds — switching the kind dropdown updates data-kind and the computed border/background/icon immediately (no reselect, no reload), the quote keeps its own violet style and all five blocks are pairwise distinct in one screen, the snippet body preview renders the warning kind identically, and the read-only preview hides the kind switch while still rendering all four kinds with their offline SVG-mask icons",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

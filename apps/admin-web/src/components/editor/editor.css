@@ -163,12 +163,59 @@
   pointer-events: none;
   cursor: default;
 }
-.tiptap blockquote,
-.tiptap aside {
+/* P2-T020: quotes and callouts no longer share one rule. The blockquote keeps
+   the original violet quote style; the callout renders one of the four KDoc
+   kinds (the exact schema enum info/tip/warning/danger) with its own left
+   border, tinted background and icon. Icons reuse the Material Symbols paths
+   already shipped in components/common/Icon.tsx as inline data-URI CSS masks:
+   no external resource, no image element, so read-only previews render them
+   unchanged. Every rule scopes `.tiptap`, so the snippet body preview
+   (SnippetBodyPreview) inherits the identical rendering; it only tightens
+   margins below. Switching kind is a data-kind attribute update, so the new
+   variables and icon apply immediately without reselecting or reloading. */
+.tiptap blockquote {
   border-left: 3px solid #bcb1ed;
   background: #f5f3ff;
   padding: 14px 18px;
   border-radius: 5px;
+}
+.tiptap aside {
+  position: relative;
+  padding: 12px 18px 12px 44px;
+  border-left: 3px solid var(--callout-accent);
+  background: var(--callout-bg);
+  border-radius: 5px;
+}
+.tiptap aside::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 15px;
+  width: 17px;
+  height: 17px;
+  background-color: var(--callout-accent);
+  -webkit-mask: var(--callout-icon) center / contain no-repeat;
+  mask: var(--callout-icon) center / contain no-repeat;
+}
+.tiptap aside[data-kind="info"] {
+  --callout-accent: #2563eb;
+  --callout-bg: #eff6ff;
+  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z'/%3E%3C/svg%3E");
+}
+.tiptap aside[data-kind="tip"] {
+  --callout-accent: #059669;
+  --callout-bg: #ecfdf5;
+  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z'/%3E%3C/svg%3E");
+}
+.tiptap aside[data-kind="warning"] {
+  --callout-accent: #d97706;
+  --callout-bg: #fffbeb;
+  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z'/%3E%3C/svg%3E");
+}
+.tiptap aside[data-kind="danger"] {
+  --callout-accent: #dc2626;
+  --callout-bg: #fef2f2;
+  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z'/%3E%3C/svg%3E");
 }
 .tiptap pre {
   background: #142033;
@@ -484,7 +531,9 @@
   }
 }
 
-/* P2-T010 Snippet read-only body preview (management Inspector, revision history) */
+/* P2-T010 Snippet read-only body preview (management Inspector, revision history).
+   P2-T020: the four callout kinds render here identically to the editor — the
+   kind rules above scope `.tiptap`, so only the margins are tightened. */
 .snippet-body-preview .tiptap {
   font-size: 12.5px;
   line-height: 1.6;
