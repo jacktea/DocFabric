@@ -6,6 +6,12 @@ import { chromium } from "playwright";
 const fixtureModule = "../apps/admin-web/src/fixtures/editorFixture.ts";
 const { FixtureEditorService } = await import(fixtureModule);
 
+// Deterministic 8×8 red PNG (74 bytes, RGB, one IDAT) produced with node zlib;
+// a real non-1×1 image for the P2-T016 preview assertions (fixture seeds are
+// 1×1 transparent by design and stay untouched).
+const T016_PNG_8X8_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGN4YKqEFTEMLQkAkQpNwbhPX9AAAAAASUVORK5CYII=";
+
 /** @param {string} baseUrl @param {string} outputDir */
 export async function editorScreenshots(baseUrl, outputDir) {
   const browser = await chromium.launch({
@@ -31,7 +37,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T015-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T016-" && fs.existsSync(file)) {
       const existing = previousReport
         .filter(Boolean)
         .find((/** @type {{scenario:string}} */ r) => r.scenario === scenario);
@@ -1769,6 +1775,634 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page.setViewportSize({ width: 1440, height: 1000 });
     console.log(
       "PASS: P2-T015 documents UI — real-mode shared 401 state, connect dialog, honest unavailable calibers, keyboard saved-view activation, create through the formal operation, and three-breakpoint overflow guard",
+    );
+
+    // P2-T016: asset image real preview — grid, inspector and picker render
+    // actual immutable version bytes through service fetch → Blob URL. No
+    // filename guessing; the Core content endpoint URL never goes into
+    // <img src> because that request cannot carry the Authorization header.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
+    // Fixture path: the seeded 1×1 transparent PNGs render as real <img>
+    // elements (blank pixels are the honest seeded bytes). The two SVG-named
+    // seeds keep icon placeholders: their seeded bytes are the 1×1 PNG, which
+    // the browser refuses to decode as image/svg+xml — the decode-failure
+    // fallback (never a broken image) is the honest rendering of that known
+    // fixture inconsistency. Then a real non-1×1 upload and an immutable v2
+    // replacement prove byte-accurate previews end to end, plus objectURL
+    // revocation on the last unmount.
+    await page.goto(`${baseUrl}/#/project/airplm/assets?demo=fixture`);
+    // The T015 section connected the SPA to its route-mocked Core in memory.
+    // A hash-only goto does not reload the document, so force one reload to
+    // clear that in-memory connection and re-enter ?demo=fixture honestly.
+    await page.reload();
+    await page.getByRole("heading", { name: "素材库" }).waitFor();
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('img[data-asset-preview-state="image"]')
+          .length >= 5,
+      undefined,
+      { timeout: 15000 },
+    );
+    assert.equal(
+      await page
+        .locator('main [data-asset-preview-state="placeholder"]')
+        .count(),
+      2,
+      "the two SVG-named seeds fall back to the icon placeholder (seeded bytes are the 1×1 PNG, not SVG)",
+    );
+    assert(
+      await page.evaluate(() =>
+        [
+          .../** @type {NodeListOf<HTMLImageElement>} */ (
+            document.querySelectorAll("img[data-asset-preview]")
+          ),
+        ].every((img) => img.complete && img.naturalWidth === 1),
+      ),
+      "seeded 1×1 fixture PNGs decode as real images, not placeholders",
+    );
+
+    await page.getByRole("button", { name: "+ 上传素材" }).click();
+    const t016Upload = page.getByRole("dialog", { name: "上传新素材" });
+    await t016Upload.waitFor();
+    await t016Upload.locator('input[name="file"]').setInputFiles({
+      name: "t016_preview_check.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(T016_PNG_8X8_BASE64, "base64"),
+    });
+    await t016Upload
+      .locator('input[name="name"]')
+      .fill("t016_preview_check.png");
+    await t016Upload.getByRole("button", { name: "确认上传" }).click();
+    await page
+      .getByText(/素材 t016_preview_check\.png 已创建/)
+      .waitFor({ timeout: 10000 });
+    await page
+      .getByPlaceholder("搜索素材名称、标签或引用路径...")
+      .fill("t016_preview_check");
+    await page.waitForFunction(
+      () => document.querySelectorAll("main .group").length === 1,
+      undefined,
+      { timeout: 10000 },
+    );
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('main img[data-asset-preview-state="image"]')
+          .length === 1 &&
+        document.querySelectorAll('aside img[data-asset-preview-state="image"]')
+          .length === 1,
+      undefined,
+      { timeout: 10000 },
+    );
+    assert(
+      await page.evaluate(() => {
+        const img = /** @type {HTMLImageElement | null} */ (
+          document.querySelector('main img[data-asset-preview-state="image"]')
+        );
+        return !!img && img.complete && img.naturalWidth === 8;
+      }),
+      "the uploaded non-1×1 image renders real bytes in the grid",
+    );
+    assert(
+      await page.evaluate(() => {
+        const img = /** @type {HTMLImageElement | null} */ (
+          document.querySelector('aside img[data-asset-preview-state="image"]')
+        );
+        return !!img && img.complete && img.naturalWidth === 8;
+      }),
+      "the inspector preview renders the uploaded bytes",
+    );
+    await shot(
+      "asset-real-preview",
+      "素材库网格与检查器经 service fetch → Blob URL 渲染上传图片真实字节（种子 1×1 按预期空白）",
+      "P2-T016-",
+    );
+
+    // Replacement appends immutable v2; the preview follows the exact version.
+    await page
+      .getByRole("button", { name: /替换此素材/ })
+      .first()
+      .click();
+    const t016Replace = page.getByRole("dialog", {
+      name: "替换素材生成新版本",
+    });
+    await t016Replace.waitFor();
+    await t016Replace.locator('input[name="file"]').setInputFiles({
+      name: "t016_preview_check_v2.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(T016_PNG_8X8_BASE64, "base64"),
+    });
+    await t016Replace.getByRole("button", { name: /生成 v2/ }).click();
+    await page.getByText("当前: v2").waitFor({ timeout: 10000 });
+    assert(
+      await page.evaluate(() => {
+        const img = /** @type {HTMLImageElement | null} */ (
+          document.querySelector('aside img[data-asset-preview-state="image"]')
+        );
+        return !!img && img.complete && img.naturalWidth === 8;
+      }),
+      "after replacement the inspector renders the exact v2 bytes",
+    );
+
+    // objectURL revocation: filter the uploaded card out of the grid and move
+    // the inspector to another asset — both consumers unmount, the reference
+    // count reaches zero, and the Blob URL must stop resolving.
+    const t016BlobUrl = await page.getAttribute(
+      'aside img[data-asset-preview-state="image"]',
+      "src",
+    );
+    assert(t016BlobUrl && t016BlobUrl.startsWith("blob:"));
+    await page
+      .getByPlaceholder("搜索素材名称、标签或引用路径...")
+      .fill("user_role_matrix");
+    await page.waitForFunction(
+      () => document.querySelectorAll("main .group").length === 1,
+      undefined,
+      { timeout: 10000 },
+    );
+    await page.locator("main .group").first().click();
+    await page.waitForFunction(
+      (url) => !document.querySelector(`img[src="${url}"]`),
+      t016BlobUrl,
+      { timeout: 10000 },
+    );
+    assert.equal(
+      await page.evaluate(async (url) => {
+        try {
+          const blob = await (await fetch(url)).blob();
+          return blob.size > 0 ? "alive" : "revoked";
+        } catch {
+          return "revoked";
+        }
+      }, t016BlobUrl),
+      "revoked",
+      "the object URL must be revoked after its last consumer unmounts",
+    );
+
+    // Fixture picker: the editor picker keeps its own fixture instance
+    // (pre-existing wiring), so the six seeded previews render as real <img>.
+    await page.goto(
+      `${baseUrl}/#/project/airplm/documents?documentId=doc-1&demo=editor`,
+    );
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    const t016Discard = page.getByRole("button", {
+      name: "丢弃缓存并重新加载",
+    });
+    if ((await t016Discard.count()) > 0) {
+      page.once("dialog", (d) => d.accept());
+      await t016Discard.click();
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
+    await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+    await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
+    const t016Picker = page.getByRole("dialog", { name: "从项目素材库插入" });
+    await t016Picker.waitFor();
+    await t016Picker
+      .locator('img[data-asset-preview-state="image"]')
+      .first()
+      .waitFor({ timeout: 10000 });
+    assert.equal(
+      await t016Picker.locator('img[data-asset-preview-state="image"]').count(),
+      4,
+      "the image-decodable seeded previews render as real images in the picker",
+    );
+    assert.equal(
+      await t016Picker
+        .locator('[data-asset-preview-state="placeholder"]')
+        .count(),
+      2,
+      "the SVG-named seeded previews keep the placeholder in the picker too",
+    );
+    await shot(
+      "asset-picker-preview",
+      "编辑器素材选择器缩略图渲染真实版本字节（fixture 种子 1×1 按预期空白）",
+      "P2-T016-",
+    );
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+
+    // Real-mode path (route-intercepted Core): the content endpoint must be
+    // read through the service WITH the Authorization header (<img src> cannot
+    // carry it); one image renders, one non-image keeps the placeholder and
+    // one 403 shows the shared rejection semantics without leaking the asset.
+    const t016Token = "browser-t016-token";
+    let t016Connected = false;
+    let t016ContentRequests = 0;
+    let t016ContentAuthorization = "";
+    const t016Auth = {
+      principalId: "user-admin",
+      organizationId: "org-1",
+      projectId: "project-airplm",
+      spaceId: null,
+      role: "administrator",
+    };
+    const t016CoreDocument = () => ({
+      documentId: "doc-core-1",
+      projectId: "project-airplm",
+      spaceId: "space-guide",
+      ownerUserId: "user-admin",
+      membership: {
+        collectionIds: ["col-guide"],
+        primaryCollectionId: "col-guide",
+      },
+      variants: [
+        {
+          locale: "zh-CN",
+          title: "T016 真实模式预览检查",
+          editorialState: "draft",
+          approvedRevision: null,
+          reviewRevision: null,
+          audience: "Customer",
+          applicableProductVersionIds: [],
+        },
+      ],
+      authorization: t016Auth,
+    });
+    /** @param {string} assetId @param {string} name @param {string} altText */
+    const t016CoreAsset = (assetId, name, altText) => ({
+      assetId,
+      projectId: "project-airplm",
+      name,
+      defaultAltText: altText,
+      currentVersion: 1,
+      authorization: t016Auth,
+    });
+    const t016Contents = new Map([
+      [
+        "ast-core-photo:1",
+        { mediaType: "image/png", content: T016_PNG_8X8_BASE64 },
+      ],
+      [
+        "ast-core-spec:1",
+        { mediaType: "application/pdf", content: "JVBERi0xLjQK" },
+      ],
+    ]);
+    const t016Assets = [
+      t016CoreAsset(
+        "ast-core-photo",
+        "t016_core_photo.png",
+        "真实模式照片素材",
+      ),
+      t016CoreAsset("ast-core-spec", "t016_core_spec.pdf", "真实模式规格素材"),
+      t016CoreAsset(
+        "ast-core-guard",
+        "t016_core_guard.png",
+        "真实模式受拒素材",
+      ),
+    ];
+    await page.route("**/api/v1/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      const method = request.method();
+      /** @param {any} data @param {number} [status] */
+      const json = (data, status = 200) =>
+        route.fulfill({
+          status,
+          contentType: "application/json",
+          body: JSON.stringify(data),
+        });
+      /** @param {any} data @param {string} etag */
+      const tagged = (data, etag) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { ETag: etag },
+          body: JSON.stringify(data),
+        });
+      if (!t016Connected)
+        return json(
+          { code: "UNAUTHENTICATED", message: "missing bearer" },
+          401,
+        );
+      if (method === "GET" && path === "/api/v1/projects/project-airplm/assets")
+        return json({ items: t016Assets, nextCursor: null });
+      const t016Content = path.match(
+        /^\/api\/v1\/assets\/([^/]+)\/versions\/(\d+)\/content$/,
+      );
+      if (method === "GET" && t016Content) {
+        t016ContentRequests += 1;
+        t016ContentAuthorization = request.headers()["authorization"] ?? "";
+        if (t016Content[1] === "ast-core-guard")
+          return json({ code: "FORBIDDEN", message: "denied" }, 403);
+        const stored = t016Contents.get(`${t016Content[1]}:${t016Content[2]}`);
+        if (!stored) return json({ code: "NOT_FOUND" }, 404);
+        return json({
+          assetId: t016Content[1],
+          version: Number(t016Content[2]),
+          mediaType: stored.mediaType,
+          byteSize: Math.floor(stored.content.length * 0.75),
+          sha256:
+            "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+          createdAt: "2026-10-23T08:00:00Z",
+          content: stored.content,
+        });
+      }
+      const t016Version = path.match(
+        /^\/api\/v1\/assets\/([^/]+)\/versions\/(\d+)$/,
+      );
+      if (method === "GET" && t016Version) {
+        const asset = t016Assets.find((a) => a.assetId === t016Version[1]);
+        if (!asset) return json({ code: "NOT_FOUND" }, 404);
+        return json({
+          assetId: asset.assetId,
+          version: Number(t016Version[2]),
+          mediaType: asset.name.endsWith(".pdf")
+            ? "application/pdf"
+            : "image/png",
+          byteSize: 74,
+          sha256:
+            "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+          createdAt: "2026-10-23T08:00:00Z",
+        });
+      }
+      const t016Asset = path.match(/^\/api\/v1\/assets\/([^/]+)$/);
+      if (method === "GET" && t016Asset) {
+        const asset = t016Assets.find((a) => a.assetId === t016Asset[1]);
+        if (!asset) return json({ code: "NOT_FOUND" }, 404);
+        return tagged(asset, `"ast-${asset.assetId}-${asset.currentVersion}"`);
+      }
+      if (
+        method === "POST" &&
+        path === "/api/v1/projects/project-airplm/assets"
+      ) {
+        const body = request.postDataJSON();
+        const created = t016CoreAsset(
+          "ast-core-uploaded",
+          body.name,
+          body.defaultAltText ?? "",
+        );
+        t016Assets.push(created);
+        t016Contents.set("ast-core-uploaded:1", {
+          mediaType: body.mediaType,
+          content: body.content,
+        });
+        return json(created, 201);
+      }
+      if (method === "GET" && path === "/api/v1/documents/doc-core-1")
+        return tagged(t016CoreDocument(), '"doc-core-1-1"');
+      if (
+        method === "GET" &&
+        path.startsWith("/api/v1/documents/doc-core-1/draft")
+      )
+        return tagged(
+          {
+            documentId: "doc-core-1",
+            locale: "zh-CN",
+            workingCopyVersion: 1,
+            approvedRevision: null,
+            title: "T016 真实模式预览检查",
+            audience: "Customer",
+            applicableProductVersionIds: [],
+            body: {
+              schema: "kdoc",
+              version: 1,
+              type: "document",
+              content: [
+                {
+                  type: "paragraph",
+                  id: "t016-core-check",
+                  content: [
+                    { type: "text", text: "P2-T016 真实模式预览检查段落" },
+                  ],
+                },
+              ],
+            },
+          },
+          // ETag is the quoted workingCopyVersion (WorkingCopy schema).
+          '"1"',
+        );
+      if (
+        method === "GET" &&
+        path.startsWith("/api/v1/documents/doc-core-1/editorial")
+      )
+        return tagged(
+          {
+            documentId: "doc-core-1",
+            locale: "zh-CN",
+            editorialState: "draft",
+            reviewRevision: null,
+            approvedRevision: null,
+            decisions: [],
+          },
+          '"ed-1"',
+        );
+      if (
+        method === "GET" &&
+        path === "/api/v1/projects/project-airplm/permissions"
+      )
+        return json({
+          principalId: "user-admin",
+          organizationId: "org-1",
+          projectId: "project-airplm",
+          spaceId: "space-guide",
+          documentId: "doc-core-1",
+          mode: "inherit",
+          actions: [
+            "read",
+            "edit",
+            "submit_review",
+            "approve",
+            "manage_permissions",
+            "manage_project",
+          ],
+          sources: [
+            {
+              scope: "project",
+              scopeId: "project-airplm",
+              role: "administrator",
+              inherited: true,
+            },
+          ],
+        });
+      if (method === "GET" && path === "/api/v1/spaces/space-guide")
+        return json({
+          spaceId: "space-guide",
+          projectId: "project-airplm",
+          name: "用户指南",
+          lifecycle: "active",
+          authorization: t016Auth,
+        });
+      const t016Collection = path.match(/^\/api\/v1\/collections\/([^/]+)$/);
+      if (method === "GET" && t016Collection)
+        return json({
+          collectionId: t016Collection[1],
+          spaceId: "space-guide",
+          projectId: "project-airplm",
+          parentId: null,
+          name: "快速指南",
+        });
+      return route.fallback();
+    });
+
+    await page.goto(`${baseUrl}/#/project/airplm/assets`);
+    await page.getByText("需要登录以继续访问").waitFor({ timeout: 10000 });
+    await page.getByRole("button", { name: "连接 Core API" }).click();
+    const t016Connect = page.getByRole("dialog", { name: "连接 Core API" });
+    await t016Connect.waitFor();
+    await t016Connect.getByLabel("Bearer 凭证").fill(t016Token);
+    t016Connected = true;
+    await t016Connect.getByRole("button", { name: "连接并加载" }).click();
+    await page
+      .getByRole("heading", { name: "素材库" })
+      .waitFor({ timeout: 10000 });
+    // listAssets sorts by assetId ascending (guard < photo < spec), so the
+    // guard asset is auto-selected: the inspector honestly renders the 403
+    // rejection while the grid shows one card of each state.
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('img[data-asset-preview-state="image"]')
+          .length >= 1,
+      undefined,
+      { timeout: 15000 },
+    );
+    assert(
+      t016ContentRequests > 0 &&
+        t016ContentAuthorization === `Bearer ${t016Token}`,
+      "every content read goes through the Authorization-bearing service fetch",
+    );
+    assert(
+      await page.evaluate(() => {
+        const img = /** @type {HTMLImageElement | null} */ (
+          document.querySelector('main img[data-asset-preview-state="image"]')
+        );
+        return !!img && img.complete && img.naturalWidth === 8;
+      }),
+      "the real-mode image preview renders the contract bytes",
+    );
+    assert.equal(
+      await page
+        .locator('main [data-asset-preview-state="placeholder"]')
+        .count(),
+      1,
+      "the non-image asset keeps the icon placeholder",
+    );
+    assert.equal(
+      await page.locator('main [data-asset-preview-state="rejected"]').count(),
+      1,
+      "the 403 asset renders the shared rejection semantics in the grid",
+    );
+    assert.equal(
+      await page
+        .locator(
+          'aside [data-asset-preview-state="rejected"][title*="t016_core_guard"]',
+        )
+        .count(),
+      0,
+      "the rejection state must not leak the asset name",
+    );
+    // Select the photo card: the inspector then renders the real bytes.
+    await page
+      .locator("main .group")
+      .filter({ hasText: "t016_core_photo.png" })
+      .click();
+    await page.waitForFunction(
+      () => {
+        const img = /** @type {HTMLImageElement | null} */ (
+          document.querySelector('aside img[data-asset-preview-state="image"]')
+        );
+        return !!img && img.complete && img.naturalWidth === 8;
+      },
+      undefined,
+      { timeout: 15000 },
+    );
+    await shot(
+      "asset-core-states",
+      "真实模式三种预览状态：图片真实字节、非图片图标占位、403 共享拒绝态（不泄露资源信息）",
+      "P2-T016-",
+    );
+
+    // Upload in real mode: the created asset is previewable immediately.
+    await page.getByRole("button", { name: "+ 上传素材" }).click();
+    const t016CoreUpload = page.getByRole("dialog", { name: "上传新素材" });
+    await t016CoreUpload.waitFor();
+    await t016CoreUpload.locator('input[name="file"]').setInputFiles({
+      name: "t016_core_upload.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(T016_PNG_8X8_BASE64, "base64"),
+    });
+    await t016CoreUpload
+      .locator('input[name="name"]')
+      .fill("t016_core_upload.png");
+    await t016CoreUpload.getByRole("button", { name: "确认上传" }).click();
+    await page
+      .getByText(/素材 t016_core_upload\.png 已创建/)
+      .waitFor({ timeout: 10000 });
+    await page
+      .getByPlaceholder("搜索素材名称、标签或引用路径...")
+      .fill("t016_core_upload");
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('main img[data-asset-preview-state="image"]')
+          .length === 1 &&
+        document.querySelectorAll('aside img[data-asset-preview-state="image"]')
+          .length === 1,
+      undefined,
+      { timeout: 15000 },
+    );
+
+    // In-SPA navigation to the editor keeps the shared connection alive.
+    await page.evaluate(() => {
+      window.location.hash =
+        "#/project/airplm/documents?documentId=doc-core-1&locale=zh-CN";
+    });
+    await page
+      .getByRole("textbox", { name: "文档正文" })
+      .waitFor({ timeout: 15000 });
+    await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+    await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
+    const t016CorePicker = page.getByRole("dialog", {
+      name: "从项目素材库插入",
+    });
+    await t016CorePicker.waitFor();
+    await t016CorePicker
+      .locator('img[data-asset-preview-state="image"]')
+      .first()
+      .waitFor({ timeout: 15000 });
+    assert(
+      await page.evaluate(() => {
+        const cards = [...document.querySelectorAll("button")].filter((b) =>
+          b.textContent?.includes("t016_core_upload.png"),
+        );
+        const img = /** @type {HTMLImageElement | null} */ (
+          cards[0]?.querySelector('img[data-asset-preview-state="image"]')
+        );
+        return !!img && img.complete && img.naturalWidth === 8;
+      }),
+      "the picker renders the just-uploaded asset's real bytes",
+    );
+    assert.equal(
+      await t016CorePicker
+        .locator('[data-asset-preview-state="placeholder"]')
+        .count(),
+      1,
+      "the picker keeps the placeholder for the non-image asset",
+    );
+    assert.equal(
+      await t016CorePicker
+        .locator('[data-asset-preview-state="rejected"]')
+        .count(),
+      1,
+      "the picker keeps the rejection state for the 403 asset",
+    );
+    await shot(
+      "asset-picker-core-preview",
+      "真实模式选择器渲染刚上传素材的真实字节，并保持占位/拒绝态分流",
+      "P2-T016-",
+    );
+    await t016CorePicker
+      .locator("button")
+      .filter({ hasText: "t016_core_upload.png" })
+      .first()
+      .click();
+    await t016CorePicker.getByRole("button", { name: /插入图片/ }).click();
+    assert.equal(
+      await t016CorePicker.count(),
+      0,
+      "inserting the asset closes the picker",
+    );
+    await page.unroute("**/api/v1/**");
+    console.log(
+      "PASS: P2-T016 asset previews — fixture grid/inspector/picker render real version bytes (seeded 1×1 honestly blank, uploaded 8×8 decodes), replacement follows v2, object URLs revoke after the last consumer unmounts, and the real-mode content read carries the Authorization header with image/placeholder/403 routing plus upload-to-picker immediacy",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

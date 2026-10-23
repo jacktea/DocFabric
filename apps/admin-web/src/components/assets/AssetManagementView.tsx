@@ -13,6 +13,8 @@ import {
 } from "../../services/assetService.ts";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+import { AssetPreview } from "./AssetPreview.tsx";
+import { base64ToBlob } from "./assetPreview.ts";
 import {
   coreBaseUrl,
   coreHeaders,
@@ -276,12 +278,9 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
         selectedAsset.assetId,
         selectedAsset.currentVersion,
       );
-      const binary = atob(content.content);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i += 1)
-        bytes[i] = binary.charCodeAt(i);
+      // 与预览共用同一条 base64→Blob 字节转换（P2-T016）。
       const url = URL.createObjectURL(
-        new Blob([bytes], { type: content.mediaType }),
+        base64ToBlob(content.content, content.mediaType),
       );
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -790,34 +789,23 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                       </span>
                     </div>
 
-                    {/* Thumbnail preview */}
+                    {/* Thumbnail preview — real version bytes via service
+                        fetch → Blob URL (P2-T016); no filename guessing. */}
                     <div className="h-36 w-full bg-slate-900 border-b border-slate-100 flex items-center justify-center p-2 overflow-hidden relative">
-                      {asset.name.endsWith(".svg") ? (
-                        <div className="w-16 h-16 rounded border border-slate-700 flex items-center justify-center bg-slate-800 text-slate-300">
-                          <span className="material-symbols-outlined text-[36px]">
-                            polyline
-                          </span>
-                        </div>
-                      ) : asset.name.includes("schema") ||
-                        asset.name.includes("database") ? (
-                        <div className="w-16 h-16 rounded border border-slate-700 flex items-center justify-center bg-slate-800 text-indigo-400">
-                          <span className="material-symbols-outlined text-[36px]">
-                            database
-                          </span>
-                        </div>
-                      ) : asset.name.includes("role") ? (
-                        <div className="w-16 h-16 rounded border border-slate-700 flex items-center justify-center bg-slate-800 text-amber-400">
-                          <span className="material-symbols-outlined text-[36px]">
-                            badge
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="w-16 h-16 rounded border border-slate-700 flex items-center justify-center bg-slate-800 text-indigo-300">
-                          <span className="material-symbols-outlined text-[36px]">
-                            account_tree
-                          </span>
-                        </div>
-                      )}
+                      <AssetPreview
+                        assetId={asset.assetId}
+                        version={asset.currentVersion}
+                        mediaTypeHint={asset.mediaType}
+                        alt={asset.defaultAltText || asset.name}
+                        load={() =>
+                          service.getAssetVersionContent(
+                            asset.assetId,
+                            asset.currentVersion,
+                          )
+                        }
+                        iconClassName="text-slate-300"
+                        iconSize={36}
+                      />
                     </div>
 
                     {/* Card Body */}
@@ -1038,23 +1026,25 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
 
           {/* Inspector Content */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-            {/* Preview image */}
+            {/* Preview — real current-version bytes (P2-T016) */}
             <div className="relative rounded border border-slate-200 overflow-hidden bg-slate-900 group">
               <div className="w-full h-40 flex items-center justify-center text-slate-400">
-                {selectedAsset.name.endsWith(".svg") ? (
-                  <span className="material-symbols-outlined text-[54px] text-white/80">
-                    polyline
-                  </span>
-                ) : selectedAsset.name.includes("schema") ||
-                  selectedAsset.name.includes("database") ? (
-                  <span className="material-symbols-outlined text-[54px] text-indigo-400">
-                    database
-                  </span>
-                ) : (
-                  <span className="material-symbols-outlined text-[54px] text-indigo-300">
-                    account_tree
-                  </span>
-                )}
+                <AssetPreview
+                  assetId={selectedAsset.assetId}
+                  version={selectedAsset.currentVersion}
+                  mediaTypeHint={
+                    selectedAsset.mediaType ?? versionMeta?.mediaType
+                  }
+                  alt={selectedAsset.defaultAltText || selectedAsset.name}
+                  load={() =>
+                    service.getAssetVersionContent(
+                      selectedAsset.assetId,
+                      selectedAsset.currentVersion,
+                    )
+                  }
+                  iconClassName="text-indigo-300"
+                  iconSize={54}
+                />
               </div>
               <span className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/70 text-white rounded text-[10px] font-mono">
                 {selectedAsset.dimensions ??

@@ -13,6 +13,7 @@ import {
   useCoreConnection,
 } from "../common/CoreConnection.tsx";
 import { errorStatus } from "../common/listStates.ts";
+import { AssetPreview } from "./AssetPreview.tsx";
 
 export interface AssetPickerResult {
   assetId: string;
@@ -220,22 +221,23 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
                         : "border-slate-200 hover:border-slate-300 bg-white"
                     }`}
                   >
-                    {/* Thumbnail representation */}
+                    {/* Thumbnail — real version bytes via service fetch →
+                        Blob URL (P2-T016); no filename guessing. */}
                     <div className="h-20 w-full rounded bg-slate-900 overflow-hidden flex items-center justify-center relative">
-                      {asset.name.endsWith(".svg") ? (
-                        <span className="material-symbols-outlined text-white/80 text-[28px]">
-                          polyline
-                        </span>
-                      ) : asset.name.includes("schema") ||
-                        asset.name.includes("database") ? (
-                        <span className="material-symbols-outlined text-white/80 text-[28px]">
-                          database
-                        </span>
-                      ) : (
-                        <span className="material-symbols-outlined text-white/80 text-[28px]">
-                          account_tree
-                        </span>
-                      )}
+                      <AssetPreview
+                        assetId={asset.assetId}
+                        version={asset.currentVersion}
+                        mediaTypeHint={asset.mediaType}
+                        alt={asset.defaultAltText || asset.name}
+                        load={() =>
+                          service.getAssetVersionContent(
+                            asset.assetId,
+                            asset.currentVersion,
+                          )
+                        }
+                        iconClassName="text-white/80"
+                        iconSize={28}
+                      />
                       <span className="absolute bottom-1 right-1 text-[9px] font-mono bg-black/60 text-white px-1 rounded">
                         v{asset.currentVersion}
                       </span>

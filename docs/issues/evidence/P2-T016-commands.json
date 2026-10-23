@@ -1,0 +1,116 @@
+{
+  "date": "2026-10-23",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "f78af67bb58f28aed63aad9f3467713bc22022b0",
+  "branch": "codex/phase-3-publishing",
+  "owner": "ZCode (GLM-5.3-Flash)",
+  "commands": [
+    {
+      "command": "git status --short && git rev-parse HEAD && git branch --show-current",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "clean tree; baseline f78af67bb58f28aed63aad9f3467713bc22022b0 on codex/phase-3-publishing"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P3-T001-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "KNOWN DRIFT (task-authorized to continue): AssertionError 'epics' at P3-T001-audit.mjs:100 — the audit baseline f38fa437 predates the P2-E05 batch registration commit f78af67 (epics/issues entries) and the user-authorized admin UX-fix commit 3ba189f (STATUS-documented, non-registry). Attribution check: git diff --name-only per commit shows every changed file belongs to P3-T001 (041d63a/062c043/3e826b1, covered by that audit's allowlist), 3ba189f (documented user-authorized UX fixes) or f78af67 (docs-only registration). No unattributed source/fixture/contract/migration/historical-evidence byte drift; the audit did not reach its byte-protection section, so attribution was verified manually via per-commit diffs. No stop condition triggered."
+    },
+    {
+      "command": "git diff --name-only f38fa437e92bf12bde30180accd355ad0681c6c8..HEAD && git log --oneline f38fa437..HEAD && git diff --name-only <per-commit ranges>",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "drift attribution: 67 files P3-T001 (audited Done), 23 files user-authorized UX fix 3ba189f, 10 files batch registration f78af67; union equals the full diff"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec prettier --write \"src/components/assets/assetPreview.ts\" \"src/components/assets/AssetPreview.tsx\" \"src/components/assets/AssetManagementView.tsx\" \"src/components/assets/AssetPickerModal.tsx\" \"src/tests/asset-preview.test.ts\"",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "AssetPreview.tsx reformatted; others unchanged. registry.json was never prettier-processed (manual edit only)."
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec tsc --noEmit",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "TSC_OK"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "132 tests pass (126 pre-existing + 6 new asset-preview tests), 0 fail"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web run build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "vite build ok (chunk-size warning only, pre-existing)"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "FAILED attempt 1: page.waitForFunction Timeout at the new fixture assertion (expected >=6 img[data-asset-preview-state=image]). Debugging (isolated Playwright probe) found the fixture seeds' two SVG-named assets: their seeded bytes are the 1x1 transparent PNG, which Chrome refuses to decode as image/svg+xml, so the decode-failure fallback correctly renders the icon placeholder instead of a broken image. Assertion recalibrated to >=5 images + exactly 2 placeholders."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "FAILED attempt 2: same fixture wait still timing out inside the full journey. Root cause found: the P2-T015 section connects the SPA to its route-mocked Core in page memory; a hash-only page.goto does not reload the document, so ?demo=fixture did not take effect and the assets page stayed in real mode (404 list). Fixed by forcing page.reload() after the fixture goto."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "FAILED attempt 3: real-mode section wait (>=2 images) timed out. Temporary request/state instrumentation showed HttpAssetService.listAssets sorts by assetId ascending (ast-core-guard < ast-core-photo < ast-core-spec), so the guard asset is auto-selected and the inspector honestly renders the 403 rejection — application behavior is correct, the journey expectation was wrong. Rewrote the real-mode assertions (grid shows one of each state; clicking the photo card proves inspector bytes) and removed the instrumentation."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "FAILED attempt 4: real-mode editor textbox never rendered after in-SPA navigation. Sequence of mock gaps found by per-response ETag/fetch probes: the route mock lacked strong ETags on the tagged editorial/document reads, lacked GET /collections/{id} for membership resolution, and the KDoc draft body lacked schema/version/type and the stable block id required by the KDoc validator. Fixed the mock (ETag = quoted workingCopyVersion on the draft, ETag on editorial, collections branch, valid KDoc body)."
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "FAILED: tsc checkJs errors in the extended scripts/admin-editor-browser.mjs (HTMLImageElement property access on Element, implicit-any params). Fixed with JSDoc casts."
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "FAILED: prettier formatting on scripts/admin-editor-browser.mjs. Fixed with prettier --write (evidence .md files are also prettier-formatted before commit; registry.json is never prettier-processed)."
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "toolchain OK (Go 1.25.5 via PATH prefix, Node 24.12.0), prettier + tsc + gofmt + go vet all pass"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "132 tests / 132 pass / 0 fail (final code state; includes 6 new asset-preview tests covering isImageMediaType routing, exact-byte base64ToBlob round-trip, concurrent-load dedupe, revoke-on-last-release, release-before-acquire guard, failure-not-cached retry, non-image mediaType)"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node scripts/admin-editor-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "KNOWN CONFLICT (registered before this task, left for Phase 3): AssertionError at scripts/admin-editor-core.mjs:816 'Core must never contain publication or site tables; approval does not publish' — actual '1' !== expected '0' because P3-T001 already landed backend/migrations/0016_sites.sql. All segments before the assertion PASSed (real client + PostgreSQL draft-only save..., P2-T007 autosave...). Everything after — including the P2-T009 real-Core asset segments and the S3 assets/picker browser segments relevant to this Issue — did NOT execute. The assertion was NOT modified. Real-Core asset verification is therefore recorded as 未验证（已知冲突）."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final run at the committed script state: PASS P2-T016 asset previews (fixture grid/inspector/picker real bytes with seeded 1x1 honestly blank, uploaded 8x8 decodes, replacement follows v2, object URLs revoke after the last consumer unmounts, real-mode content reads carry the Authorization header with image/placeholder/403 routing, upload-to-picker immediacy), 76 screenshots, no page exceptions; historical frozen PNGs untouched, report.json merge purely additive (verified by entry-wise deep compare against HEAD)"
+    }
+  ],
+  "notes": [
+    "registry.json was edited manually only; prettier was never run on it.",
+    "STATUS.md and GATES.md were not modified (batch closure belongs to the scheduler).",
+    "All git operations were local; no push/merge/rebase/deploy."
+  ]
+}

@@ -866,10 +866,10 @@
       "phase": 2,
       "epic": "P2-E05",
       "title": "素材库与选择器图片真实预览",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": ["P1-EXIT"],
-      "owner": null,
+      "owner": "ZCode (GLM-5.3-Flash)",
       "review": "not_started",
       "path": "phase-2/P2-T016.md"
     },
