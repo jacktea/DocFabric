@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-10-23",
-  "scope": "Phase 2 fast-forward merged and main pushed to f38fa437e92bf12bde30180accd355ad0681c6c8 with user authorization on 2026-10-23. Shared codex/phase-3-publishing: P3-T001 Done / self_review_passed (self-review, not independent review), remaining Phase 3 Issues untouched; P3-EXIT not executed. P3-T001 changes remain local; no deployment.",
+  "scope": "Phase 2 fast-forward merged and main pushed to f38fa437e92bf12bde30180accd355ad0681c6c8 with user authorization on 2026-10-23. Shared codex/phase-3-publishing: P3-T001 Done / self_review_passed (self-review, not independent review), remaining Phase 3 Issues untouched; P3-EXIT not executed. P3-T001 changes remain local; no deployment. 2026-10-23: user field report registered as post-gate remediation batch P2-E05 / P2-T016..P2-T021 (Planned, execution specs with verified root causes); P3-T002 now depends on the batch, so no Phase 3 task starts before it is Done.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",
@@ -131,6 +131,13 @@
       "title": "Shared States & Acceptance",
       "issue_ids": ["P2-T013", "P2-T014", "P2-T015"],
       "path": "phase-2/README.md#p2-e04"
+    },
+    {
+      "id": "P2-E05",
+      "phase": 2,
+      "title": "Post-gate UX Remediation (2026-10-23 user field report)",
+      "issue_ids": ["P2-T016", "P2-T017", "P2-T018", "P2-T019", "P2-T020", "P2-T021"],
+      "path": "phase-2/README.md#p2-e05"
     },
     {
       "id": "P3-E01",
@@ -855,6 +862,78 @@
       "path": "phase-2/P2-T015.md"
     },
     {
+      "id": "P2-T016",
+      "phase": 2,
+      "epic": "P2-E05",
+      "title": "素材库与选择器图片真实预览",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P1-EXIT"],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T016.md"
+    },
+    {
+      "id": "P2-T017",
+      "phase": 2,
+      "epic": "P2-E05",
+      "title": "编辑器图片引用显示真实图片",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P1-EXIT"],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T017.md"
+    },
+    {
+      "id": "P2-T018",
+      "phase": 2,
+      "epic": "P2-E05",
+      "title": "空间结构页快捷操作接线与只读预览",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P1-EXIT", "P2-T004"],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T018.md"
+    },
+    {
+      "id": "P2-T019",
+      "phase": 2,
+      "epic": "P2-E05",
+      "title": "任务列表块复选框与交互",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P1-EXIT", "P2-T005"],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T019.md"
+    },
+    {
+      "id": "P2-T020",
+      "phase": 2,
+      "epic": "P2-E05",
+      "title": "提示块（Callout）类型视觉区分与切换生效",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P1-EXIT", "P2-T005", "P2-T006"],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T020.md"
+    },
+    {
+      "id": "P2-T021",
+      "phase": 2,
+      "epic": "P2-E05",
+      "title": "编辑器菜单对齐冻结基线与交互走查",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P1-EXIT", "P2-T005"],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T021.md"
+    },
+    {
       "id": "P3-T001",
       "phase": 3,
       "epic": "P3-E01",
@@ -873,7 +952,16 @@
       "title": "内容来源与 Locale 解析",
       "status": "Planned",
       "specification": "outline",
-      "depends_on": ["P2-EXIT", "P3-T001"],
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T001",
+        "P2-T016",
+        "P2-T017",
+        "P2-T018",
+        "P2-T019",
+        "P2-T020",
+        "P2-T021"
+      ],
       "owner": null,
       "review": "not_started",
       "path": "phase-3/P3-T002.md"

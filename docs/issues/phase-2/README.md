@@ -41,6 +41,19 @@ Shared States & Acceptance
 - [P2-T014 — Project Overview 与真实聚合](P2-T014.md)
 - [P2-T015 — 管理端文档闭环验收](P2-T015.md)
 
+## P2-E05
+
+Post-gate UX Remediation (2026-10-23 user field report)
+
+2026-10-23 用户实测发现的管理端缺陷批次（根因已逐一现场核实并写入各 Issue）。属 P2-EXIT 判定后的修复项，不改变既有 Gate 结论；[P3-T002](../phase-3/P3-T002.md) 依赖本批次全部 Done。
+
+- [P2-T016 — 素材库与选择器图片真实预览](P2-T016.md)
+- [P2-T017 — 编辑器图片引用显示真实图片](P2-T017.md)
+- [P2-T018 — 空间结构页快捷操作接线与只读预览](P2-T018.md)
+- [P2-T019 — 任务列表块复选框与交互](P2-T019.md)
+- [P2-T020 — 提示块（Callout）类型视觉区分与切换生效](P2-T020.md)
+- [P2-T021 — 编辑器菜单对齐冻结基线与交互走查](P2-T021.md)
+
 ## Exit
 
 [P2-EXIT](../GATES.md#p2-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。

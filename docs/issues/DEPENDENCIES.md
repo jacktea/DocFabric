@@ -80,8 +80,14 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 | [P2-T013](phase-2/P2-T013.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T002](phase-2/P2-T002.md) |
 | [P2-T014](phase-2/P2-T014.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T003](phase-2/P2-T003.md), [P2-T004](phase-2/P2-T004.md), [P2-T011](phase-2/P2-T011.md) |
 | [P2-T015](phase-2/P2-T015.md) | 2 | outline | [P1-EXIT](GATES.md#p1-exit), [P2-T001](phase-2/P2-T001.md), [P2-T002](phase-2/P2-T002.md), [P2-T003](phase-2/P2-T003.md), [P2-T004](phase-2/P2-T004.md), [P2-T005](phase-2/P2-T005.md), [P2-T006](phase-2/P2-T006.md), [P2-T007](phase-2/P2-T007.md), [P2-T008](phase-2/P2-T008.md), [P2-T009](phase-2/P2-T009.md), [P2-T010](phase-2/P2-T010.md), [P2-T011](phase-2/P2-T011.md), [P2-T012](phase-2/P2-T012.md), [P2-T013](phase-2/P2-T013.md), [P2-T014](phase-2/P2-T014.md) |
+| [P2-T016](phase-2/P2-T016.md) | 2 | execution | [P1-EXIT](GATES.md#p1-exit) |
+| [P2-T017](phase-2/P2-T017.md) | 2 | execution | [P1-EXIT](GATES.md#p1-exit) |
+| [P2-T018](phase-2/P2-T018.md) | 2 | execution | [P1-EXIT](GATES.md#p1-exit), [P2-T004](phase-2/P2-T004.md) |
+| [P2-T019](phase-2/P2-T019.md) | 2 | execution | [P1-EXIT](GATES.md#p1-exit), [P2-T005](phase-2/P2-T005.md) |
+| [P2-T020](phase-2/P2-T020.md) | 2 | execution | [P1-EXIT](GATES.md#p1-exit), [P2-T005](phase-2/P2-T005.md), [P2-T006](phase-2/P2-T006.md) |
+| [P2-T021](phase-2/P2-T021.md) | 2 | execution | [P1-EXIT](GATES.md#p1-exit), [P2-T005](phase-2/P2-T005.md) |
 | [P3-T001](phase-3/P3-T001.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit) |
-| [P3-T002](phase-3/P3-T002.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md) |
+| [P3-T002](phase-3/P3-T002.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md), [P2-T016](phase-2/P2-T016.md), [P2-T017](phase-2/P2-T017.md), [P2-T018](phase-2/P2-T018.md), [P2-T019](phase-2/P2-T019.md), [P2-T020](phase-2/P2-T020.md), [P2-T021](phase-2/P2-T021.md) |
 | [P3-T003](phase-3/P3-T003.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T002](phase-3/P3-T002.md) |
 | [P3-T004](phase-3/P3-T004.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md) |
 | [P3-T005](phase-3/P3-T005.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T002](phase-3/P3-T002.md), [P3-T003](phase-3/P3-T003.md), [P3-T004](phase-3/P3-T004.md) |
