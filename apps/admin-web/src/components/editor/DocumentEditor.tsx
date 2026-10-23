@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
-import type { JSONContent } from "@tiptap/core";
+import type { Editor, JSONContent } from "@tiptap/core";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { undo, redo } from "@tiptap/pm/history";
 import { EditorSession } from "../../editor/editorSession.ts";
 import {
@@ -39,6 +47,11 @@ import {
   DraftRecoveryStore,
   recoveryScope,
 } from "../../editor/draftRecovery.ts";
+import {
+  coreBaseUrl,
+  coreHeaders,
+  useCoreConnection,
+} from "../common/CoreConnection.tsx";
 import "./editor.css";
 
 const stateNames = {
@@ -48,6 +61,113 @@ const stateNames = {
   archived: "已归档",
 };
 const actionClass = "editor-action";
+
+/**
+ * Geometry of one top-level block relative to the `.editor-page` box. The
+ * floating handle, insert/block menu, contextual toolbar and bubble are all
+ * anchored with these numbers; nothing is inserted into the document flow, so
+ * showing them never shifts the text under the pointer.
+ */
+interface BlockBox {
+  pos: number;
+  id: string | null;
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+  /** Offset from the block top to the centre of its first line box. */
+  line: number;
+}
+const HANDLE_SIZE = 24;
+/** Horizontal distance from a block's left edge back to the handle's left edge. */
+const HANDLE_OFFSET = 48;
+
+function measureBlock(
+  editor: Editor,
+  page: HTMLElement,
+  pos: number,
+): BlockBox | null {
+  const node = editor.state.doc.nodeAt(pos);
+  const dom = editor.view.nodeDOM(pos);
+  // The Tiptap React binding may create the view before EditorContent mounts
+  // it; rect reads on an unattached DOM are all zeros and would park the
+  // floating layer off-screen, so never measure until it is connected.
+  if (
+    !node ||
+    !(dom instanceof HTMLElement) ||
+    !editor.view.dom.isConnected ||
+    !page.isConnected
+  )
+    return null;
+  const pageRect = page.getBoundingClientRect();
+  const rect = dom.getBoundingClientRect();
+  // Lists and tables carry their first line inside a descendant box; measure
+  // that one so the handle lines up with the text, not the container border.
+  const probe = dom.matches("table, ul, ol")
+    ? (dom.querySelector("td, th, li") ?? dom)
+    : dom;
+  const probeRect = probe.getBoundingClientRect();
+  const style = getComputedStyle(probe);
+  const lineHeight = parseFloat(style.lineHeight);
+  const inset =
+    (parseFloat(style.paddingTop) || 0) +
+    (parseFloat(style.borderTopWidth) || 0);
+  const line = Number.isFinite(lineHeight)
+    ? Math.min(lineHeight, probeRect.height)
+    : probeRect.height;
+  return {
+    pos,
+    id: node.attrs.id ?? null,
+    top: rect.top - pageRect.top,
+    left: rect.left - pageRect.left,
+    width: rect.width,
+    height: rect.height,
+    line: probeRect.top - rect.top + inset + line / 2,
+  };
+}
+
+function sameBlock(a: BlockBox | null, b: BlockBox | null) {
+  return (
+    a === b ||
+    (!!a &&
+      !!b &&
+      a.pos === b.pos &&
+      a.id === b.id &&
+      a.top === b.top &&
+      a.left === b.left &&
+      a.width === b.width &&
+      a.height === b.height &&
+      a.line === b.line)
+  );
+}
+
+/** Top-level block that owns the current selection. */
+function selectionBlockPos(editor: Editor): number {
+  const { $from } = editor.state.selection;
+  return $from.depth > 0 ? $from.before(1) : $from.pos;
+}
+
+/** Top-level block nearest to a viewport Y, or null when the pointer is outside the body. */
+function blockPosAtY(editor: Editor, clientY: number): number | null {
+  let bestPos: number | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  editor.state.doc.forEach((_node, offset) => {
+    const dom = editor.view.nodeDOM(offset);
+    if (!(dom instanceof HTMLElement)) return;
+    const rect = dom.getBoundingClientRect();
+    const distance =
+      clientY < rect.top
+        ? rect.top - clientY
+        : clientY > rect.bottom
+          ? clientY - rect.bottom
+          : 0;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestPos = offset;
+    }
+  });
+  return bestDistance <= 24 ? bestPos : null;
+}
 export function DocumentEditor({
   documentId,
   locale = "zh-CN",
@@ -65,48 +185,47 @@ export function DocumentEditor({
   scenario?: string;
   onSelectLocale?: (locale: string) => void;
 }) {
-  const initialService = useMemo(
-    () => (demo ? new FixtureEditorService(scenario) : new HttpEditorService()),
-    [demo, scenario],
+  const { connection, connect } = useCoreConnection();
+  // The URL demo journey only applies until a real Core connection exists;
+  // connecting is app-wide, so the editor follows the shared credential.
+  const demoMode = demo && connection === null;
+  const service = useMemo<EditorService>(
+    () =>
+      demoMode
+        ? new FixtureEditorService(scenario)
+        : new HttpEditorService(
+            coreBaseUrl(connection),
+            connection?.token ?? "",
+          ),
+    [demoMode, scenario, connection],
   );
-  const [service, setService] = useState<EditorService>(initialService);
   // S3: the picker must use the SAME connection as the editor in real mode,
   // otherwise a fixture assetId could be written into a real KDoc.
-  const [credentials, setCredentials] = useState<{
-    baseUrl: string;
-    token: string;
-  } | null>(null);
   const assetService = useMemo<AssetService>(
     () =>
-      demo
+      demoMode
         ? new FixtureAssetService()
         : new HttpAssetService(
-            credentials?.baseUrl ?? "/api/v1",
-            (): Record<string, string> =>
-              credentials?.token
-                ? { Authorization: `Bearer ${credentials.token}` }
-                : {},
+            coreBaseUrl(connection),
+            coreHeaders(connection),
           ),
-    [demo, credentials],
+    [demoMode, connection],
   );
   const snippetService = useMemo<SnippetService>(
     () =>
-      demo
+      demoMode
         ? new FixtureSnippetService()
         : new HttpSnippetService(
-            credentials?.baseUrl ?? "/api/v1",
-            (): Record<string, string> =>
-              credentials?.token
-                ? { Authorization: `Bearer ${credentials.token}` }
-                : {},
+            coreBaseUrl(connection),
+            coreHeaders(connection),
           ),
-    [demo, credentials],
+    [demoMode, connection],
   );
   const [session, setSession] = useState<EditorSession | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
-  const [connection, setConnection] = useState(false);
+  const [connectOpen, setConnectOpen] = useState(false);
   const [currentLocale, setCurrentLocale] = useState(locale);
 
   useEffect(() => {
@@ -175,7 +294,7 @@ export function DocumentEditor({
                 !confirm("连接其他服务将离开当前草稿，确定继续？")
               )
                 return;
-              setConnection(true);
+              setConnectOpen(true);
             }}
           >
             连接 Core API
@@ -202,7 +321,7 @@ export function DocumentEditor({
           >
             重试加载
           </button>
-          <button className={actionClass} onClick={() => setConnection(true)}>
+          <button className={actionClass} onClick={() => setConnectOpen(true)}>
             连接 Core API
           </button>
         </div>
@@ -218,21 +337,21 @@ export function DocumentEditor({
           />
         )
       )}
-      {connection && (
+      {connectOpen && (
         <EditorDialog
           title="连接 Core API"
-          onClose={() => setConnection(false)}
+          onClose={() => setConnectOpen(false)}
         >
           <form
             className="space-y-4"
             onSubmit={(event) => {
               event.preventDefault();
               const f = new FormData(event.currentTarget);
-              const baseUrl = String(f.get("base"));
-              const token = String(f.get("token"));
-              setCredentials({ baseUrl, token });
-              setService(new HttpEditorService(baseUrl, token));
-              setConnection(false);
+              connect({
+                baseUrl: String(f.get("base")),
+                token: String(f.get("token")),
+              });
+              setConnectOpen(false);
             }}
           >
             <p className="text-sm text-slate-500">
@@ -343,6 +462,24 @@ function EditorWorkspace({
   const [linkOpen, setLinkOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  // Floating block UI: everything is anchored to these boxes relative to the
+  // `.editor-page` containing block, never inserted into the text flow.
+  const pageRef = useRef<HTMLDivElement>(null);
+  const handleRef = useRef<HTMLDivElement>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const [hoverBlock, setHoverBlock] = useState<BlockBox | null>(null);
+  const [selectionBlock, setSelectionBlock] = useState<BlockBox | null>(null);
+  const [editorFocused, setEditorFocused] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState<{
+    top: number;
+    left: number;
+    flipTop: number;
+  } | null>(null);
+  const [bubbleAnchor, setBubbleAnchor] = useState<{
+    top: number;
+    left: number;
+  } | null>(null);
   const documentReferences = useMemo(() => {
     const refs: {
       type: string;
@@ -429,6 +566,33 @@ function EditorWorkspace({
     }
   }, [documentReferences, s.snapshot.draft.value.locale, snippetService]);
   const initialContent = useMemo(() => contentForEditor(s.content()), [s]);
+  /** Re-measure the selection's block and the bubble anchor after any change. */
+  const syncFloating = useCallback((e: Editor) => {
+    const page = pageRef.current;
+    if (!page) return;
+    const next = measureBlock(e, page, selectionBlockPos(e));
+    if (next)
+      setSelectionBlock((prev) => (sameBlock(prev, next) ? prev : next));
+    const sel = e.state.selection;
+    if (sel.empty || sel instanceof NodeSelection) {
+      setBubbleAnchor(null);
+      return;
+    }
+    try {
+      const pageRect = page.getBoundingClientRect();
+      const start = e.view.coordsAtPos(sel.from);
+      const end = e.view.coordsAtPos(sel.to);
+      const sameLine = Math.abs(start.top - end.top) < 4;
+      setBubbleAnchor({
+        top: start.top - pageRect.top,
+        left:
+          (sameLine ? (start.left + end.left) / 2 : start.left + 24) -
+          pageRect.left,
+      });
+    } catch {
+      setBubbleAnchor(null);
+    }
+  }, []);
   const editor = useEditor(
     {
       extensions: editorExtensions,
@@ -449,24 +613,42 @@ function EditorWorkspace({
             view.state.selection.$from.parent.textContent === ""
           ) {
             event.preventDefault();
+            const page = pageRef.current;
+            if (page) {
+              const pageRect = page.getBoundingClientRect();
+              const caret = view.coordsAtPos(view.state.selection.from);
+              setMenuAnchor({
+                top: caret.bottom - pageRect.top + 6,
+                left: caret.left - pageRect.left,
+                flipTop: caret.top - pageRect.top - 6,
+              });
+            }
             setMenu("insert");
             return true;
           }
           return false;
         },
       },
+      onCreate: ({ editor: e }) => syncFloating(e),
       onUpdate: ({ editor: e }) => {
         try {
           s.change(s.draft.title, editorJSON(e));
         } catch {
           /* validation banner retains input */
         }
+        syncFloating(e);
         refresh();
       },
       onSelectionUpdate: ({ editor: e }) => {
         setSelection(!e.state.selection.empty);
+        syncFloating(e);
         refresh();
       },
+      onFocus: ({ editor: e }) => {
+        setEditorFocused(true);
+        syncFloating(e);
+      },
+      onBlur: () => setEditorFocused(false),
     },
     [s],
   );
@@ -564,23 +746,155 @@ function EditorWorkspace({
     if (menu)
       menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
   }, [menu]);
+  // Initial measure once EditorContent has attached the view (it may lag the
+  // first commit), then keep up with window resizes.
   useEffect(() => {
     if (!editor) return;
-    const open = (event: Event) => {
-      if (s.writable && !s.busy && !s.pendingOperation)
-        setMenu((event as CustomEvent).detail);
+    let raf = 0;
+    const measure = () => {
+      if (!editor.view.dom.isConnected) {
+        raf = requestAnimationFrame(measure);
+        return;
+      }
+      syncFloating(editor);
     };
-    editor.view.dom.addEventListener("docfabric:block-menu", open);
-    return () =>
-      editor.view.dom.removeEventListener("docfabric:block-menu", open);
-  }, [editor, s]);
-  if (!editor) return null;
-  const d = s.snapshot.draft.value;
+    measure();
+    const resize = () => syncFloating(editor);
+    window.addEventListener("resize", resize);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+    };
+  }, [editor, syncFloating, viewMode]);
+  // Hover tracking: the handle follows the block nearest to the pointer
+  // (by Y only, so moving sideways onto the handle keeps the same block).
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!editor || !page) return;
+    let frame = 0;
+    const move = (event: MouseEvent) => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const pos = blockPosAtY(editor, event.clientY);
+        const next = pos === null ? null : measureBlock(editor, page, pos);
+        setHoverBlock((prev) => (sameBlock(prev, next) ? prev : next));
+      });
+    };
+    const leave = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      setHoverBlock(null);
+    };
+    page.addEventListener("mousemove", move);
+    page.addEventListener("mouseleave", leave);
+    return () => {
+      page.removeEventListener("mousemove", move);
+      page.removeEventListener("mouseleave", leave);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [editor, viewMode]);
+  // A mouse selection in progress must not pop the bubble under the pointer.
+  useEffect(() => {
+    if (!editor) return;
+    const dom = editor.view.dom;
+    const down = (event: MouseEvent) => {
+      if (event.button === 0) setDragging(true);
+    };
+    const up = () => setDragging(false);
+    dom.addEventListener("mousedown", down);
+    document.addEventListener("mouseup", up);
+    return () => {
+      dom.removeEventListener("mousedown", down);
+      document.removeEventListener("mouseup", up);
+    };
+  }, [editor]);
+  // Pointer-down anywhere outside the menu or its handle closes the menu.
+  useEffect(() => {
+    if (!menu) return;
+    const down = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (
+        !target ||
+        menuRef.current?.contains(target) ||
+        handleRef.current?.contains(target)
+      )
+        return;
+      setMenu(null);
+    };
+    document.addEventListener("pointerdown", down, true);
+    return () => document.removeEventListener("pointerdown", down, true);
+  }, [menu]);
+  // Keep the menu inside the scrolling canvas: flip above the anchor when it
+  // would run past the bottom, pull it left when it would run past the right.
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!menu || !el || !menuAnchor) return;
+    const bounds = el
+      .closest<HTMLElement>(".editor-canvas")
+      ?.getBoundingClientRect();
+    if (!bounds) return;
+    const rect = el.getBoundingClientRect();
+    const spaceBelow = bounds.bottom - rect.top;
+    const anchorTop = rect.top - (menuAnchor.top - menuAnchor.flipTop);
+    const spaceAbove = anchorTop - bounds.top;
+    if (rect.height > spaceBelow && spaceAbove > spaceBelow)
+      el.style.top = `${menuAnchor.flipTop - rect.height}px`;
+    if (rect.right > bounds.right)
+      el.style.left = `${Math.max(0, menuAnchor.left - (rect.right - bounds.right) - 8)}px`;
+  }, [menu, menuAnchor]);
   const disabled =
     !s.writable || s.busy || s.pendingOperation || s.recoveryPending;
+  const bubbleVisible =
+    !!bubbleAnchor &&
+    selection &&
+    !dragging &&
+    !menu &&
+    !disabled &&
+    (editorFocused || linkOpen);
+  // While a menu is open the handle stays on its block; otherwise it follows
+  // hover, falling back to the selection's block (hidden but measurable).
+  const handleBlock = (menu ? null : hoverBlock) ?? selectionBlock;
+  const handleVisible =
+    !!handleBlock && (hoverBlock !== null || editorFocused || menu !== null);
+  const contextual =
+    editor.isActive("codeBlock") ||
+    editor.isActive("table") ||
+    editor.isActive("callout") ||
+    editor.isActive("image") ||
+    editor.isActive("snippetRef");
+  // Centre the bubble on the selection but keep it inside the page.
+  useLayoutEffect(() => {
+    const el = bubbleRef.current;
+    const page = pageRef.current;
+    if (!el || !page || !bubbleAnchor) return;
+    const half = el.offsetWidth / 2;
+    el.style.left = `${Math.min(
+      Math.max(bubbleAnchor.left, half + 4),
+      page.clientWidth - half - 4,
+    )}px`;
+  }, [bubbleAnchor, bubbleVisible]);
+  if (!editor) return null;
+  const d = s.snapshot.draft.value;
   const closeMenu = () => {
     setMenu(null);
     editor.commands.focus();
+  };
+  /** Move the selection into `block` (as the old per-block rail did) and open the menu under the handle. */
+  const openMenuAt = (kind: "insert" | "block", block: BlockBox) => {
+    const node = editor.state.doc.nodeAt(block.pos);
+    if (!node) return;
+    const target = node.isAtom
+      ? NodeSelection.create(editor.state.doc, block.pos)
+      : TextSelection.near(editor.state.doc.resolve(block.pos + 1));
+    if (!editor.state.selection.eq(target))
+      editor.view.dispatch(editor.state.tr.setSelection(target));
+    setMenuAnchor({
+      top: block.top + block.line + HANDLE_SIZE / 2 + 4,
+      left: block.left - HANDLE_OFFSET,
+      flipTop: block.top + block.line - HANDLE_SIZE / 2 - 4,
+    });
+    setMenu(kind);
   };
   const insert = (kind: string) => {
     if (kind === "image") {
@@ -1080,7 +1394,10 @@ function EditorWorkspace({
           className="editor-canvas flex-1 min-w-0 overflow-y-auto"
           aria-label="文档编辑区域"
         >
-          <div className="editor-page mx-auto max-w-3xl px-10 py-9">
+          <div
+            className="editor-page mx-auto max-w-3xl px-10 py-9"
+            ref={pageRef}
+          >
             <header className="mb-8 border-b pb-6">
               <div
                 className="flex flex-wrap gap-2 text-xs text-slate-500 mb-4"
@@ -1148,32 +1465,54 @@ function EditorWorkspace({
                     : "Space 根节点")}
               </p>
             </header>
-            {editor.isEmpty && (
-              <p className="text-sm text-slate-400 mb-4">
-                从这里开始。输入内容，或输入 “/” 插入内容…
-              </p>
-            )}
-            {!disabled && (
+            {!disabled && handleBlock && (
               <div
-                className="block-controls flex gap-1 mb-2"
+                ref={handleRef}
+                className={`block-handle${handleVisible ? " is-visible" : ""}`}
                 aria-label="当前块操作"
+                style={{
+                  top: handleBlock.top + handleBlock.line - HANDLE_SIZE / 2,
+                  left: handleBlock.left - HANDLE_OFFSET,
+                }}
               >
                 <button
-                  className={actionClass}
+                  type="button"
                   aria-label="插入内容块"
                   aria-expanded={menu === "insert"}
-                  onClick={() => setMenu(menu === "insert" ? null : "insert")}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() =>
+                    menu === "insert"
+                      ? closeMenu()
+                      : openMenuAt("insert", handleBlock)
+                  }
                 >
                   ＋
                 </button>
                 <button
-                  className={actionClass}
+                  type="button"
                   aria-label="块菜单"
                   aria-expanded={menu === "block"}
-                  onClick={() => setMenu(menu === "block" ? null : "block")}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() =>
+                    menu === "block"
+                      ? closeMenu()
+                      : openMenuAt("block", handleBlock)
+                  }
                 >
                   ⠿
                 </button>
+              </div>
+            )}
+            {!disabled && contextual && selectionBlock && (
+              <div
+                className="block-toolbar"
+                role="toolbar"
+                aria-label="当前块设置"
+                style={{
+                  top: selectionBlock.top - 6,
+                  left: selectionBlock.left,
+                }}
+              >
                 {editor.isActive("codeBlock") && (
                   <label className="text-xs">
                     代码语言{" "}
@@ -1366,6 +1705,10 @@ function EditorWorkspace({
                 ref={menuRef}
                 role="menu"
                 aria-label={menu === "insert" ? "插入内容" : "块操作"}
+                style={{
+                  top: menuAnchor?.top ?? 0,
+                  left: menuAnchor?.left ?? 0,
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") {
                     e.preventDefault();
@@ -1422,11 +1765,13 @@ function EditorWorkspace({
                 )}
               </div>
             )}
-            {selection && !disabled && (
+            {bubbleVisible && (
               <div
                 className="editor-bubble"
+                ref={bubbleRef}
                 role="toolbar"
                 aria-label="文本格式"
+                style={{ top: bubbleAnchor?.top ?? 0, left: 0 }}
               >
                 {(
                   [
@@ -1457,7 +1802,12 @@ function EditorWorkspace({
                 </button>
               </div>
             )}
-            <EditorContent editor={editor} />
+            <div
+              className="editor-body"
+              data-empty={editor.isEmpty ? "true" : undefined}
+            >
+              <EditorContent editor={editor} />
+            </div>
           </div>
         </section>
         {propertiesOpen && !focus && (

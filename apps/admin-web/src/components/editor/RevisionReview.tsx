@@ -15,6 +15,7 @@ import {
   type BlockDifference,
 } from "../../editor/draftRecovery.ts";
 import { Icon } from "../common/Icon.tsx";
+import { coreBaseUrl, useCoreConnection } from "../common/CoreConnection.tsx";
 
 export interface RevisionReviewProps {
   projectId: string;
@@ -62,11 +63,15 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   scenario = "",
   onBack,
 }) => {
+  const { connection } = useCoreConnection();
   const service = useMemo(() => {
     if (customService) return customService;
-    if (demo) return new FixtureEditorService(scenario);
-    return new HttpEditorService("/api/v1");
-  }, [customService, demo, scenario]);
+    if (demo && connection === null) return new FixtureEditorService(scenario);
+    return new HttpEditorService(
+      coreBaseUrl(connection),
+      connection?.token ?? "",
+    );
+  }, [customService, demo, scenario, connection]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

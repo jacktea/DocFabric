@@ -7,6 +7,11 @@ import {
 import { Icon } from "../common/Icon.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+import {
+  coreBaseUrl,
+  coreHeaders,
+  useCoreConnection,
+} from "../common/CoreConnection.tsx";
 import { errorStatus } from "../common/listStates.ts";
 
 export interface AssetPickerResult {
@@ -37,11 +42,18 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
   onSelect,
   onClose,
 }) => {
+  const { connection, connect } = useCoreConnection();
+  const demoMode = demo && connection === null;
   const baseService = useMemo(
     () =>
       assetService ??
-      (demo ? new FixtureAssetService() : new HttpAssetService()),
-    [assetService, demo],
+      (demoMode
+        ? new FixtureAssetService()
+        : new HttpAssetService(
+            coreBaseUrl(connection),
+            coreHeaders(connection),
+          )),
+    [assetService, demoMode, connection],
   );
   const [service, setService] = useState<AssetService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
@@ -325,14 +337,8 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
       {connectOpen && (
         <CoreConnectDialog
           onClose={() => setConnectOpen(false)}
-          onConnect={({ baseUrl, token }) => {
-            setService(
-              new HttpAssetService(
-                baseUrl,
-                (): Record<string, string> =>
-                  token ? { Authorization: `Bearer ${token}` } : {},
-              ),
-            );
+          onConnect={(next) => {
+            connect(next);
             setConnectOpen(false);
           }}
           note="选择器按当前项目读取授权素材；插入时使用该素材的精确 assetId，发布解析固定 (assetId, version) 快照。"

@@ -179,8 +179,11 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page.keyboard.type(
       " Preceding block grows and shifts every following position.",
     );
+    // One floating handle follows the hovered block (design §12); hovering
+    // the second block after the first grew must still target the second.
+    await page.locator(`.tiptap [data-block-id="${ids[1]}"]`).hover();
     const secondHandle = page.getByRole("button", {
-      name: `操作块 ${ids[1]}`,
+      name: "块菜单",
       exact: true,
     });
     await secondHandle.hover();

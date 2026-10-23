@@ -14,6 +14,11 @@ import {
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
 import {
+  coreBaseUrl,
+  coreHeaders,
+  useCoreConnection,
+} from "../common/CoreConnection.tsx";
+import {
   ViewEmptyState,
   ViewErrorState,
   ViewNoResults,
@@ -47,11 +52,18 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   initialSelectedAssetId,
   demo = false,
 }) => {
+  const { connection, connect } = useCoreConnection();
+  const demoMode = demo && connection === null;
   const baseService = useMemo(
     () =>
       assetService ??
-      (demo ? new FixtureAssetService() : new HttpAssetService()),
-    [assetService, demo],
+      (demoMode
+        ? new FixtureAssetService()
+        : new HttpAssetService(
+            coreBaseUrl(connection),
+            coreHeaders(connection),
+          )),
+    [assetService, demoMode, connection],
   );
   const [service, setService] = useState<AssetService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
@@ -1638,17 +1650,11 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       {connectOpen && (
         <CoreConnectDialog
           onClose={() => setConnectOpen(false)}
-          onConnect={({ baseUrl, token }) => {
-            setService(
-              new HttpAssetService(
-                baseUrl,
-                (): Record<string, string> =>
-                  token ? { Authorization: `Bearer ${token}` } : {},
-              ),
-            );
+          onConnect={(next) => {
+            connect(next);
             setConnectOpen(false);
           }}
-          note="素材列表、上传、替换、AltText 与精确版本读取均走既有 OpenAPI 0.11.0 操作；引用聚合与素材归档没有契约操作，界面显示为未开放。"
+          note="素材列表、上传、替换、AltText 与精确版本读取均走既有 OpenAPI 0.11.0 操作；连接在整个管理端会话共享，其他页面不再重复输入凭证。"
         />
       )}
     </div>

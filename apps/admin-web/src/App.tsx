@@ -17,6 +17,13 @@ import { ProjectAppShell } from "./components/shell/ProjectAppShell.tsx";
 import { CreateProjectModal } from "./components/hub/CreateProjectModal.tsx";
 import { CoreConnectDialog } from "./components/common/CoreConnectDialog.tsx";
 import {
+  CoreConnectionProvider,
+  coreBaseUrl,
+  coreHeaders,
+  useCoreConnection,
+  type CoreConnection,
+} from "./components/common/CoreConnection.tsx";
+import {
   viewErrorFrom,
   type ViewError,
 } from "./components/common/listStates.ts";
@@ -26,13 +33,33 @@ import {
  * real Core (listProjects/createProject/getProject) and keeps the offline
  * fixture journey behind ?demo=fixture. Organization enumeration has no
  * OpenAPI 0.11.0 operation, so the hub takes an explicit Organization ID.
+ *
+ * The Core connection lives at the app level (CoreConnectionProvider): the
+ * credential is entered once and every view derives its Http services from
+ * the same in-memory connection instead of prompting per feature.
  */
-export const App: React.FC = () => {
+export const App: React.FC = () => (
+  <CoreConnectionProvider>
+    <AppRoot />
+  </CoreConnectionProvider>
+);
+
+const AppRoot: React.FC = () => {
+  const { connection, connect } = useCoreConnection();
   const [organizationId, setOrganizationId] = useState("");
-  const [service, setService] = useState<ProjectService>(() =>
-    window.location.hash.includes("demo=fixture")
-      ? defaultProjectService
-      : new HttpProjectService(),
+  const [demoRequested, setDemoRequested] = useState(() =>
+    window.location.hash.includes("demo=fixture"),
+  );
+  const demo = demoRequested && connection === null;
+  const service = useMemo<ProjectService>(
+    () =>
+      demo
+        ? defaultProjectService
+        : new HttpProjectService(
+            coreBaseUrl(connection),
+            coreHeaders(connection),
+          ),
+    [demo, connection],
   );
   // Hub list (real Core by default; fixture in demo mode).
   const [projects, setProjects] = useState<Project[]>([]);
@@ -61,8 +88,6 @@ export const App: React.FC = () => {
   const [hubError, setHubError] = useState<ViewError | null>(null);
   const [enterError, setEnterError] = useState<ViewError | null>(null);
   const [connectOpen, setConnectOpen] = useState(false);
-
-  const demo = service.demo;
 
   // Load Projects for the connected/explicit organization.
   const loadProjectsForOrg = useCallback(
@@ -157,19 +182,15 @@ export const App: React.FC = () => {
         }
       }
 
-      if (demoParam !== demo) {
-        if (demoParam) {
-          setService(defaultProjectService);
-        } else {
-          setService(new HttpProjectService());
-        }
+      if (demoParam !== demoRequested) {
+        setDemoRequested(demoParam);
       }
     };
 
     parseHash();
     window.addEventListener("hashchange", parseHash);
     return () => window.removeEventListener("hashchange", parseHash);
-  }, [shellProjects, demo]);
+  }, [shellProjects, demoRequested]);
 
   // Real-mode initial read: with an explicit Organization ID and no credential
   // the Core answers a real 401 (rendered by the shared refusal state).
@@ -244,21 +265,13 @@ export const App: React.FC = () => {
     (p) => p.orgId === shellOrg.id || shellOrg.id === "org-1",
   );
 
-  const handleConnect = (next: {
-    baseUrl: string;
-    token: string;
-    organizationId?: string;
-  }) => {
+  const handleConnect = (next: CoreConnection) => {
     const org = next.organizationId?.trim() || organizationId;
-    const nextService = new HttpProjectService(
-      next.baseUrl,
-      (): Record<string, string> =>
-        next.token ? { Authorization: `Bearer ${next.token}` } : {},
-    );
     setOrganizationId(org);
-    setService(nextService);
+    connect(next);
     setConnectOpen(false);
-    if (org) void loadProjectsForOrg(org, nextService);
+    // The derived `service` follows the shared connection; the
+    // [service, organizationId] effect reloads the hub for the new org.
   };
 
   // Render Hub Scope

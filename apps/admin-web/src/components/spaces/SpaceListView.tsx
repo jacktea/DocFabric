@@ -11,6 +11,11 @@ import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
 import {
+  coreBaseUrl,
+  coreHeaders,
+  useCoreConnection,
+} from "../common/CoreConnection.tsx";
+import {
   DefaultSpaceService,
   HttpSpaceService,
   type SpaceService,
@@ -26,8 +31,6 @@ interface SpaceListViewProps {
     initialTab?: "overview" | "structure" | "permissions" | "settings",
   ) => void;
   spaceService?: SpaceService;
-  /** Shares a list-established connection with the detail drill-down. */
-  onServiceChange?: (service: SpaceService) => void;
   /** ?demo=fixture keeps the T004 offline journey; default is real Core. */
   demo?: boolean;
 }
@@ -36,14 +39,20 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
   currentProject,
   onSelectSpace,
   spaceService: injectedService,
-  onServiceChange,
   demo = false,
 }) => {
+  const { connection, connect } = useCoreConnection();
+  const demoMode = demo && connection === null;
   const baseService = useMemo(
     () =>
       injectedService ??
-      (demo ? new DefaultSpaceService() : new HttpSpaceService()),
-    [injectedService, demo],
+      (demoMode
+        ? new DefaultSpaceService()
+        : new HttpSpaceService(
+            coreBaseUrl(connection),
+            coreHeaders(connection),
+          )),
+    [injectedService, demoMode, connection],
   );
   const [service, setService] = useState<SpaceService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
@@ -643,24 +652,11 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
       {connectOpen && (
         <CoreConnectDialog
           onClose={() => setConnectOpen(false)}
-          onConnect={({ baseUrl, token }) => {
-            setService(
-              new HttpSpaceService(
-                baseUrl,
-                (): Record<string, string> =>
-                  token ? { Authorization: `Bearer ${token}` } : {},
-              ),
-            );
+          onConnect={(next) => {
+            connect(next);
             setConnectOpen(false);
-            onServiceChange?.(
-              new HttpSpaceService(
-                baseUrl,
-                (): Record<string, string> =>
-                  token ? { Authorization: `Bearer ${token}` } : {},
-              ),
-            );
           }}
-          note="空间列表、概览、内容结构、设置与归档均按当前项目上下文读取；契约未提供的字段会显示为未提供。"
+          note="空间列表、概览、内容结构、设置与归档均按当前项目上下文读取；连接在整个管理端会话共享，其他页面不再重复输入凭证。"
         />
       )}
     </div>

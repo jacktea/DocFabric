@@ -12,6 +12,11 @@ import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
 import {
+  coreBaseUrl,
+  coreHeaders,
+  useCoreConnection,
+} from "../common/CoreConnection.tsx";
+import {
   DefaultSpaceService,
   HttpSpaceService,
   type SpaceService,
@@ -34,8 +39,6 @@ interface SpaceDetailViewProps {
   initialTab?: "overview" | "structure" | "permissions" | "settings";
   onBackToList: () => void;
   spaceService?: SpaceService;
-  /** Shares the detail-established connection back with the list. */
-  onServiceChange?: (service: SpaceService) => void;
   /** ?demo=fixture keeps the T004 offline journey; default is real Core. */
   demo?: boolean;
 }
@@ -46,48 +49,46 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
   initialTab = "overview",
   onBackToList,
   spaceService: injectedService,
-  onServiceChange,
   demo = false,
 }) => {
+  const { connection, connect } = useCoreConnection();
+  const demoMode = demo && connection === null;
   const baseService = useMemo(
     () =>
       injectedService ??
-      (demo ? new DefaultSpaceService() : new HttpSpaceService()),
-    [injectedService, demo],
+      (demoMode
+        ? new DefaultSpaceService()
+        : new HttpSpaceService(
+            coreBaseUrl(connection),
+            coreHeaders(connection),
+          )),
+    [injectedService, demoMode, connection],
   );
   const [service, setService] = useState<SpaceService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
   const [connectOpen, setConnectOpen] = useState(false);
   const contractMode = !service.demo;
-  const [credentials, setCredentials] = useState<{
-    baseUrl: string;
-    token: string;
-  } | null>(null);
+  // Structure documents and the permissions panel share the app-wide Core
+  // connection; they are only available in real (contract) mode.
   const documentService = useMemo(
     () =>
       contractMode
         ? new HttpDocumentService(
-            credentials?.baseUrl ?? "/api/v1",
-            (): Record<string, string> =>
-              credentials?.token
-                ? { Authorization: `Bearer ${credentials.token}` }
-                : {},
+            coreBaseUrl(connection),
+            coreHeaders(connection),
           )
         : undefined,
-    [contractMode, credentials],
+    [contractMode, connection],
   );
   const permissionService = useMemo<PermissionService | undefined>(
     () =>
       contractMode
         ? new HttpPermissionService(
-            credentials?.baseUrl ?? "/api/v1",
-            (): Record<string, string> =>
-              credentials?.token
-                ? { Authorization: `Bearer ${credentials.token}` }
-                : {},
+            coreBaseUrl(connection),
+            coreHeaders(connection),
           )
         : undefined,
-    [contractMode, credentials],
+    [contractMode, connection],
   );
 
   const [activeTab, setActiveTab] = useState<
@@ -265,23 +266,9 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
         {connectOpen && (
           <CoreConnectDialog
             onClose={() => setConnectOpen(false)}
-            onConnect={({ baseUrl, token }) => {
-              setCredentials({ baseUrl, token });
-              setService(
-                new HttpSpaceService(
-                  baseUrl,
-                  (): Record<string, string> =>
-                    token ? { Authorization: `Bearer ${token}` } : {},
-                ),
-              );
+            onConnect={(next) => {
+              connect(next);
               setConnectOpen(false);
-              onServiceChange?.(
-                new HttpSpaceService(
-                  baseUrl,
-                  (): Record<string, string> =>
-                    token ? { Authorization: `Bearer ${token}` } : {},
-                ),
-              );
             }}
           />
         )}

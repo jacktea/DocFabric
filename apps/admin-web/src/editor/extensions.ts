@@ -5,8 +5,7 @@ import {
   type JSONContent,
   type Editor,
 } from "@tiptap/core";
-import { Plugin, TextSelection, NodeSelection } from "@tiptap/pm/state";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { Plugin, TextSelection } from "@tiptap/pm/state";
 import { history, undo, redo } from "@tiptap/pm/history";
 import {
   splitListItem,
@@ -262,59 +261,6 @@ export const editorExtensions = [
           return tr.docChanged ? tr : undefined;
         },
         props: {
-          decorations(state) {
-            const widgets: Decoration[] = [];
-            state.doc.forEach((node, pos) => {
-              widgets.push(
-                Decoration.widget(
-                  pos,
-                  (view, getPos) => {
-                    const rail = document.createElement("span");
-                    rail.className = "block-rail";
-                    rail.contentEditable = "false";
-                    for (const [menu, text] of [
-                      ["insert", "+"],
-                      ["block", "⠿"],
-                    ]) {
-                      const button = document.createElement("button");
-                      button.type = "button";
-                      button.textContent = text;
-                      button.setAttribute(
-                        "aria-label",
-                        `${menu === "insert" ? "插入块" : "操作块"} ${node.attrs.id}`,
-                      );
-                      button.onmousedown = (event) => event.preventDefault();
-                      button.onclick = () => {
-                        const currentPos = getPos();
-                        if (currentPos === undefined) return;
-                        const currentNode = view.state.doc.nodeAt(currentPos);
-                        if (!currentNode) return;
-                        const selection = currentNode.isAtom
-                          ? NodeSelection.create(view.state.doc, currentPos)
-                          : TextSelection.near(
-                              view.state.doc.resolve(currentPos + 1),
-                            );
-                        view.dispatch(view.state.tr.setSelection(selection));
-                        view.dom.dispatchEvent(
-                          new CustomEvent("docfabric:block-menu", {
-                            detail: menu,
-                          }),
-                        );
-                      };
-                      rail.append(button);
-                    }
-                    return rail;
-                  },
-                  {
-                    side: -1,
-                    key: `rail-${node.attrs.id}`,
-                    ignoreSelection: true,
-                  },
-                ),
-              );
-            });
-            return DecorationSet.create(state.doc, widgets);
-          },
           handlePaste(view, event) {
             // External rich HTML is always pasted as literal text; no script/style/iframe parsing.
             const text = event.clipboardData?.getData("text/plain") ?? "";

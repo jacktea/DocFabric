@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+import {
+  coreBaseUrl,
+  coreHeaders,
+  useCoreConnection,
+} from "../common/CoreConnection.tsx";
 import { errorStatus } from "../common/listStates.ts";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
@@ -60,11 +65,18 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   onOpenDocument,
   demo = false,
 }) => {
+  const { connection, connect } = useCoreConnection();
+  const demoMode = demo && connection === null;
   const baseService = useMemo(
     () =>
       snippetService ??
-      (demo ? new FixtureSnippetService() : new HttpSnippetService()),
-    [snippetService, demo],
+      (demoMode
+        ? new FixtureSnippetService()
+        : new HttpSnippetService(
+            coreBaseUrl(connection),
+            coreHeaders(connection),
+          )),
+    [snippetService, demoMode, connection],
   );
   const [service, setService] = useState<SnippetService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
@@ -73,17 +85,11 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   const connectDialog = connectOpen ? (
     <CoreConnectDialog
       onClose={() => setConnectOpen(false)}
-      onConnect={({ baseUrl, token }) => {
-        setService(
-          new HttpSnippetService(
-            baseUrl,
-            (): Record<string, string> =>
-              token ? { Authorization: `Bearer ${token}` } : {},
-          ),
-        );
+      onConnect={(next) => {
+        connect(next);
         setConnectOpen(false);
       }}
-      note="独立编辑器按当前 Snippet 与 Locale 读取工作副本；保存不生成修订，批准固定精确修订且不发布。"
+      note="独立编辑器按当前 Snippet 与 Locale 读取工作副本；保存不生成修订，批准固定精确修订且不发布。连接在整个管理端会话共享。"
     />
   ) : null;
 

@@ -1,13 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
-import { EditorDialog } from "../editor/EditorDialog.tsx";
 import {
   ViewEmptyState,
   ViewErrorState,
   ViewSkeleton,
 } from "../common/ListStates.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+import {
+  coreBaseUrl,
+  coreHeaders,
+  useCoreConnection,
+} from "../common/CoreConnection.tsx";
+import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
 import { roleLabel } from "../../services/permissionService.ts";
 import type {
   OverviewAggregate,
@@ -152,11 +157,18 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   service,
   demo = false,
 }) => {
+  const { connection, connect } = useCoreConnection();
+  const demoMode = demo && connection === null;
   const baseService = useMemo(
     () =>
       service ??
-      (demo ? new FixtureOverviewService() : new HttpOverviewService()),
-    [service, demo],
+      (demoMode
+        ? new FixtureOverviewService()
+        : new HttpOverviewService(
+            coreBaseUrl(connection),
+            coreHeaders(connection),
+          )),
+    [service, demoMode, connection],
   );
   const [overview, setOverview] = useState<OverviewService>(baseService);
   useEffect(() => setOverview(baseService), [baseService]);
@@ -213,51 +225,14 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
           }}
         />
         {connectOpen && (
-          <EditorDialog
-            title="连接 Core API"
+          <CoreConnectDialog
             onClose={() => setConnectOpen(false)}
-          >
-            <form
-              className="space-y-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const f = new FormData(event.currentTarget);
-                setOverview(
-                  new HttpOverviewService(String(f.get("base")), () => ({
-                    Authorization: `Bearer ${String(f.get("token"))}`,
-                  })),
-                );
-                setConnectOpen(false);
-              }}
-            >
-              <p className="text-sm text-slate-500">
-                凭证仅用于当前页面内存。聚合数据按当前项目上下文经正式契约加载。
-              </p>
-              <label className="block">
-                API 地址
-                <input
-                  autoFocus
-                  required
-                  name="base"
-                  defaultValue="/api/v1"
-                  className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
-                />
-              </label>
-              <label className="block">
-                Bearer 凭证
-                <input
-                  required
-                  name="token"
-                  type="password"
-                  autoComplete="off"
-                  className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
-                />
-              </label>
-              <button className="px-4 py-2 bg-brand-600 text-white rounded-lg text-xs font-semibold w-full">
-                连接并加载
-              </button>
-            </form>
-          </EditorDialog>
+            onConnect={(next) => {
+              connect(next);
+              setConnectOpen(false);
+            }}
+            note="聚合数据按当前项目上下文经正式契约加载；连接在整个管理端会话共享，其他页面不再重复输入凭证。"
+          />
         )}
       </div>
     );

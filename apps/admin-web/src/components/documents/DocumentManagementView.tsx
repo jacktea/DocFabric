@@ -23,7 +23,12 @@ import { CreateDocumentModal } from "./CreateDocumentModal.tsx";
 import { Icon } from "../common/Icon.tsx";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import { EditorDialog } from "../editor/EditorDialog.tsx";
+import {
+  coreBaseUrl,
+  coreHeaders,
+  useCoreConnection,
+} from "../common/CoreConnection.tsx";
+import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
 
 interface DocumentManagementViewProps {
   currentProject: Project;
@@ -39,10 +44,18 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   service,
   demo = false,
 }) => {
+  const { connection, connect } = useCoreConnection();
+  const demoMode = demo && connection === null;
   const baseService = useMemo(
     () =>
-      service ?? (demo ? defaultDocumentService : new HttpDocumentService()),
-    [service, demo],
+      service ??
+      (demoMode
+        ? defaultDocumentService
+        : new HttpDocumentService(
+            coreBaseUrl(connection),
+            coreHeaders(connection),
+          )),
+    [service, demoMode, connection],
   );
   const [docService, setDocService] = useState<DocumentService>(baseService);
   useEffect(() => setDocService(baseService), [baseService]);
@@ -272,12 +285,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
         {connectOpen && (
           <CoreConnectDialog
             onClose={() => setConnectOpen(false)}
-            onConnect={(baseUrl, token) => {
-              setDocService(
-                new HttpDocumentService(baseUrl, () => ({
-                  Authorization: `Bearer ${token}`,
-                })),
-              );
+            onConnect={(next) => {
+              connect(next);
               setConnectOpen(false);
             }}
           />
@@ -473,12 +482,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
       {connectOpen && (
         <CoreConnectDialog
           onClose={() => setConnectOpen(false)}
-          onConnect={(baseUrl, token) => {
-            setDocService(
-              new HttpDocumentService(baseUrl, () => ({
-                Authorization: `Bearer ${token}`,
-              })),
-            );
+          onConnect={(next) => {
+            connect(next);
             setConnectOpen(false);
           }}
         />
@@ -486,54 +491,3 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     </main>
   );
 };
-
-/** 真实模式的 Core 连接入口：凭证仅存于当前页面内存（与概览/版本视图同一模式）。 */
-function CoreConnectDialog({
-  onClose,
-  onConnect,
-}: {
-  onClose: () => void;
-  onConnect: (baseUrl: string, token: string) => void;
-}) {
-  return (
-    <EditorDialog title="连接 Core API" onClose={onClose}>
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const f = new FormData(event.currentTarget);
-          onConnect(String(f.get("base")), String(f.get("token")));
-        }}
-      >
-        <p className="text-sm text-slate-500">
-          凭证仅用于当前页面内存。文档列表、知识空间与适用版本按正式契约
-          （listProjectDocuments / listSpaces / listCollections /
-          listProjectVersions）加载。
-        </p>
-        <label className="block">
-          API 地址
-          <input
-            autoFocus
-            required
-            name="base"
-            defaultValue="/api/v1"
-            className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
-          />
-        </label>
-        <label className="block">
-          Bearer 凭证
-          <input
-            required
-            name="token"
-            type="password"
-            autoComplete="off"
-            className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
-          />
-        </label>
-        <button className="px-4 py-2 bg-brand-600 text-white rounded-lg text-xs font-semibold w-full">
-          连接并加载
-        </button>
-      </form>
-    </EditorDialog>
-  );
-}

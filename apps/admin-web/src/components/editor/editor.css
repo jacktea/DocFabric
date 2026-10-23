@@ -76,6 +76,9 @@
 .editor-page {
   position: relative;
 }
+.editor-canvas .editor-page {
+  padding-left: 64px;
+}
 .tiptap {
   position: relative;
   outline: none;
@@ -84,34 +87,18 @@
   line-height: 1.85;
   overflow-wrap: anywhere;
 }
-.tiptap > .block-rail {
-  position: relative;
-  display: block;
+/* Empty-document hint rendered inside the first paragraph: zero-height float
+   keeps the text from shifting the moment real content appears. */
+.editor-body[data-empty="true"] .tiptap > p:first-child::before {
+  content: "从这里开始。输入内容，或输入 “/” 插入内容…";
+  float: left;
   height: 0;
-  margin: 0;
-  left: -34px;
-  top: 5px;
-  width: 34px;
-  opacity: 0;
-  font-size: 12px;
-  line-height: 24px;
-  z-index: 2;
+  pointer-events: none;
+  color: #94a3b8;
+  font-size: 14px;
 }
-.block-rail button {
-  padding: 0 3px;
-  background: white;
-  color: #857f9d;
-}
-.block-rail button:focus-visible {
-  outline: 2px solid #7b67ec;
-}
-.tiptap[contenteditable="false"] > .block-rail {
+.tiptap[contenteditable="false"] .block-handle {
   display: none;
-}
-.tiptap > .block-rail:hover,
-.tiptap > .block-rail:focus-within,
-.tiptap > .block-rail:has(+ :hover) {
-  opacity: 1;
 }
 .tiptap > * {
   margin: 0 0 18px;
@@ -189,23 +176,62 @@
   border-radius: 6px;
   font-size: 12px;
 }
-.block-controls {
-  position: sticky;
-  top: 8px;
-  z-index: 3;
-  width: fit-content;
-  background: #ffffffed;
-  border-radius: 5px;
+/* Floating block handle: one pair of buttons that follows the hovered or
+   focused top-level block and aligns with its first line of text. */
+.block-handle {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  gap: 2px;
   opacity: 0;
+  transition: opacity 100ms ease;
 }
-.editor-page:hover .block-controls,
-.editor-page:focus-within .block-controls {
+.block-handle.is-visible,
+.block-handle:focus-within {
   opacity: 1;
+}
+.block-handle button {
+  width: 22px;
+  height: 24px;
+  padding: 0;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 24px;
+  text-align: center;
+  background: white;
+  color: #857f9d;
+}
+.block-handle button:hover,
+.block-handle button[aria-expanded="true"] {
+  background: #f1f0ff;
+  color: #4936cb;
+}
+.block-handle button:focus-visible {
+  outline: 2px solid #7b67ec;
+  outline-offset: 1px;
+}
+/* Block-specific contextual toolbar (Code/Table/Callout/Image/Snippet). */
+.block-toolbar {
+  position: absolute;
+  z-index: 5;
+  transform: translateY(-100%);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  max-width: 100%;
+  background: white;
+  border: 1px solid #ddd9ed;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px #28205218;
+  padding: 4px 8px;
+  font-size: 12px;
 }
 .editor-menu {
   position: absolute;
   z-index: 10;
   width: 230px;
+  max-width: calc(100% - 8px);
   background: white;
   border: 1px solid #ddd9ed;
   border-radius: 8px;
@@ -226,13 +252,16 @@
   outline: none;
   color: #4e37cb;
 }
+/* Bubble is absolutely anchored above the selection so appearing and
+   disappearing never shifts the document under the pointer. */
 .editor-bubble {
-  position: sticky;
-  top: 8px;
-  z-index: 5;
+  position: absolute;
+  z-index: 6;
+  transform: translate(-50%, calc(-100% - 8px));
   display: flex;
   gap: 3px;
   width: fit-content;
+  max-width: calc(100% - 8px);
   background: white;
   border: 1px solid #ddd9ed;
   box-shadow: 0 4px 12px #28205218;
@@ -377,9 +406,6 @@
   color: #263044;
   padding: 0;
   min-height: 0;
-}
-.snippet-body-preview .tiptap > .block-rail {
-  display: none;
 }
 .snippet-body-preview .tiptap aside {
   margin: 0 0 8px;

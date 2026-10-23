@@ -26,6 +26,11 @@ import {
   type ViewError,
 } from "../common/listStates.ts";
 import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+import {
+  coreBaseUrl,
+  coreHeaders,
+  useCoreConnection,
+} from "../common/CoreConnection.tsx";
 import { SnippetBodyPreview } from "./SnippetBodyPreview.tsx";
 import { CreateSnippetModal } from "./CreateSnippetModal.tsx";
 
@@ -99,11 +104,18 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
   onOpenDocument,
   demo = false,
 }) => {
+  const { connection, connect } = useCoreConnection();
+  const demoMode = demo && connection === null;
   const baseService = React.useMemo(
     () =>
       snippetService ??
-      (demo ? new FixtureSnippetService() : new HttpSnippetService()),
-    [snippetService, demo],
+      (demoMode
+        ? new FixtureSnippetService()
+        : new HttpSnippetService(
+            coreBaseUrl(connection),
+            coreHeaders(connection),
+          )),
+    [snippetService, demoMode, connection],
   );
   const [service, setService] = useState<SnippetService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
@@ -874,17 +886,11 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
       {connectOpen && (
         <CoreConnectDialog
           onClose={() => setConnectOpen(false)}
-          onConnect={({ baseUrl, token }) => {
-            setService(
-              new HttpSnippetService(
-                baseUrl,
-                (): Record<string, string> =>
-                  token ? { Authorization: `Bearer ${token}` } : {},
-              ),
-            );
+          onConnect={(next) => {
+            connect(next);
             setConnectOpen(false);
           }}
-          note="复用内容库使用既有 10 个 Snippet 契约操作；总数、状态/引用筛选在载入的授权页内派生，不伪造全量统计。"
+          note="复用内容库使用既有 10 个 Snippet 契约操作；连接在整个管理端会话共享，其他页面不再重复输入凭证。"
         />
       )}
     </div>

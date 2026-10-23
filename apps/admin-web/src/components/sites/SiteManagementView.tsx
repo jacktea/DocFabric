@@ -9,6 +9,11 @@ import {
   type SiteDraft,
 } from "../../services/siteService.ts";
 import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+import {
+  coreBaseUrl,
+  coreHeaders,
+  useCoreConnection,
+} from "../common/CoreConnection.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom } from "../common/listStates.ts";
@@ -37,14 +42,20 @@ export function SiteManagementView({
   service?: SiteService;
   initialSiteId?: string | null;
 }) {
-  const initial = useMemo(() => service ?? new HttpSiteService(), [service]);
+  const { connection, connect } = useCoreConnection();
+  const initial = useMemo(
+    () =>
+      service ??
+      new HttpSiteService(coreBaseUrl(connection), coreHeaders(connection)),
+    [service, connection],
+  );
   const [client, setClient] = useState<SiteService>(initial);
   const [context, setContext] = useState<SiteContext | null>(null);
   const [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null),
     [message, setMessage] = useState("");
-  const [connect, setConnect] = useState(false),
+  const [connectOpen, setConnectOpen] = useState(false),
     [createOpen, setCreateOpen] = useState(false);
   const [search, setSearch] = useState(""),
     [access, setAccess] = useState("all");
@@ -171,19 +182,15 @@ export function SiteManagementView({
           onRetry={() => void load()}
           secondary={{
             label: "连接 Core API",
-            onClick: () => setConnect(true),
+            onClick: () => setConnectOpen(true),
           }}
         />
-        {connect && (
+        {connectOpen && (
           <CoreConnectDialog
-            onClose={() => setConnect(false)}
-            onConnect={(c) => {
-              setConnect(false);
-              setClient(
-                new HttpSiteService(c.baseUrl, () => ({
-                  Authorization: `Bearer ${c.token}`,
-                })),
-              );
+            onClose={() => setConnectOpen(false)}
+            onConnect={(next) => {
+              setConnectOpen(false);
+              connect(next);
             }}
           />
         )}
@@ -223,7 +230,7 @@ export function SiteManagementView({
             <button
               className={buttonClass}
               disabled={busy}
-              onClick={() => setConnect(true)}
+              onClick={() => setConnectOpen(true)}
             >
               连接 Core API
             </button>
@@ -966,18 +973,14 @@ export function SiteManagementView({
           </form>
         </OverlayDialog>
       )}
-      {connect && (
+      {connectOpen && (
         <CoreConnectDialog
-          onClose={() => setConnect(false)}
-          onConnect={(c) => {
-            setConnect(false);
+          onClose={() => setConnectOpen(false)}
+          onConnect={(next) => {
+            setConnectOpen(false);
             setSelected(null);
             setDraft(null);
-            setClient(
-              new HttpSiteService(c.baseUrl, () => ({
-                Authorization: `Bearer ${c.token}`,
-              })),
-            );
+            connect(next);
           }}
         />
       )}

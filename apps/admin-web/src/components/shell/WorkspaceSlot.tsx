@@ -6,7 +6,6 @@ import { ViewSkeleton } from "../common/ListStates.tsx";
 import { DocumentManagementView } from "../documents/DocumentManagementView.tsx";
 import { SpaceListView } from "../spaces/SpaceListView.tsx";
 import { SpaceDetailView } from "../spaces/SpaceDetailView.tsx";
-import type { SpaceService } from "../../services/spaceService.ts";
 import { AssetManagementView } from "../assets/AssetManagementView.tsx";
 const SiteManagementView = React.lazy(() =>
   import("../sites/SiteManagementView.tsx").then((m) => ({
@@ -80,11 +79,6 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   const [selectedSpaceTab, setSelectedSpaceTab] = useState<
     "overview" | "structure" | "permissions" | "settings"
   >(initialSpaceTab);
-  // The list and its detail drill-down share one in-memory connection so that
-  // entering a Space never silently drops the credential and re-renders 401.
-  const [spaceService, setSpaceService] = useState<SpaceService | undefined>(
-    undefined,
-  );
 
   React.useEffect(() => {
     setSelectedSpaceId(initialSpaceId);
@@ -161,8 +155,6 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           spaceId={selectedSpaceId}
           initialTab={selectedSpaceTab}
           demo={spacesDemo}
-          spaceService={spaceService}
-          onServiceChange={setSpaceService}
           onBackToList={() => setSelectedSpaceId(null)}
         />
       );
@@ -171,8 +163,6 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
       <SpaceListView
         currentProject={currentProject}
         demo={spacesDemo}
-        spaceService={spaceService}
-        onServiceChange={setSpaceService}
         onSelectSpace={(spaceId, tab = "overview") => {
           setSelectedSpaceId(spaceId);
           setSelectedSpaceTab(tab);
