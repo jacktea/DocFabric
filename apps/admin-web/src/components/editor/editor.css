@@ -176,6 +176,56 @@
   border-radius: 6px;
   font-size: 12px;
 }
+/* P2-T017: inline real-image display inside the image reference block. The
+   node stays an atom in a contenteditable=false wrapper; only Blob URLs from
+   the shared preview store reach <img src> (endpoint URLs cannot carry the
+   Authorization header). Unreachable assets render honest placeholders. */
+.tiptap .image-block {
+  padding: 10px 12px;
+}
+.tiptap .image-block .image-block-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 11px;
+  color: #6b7280;
+  margin-bottom: 6px;
+}
+.tiptap .image-block .image-block-caliber {
+  color: #5945d4;
+}
+.tiptap .image-block .image-block-body {
+  min-height: 22px;
+}
+.tiptap .image-block .image-block-body img.image-block-img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 4px;
+  background: #fff;
+}
+.tiptap .image-block .image-block-placeholder {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px dashed #c7c3e2;
+  border-radius: 4px;
+  background: #fff;
+  color: #6b7280;
+  font-size: 12px;
+}
+.tiptap .image-block .image-block-placeholder[title] {
+  cursor: pointer;
+}
+.tiptap .image-block .image-block-placeholder[title]:hover {
+  color: #5945d4;
+  border-color: #5945d4;
+}
+.image-block-selected {
+  outline: 2px solid #5945d4;
+  outline-offset: 2px;
+}
 /* Floating block handle: one pair of buttons that follows the hovered or
    focused top-level block and aligns with its first line of text. */
 .block-handle {

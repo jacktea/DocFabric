@@ -12,13 +12,14 @@ import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { undo, redo } from "@tiptap/pm/history";
 import { EditorSession } from "../../editor/editorSession.ts";
 import {
-  editorExtensions,
+  createEditorExtensions,
   editorJSON,
   contentForEditor,
   insertKinds,
   blockContent,
   newBlockId,
 } from "../../editor/extensions.ts";
+import { createImageDisplayRef } from "../../editor/imageDisplay.ts";
 import {
   HttpEditorService,
   type EditorService,
@@ -400,6 +401,11 @@ function EditorWorkspace({
 }) {
   const [, render] = useState(0);
   const refresh = useCallback(() => render((x) => x + 1), []);
+  // P2-T017 显示期解析上下文：record 随本工作区会话存活（EditorWorkspace
+  // 按文档/语言重挂即重置，保存→重开回到"最新版本"口径），assetService
+  // 槽位随后续连接保持最新；显示口径绝不写入文档 JSON。
+  const imageDisplay = useMemo(() => createImageDisplayRef(assetService), []);
+  imageDisplay.current.assetService = assetService;
   const [contextOpen, setContextOpen] = useState(false);
   const [propertiesOpen, setPropertiesOpen] = useState(true);
   const [focus, setFocus] = useState(false);
@@ -595,7 +601,7 @@ function EditorWorkspace({
   }, []);
   const editor = useEditor(
     {
-      extensions: editorExtensions,
+      extensions: createEditorExtensions(imageDisplay),
       content: initialContent,
       editable: s.writable,
       enableContentCheck: true,
@@ -1002,7 +1008,12 @@ function EditorWorkspace({
       );
     }
   };
-  const handleAssetPicked = ({ assetId, altText }: AssetPickerResult) => {
+  const handleAssetPicked = ({
+    assetId,
+    altText,
+    assetVersion,
+  }: AssetPickerResult) => {
+    // assetVersion 只作会话内显示口径记录（P2-T017），绝不进入节点 attrs。
     if (assetPickerMode === "insert") {
       const { $from } = editor.state.selection;
       const pos = $from.depth > 0 ? $from.before(1) : 0;
@@ -1016,6 +1027,7 @@ function EditorWorkspace({
       if (altText !== undefined) {
         attrs.altText = altText;
       }
+      imageDisplay.current.record.pin(attrs.id, assetId, assetVersion);
       editor
         .chain()
         .focus()
@@ -1050,6 +1062,12 @@ function EditorWorkspace({
         } else {
           delete nextAttrs.altText;
         }
+        if (typeof selectedRef.id === "string")
+          imageDisplay.current.record.pin(
+            selectedRef.id,
+            assetId,
+            assetVersion,
+          );
         editor.view.dispatch(
           editor.state.tr.setNodeMarkup(targetPos, undefined, nextAttrs),
         );
@@ -1590,6 +1608,33 @@ function EditorWorkspace({
                     <span className="font-mono text-slate-500">
                       {editor.getAttributes("image").assetId}
                     </span>
+                    {(() => {
+                      // 显示口径在界面可解释（AC#4）：会话所选版本固定显示，
+                      // 保存→重开后回退素材最新版本口径；两者都不改文档 JSON。
+                      const attrs = editor.getAttributes("image");
+                      const pinned =
+                        typeof attrs.id === "string" &&
+                        typeof attrs.assetId === "string"
+                          ? imageDisplay.current.record.pinnedVersion(
+                              attrs.id,
+                              attrs.assetId,
+                            )
+                          : undefined;
+                      return (
+                        <span
+                          className="text-slate-400"
+                          data-image-toolbar-caliber={
+                            pinned !== undefined
+                              ? `pinned:v${pinned}`
+                              : "latest"
+                          }
+                        >
+                          {pinned !== undefined
+                            ? `显示 v${pinned}（本次所选）`
+                            : "显示素材最新版本（重开后口径）"}
+                        </span>
+                      );
+                    })()}
                     <button
                       type="button"
                       className="text-xs text-indigo-600 hover:underline cursor-pointer"

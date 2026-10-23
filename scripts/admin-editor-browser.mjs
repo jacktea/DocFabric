@@ -37,7 +37,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T016-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T017-" && fs.existsSync(file)) {
       const existing = previousReport
         .filter(Boolean)
         .find((/** @type {{scenario:string}} */ r) => r.scenario === scenario);
@@ -1957,10 +1957,20 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
     const t016Picker = page.getByRole("dialog", { name: "从项目素材库插入" });
     await t016Picker.waitFor();
-    await t016Picker
-      .locator('img[data-asset-preview-state="image"]')
-      .first()
-      .waitFor({ timeout: 10000 });
+    // The two SVG-named seeds first flash a real <img> whose decode then
+    // fails and falls back to the placeholder; wait for that settled 4/2
+    // state before counting (P2-T017 run caught this startup race).
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll(
+          'div[role="dialog"][aria-label="从项目素材库插入"] img[data-asset-preview-state="image"]',
+        ).length === 4 &&
+        document.querySelectorAll(
+          'div[role="dialog"][aria-label="从项目素材库插入"] [data-asset-preview-state="placeholder"]',
+        ).length === 2,
+      undefined,
+      { timeout: 10000 },
+    );
     assert.equal(
       await t016Picker.locator('img[data-asset-preview-state="image"]').count(),
       4,
@@ -2403,6 +2413,662 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page.unroute("**/api/v1/**");
     console.log(
       "PASS: P2-T016 asset previews — fixture grid/inspector/picker render real version bytes (seeded 1×1 honestly blank, uploaded 8×8 decodes), replacement follows v2, object URLs revoke after the last consumer unmounts, and the real-mode content read carries the Authorization header with image/placeholder/403 routing plus upload-to-picker immediacy",
+    );
+
+    // P2-T017: editor inline image resolution — the image reference block is
+    // a NodeView that resolves real version bytes through the editor-held
+    // assetService → Blob URL. The display version caliber (session-pinned
+    // selection vs the latest-version fallback after reopen) stays out of the
+    // KDoc JSON by construction and is explained in the block and toolbar.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
+    // (a) Fixture editor doc-1: the seeded image node editor-asset-img
+    // (ast-arch-diagram, AltText override) renders a real <img>. The seeded
+    // bytes are the honest 1×1 transparent PNG (naturalWidth 1).
+    await page.goto(
+      `${baseUrl}/#/project/airplm/documents?documentId=doc-1&demo=editor`,
+    );
+    await page.reload();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    const t017Discard = page.getByRole("button", {
+      name: "丢弃缓存并重新加载",
+    });
+    if ((await t017Discard.count()) > 0) {
+      page.once("dialog", (d) => d.accept());
+      await t017Discard.click();
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
+    const t017SeededImg =
+      '.tiptap [data-block-id="editor-asset-img"] img[data-image-display-state="image"]';
+    await page.locator(t017SeededImg).waitFor({ timeout: 15000 });
+    assert.equal(
+      await page.getAttribute(
+        '.tiptap [data-block-id="editor-asset-img"]',
+        "data-image-pinned",
+      ),
+      "false",
+      "a reopened document resolves the fallback latest-version caliber",
+    );
+    assert.equal(
+      await page.getAttribute(
+        '.tiptap [data-block-id="editor-asset-img"]',
+        "data-image-version",
+      ),
+      "2",
+      "ast-arch-diagram currentVersion is 2 in the fixture",
+    );
+    assert.equal(
+      await page.getAttribute(t017SeededImg, "alt"),
+      "AirPLM 权限架构示意图",
+      "the node AltText override is the img alt",
+    );
+    assert(
+      await page.evaluate(() => {
+        const img = /** @type {HTMLImageElement | null} */ (
+          document.querySelector(
+            '.tiptap [data-block-id="editor-asset-img"] img[data-image-display-state="image"]',
+          )
+        );
+        return !!img && img.complete && img.naturalWidth === 1;
+      }),
+      "the seeded image renders real decoded bytes instead of the old text-only card",
+    );
+    assert.match(
+      (await page.textContent(
+        '.tiptap [data-block-id="editor-asset-img"] [data-image-caliber]',
+      )) ?? "",
+      /显示素材最新版本/,
+      "the fallback caliber is named in the block meta",
+    );
+    assert.match(
+      (await page.textContent(
+        '.tiptap [data-block-id="editor-asset-img"] .image-block-alt',
+      )) ?? "",
+      /覆写/,
+      "the AltText override semantic is named in the block meta",
+    );
+    await shot(
+      "editor-image-fixture",
+      "编辑器图片引用块显示期解析：种子素材经 service fetch → Blob URL 渲染真实字节（1×1 种子按预期空白），AltText 覆写与最新版本口径在块内明示",
+      "P2-T017-",
+    );
+
+    // (b) Insert through the picker: the picker's exact selected version is
+    // recorded as the session display caliber; the new block renders at once.
+    await page.locator('.tiptap [data-block-id="editor-description"]').click();
+    await page.keyboard.press("Home");
+    await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+    await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
+    const t017Picker = page.getByRole("dialog", { name: "从项目素材库插入" });
+    await t017Picker.waitFor();
+    await t017Picker
+      .locator('img[data-asset-preview-state="image"]')
+      .first()
+      .waitFor({ timeout: 10000 });
+    await t017Picker.getByRole("button", { name: /插入图片/ }).click();
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('.tiptap [data-image-pinned="true"]')
+          .length === 1,
+      undefined,
+      { timeout: 10000 },
+    );
+    assert.equal(
+      await page.getAttribute(
+        '.tiptap [data-image-pinned="true"]',
+        "data-image-version",
+      ),
+      "2",
+      "the picker's exact selected version (v2) becomes the session display caliber",
+    );
+    assert(
+      await page.evaluate(() => {
+        const img = /** @type {HTMLImageElement | null} */ (
+          document.querySelector(
+            '.tiptap [data-image-pinned="true"] img[data-image-display-state="image"]',
+          )
+        );
+        return !!img && img.complete && img.naturalWidth === 1;
+      }),
+      "the freshly inserted image renders real bytes immediately",
+    );
+    await page.getByRole("button", { name: "保存草稿", exact: true }).click();
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-testid="save-status"]')?.textContent ===
+        "已保存",
+    );
+    await shot(
+      "editor-image-insert-pinned",
+      "从选择器插入后立即渲染真实字节，会话显示版本固定为所选 v2（仅显示口径，不入文档 JSON）",
+      "P2-T017-",
+    );
+
+    // (c) Real mode (route-intercepted contract Core): a draft holding one
+    // good image, one unknown asset (same-shape 404, covers archived/deleted)
+    // and one 403-content asset renders real bytes and honest placeholders;
+    // saving round-trips image nodes with exactly id/assetId/altText; after
+    // save → reload → reconnect the display caliber falls back to latest (AC#2/#4).
+    const t017Token = "browser-t017-token";
+    let t017Connected = false;
+    /** @type {any[]} */
+    const t017Saves = [];
+    let t017WorkingCopyVersion = 7;
+    /** @type {any} */
+    let t017SavedBody = null;
+    const t017Auth = {
+      principalId: "user-admin",
+      organizationId: "org-1",
+      projectId: "project-airplm",
+      spaceId: null,
+      role: "administrator",
+    };
+    const t017Document = () => ({
+      documentId: "doc-core-17",
+      projectId: "project-airplm",
+      spaceId: "space-guide",
+      ownerUserId: "user-admin",
+      membership: {
+        collectionIds: ["col-guide"],
+        primaryCollectionId: "col-guide",
+      },
+      variants: [
+        {
+          locale: "zh-CN",
+          title: "T017 真实模式图片显示检查",
+          editorialState: "draft",
+          approvedRevision: null,
+          reviewRevision: null,
+          audience: "Customer",
+          applicableProductVersionIds: [],
+        },
+      ],
+      authorization: t017Auth,
+    });
+    const t017DraftBody = () =>
+      t017SavedBody ?? {
+        schema: "kdoc",
+        version: 1,
+        type: "document",
+        content: [
+          {
+            type: "paragraph",
+            id: "t017-intro",
+            content: [{ type: "text", text: "P2-T017 真实模式图片显示检查" }],
+          },
+          // altText omitted → inherit the asset default on <img alt>.
+          {
+            type: "image",
+            id: "t017-photo",
+            attrs: { assetId: "ast-core-photo" },
+          },
+          // Same-shape 404: unknown/archived/deleted asset.
+          {
+            type: "image",
+            id: "t017-missing",
+            attrs: { assetId: "ast-core-missing" },
+          },
+          // Readable meta but 403 content + explicit empty AltText.
+          {
+            type: "image",
+            id: "t017-guard",
+            attrs: { assetId: "ast-core-guard", altText: "" },
+          },
+        ],
+      };
+    const t017Assets = new Map([
+      [
+        "ast-core-photo",
+        {
+          assetId: "ast-core-photo",
+          projectId: "project-airplm",
+          name: "t017_core_photo.png",
+          defaultAltText: "真实模式照片默认描述",
+          currentVersion: 1,
+          authorization: t017Auth,
+        },
+      ],
+      [
+        "ast-core-guard",
+        {
+          assetId: "ast-core-guard",
+          projectId: "project-airplm",
+          name: "t017_core_guard.png",
+          defaultAltText: "真实模式受拒素材默认描述",
+          currentVersion: 1,
+          authorization: t017Auth,
+        },
+      ],
+    ]);
+    await page.route("**/api/v1/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      const method = request.method();
+      /** @param {any} data @param {number} [status] */
+      const json = (data, status = 200) =>
+        route.fulfill({
+          status,
+          contentType: "application/json",
+          body: JSON.stringify(data),
+        });
+      /** @param {any} data @param {string} etag */
+      const tagged = (data, etag) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { ETag: etag },
+          body: JSON.stringify(data),
+        });
+      // The credential lives only in page memory: after a reload the app is
+      // unauthenticated again even though the Node-side route state persists.
+      if (
+        !t017Connected ||
+        (request.headers()["authorization"] ?? "") !== `Bearer ${t017Token}`
+      )
+        return json(
+          { code: "UNAUTHENTICATED", message: "missing bearer" },
+          401,
+        );
+      const t017Content = path.match(
+        /^\/api\/v1\/assets\/([^/]+)\/versions\/(\d+)\/content$/,
+      );
+      if (method === "GET" && t017Content) {
+        if (t017Content[1] === "ast-core-guard")
+          return json({ code: "FORBIDDEN", message: "denied" }, 403);
+        if (t017Content[1] === "ast-core-photo" && t017Content[2] === "1")
+          return json({
+            assetId: "ast-core-photo",
+            version: 1,
+            mediaType: "image/png",
+            byteSize: 74,
+            sha256:
+              "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+            createdAt: "2026-10-23T08:00:00Z",
+            content: T016_PNG_8X8_BASE64,
+          });
+        return json({ code: "NOT_FOUND" }, 404);
+      }
+      const t017Asset = path.match(/^\/api\/v1\/assets\/([^/]+)$/);
+      if (method === "GET" && t017Asset) {
+        const asset = t017Assets.get(t017Asset[1]);
+        if (!asset) return json({ code: "NOT_FOUND" }, 404);
+        return tagged(asset, `"ast-${asset.assetId}-${asset.currentVersion}"`);
+      }
+      if (method === "GET" && path === "/api/v1/documents/doc-core-17")
+        return tagged(t017Document(), '"doc-core-17-1"');
+      if (
+        method === "PUT" &&
+        path.startsWith("/api/v1/documents/doc-core-17/draft")
+      ) {
+        t017Saves.push(request.postDataJSON());
+        const saved = t017Saves[t017Saves.length - 1];
+        t017SavedBody = saved.body;
+        t017WorkingCopyVersion += 1;
+        return tagged(
+          {
+            documentId: "doc-core-17",
+            locale: "zh-CN",
+            workingCopyVersion: t017WorkingCopyVersion,
+            approvedRevision: null,
+            title: saved.title,
+            audience: saved.audience,
+            applicableProductVersionIds: saved.applicableProductVersionIds,
+            body: t017SavedBody,
+          },
+          `"${t017WorkingCopyVersion}"`,
+        );
+      }
+      if (
+        method === "GET" &&
+        path.startsWith("/api/v1/documents/doc-core-17/draft")
+      )
+        return tagged(
+          {
+            documentId: "doc-core-17",
+            locale: "zh-CN",
+            workingCopyVersion: t017WorkingCopyVersion,
+            approvedRevision: null,
+            title: "T017 真实模式图片显示检查",
+            audience: "Customer",
+            applicableProductVersionIds: [],
+            body: t017DraftBody(),
+          },
+          // ETag is the quoted workingCopyVersion (WorkingCopy schema).
+          `"${t017WorkingCopyVersion}"`,
+        );
+      if (
+        method === "GET" &&
+        path.startsWith("/api/v1/documents/doc-core-17/editorial")
+      )
+        return tagged(
+          {
+            documentId: "doc-core-17",
+            locale: "zh-CN",
+            editorialState: "draft",
+            reviewRevision: null,
+            approvedRevision: null,
+            decisions: [],
+          },
+          '"ed-17"',
+        );
+      if (
+        method === "GET" &&
+        path === "/api/v1/projects/project-airplm/permissions"
+      )
+        return json({
+          principalId: "user-admin",
+          organizationId: "org-1",
+          projectId: "project-airplm",
+          spaceId: "space-guide",
+          documentId: "doc-core-17",
+          mode: "inherit",
+          actions: [
+            "read",
+            "edit",
+            "submit_review",
+            "approve",
+            "manage_permissions",
+            "manage_project",
+          ],
+          sources: [
+            {
+              scope: "project",
+              scopeId: "project-airplm",
+              role: "administrator",
+              inherited: true,
+            },
+          ],
+        });
+      if (method === "GET" && path === "/api/v1/spaces/space-guide")
+        return json({
+          spaceId: "space-guide",
+          projectId: "project-airplm",
+          name: "用户指南",
+          lifecycle: "active",
+          authorization: t017Auth,
+        });
+      // The editor load also reads the project, its versions and the space's
+      // collection list; this mock stays self-sufficient instead of relying
+      // on handlers left registered by earlier sections.
+      if (method === "GET" && path === "/api/v1/projects/project-airplm/assets")
+        return json({
+          items: [...t017Assets.values()].sort((a, b) =>
+            a.assetId.localeCompare(b.assetId),
+          ),
+          nextCursor: null,
+        });
+      if (method === "GET" && path === "/api/v1/projects/project-airplm")
+        return json({
+          projectId: "project-airplm",
+          organizationId: "org-1",
+          name: "AirPLM",
+          lifecycle: "active",
+          defaultLocale: "zh-CN",
+          authorization: t017Auth,
+        });
+      if (
+        method === "GET" &&
+        path === "/api/v1/projects/project-airplm/versions"
+      )
+        return json({ items: [], nextCursor: null });
+      if (method === "GET" && path === "/api/v1/spaces/space-guide/collections")
+        return json({
+          items: [
+            {
+              collectionId: "col-guide",
+              spaceId: "space-guide",
+              projectId: "project-airplm",
+              parentId: null,
+              name: "快速指南",
+            },
+          ],
+          nextCursor: null,
+        });
+      const t017Collection = path.match(/^\/api\/v1\/collections\/([^/]+)$/);
+      if (method === "GET" && t017Collection)
+        return json({
+          collectionId: t017Collection[1],
+          spaceId: "space-guide",
+          projectId: "project-airplm",
+          parentId: null,
+          name: "快速指南",
+        });
+      return route.fallback();
+    });
+
+    await page.goto(
+      `${baseUrl}/#/project/airplm/documents?documentId=doc-core-17`,
+    );
+    await page.getByRole("button", { name: "连接 Core API" }).click();
+    const t017Connect = page.getByRole("dialog", { name: "连接 Core API" });
+    await t017Connect.waitFor();
+    await t017Connect.getByLabel("Bearer 凭证").fill(t017Token);
+    t017Connected = true;
+    await t017Connect.getByRole("button", { name: "连接并加载" }).click();
+    await page
+      .getByRole("textbox", { name: "文档正文" })
+      .waitFor({ timeout: 15000 });
+
+    await page
+      .locator(
+        '.tiptap [data-block-id="t017-photo"] img[data-image-display-state="image"]',
+      )
+      .waitFor({ timeout: 15000 });
+    assert(
+      await page.evaluate(() => {
+        const img = /** @type {HTMLImageElement | null} */ (
+          document.querySelector(
+            '.tiptap [data-block-id="t017-photo"] img[data-image-display-state="image"]',
+          )
+        );
+        return !!img && img.complete && img.naturalWidth === 8;
+      }),
+      "the real-mode image renders the contract bytes (8×8) inline",
+    );
+    assert.equal(
+      await page.getAttribute(
+        '.tiptap [data-block-id="t017-photo"]',
+        "data-image-pinned",
+      ),
+      "false",
+    );
+    assert.equal(
+      await page.getAttribute(
+        '.tiptap [data-block-id="t017-photo"]',
+        "data-image-version",
+      ),
+      "1",
+    );
+    assert.equal(
+      await page.getAttribute(
+        '.tiptap [data-block-id="t017-photo"] img[data-image-display-state="image"]',
+        "alt",
+      ),
+      "真实模式照片默认描述",
+      "an omitted node altText inherits the asset default on <img alt>",
+    );
+
+    const t017Missing = page.locator('[data-block-id="t017-missing"]');
+    await t017Missing
+      .locator('[data-image-display-state="unavailable"]')
+      .waitFor({ timeout: 15000 });
+    assert.match(
+      (await t017Missing
+        .locator('[data-image-display-state="unavailable"]')
+        .textContent()) ?? "",
+      /归档或删除/,
+      "the 404 placeholder honestly names the archived/deleted possibility",
+    );
+    const t017Guard = page.locator('[data-block-id="t017-guard"]');
+    await t017Guard
+      .locator('[data-image-display-state="denied"]')
+      .waitFor({ timeout: 15000 });
+    assert.match(
+      (await t017Guard
+        .locator('[data-image-display-state="denied"]')
+        .textContent()) ?? "",
+      /401\/403/,
+      "the 403 placeholder names the permission/authorization reason",
+    );
+    assert.match(
+      (await t017Guard.locator(".image-block-alt").textContent()) ?? "",
+      /显式空/,
+      "the explicit empty AltText semantic stays visible on the guarded block",
+    );
+    // The editable context is retained: selecting the guarded block opens the
+    // existing contextual toolbar with the re-pick entry and the caliber note.
+    await t017Guard.locator(".image-block-placeholder").click();
+    await page.getByRole("toolbar", { name: "当前块设置" }).waitFor();
+    assert(
+      await page
+        .getByRole("toolbar", { name: "当前块设置" })
+        .getByRole("button", { name: "更换素材" })
+        .isVisible(),
+      "the unreachable block keeps the re-pick entry through the contextual toolbar",
+    );
+    assert.match(
+      (await page.textContent("[data-image-toolbar-caliber]")) ?? "",
+      /最新版本/,
+      "the toolbar explains the display caliber",
+    );
+    await shot(
+      "editor-image-core-states",
+      "真实模式图片三态：可读素材渲染真实 8×8 字节、未知/归档素材同形 404 诚实占位、403 内容拒绝占位；占位块可选中并保留更换素材入口",
+      "P2-T017-",
+    );
+
+    // Insert through the picker in real mode too (AC#1). listAssets sorts by
+    // assetId, so the picker auto-selects the 403-content asset: the inserted
+    // block pins the picker's exact version and shows the denied placeholder
+    // at once — no content read can succeed for it.
+    await page.locator('.tiptap [data-block-id="t017-intro"]').click();
+    await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+    await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
+    const t017CorePicker = page.getByRole("dialog", {
+      name: "从项目素材库插入",
+    });
+    await t017CorePicker.waitFor();
+    await t017CorePicker
+      .locator("[data-asset-preview-state]")
+      .first()
+      .waitFor({ timeout: 10000 });
+    await t017CorePicker.getByRole("button", { name: /插入图片/ }).click();
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('.tiptap [data-image-pinned="true"]')
+          .length === 1,
+      undefined,
+      { timeout: 10000 },
+    );
+    assert.equal(
+      await page.getAttribute(
+        '.tiptap [data-image-pinned="true"]',
+        "data-image-version",
+      ),
+      "1",
+      "the picker's exact selected version is recorded as the session display caliber",
+    );
+    assert.equal(
+      await page
+        .locator(
+          '.tiptap [data-image-pinned="true"] [data-image-display-state="denied"]',
+        )
+        .count(),
+      1,
+      "the picker-inserted 403 asset renders the honest denied placeholder immediately",
+    );
+    assert.equal(
+      await t017CorePicker.count(),
+      0,
+      "inserting the asset closes the picker",
+    );
+
+    // Save: the wire body must keep image nodes at exactly id/assetId/altText.
+    await page.getByRole("button", { name: "保存草稿", exact: true }).click();
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-testid="save-status"]')?.textContent ===
+        "已保存",
+    );
+    assert.equal(t017Saves.length, 1, "the draft save hit the formal PUT");
+    const t017SavedImages = t017Saves[0].body.content.filter(
+      /** @param {any} n */
+      (n) => n.type === "image",
+    );
+    assert.equal(
+      t017SavedImages.length,
+      4,
+      "three draft images plus the picker-inserted one are saved",
+    );
+    for (const node of t017SavedImages) {
+      assert.deepEqual(
+        Object.keys(node).sort(),
+        ["attrs", "id", "type"],
+        "image nodes carry no extra top-level properties",
+      );
+      assert.equal("src" in node.attrs, false);
+      assert.equal("version" in node.attrs, false);
+      assert.deepEqual(
+        Object.keys(node.attrs).sort(),
+        node.attrs.altText === undefined ? ["assetId"] : ["altText", "assetId"],
+        "image attrs stay exactly assetId/altText on the wire",
+      );
+    }
+
+    // Reopen: the session record is gone, so the caliber falls back to the
+    // asset latest version and the image still renders (AC#2 + AC#4).
+    await page.reload();
+    await page.getByRole("button", { name: "连接 Core API" }).click();
+    const t017Reconnect = page.getByRole("dialog", { name: "连接 Core API" });
+    await t017Reconnect.waitFor();
+    await t017Reconnect.getByLabel("Bearer 凭证").fill(t017Token);
+    await t017Reconnect.getByRole("button", { name: "连接并加载" }).click();
+    await page
+      .getByRole("textbox", { name: "文档正文" })
+      .waitFor({ timeout: 15000 });
+    await page
+      .locator(
+        '.tiptap [data-block-id="t017-photo"] img[data-image-display-state="image"]',
+      )
+      .waitFor({ timeout: 15000 });
+    assert(
+      await page.evaluate(() => {
+        const img = /** @type {HTMLImageElement | null} */ (
+          document.querySelector(
+            '.tiptap [data-block-id="t017-photo"] img[data-image-display-state="image"]',
+          )
+        );
+        return !!img && img.complete && img.naturalWidth === 8;
+      }),
+      "after save → reload → reconnect the image still renders",
+    );
+    assert.equal(
+      await page.getAttribute(
+        '.tiptap [data-block-id="t017-photo"]',
+        "data-image-pinned",
+      ),
+      "false",
+      "the fresh session has no pin, so the latest-version caliber applies",
+    );
+    assert.equal(
+      await page.getAttribute(
+        '.tiptap [data-block-id="t017-photo"]',
+        "data-image-version",
+      ),
+      "1",
+    );
+    await page
+      .locator('.tiptap [data-block-id="t017-missing"]')
+      .locator('[data-image-display-state="unavailable"]')
+      .waitFor({ timeout: 15000 });
+    await shot(
+      "editor-image-save-reopen",
+      "保存→重开→往返后图片仍显示且显示口径回退素材最新版本（界面明示），KDoc 校验通过无 schema 外属性",
+      "P2-T017-",
+    );
+    await page.unroute("**/api/v1/**");
+    console.log(
+      "PASS: P2-T017 editor inline images — seeded and picker-inserted image blocks render real version bytes via the editor-held assetService → Blob URL in fixture and route-mocked real modes, session display versions stay out of the wire KDoc (exactly id/assetId/altText), unknown/403 assets render honest placeholders with the re-pick toolbar entry (also immediately after a picker insert of a 403 asset), and save→reload→reconnect falls back to the explained latest-version caliber",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

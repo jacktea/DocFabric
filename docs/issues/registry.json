@@ -878,10 +878,10 @@
       "phase": 2,
       "epic": "P2-E05",
       "title": "编辑器图片引用显示真实图片",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": ["P1-EXIT"],
-      "owner": null,
+      "owner": "ZCode (GLM-5.3-Flash)",
       "review": "not_started",
       "path": "phase-2/P2-T017.md"
     },

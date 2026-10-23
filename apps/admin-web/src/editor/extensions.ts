@@ -12,13 +12,17 @@ import {
   sinkListItem,
   liftListItem,
 } from "@tiptap/pm/schema-list";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { ImageNodeView } from "./imageNodeView.ts";
+import type { ImageDisplayRef } from "./imageDisplay.ts";
 
 export const newBlockId = () => `b-${crypto.randomUUID()}`;
 const attrs = (names: string[], defaults: Record<string, unknown> = {}) =>
   Object.fromEntries(
     names.map((name) => [name, { default: defaults[name], rendered: false }]),
   );
-const leaves: Record<string, string[]> = {
+/** KDoc 叶子引用节点的精确属性；image 只允许 id/assetId/altText。 */
+export const leaves: Record<string, string[]> = {
   image: ["assetId", "altText"],
   attachment: ["assetId"],
   snippetRef: ["snippetId", "revision"],
@@ -96,7 +100,8 @@ const internal = new Set([
 ]);
 
 // Explicit KDoc names/attributes. No HTML importer or generic HTML node is registered.
-export const editorExtensions = [
+// image 可选携带显示期解析上下文（P2-T017 NodeView）；其余叶子保持文本卡。
+export const createEditorExtensions = (imageDisplay?: ImageDisplayRef) => [
   Node.create({ name: "doc", topNode: true, content: "block*" }),
   Node.create({ name: "text", group: "inline" }),
   Node.create({
@@ -156,6 +161,14 @@ export const editorExtensions = [
       atom: true,
       selectable: true,
       addAttributes: () => attrs(["id", ...properties], { id: null }),
+      // P2-T017：仅 image 挂显示期 NodeView（真实字节/诚实占位）；文档
+      // JSON 仍只含 id/assetId/altText，NodeView 不改变序列化形状。
+      ...(name === "image" && imageDisplay
+        ? {
+            addNodeView: () => (props: { node: ProseMirrorNode }) =>
+              new ImageNodeView(props, imageDisplay),
+          }
+        : {}),
       renderHTML: ({ node }) => {
         let label = `${name} · ${node.attrs.assetId ?? node.attrs.snippetId ?? node.attrs.documentId ?? node.attrs.apiDefinitionId ?? node.attrs.resourceId ?? ""}`;
         if (name === "snippetRef") {
@@ -277,6 +290,9 @@ export const editorExtensions = [
     ],
   }),
 ];
+
+/** 无显示期上下文的扩展集（叶子保持文本卡；测试/离线路径使用）。 */
+export const editorExtensions = createEditorExtensions();
 
 export const editorJSON = (editor: Editor) =>
   JSON.parse(JSON.stringify(editor.getJSON()));

@@ -1,0 +1,142 @@
+{
+  "date": "2026-10-23",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "9af6a78a5ce1884d336d2b797001c0fa52852b16",
+  "branch": "codex/phase-3-publishing",
+  "owner": "ZCode (GLM-5.3-Flash)",
+  "commands": [
+    {
+      "command": "git status --short && git rev-parse HEAD && git branch --show-current",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "clean tree; baseline 9af6a78a5ce1884d336d2b797001c0fa52852b16 (P2-T016 closing commit) on codex/phase-3-publishing"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T016-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "prior-task audit passes before any edit: {baseline f78af67, status Done, review self_review_passed, changedFiles 16, protectedFiles 1188, newScreenshots 4, historicalReportEntries 95}"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec prettier --write \"src/editor/imageDisplay.ts\" \"src/editor/imageNodeView.ts\" \"src/editor/extensions.ts\" \"src/components/editor/DocumentEditor.tsx\" \"src/components/editor/editor.css\" \"src/tests/image-display.test.ts\" && npx prettier --write scripts/admin-editor-browser.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "imageDisplay.ts / extensions.ts / DocumentEditor.tsx / image-display.test.ts / admin-editor-browser.mjs reformatted; imageNodeView.ts and editor.css already clean. registry.json was never prettier-processed (manual edit only)."
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec tsc --noEmit",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "FAILED (first run of the new test file): 12 type errors — resolveImageDisplay called with AssetService instead of ImageDisplayContext in the placeholder test, config union type lacks addAttributes/addNodeView accessors, and TiptapDocument.content possibly undefined. Fixed by wrapping fake services with createImageDisplayRef(...).current, a LeafConfig cast, and (content ?? []) guards."
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec tsc --noEmit && pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "tsc clean; 141 tests / 141 pass / 0 fail (132 pre-existing + 9 new image-display tests)"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web run build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "vite build ok (pre-existing chunk-size warning only)"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "prettier + tsc + kdoc-tiptap codegen check + gofmt + go vet all pass (Go 1.25.5 via PATH prefix)"
+    },
+    {
+      "command": "node scripts/admin-editor-browser.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "direct invocation exits 0 without executing any journey — the module is export-only (editorScreenshots) with no CLI entry, so the Issue's expected command is honestly recorded as a no-op; the actual full journey runs through scripts/admin-web-screenshots.mjs, which imports and executes editorScreenshots against a built dist (entries below)."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "FAILED run 1 at the P2-T016 picker assertion 'the image-decodable seeded previews render as real images in the picker': 6 !== 4. Root cause: a startup race this run exposed — the two SVG-named seeds first flash a real <img> (cached-blob fast path in the shared preview store) whose decode then fails and falls back to the placeholder; the old locator wait for the first image counted before those onError fallbacks ran. Fixed WITHOUT weakening the assertion by waiting for the settled 4 images + 2 placeholders state before counting (exact same expected outcome)."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "FAILED run 2 at the new P2-T017 fixture wait: the seeded image block never rendered img[data-image-display-state=image]. Playwright probe showed the NodeView WAS mounted (.tiptap .image-block count 1) but carried no data-block-id, so the [data-block-id=editor-asset-img] selector found nothing. Fixed by setting data-block-id from node.attrs.id in the NodeView constructor (same block identity contract as the old renderHTML, required by the floating handle and all scripted selectors)."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "FAILED run 3 at the new P2-T017 real-mode editor load (textbox never appeared after connect). Isolated route-mock probe reproduced: the editor load reads GET /projects/project-airplm, /projects/project-airplm/versions and /spaces/space-guide/collections, which the new mock did not answer (route.fallback reached the preview server → 500 → 无法打开文档). Fixed by making the P2-T017 mock self-sufficient (project, versions, collections-list endpoints added) instead of relying on handlers left registered by the earlier T015 section."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "run 4 PASS: all prior segments unchanged plus the P2-T017 section — 80 screenshots, no page exceptions"
+    },
+    {
+      "command": "npx prettier --write scripts/admin-editor-browser.mjs && PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "FAILED once: prettier flagged the edited browser script (formatting only). After prettier --write the root lint was re-run separately."
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "root lint green after formatting"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "run 5 (final committed script state at that point) PASS: 80 screenshots, no page exceptions"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node scripts/admin-editor-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "KNOWN CONFLICT (registered before this task, left for Phase 3; assertion NOT modified): AssertionError at scripts/admin-editor-core.mjs:816 'publication-or-site tables must be 0' — actual '1' !== expected '0' because P3-T001 already landed backend/migrations/0016_sites.sql. Both segments before it PASSed (real client + PostgreSQL draft-only save…, P2-T007 autosave…). Everything after — including the real-Core editor image journey relevant to this Issue — did NOT execute and is recorded as 未验证（已知冲突）. This run happened after the final app-source state; only the browser script and evidence were edited afterwards."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "FAILED run 6: SyntaxError 'Identifier t017Picker has already been declared' — the strengthened real-mode picker-insert assertions reused the fixture section's const name. Renamed to t017CorePicker (mirroring the T016 naming) and added the picker-closed assertion."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "run 7 (FINAL, at the committed script state) PASS: P2-T017 section covers fixture seeded image + fixture picker insert (pinned v2, immediate real bytes, saved cleanly) and real-mode contract Core (body image renders 8×8 bytes with default-alt inheritance; same-shape 404 placeholder names archived/deleted; 403-content placeholder with retained re-pick toolbar entry and caliber note; picker insert of the 403 asset pins v1 and renders the denied placeholder immediately; PUT wire body keeps image nodes at exactly id/assetId/altText with no src/version; save→reload→reconnect renders again with the explained latest-version caliber). 80 screenshots total, no page exceptions; historical frozen PNGs untouched and report.json purely additive (32 insertions / 0 deletions vs HEAD)."
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint && pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final committed state: root lint exit 0; 141 tests / 141 pass / 0 fail"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec tsc --noEmit",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final committed state (standalone rerun for the ledger): TSC_OK"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final committed state (standalone rerun for the ledger): 141 tests / 141 pass / 0 fail (9 new image-display tests included)"
+    }
+  ],
+  "notes": [
+    "registry.json was edited manually only; prettier was never run on it.",
+    "STATUS.md and GATES.md were not modified (batch closure belongs to the scheduler).",
+    "packages/kdoc-tiptap persistence semantics, api/ contracts, backend/ migrations and generated code were not modified.",
+    "All git operations were local; no push/merge/rebase/deploy.",
+    "The P2-T016 always-capture prefix in admin-editor-browser.mjs moved from P2-T016- to P2-T017-; historical PNGs are frozen and reused, and the one T016 assertion change (picker 4/2 settle-wait) keeps the exact expected outcome while removing a startup race — no historical assertion was weakened."
+  ]
+}
