@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-10-23",
-  "scope": "P3-T001 execution on shared codex/phase-3-publishing; P2-EXIT Done; Phase 2 fast-forward merged and main pushed by user authorization. Other Issues and Gates unchanged.",
+  "scope": "Phase 2 fast-forward merged and main pushed to f38fa437e92bf12bde30180accd355ad0681c6c8 with user authorization on 2026-10-23. Shared codex/phase-3-publishing: P3-T001 Done / self_review_passed (self-review, not independent review), remaining Phase 3 Issues untouched; P3-EXIT not executed. P3-T001 changes remain local; no deployment.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",
@@ -859,11 +859,11 @@
       "phase": 3,
       "epic": "P3-E01",
       "title": "Site 管理、概览与草稿设置",
-      "status": "Review",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-EXIT"],
       "owner": "Codex",
-      "review": "not_started",
+      "review": "self_review_passed",
       "path": "phase-3/P3-T001.md"
     },
     {

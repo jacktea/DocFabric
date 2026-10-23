@@ -253,6 +253,42 @@
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "exitCode": 0,
       "summary": "Review correction: 126 / 126 admin tests passed."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "After review correction: full root test completed exit 0, including 126 admin tests and all Go packages."
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "After review correction: full root build completed exit 0."
+    },
+    {
+      "command": "git commit -m 'fix(admin): keep Site writes stable while requests are pending'",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Review correction candidate 062c043dc2ea2d1aa29e2bb61ea36d978370146e; focused UI guard, delayed real-network probes and current evidence outputs."
+    },
+    {
+      "command": "node docs/issues/evidence/P3-T001-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Clean correction candidate 062c043dc2ea2d1aa29e2bb61ea36d978370146e: Review state, 1120 baseline files / 93 other Issues / all 9 Gates / 15 historical migrations protected."
+    },
+    {
+      "command": "git diff --check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Clean correction candidate: exit 0."
+    },
+    {
+      "command": "node docs/issues/evidence/P3-T001-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Final Done / self_review_passed: 67 scoped files, 1120 protected baseline files, 93 other Issues, all 9 Gates and 15 predecessor migrations; 16 total migrations / 56 operations."
     }
   ]
 }
