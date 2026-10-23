@@ -61,6 +61,11 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
       <div className="space-y-0.5">
         {items.map((item) => {
           const isActive = activeRoute === item.id;
+          const count =
+            item.id === "sites" &&
+            !window.location.hash.includes("demo=fixture")
+              ? undefined
+              : item.count;
           return (
             <button
               key={item.id}
@@ -83,7 +88,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
                 />
                 <span className="truncate">{item.label}</span>
               </div>
-              {item.count !== undefined && (
+              {count !== undefined && (
                 <span
                   className={`text-[11px] font-mono px-1.5 py-0.2 rounded transition-colors shrink-0 ${
                     isActive
@@ -91,7 +96,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
                       : "text-slate-400 bg-slate-100 group-hover:bg-slate-200/60"
                   }`}
                 >
-                  {item.count}
+                  {count}
                 </span>
               )}
             </button>

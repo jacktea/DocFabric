@@ -1,6 +1,6 @@
 # P0-T011 codegen spike
 
-The input is [Core OpenAPI 3.1, version 0.11.0](../../api/openapi.yaml), including all 49 operations and the external [KDoc V1 Schema](../../packages/kdoc-schema/schema.json). Neither formal input is changed by generation. P1-T008 adds generated Snippet identity/draft/exact revision/reference models, ten strict methods and numeric revision approval targets; ADR-018 owns runtime semantics. P1-T007 adds generated Asset/AssetVersion/AssetVersionContent models, the integer `version` path parameter and the 503 storage problem; the fixture replay adapter renders numeric path values as decimal text. P1-T006 adds generated editorial context/action models and transports; fixture replay remains separate from real HTTP/PostgreSQL acceptance.
+The input is [Core OpenAPI 3.1, version 0.12.0](../../api/openapi.yaml), including all 56 operations and the external [KDoc V1 Schema](../../packages/kdoc-schema/schema.json). Neither formal input is changed by generation. P1-T008 adds generated Snippet identity/draft/exact revision/reference models, ten strict methods and numeric revision approval targets; ADR-018 owns runtime semantics. P1-T007 adds generated Asset/AssetVersion/AssetVersionContent models, the integer `version` path parameter and the 503 storage problem; the fixture replay adapter renders numeric path values as decimal text. P1-T006 adds generated editorial context/action models and transports; fixture replay remains separate from real HTTP/PostgreSQL acceptance.
 
 P1-T004 additionally generates `backend/internal/kdoc/schema.gen.go` from the exact
 formal Schema for runtime validation. It preserves all Unicode and definitions;
@@ -47,3 +47,5 @@ The client has compile-only positive/negative examples for If-Match, the retaine
 This is a generator/transport spike. The adapter only returns named expected fixtures and refuses a different input. It proves no ACL decisions, permission revocation, archived-state enforcement, database transaction, actual concurrent save, immutable persistence, 24-hour durable idempotency, cursor storage, publication activation or UI behavior. No production server or UI skeleton is delivered; T014 and later business tasks own those. P0-EXIT remains closed.
 
 Official references: [oapi-codegen configuration and Go 3.1 support](https://github.com/oapi-codegen/oapi-codegen/tree/v2.8.0), [TypeScript generation API](https://openapi-ts.dev/node), [typed fetch client](https://openapi-ts.dev/openapi-fetch/).
+
+P3-T001 adds generated Site/SiteDraft/SitePins models and seven strict operations. Template enums are creation input only; owner/draft conditional writes and Project pins follow ADR-020. Generator outputs are regenerated from the formal input, including provenance.

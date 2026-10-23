@@ -1,0 +1,222 @@
+{
+  "baseline": "f38fa437e92bf12bde30180accd355ad0681c6c8",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "commands": [
+    {
+      "command": "node docs/issues/evidence/P2-EXIT-rejudgment-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Before branch transition: 1150 protected files, 94 Issues, 8 other Gates and 15 migrations preserved."
+    },
+    {
+      "command": "git fetch origin --prune",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Remote refs refreshed; working tree clean."
+    },
+    {
+      "command": "git checkout main && git merge --ff-only codex/phase-2-editor-admin && git push origin main",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "User-authorized fast-forward from 9b509bf to f38fa437e92bf12bde30180accd355ad0681c6c8; origin/main updated."
+    },
+    {
+      "command": "git checkout -b codex/phase-3-publishing",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Shared Phase 3 branch created at the exact published Phase 2 HEAD."
+    },
+    {
+      "command": "pnpm codegen",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "OpenAPI 0.12.0 / 56 operations; generated Go/TS/replay/provenance regenerated after formatting."
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "summary": "First attempt: migration runner rejected a bare BEGIN line in the new PL/pgSQL body; changed to the repository's trigger-body convention."
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "summary": "Second attempt: new test expected INVALID_INPUT, while formal code is VALIDATION_FAILED; corrected the assertion."
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "1342 HTTP responses, all 56 operations, 493 events/audits, all 20 kinds and 28 mutation operations passed before final additional identity guard."
+    },
+    {
+      "command": "pnpm --dir apps/admin-web exec tsc --noEmit",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 2,
+      "summary": "Early attempt saw stale built core-client declarations and an unused React import; rebuilt the generated package and removed the import."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "summary": "Initial/intermediate attempts reported new-file formatting. Formatted scoped files; final successful run follows."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": null,
+      "summary": "First context-mode run exceeded its 60-second bound; no pass claimed."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "summary": "Next attempt detected generated provenance drift after YAML formatting; regenerated formal outputs."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "summary": "Next attempt found a parameter property unsupported by Node strip-only TypeScript; replaced with explicit fields."
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "126 tests passed after the Node-compatible service correction."
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "summary": "Initial harness waited for the generic title on a real 401; aligned to the shared auth-required title."
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "summary": "Two runs exposed/diagnosed textarea label matching after save; added explicit accessible names."
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "summary": "Deep link after reconnect stayed on the list; reset initial-selection tracking on connection reload."
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "70 formal exchanges; real Site create/save/owner/revocation/412/pins/Project Overview/deep links, auth/loading/empty/no-results/404/network/archive, focus restore, 1440/1024/768; 19 screenshots."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Root formatting, checkJs, TypeScript and Go lint checks passed."
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3."
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Root tests passed, including 126 admin tests, contracts, cross-runtime compatibility and Go tests; DB suites remain separately exercised."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "summary": "Table count updated to 47 but explicit table-name inventory still lacked four Site tables; completed the inventory."
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Root build completed: admin-web, renderer SSG, packages and Go."
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "KDoc, Publication and OpenAPI 0.12.0 schemas plus events and fixtures passed."
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Reproducible generated files and provenance passed."
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "16 ordered migrations / 47 tables; replay, drift rejection, transaction rollback and retained historical data passed."
+    },
+    {
+      "command": "pnpm db:constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Both fresh and historical-upgrade databases passed all constraints, including Site identity, same-Project/unique pin checks."
+    },
+    {
+      "command": "pnpm server:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Real PostgreSQL/RustFS startup, readiness, identity refusal, shutdown and no connection leaks passed."
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Real claim/retry/dead-letter/concurrent workers/SIGTERM passed; no Site builder consumer claimed."
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Final migration: 1342 HTTP responses across all 56 operations; 493 metadata events/audits, all 20 source kinds and 28 mutation operations validated."
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "95 historical scenarios and 72 editor screenshots passed. Restored its six known historical output rewrites to HEAD; old evidence bytes preserved."
+    },
+    {
+      "command": "node docs/issues/evidence/P3-T001-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "summary": "Intermediate check correctly rejected historical screenshot rewrites while screenshot script was running; successful post-restore audit follows."
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Final scope added removed-member denial and frozen-page snapshot mutation probes: 1354 live responses, 56 operations, 493 events/audits, 20 kinds and 28 mutations; exit 0."
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "Final root lint after Site identity/pin storage guards, labels and browser harness formatting; exit 0."
+    },
+    {
+      "command": "node docs/issues/evidence/P3-T001-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "After restoring old screenshot outputs: exit 0; 1120 protected baseline files, 93 other Issues, 9 Gates and 15 predecessor migrations."
+    },
+    {
+      "command": "git diff --check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "summary": "No whitespace errors."
+    }
+  ]
+}

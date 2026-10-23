@@ -240,3 +240,31 @@ func (a *API) ArchiveSnippet(ctx context.Context, r coreapi.ArchiveSnippetReques
 func (a *API) ListSnippetReferences(ctx context.Context, r coreapi.ListSnippetReferencesRequestObject) (coreapi.ListSnippetReferencesResponseObject, error) {
 	return a.projectOperation(ctx, "snippet-references", r.SnippetId, r)
 }
+
+func (a *API) ListSites(ctx context.Context, r coreapi.ListSitesRequestObject) (coreapi.ListSitesResponseObject, error) {
+	return a.projectOperation(ctx, "site-list", r.ProjectId, r)
+}
+
+func (a *API) CreateSite(ctx context.Context, r coreapi.CreateSiteRequestObject) (coreapi.CreateSiteResponseObject, error) {
+	return a.projectOperation(ctx, "site-create", r.ProjectId, r)
+}
+
+func (a *API) GetSite(ctx context.Context, r coreapi.GetSiteRequestObject) (coreapi.GetSiteResponseObject, error) {
+	return a.projectOperation(ctx, "site-get", r.SiteId, r)
+}
+
+func (a *API) SaveSiteDraft(ctx context.Context, r coreapi.SaveSiteDraftRequestObject) (coreapi.SaveSiteDraftResponseObject, error) {
+	return a.projectOperation(ctx, "site-save", r.SiteId, r)
+}
+
+func (a *API) UpdateSite(ctx context.Context, r coreapi.UpdateSiteRequestObject) (coreapi.UpdateSiteResponseObject, error) {
+	return a.projectOperation(ctx, "site-update", r.SiteId, r)
+}
+
+func (a *API) GetSitePins(ctx context.Context, r coreapi.GetSitePinsRequestObject) (coreapi.GetSitePinsResponseObject, error) {
+	return a.projectOperation(ctx, "site-pins-get", r.ProjectId, r)
+}
+
+func (a *API) ReplaceSitePins(ctx context.Context, r coreapi.ReplaceSitePinsRequestObject) (coreapi.ReplaceSitePinsResponseObject, error) {
+	return a.projectOperation(ctx, "site-pins-replace", r.ProjectId, r)
+}

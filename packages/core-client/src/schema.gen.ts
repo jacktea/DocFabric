@@ -1,4 +1,83 @@
 export interface paths {
+  "/projects/{projectId}/sites": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** listSites (P3-T001) */
+    get: operations["listSites"];
+    put?: never;
+    /** createSite (P3-T001) */
+    post: operations["createSite"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** getSite (P3-T001) */
+    get: operations["getSite"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** updateSite (P3-T001) */
+    patch: operations["updateSite"];
+    trace?: never;
+  };
+  "/sites/{siteId}/draft": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** saveSiteDraft (P3-T001) */
+    put: operations["saveSiteDraft"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/site-pins": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** getSitePins (P3-T001) */
+    get: operations["getSitePins"];
+    /** replaceSitePins (P3-T001) */
+    put: operations["replaceSitePins"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects": {
     parameters: {
       query?: never;
@@ -1350,6 +1429,55 @@ export interface components {
       | components["schemas"]["EditorialProblem"]
       | components["schemas"]["KeyReusedProblem"]
       | components["schemas"]["KeyPendingProblem"];
+    SiteDraft: {
+      name: string;
+      description: string;
+      basePath: string;
+      canonicalUrl: string;
+      defaultLocale: components["schemas"]["Locale"];
+      enabledLocales: components["schemas"]["Locale"][];
+      /** @enum {string} */
+      missingLocalePolicy: "hide" | "fallback";
+      fallbackLocale: components["schemas"]["Locale"] | null;
+      productVersionId: components["schemas"]["NullableId"];
+      /** @enum {string} */
+      accessMode: "public" | "restricted";
+      themePreset: string;
+    };
+    Site: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      ownerUserId: components["schemas"]["Id"];
+      lifecycle: components["schemas"]["Lifecycle"];
+      currentPublicationId: components["schemas"]["NullableId"];
+      draft: components["schemas"]["SiteDraft"];
+      authorization: components["schemas"]["AuthorizationContext"];
+    };
+    CreateSite: {
+      name: string;
+      /** @enum {string} */
+      template:
+        | "help-center"
+        | "developer-portal"
+        | "internal-knowledge"
+        | "partner-portal"
+        | "blank";
+      ownerUserId: components["schemas"]["Id"];
+    };
+    UpdateSite: {
+      ownerUserId: components["schemas"]["Id"];
+    };
+    SitePins: {
+      projectId: components["schemas"]["Id"];
+      siteIds: components["schemas"]["Id"][];
+    };
+    ReplaceSitePins: {
+      siteIds: components["schemas"]["Id"][];
+    };
+    SiteList: {
+      items: components["schemas"]["Site"][];
+      nextCursor: string | null;
+    };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -1830,6 +1958,250 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  listSites: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        projectId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Saved Site draft or governance configuration; does not publish */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createSite: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateSite"];
+      };
+    };
+    responses: {
+      /** @description Saved Site draft or governance configuration; does not publish */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Site"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getSite: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Saved Site draft or governance configuration; does not publish */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Site"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateSite: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateSite"];
+      };
+    };
+    responses: {
+      /** @description Saved Site draft or governance configuration; does not publish */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Site"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  saveSiteDraft: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SiteDraft"];
+      };
+    };
+    responses: {
+      /** @description Saved Site draft or governance configuration; does not publish */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Site"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  getSitePins: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Saved Site draft or governance configuration; does not publish */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SitePins"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  replaceSitePins: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        projectId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplaceSitePins"];
+      };
+    };
+    responses: {
+      /** @description Saved Site draft or governance configuration; does not publish */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SitePins"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
   listProjects: {
     parameters: {
       query: {

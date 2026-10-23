@@ -2,7 +2,9 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 14 个 Issue，归为 3 个 Epic。当前为 outline Backlog；进入阶段前细化，不按此目录自动批量执行。状态始终以注册表为准。
+本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001 已完成 execution 细化和实现验证，当前进入 Review；其余任务仍为 outline / Planned，按各次授权逐项执行。状态始终以注册表为准。
+
+2026-10-23：用户授权的 Phase 2 → main 快进和远程推送已完成（`f38fa437e92bf12bde30180accd355ad0681c6c8`）。P3-T001 Site/草稿/负责人/最多三个总览固定项使用真实 Core；证据见 [P3-T001](../evidence/P3-T001.md)。下一候选仅准备 [P3-T002 提示词](../handoffs/P3-T002-next-session.md)，不自动认领；P3-EXIT 仍保持原门禁状态。
 
 ## P3-E01
 

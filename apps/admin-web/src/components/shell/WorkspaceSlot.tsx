@@ -8,6 +8,11 @@ import { SpaceListView } from "../spaces/SpaceListView.tsx";
 import { SpaceDetailView } from "../spaces/SpaceDetailView.tsx";
 import type { SpaceService } from "../../services/spaceService.ts";
 import { AssetManagementView } from "../assets/AssetManagementView.tsx";
+const SiteManagementView = React.lazy(() =>
+  import("../sites/SiteManagementView.tsx").then((m) => ({
+    default: m.SiteManagementView,
+  })),
+);
 const DocumentEditor = React.lazy(() =>
   import("../editor/DocumentEditor.tsx").then((module) => ({
     default: module.DocumentEditor,
@@ -99,6 +104,18 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         fallback={<ViewSkeleton variant="compact" label="正在加载项目总览…" />}
       >
         <ProjectOverviewView currentProject={currentProject} demo={demo} />
+      </React.Suspense>
+    );
+  }
+
+  if (activeRoute === "sites") {
+    return (
+      <React.Suspense fallback={<ViewSkeleton label="正在加载发布站点…" />}>
+        <SiteManagementView
+          key={currentProject.id}
+          currentProject={currentProject}
+          initialSiteId={editorParams.get("siteId")}
+        />
       </React.Suspense>
     );
   }

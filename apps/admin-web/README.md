@@ -88,3 +88,9 @@ pnpm --dir apps/admin-web test
 - `@types/react`: `19.0.10`
 - `@types/react-dom`: `19.0.4`
 - `@types/node`: `24.10.1`
+
+## P3-T001 — Site 管理（2026-10-23）
+
+`#/project/<project>/sites` 默认连接真实 Core，提供列表、一次性模板新建、概览、独立草稿设置、负责人和最多三个固定项；`?siteId=<id>` 可进入同项目 Site 详情。凭证只在当前 Site 视图内存保存，列表/详情共享；跨模块使用各自的连接入口。Project Overview 读取真实 Site 列表及固定项，无固定时明确显示按 ID 排序的默认三个。Site API 使用 OpenAPI 0.12.0，草稿与 owner 的更新共享强 ETag，412 保留输入，服务端权限与归档始终生效。构建、预览、激活、回滚、来源解析、读者鉴权和 Audience 风险确认待相应后续任务。
+
+`node scripts/admin-sites-core.mjs` 启动隔离 PostgreSQL/RustFS/Core 并驱动真实浏览器；19 张 P3-T001 截图独立保存，不改写历史截图。见 [P3-T001 证据](../../docs/issues/evidence/P3-T001.md)。

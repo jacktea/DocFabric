@@ -82,7 +82,52 @@ function ContentStatCard(props: {
 }
 
 /** 固定站点槽位：Phase 3 前只有显式未开放状态，没有伪发布数据。 */
-function SiteSlotCard({ slot }: { slot: SiteSlotState }) {
+function SiteSlotCard({
+  slot,
+  onOpen,
+}: {
+  slot: SiteSlotState;
+  onOpen: (id: string) => void;
+}) {
+  if (slot.available)
+    return (
+      <div
+        data-testid="overview-site"
+        className="rounded-lg border border-slate-200 bg-white p-4 space-y-3"
+      >
+        <div className="flex justify-between gap-2">
+          <h3 className="text-sm font-semibold text-slate-800 break-all">
+            {slot.site.draft.name}
+          </h3>
+          <span className="text-xs text-brand-600 shrink-0">
+            {slot.pinned ? "已固定" : "默认展示"}
+          </span>
+        </div>
+        <p className="text-xs text-slate-500 break-all">
+          {slot.site.draft.canonicalUrl || "未配置规范 URL"}
+        </p>
+        <p className="text-xs text-slate-500">
+          {slot.site.draft.defaultLocale} ·{" "}
+          {slot.site.draft.accessMode === "public" ? "公开草稿" : "受限草稿"}
+        </p>
+        <p className="text-xs text-slate-400">
+          {slot.site.currentPublicationId ?? "尚无当前 Publication"}
+        </p>
+        <button
+          className="text-xs text-brand-700"
+          onClick={() => onOpen(slot.site.siteId)}
+        >
+          管理站点 →
+        </button>
+      </div>
+    );
+  if (slot.reason === "site_slot_empty")
+    return (
+      <div className="rounded-lg border border-dashed border-slate-300 p-4 text-xs text-slate-400">
+        <h3>站点槽位 {slot.slot}</h3>
+        <p className="mt-3">暂无站点。前往发布站点创建或设置重点站点。</p>
+      </div>
+    );
   return (
     <div className="bg-white/60 border border-dashed border-slate-300 rounded-lg p-4 flex flex-col gap-2 min-w-0">
       <div className="flex items-center justify-between gap-2">
@@ -362,7 +407,13 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {aggregate.sites.map((slot) => (
-              <SiteSlotCard key={slot.slot} slot={slot} />
+              <SiteSlotCard
+                key={slot.slot}
+                slot={slot}
+                onOpen={(id) =>
+                  navigate(`sites?siteId=${encodeURIComponent(id)}`)
+                }
+              />
             ))}
           </div>
         </section>

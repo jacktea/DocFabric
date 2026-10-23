@@ -16,6 +16,7 @@
     "0012_revision_editorial.sql",
     "0013_asset_versions.sql",
     "0014_snippet_references.sql",
-    "0015_core_change_audit.sql"
+    "0015_core_change_audit.sql",
+    "0016_sites.sql"
   ]
 }

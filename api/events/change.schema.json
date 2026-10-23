@@ -52,7 +52,11 @@
         "snippet-save",
         "snippet-freeze",
         "snippet-approve",
-        "snippet-archive"
+        "snippet-archive",
+        "site-create",
+        "site-save",
+        "site-update",
+        "site-pins-replace"
       ]
     },
     "occurredAt": { "$ref": "#/$defs/time" },
@@ -81,7 +85,9 @@
             "project_membership",
             "space_grant",
             "document_grant",
-            "project_version"
+            "project_version",
+            "site",
+            "site_pins"
           ]
         },
         "id": { "$ref": "#/$defs/id" },

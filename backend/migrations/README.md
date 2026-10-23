@@ -1,5 +1,9 @@
 # First PostgreSQL migrations — P0-T012 / P0-T013 / P0-T015
 
+## P3-T001 Site storage
+
+0016 preserves 0001–0015 and brings the manifest to **16 migrations / 47 tables**. Project-owned `sites` holds replaceable draft JSON and a separate current Publication pointer; no permanent Site type or Space ownership exists. `project_site_pins` accepts at most three unique same-Project identities. Durable Site creation replay and fixed-expiry list snapshots use separate tables. Site identity/Project cannot be reassigned. Two new source triggers use the established metadata-only event/audit producer. HTTP authorization, draft semantic validation, strong ETags and archive freeze are verified through real Core integration; see ADR-020.
+
 ## P1-T011 forward Core event/audit migration
 
 0015 preserves all fourteen predecessor SQL files and brings the manifest to

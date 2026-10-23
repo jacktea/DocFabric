@@ -1,5 +1,7 @@
 # API Contracts
 
+P3-T001 current HTTP delivery: **OpenAPI 0.12.0, 32 paths / 56 operations**; **176 cases / 458 exchanges / 39 sequences**. Seven Site operations implement unified identity, one-time template initialization, independent draft settings, owner governance and at most three atomic Project overview pins. All predecessor fixture entries/sequences are structurally preserved. Publication construction/activation is outside this change. See [ADR-020](../docs/adr/ADR-020-site-draft-governance.md) and [Site protocol](PROTOCOL.md#p3-t001-site-drafts-and-overview-pins). Historical delivery notes below describe their original versions.
+
 P1-T011 adds the separate private [Core Events V1](events/README.md) JSON Schema
 contract and paired audit. HTTP OpenAPI/codegen/old fixtures remain unchanged at
 0.11.0. Event validation is wired into `pnpm validate-contracts` and real live

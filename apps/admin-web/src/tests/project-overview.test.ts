@@ -257,6 +257,10 @@ test("P2-T014: HTTP service paginates every list fully and aggregates counts", a
     if (url.endsWith("/projects/p1")) {
       return Response.json(project({ projectId: "p1" }));
     }
+    if (url.endsWith("/site-pins"))
+      return Response.json({ projectId: "p1", siteIds: [] });
+    if (url.includes("/sites?"))
+      return Response.json({ items: [], nextCursor: null });
     const match = url.match(/^http:\/\/core\.test\/api\/v1(\/[^?]*)\?(.*)$/);
     assert(match, url);
     // 每页 2 项；两个未终止页 + 终止页，验证 cursor 循环真正翻页

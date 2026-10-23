@@ -55,21 +55,23 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
         pageTitle={
           activeRoute === "overview"
             ? "总览"
-            : activeRoute === "documents"
-              ? "文档"
-              : activeRoute === "spaces"
-                ? "知识空间"
-                : activeRoute === "assets"
-                  ? "素材库"
-                  : activeRoute === "snippets"
-                    ? "复用内容"
-                    : activeRoute === "versions"
-                      ? "版本管理"
-                      : activeRoute === "members"
-                        ? "成员与权限"
-                        : activeRoute === "settings"
-                          ? "项目设置"
-                          : activeRoute
+            : activeRoute === "sites"
+              ? "发布站点"
+              : activeRoute === "documents"
+                ? "文档"
+                : activeRoute === "spaces"
+                  ? "知识空间"
+                  : activeRoute === "assets"
+                    ? "素材库"
+                    : activeRoute === "snippets"
+                      ? "复用内容"
+                      : activeRoute === "versions"
+                        ? "版本管理"
+                        : activeRoute === "members"
+                          ? "成员与权限"
+                          : activeRoute === "settings"
+                            ? "项目设置"
+                            : activeRoute
         }
         onNavigateToHub={onNavigateToHub}
       />

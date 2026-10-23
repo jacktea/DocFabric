@@ -12,6 +12,7 @@ function listIdentity(item) {
   return (
     item.revision ??
     item.version ??
+    item.siteId ??
     item.assetId ??
     item.snippetId ??
     item.documentId ??
@@ -92,6 +93,9 @@ export function checkResponseSemantics(operation, status, input) {
   if (body.code === "RESOURCE_CONFLICT")
     fail(
       [
+        "updateSite",
+        "saveSiteDraft",
+        "replaceSitePins",
         "updateProject",
         "updateSpace",
         "updateCollection",
@@ -225,6 +229,45 @@ export function validateExchange(api, exchange) {
   if (response.status === 428 && request.headers?.["if-match"] !== undefined)
     errors.push("428 requires missing If-Match");
   if (response.status < 400) {
+    if (
+      ["getSite", "updateSite", "saveSiteDraft"].includes(operationId) &&
+      body.siteId !== request.path?.siteId
+    )
+      errors.push("Site identity mismatch");
+    if (
+      ["createSite", "getSitePins", "replaceSitePins"].includes(operationId) &&
+      body.projectId !== request.path?.projectId
+    )
+      errors.push("Site Project mismatch");
+    if (
+      operationId === "createSite" &&
+      (body.draft.name !== request.body?.name ||
+        body.ownerUserId !== request.body?.ownerUserId ||
+        body.currentPublicationId !== null)
+    )
+      errors.push("Site creation mismatch");
+    if (
+      operationId === "saveSiteDraft" &&
+      canonical(body.draft) !== canonical(request.body)
+    )
+      errors.push("Site draft replacement mismatch");
+    if (
+      operationId === "updateSite" &&
+      body.ownerUserId !== request.body?.ownerUserId
+    )
+      errors.push("Site owner mismatch");
+    if (
+      operationId === "replaceSitePins" &&
+      canonical(body.siteIds) !== canonical(request.body?.siteIds)
+    )
+      errors.push("Site pins mismatch");
+    if (
+      operationId === "listSites" &&
+      body.items.some(
+        (/** @type {any} */ item) => item.projectId !== request.path?.projectId,
+      )
+    )
+      errors.push("Site list scope mismatch");
     if (operationId.includes("Snippet") && body.snippetId) {
       if (operationId === "createSnippet") {
         if (

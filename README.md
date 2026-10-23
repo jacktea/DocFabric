@@ -1,5 +1,7 @@
 # DocFabric
 
+Phase 3 使用共享分支 `codex/phase-3-publishing`。2026-10-23 按用户授权，Phase 2 已快进合并并推送 `main` 至 `f38fa437e92bf12bde30180accd355ad0681c6c8`；本次仅执行 P3-T001。Site 正式契约扩展为 OpenAPI 0.12.0 / 56 操作，数据库 16 份迁移 / 47 表；管理页与 Project Overview 接入真实 Site 草稿及固定项。构建/激活等后续任务未启动。具体状态和验证以 [P3-T001](docs/issues/phase-3/P3-T001.md) 与注册表为准。
+
 2026-10-20 当前 P2-T005 Block-first Editor 实现进入 **Done / self_review_passed（单独自审，非独立审查）**，见 [证据](docs/issues/evidence/P2-T005.md)。根六项、29 项前端测试、真实 Core/PostgreSQL 与 Chrome 闭环及 16 个新截图通过；实现候选 `ceea4c8` 与自审修复 `8445b3b` 均仅本地提交；Phase 2 已完成 5/15，下一候选仅准备 [P2-T006 新会话提示词](docs/issues/handoffs/P2-T006-next-session.md)，未执行。下方 Phase 2 早期进展保留历史记录。
 
 2026-10-20 已按用户授权将 Phase 1 分支推送并快进合并远端 `main@9b509bf`，创建并推送 Phase 2 共用分支 `codex/phase-2-editor-admin`（起点同 main）。所有 Phase 2 任务沿用该分支。P2-T001 已交付 [KDoc / Tiptap Adapter](packages/kdoc-tiptap/README.md)，当前 **Done / self_review_passed（单独自审，非独立审查）**：根六项、61 项专项测试及构建产物 ESM 复验通过，见 [证据](docs/issues/evidence/P2-T001.md)。Phase 2 当前 1/15 Done；下一候选仅准备 [P2-T002 新会话提示词](docs/issues/handoffs/P2-T002-next-session.md)，未执行。P2-T001 实现提交仅本地；下方 Phase 1 记录保留历史状态。

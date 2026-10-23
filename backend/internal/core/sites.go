@@ -1,0 +1,411 @@
+package core
+
+import (
+	"encoding/json"
+	"errors"
+	"net/url"
+	"reflect"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/oapi-codegen/nullable"
+)
+
+// Site governance and draft configuration share a representation basis. The
+// current Publication pointer is read-only here; no query in this module
+// updates it. Organization/Project locks serialize admission and all writes.
+type siteRow struct {
+	site    coreapi.Site
+	version string
+}
+
+const selectSite = `SELECT id,project_id,owner_user_id,lifecycle,current_publication_id,draft,metadata_version FROM sites`
+
+var sitePathPattern = regexp.MustCompile(`^/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*$`)
+var siteThemePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
+
+func scanSite(row pgx.Row, p coreapi.Project) (siteRow, error) {
+	var r siteRow
+	var publication *string
+	var draft []byte
+	err := row.Scan(&r.site.SiteId, &r.site.ProjectId, &r.site.OwnerUserId, &r.site.Lifecycle, &publication, &draft, &r.version)
+	if err != nil {
+		return r, err
+	}
+	if err = json.Unmarshal(draft, &r.site.Draft); err != nil {
+		return r, err
+	}
+	r.site.CurrentPublicationId = nullable.NewNullNullable[string]()
+	if publication != nil {
+		r.site.CurrentPublicationId = nullable.NewNullableWithValue(*publication)
+	}
+	r.site.Authorization = p.Authorization
+	return r, nil
+}
+func siteETag(r siteRow) string {
+	b, _ := json.Marshal(r.site)
+	return `"` + digest(r.version+string(b)) + `"`
+}
+func (s *projectSession) siteProject(id string) (string, *projectResponse, error) {
+	if !idPattern.MatchString(id) {
+		return "", invalid("/siteId"), nil
+	}
+	var project string
+	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM sites WHERE id=$1", id).Scan(&project)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", problem("NOT_FOUND"), nil
+	}
+	return project, nil, err
+}
+func (s *projectSession) loadSite(id string, p coreapi.Project, write bool) (siteRow, error) {
+	lock := " FOR SHARE"
+	if write {
+		lock = " FOR UPDATE"
+	}
+	return scanSite(s.tx.QueryRow(s.ctx, selectSite+" WHERE id=$1"+lock, id), p)
+}
+func (s *projectSession) siteCondition(tag string) *projectResponse {
+	values := s.wire.request.Header.Values("If-Match")
+	if len(values) == 0 {
+		return problem("PRECONDITION_REQUIRED")
+	}
+	if len(values) != 1 || !etagPattern.MatchString(values[0]) {
+		return problem("MALFORMED_REQUEST")
+	}
+	if values[0] != tag {
+		return problem("RESOURCE_CONFLICT")
+	}
+	return nil
+}
+func (s *projectSession) siteOwner(project, owner string) (*projectResponse, error) {
+	if !idPattern.MatchString(owner) {
+		return invalid("/ownerUserId"), nil
+	}
+	var found string
+	err := s.tx.QueryRow(s.ctx, "SELECT user_id FROM project_memberships WHERE project_id=$1 AND user_id=$2 FOR SHARE", project, owner).Scan(&found)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return invalid("/ownerUserId"), nil
+	}
+	return nil, err
+}
+func (s *projectSession) validateSiteDraft(project string) (coreapi.SiteDraft, *projectResponse, error) {
+	var d coreapi.SiteDraft
+	keys := []string{"name", "description", "basePath", "canonicalUrl", "defaultLocale", "enabledLocales", "missingLocalePolicy", "fallbackLocale", "productVersionId", "accessMode", "themePreset"}
+	if len(s.wire.body) != len(keys) {
+		return d, invalid(""), nil
+	}
+	for _, k := range keys {
+		v, ok := s.wire.body[k]
+		if !ok || (string(v) == "null" && k != "fallbackLocale" && k != "productVersionId") {
+			return d, invalid("/" + k), nil
+		}
+	}
+	data, _ := json.Marshal(s.wire.body)
+	if json.Unmarshal(data, &d) != nil {
+		return d, invalid(""), nil
+	}
+	if strings.TrimSpace(d.Name) == "" || utf8.RuneCountInString(d.Name) > 200 {
+		return d, invalid("/name"), nil
+	}
+	if utf8.RuneCountInString(d.Description) > 2000 {
+		return d, invalid("/description"), nil
+	}
+	if len(d.BasePath) > 256 || !sitePathPattern.MatchString(d.BasePath) {
+		return d, invalid("/basePath"), nil
+	}
+	if len(d.CanonicalUrl) > 2048 {
+		return d, invalid("/canonicalUrl"), nil
+	}
+	if d.CanonicalUrl != "" {
+		u, e := url.Parse(d.CanonicalUrl)
+		if e != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") || strings.ContainsAny(d.CanonicalUrl, " \t\n\r") || u.User != nil {
+			return d, invalid("/canonicalUrl"), nil
+		}
+	}
+	if !localePattern.MatchString(d.DefaultLocale) || len(d.EnabledLocales) < 1 || len(d.EnabledLocales) > 30 {
+		return d, invalid("/enabledLocales"), nil
+	}
+	seen := map[string]bool{}
+	for _, l := range d.EnabledLocales {
+		canonical := normalizeLocale(l)
+		if !localePattern.MatchString(l) || seen[canonical] {
+			return d, invalid("/enabledLocales"), nil
+		}
+		seen[canonical] = true
+	}
+	if !seen[normalizeLocale(d.DefaultLocale)] {
+		return d, invalid("/defaultLocale"), nil
+	}
+	switch d.MissingLocalePolicy {
+	case "hide":
+		if !d.FallbackLocale.IsNull() {
+			return d, invalid("/fallbackLocale"), nil
+		}
+	case "fallback":
+		v, e := d.FallbackLocale.Get()
+		if e != nil || !seen[normalizeLocale(v)] {
+			return d, invalid("/fallbackLocale"), nil
+		}
+	default:
+		return d, invalid("/missingLocalePolicy"), nil
+	}
+	if d.AccessMode != "public" && d.AccessMode != "restricted" {
+		return d, invalid("/accessMode"), nil
+	}
+	if !siteThemePattern.MatchString(d.ThemePreset) {
+		return d, invalid("/themePreset"), nil
+	}
+	if !d.ProductVersionId.IsNull() {
+		v, e := d.ProductVersionId.Get()
+		if e != nil || !idPattern.MatchString(v) {
+			return d, invalid("/productVersionId"), nil
+		}
+		var exists bool
+		if e = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM project_versions WHERE project_id=$1 AND id=$2 AND status<>'archived')", project, v).Scan(&exists); e != nil {
+			return d, nil, e
+		}
+		if !exists {
+			return d, invalid("/productVersionId"), nil
+		}
+	}
+	return d, nil, nil
+}
+func (s *projectSession) createSite(project string) (*projectResponse, error) {
+	p, _, reject, err := s.loadProject(project, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if reject = versionGovernance(p); reject != nil {
+		return reject, nil
+	}
+	body := s.wire.body
+	name, template, owner := field(body, "name"), field(body, "template"), field(body, "ownerUserId")
+	if len(body) != 3 || strings.TrimSpace(name) == "" || utf8.RuneCountInString(name) > 200 {
+		return invalid("/name"), nil
+	}
+	if template != "help-center" && template != "developer-portal" && template != "internal-knowledge" && template != "partner-portal" && template != "blank" {
+		return invalid("/template"), nil
+	}
+	if reject, err = s.siteOwner(project, owner); reject != nil || err != nil {
+		return reject, err
+	}
+	key, reject, err := s.idempotencyKey()
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	fingerprint := canonicalFingerprint(body)
+	var savedFP, savedTag string
+	var saved []byte
+	err = s.tx.QueryRow(s.ctx, `SELECT fingerprint,response_body,response_etag FROM site_create_requests WHERE principal_id=$1 AND project_id=$2 AND request_key=$3 AND completed_at>clock_timestamp()-interval '24 hours'`, s.principal, project, key).Scan(&savedFP, &saved, &savedTag)
+	if err == nil {
+		if savedFP != fingerprint {
+			return problem("IDEMPOTENCY_KEY_REUSED"), nil
+		}
+		var original coreapi.Site
+		if err = json.Unmarshal(saved, &original); err != nil {
+			return nil, err
+		}
+		if !reflect.DeepEqual(original.Authorization, p.Authorization) {
+			original.Authorization = p.Authorization
+			savedTag = `"` + digest(savedTag+string(p.Authorization.Role)) + `"`
+		}
+		return &projectResponse{status: 201, body: original, etag: savedTag}, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	d := coreapi.SiteDraft{Name: name, Description: "", BasePath: "/", CanonicalUrl: "", DefaultLocale: p.DefaultLocale, EnabledLocales: []string{p.DefaultLocale}, MissingLocalePolicy: "hide", FallbackLocale: nullable.NewNullNullable[string](), ProductVersionId: p.DefaultProductVersionId, AccessMode: "public", ThemePreset: template}
+	if template == "internal-knowledge" || template == "partner-portal" {
+		d.AccessMode = "restricted"
+	}
+	id, version := "site_"+randomToken(), randomToken()
+	data, _ := json.Marshal(d)
+	if _, err = s.tx.Exec(s.ctx, "INSERT INTO sites(id,project_id,owner_user_id,draft,metadata_version) VALUES($1,$2,$3,$4,$5)", id, project, owner, data, version); err != nil {
+		return nil, err
+	}
+	r, err := s.loadSite(id, p, false)
+	if err != nil {
+		return nil, err
+	}
+	response := &projectResponse{status: 201, body: r.site, etag: siteETag(r)}
+	encoded, _ := json.Marshal(r.site)
+	_, err = s.tx.Exec(s.ctx, `INSERT INTO site_create_requests(principal_id,project_id,request_key,fingerprint,site_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(principal_id,project_id,request_key) DO UPDATE SET fingerprint=excluded.fingerprint,site_id=excluded.site_id,response_body=excluded.response_body,response_etag=excluded.response_etag,completed_at=clock_timestamp()`, s.principal, project, key, fingerprint, id, encoded, response.etag)
+	return response, err
+}
+func (s *projectSession) site(id, op string) (*projectResponse, error) {
+	project, reject, err := s.siteProject(id)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	write := op != "site-get"
+	p, _, reject, err := s.loadProject(project, write)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	r, err := s.loadSite(id, p, write)
+	if err != nil {
+		return nil, err
+	}
+	if !write {
+		return &projectResponse{status: 200, body: r.site, etag: siteETag(r)}, nil
+	}
+	if p.Authorization.Role != "administrator" && (op != "site-save" || r.site.OwnerUserId != s.principal) {
+		return problem("FORBIDDEN"), nil
+	}
+	if p.Lifecycle == "archived" || r.site.Lifecycle == "archived" {
+		return problem("ARCHIVED"), nil
+	}
+	if reject = s.siteCondition(siteETag(r)); reject != nil {
+		return reject, nil
+	}
+	if op == "site-update" {
+		if len(s.wire.body) != 1 {
+			return invalid(""), nil
+		}
+		owner := field(s.wire.body, "ownerUserId")
+		if reject, err = s.siteOwner(project, owner); reject != nil || err != nil {
+			return reject, err
+		}
+		r.site.OwnerUserId = owner
+	} else {
+		d, reject, e := s.validateSiteDraft(project)
+		if reject != nil || e != nil {
+			return reject, e
+		}
+		r.site.Draft = d
+	}
+	r.version = randomToken()
+	data, _ := json.Marshal(r.site.Draft)
+	_, err = s.tx.Exec(s.ctx, "UPDATE sites SET owner_user_id=$2,draft=$3,metadata_version=$4 WHERE id=$1", id, r.site.OwnerUserId, data, r.version)
+	return &projectResponse{status: 200, body: r.site, etag: siteETag(r)}, err
+}
+func (s *projectSession) sitePins(project string, write bool) (*projectResponse, error) {
+	p, _, reject, err := s.loadProject(project, write)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	pins := coreapi.SitePins{ProjectId: project, SiteIds: []string{}}
+	version := "empty"
+	err = s.tx.QueryRow(s.ctx, "SELECT site_ids,metadata_version FROM project_site_pins WHERE project_id=$1", project).Scan(&pins.SiteIds, &version)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	tag := func() string {
+		data, _ := json.Marshal(pins)
+		auth, _ := json.Marshal(p.Authorization)
+		return `"` + digest(version+string(data)+string(auth)) + `"`
+	}
+	if !write {
+		return &projectResponse{status: 200, body: pins, etag: tag()}, nil
+	}
+	if reject = versionGovernance(p); reject != nil {
+		return reject, nil
+	}
+	if reject = s.siteCondition(tag()); reject != nil {
+		return reject, nil
+	}
+	var ids []string
+	raw, ok := s.wire.body["siteIds"]
+	if len(s.wire.body) != 1 || !ok || json.Unmarshal(raw, &ids) != nil || ids == nil || len(ids) > 3 {
+		return invalid("/siteIds"), nil
+	}
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if !idPattern.MatchString(id) || seen[id] {
+			return invalid("/siteIds"), nil
+		}
+		seen[id] = true
+		var exists bool
+		if err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM sites WHERE id=$1 AND project_id=$2)", id, project).Scan(&exists); err != nil {
+			return nil, err
+		}
+		if !exists {
+			return invalid("/siteIds"), nil
+		}
+	}
+	version = randomToken()
+	pins.SiteIds = ids
+	_, err = s.tx.Exec(s.ctx, `INSERT INTO project_site_pins(project_id,site_ids,metadata_version) VALUES($1,$2,$3) ON CONFLICT(project_id) DO UPDATE SET site_ids=excluded.site_ids,metadata_version=excluded.metadata_version`, project, ids, version)
+	return &projectResponse{status: 200, body: pins, etag: tag()}, err
+}
+func (s *projectSession) listSites(project string, q url.Values) (*projectResponse, error) {
+	p, _, reject, err := s.loadProject(project, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	limit := 50
+	if v, ok := q["limit"]; ok {
+		limit, err = strconv.Atoi(v[0])
+		if err != nil || limit < 1 || limit > 100 {
+			return invalid("/limit"), nil
+		}
+	}
+	var generation int64
+	if err = s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", p.OrganizationId).Scan(&generation); err != nil {
+		return nil, err
+	}
+	items := []coreapi.Site{}
+	offset := 0
+	expiry := time.Now().Add(15 * time.Minute)
+	if cursor, ok := q["cursor"]; ok {
+		var principal, scope string
+		var savedLimit int
+		var savedGeneration int64
+		var data []byte
+		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at FROM site_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, cursor[0]).Scan(&principal, &scope, &savedLimit, &savedGeneration, &data, &offset, &expiry)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("INVALID_CURSOR"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if principal != s.principal || scope != project || savedLimit != limit || savedGeneration != generation {
+			return problem("INVALID_CURSOR"), nil
+		}
+		if err = json.Unmarshal(data, &items); err != nil {
+			return nil, err
+		}
+	} else {
+		rows, e := s.tx.Query(s.ctx, selectSite+` WHERE project_id=$1 ORDER BY id COLLATE "C" FOR SHARE`, project)
+		if e != nil {
+			return nil, e
+		}
+		for rows.Next() {
+			r, e := scanSite(rows, p)
+			if e != nil {
+				rows.Close()
+				return nil, e
+			}
+			items = append(items, r.site)
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return nil, err
+		}
+	}
+	end := offset + limit
+	if end > len(items) {
+		end = len(items)
+	}
+	if offset < 0 || offset > len(items) {
+		return problem("INVALID_CURSOR"), nil
+	}
+	result := coreapi.SiteList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
+	if end < len(items) {
+		handle := randomToken()
+		data, _ := json.Marshal(items)
+		_, err = s.tx.Exec(s.ctx, `INSERT INTO site_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, handle, s.principal, project, limit, generation, data, end, expiry)
+		if err != nil {
+			return nil, err
+		}
+		result.NextCursor = nullable.NewNullableWithValue(handle)
+	}
+	_, err = s.tx.Exec(s.ctx, "DELETE FROM site_list_snapshots WHERE expires_at<clock_timestamp()")
+	return &projectResponse{status: 200, body: result}, err
+}

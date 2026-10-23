@@ -1,12 +1,11 @@
 /**
- * Project Overview aggregation service (P2-T014)
+ * Project Overview aggregation service (P2-T014, Site integration P3-T001)
  *
- * 遵循 OpenAPI 0.11.0 与 2026-10-17 批准冻结决定（状态矩阵"Project总览"行）：
+ * 遵循 OpenAPI 0.12.0 与 2026-10-17 批准冻结决定（状态矩阵"Project总览"行）：
  * 1. 只聚合已冻结能力：文档 / 复用内容 / 空间 / 素材 / 版本计数来自既有列表操作
  *    （服务器按有效权限过滤后的可见集合），逐页全量拉取后在前端计数；
- * 2. 未开放模块不冒充实时数据：FAQ（Phase 5）、API 定义（Phase 6）、站点
- *    （Phase 3，固定 3 槽位）、内容治理（Phase 8）、成员名册计数（Phase 7 契约
- *    缺口）一律显式 null，由视图呈现"未开放"；
+ * 2. 未开放模块不冒充实时数据：FAQ（Phase 5）、API 定义（Phase 6）、内容治理（Phase 8）、成员名册计数（Phase 7 契约
+ *    缺口）一律显式 null，由视图呈现"未开放"；Site 使用真实列表与固定项，最多 3 槽。
  * 3. 我的待审 = 变体 editorialState=in_review 且 reviewRevision 非空的
  *    (document, locale) 聚合；Snippet 批准为直接动作、无审核中状态，故待审
  *    仅来自文档；
@@ -16,6 +15,7 @@
 
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
+import { overviewSites, type Site, type SitePins } from "./siteService.ts";
 
 /**
  * 聚合读取的错误映射：只描述读取语义（401 未登录 / 403 无权 / 404 同形掩码 /
@@ -64,12 +64,14 @@ export type CoreProjectVersion = components["schemas"]["ProjectVersion"];
 export const OVERVIEW_SITE_SLOTS = 3;
 
 /** 单个固定站点槽位的未开放状态：只有状态，没有伪数据。 */
-export type SiteSlotState = {
-  slot: number;
-  available: false;
-  reason: "site_module_not_open";
-  phase: 3;
-};
+export type SiteSlotState =
+  | {
+      slot: number;
+      available: false;
+      reason: "site_module_not_open" | "site_slot_empty";
+      phase: 3;
+    }
+  | { slot: number; available: true; site: Site; pinned: boolean };
 
 /** 固定 3 个站点槽位；Phase 3 前全部显式未开放，不使用 fixture 站点名。 */
 export function siteCardSlots(count = OVERVIEW_SITE_SLOTS): SiteSlotState[] {
@@ -170,6 +172,8 @@ export function buildOverviewAggregate(input: {
   snippets: CoreSnippet[];
   assets: CoreAsset[];
   versions: CoreProjectVersion[];
+  sites?: Site[];
+  pins?: SitePins;
 }): OverviewAggregate {
   const defaultVersionKey =
     input.project.defaultProductVersionId != null
@@ -188,7 +192,24 @@ export function buildOverviewAggregate(input: {
       input.versions,
     ),
     pendingReviews: collectPendingReviews(input.documents),
-    sites: siteCardSlots(),
+    sites:
+      input.sites && input.pins
+        ? overviewSites(input.sites, input.pins).map((slot) =>
+            slot.site
+              ? {
+                  slot: slot.slot,
+                  available: true as const,
+                  site: slot.site,
+                  pinned: slot.pinned,
+                }
+              : {
+                  slot: slot.slot,
+                  available: false as const,
+                  reason: "site_slot_empty" as const,
+                  phase: 3 as const,
+                },
+          )
+        : siteCardSlots(),
     spaceNames: new Map(input.spaces.map((s) => [s.spaceId, s.name])),
   };
 }
@@ -433,16 +454,19 @@ export class HttpOverviewService implements OverviewService {
   async load(projectId: string): Promise<Tagged<OverviewAggregate>> {
     const id = encodeURIComponent(projectId);
     const project = await this.request<CoreProject>(`/projects/${id}`);
-    const [spaces, documents, snippets, assets, versions] = await Promise.all([
-      this.listAll<CoreSpace>(`/projects/${id}/spaces`, (p) => p.items),
-      this.listAll<CoreDocument>(`/projects/${id}/documents`, (p) => p.items),
-      this.listAll<CoreSnippet>(`/projects/${id}/snippets`, (p) => p.items),
-      this.listAll<CoreAsset>(`/projects/${id}/assets`, (p) => p.items),
-      this.listAll<CoreProjectVersion>(
-        `/projects/${id}/versions`,
-        (p) => p.items,
-      ),
-    ]);
+    const [spaces, documents, snippets, assets, versions, sites, pins] =
+      await Promise.all([
+        this.listAll<CoreSpace>(`/projects/${id}/spaces`, (p) => p.items),
+        this.listAll<CoreDocument>(`/projects/${id}/documents`, (p) => p.items),
+        this.listAll<CoreSnippet>(`/projects/${id}/snippets`, (p) => p.items),
+        this.listAll<CoreAsset>(`/projects/${id}/assets`, (p) => p.items),
+        this.listAll<CoreProjectVersion>(
+          `/projects/${id}/versions`,
+          (p) => p.items,
+        ),
+        this.listAll<Site>(`/projects/${id}/sites`, (p) => p.items),
+        this.request<SitePins>(`/projects/${id}/site-pins`),
+      ]);
     const aggregate = buildOverviewAggregate({
       project,
       spaces,
@@ -450,6 +474,8 @@ export class HttpOverviewService implements OverviewService {
       snippets,
       assets,
       versions,
+      sites,
+      pins,
     });
     return { value: aggregate, etag: "" };
   }

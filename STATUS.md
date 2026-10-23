@@ -1,8 +1,10 @@
 # DocFabric Status
 
-Last updated: 2026-10-22
+Last updated: 2026-10-23
 
 ## Current Stage
+
+2026-10-23：按用户授权，`codex/phase-2-editor-admin` 已从干净 HEAD `f38fa437e92bf12bde30180accd355ad0681c6c8` 快进合并到 `main` 并推送 origin/main。共享 `codex/phase-3-publishing` 从同一 HEAD 建立，本会话只执行 P3-T001。Site 统一模型/创建模板/负责人/独立草稿/最多 3 个总览固定项及真实 Project Overview 接线完成；OpenAPI 0.12.0 / 56 操作、16 份迁移 / 47 表。根六项、126 项前端单测、真实 Core、70 组 Site 浏览器交换和四项 smoke 全部通过，P3-T001 当前 **Review**，待候选提交后的单独自审（非独立审查）。[证据](docs/issues/evidence/P3-T001.md)、[台账](docs/issues/evidence/P3-T001-commands.json)、[审计](docs/issues/evidence/P3-T001-audit.mjs)。本项变更仅本地；Phase 3 后续任务和 P3-EXIT 未执行，仅准备 P3-T002 交接。Phase 2 的 S5/S6 跟进保持原记录。
 
 2026-10-22 P2-EXIT 在 `codex/phase-2-editor-admin` 从 S1～S4 修复提交 `20a26320731267ca86ca78e02d0e8b6721133c71` 完成**第二轮联合门禁判定**：准入 `P2-EXIT-remediation-audit.mjs` exit 0（42 个修复文件、1111 个历史文件逐字节保护），`P2-T015-audit.mjs` 仅报告已登记的 P2-EXIT 门禁条目预期漂移；现场复跑根六项、126 项前端单测、真实 Core 47 段 PASS（其中 S1～S4 共 22 段、983 次请求/响应按 OpenAPI 0.11.0 校验；首次运行的 T015 UI-create 断言竞态已如实登记，同 HEAD 重跑 exit 0）、95 项截图场景与 72 张编辑器截图（首次运行选择器竞态后重跑 exit 0）全部通过。**退出标准 1、2、3 均 Pass**：Hub、Space、素材库/选择器、复用内容库/编辑器已全部默认真实 Core 并保留 `?demo=fixture`，文档、设置/版本、成员权限、概览、编辑器/审阅继续真实闭环；共享状态、键盘焦点、三档响应式与未开放模块标记复验通过。S5（Locale 追加变体契约缺口）与 S6/D1（Space 结构页内嵌新建文档的凭证共享，归属 P2-T004/P2-T015）登记为非阻断跟进项。Gate 登记 **Done / self_review_passed（单独自审，非独立审查）**；证据：[第二轮判定](docs/issues/evidence/P2-EXIT-rejudgment.md) 与 [命令台账](docs/issues/evidence/P2-EXIT-rejudgment-commands.json)。Phase 3 未启动，仅准备 [P3-T001 交接](docs/issues/handoffs/P3-T001-next-session.md)；变更仅本地，未推送/合并/部署。
 

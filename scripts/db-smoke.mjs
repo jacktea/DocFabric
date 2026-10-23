@@ -74,8 +74,12 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.match(tableCount, /\b43\b/); // Includes P1-T011 immutable Core audit.
+  assert.match(tableCount, /\b47\b/); // Includes P3-T001 Site storage.
   const expectedTables = [
+    "sites",
+    "project_site_pins",
+    "site_create_requests",
+    "site_list_snapshots",
     "organizations",
     "users",
     "projects",
@@ -208,7 +212,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   );
   assert.match(query("SELECT count(*) FROM snippet_revisions;"), /\b3\b/);
   console.log(
-    `PASS: empty database, ${migrations.length} ordered versions, 43 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.`,
+    `PASS: empty database, ${migrations.length} ordered versions, 47 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.`,
   );
   console.log(
     "LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.",

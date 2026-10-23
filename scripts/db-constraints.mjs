@@ -32,6 +32,8 @@ const guards = [
   "a_snippet_revision_lock",
   "core_change_audit_immutable",
   "core_change_envelope_immutable",
+  "sites_identity_guard",
+  "site_pin_scope",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -86,6 +88,45 @@ INSERT INTO document_variants(document_id,locale) VALUES ('doc','en-US'),('doc',
 INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES ('doc','en-US','draft_1','Title','Public','["v1"]','${literal}'),('doc','zh-CN','draft_1','标题','Public','["v1"]','${literal}');
 INSERT INTO assets(id,project_id,name,default_alt_text) VALUES ('asset','project','Image','alt');
 INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');`,
+  );
+  // P3-T001 storage guards complement HTTP admission and conditional writes.
+  query(
+    db,
+    `INSERT INTO sites(id,project_id,owner_user_id,draft,metadata_version) VALUES
+    ('site_a','project','user','{}','site0'),('site_b','project2','user','{}','site0');
+    INSERT INTO project_site_pins(project_id,site_ids,metadata_version) VALUES('project',ARRAY['site_a']::core_id[],'pins0');`,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE sites SET project_id='project2' WHERE id='site_a'",
+      false,
+    ),
+    /Site identity and Project are immutable/,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE project_site_pins SET site_ids=ARRAY['site_b']::core_id[] WHERE project_id='project'",
+      false,
+    ),
+    /unique same-Project/,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE project_site_pins SET site_ids=ARRAY['site_a','site_a']::core_id[] WHERE project_id='project'",
+      false,
+    ),
+    /unique same-Project/,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE project_site_pins SET site_ids=ARRAY['site_a','site_a','site_a','site_a']::core_id[] WHERE project_id='project'",
+      false,
+    ),
+    /unique same-Project|check constraint/,
   );
   // Ownership and scoping.
   assert.match(
@@ -601,14 +642,14 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b43\b/, // Includes 0015 immutable Core audit.
+      /\b47\b/, // Includes 0016 Site storage.
     );
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "18",
+      "20",
     );
     suite(db);
     console.log(

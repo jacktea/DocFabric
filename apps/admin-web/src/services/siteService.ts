@@ -1,0 +1,167 @@
+import type { components } from "@docfabric/core-client";
+import type { Tagged } from "./editorService.ts";
+
+type Schemas = components["schemas"];
+export type Site = Schemas["Site"];
+export type SiteDraft = Schemas["SiteDraft"];
+export type SitePins = Schemas["SitePins"];
+export type SiteContext = {
+  project: Schemas["Project"];
+  sites: Site[];
+  pins: Tagged<SitePins>;
+  versions: Schemas["ProjectVersion"][];
+};
+export interface SiteService {
+  readonly demo: boolean;
+  load(projectId: string): Promise<SiteContext>;
+  get(siteId: string): Promise<Tagged<Site>>;
+  create(
+    projectId: string,
+    input: Schemas["CreateSite"],
+    key: string,
+  ): Promise<Tagged<Site>>;
+  save(siteId: string, input: SiteDraft, etag: string): Promise<Tagged<Site>>;
+  owner(
+    siteId: string,
+    ownerUserId: string,
+    etag: string,
+  ): Promise<Tagged<Site>>;
+  pin(
+    projectId: string,
+    siteIds: string[],
+    etag: string,
+  ): Promise<Tagged<SitePins>>;
+}
+
+export function siteError(status: number): Error & { status: number } {
+  const message =
+    status === 401
+      ? "请连接 Core API，登录凭证缺失或已过期。"
+      : status === 403
+        ? "当前账号无权执行此操作。"
+        : status === 404
+          ? "目标不存在或不可见。"
+          : status === 409
+            ? "项目已归档或创建请求冲突，请刷新核对。"
+            : status === 412
+              ? "服务器内容已变化，本地输入已保留。请重新加载后核对，再保存。"
+              : status === 422
+                ? "输入无效，请核对负责人、语言、版本及固定站点范围。"
+                : `请求失败（HTTP ${status}），请重试。`;
+  return Object.assign(new Error(message), { status });
+}
+
+export class HttpSiteService implements SiteService {
+  readonly demo = false;
+  private baseUrl: string;
+  private headers: () => Record<string, string>;
+  constructor(
+    baseUrl = "/api/v1",
+    headers: () => Record<string, string> = () => ({}),
+  ) {
+    this.baseUrl = baseUrl;
+    this.headers = headers;
+  }
+  private async request<T>(
+    path: string,
+    method = "GET",
+    body?: unknown,
+    extra: Record<string, string> = {},
+  ): Promise<Tagged<T>> {
+    const response = await fetch(`${this.baseUrl.replace(/\/+$/, "")}${path}`, {
+      method,
+      headers: {
+        Accept: "application/json",
+        ...this.headers(),
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...extra,
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      cache: "no-store",
+    });
+    if (!response.ok) throw siteError(response.status);
+    return {
+      value: (await response.json()) as T,
+      etag: response.headers.get("ETag") ?? "",
+    };
+  }
+  private async list<T>(path: string): Promise<T[]> {
+    const items: T[] = [];
+    let cursor: string | null = null;
+    do {
+      const query = new URLSearchParams({ limit: "100" });
+      if (cursor) query.set("cursor", cursor);
+      const page: Tagged<{ items: T[]; nextCursor: string | null }> =
+        await this.request(`${path}?${query}`);
+      items.push(...page.value.items);
+      cursor = page.value.nextCursor;
+    } while (cursor);
+    return items;
+  }
+  async load(projectId: string): Promise<SiteContext> {
+    const path = `/projects/${encodeURIComponent(projectId)}`;
+    const [project, sites, pins, versions] = await Promise.all([
+      this.request<Schemas["Project"]>(path),
+      this.list<Site>(`${path}/sites`),
+      this.request<SitePins>(`${path}/site-pins`),
+      this.list<Schemas["ProjectVersion"]>(`${path}/versions`),
+    ]);
+    return { project: project.value, sites, pins, versions };
+  }
+  get(id: string) {
+    return this.request<Site>(`/sites/${encodeURIComponent(id)}`);
+  }
+  create(id: string, input: Schemas["CreateSite"], key: string) {
+    return this.request<Site>(
+      `/projects/${encodeURIComponent(id)}/sites`,
+      "POST",
+      input,
+      { "Idempotency-Key": key },
+    );
+  }
+  save(id: string, input: SiteDraft, etag: string) {
+    return this.request<Site>(
+      `/sites/${encodeURIComponent(id)}/draft`,
+      "PUT",
+      input,
+      { "If-Match": etag },
+    );
+  }
+  owner(id: string, ownerUserId: string, etag: string) {
+    return this.request<Site>(
+      `/sites/${encodeURIComponent(id)}`,
+      "PATCH",
+      { ownerUserId },
+      { "If-Match": etag },
+    );
+  }
+  pin(id: string, siteIds: string[], etag: string) {
+    return this.request<SitePins>(
+      `/projects/${encodeURIComponent(id)}/site-pins`,
+      "PUT",
+      { siteIds },
+      { "If-Match": etag },
+    );
+  }
+}
+
+/** Saved fields only. No Publication, health or source counts are invented. */
+export function overviewSites(
+  sites: Site[],
+  pins: SitePins,
+): { site?: Site; slot: number; pinned: boolean }[] {
+  const ordered = pins.siteIds.length
+    ? pins.siteIds
+        .map((id) => sites.find((s) => s.siteId === id))
+        .filter((s): s is Site => Boolean(s))
+    : [...sites]
+        .sort((a, b) =>
+          a.siteId < b.siteId ? -1 : a.siteId > b.siteId ? 1 : 0,
+        )
+        .slice(0, 3);
+  return Array.from({ length: 3 }, (_, i) => ({
+    site: ordered[i],
+    slot: i + 1,
+    pinned: pins.siteIds.length > 0,
+  }));
+}

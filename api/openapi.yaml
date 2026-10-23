@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core REST API
-  version: 0.11.0
+  version: 0.12.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -35,6 +35,325 @@ tags:
   - name: Versions
   - name: Assets
 paths:
+  /projects/{projectId}/sites:
+    {
+      "parameters":
+        [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "listSites",
+          "summary": "listSites (P3-T001)",
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/Cursor" },
+              { "$ref": "#/components/parameters/Limit" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Saved Site draft or governance configuration; does not publish",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema": { "$ref": "#/components/schemas/SiteList" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "post":
+        {
+          "tags": ["Sites"],
+          "operationId": "createSite",
+          "summary": "createSite (P3-T001)",
+          "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+          "responses":
+            {
+              "201":
+                {
+                  "description": "Saved Site draft or governance configuration; does not publish",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        { "schema": { "$ref": "#/components/schemas/Site" } },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/CreationRejected" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    { "schema": { "$ref": "#/components/schemas/CreateSite" } },
+                },
+            },
+        },
+    }
+  /sites/{siteId}:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getSite",
+          "summary": "getSite (P3-T001)",
+          "parameters": [],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Saved Site draft or governance configuration; does not publish",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        { "schema": { "$ref": "#/components/schemas/Site" } },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "patch":
+        {
+          "tags": ["Sites"],
+          "operationId": "updateSite",
+          "summary": "updateSite (P3-T001)",
+          "parameters": [{ "$ref": "#/components/parameters/IfMatch" }],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Saved Site draft or governance configuration; does not publish",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        { "schema": { "$ref": "#/components/schemas/Site" } },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/ArchiveRejected" },
+              "412":
+                { "$ref": "#/components/responses/MetadataPreconditionFailed" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "428": { "$ref": "#/components/responses/PreconditionRequired" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    { "schema": { "$ref": "#/components/schemas/UpdateSite" } },
+                },
+            },
+        },
+    }
+  /sites/{siteId}/draft:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "put":
+        {
+          "tags": ["Sites"],
+          "operationId": "saveSiteDraft",
+          "summary": "saveSiteDraft (P3-T001)",
+          "parameters": [{ "$ref": "#/components/parameters/IfMatch" }],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Saved Site draft or governance configuration; does not publish",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        { "schema": { "$ref": "#/components/schemas/Site" } },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/ArchiveRejected" },
+              "412":
+                { "$ref": "#/components/responses/MetadataPreconditionFailed" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "428": { "$ref": "#/components/responses/PreconditionRequired" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    { "schema": { "$ref": "#/components/schemas/SiteDraft" } },
+                },
+            },
+        },
+    }
+  /projects/{projectId}/site-pins:
+    {
+      "parameters":
+        [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getSitePins",
+          "summary": "getSitePins (P3-T001)",
+          "parameters": [],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Saved Site draft or governance configuration; does not publish",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema": { "$ref": "#/components/schemas/SitePins" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "put":
+        {
+          "tags": ["Sites"],
+          "operationId": "replaceSitePins",
+          "summary": "replaceSitePins (P3-T001)",
+          "parameters": [{ "$ref": "#/components/parameters/IfMatch" }],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Saved Site draft or governance configuration; does not publish",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema": { "$ref": "#/components/schemas/SitePins" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/ArchiveRejected" },
+              "412":
+                { "$ref": "#/components/responses/MetadataPreconditionFailed" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "428": { "$ref": "#/components/responses/PreconditionRequired" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/ReplaceSitePins" },
+                    },
+                },
+            },
+        },
+    }
   /projects:
     get:
       tags: [Projects]
@@ -3309,3 +3628,176 @@ components:
         - { $ref: "#/components/schemas/EditorialProblem" }
         - { $ref: "#/components/schemas/KeyReusedProblem" }
         - { $ref: "#/components/schemas/KeyPendingProblem" }
+
+    SiteDraft:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "name",
+            "description",
+            "basePath",
+            "canonicalUrl",
+            "defaultLocale",
+            "enabledLocales",
+            "missingLocalePolicy",
+            "fallbackLocale",
+            "productVersionId",
+            "accessMode",
+            "themePreset",
+          ],
+        "properties":
+          {
+            "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "description": { "type": "string", "maxLength": 2000 },
+            "basePath":
+              {
+                "type": "string",
+                "pattern": "^/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*$",
+                "maxLength": 256,
+              },
+            "canonicalUrl":
+              {
+                "type": "string",
+                "pattern": "^(https?://[^\\s]+)?$",
+                "maxLength": 2048,
+              },
+            "defaultLocale": { "$ref": "#/components/schemas/Locale" },
+            "enabledLocales":
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 30,
+                "uniqueItems": true,
+                "items": { "$ref": "#/components/schemas/Locale" },
+              },
+            "missingLocalePolicy":
+              { "enum": ["hide", "fallback"], "type": "string" },
+            "fallbackLocale":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/Locale" },
+                    { "type": "null" },
+                  ],
+              },
+            "productVersionId": { "$ref": "#/components/schemas/NullableId" },
+            "accessMode":
+              { "enum": ["public", "restricted"], "type": "string" },
+            "themePreset":
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+              },
+          },
+      }
+    Site:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "siteId",
+            "projectId",
+            "ownerUserId",
+            "lifecycle",
+            "currentPublicationId",
+            "draft",
+            "authorization",
+          ],
+        "properties":
+          {
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "ownerUserId": { "$ref": "#/components/schemas/Id" },
+            "lifecycle": { "$ref": "#/components/schemas/Lifecycle" },
+            "currentPublicationId":
+              { "$ref": "#/components/schemas/NullableId" },
+            "draft": { "$ref": "#/components/schemas/SiteDraft" },
+            "authorization":
+              { "$ref": "#/components/schemas/AuthorizationContext" },
+          },
+      }
+    CreateSite:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "template", "ownerUserId"],
+        "properties":
+          {
+            "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "template":
+              {
+                "enum":
+                  [
+                    "help-center",
+                    "developer-portal",
+                    "internal-knowledge",
+                    "partner-portal",
+                    "blank",
+                  ],
+                "type": "string",
+              },
+            "ownerUserId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    UpdateSite:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ownerUserId"],
+        "properties": { "ownerUserId": { "$ref": "#/components/schemas/Id" } },
+      }
+    SitePins:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["projectId", "siteIds"],
+        "properties":
+          {
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "siteIds":
+              {
+                "type": "array",
+                "maxItems": 3,
+                "uniqueItems": true,
+                "items": { "$ref": "#/components/schemas/Id" },
+              },
+          },
+      }
+    ReplaceSitePins:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["siteIds"],
+        "properties":
+          {
+            "siteIds":
+              {
+                "type": "array",
+                "maxItems": 3,
+                "uniqueItems": true,
+                "items": { "$ref": "#/components/schemas/Id" },
+              },
+          },
+      }
+    SiteList:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "nextCursor"],
+        "properties":
+          {
+            "items":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/Site" },
+              },
+            "nextCursor":
+              {
+                "anyOf":
+                  [{ "type": "string", "minLength": 1 }, { "type": "null" }],
+              },
+          },
+      }
