@@ -945,11 +945,11 @@
       "phase": 2,
       "epic": "P2-E06",
       "title": "修订全文只读查看",
-      "status": "In Progress",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P1-EXIT", "P2-T005", "P2-T008"],
       "owner": "ZCode (GLM-5.3-Flash)",
-      "review": "not_started",
+      "review": "self_review_passed",
       "path": "phase-2/P2-T022.md"
     },
     {

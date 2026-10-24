@@ -153,6 +153,71 @@
       "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T022-audit.mjs",
       "exitCode": 0,
       "result": "交付态复跑（prettier 与 owned 集合计数修正后）：exit 0，changedFiles 14、protectedFiles 1250、newScreenshots 3、historicalReportEntries 116、status In Progress、review not_started——Done 生命周期放行 status/review/owner 三字段，其余全部冻结（复刻 P2-T016..T023 模式）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T022-audit.mjs",
+      "exitCode": 0,
+      "result": "跨上下文评审复跑①（评审开始态）：exit 0，changedFiles 14、protectedFiles 1250、newScreenshots 3、historicalReportEntries 116"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "exitCode": 0,
+      "result": "评审复跑②：lint 全过"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 0,
+      "result": "评审复跑③：类型通过"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "评审复跑④：181/181 pass"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "exitCode": 0,
+      "result": "评审复跑⑤：构建通过"
+    },
+    {
+      "command": "curl -s http://localhost:8080/healthz && curl -s -o /dev/null -w %{http_code} http://localhost:8080/api/v1/projects && lsof -i :8080",
+      "exitCode": 0,
+      "result": "评审环境探测：healthz 200（PID 76133，实现阶段复启进程）；未认证 /api/v1/projects=401（停止前状态已记录）"
+    },
+    {
+      "command": "kill -TERM 76133（SIGTERM 停止，沿用本会话用户授权 recipe）&& lsof -i :8080",
+      "exitCode": 0,
+      "result": "后端已停止，8080 空闲确认"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 0,
+      "result": "评审复跑⑥（两轮，第二轮以 set -o pipefail 复核）：19 条 PASS（含 P2-T022 段与 P2-T023 段）、96 张截图、无页面异常"
+    },
+    {
+      "command": "git checkout -- docs/issues/evidence/screenshots && git status --short",
+      "exitCode": 0,
+      "result": "评审复跑副作用恢复：证据字节复位，工作区归零"
+    },
+    {
+      "command": "cd backend && DOCFABRIC_SERVER_ADDR=127.0.0.1:8080 PGHOST=127.0.0.1 PGPORT=15432 PGUSER=docfabric_app PGPASSWORD=docfabric-dev-app PGDATABASE=docfabric AWS_ENDPOINT_URL_S3=http://127.0.0.1:9000 AWS_ACCESS_KEY_ID=docfabric AWS_SECRET_ACCESS_KEY=docfabric-rustfs-dev DOCFABRIC_S3_BUCKET=docfabric nohup ./bin/docfabric-server（deploy/README.md recipe，评审复启）",
+      "exitCode": 0,
+      "result": "复启成功：新 PID 88709，/healthz 200，未认证 401 与停止前一致；日志 /tmp/p2t022-review-server.log，仓库文件零触碰"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node scripts/admin-editor-core.mjs",
+      "exitCode": 1,
+      "result": "评审复跑⑦：恰失败于 scripts/admin-editor-core.mjs:816 在案断言（断言未修改，与在案记录一致）；真实 Core 相关保持未验证（在案冲突）"
+    },
+    {
+      "command": "node scripts/admin-editor-browser.mjs",
+      "exitCode": 0,
+      "result": "评审复跑⑧：export-only no-op，零输出"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T022-audit.mjs",
+      "exitCode": 0,
+      "result": "关闭态复跑（登记 Done / self_review_passed 后）：exit 0，changedFiles 14、protectedFiles 1250、newScreenshots 3、historicalReportEntries 116——Done 生命周期放行 status/review/owner 三字段，其余全部冻结"
     }
   ]
 }
