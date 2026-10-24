@@ -24,25 +24,25 @@
       "result": "如实失败：toolchain 校验 go expected 1.25.5 found 1.26.10。改用 PATH=$HOME/.go/go1.25.5/bin 后重跑。"
     },
     {
-      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm validate-contracts（resolveSiteTheme 200 条目 header 错误时）",
+      "command": "pnpm validate-contracts（resolveSiteTheme 200 条目 header 错误时）",
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "exitCode": 1,
       "result": "如实失败：resolveSiteTheme-response /headers/content-type must be equal to constant —— 生成脚本里无 ETag 的 200 条目误用了 problem+json 头。改为 application/json + cache-control no-store 后重跑。"
     },
     {
-      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm validate-contracts（主题 401 条目缺头时）",
+      "command": "pnpm validate-contracts（主题 401 条目缺头时）",
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "exitCode": 1,
       "result": "如实失败：getSiteTheme-401 /headers must have required property 'www-authenticate'。为三条主题 401 protocol 条目补 www-authenticate: Bearer。"
     },
     {
-      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm validate-contracts（codegen 漂移时）",
+      "command": "pnpm validate-contracts（codegen 漂移时）",
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "exitCode": 1,
       "result": "如实失败：api.gen.go 生成物过期。pnpm codegen 重生成后通过。"
     },
     {
-      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm codegen",
+      "command": "pnpm codegen",
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "exitCode": 0,
       "result": "Codegen write: 0.15.0, 65 operations；api.gen.go / replay.gen.go / schema.gen.ts / manifest 增量重生成。"
@@ -72,25 +72,25 @@
       "result": "core-client dist 未重建（P3-T002 已知坑重现）：重建后 admin-web tsc 除组件自身 4 处外全清；修 THEME_BASELINE 未用 import、projectId 未用 prop、setDraft 回调类型后 tsc 0 错误。"
     },
     {
-      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "command": "pnpm lint",
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "exitCode": 0,
       "result": "根 lint 通过（prettier/tsc/gofmt/go vet/静态校验器）。"
     },
     {
-      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm test（首跑）",
+      "command": "pnpm test（首跑）",
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "exitCode": 1,
       "result": "如实失败：codegen manifest 内 api/openapi.yaml 摘要过期（prettier 重排 yaml 所致，P3-T003 同款坑）。重跑 pnpm codegen 刷新摘要后通过。"
     },
     {
-      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm test",
+      "command": "pnpm test",
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "exitCode": 0,
       "result": "根 test 通过：backend Go 套件、根 node 61 项、admin-web 198 项、renderer 9 项。"
     },
     {
-      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm build && pnpm validate-contracts && pnpm codegen:check",
+      "command": "pnpm build && pnpm validate-contracts && pnpm codegen:check",
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "exitCode": 0,
       "result": "build（admin-web/renderer dist、go build）exit 0；validate-contracts exit 0（0.15.0 / 203 cases / 521 exchanges / 39 sequences）；codegen:check exit 0。"
@@ -208,6 +208,42 @@
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "exitCode": 0,
       "result": "停机前 /healthz=200 且未认证 /api/v1/projects=401；SIGTERM 二进制 PID 4723 + go run 包装 PID 4703；旅程后按 deploy/README.md recipe（PGPORT=15432 docfabric_app）复启（新包装 PID 6168/二进制 6238），复启后 /healthz=200 且未认证 401 与停机前一致。"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3（与 .go-version/.node-version/packageManager 一致）。"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "build 通过：admin-web/renderer dist 构建与 backend go build（该 dist 即浏览器旅程所服务的 apps/admin-web/dist）。"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "最终通过：0.15.0 / 65 操作 / 203 cases / 521 exchanges / 39 sequences；KDoc、Publication、Core Events、迁移 --check 全绿。"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Codegen check: 0.15.0, 65 operations, Go interface / TS paths / manifest reproducible。"
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "worker smoke PASS：配置诊断、领取/成功/失败/重试/死信、并发领取边界、SIGTERM 优雅退出。"
+    },
+    {
+      "command": "pnpm server:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "server smoke PASS：配置诊断、健康/就绪、未认证业务路由拒绝、SIGTERM 退出 0、零残留连接。"
     }
   ]
 }

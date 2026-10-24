@@ -2,7 +2,9 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001、P3-T002、P3-T003 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（3/14）；其余任务仍为 outline / Planned，按各次授权逐项执行。状态始终以注册表为准。
+本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001～P3-T004 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（4/14）；其余任务仍为 outline / Planned，按各次授权逐项执行。状态始终以注册表为准。
+
+2026-10-24：P3-T004 主题与读者呈现配置交付——OpenAPI 0.15.0 / 65 操作新增主题读取/替换/解析（37 路径），迁移 0019（19/50 表），封闭 8 令牌覆写、跟随品牌主色、五模板预设目录共享冻结基线、对比度六对提示不阻断、激活基线字段就位而未发布差异为显式占位，管理端「主题」页全部真实 Core 实测；证据见 [P3-T004](../evidence/P3-T004.md)。
 
 2026-10-24：P3-T003 独立 Site Navigation Builder 交付——OpenAPI 0.14.0 / 62 操作新增导航读取/替换/解析（36 路径），迁移 0018（18/49 表），手动 group/page 节点与动态 Collection 引用、生成子节点只读漏斗、写时路由阻断、来源失效三态、转手动与管理端「导航」三栏 Builder 全部真实 Core 实测；证据见 [P3-T003](../evidence/P3-T003.md)。
 
