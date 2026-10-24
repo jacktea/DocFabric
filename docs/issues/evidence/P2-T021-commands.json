@@ -158,6 +158,26 @@
     },
     {
       "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "exitCode": 2,
+      "result": "诊断插桩真实失败：hasFocus 不在 HTMLElement 类型（TS2339），随插桩修正"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "exitCode": 2,
+      "result": "诊断插桩真实失败：hasFocus 收窄写法仍不合类型（TS2339）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "exitCode": 2,
+      "result": "诊断插桩真实失败：activeElement nullish 收窄（TS2869）——同轮修正后归零"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "exitCode": 0,
+      "result": "诊断插桩版构建通过（该插桩随后全部移除）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
       "exitCode": 0,
       "result": "交付态构建"
     },
