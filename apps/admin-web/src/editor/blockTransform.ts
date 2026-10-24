@@ -1,0 +1,329 @@
+import type { JSONContent } from "@tiptap/core";
+
+/**
+ * P2-T021 block-menu “转换为” — pure conversion rules for the ten KDoc block
+ * kinds reachable from the block handle menu. Input/output use the editor
+ * (Tiptap) JSON shape: the block id lives in `attrs.id`.
+ *
+ * Frozen invariants (recorded in docs/issues/evidence/P2-T021.md):
+ * - **Block id stability**: the FIRST replacement node inherits the original
+ *   block id, so a copied block link keeps resolving after a conversion. Brand
+ *   new inner nodes (list items, wrapped paragraphs) carry `id: null` and get
+ *   their stable id from the existing draftHistoryAndIds appendTransaction.
+ * - **Attribute preservation**: paragraph↔heading keep the exact inline
+ *   content (text + marks); list↔list conversions keep every item id and the
+ *   nested structure; quote↔callout swaps the type in place and only manages
+ *   `kind`; conversions INTO codeBlock flatten to plain text (codeText allows
+ *   no marks) while blocks that cannot melt into text (tables, reference
+ *   leaves) stay untouched as following siblings — never dropped.
+ * - **KDoc legality**: results satisfy the KDoc schema exactly (orderedList
+ *   always carries `start ≥ 1`, taskItem always carries `checked`,
+ *   callout `kind` stays inside the four-value enum, empty text runs are
+ *   omitted because codeText requires minLength 1).
+ */
+
+export type BlockConvertTarget =
+  | "paragraph"
+  | "heading-1"
+  | "heading-2"
+  | "heading-3"
+  | "orderedList"
+  | "bulletList"
+  | "taskList"
+  | "codeBlock"
+  | "blockquote"
+  | "callout";
+
+export interface ConvertOptions {
+  /** Callout kind to apply when the TARGET is a callout (KDoc enum; default info). */
+  calloutKind?: "info" | "tip" | "warning" | "danger";
+}
+
+const LIST_KINDS = new Set(["bulletList", "orderedList", "taskList"]);
+const CONTAINER_KINDS = new Set(["blockquote", "callout"]);
+const TEXT_KINDS = new Set(["paragraph", "heading", "codeBlock"]);
+
+/** Block types the convert submenu offers for; others hide the entry. */
+const CONVERTIBLE_KINDS = new Set([
+  "paragraph",
+  "heading",
+  "orderedList",
+  "bulletList",
+  "taskList",
+  "codeBlock",
+  "blockquote",
+  "callout",
+]);
+export const isConvertibleBlock = (typeName: string): boolean =>
+  CONVERTIBLE_KINDS.has(typeName);
+
+/** Ordered/bullet lists share the listItem+ shape and retype in place. */
+const listShape = (type: string): "list" | "task" | null =>
+  type === "taskList" ? "task" : LIST_KINDS.has(type) ? "list" : null;
+
+const targetOf = (
+  target: BlockConvertTarget,
+): {
+  type: string;
+  level?: number;
+} =>
+  target.startsWith("heading-")
+    ? { type: "heading", level: Number(target.slice("heading-".length)) }
+    : { type: target };
+
+/** Drop undefined values — nodeFromJSON/wire attrs must stay exact. */
+const cleanAttrs = (attrs: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(attrs).filter(([, value]) => value !== undefined),
+  );
+
+const textRuns = (text: string): JSONContent[] =>
+  text ? [{ type: "text", text }] : [];
+
+/** Plain text of inline content: hardBreak → "\n", mention → @user, marks off. */
+export const inlineToText = (inline: JSONContent[] | undefined): string =>
+  (inline ?? [])
+    .map((run) =>
+      run.type === "hardBreak"
+        ? "\n"
+        : run.type === "mention"
+          ? `@${run.attrs?.userId ?? ""}`
+          : (run.text ?? ""),
+    )
+    .join("");
+
+/**
+ * Depth-first expansion of lists/containers into plain blocks. Item ids and
+ * every inner block id are preserved; taskItem `checked` has no equivalent
+ * outside task lists and is dropped (recorded semantic loss).
+ */
+export function flattenBlocks(node: JSONContent): JSONContent[] {
+  const type = node.type ?? "";
+  if (LIST_KINDS.has(type))
+    return (node.content ?? []).flatMap((item) =>
+      (item.content ?? []).flatMap(flattenBlocks),
+    );
+  if (CONTAINER_KINDS.has(type))
+    return (node.content ?? []).flatMap(flattenBlocks);
+  return [node];
+}
+
+/** paragraph/heading JSON for one part, keeping its inline content and id. */
+function flowToTextBlock(
+  part: JSONContent,
+  type: "paragraph" | "heading",
+  level?: number,
+): JSONContent | null {
+  if (part.type === "paragraph" || part.type === "heading")
+    return {
+      type,
+      attrs: cleanAttrs({ id: part.attrs?.id, level }),
+      content: part.content ?? [],
+    };
+  if (part.type === "codeBlock")
+    return {
+      type,
+      attrs: cleanAttrs({ id: part.attrs?.id, level }),
+      content: textRuns(inlineToText(part.content)),
+    };
+  return null;
+}
+
+/**
+ * Convert one top-level block JSON into its replacement block(s). The result
+ * is always non-empty; dispatch via `tr.replaceWith(pos, pos + node.nodeSize,
+ * result.map(schema.nodeFromJSON))`.
+ */
+export function convertBlock(
+  source: JSONContent,
+  target: BlockConvertTarget,
+  options: ConvertOptions = {},
+): JSONContent[] {
+  const id = (source.attrs?.id as string | undefined) ?? null;
+  const sourceType = source.type ?? "";
+  const { type: targetType, level: targetLevel } = targetOf(target);
+  const textTarget = targetType === "paragraph" || targetType === "heading";
+  const sourceList = listShape(sourceType);
+  const targetList = listShape(targetType);
+  const sourceIsContainer = CONTAINER_KINDS.has(sourceType);
+  const targetIsContainer = CONTAINER_KINDS.has(targetType);
+
+  // 1) In-place retype — the content shape is identical, so text, marks and
+  //    EVERY descendant id survive untouched.
+  if (
+    (textTarget && (sourceType === "paragraph" || sourceType === "heading")) ||
+    (sourceList !== null && sourceList === targetList) ||
+    (sourceIsContainer && targetIsContainer)
+  ) {
+    const nextAttrs: Record<string, unknown> = { ...source.attrs, id };
+    if (targetType === "heading") nextAttrs.level = targetLevel;
+    else delete nextAttrs.level;
+    if (targetType === "orderedList")
+      nextAttrs.start = (source.attrs?.start as number | undefined) ?? 1;
+    else delete nextAttrs.start;
+    if (targetType === "callout")
+      nextAttrs.kind =
+        sourceType === "callout"
+          ? source.attrs?.kind
+          : (options.calloutKind ?? "info");
+    else delete nextAttrs.kind;
+    return [{ ...source, type: targetType, attrs: nextAttrs }];
+  }
+
+  // 2) → paragraph / heading from a code block, list, quote or callout.
+  if (textTarget) {
+    if (sourceType === "codeBlock")
+      return [
+        {
+          type: targetType,
+          attrs: cleanAttrs({ id, level: targetLevel }),
+          content: textRuns(inlineToText(source.content)),
+        },
+      ];
+    const out: JSONContent[] = [];
+    let first = true;
+    for (const part of flattenBlocks(source)) {
+      const flowed = flowToTextBlock(
+        part,
+        targetType as "paragraph" | "heading",
+        targetLevel,
+      );
+      if (flowed) {
+        if (first) {
+          flowed.attrs = { ...flowed.attrs, id };
+          first = false;
+        }
+        out.push(flowed);
+      } else {
+        out.push(part);
+      }
+    }
+    return out;
+  }
+
+  // 3) → codeBlock: one code block with the plain text of every flowed part
+  //    (joined by newlines, marks stripped); non-text parts stay as siblings.
+  if (targetType === "codeBlock") {
+    const parts = flattenBlocks(source);
+    const text = parts
+      .filter((part) => TEXT_KINDS.has(part.type ?? ""))
+      .map((part) => inlineToText(part.content))
+      .join("\n");
+    const siblings = parts.filter((part) => !TEXT_KINDS.has(part.type ?? ""));
+    return [
+      {
+        type: "codeBlock",
+        attrs: cleanAttrs({
+          id,
+          language: source.attrs?.language as string | undefined,
+        }),
+        content: textRuns(text),
+      },
+      ...siblings,
+    ];
+  }
+
+  // 4) → lists.
+  if (targetList) {
+    const item = (
+      content: JSONContent[],
+      itemId: string | null | undefined,
+    ) => ({
+      type: targetType === "taskList" ? "taskItem" : "listItem",
+      attrs: cleanAttrs({
+        id: itemId,
+        checked: targetType === "taskList" ? false : undefined,
+      }),
+      content,
+    });
+    if (sourceList !== null) {
+      // task↔bullet/ordered: items retype one by one — item ids, nested
+      // lists and inner blocks survive; taskItem `checked` is dropped.
+      return [
+        {
+          type: targetType,
+          attrs: cleanAttrs({
+            id,
+            start:
+              targetType === "orderedList"
+                ? ((source.attrs?.start as number | undefined) ?? 1)
+                : undefined,
+          }),
+          content: (source.content ?? []).map((entry) =>
+            item(entry.content ?? [], entry.attrs?.id as string | undefined),
+          ),
+        },
+      ];
+    }
+    if (TEXT_KINDS.has(sourceType)) {
+      // One item wrapping one paragraph; headings demote to a paragraph
+      // inside the item (a heading is a top-level structure), inline kept.
+      const inner =
+        sourceType === "codeBlock"
+          ? {
+              type: "paragraph",
+              attrs: {},
+              content: textRuns(inlineToText(source.content)),
+            }
+          : {
+              ...source,
+              type: "paragraph",
+              attrs: cleanAttrs({ id: null }),
+            };
+      return [
+        {
+          type: targetType,
+          attrs: cleanAttrs({
+            id,
+            start: targetType === "orderedList" ? 1 : undefined,
+          }),
+          content: [item([inner], null)],
+        },
+      ];
+    }
+    // quote/callout → list: one item per inner block; inner ids stay.
+    return [
+      {
+        type: targetType,
+        attrs: cleanAttrs({
+          id,
+          start: targetType === "orderedList" ? 1 : undefined,
+        }),
+        content: (source.content ?? []).map((inner) => item([inner], null)),
+      },
+    ];
+  }
+
+  // 5) → quote / callout.
+  const kind =
+    targetType === "callout" ? (options.calloutKind ?? "info") : undefined;
+  if (sourceList !== null) {
+    // Items hoist into the container; inner block ids and nesting survive.
+    return [
+      {
+        type: targetType,
+        attrs: cleanAttrs({ id, kind }),
+        content: (source.content ?? []).flatMap((entry) => entry.content ?? []),
+      },
+    ];
+  }
+  const inner =
+    source.type === "codeBlock"
+      ? {
+          type: "paragraph",
+          attrs: {},
+          content: textRuns(inlineToText(source.content)),
+        }
+      : {
+          ...source,
+          type: "paragraph",
+          attrs: cleanAttrs({ id: null }),
+        };
+  return [
+    {
+      type: targetType,
+      attrs: cleanAttrs({ id, kind }),
+      content: [inner],
+    },
+  ];
+}

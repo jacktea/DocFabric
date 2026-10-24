@@ -15,6 +15,7 @@ import {
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { ImageNodeView } from "./imageNodeView.ts";
 import { TaskItemNodeView } from "./taskItem.ts";
+import { blockHighlightPlugin } from "./blockHighlight.ts";
 import type { ImageDisplayRef } from "./imageDisplay.ts";
 
 export const newBlockId = () => `b-${crypto.randomUUID()}`;
@@ -102,6 +103,54 @@ const internal = new Set([
 
 // Explicit KDoc names/attributes. No HTML importer or generic HTML node is registered.
 // image 可选携带显示期解析上下文（P2-T017 NodeView）；其余叶子保持文本卡。
+/**
+ * State-level plugins of the editor, exported for DOM-less unit tests
+ * (P2-T021 block-conversion id stability runs the real appendTransaction).
+ */
+export const editorStatePlugins = () => [
+  history(),
+  // P2-T021: the block-link flash is a node decoration in the editor state,
+  // so ProseMirror redraws re-apply it instead of wiping a DOM class.
+  blockHighlightPlugin(),
+  new Plugin({
+    appendTransaction(transactions, _oldState, state) {
+      if (!transactions.some((t) => t.docChanged)) return;
+      const seen = new Set<string>(),
+        reserved = new Set<string>();
+      state.doc.descendants((node) => {
+        if (node.attrs.id) reserved.add(node.attrs.id);
+      });
+      const tr = state.tr;
+      state.doc.descendants((node, pos) => {
+        if (!node.isBlock) return;
+        let id = node.attrs.id;
+        if (!id || seen.has(id)) {
+          do {
+            id = newBlockId();
+          } while (reserved.has(id));
+          reserved.add(id);
+          tr.setNodeMarkup(pos, undefined, { ...node.attrs, id });
+        }
+        seen.add(id);
+      });
+      return tr.docChanged ? tr : undefined;
+    },
+    props: {
+      handlePaste(view, event) {
+        // External rich HTML is always pasted as literal text; no script/style/iframe parsing.
+        const text = event.clipboardData?.getData("text/plain") ?? "";
+        event.preventDefault();
+        if (text) view.dispatch(view.state.tr.insertText(text));
+        return true;
+      },
+      handleDrop: (_view, event) => {
+        event.preventDefault();
+        return true;
+      },
+    },
+  }),
+];
+
 export const createEditorExtensions = (imageDisplay?: ImageDisplayRef) => [
   Node.create({ name: "doc", topNode: true, content: "block*" }),
   Node.create({ name: "text", group: "inline" }),
@@ -237,6 +286,12 @@ export const createEditorExtensions = (imageDisplay?: ImageDisplayRef) => [
         "Mod-z": () => undo(this.editor.state, this.editor.view.dispatch),
         "Mod-Shift-z": () => redo(this.editor.state, this.editor.view.dispatch),
         "Mod-y": () => redo(this.editor.state, this.editor.view.dispatch),
+        // P2-T021 walkthrough: inline formatting was mouse-only — the bubble
+        // could not take a Tab-derived focus reliably, so the standard mark
+        // shortcuts are wired for keyboard-only editors.
+        "Mod-b": () => this.editor.commands.toggleMark("bold"),
+        "Mod-i": () => this.editor.commands.toggleMark("italic"),
+        "Mod-u": () => this.editor.commands.toggleMark("underline"),
         "Shift-Enter": () =>
           this.editor.commands.insertContent({ type: "hardBreak" }),
         Enter: () =>
@@ -268,46 +323,7 @@ export const createEditorExtensions = (imageDisplay?: ImageDisplayRef) => [
           ),
       };
     },
-    addProseMirrorPlugins: () => [
-      history(),
-      new Plugin({
-        appendTransaction(transactions, _oldState, state) {
-          if (!transactions.some((t) => t.docChanged)) return;
-          const seen = new Set<string>(),
-            reserved = new Set<string>();
-          state.doc.descendants((node) => {
-            if (node.attrs.id) reserved.add(node.attrs.id);
-          });
-          const tr = state.tr;
-          state.doc.descendants((node, pos) => {
-            if (!node.isBlock) return;
-            let id = node.attrs.id;
-            if (!id || seen.has(id)) {
-              do {
-                id = newBlockId();
-              } while (reserved.has(id));
-              reserved.add(id);
-              tr.setNodeMarkup(pos, undefined, { ...node.attrs, id });
-            }
-            seen.add(id);
-          });
-          return tr.docChanged ? tr : undefined;
-        },
-        props: {
-          handlePaste(view, event) {
-            // External rich HTML is always pasted as literal text; no script/style/iframe parsing.
-            const text = event.clipboardData?.getData("text/plain") ?? "";
-            event.preventDefault();
-            if (text) view.dispatch(view.state.tr.insertText(text));
-            return true;
-          },
-          handleDrop: (_view, event) => {
-            event.preventDefault();
-            return true;
-          },
-        },
-      }),
-    ],
+    addProseMirrorPlugins: () => editorStatePlugins(),
   }),
 ];
 
@@ -326,7 +342,9 @@ export function contentForEditor(content: JSONContent): JSONContent {
 }
 export const insertKinds = [
   ["paragraph", "正文文本"],
-  ["heading", "标题 2"],
+  ["heading-1", "标题 1"],
+  ["heading-2", "标题 2"],
+  ["heading-3", "标题 3"],
   ["bulletList", "无序列表"],
   ["orderedList", "有序列表"],
   ["taskList", "任务列表"],
@@ -344,7 +362,19 @@ export function blockContent(kind: string): JSONContent {
     attrs: { id: newBlockId() },
     content: [],
   });
-  const base = { type: kind, attrs: { id: newBlockId() } };
+  // P2-T021: the insert menu offers all three heading levels directly;
+  // heading-N entries map onto the wire type `heading` with an exact level.
+  const headingLevel = /^heading-(\d)$/.exec(kind)?.[1];
+  const type = headingLevel ? "heading" : kind;
+  const level = headingLevel
+    ? Number(headingLevel)
+    : kind === "heading"
+      ? 2
+      : undefined;
+  const base = {
+    type,
+    attrs: { id: newBlockId(), ...(level ? { level } : {}) },
+  };
   if (["bulletList", "orderedList", "taskList"].includes(kind))
     return {
       ...base,
@@ -399,8 +429,7 @@ export function blockContent(kind: string): JSONContent {
     };
   return {
     ...base,
-    attrs: { ...base.attrs, ...(kind === "heading" ? { level: 2 } : {}) },
-    ...(kind !== "horizontalRule" ? { content: [] } : {}),
+    ...(type !== "horizontalRule" ? { content: [] } : {}),
   };
 }
 export function selectBlock(editor: Editor, pos: number) {

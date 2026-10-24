@@ -21,6 +21,13 @@ import {
 } from "../../editor/extensions.ts";
 import { createImageDisplayRef } from "../../editor/imageDisplay.ts";
 import {
+  convertBlock,
+  isConvertibleBlock,
+  type BlockConvertTarget,
+} from "../../editor/blockTransform.ts";
+import { buildBlockLink, parseBlockId } from "../../editor/blockLink.ts";
+import { blockHighlightKey } from "../../editor/blockHighlight.ts";
+import {
   HttpEditorService,
   type EditorService,
   type Revision,
@@ -410,7 +417,9 @@ function EditorWorkspace({
   const [contextOpen, setContextOpen] = useState(false);
   const [propertiesOpen, setPropertiesOpen] = useState(true);
   const [focus, setFocus] = useState(false);
-  const [menu, setMenu] = useState<"insert" | "block" | null>(null);
+  const [menu, setMenu] = useState<"insert" | "block" | "block-convert" | null>(
+    null,
+  );
   const [modal, setModal] = useState<
     | "submit"
     | "archive"
@@ -447,6 +456,10 @@ function EditorWorkspace({
   // (the workspace key remounts the working editor). The preview is the
   // current draft content — never a publication snapshot (Phase 3 scope).
   const previewMode = parsePreviewMode(window.location.hash);
+  // P2-T021 block link target: independent of mode — a block link opened on
+  // the working editor scrolls and highlights, and on a preview it does the
+  // same read-only. The highlight is a temporary DOM class, never persisted.
+  const highlightBlockId = parseBlockId(window.location.hash);
   const exitPreview = useCallback(() => {
     window.location.hash = exitPreviewHash(window.location.hash);
   }, []);
@@ -476,6 +489,11 @@ function EditorWorkspace({
   const [selection, setSelection] = useState(false);
   const [notice, setNotice] = useState("");
   const [linkOpen, setLinkOpen] = useState(false);
+  // P2-T021: the bubble stays mounted while keyboard focus is inside it.
+  const [bubbleFocused, setBubbleFocused] = useState(false);
+  // P2-T021 block link: transient confirmation after copying (never an alert —
+  // copying is not an error) and the deep-link block id to highlight on open.
+  const [blockLinkCopied, setBlockLinkCopied] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   // Floating block UI: everything is anchored to these boxes relative to the
@@ -723,6 +741,50 @@ function EditorWorkspace({
     s.recoveryPending,
     previewMode,
   ]);
+  // P2-T021: a block link opened this editor — scroll to the block and flash
+  // a temporary highlight. The flash is a node decoration in the editor state
+  // (blockHighlight.ts), so ProseMirror redraws re-apply it by construction
+  // and nothing is written into the document. Works in the working editor and
+  // the read-only preview alike.
+  useEffect(() => {
+    if (!editor || !highlightBlockId) return;
+    const blockId = highlightBlockId;
+    const selector = `[data-block-id="${CSS.escape(blockId)}"]`;
+    const clear = () => {
+      if (editor.isDestroyed) return;
+      editor.view.dispatch(
+        editor.view.state.tr.setMeta(blockHighlightKey, { blockId: null }),
+      );
+    };
+    editor.view.dispatch(
+      editor.view.state.tr.setMeta(blockHighlightKey, { blockId }),
+    );
+    // The decoration is state, so the DOM class appears with the next render;
+    // only the scroll needs the connected element (pre-attach DOM matches are
+    // skipped — same zero-geometry class of problem as measureBlock).
+    let raf = 0;
+    let tries = 0;
+    const scroll = () => {
+      const el = editor.view.dom.querySelector<HTMLElement>(selector);
+      if (el && el.isConnected) {
+        el.scrollIntoView({ block: "center" });
+        return;
+      }
+      if (tries++ < 180) raf = requestAnimationFrame(scroll);
+    };
+    scroll();
+    const timer = window.setTimeout(clear, 2600);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+      clear();
+    };
+  }, [editor, highlightBlockId]);
+  useEffect(() => {
+    if (!blockLinkCopied) return;
+    const timer = window.setTimeout(() => setBlockLinkCopied(false), 2600);
+    return () => window.clearTimeout(timer);
+  }, [blockLinkCopied]);
   useEffect(() => {
     if (
       previewMode ||
@@ -898,13 +960,15 @@ function EditorWorkspace({
     s.busy ||
     s.pendingOperation ||
     s.recoveryPending;
-  const bubbleVisible =
-    !!bubbleAnchor &&
-    selection &&
-    !dragging &&
-    !menu &&
-    !disabled &&
-    (editorFocused || linkOpen);
+  // P2-T021 walkthrough fix: the bubble must stay MOUNTED for as long as the
+  // selection exists — unmounting it on editor blur (the old visibility rule)
+  // removed it before the browser could move keyboard focus into it, so
+  // inline formatting was mouse-only. While the editor is not focused (and
+  // the link dialog is closed) the mounted bubble is visually idle and inert
+  // until focus re-enters it.
+  const bubbleMounted =
+    !!bubbleAnchor && selection && !dragging && !menu && !disabled;
+  const bubbleIdle = !(editorFocused || linkOpen || bubbleFocused);
   // While a menu is open the handle stays on its block; otherwise it follows
   // hover, falling back to the selection's block (hidden but measurable).
   const handleBlock = (menu ? null : hoverBlock) ?? selectionBlock;
@@ -926,7 +990,7 @@ function EditorWorkspace({
       Math.max(bubbleAnchor.left, half + 4),
       page.clientWidth - half - 4,
     )}px`;
-  }, [bubbleAnchor, bubbleVisible]);
+  }, [bubbleAnchor, bubbleMounted]);
   if (!editor) return null;
   const d = s.snapshot.draft.value;
   const closeMenu = () => {
@@ -960,8 +1024,10 @@ function EditorWorkspace({
       insertSnippetRef();
       return;
     }
-    const { $from } = editor.state.selection;
-    const pos = $from.depth > 0 ? $from.before(1) : 0;
+    // P2-T021 walkthrough fix: with an atom block selected (NodeSelection,
+    // depth 0) the old `: 0` fallback anchored the insertion at the FIRST
+    // block; selectionBlockPos resolves the selected block in every case.
+    const pos = selectionBlockPos(editor);
     const node = editor.state.doc.nodeAt(pos);
     const replace = node?.type.name === "paragraph" && node.content.size === 0;
     editor
@@ -1009,8 +1075,8 @@ function EditorWorkspace({
         setNotice("项目中暂无可引用的复用内容（需要至少一个已批准修订）");
         return;
       }
-      const { $from } = editor.state.selection;
-      const pos = $from.depth > 0 ? $from.before(1) : 0;
+      // Same atom-block anchoring fix as insert() (P2-T021).
+      const pos = selectionBlockPos(editor);
       const node = editor.state.doc.nodeAt(pos);
       const replace =
         node?.type.name === "paragraph" && node.content.size === 0;
@@ -1062,8 +1128,8 @@ function EditorWorkspace({
   }: AssetPickerResult) => {
     // assetVersion 只作会话内显示口径记录（P2-T017），绝不进入节点 attrs。
     if (assetPickerMode === "insert") {
-      const { $from } = editor.state.selection;
-      const pos = $from.depth > 0 ? $from.before(1) : 0;
+      // Same atom-block anchoring fix as insert() (P2-T021).
+      const pos = selectionBlockPos(editor);
       const node = editor.state.doc.nodeAt(pos);
       const replace =
         node?.type.name === "paragraph" && node.content.size === 0;
@@ -1129,7 +1195,11 @@ function EditorWorkspace({
       closeMenu();
       return;
     }
-    const pos = $from.depth ? $from.before(1) : 0,
+    // P2-T021 walkthrough fix: an atom block (image/snippetRef/rule) is
+    // selected as a NodeSelection whose $from sits at depth 0 — the old
+    // `: 0` fallback deleted/moved the FIRST block instead of the selected
+    // one. $from.pos IS the selected block's start position in that case.
+    const pos = $from.depth ? $from.before(1) : $from.pos,
       node = editor.state.doc.child(index);
     const tr = editor.state.tr;
     if (action === "delete") tr.delete(pos, pos + node.nodeSize);
@@ -1157,6 +1227,102 @@ function EditorWorkspace({
         node,
       );
     editor.view.dispatch(tr);
+    closeMenu();
+  };
+  /** The top-level block the menu is anchored to (selection was moved there on open). */
+  const currentBlock = () => editor.state.doc.nodeAt(selectionBlockPos(editor));
+  // P2-T021: the block menu's 转换 submenu covers the ten KDoc block kinds of
+  // the frozen baseline; the current shape is offered disabled.
+  const convertTargets: [BlockConvertTarget, string][] = [
+    ["paragraph", "段落"],
+    ["heading-1", "标题 1"],
+    ["heading-2", "标题 2"],
+    ["heading-3", "标题 3"],
+    ["orderedList", "有序列表"],
+    ["bulletList", "无序列表"],
+    ["taskList", "任务列表"],
+    ["codeBlock", "代码块"],
+    ["blockquote", "引用"],
+    ["callout", "提示 Callout"],
+  ];
+  const isCurrentConvertTarget = (target: BlockConvertTarget) => {
+    const node = currentBlock();
+    if (!node) return true;
+    const [type, level] = target.startsWith("heading-")
+      ? (["heading", Number(target.slice(8))] as const)
+      : ([target, undefined] as const);
+    return (
+      node.type.name === type &&
+      (type !== "heading" || node.attrs.level === level)
+    );
+  };
+  /**
+   * Block conversion keeps the ORIGINAL block id (frozen rule) — convertBlock
+   * hands it to the first replacement; the existing id appendTransaction
+   * assigns fresh stable ids to brand-new inner nodes. The dispatch is one
+   * transaction, so the autosave gate and undo history behave as for typing.
+   */
+  const convertBlockTo = (target: BlockConvertTarget) => {
+    const pos = selectionBlockPos(editor);
+    const node = editor.state.doc.nodeAt(pos);
+    if (!node || !isConvertibleBlock(node.type.name)) {
+      closeMenu();
+      return;
+    }
+    const replacements = convertBlock(node.toJSON(), target);
+    editor.view.dispatch(
+      editor.state.tr.replaceWith(
+        pos,
+        pos + node.nodeSize,
+        replacements.map((replacement) =>
+          editor.schema.nodeFromJSON(replacement),
+        ),
+      ),
+    );
+    closeMenu();
+  };
+  /**
+   * Copy a block link anchored at the stable block id
+   * (#/project/{id}/documents?documentId=..&locale=..&blockId=..; demo=editor
+   * only from a fixture session, P2-T018 precedent — real-mode links are
+   * never polluted with the demo switch). Opening the link scrolls to the
+   * block and flashes a temporary highlight — in the working editor and the
+   * read-only preview alike.
+   */
+  const copyBlockLink = () => {
+    const blockId = currentBlock()?.attrs?.id;
+    if (typeof blockId !== "string" || !blockId) {
+      closeMenu();
+      return;
+    }
+    const link = new URL(
+      buildBlockLink({
+        projectId: s.snapshot.document.projectId,
+        documentId: s.snapshot.document.documentId,
+        locale: s.snapshot.draft.value.locale,
+        blockId,
+        demo: s.service.demo,
+      }),
+      window.location.href,
+    ).toString();
+    void (async () => {
+      try {
+        await navigator.clipboard.writeText(link);
+      } catch {
+        // Clipboard API can be unavailable (insecure context): fall back to a
+        // transient textarea + execCommand copy, same as browsers' legacy path.
+        const helper = document.createElement("textarea");
+        helper.value = link;
+        document.body.appendChild(helper);
+        helper.select();
+        try {
+          document.execCommand("copy");
+        } finally {
+          helper.remove();
+        }
+      }
+      setBlockLinkCopied(true);
+    })();
     closeMenu();
   };
   const historyOpen = async () => {
@@ -1826,7 +1992,13 @@ function EditorWorkspace({
                 className="editor-menu"
                 ref={menuRef}
                 role="menu"
-                aria-label={menu === "insert" ? "插入内容" : "块操作"}
+                aria-label={
+                  menu === "insert"
+                    ? "插入内容"
+                    : menu === "block"
+                      ? "块操作"
+                      : "块转换"
+                }
                 style={{
                   top: menuAnchor?.top ?? 0,
                   left: menuAnchor?.left ?? 0,
@@ -1839,8 +2011,14 @@ function EditorWorkspace({
                   }
                   if (["ArrowDown", "ArrowUp"].includes(e.key)) {
                     e.preventDefault();
+                    // Disabled items (the convert submenu always carries the
+                    // current shape as one) are skipped — arrow navigation
+                    // must never park the focus on a button that cannot take
+                    // it (keyboard-only walkthrough fix, P2-T021).
                     const buttons = [
-                      ...e.currentTarget.querySelectorAll("button"),
+                      ...e.currentTarget.querySelectorAll<HTMLButtonElement>(
+                        "button:not([disabled])",
+                      ),
                     ];
                     const index = buttons.indexOf(
                       document.activeElement as HTMLButtonElement,
@@ -1863,8 +2041,32 @@ function EditorWorkspace({
                       {label}
                     </button>
                   ))
+                ) : menu === "block-convert" ? (
+                  <>
+                    <button role="menuitem" onClick={() => setMenu("block")}>
+                      ‹ 返回块操作
+                    </button>
+                    {convertTargets.map(([target, label]) => (
+                      <button
+                        role="menuitem"
+                        key={target}
+                        disabled={isCurrentConvertTarget(target)}
+                        onClick={() => convertBlockTo(target)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </>
                 ) : (
                   <>
+                    {isConvertibleBlock(currentBlock()?.type.name ?? "") && (
+                      <button
+                        role="menuitem"
+                        onClick={() => setMenu("block-convert")}
+                      >
+                        转换为…
+                      </button>
+                    )}
                     <button
                       role="menuitem"
                       onClick={() => blockAction("duplicate")}
@@ -1877,6 +2079,9 @@ function EditorWorkspace({
                     <button role="menuitem" onClick={() => blockAction("down")}>
                       下移
                     </button>
+                    <button role="menuitem" onClick={() => copyBlockLink()}>
+                      复制块链接
+                    </button>
                     <button
                       role="menuitem"
                       onClick={() => blockAction("delete")}
@@ -1887,13 +2092,36 @@ function EditorWorkspace({
                 )}
               </div>
             )}
-            {bubbleVisible && (
+            {blockLinkCopied && !disabled && (
               <div
-                className="editor-bubble"
+                role="status"
+                data-testid="block-link-copied"
+                className="block-link-toast"
+              >
+                已复制块链接 · 打开链接将定位并高亮该块
+              </div>
+            )}
+            {bubbleMounted && (
+              <div
+                className={`editor-bubble${bubbleIdle ? " is-idle" : ""}`}
                 ref={bubbleRef}
                 role="toolbar"
                 aria-label="文本格式"
                 style={{ top: bubbleAnchor?.top ?? 0, left: 0 }}
+                onFocus={() => setBubbleFocused(true)}
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+                    setBubbleFocused(false);
+                }}
+                onKeyDown={(e) => {
+                  // Escape returns the focus to the text, closing the loop.
+                  // view.focus() (synchronous) — the focus() COMMAND defers
+                  // through requestAnimationFrame and would race callers.
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    editor.view.focus();
+                  }
+                }}
               >
                 {(
                   [

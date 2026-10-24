@@ -407,6 +407,49 @@
 .editor-bubble button[aria-pressed="true"] {
   background: #ece8ff;
 }
+/* P2-T021: the bubble stays MOUNTED while the selection exists (blurring the
+   editor must not unmount it under a moving keyboard focus — Shift+Tab from
+   the selection reaches it). When the editor is not focused and the link
+   dialog is closed it is visually idle and inert; focusing it makes it
+   reappear, Escape hands the focus back to the text. */
+.editor-bubble.is-idle {
+  opacity: 0;
+  pointer-events: none;
+}
+/* P2-T021 block links: the deep-link target flashes a temporary outline
+   highlight (scrollIntoView + class added by the editor, removed after
+   2.6s). Purely visual — never written into the KDoc — and works the same
+   in the working editor and the read-only preview. Outline only, so no
+   block's layout or its own background shifts while it flashes. */
+.block-highlight {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+  animation: block-highlight-fade 2.6s ease-out forwards;
+}
+@keyframes block-highlight-fade {
+  0%,
+  55% {
+    outline-color: #f59e0b;
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
+/* P2-T021: transient confirmation after copying a block link (a success
+   notice, not an alert); floats in the page corner and clears itself. */
+.block-link-toast {
+  position: absolute;
+  z-index: 12;
+  top: 8px;
+  right: 0;
+  max-width: 100%;
+  background: #1c2333;
+  color: #e2e8f0;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 8px 12px;
+  box-shadow: 0 6px 18px #17203340;
+}
 .editor-dialog::backdrop {
   background: #17203366;
   backdrop-filter: blur(2px);

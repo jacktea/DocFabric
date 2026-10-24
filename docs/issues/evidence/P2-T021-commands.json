@@ -1,0 +1,195 @@
+{
+  "date": "2026-10-23",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "32812ecf2359fec1241c1617bee346b9f3edd152",
+  "owner": "ZCode (GLM-5.3-Flash)",
+  "commands": [
+    {
+      "command": "git status && git rev-parse HEAD && git branch --show-current",
+      "exitCode": 0,
+      "result": "HEAD=32812ecf2359fec1241c1617bee346b9f3edd152 branch=codex/phase-3-publishing；工作区含前次中断遗留：DocumentEditor.tsx/extensions.ts/registry.json modified + blockTransform.ts/blockLink.ts untracked"
+    },
+    {
+      "command": "git diff -- apps/admin-web/src/components/editor/DocumentEditor.tsx apps/admin-web/src/editor/extensions.ts docs/issues/registry.json",
+      "exitCode": 0,
+      "result": "逐一通读遗留改动：块菜单 block-convert 子菜单/copyBlockLink/高亮 effect/blockAction :0 回退修复；editorStatePlugins 抽出/插入菜单三档标题；registry 仅 P2-T021 认领"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T020-audit.mjs",
+      "exitCode": 1,
+      "result": "开工检查失败于 'Unowned change: apps/admin-web/src/components/editor/DocumentEditor.tsx'。该审计逐字节比对工作区 vs 其自身基线 1d64fe1（非 HEAD）；经 git diff --name-only HEAD + untracked 归因，T020 视角下全部漂移 = T020 自身 allowlist 已提交交付物 ∪ 本任务 5 个遗留文件，无不可归因漂移 → 属中断遗留原因，按规程继续（未 stash/reset）"
+    },
+    {
+      "command": "git diff --name-only 1d64fe1c8acde0cc4a83f99f25734d8d97cd9eb6 -- && git ls-files --others --exclude-standard && git diff --name-only HEAD",
+      "exitCode": 0,
+      "result": "归因核验：diff vs HEAD 恰为 3 个遗留 modified（DocumentEditor.tsx/extensions.ts/registry.json）+ 2 个遗留 untracked（blockTransform.ts/blockLink.ts）；其余 14 文件漂移均为 T020 已提交交付物"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 2,
+      "result": "首轮 9 处真实类型错误：DocumentEditor.tsx TS2304 demoMode 不在 EditorWorkspace 作用域；blockTransform.ts ×8 Set.has(string|undefined)。遗留代码不可编译，逐处修复（demoMode→s.service.demo；JSONContent.type 收窄）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 2,
+      "result": "blockTransform 修复后仅剩 demoMode 一处，继续修复"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 0,
+      "result": "类型错误清零（遗留改动修正完成）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 2,
+      "result": "新增 block-transform.test.ts 后：text() marks 类型 unknown[] 不兼容、insertKinds includes 字面量收窄——测试侧修复（marks 显式类型、as const）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 0,
+      "result": "测试文件类型通过"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "exitCode": 1,
+      "result": "177 项（164 基线 + 13 新增）中 4 项真实失败：①② 测试期望错误（ids.slice 顺序假设；容器→列表嵌套列表应整体保留自身 id）；③④ KDoc 合法性：state.doc.toJSON() 携带 codeBlock language:undefined 被 Adapter snapshot 拒绝——真实持久化路径经 editorJSON 的 JSON 清洗，测试改为镜像该清洗。实现零缺陷，测试修正"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "177/177 全过"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "exitCode": 1,
+      "result": "decoration 单测迭代真实失败：新增的块高亮 decoration 测试断言 Decoration attrs 位置错误（attrs 在 type.attrs，PM 内部形状）+ UI pins 测试断言目标需随 blockHighlightKey 接线更新。实现无缺陷，断言修正"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "exitCode": 1,
+      "result": "同迭代第二次真实失败：仅剩 decoration attrs 位置断言（178 项中 1 项失败）。修正为 type.attrs 读取后全过"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "178/178 全过（含 14 项 P2-T021 新增）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 2,
+      "result": "诊断插桩期间的真实类型失败（editor.view.dom.hasFocus 不在 HTMLElement 类型上、activeElement nullish 收窄）——插桩随诊断一并移除，最终 0"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm exec prettier --write apps/admin-web/src/components/editor/DocumentEditor.tsx apps/admin-web/src/editor/extensions.ts apps/admin-web/src/editor/blockTransform.ts apps/admin-web/src/editor/blockLink.ts apps/admin-web/src/components/editor/editor.css apps/admin-web/src/tests/block-transform.test.ts scripts/admin-editor-browser.mjs",
+      "exitCode": 0,
+      "result": " owned 文件格式化（registry.json 绝不跑 prettier）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "exitCode": 0,
+      "result": "dist 重建（旅程依赖）"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "真实失败：P2-T021 段新会话深链接 waitForFunction(block-highlight) 10s 超时。诊断（addInitScript classList/scrollIntoView 钩子 + MutationObserver）：高亮加于 t=354（挂接前 detached view.dom 内），t=357 EditorContent 挂接整体重绘文档内容把带 class 节点替换，applied 守卫抑制重试。根因 = 一次性 DOM class 与 PM 重绘语义正交"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": " isConnected 守卫版仍超时：深链接腿存在二次重绘路径，逐帧重贴 class 仍不稳。设计变更：高亮改为编辑器状态 node decoration（blockHighlight.ts），PM 重绘自动重放。重建后独立探针验证通过，但全旅程仍复现（焦点/重绘时序）→ 继续收敛",
+      "note": "本轮为 isConnected 守卫版；decoration 版在下一构建"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "exitCode": 0,
+      "result": "decoration 方案构建"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 0,
+      "result": "全旅程首次全绿：PASS: P2-T021 block menu alignment …；91 张截图、无页面异常；report.json 纯增量（+3 P2-T021 条目，历史条目逐条 deepEqual 相等，历史 PNG 零重写）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "exitCode": 2,
+      "result": "真实失败 2 处（root tsc 覆盖 scripts/*.mjs checkJs）：admin-editor-browser.mjs waitForFunction 误传第 4 实参 TS2554、querySelector('.tiptap') 可空 TS2531。修复（注释外移、HTMLElement 收窄）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "exitCode": 0,
+      "result": "prettier --check 全过 + tsc + go vet/gofmt 通过"
+    },
+    {
+      "command": "node scripts/admin-editor-browser.mjs",
+      "exitCode": 0,
+      "result": "no-op：export-only 模块无 CLI 入口（exit 0、零输出）——Issue 预期命令的实际执行载体是 admin-web-screenshots.mjs，两者均如实记录"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node scripts/admin-editor-core.mjs",
+      "exitCode": 1,
+      "result": "已知冲突：恰失败于 scripts/admin-editor-core.mjs:816-818 在案断言（'Core must never contain publication or site tables'，P3-T001 已落地 sites 表）；其前 2 段 PASS，其后全部段未执行。断言未修改，留待 Phase 3 相应任务（真实 Core 保存往返如实记为未验证）"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "走查修复回归段真实失败：键盘选区 Shift+Tab 后 activeElement 不在气泡工具栏。诊断（React 离散事件同步 flush）：编辑器 blur 即同步卸载气泡，焦点落在已移除元素上——气泡键盘不可达且全仓库无 B/I/U 键位。修复：气泡随选区保持挂载（is-idle 视觉隐藏）+ 新增 Mod-b/Mod-i/Mod-u 键位"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "真实失败：Enter 作用于聚焦的 bold 按钮后 .tiptap>p strong 计数 2≠1。探针实测：Shift+End 在该 contenteditable 选到文档尾（跨两段落）。改为 Mod-b 键位断言 + Home/Shift+ArrowRight 逐字符选区（确定性）"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "真实失败：Escape 后焦点仍在气泡 bold 按钮。插桩实测 [esc-pre] destroyed=false connected=true editable=true、[esc-post] active=bold：Tiptap focus() command 经 requestAnimationFrame 延迟聚焦与同步断言竞态。修复：气泡 Escape 改用同步 editor.view.focus()。全部诊断插桩移除（console.log 零残留）",
+      "note": "含三次带插桩的中间运行（console 钩子/React handler 日志），插桩均已还原；其中一次插桩调试副本出现无关的既有 '知识空间' heading strict-mode 竞态（交付脚本三次完整运行未复现，未改动该既有断言）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 0,
+      "result": "最终类型通过"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "178/178（基线 164 + 14 新增）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "exitCode": 0,
+      "result": "交付态构建"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 0,
+      "result": "交付态全旅程：PASS: P2-T021 block menu alignment —（十项转换/跳过禁用键盘导航/链式转换与撤销 id 稳定/保存门/toast/新会话定位高亮/预览共存/原子块修复/三档标题/外部点击关闭/Mod-b 键盘路径 + 气泡 mounted-idle-Escape）；91 张截图、无页面异常"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "exitCode": 0,
+      "result": "交付态根六项 lint 通过"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "交付态复跑 178/178"
+    },
+    {
+      "command": "node scripts/admin-editor-browser.mjs",
+      "exitCode": 0,
+      "result": "交付态复跑 no-op（exit 0、零输出）"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 0,
+      "result": "交付态第二次完整复跑 exit 0（91 张截图、无页面异常、report 纯增量）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node scripts/admin-editor-core.mjs",
+      "exitCode": 1,
+      "result": "交付态复跑：恰失败于第 816-818 行在案 site-table 断言（前 2 段 PASS），断言未修改"
+    }
+  ]
+}

@@ -926,10 +926,10 @@
       "phase": 2,
       "epic": "P2-E05",
       "title": "编辑器菜单对齐冻结基线与交互走查",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": ["P1-EXIT", "P2-T005"],
-      "owner": null,
+      "owner": "ZCode (GLM-5.3-Flash)",
       "review": "not_started",
       "path": "phase-2/P2-T021.md"
     },

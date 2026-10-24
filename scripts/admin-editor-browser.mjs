@@ -37,7 +37,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T020-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T021-" && fs.existsSync(file)) {
       const existing = previousReport
         .filter(Boolean)
         .find((/** @type {{scenario:string}} */ r) => r.scenario === scenario);
@@ -4289,6 +4289,374 @@ export async function editorScreenshots(baseUrl, outputDir) {
     );
     console.log(
       "PASS: P2-T020 callout kinds — switching the kind dropdown updates data-kind and the computed border/background/icon immediately (no reselect, no reload), the quote keeps its own violet style and all five blocks are pairwise distinct in one screen, the snippet body preview renders the warning kind identically, and the read-only preview hides the kind switch while still rendering all four kinds with their offline SVG-mask icons",
+    );
+    // P2-T021: block handle menu alignment with the frozen baseline — the
+    // 转换为… submenu (ten baseline shapes), 复制块链接 (stable-id deep link
+    // with scroll+temporary highlight), keyboard-only access with skip-
+    // disabled arrow navigation, block-id stability across conversion and
+    // undo, the atom-block delete/insert walkthrough fixes, the insert menu's
+    // three heading levels, and preview coexistence of mode=preview+blockId.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(url("empty"));
+    await page.reload();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    const t021Discard = page.getByRole("button", {
+      name: "丢弃缓存并重新加载",
+    });
+    if ((await t021Discard.count()) > 0) {
+      page.once("dialog", (d) => d.accept());
+      await t021Discard.click();
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
+    await page.getByRole("textbox", { name: "文档正文" }).click();
+    await page.keyboard.type("可转换的段落内容");
+    const t021BlockMenu = page.getByRole("button", {
+      name: "块菜单",
+      exact: true,
+    });
+    const t021ParaId = await page
+      .locator(".tiptap > p")
+      .first()
+      .getAttribute("data-block-id");
+    assert.ok(t021ParaId, "the typed paragraph carries its stable block id");
+    // Keyboard-only: focus the handle and open the block menu with Enter.
+    await t021BlockMenu.focus();
+    await page.keyboard.press("Enter");
+    const t021Menu = page.getByRole("menu", { name: "块操作" });
+    await t021Menu.waitFor();
+    assert.deepEqual(
+      await t021Menu.getByRole("menuitem").allTextContents(),
+      ["转换为…", "复制块", "上移", "下移", "复制块链接", "删除块"],
+      "the block menu carries the baseline actions plus the two new ones",
+    );
+    await page.keyboard.press("Enter"); // focus lands on the first item
+    const t021ConvertMenu = page.getByRole("menu", { name: "块转换" });
+    await t021ConvertMenu.waitFor();
+    assert.deepEqual(
+      await t021ConvertMenu.getByRole("menuitem").allTextContents(),
+      [
+        "‹ 返回块操作",
+        "段落",
+        "标题 1",
+        "标题 2",
+        "标题 3",
+        "有序列表",
+        "无序列表",
+        "任务列表",
+        "代码块",
+        "引用",
+        "提示 Callout",
+      ],
+      "the convert submenu offers the ten frozen baseline shapes",
+    );
+    assert.equal(
+      await t021ConvertMenu
+        .getByRole("menuitem", { name: "段落", exact: true })
+        .isDisabled(),
+      true,
+      "the current shape is offered disabled",
+    );
+    await page.keyboard.press("ArrowDown");
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.textContent),
+      "标题 1",
+      "arrow navigation skips the disabled current shape (keyboard-only fix)",
+    );
+    await shot(
+      "block-convert-submenu",
+      "块菜单转换为子菜单：十种基线块形全项可用，当前形态置灰，方向键跳过禁用项",
+      "P2-T021-",
+    );
+    await page.keyboard.press("Enter"); // 标题 1
+    const t021H1 = page.locator(".tiptap > h1");
+    await t021H1.waitFor();
+    assert.equal(
+      await t021H1.getAttribute("data-block-id"),
+      t021ParaId,
+      "the conversion keeps the ORIGINAL block id (frozen rule)",
+    );
+    // 撤销回到段落：id 不变（转换进撤销历史，撤销恢复同一稳定块）。
+    await page.keyboard.press("Meta+z");
+    if ((await t021H1.count()) > 0) await page.keyboard.press("Control+z");
+    assert.equal(
+      await page.locator(".tiptap > p").first().getAttribute("data-block-id"),
+      t021ParaId,
+      "undo restores the paragraph carrying the same stable id",
+    );
+    // 再转换两步：段落→无序列表→提示，链式转换 id 恒定，新 item 有自己的 id。
+    await page.locator(".tiptap > p").first().hover();
+    await t021BlockMenu.click();
+    await page.getByRole("menuitem", { name: "转换为…", exact: true }).click();
+    await t021ConvertMenu.waitFor();
+    await page.getByRole("menuitem", { name: "无序列表", exact: true }).click();
+    const t021Ul = page.locator(".tiptap > ul[data-node='bulletList']");
+    await t021Ul.waitFor();
+    assert.equal(
+      await t021Ul.getAttribute("data-block-id"),
+      t021ParaId,
+      "the id survives the second conversion",
+    );
+    assert.ok(
+      await t021Ul.locator("li").first().getAttribute("data-block-id"),
+      "the brand-new list item received its own stable id",
+    );
+    await t021Ul.hover();
+    await t021BlockMenu.click();
+    await page.getByRole("menuitem", { name: "转换为…", exact: true }).click();
+    await t021ConvertMenu.waitFor();
+    await page
+      .getByRole("menuitem", { name: "提示 Callout", exact: true })
+      .click();
+    const t021Aside = page.locator(".tiptap > aside[data-node='callout']");
+    await t021Aside.waitFor();
+    assert.equal(
+      await t021Aside.getAttribute("data-block-id"),
+      t021ParaId,
+      "chained conversions keep one stable block id",
+    );
+    assert.equal(await t021Aside.getAttribute("data-kind"), "info");
+    // 转换后的内容走既有保存门槛（草稿变脏 → 保存成功）。
+    await page.getByRole("button", { name: "保存草稿", exact: true }).click();
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-testid="save-status"]')?.textContent ===
+        "已保存",
+    );
+    // 复制块链接：确认以 toast 呈现（成功提示，绝非 alert）。
+    await t021Aside.hover();
+    await t021BlockMenu.click();
+    await page
+      .getByRole("menuitem", { name: "复制块链接", exact: true })
+      .click();
+    await page.getByTestId("block-link-copied").waitFor();
+    await shot(
+      "block-link-copied-toast",
+      "复制块链接后的瞬态确认提示（status toast，自动消失，不阻断输入）",
+      "P2-T021-",
+    );
+    await page.waitForFunction(
+      () => !document.querySelector('[data-testid="block-link-copied"]'),
+      undefined,
+      { timeout: 5000 },
+    );
+    // 新会话腿：真实种子文档 + 已知块 id 的深链接——加载后滚动定位并高亮。
+    const t021SeededId = "editor-description";
+    const t021TargetSel = `.tiptap [data-block-id="${t021SeededId}"]`;
+    await page.goto(
+      `${baseUrl}/#/project/airplm/documents?documentId=doc-1&demo=editor&blockId=${encodeURIComponent(t021SeededId)}`,
+    );
+    await page.reload();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    const t021NewDiscard = page.getByRole("button", {
+      name: "丢弃缓存并重新加载",
+    });
+    if ((await t021NewDiscard.count()) > 0) {
+      page.once("dialog", (d) => d.accept());
+      await t021NewDiscard.click();
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
+    const t021Target = page.locator(t021TargetSel);
+    await t021Target.waitFor();
+    await page.waitForFunction(
+      (sel) =>
+        document.querySelector(sel)?.classList.contains("block-highlight"),
+      t021TargetSel,
+      { timeout: 10000 },
+    );
+    const t021Box = await t021Target.boundingBox();
+    assert.ok(
+      t021Box && t021Box.y >= 0 && t021Box.y < 1000,
+      "the deep-linked block scrolled into the viewport",
+    );
+    await shot(
+      "block-link-highlight",
+      "块链接新会话打开：自动滚动定位目标块并闪现临时高亮（不写入文档）",
+      "P2-T021-",
+    );
+    // The highlight is temporary: it clears itself without any interaction.
+    await page.waitForFunction(
+      (sel) =>
+        !document.querySelector(sel)?.classList.contains("block-highlight"),
+      t021TargetSel,
+      { timeout: 6000 },
+    );
+    // 预览共存：mode=preview + blockId —— 只读渲染照常定位高亮。
+    await page.goto(
+      `${baseUrl}/#/project/airplm/documents?documentId=doc-1&demo=editor&mode=preview&blockId=${encodeURIComponent(t021SeededId)}`,
+    );
+    await page.getByTestId("preview-banner").waitFor();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    assert.equal(
+      await page
+        .getByRole("textbox", { name: "文档正文" })
+        .getAttribute("contenteditable"),
+      "false",
+      "the preview stays read-only",
+    );
+    // The block link locates the same block in the read-only preview.
+    await page.waitForFunction(
+      (sel) =>
+        document.querySelector(sel)?.classList.contains("block-highlight"),
+      t021TargetSel,
+      { timeout: 10000 },
+    );
+    // 走查修复回归：原子块（分隔线）删除/插入落点——旧代码 `: 0` 回退会
+    // 误删/错插第一个块。
+    await page.goto(url("empty"));
+    await page.reload();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    const t021AtomDiscard = page.getByRole("button", {
+      name: "丢弃缓存并重新加载",
+    });
+    if ((await t021AtomDiscard.count()) > 0) {
+      page.once("dialog", (d) => d.accept());
+      await t021AtomDiscard.click();
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
+    await page.getByRole("textbox", { name: "文档正文" }).click();
+    await page.keyboard.type("分隔线前的段落");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("分隔线后的段落");
+    const t021InsertHandle = page.getByRole("button", {
+      name: "插入内容块",
+      exact: true,
+    });
+    const t021TagOrder = () =>
+      page.evaluate(() =>
+        [
+          .../** @type {HTMLElement} */ (document.querySelector(".tiptap"))
+            .children,
+        ].map((el) => el.tagName.toLowerCase()),
+      );
+    // 外部点击关闭（走查项）：块菜单打开时，在菜单与手柄之外按下指针即关闭。
+    await page.locator(".tiptap > p").nth(1).hover();
+    await t021BlockMenu.click();
+    await page.getByRole("menu", { name: "块操作" }).waitFor();
+    await page.locator(".tiptap > p").first().click();
+    assert.equal(
+      await page.getByRole("menu").count(),
+      0,
+      "a pointer-down outside the menu closes it",
+    );
+    await page.locator(".tiptap > p").nth(1).hover();
+    await t021InsertHandle.click();
+    await page.getByRole("menuitem", { name: "分隔线", exact: true }).click();
+    await page.locator(".tiptap > hr").waitFor();
+    assert.deepEqual(
+      await t021TagOrder(),
+      ["p", "p", "hr"],
+      "the divider lands after the anchored block",
+    );
+    // 选中分隔线（原子块 → NodeSelection）后删除：删的是它自己，不是第一块。
+    await page.locator(".tiptap > hr").hover();
+    await t021BlockMenu.click();
+    await page.getByRole("menuitem", { name: "删除块", exact: true }).click();
+    assert.equal(await page.locator(".tiptap > hr").count(), 0);
+    assert.equal(
+      await page.locator(".tiptap > p").count(),
+      2,
+      "both paragraphs survive (the old `: 0` fallback deleted the first block)",
+    );
+    // 重新插入分隔线后，在原子块上插入表格：表格必须落在分隔线之后。
+    await page.locator(".tiptap > p").nth(1).hover();
+    await t021InsertHandle.click();
+    await page.getByRole("menuitem", { name: "分隔线", exact: true }).click();
+    await page.locator(".tiptap > hr").waitFor();
+    await page.locator(".tiptap > hr").hover();
+    await t021InsertHandle.click();
+    await page.getByRole("menuitem", { name: "表格", exact: true }).click();
+    await page.locator(".tiptap > table").waitFor();
+    assert.deepEqual(
+      await t021TagOrder(),
+      ["p", "p", "hr", "table"],
+      "inserting on an atom block anchors after that block (insert-position fix)",
+    );
+    // 插入菜单三档标题：直接提供 标题 1/2/3，插入落在锚定块之后。
+    await page.locator(".tiptap > p").first().hover();
+    await t021InsertHandle.click();
+    const t021InsertMenu = page.getByRole("menu", { name: "插入内容" });
+    await t021InsertMenu.waitFor();
+    for (const label of ["标题 1", "标题 2", "标题 3"])
+      assert.equal(
+        await t021InsertMenu
+          .getByRole("menuitem", { name: label, exact: true })
+          .count(),
+        1,
+        `the insert menu offers ${label} directly`,
+      );
+    await t021InsertMenu
+      .getByRole("menuitem", { name: "标题 1", exact: true })
+      .click();
+    await page.locator(".tiptap > h1").waitFor();
+    assert.deepEqual(
+      await t021TagOrder(),
+      ["p", "h1", "p", "hr", "table"],
+      "the heading lands right after the anchored paragraph",
+    );
+    // 键盘-only 行内格式（走查修复回归）：修复前行内格式只有鼠标路径——
+    // 编辑器 blur 即卸载气泡、且无任何标记键位。现在 Mod-b/I/U 直接作用于
+    // 键盘选区；编辑器 blur 后气泡保持挂载（仅视觉 idle），焦点进入气泡时
+    // 恢复可见，Escape 把焦点交回正文。
+    await page.locator(".tiptap > p").first().click();
+    await page.keyboard.press("Home");
+    for (let i = 0; i < 10; i++) {
+      await page.keyboard.down("Shift");
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.up("Shift");
+      if (
+        (await page.evaluate(() => window.getSelection()?.toString())) ===
+        "分隔线前的段落"
+      )
+        break;
+    }
+    assert.equal(
+      await page.evaluate(() => window.getSelection()?.toString()),
+      "分隔线前的段落",
+      "the keyboard selection covers exactly the paragraph text",
+    );
+    await page.getByRole("toolbar", { name: "文本格式" }).waitFor();
+    await page.keyboard.press("Meta+b");
+    if ((await page.locator(".tiptap > p strong").count()) === 0)
+      await page.keyboard.press("Control+b");
+    assert.equal(
+      await page.locator(".tiptap > p strong").count(),
+      1,
+      "Mod-b applies bold to the keyboard selection",
+    );
+    // 先落定自动保存（busy 窗口会让 disabled 抖动、气泡短暂卸载），再验证
+    // 「编辑器 blur 不卸载气泡」：焦点移到标题输入后气泡仍在 DOM、仅视觉 idle。
+    await page.getByRole("button", { name: "保存草稿", exact: true }).click();
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-testid="save-status"]')?.textContent ===
+        "已保存",
+    );
+    await page.getByRole("textbox", { name: "文档标题" }).click();
+    const t021Bubble = page.locator(".editor-bubble");
+    assert.equal(
+      await t021Bubble.count(),
+      1,
+      "blurring the editor keeps the bubble mounted",
+    );
+    assert.equal(
+      (await t021Bubble.getAttribute("class"))?.includes("is-idle"),
+      true,
+      "the idle bubble hides visually only",
+    );
+    // 焦点进入气泡：恢复可见；Escape 把焦点交回正文。
+    await t021Bubble.locator('button[aria-label="bold"]').focus();
+    assert.equal(
+      (await t021Bubble.getAttribute("class"))?.includes("is-idle"),
+      false,
+      "focusing the bubble makes it visible again",
+    );
+    await page.keyboard.press("Escape");
+    assert.ok(
+      await page.evaluate(() => !!document.activeElement?.closest(".tiptap")),
+      "Escape returns the focus into the editor body",
+    );
+    console.log(
+      "PASS: P2-T021 block menu alignment — the convert submenu offers all ten baseline shapes with the current shape disabled and skip-disabled arrow navigation (keyboard-only), conversions keep the original block id through chained conversions and undo while brand-new inner nodes get fresh stable ids, the converted content flows the save gate, copying a block link confirms with a transient toast, a deep link opened in a genuinely new session scrolls to the target block and flashes a temporary highlight that clears itself (also read-only in mode=preview), the atom-block delete/insert walkthrough fixes anchor at the selected block, the insert menu offers the three heading levels directly, a pointer-down outside closes the block menu, and inline formatting gained the keyboard path (Mod-b applies bold to a keyboard selection; the bubble stays mounted across editor blur as a visually idle toolbar that reappears on focus and hands focus back to the text on Escape)",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(
