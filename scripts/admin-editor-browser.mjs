@@ -37,7 +37,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T021-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T023-" && fs.existsSync(file)) {
       const existing = previousReport
         .filter(Boolean)
         .find((/** @type {{scenario:string}} */ r) => r.scenario === scenario);
@@ -4657,6 +4657,66 @@ export async function editorScreenshots(baseUrl, outputDir) {
     );
     console.log(
       "PASS: P2-T021 block menu alignment — the convert submenu offers all ten baseline shapes with the current shape disabled and skip-disabled arrow navigation (keyboard-only), conversions keep the original block id through chained conversions and undo while brand-new inner nodes get fresh stable ids, the converted content flows the save gate, copying a block link confirms with a transient toast, a deep link opened in a genuinely new session scrolls to the target block and flashes a temporary highlight that clears itself (also read-only in mode=preview), the atom-block delete/insert walkthrough fixes anchor at the selected block, the insert menu offers the three heading levels directly, a pointer-down outside closes the block menu, and inline formatting gained the keyboard path (Mod-b applies bold to a keyboard selection; the bubble stays mounted across editor blur as a visually idle toolbar that reappears on focus and hands focus back to the text on Escape)",
+    );
+    // P2-T023: review-page header back button carries exactly one arrow —
+    // the arrow_back icon IS the arrow, so the label span must not stack a
+    // literal "←" on top of it (user-reported double arrow), and the click
+    // still returns to the editor. Rendering note (measured): arrow_back is
+    // NOT in Icon.tsx's inline svg map, so the Icon fallback branch renders
+    // it as a material-symbols-outlined ligature span (font glyph "←") whose
+    // text also joins the accessible name ("arrow_back返回文档") — the
+    // "exactly one arrow" invariant is asserted against that real element,
+    // never against a hypothetical svg, and the label carries no ← in the
+    // DOM. Changing the button's semantics to hide the ligature text is out
+    // of this task's single-DOM scope and is NOT done.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await open("review&mode=review");
+    // The loaded review view never renders the error-state button (pure-text
+    // "← 返回文档"), so name "返回文档" resolves to exactly the header one.
+    const t023Back = page.getByRole("button", { name: "返回文档" });
+    await t023Back.waitFor();
+    assert.equal(
+      await page.getByRole("button", { name: "返回文档" }).count(),
+      1,
+      "exactly one button matches 返回文档 on the loaded review view",
+    );
+    // Exactly one arrow indicator inside the button, whichever branch Icon
+    // renders it with; today it is the ligature span carrying "arrow_back".
+    const t023Arrow = t023Back.locator(".material-symbols-outlined, svg");
+    assert.equal(
+      await t023Arrow.count(),
+      1,
+      "exactly one arrow_back icon element inside the header back button",
+    );
+    assert.equal(
+      await t023Arrow.first().textContent(),
+      "arrow_back",
+      "the single arrow icon is the arrow_back glyph",
+    );
+    const t023BackText = (await t023Back.textContent()) ?? "";
+    assert.ok(
+      t023BackText.includes("返回文档"),
+      "the label text stays 返回文档",
+    );
+    assert.equal(
+      t023BackText.includes("←"),
+      false,
+      "no literal ← left in the button DOM (double-arrow fix)",
+    );
+    await shot(
+      "review-back-button",
+      "审阅页头部返回按钮：单个 arrow_back 字形图标 + 纯文字「返回文档」，无双箭头",
+      "P2-T023-",
+    );
+    await t023Back.click();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    await shot(
+      "review-back-to-editor",
+      "点击审阅页返回按钮回到编辑器视图（返回行为不回归）",
+      "P2-T023-",
+    );
+    console.log(
+      "PASS: P2-T023 review back button — the header back button renders exactly one arrow_back icon (the Material Symbols ligature glyph, not a stacked literal) with the label 返回文档 and no literal ← anywhere in its DOM, and clicking it returns to the editor view",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

@@ -397,7 +397,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
               className="inline-flex items-center gap-1 text-slate-600 hover:text-indigo-600 transition-colors text-xs font-medium py-1 px-2.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 flex-shrink-0"
             >
               <Icon name="arrow_back" size={14} />
-              <span>← 返回文档</span>
+              <span>返回文档</span>
             </button>
 
             <div className="h-4 w-px bg-slate-200" />

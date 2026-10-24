@@ -1,0 +1,133 @@
+{
+  "date": "2026-10-24",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "62092a524f3d22027813cc894cfa4fa7f423d654",
+  "owner": "ZCode (GLM-5.3-Flash)",
+  "commands": [
+    {
+      "command": "git status --short --branch && git rev-parse HEAD",
+      "exitCode": 0,
+      "result": "HEAD=62092a524f3d22027813cc894cfa4fa7f423d654 branch=codex/phase-3-publishing；工作区干净（无遗留改动、无 untracked），开工审计即基线比对本身，无需先行归因"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 0,
+      "result": "首轮类型检查通过：单处 DOM 修复（span 字面量删去 \"← \"）无类型影响"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "178/178 全过（基线 178 + 0 新增；本任务无新增单测）。注：本轮经管道 tail 查看，zsh 未捕获管道首段退出码（引号误用），随即第 4 条以直接重定向复跑取得精确退出码"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "复跑取精确退出码：exit 0，ℹ pass 178 / fail 0"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "exitCode": 1,
+      "result": "真实失败 1 处：prettier --check 不合 scripts/admin-editor-browser.mjs（新增段内 getByRole 多行链式写法）——[warn] Code style issues found"
+    },
+    {
+      "command": "pnpm exec prettier scripts/admin-editor-browser.mjs > /tmp/p2t023-prettier-out.mjs && diff scripts/admin-editor-browser.mjs /tmp/p2t023-prettier-out.mjs",
+      "exitCode": 0,
+      "result": "先查 prettier 期望格式：仅 4676-4678 行多行链折叠为单行，随后 --write 应用（诊断用临时文件位于 /tmp，不入仓库）"
+    },
+    {
+      "command": "pnpm exec prettier --write scripts/admin-editor-browser.mjs",
+      "exitCode": 0,
+      "result": "格式化 owned 旅程脚本（仅折叠新增段一处多行链，历史段零改动）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "exitCode": 0,
+      "result": "根六项 lint 通过（prettier --check 全过 + scripts tsc + go vet/gofmt）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "exitCode": 0,
+      "result": "dist 重建（旅程依赖；span 修复需进构建产物）"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "真实失败（环境性，非本任务 diff 引起）：P2-T014 段 locator.waitFor(\"无法打开项目总览\") 10s 超时（scripts/admin-editor-browser.mjs:1464）。诊断探针实测：本机 127.0.0.1:8080 有今日 09:55:45 启动的 docfabric 后端（PID 12373，cwd=backend），vite preview 的 /api 代理（preview.proxy 默认继承 server.proxy）把真实模式请求送达它——总览拿到真实 401/404，渲染 401 共享态（\"需要登录以继续访问…连接 Core API\"）而非未连接错误页。git diff 核实本任务仅改 span 字面量与旅程脚本尾部，与该段无关"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "复跑同一处失败，确认环境性失败为确定性（后端仍在 8080）"
+    },
+    {
+      "command": "kill 12373（SIGTERM；经 AskUserQuestion 获用户授权的临时停止）&& lsof -nP -iTCP:8080 -sTCP:LISTEN",
+      "exitCode": 0,
+      "result": "用户选择\"授权我临时停止并复启\"。SIGTERM 后进程退出、8080 空闲（lsof 无输出）；复启义务连同原命令形态（cd backend && ./bin/docfabric-server）一并登记于本台账末尾与环境节"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "真实失败（本任务交付物断言缺陷）：新 P2-T023 段 getByRole(\"button\", { name: \"返回文档\", exact: true }) 30s 超时。实测 DOM（探针）：arrow_back 不在 Icon.tsx ICONS 内联 svg 映射中，Icon 走 fallback 分支渲染 <span class=\"material-symbols-outlined\">arrow_back</span>（Material Symbols 连字字形，非 <svg>），且该 fallback span 无 aria-hidden——按钮可访问名称实为 \"arrow_back返回文档\"。任务说明中\"svg 恰 1 个\"与\"可访问名称恰为 返回文档\"两条断言与真实 DOM 不符，且按说明自身约束（语义一律不变）不可达成；截图核实视觉修复已生效（单箭头）。断言改写为意图等价：恰一个箭头指示元素（.material-symbols-outlined, svg 计 1）+ 其文本恰为 arrow_back + 按钮内不含字面量 ← + name \"返回文档\" 恰匹配 1 个按钮 + 点击返回编辑器"
+    },
+    {
+      "command": "pnpm exec prettier --write scripts/admin-editor-browser.mjs",
+      "exitCode": 0,
+      "result": "断言改写后格式化（输出 unchanged，已符合）"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 0,
+      "result": "全旅程首次全绿：18 条 PASS（含 PASS: P2-T023 review back button …）；93 张截图、无页面异常；report.json 纯增量（+2 P2-T023 条目，91 条历史条目逐条保留）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "exitCode": 0,
+      "result": "交付态根六项 lint 通过"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 0,
+      "result": "交付态类型通过"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "交付态复跑 178/178（基线 178 + 0 新增）"
+    },
+    {
+      "command": "node scripts/admin-editor-browser.mjs",
+      "exitCode": 0,
+      "result": "no-op：export-only 模块无 CLI 入口（exit 0、零输出）——Issue 预期命令的实际执行载体是 admin-web-screenshots.mjs，两者均如实记录"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node scripts/admin-editor-core.mjs",
+      "exitCode": 1,
+      "result": "已知冲突：恰失败于 scripts/admin-editor-core.mjs:816 在案断言（AssertionError: Core must never contain publication or site tables; approval does not publish，P3-T001 已落地 sites 表）；其前 2 段 PASS（真实 client+PostgreSQL 草稿保存/冲突保留/精确审阅目标 等），其后全部段未执行。断言未修改，真实 Core 相关验收如实记为未验证（在案冲突），留待 Phase 3 相应任务"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 0,
+      "result": "交付态第二次完整复跑 exit 0（18 条 PASS、93 张截图、无页面异常、report 纯增量）"
+    },
+    {
+      "command": "cd backend && DOCFABRIC_SERVER_ADDR=127.0.0.1:8080 PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=docfabric AWS_…（backend/README.md 旧 recipe）nohup ./bin/docfabric-server",
+      "exitCode": 1,
+      "result": "复启第 1 次尝试真实失败：password authentication failed for user \"postgres\"（127.0.0.1:5432 是用户既有的无关 postgres14 容器；原进程连接参数未在 shell rc/历史中留痕）"
+    },
+    {
+      "command": "cd backend && DOCFABRIC_SERVER_ADDR=127.0.0.1:8080 PGHOST=127.0.0.1 PGPORT=15432 PGUSER=docfabric_app PGPASSWORD=docfabric-dev-app PGDATABASE=docfabric AWS_ENDPOINT_URL_S3=http://127.0.0.1:9000 AWS_ACCESS_KEY_ID=docfabric AWS_SECRET_ACCESS_KEY=docfabric-rustfs-dev DOCFABRIC_S3_BUCKET=docfabric nohup ./bin/docfabric-server（deploy/README.md 应用连接 recipe + deploy/.env 的 15432 覆盖）",
+      "exitCode": 0,
+      "result": "复启成功（授权范围内）：新 PID 48835 监听 127.0.0.1:8080，/healthz {\"status\":\"ok\"}，GET /api/v1/projects → 401（与停止前一致的未认证态）；日志重定向 /tmp，未触碰仓库文件"
+    },
+    {
+      "command": "pnpm exec prettier --write docs/issues/evidence/P2-T023.md docs/issues/evidence/P2-T023-commands.json docs/issues/evidence/P2-T023-audit.mjs docs/issues/phase-2/P2-T023.md && pnpm exec prettier --check docs/issues/evidence/P2-T023.md docs/issues/evidence/P2-T023-commands.json docs/issues/evidence/P2-T023-audit.mjs docs/issues/phase-2/P2-T023.md",
+      "exitCode": 0,
+      "result": "evidence 文件 prettier-clean（--write 仅重排 audit.mjs 一处换行；registry.json 绝不跑 prettier）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T023-audit.mjs",
+      "exitCode": 0,
+      "result": "{\"cwd\":\"/Users/xiaogang/github/jacktea/DocFabric\",\"baseline\":\"62092a524f3d22027813cc894cfa4fa7f423d654\",\"status\":\"In Progress\",\"review\":\"not_started\",\"changedFiles\":10,\"protectedFiles\":1246,\"newScreenshots\":2,\"historicalReportEntries\":114}"
+    }
+  ]
+}
