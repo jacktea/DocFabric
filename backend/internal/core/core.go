@@ -292,3 +292,15 @@ func (a *API) ReplaceSiteNavigation(ctx context.Context, r coreapi.ReplaceSiteNa
 func (a *API) ResolveSiteNavigation(ctx context.Context, r coreapi.ResolveSiteNavigationRequestObject) (coreapi.ResolveSiteNavigationResponseObject, error) {
 	return a.projectOperation(ctx, "site-navigation-resolve", r.SiteId, r)
 }
+
+func (a *API) GetSiteTheme(ctx context.Context, r coreapi.GetSiteThemeRequestObject) (coreapi.GetSiteThemeResponseObject, error) {
+	return a.projectOperation(ctx, "site-theme-get", r.SiteId, r)
+}
+
+func (a *API) ReplaceSiteTheme(ctx context.Context, r coreapi.ReplaceSiteThemeRequestObject) (coreapi.ReplaceSiteThemeResponseObject, error) {
+	return a.projectOperation(ctx, "site-theme-replace", r.SiteId, r)
+}
+
+func (a *API) ResolveSiteTheme(ctx context.Context, r coreapi.ResolveSiteThemeRequestObject) (coreapi.ResolveSiteThemeResponseObject, error) {
+	return a.projectOperation(ctx, "site-theme-resolve", r.SiteId, r)
+}

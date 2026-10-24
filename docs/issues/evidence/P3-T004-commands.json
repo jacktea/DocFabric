@@ -1,0 +1,213 @@
+{
+  "date": "2026-10-24",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "5bbeee8fd5b88aadad3ced95fa7d7943c65f90c4",
+  "branch": "codex/phase-3-publishing",
+  "owner": "ZCode (GLM-5.3)",
+  "commands": [
+    {
+      "command": "node docs/issues/evidence/P3-T003-audit.mjs（开工前，干净 HEAD 5bbeee8）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "开工准入通过：50 owned 文件、1254 历史文件逐字节保护、101 Issue/9 Gate/17 旧迁移保留、62 操作。"
+    },
+    {
+      "command": "node docs/issues/evidence/P3-T003-audit.mjs（P3-T004 registry 细化并认领后）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "恰失败于本次关闭的登记性漂移：P3-T004 条目 owner/specification/status 变化（assertion 对象逐字段列出 P3-T004），无其他失败点；契约/迁移/fixture 零改动，符合批次内白名单冻结模式。"
+    },
+    {
+      "command": "pnpm validate-contracts（未设 PATH，机器默认 go 1.26.10）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：toolchain 校验 go expected 1.25.5 found 1.26.10。改用 PATH=$HOME/.go/go1.25.5/bin 后重跑。"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm validate-contracts（resolveSiteTheme 200 条目 header 错误时）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：resolveSiteTheme-response /headers/content-type must be equal to constant —— 生成脚本里无 ETag 的 200 条目误用了 problem+json 头。改为 application/json + cache-control no-store 后重跑。"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm validate-contracts（主题 401 条目缺头时）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：getSiteTheme-401 /headers must have required property 'www-authenticate'。为三条主题 401 protocol 条目补 www-authenticate: Bearer。"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm validate-contracts（codegen 漂移时）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：api.gen.go 生成物过期。pnpm codegen 重生成后通过。"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm codegen",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Codegen write: 0.15.0, 65 operations；api.gen.go / replay.gen.go / schema.gen.ts / manifest 增量重生成。"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test（首跑，themeLuminance 通道偏移时）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/apps/admin-web",
+      "exitCode": 1,
+      "result": "如实失败：themeRatio(\"#1E293B\",\"#FFFFFF\") 得 1.76 ≠ 14.63 —— siteTheme.ts 与 site_theme.go 同源缺陷：channel(0/1/2) 配 slice(1+i,3+i) 取到错位字节，应为字节偏移 0/2/4。两处同修（slice(1+2i,3+2i)）后重跑。"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/apps/admin-web",
+      "exitCode": 0,
+      "result": "198/198（含 6 项新增 site-theme 纯逻辑单测：预设/跟随品牌主色、对比度契约值、固定六对、覆写簿记、汇总文案、预设标签）。"
+    },
+    {
+      "command": "pnpm lint（首跑）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：prettier 对 api/fixtures/cases.json、api/fixtures/protocol.json、api/openapi.yaml 报格式漂移。pnpm format 后通过（重排仅触及本次新增行）。"
+    },
+    {
+      "command": "pnpm --dir packages/core-client build（admin-web tsc 报 ThemeColor 等类型缺失后）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "core-client dist 未重建（P3-T002 已知坑重现）：重建后 admin-web tsc 除组件自身 4 处外全清；修 THEME_BASELINE 未用 import、projectId 未用 prop、setDraft 回调类型后 tsc 0 错误。"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "根 lint 通过（prettier/tsc/gofmt/go vet/静态校验器）。"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm test（首跑）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：codegen manifest 内 api/openapi.yaml 摘要过期（prettier 重排 yaml 所致，P3-T003 同款坑）。重跑 pnpm codegen 刷新摘要后通过。"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "根 test 通过：backend Go 套件、根 node 61 项、admin-web 198 项、renderer 9 项。"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm build && pnpm validate-contracts && pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "build（admin-web/renderer dist、go build）exit 0；validate-contracts exit 0（0.15.0 / 203 cases / 521 exchanges / 39 sequences）；codegen:check exit 0。"
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "一次性 PostgreSQL：19 份有序迁移、50 表（含 0019 site_theme）、重放/漂移拒绝/事务 DDL 回滚。"
+    },
+    {
+      "command": "pnpm db:constraints（表计数 49 时）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：pg_tables 计数 \\b49\\b 预期未更新为 50。修正后暴露 z_core_change 计数硬编码 22→23，再修正。"
+    },
+    {
+      "command": "pnpm db:constraints（合法主题 INSERT 被触发器拒绝时）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：core_site_theme_shape 对 JSON null 值令牌误报 'is null or a hex color' —— jsonb 的 JSON null 不是 SQL NULL，token IS NOT NULL 为真。一次性容器复现三路径后，改用 jsonb_typeof(token) IS DISTINCT FROM 'null' 判定；0019 修复，合法插入/坏 hex/缺键三路径容器实测正确。"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "空库与升级库双跑通过：guards 23 个触发器、50 表、site_theme_shape 6 组正反例（合法覆写、坏 hex 短/长/注入、未知令牌、缺键、数组 overrides）。"
+    },
+    {
+      "command": "pnpm server:smoke && pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "server smoke（健康/就绪/未认证拒绝/SIGTERM 退出 0/零残留连接）与 worker smoke（领取/重试/死信/并发/SIGTERM）均通过。"
+    },
+    {
+      "command": "pnpm core:integration（首跑）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：getSiteTheme 200 的 overrides 每键序列化为 \"\" 而非 null —— 无行时 ThemeTokenOverrides 保持 Go 零值，nullable.Nullable 零值 MarshalJSON 输出 \"\"。新增 emptyThemeOverrides()（显式全 null）用于无行读取。"
+    },
+    {
+      "command": "pnpm core:integration（第二跑）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：resolveSiteTheme 的 preset.tokens 仍为 \"\" —— 同根因第二处：effectiveThemeTokens(coreapi.ThemeTokenOverrides{}, …) 零值入参。改传 emptyThemeOverrides() 后通过。"
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "15 套件全 PASS：1464 条真实 HTTP 响应（1344 前序回归 + 120 本项）按 0.15.0 契约校验、65 操作全覆盖；513 条事件与配对审计、23 来源类型 / 31 写操作。主题三子测试（准入与条件替换 428/400/412/403/404/9 类 422、解析预设/有效令牌/对比度/激活基线 null/未识别预设、草稿零写入与归档 409 读保留）全过。"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs（首跑）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：theme 段 beforeTheme 查询用 sites.draft（jsonb）与 text 拼接报 invalid input syntax for type json。改 draft::text 后重跑。"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs（第二跑）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：断言 \"预设：Help Center\" 超时 —— 旅程站点由创建对话框默认模板建立，实际 themePreset 为 Developer Portal。按现场实态改为 Developer Portal。"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs（第三跑）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：viewer 403 断言 \"无权查看主题配置\" 超时 —— ViewErrorState 拒绝态统一文案为 \"当前账号无访问权限\"（不透传自定义 title，与导航 403 同源）。按共享组件实态修正断言。"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs（第四跑，PASS 后人工核对截图）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "旅程 PASS：192 组正式请求/响应契约校验交换。截图人工核对发现正文链接色行的『跟随品牌主色』标签把逐行『恢复预设』按钮挤成孤行 —— 布局缺陷当场修复：删除逐行恢复按钮（页面级『恢复预设默认』已覆盖），『跟随品牌主色』改输入框 placeholder。"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs（第五跑，dist 未重建）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：getByPlaceholder('跟随品牌主色') 超时 —— 旅程服务 apps/admin-web/dist，组件改动后未重建（P3-T002 core-client dist 同类坑）。pnpm --dir apps/admin-web build 重建后重跑。"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs（第六跑）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：page.screenshot 等字体后仍超时（fonts loaded），失败处理器在空白页面上再超时 —— 无头 Chrome 环境抖动，与前一次同代码 PASS 互证。重跑一次定位真实状态。"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs（第七跑）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "如实失败：getByPlaceholder 又超时；页面文本显示逐行『恢复预设』仍在渲染 —— 确认 dist 仍为旧 bundle（第五跑的 build 在 journey 之前执行但本跑未再 build）。重建 dist 后重跑。"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web build && node scripts/admin-sites-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "旅程 PASS：192 组正式请求/响应契约校验交换；theme-empty/configured/mobile/conflict/1440/1024/768/forbidden 8 张截图（theme- 前缀 → P3-T004 分支）；零 Site-draft/Publication 突变断言、事件配对恰 1、412 保留输入、重载恢复服务器值、未发布差异占位禁用、viewer 403、三档无横向溢出全部通过。"
+    },
+    {
+      "command": "预览高度人工核对后修正（desktop 570px / mobile 595px + 预览内容补齐）并重建重跑",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "final journey PASS（192 组交换）；8 张 theme- 截图为最终组件实态。"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs（8080 需空闲，用户后端按既定授权 recipe 停止）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "19 段 PASS / 96 张截图、无页面异常；重摄的历史 PNG（P2-T022 一张与 P3-T001 各张）与 report.json 已恢复 HEAD 字节，工作树仅余 8 张新 P3-T004 主题截图。"
+    },
+    {
+      "command": "停机/复启健康核验（既定授权 recipe）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "停机前 /healthz=200 且未认证 /api/v1/projects=401；SIGTERM 二进制 PID 4723 + go run 包装 PID 4703；旅程后按 deploy/README.md recipe（PGPORT=15432 docfabric_app）复启（新包装 PID 6168/二进制 6238），复启后 /healthz=200 且未认证 401 与停机前一致。"
+    }
+  ]
+}

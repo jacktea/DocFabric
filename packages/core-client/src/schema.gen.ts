@@ -136,6 +136,45 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/sites/{siteId}/theme": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** getSiteTheme (P3-T004) */
+    get: operations["getSiteTheme"];
+    /** replaceSiteTheme (P3-T004) */
+    put: operations["replaceSiteTheme"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/theme/resolution": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** resolveSiteTheme (P3-T004) */
+    get: operations["resolveSiteTheme"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/site-pins": {
     parameters: {
       query?: never;
@@ -1688,6 +1727,69 @@ export interface components {
       archivedSpaces: components["schemas"]["Id"][];
       available: components["schemas"]["NavigationAvailableEntry"][];
     };
+    ThemeColor: string;
+    /** @enum {string} */
+    ThemeTokenKey:
+      | "brandPrimary"
+      | "pageBackground"
+      | "bodyText"
+      | "bodyLink"
+      | "sidebarBackground"
+      | "mutedText"
+      | "borderDivider"
+      | "containerBackground";
+    ThemeTokenOverrides: {
+      brandPrimary: components["schemas"]["ThemeColor"] | null;
+      pageBackground: components["schemas"]["ThemeColor"] | null;
+      bodyText: components["schemas"]["ThemeColor"] | null;
+      bodyLink: components["schemas"]["ThemeColor"] | null;
+      sidebarBackground: components["schemas"]["ThemeColor"] | null;
+      mutedText: components["schemas"]["ThemeColor"] | null;
+      borderDivider: components["schemas"]["ThemeColor"] | null;
+      containerBackground: components["schemas"]["ThemeColor"] | null;
+    };
+    ThemeTokenSet: {
+      brandPrimary: components["schemas"]["ThemeColor"];
+      pageBackground: components["schemas"]["ThemeColor"];
+      bodyText: components["schemas"]["ThemeColor"];
+      bodyLink: components["schemas"]["ThemeColor"];
+      sidebarBackground: components["schemas"]["ThemeColor"];
+      mutedText: components["schemas"]["ThemeColor"];
+      borderDivider: components["schemas"]["ThemeColor"];
+      containerBackground: components["schemas"]["ThemeColor"];
+    };
+    ReplaceSiteTheme: {
+      overrides: components["schemas"]["ThemeTokenOverrides"];
+    };
+    SiteTheme: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      overrides: components["schemas"]["ThemeTokenOverrides"];
+    };
+    ThemePreset: {
+      key: string;
+      label: string;
+      recognized: boolean;
+      tokens: components["schemas"]["ThemeTokenSet"];
+    };
+    /** @enum {string} */
+    ThemeContrastLevel: "ok" | "warn" | "fail";
+    ThemeContrastCheck: {
+      foreground: components["schemas"]["ThemeTokenKey"];
+      background: components["schemas"]["ThemeTokenKey"];
+      ratio: number;
+      level: components["schemas"]["ThemeContrastLevel"];
+    };
+    SiteThemeResolution: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      preset: components["schemas"]["ThemePreset"];
+      overrides: components["schemas"]["ThemeTokenOverrides"];
+      effectiveTokens: components["schemas"]["ThemeTokenSet"];
+      contrast: components["schemas"]["ThemeContrastCheck"][];
+      activePublicationId: components["schemas"]["NullableId"];
+      activeTokens: components["schemas"]["ThemeTokenSet"] | null;
+    };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -2527,6 +2629,102 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SiteNavigationResolution"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getSiteTheme: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Saved Site draft or governance configuration; does not publish */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteTheme"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  replaceSiteTheme: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplaceSiteTheme"];
+      };
+    };
+    responses: {
+      /** @description Saved Site draft or governance configuration; does not publish */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteTheme"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  resolveSiteTheme: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Saved Site draft or governance configuration; does not publish */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteThemeResolution"];
         };
       };
       400: components["responses"]["BadRequest"];

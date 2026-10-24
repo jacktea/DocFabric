@@ -1,0 +1,13 @@
+# 下一会话提示词 — P3-T005（仅准备）
+
+在 `/Users/xiaogang/github/jacktea/DocFabric` 只执行 P3-T005 — 不可变 Publication 快照生成。继续使用共享分支 `codex/phase-3-publishing`；不创建逐 Issue 分支、不自动执行 Phase 3 其他任务、不推送/合并/部署。P3-T004 本地交付的最终状态与实际 HEAD 需开工现场重新固定。
+
+先读取 AGENTS.md、README.md、STATUS.md、PLAN.md（Phase 3）、docs/issues/README.md、registry.json、GATES.md、phase-3/README.md、P3-T005.md、DEPENDENCIES.md、TRACEABILITY.md；核对 P2-EXIT、P3-T002～P3-T004 Done 证据。读取 P3-T004 交付物（evidence/P3-T004.md、-commands.json、-audit.mjs）、api/PROTOCOL.md P3-T003/T004 节，以及冻结设计 decisions.md、REVIEW-INDEX.md、STATE-ACCEPTANCE-MATRIX.md（"Publication构建"行：排队/解析/验证/构建/成功待激活/失败；失败不影响当前激活、成功也不等于已激活）与 `packages/publication-schema/schema.json`（Publication V1：navNode/route/theme/来源词汇）。原型 `1d98e9d9…`（草稿预览）与 `18c7f9d1…`（发布详情与激活）属 P3-T006/T007/T008 的页面，本项只做快照生成事务与契约。
+
+现场检查 cwd、branch、git status、HEAD、remote 与依赖。保留全部已有提交与历史 evidence；开工前任审计 `node docs/issues/evidence/P3-T004-audit.mjs` 预期恰失败于本次关闭的登记性漂移（STATUS.md、phase-3/README.md、registry、P3-T005.md、handoff 自身），源码/fixture/迁移保护必须通过，否则停下报告。P3-T005 初始为 Planned / outline / owner null，先完成 Refinement Before Ready，正式规格复核后 Ready → In Progress。
+
+P3-T004 已交付主题呈现配置（OpenAPI 0.15.0 / 65 操作：getSiteTheme/replaceSiteTheme/resolveSiteTheme，`site_theme` 单行 JSONB，迁移 0019 / 19 份 / 50 表；封闭 8 令牌覆写、跟随品牌主色、预设目录五键共享冻结基线、对比度六对提示、`activePublicationId/activeTokens` 基线字段就位）。读取 api/openapi.yaml（Publication 相关既有模型与 Site 侧 `currentPublicationId`）、PROTOCOL.md、fixtures、ADR-019/020/021、backend/internal/core/sites.go / site_sources.go / site_navigation.go / site_theme.go、scripts/core-integration.mjs 与 db-constraints.mjs 的来源/导航/主题正反例配方。Publication 快照（不可变、解析漏斗物化、navNode lowering、theme tokens 冻结）需按仓库配方扩展正式契约：每状态 fixture、语义验证、迁移（如需）、codegen、计数与文档；不能用前端私有 JSON 或 mock 绕过。
+
+快照生成不实现构建任务/预览/激活/回滚（P3-T006～T009）；解析物化只消费精确 `approved_revision` 与冻结适用版本（ADR-021 口径），`activeTokens` 基线由快照激活后填充（本项若无激活则保持 null 并如实登记）；`site_theme` 的 P3-T004 契约与 0019 触发器为冻结交付，不得改写。遇冻结设计冲突，记录文件与影响并暂停受影响实现。
+
+根执行 toolchain:check/lint/test/build/validate-contracts/codegen:check（PATH 需 $HOME/.go/go1.25.5/bin）、前端 test（dist 重建坑：admin-sites-core.mjs 服务 apps/admin-web/dist，改组件后必须 `pnpm --dir apps/admin-web build`）、适用的真实 Core integration、db:smoke（PGDATABASE=docfabric_migration_smoke）/db:constraints（z_core_change 计数与表计数在 manifests 后需同步）/server:smoke/worker:smoke，并补真实浏览器验证与截图（扩展 scripts/admin-sites-core.mjs；截图前缀延续 nav-/theme- 模式新增本项前缀；8080 空闲要求属 admin-web-screenshots.mjs，用户后端停止/复启 recipe 见 STATUS 2026-10-24 段：SIGTERM 二进制 PID + go run 包装 PID，重启用 deploy/README.md recipe，前后 /healthz=200 与未认证 401 一致）。建立 P3-T005 固定基线审计、命令台账和证据，保护既有契约条目与历史 SQL。实现后 Review 候选提交，再单独自审（注明"自审，非独立审查"）或独立复核，通过后 Done；同步目标 Issue/registry/STATUS/Phase 3 README。只准备后继提示词，不自动执行后继或放行 P3-EXIT。

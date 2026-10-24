@@ -1503,6 +1503,63 @@ func (e StorageUnavailableProblemType) Valid() bool {
 	}
 }
 
+// Defines values for ThemeContrastLevel.
+const (
+	ThemeContrastLevelFail ThemeContrastLevel = "fail"
+	ThemeContrastLevelOk   ThemeContrastLevel = "ok"
+	ThemeContrastLevelWarn ThemeContrastLevel = "warn"
+)
+
+// Valid indicates whether the value is a known member of the ThemeContrastLevel enum.
+func (e ThemeContrastLevel) Valid() bool {
+	switch e {
+	case ThemeContrastLevelFail:
+		return true
+	case ThemeContrastLevelOk:
+		return true
+	case ThemeContrastLevelWarn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ThemeTokenKey.
+const (
+	BodyLink            ThemeTokenKey = "bodyLink"
+	BodyText            ThemeTokenKey = "bodyText"
+	BorderDivider       ThemeTokenKey = "borderDivider"
+	BrandPrimary        ThemeTokenKey = "brandPrimary"
+	ContainerBackground ThemeTokenKey = "containerBackground"
+	MutedText           ThemeTokenKey = "mutedText"
+	PageBackground      ThemeTokenKey = "pageBackground"
+	SidebarBackground   ThemeTokenKey = "sidebarBackground"
+)
+
+// Valid indicates whether the value is a known member of the ThemeTokenKey enum.
+func (e ThemeTokenKey) Valid() bool {
+	switch e {
+	case BodyLink:
+		return true
+	case BodyText:
+		return true
+	case BorderDivider:
+		return true
+	case BrandPrimary:
+		return true
+	case ContainerBackground:
+		return true
+	case MutedText:
+		return true
+	case PageBackground:
+		return true
+	case SidebarBackground:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UnauthenticatedProblemCode.
 const (
 	UNAUTHENTICATED UnauthenticatedProblemCode = "UNAUTHENTICATED"
@@ -2855,6 +2912,11 @@ type ReplaceSiteSources struct {
 	Sources []SiteSource `json:"sources"`
 }
 
+// ReplaceSiteTheme defines model for ReplaceSiteTheme.
+type ReplaceSiteTheme struct {
+	Overrides ThemeTokenOverrides `json:"overrides"`
+}
+
 // ResolvedNavigationNode defines model for ResolvedNavigationNode.
 type ResolvedNavigationNode struct {
 	Children         nullable.Nullable[[]ResolvedNavigationNode] `json:"children"`
@@ -3101,6 +3163,25 @@ type SiteSources struct {
 	Sources   []SiteSource `json:"sources"`
 }
 
+// SiteTheme defines model for SiteTheme.
+type SiteTheme struct {
+	Overrides ThemeTokenOverrides `json:"overrides"`
+	ProjectId Id                  `json:"projectId"`
+	SiteId    Id                  `json:"siteId"`
+}
+
+// SiteThemeResolution defines model for SiteThemeResolution.
+type SiteThemeResolution struct {
+	ActivePublicationId nullable.Nullable[NullableId]    `json:"activePublicationId"`
+	ActiveTokens        nullable.Nullable[ThemeTokenSet] `json:"activeTokens"`
+	Contrast            []ThemeContrastCheck             `json:"contrast"`
+	EffectiveTokens     ThemeTokenSet                    `json:"effectiveTokens"`
+	Overrides           ThemeTokenOverrides              `json:"overrides"`
+	Preset              ThemePreset                      `json:"preset"`
+	ProjectId           Id                               `json:"projectId"`
+	SiteId              Id                               `json:"siteId"`
+}
+
 // Snippet defines model for Snippet.
 type Snippet struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
@@ -3221,6 +3302,55 @@ type StorageUnavailableProblemType string
 
 // StrongETag defines model for StrongETag.
 type StrongETag = string
+
+// ThemeColor defines model for ThemeColor.
+type ThemeColor = string
+
+// ThemeContrastCheck defines model for ThemeContrastCheck.
+type ThemeContrastCheck struct {
+	Background ThemeTokenKey      `json:"background"`
+	Foreground ThemeTokenKey      `json:"foreground"`
+	Level      ThemeContrastLevel `json:"level"`
+	Ratio      float32            `json:"ratio"`
+}
+
+// ThemeContrastLevel defines model for ThemeContrastLevel.
+type ThemeContrastLevel string
+
+// ThemePreset defines model for ThemePreset.
+type ThemePreset struct {
+	Key        string        `json:"key"`
+	Label      string        `json:"label"`
+	Recognized bool          `json:"recognized"`
+	Tokens     ThemeTokenSet `json:"tokens"`
+}
+
+// ThemeTokenKey defines model for ThemeTokenKey.
+type ThemeTokenKey string
+
+// ThemeTokenOverrides defines model for ThemeTokenOverrides.
+type ThemeTokenOverrides struct {
+	BodyLink            nullable.Nullable[ThemeColor] `json:"bodyLink"`
+	BodyText            nullable.Nullable[ThemeColor] `json:"bodyText"`
+	BorderDivider       nullable.Nullable[ThemeColor] `json:"borderDivider"`
+	BrandPrimary        nullable.Nullable[ThemeColor] `json:"brandPrimary"`
+	ContainerBackground nullable.Nullable[ThemeColor] `json:"containerBackground"`
+	MutedText           nullable.Nullable[ThemeColor] `json:"mutedText"`
+	PageBackground      nullable.Nullable[ThemeColor] `json:"pageBackground"`
+	SidebarBackground   nullable.Nullable[ThemeColor] `json:"sidebarBackground"`
+}
+
+// ThemeTokenSet defines model for ThemeTokenSet.
+type ThemeTokenSet struct {
+	BodyLink            ThemeColor `json:"bodyLink"`
+	BodyText            ThemeColor `json:"bodyText"`
+	BorderDivider       ThemeColor `json:"borderDivider"`
+	BrandPrimary        ThemeColor `json:"brandPrimary"`
+	ContainerBackground ThemeColor `json:"containerBackground"`
+	MutedText           ThemeColor `json:"mutedText"`
+	PageBackground      ThemeColor `json:"pageBackground"`
+	SidebarBackground   ThemeColor `json:"sidebarBackground"`
+}
 
 // UnauthenticatedProblem defines model for UnauthenticatedProblem.
 type UnauthenticatedProblem struct {
@@ -3689,6 +3819,12 @@ type ReplaceSiteSourcesParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// ReplaceSiteThemeParams defines parameters for ReplaceSiteTheme.
+type ReplaceSiteThemeParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // ArchiveSnippetParams defines parameters for ArchiveSnippet.
 type ArchiveSnippetParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -3863,6 +3999,9 @@ type ReplaceSiteNavigationJSONRequestBody = ReplaceSiteNavigation
 
 // ReplaceSiteSourcesJSONRequestBody defines body for ReplaceSiteSources for application/json ContentType.
 type ReplaceSiteSourcesJSONRequestBody = ReplaceSiteSources
+
+// ReplaceSiteThemeJSONRequestBody defines body for ReplaceSiteTheme for application/json ContentType.
+type ReplaceSiteThemeJSONRequestBody = ReplaceSiteTheme
 
 // SaveSnippetDraftJSONRequestBody defines body for SaveSnippetDraft for application/json ContentType.
 type SaveSnippetDraftJSONRequestBody = SaveSnippetDraft
@@ -5722,6 +5861,15 @@ type ServerInterface interface {
 	// ResolveSiteSources resolveSiteSources (P3-T002)
 	// (GET /sites/{siteId}/sources/resolution)
 	ResolveSiteSources(w http.ResponseWriter, r *http.Request, siteId Id)
+	// GetSiteTheme getSiteTheme (P3-T004)
+	// (GET /sites/{siteId}/theme)
+	GetSiteTheme(w http.ResponseWriter, r *http.Request, siteId Id)
+	// ReplaceSiteTheme replaceSiteTheme (P3-T004)
+	// (PUT /sites/{siteId}/theme)
+	ReplaceSiteTheme(w http.ResponseWriter, r *http.Request, siteId Id, params ReplaceSiteThemeParams)
+	// ResolveSiteTheme resolveSiteTheme (P3-T004)
+	// (GET /sites/{siteId}/theme/resolution)
+	ResolveSiteTheme(w http.ResponseWriter, r *http.Request, siteId Id)
 	// GetSnippet getSnippet
 	// (GET /snippets/{snippetId})
 	GetSnippet(w http.ResponseWriter, r *http.Request, snippetId SnippetId)
@@ -8030,6 +8178,112 @@ func (siw *ServerInterfaceWrapper) ResolveSiteSources(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// GetSiteTheme operation middleware
+func (siw *ServerInterfaceWrapper) GetSiteTheme(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSiteTheme(w, r, siteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReplaceSiteTheme operation middleware
+func (siw *ServerInterfaceWrapper) ReplaceSiteTheme(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReplaceSiteThemeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReplaceSiteTheme(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResolveSiteTheme operation middleware
+func (siw *ServerInterfaceWrapper) ResolveSiteTheme(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResolveSiteTheme(w, r, siteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSnippet operation middleware
 func (siw *ServerInterfaceWrapper) GetSnippet(w http.ResponseWriter, r *http.Request) {
 
@@ -9154,6 +9408,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.GetSiteSources)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.ReplaceSiteSources)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources/resolution", wrapper.ResolveSiteSources)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/theme", wrapper.GetSiteTheme)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/theme", wrapper.ReplaceSiteTheme)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/theme/resolution", wrapper.ResolveSiteTheme)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/snippets/{snippetId}", wrapper.GetSnippet)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/snippets/{snippetId}/archive", wrapper.ArchiveSnippet)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/snippets/{snippetId}/draft", wrapper.GetSnippetDraft)
@@ -15470,6 +15727,411 @@ func (response ResolveSiteSources422ApplicationProblemPlusJSONResponse) VisitRes
 	return err
 }
 
+type GetSiteThemeRequestObject struct {
+	SiteId Id `json:"siteId"`
+}
+
+type GetSiteThemeResponseObject interface {
+	VisitGetSiteThemeResponse(w http.ResponseWriter) error
+}
+
+type GetSiteTheme200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetSiteTheme200JSONResponse struct {
+	Body    SiteTheme
+	Headers GetSiteTheme200ResponseHeaders
+}
+
+func (response GetSiteTheme200JSONResponse) VisitGetSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteTheme400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteTheme400ApplicationProblemPlusJSONResponse) VisitGetSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteTheme401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteTheme401ApplicationProblemPlusJSONResponse) VisitGetSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteTheme403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteTheme403ApplicationProblemPlusJSONResponse) VisitGetSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteTheme404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteTheme404ApplicationProblemPlusJSONResponse) VisitGetSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteTheme422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteTheme422ApplicationProblemPlusJSONResponse) VisitGetSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteThemeRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params ReplaceSiteThemeParams
+	Body   *ReplaceSiteThemeJSONRequestBody
+}
+
+type ReplaceSiteThemeResponseObject interface {
+	VisitReplaceSiteThemeResponse(w http.ResponseWriter) error
+}
+
+type ReplaceSiteTheme200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ReplaceSiteTheme200JSONResponse struct {
+	Body    SiteTheme
+	Headers ReplaceSiteTheme200ResponseHeaders
+}
+
+func (response ReplaceSiteTheme200JSONResponse) VisitReplaceSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteTheme400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteTheme400ApplicationProblemPlusJSONResponse) VisitReplaceSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteTheme401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteTheme401ApplicationProblemPlusJSONResponse) VisitReplaceSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteTheme403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteTheme403ApplicationProblemPlusJSONResponse) VisitReplaceSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteTheme404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteTheme404ApplicationProblemPlusJSONResponse) VisitReplaceSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteTheme409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteTheme409ApplicationProblemPlusJSONResponse) VisitReplaceSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteTheme412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteTheme412ApplicationProblemPlusJSONResponse) VisitReplaceSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteTheme422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteTheme422ApplicationProblemPlusJSONResponse) VisitReplaceSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteTheme428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteTheme428ApplicationProblemPlusJSONResponse) VisitReplaceSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteThemeRequestObject struct {
+	SiteId Id `json:"siteId"`
+}
+
+type ResolveSiteThemeResponseObject interface {
+	VisitResolveSiteThemeResponse(w http.ResponseWriter) error
+}
+
+type ResolveSiteTheme200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ResolveSiteTheme200JSONResponse struct {
+	Body    SiteThemeResolution
+	Headers ResolveSiteTheme200ResponseHeaders
+}
+
+func (response ResolveSiteTheme200JSONResponse) VisitResolveSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteTheme400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteTheme400ApplicationProblemPlusJSONResponse) VisitResolveSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteTheme401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteTheme401ApplicationProblemPlusJSONResponse) VisitResolveSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteTheme403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteTheme403ApplicationProblemPlusJSONResponse) VisitResolveSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteTheme404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteTheme404ApplicationProblemPlusJSONResponse) VisitResolveSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteTheme422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteTheme422ApplicationProblemPlusJSONResponse) VisitResolveSiteThemeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSnippetRequestObject struct {
 	SnippetId SnippetId `json:"snippetId"`
 }
@@ -17951,6 +18613,15 @@ type StrictServerInterface interface {
 	// ResolveSiteSources resolveSiteSources (P3-T002)
 	// (GET /sites/{siteId}/sources/resolution)
 	ResolveSiteSources(ctx context.Context, request ResolveSiteSourcesRequestObject) (ResolveSiteSourcesResponseObject, error)
+	// GetSiteTheme getSiteTheme (P3-T004)
+	// (GET /sites/{siteId}/theme)
+	GetSiteTheme(ctx context.Context, request GetSiteThemeRequestObject) (GetSiteThemeResponseObject, error)
+	// ReplaceSiteTheme replaceSiteTheme (P3-T004)
+	// (PUT /sites/{siteId}/theme)
+	ReplaceSiteTheme(ctx context.Context, request ReplaceSiteThemeRequestObject) (ReplaceSiteThemeResponseObject, error)
+	// ResolveSiteTheme resolveSiteTheme (P3-T004)
+	// (GET /sites/{siteId}/theme/resolution)
+	ResolveSiteTheme(ctx context.Context, request ResolveSiteThemeRequestObject) (ResolveSiteThemeResponseObject, error)
 	// GetSnippet getSnippet
 	// (GET /snippets/{snippetId})
 	GetSnippet(ctx context.Context, request GetSnippetRequestObject) (GetSnippetResponseObject, error)
@@ -19379,6 +20050,92 @@ func (sh *strictHandler) ResolveSiteSources(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ResolveSiteSourcesResponseObject); ok {
 		if err := validResponse.VisitResolveSiteSourcesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSiteTheme operation middleware
+func (sh *strictHandler) GetSiteTheme(w http.ResponseWriter, r *http.Request, siteId Id) {
+	var request GetSiteThemeRequestObject
+
+	request.SiteId = siteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSiteTheme(ctx, request.(GetSiteThemeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSiteTheme")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSiteThemeResponseObject); ok {
+		if err := validResponse.VisitGetSiteThemeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReplaceSiteTheme operation middleware
+func (sh *strictHandler) ReplaceSiteTheme(w http.ResponseWriter, r *http.Request, siteId Id, params ReplaceSiteThemeParams) {
+	var request ReplaceSiteThemeRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	var body ReplaceSiteThemeJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReplaceSiteTheme(ctx, request.(ReplaceSiteThemeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReplaceSiteTheme")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReplaceSiteThemeResponseObject); ok {
+		if err := validResponse.VisitReplaceSiteThemeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResolveSiteTheme operation middleware
+func (sh *strictHandler) ResolveSiteTheme(w http.ResponseWriter, r *http.Request, siteId Id) {
+	var request ResolveSiteThemeRequestObject
+
+	request.SiteId = siteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResolveSiteTheme(ctx, request.(ResolveSiteThemeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResolveSiteTheme")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResolveSiteThemeResponseObject); ok {
+		if err := validResponse.VisitResolveSiteThemeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -345,6 +345,96 @@ func (s *Server) ResolveSiteNavigation(ctx context.Context, request coreapi.Reso
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) GetSiteTheme(ctx context.Context, request coreapi.GetSiteThemeRequestObject) (coreapi.GetSiteThemeResponseObject, error) {
+	e, err := prepare(ctx, "getSiteTheme", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetSiteTheme200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetSiteTheme400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetSiteTheme401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetSiteTheme403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetSiteTheme404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetSiteTheme422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ReplaceSiteTheme(ctx context.Context, request coreapi.ReplaceSiteThemeRequestObject) (coreapi.ReplaceSiteThemeResponseObject, error) {
+	e, err := prepare(ctx, "replaceSiteTheme", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ReplaceSiteTheme200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ReplaceSiteTheme400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ReplaceSiteTheme401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ReplaceSiteTheme403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ReplaceSiteTheme404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ReplaceSiteTheme409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ReplaceSiteTheme412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ReplaceSiteTheme422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.ReplaceSiteTheme428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) ResolveSiteTheme(ctx context.Context, request coreapi.ResolveSiteThemeRequestObject) (coreapi.ResolveSiteThemeResponseObject, error) {
+	e, err := prepare(ctx, "resolveSiteTheme", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ResolveSiteTheme200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ResolveSiteTheme400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ResolveSiteTheme401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ResolveSiteTheme403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ResolveSiteTheme404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ResolveSiteTheme422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
 func (s *Server) GetSitePins(ctx context.Context, request coreapi.GetSitePinsRequestObject) (coreapi.GetSitePinsResponseObject, error) {
 	e, err := prepare(ctx, "getSitePins", request)
 	if err != nil {

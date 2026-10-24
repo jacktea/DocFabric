@@ -36,6 +36,7 @@ const guards = [
   "site_pin_scope",
   "site_source_scope",
   "site_navigation_shape",
+  "site_theme_shape",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -267,6 +268,63 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
       /bounded at 200 nodes/,
     );
   }
+  // P3-T004 theme shape guards: closed eight-token object, each value null or
+  // a six-digit hex color — trusted direct SQL included.
+  query(
+    db,
+    `INSERT INTO site_theme(site_id,overrides,metadata_version) VALUES ('site_a',
+      '{"brandPrimary":"#4338CA","pageBackground":null,"bodyText":null,"bodyLink":null,
+        "sidebarBackground":"#F8FAFC","mutedText":null,"borderDivider":null,"containerBackground":null}'::jsonb,
+      'theme0');`,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_theme SET overrides='{"brandPrimary":"purple","pageBackground":null,"bodyText":null,"bodyLink":null,"sidebarBackground":null,"mutedText":null,"borderDivider":null,"containerBackground":null}'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /null or a hex color/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_theme SET overrides='{"brandPrimary":"#438","pageBackground":null,"bodyText":null,"bodyLink":null,"sidebarBackground":null,"mutedText":null,"borderDivider":null,"containerBackground":null}'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /null or a hex color/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_theme SET overrides='{"brandPrimary":"#4338CA;background:url(x)","pageBackground":null,"bodyText":null,"bodyLink":null,"sidebarBackground":null,"mutedText":null,"borderDivider":null,"containerBackground":null}'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /null or a hex color/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_theme SET overrides='{"brandPrimary":null,"pageBackground":null,"bodyText":null,"bodyLink":null,"sidebarBackground":null,"mutedText":null,"borderDivider":null,"containerBackground":null,"customCss":"body{}"}'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /closed set/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_theme SET overrides='{"brandPrimary":null,"pageBackground":null,"bodyText":null,"bodyLink":null,"sidebarBackground":null,"mutedText":null,"borderDivider":null}'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /is required/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_theme SET overrides='[]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /overrides are an object/,
+  );
   // Ownership and scoping.
   assert.match(
     query(
@@ -781,14 +839,14 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b49\b/, // Includes 0018 Site navigation storage.
+      /\b50\b/, // Includes 0019 Site theme storage.
     );
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "22",
+      "23",
     );
     suite(db);
     console.log(

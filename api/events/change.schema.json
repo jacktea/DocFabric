@@ -58,7 +58,8 @@
         "site-update",
         "site-pins-replace",
         "site-sources-replace",
-        "site-navigation-replace"
+        "site-navigation-replace",
+        "site-theme-replace"
       ]
     },
     "occurredAt": { "$ref": "#/$defs/time" },
@@ -91,7 +92,8 @@
             "site",
             "site_pins",
             "site_sources",
-            "site_navigation"
+            "site_navigation",
+            "site_theme"
           ]
         },
         "id": { "$ref": "#/$defs/id" },

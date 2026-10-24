@@ -1,5 +1,51 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T004 Site presentation theme
+
+OpenAPI 0.15.0 adds getSiteTheme/replaceSiteTheme on
+`/sites/{siteId}/theme` and resolveSiteTheme on
+`/sites/{siteId}/theme/resolution` (37 paths / 65 operations). The theme is
+Site draft presentation configuration: a closed set of eight color-token
+overrides (`brandPrimary`, `pageBackground`, `bodyText`, `bodyLink`,
+`sidebarBackground`, `mutedText`, `borderDivider`, `containerBackground`),
+each an explicit null (use the preset default) or a six-digit hex color.
+There is no arbitrary token, custom CSS/JS, theme upload or marketplace —
+the token set is closed in the contract, the application validation and the
+0019 trigger, so trusted direct SQL cannot park foreign tokens either.
+An unset `bodyLink` follows the effective `brandPrimary`; every other
+effective token is override-over-preset. The preset catalog is a server-side
+constant of the five template initializer keys
+(`help-center`, `developer-portal`, `internal-knowledge`, `partner-portal`,
+`blank`); they share the one frozen visual baseline today, and a draft
+`themePreset` outside the catalog resolves against that baseline and is
+reported as `recognized: false` instead of being invented.
+
+Reads and resolution require administrator or the currently admitted Site
+owner — the same admission as saving the draft — so unowned preview state
+never reaches ordinary members. `replaceSiteTheme` fully replaces the
+override set under its own strong If-Match (428 missing, 400 malformed, 412
+stale) and 409 on an archived Project/Site; it touches only the Site's theme
+row, emits one metadata-only `site-theme-replace` event with paired audit in
+the same transaction, never mutates the Site draft, its owner, the current
+Publication or any content entity, and rejected replacements leave no
+partial rows, audit or outbox records. Every token key is required; nulls
+are explicit values.
+
+`resolveSiteTheme` is a stored-state-free recomputation usable while the
+Project is archived. It returns the preset details (`key`, `label`,
+`recognized`, preset default tokens), the stored overrides, the effective
+token set and the advisory contrast report over the fixed six
+foreground/background pairs (bodyText/bodyLink/mutedText/brandPrimary on
+pageBackground, bodyText/mutedText on sidebarBackground), computed with the
+WCAG relative-luminance ratio rounded to two decimals and graded `ok` ≥ 4.5
+/ `warn` ≥ 3 / `fail` below. Contrast is a hint: it never blocks a save,
+never rewrites the draft and never substitutes for real acceptance. The
+unpublished diff compares the draft against the most recently activated
+Publication's theme snapshot; with no activation delivered yet the response
+carries `activePublicationId` (the Site's read-only pointer) and an explicit
+`activeTokens: null`, and the admin UI shows a disabled undo entry — the
+baseline fields are extended by P3-T005+ rather than faked now.
+
 ## P3-T003 Site navigation builder
 
 OpenAPI 0.14.0 adds getSiteNavigation/replaceSiteNavigation on

@@ -98,6 +98,7 @@ export function checkResponseSemantics(operation, status, input) {
         "replaceSitePins",
         "replaceSiteSources",
         "replaceSiteNavigation",
+        "replaceSiteTheme",
         "updateProject",
         "updateSpace",
         "updateCollection",
@@ -242,6 +243,9 @@ export function validateExchange(api, exchange) {
         "getSiteNavigation",
         "replaceSiteNavigation",
         "resolveSiteNavigation",
+        "getSiteTheme",
+        "replaceSiteTheme",
+        "resolveSiteTheme",
       ].includes(operationId) &&
       body.siteId !== request.path?.siteId
     )
@@ -261,6 +265,11 @@ export function validateExchange(api, exchange) {
       canonical(body.nodes) !== canonical(request.body?.nodes)
     )
       errors.push("Site navigation mismatch");
+    if (
+      operationId === "replaceSiteTheme" &&
+      canonical(body.overrides) !== canonical(request.body?.overrides)
+    )
+      errors.push("Site theme mismatch");
     if (
       operationId === "createSite" &&
       (body.draft.name !== request.body?.name ||

@@ -10,6 +10,7 @@ import {
 } from "../../services/siteService.ts";
 import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
 import { SiteNavigationTab } from "./SiteNavigationTab.tsx";
+import { SiteThemeTab } from "./SiteThemeTab.tsx";
 import { SiteSourcesTab } from "./SiteSourcesTab.tsx";
 import {
   coreBaseUrl,
@@ -508,6 +509,7 @@ export function SiteManagementView({
                   ["overview", "概览"],
                   ["sources", "内容来源"],
                   ["navigation", "导航"],
+                  ["theme", "主题"],
                   ["settings", "设置"],
                 ].map(([id, label]) => (
                   <button
@@ -519,7 +521,7 @@ export function SiteManagementView({
                     {label}
                   </button>
                 ))}
-                {["主题", "访问与鉴权", "发布记录"].map((label) => (
+                {["访问与鉴权", "发布记录"].map((label) => (
                   <span
                     key={label}
                     className="px-3 py-3 text-xs text-slate-400"
@@ -535,6 +537,8 @@ export function SiteManagementView({
                   projectId={currentProject.id}
                   site={selected}
                 />
+              ) : tab === "theme" ? (
+                <SiteThemeTab site={selected} />
               ) : tab === "overview" ? (
                 <div className="grid gap-5 xl:grid-cols-[2fr_1fr]">
                   <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-5">

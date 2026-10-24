@@ -12,6 +12,9 @@ export type SiteSourceResolutionEntry = Schemas["SiteSourceResolutionEntry"];
 export type SiteNavigation = Schemas["SiteNavigation"];
 export type SiteNavigationNode = Schemas["SiteNavigationNode"];
 export type SiteNavigationResolution = Schemas["SiteNavigationResolution"];
+export type SiteTheme = Schemas["SiteTheme"];
+export type ThemeTokenOverrides = Schemas["ThemeTokenOverrides"];
+export type SiteThemeResolution = Schemas["SiteThemeResolution"];
 export type SiteContext = {
   project: Schemas["Project"];
   sites: Site[];
@@ -54,6 +57,13 @@ export interface SiteService {
   navigationResolution(
     siteId: string,
   ): Promise<Tagged<SiteNavigationResolution>>;
+  theme(siteId: string): Promise<Tagged<SiteTheme>>;
+  replaceTheme(
+    siteId: string,
+    overrides: ThemeTokenOverrides,
+    etag: string,
+  ): Promise<Tagged<SiteTheme>>;
+  themeResolution(siteId: string): Promise<Tagged<SiteThemeResolution>>;
   spaces(projectId: string): Promise<Schemas["Space"][]>;
   collections(spaceId: string): Promise<Schemas["Collection"][]>;
 }
@@ -202,6 +212,22 @@ export class HttpSiteService implements SiteService {
   navigationResolution(id: string) {
     return this.request<SiteNavigationResolution>(
       `/sites/${encodeURIComponent(id)}/navigation/resolution`,
+    );
+  }
+  theme(id: string) {
+    return this.request<SiteTheme>(`/sites/${encodeURIComponent(id)}/theme`);
+  }
+  replaceTheme(id: string, overrides: ThemeTokenOverrides, etag: string) {
+    return this.request<SiteTheme>(
+      `/sites/${encodeURIComponent(id)}/theme`,
+      "PUT",
+      { overrides },
+      { "If-Match": etag },
+    );
+  }
+  themeResolution(id: string) {
+    return this.request<SiteThemeResolution>(
+      `/sites/${encodeURIComponent(id)}/theme/resolution`,
     );
   }
   spaces(id: string) {

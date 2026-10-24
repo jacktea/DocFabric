@@ -334,7 +334,7 @@ try {
     await page.screenshot({
       path: path.join(
         output,
-        `${name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : "P3-T001"}-${name}.png`,
+        `${name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : "P3-T001"}-${name}.png`,
       ),
       fullPage: true,
     });
@@ -1038,6 +1038,120 @@ try {
     await screenshot("nav-" + width);
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
+  // P3-T004: draft presentation theme — closed color-token overrides with
+  // the follow-brand link rule, advisory contrast, fixed-width previews,
+  // retained 412 input and the explicit unpublished-diff placeholder, all on
+  // real Core with zero Site-draft/Publication mutation.
+  const beforeTheme = query(
+    `SELECT (SELECT draft::text FROM sites WHERE id='${site.siteId}')||'|'||
+            (SELECT coalesce(current_publication_id,'none') FROM sites WHERE id='${site.siteId}')`,
+  );
+  await page.getByRole("button", { name: "主题", exact: true }).click();
+  await page.getByText("主题属于站点草稿", { exact: false }).waitFor();
+  await page.getByText("草稿预览", { exact: true }).waitFor();
+  await page
+    .getByText("预设：Developer Portal", { exact: true })
+    .waitFor();
+  await page
+    .getByPlaceholder("跟随品牌主色", { exact: true })
+    .waitFor();
+  await screenshot("theme-empty");
+  await page.getByText("尚无已激活 Publication", { exact: false }).waitFor();
+  assert(
+    await page
+      .getByRole("button", { name: "撤销未发布更改", exact: true })
+      .isDisabled(),
+    "unpublished diff stays an explicit placeholder before activation exists",
+  );
+  // Overrides resolve live: the brand change recolors the follow-brand link
+  // token and the preview immediately; the muted-gray change breaks two
+  // contrast pairs and the hint turns loud without blocking the save.
+  await page
+    .getByLabel("品牌主色十六进制值", { exact: true })
+    .fill("#7C3AED");
+  await page
+    .getByLabel("弱化文字十六进制值", { exact: true })
+    .fill("#CBD5E1");
+  await page.getByText("对比度提示：2 项不足", { exact: true }).waitFor();
+  await page.getByTestId("theme-preview-desktop").waitFor();
+  await page.getByRole("button", { name: "移动", exact: true }).click();
+  await page.getByTestId("theme-preview-mobile").waitFor();
+  await screenshot("theme-mobile");
+  await page.getByRole("button", { name: "桌面", exact: true }).click();
+  await page
+    .getByRole("button", { name: "保存主题草稿", exact: true })
+    .click();
+  await page
+    .getByText("主题已保存到站点草稿；当前 Publication 保持不变。", {
+      exact: true,
+    })
+    .waitFor();
+  await screenshot("theme-configured");
+  assert.equal(
+    query(
+      "SELECT count(*) FROM outbox_events e JOIN core_change_audit a ON a.event_id=e.id WHERE e.project_id='project-airplm' AND e.payload->>'operation'='site-theme-replace' AND e.payload->'target'->>'kind'='site_theme'",
+    ),
+    "1",
+  );
+  assert.equal(
+    query("SELECT count(*) FROM site_theme WHERE metadata_version IS NOT NULL"),
+    "1",
+  );
+  assert.equal(
+    query(
+      `SELECT (SELECT draft::text FROM sites WHERE id='${site.siteId}')||'|'||
+              (SELECT coalesce(current_publication_id,'none') FROM sites WHERE id='${site.siteId}')`,
+    ),
+    beforeTheme,
+    "theme replacement must never mutate the Site draft row or Publication pointer",
+  );
+  // Local edits survive a real 412; recovery requires an explicit reload.
+  await page.getByLabel("弱化文字十六进制值", { exact: true }).fill("#94A3B8");
+  const themeNow = await contractFetch(
+    base + "/sites/" + site.siteId + "/theme",
+    { headers: auth },
+  );
+  const remoteTheme = (await themeNow.json()).overrides;
+  remoteTheme.mutedText = "#7C8CA0";
+  assert.equal(
+    (
+      await contractFetch(base + "/sites/" + site.siteId + "/theme", {
+        method: "PUT",
+        headers: { ...auth, "If-Match": themeNow.headers.get("etag") ?? "" },
+        body: JSON.stringify({ overrides: remoteTheme }),
+      })
+    ).status,
+    200,
+  );
+  await page.getByRole("button", { name: "保存主题草稿", exact: true }).click();
+  await page
+    .getByText("服务器上的主题草稿已变化，本地输入已保留。", { exact: false })
+    .waitFor();
+  assert.equal(
+    await page.getByLabel("弱化文字十六进制值", { exact: true }).inputValue(),
+    "#94A3B8",
+  );
+  await screenshot("theme-conflict");
+  await page
+    .getByRole("button", { name: "重新加载", exact: true })
+    .first()
+    .click();
+  await page.getByText("已自定义 2 / 8 项", { exact: true }).waitFor();
+  assert.equal(
+    await page.getByLabel("弱化文字十六进制值", { exact: true }).inputValue(),
+    "#7C8CA0",
+    "reload restores the server theme, not the stale local input",
+  );
+  for (const width of [1440, 1024, 768]) {
+    await page.setViewportSize({ width, height: 1000 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await screenshot("theme-" + width);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
   // Viewer admission matches the sources read: the whole tab is refused.
   await openAs("sites?siteId=" + site.siteId, viewer.bearerToken);
   await page
@@ -1046,6 +1160,9 @@ try {
   await page.getByRole("button", { name: "导航", exact: true }).click();
   await page.getByText("当前账号无访问权限", { exact: true }).waitFor();
   await screenshot("nav-forbidden");
+  await page.getByRole("button", { name: "主题", exact: true }).click();
+  await page.getByText("当前账号无访问权限", { exact: true }).waitFor();
+  await screenshot("theme-forbidden");
   await openAs("sites?siteId=" + site.siteId);
   await page
     .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
@@ -1097,7 +1214,7 @@ try {
   await screenshot("archived");
   assert.deepEqual(errors, []);
   console.log(
-    `PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; P3-T003 navigation build/save, dynamic read-only children, convert-to-manual, draft route-conflict blocking, 412 retention, lost-source state on uncovered references, viewer 403 and zero Space-structure mutation; ${captures} formal request/response exchanges; credentials omitted.`,
+    `PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; P3-T003 navigation build/save, dynamic read-only children, convert-to-manual, draft route-conflict blocking, 412 retention, lost-source state on uncovered references, viewer 403 and zero Space-structure mutation; P3-T004 theme token overrides with follow-brand link resolution, advisory contrast hints, desktop/mobile previews, saved with zero Site-draft/Publication mutation, 412 retention, unpublished-diff placeholder and viewer 403; ${captures} formal request/response exchanges; credentials omitted.`,
   );
 } catch (error) {
   const failedPage = browser?.contexts()[0]?.pages()[0];

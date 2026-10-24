@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: DocFabric Core REST API
-  version: 0.14.0
+  title: DocFabric Core API
+  version: 0.15.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -532,6 +532,146 @@ paths:
                           "schema":
                             {
                               "$ref": "#/components/schemas/SiteNavigationResolution",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+    }
+  /sites/{siteId}/theme:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getSiteTheme",
+          "summary": "getSiteTheme (P3-T004)",
+          "parameters": [],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Saved Site draft or governance configuration; does not publish",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/SiteTheme" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "put":
+        {
+          "tags": ["Sites"],
+          "operationId": "replaceSiteTheme",
+          "summary": "replaceSiteTheme (P3-T004)",
+          "parameters": [{ "$ref": "#/components/parameters/IfMatch" }],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Saved Site draft or governance configuration; does not publish",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/SiteTheme" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/ArchiveRejected" },
+              "412":
+                { "$ref": "#/components/responses/MetadataPreconditionFailed" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "428": { "$ref": "#/components/responses/PreconditionRequired" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/ReplaceSiteTheme" },
+                    },
+                },
+            },
+        },
+    }
+  /sites/{siteId}/theme/resolution:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "resolveSiteTheme",
+          "summary": "resolveSiteTheme (P3-T004)",
+          "parameters": [],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Saved Site draft or governance configuration; does not publish",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/SiteThemeResolution",
                             },
                         },
                     },
@@ -4620,6 +4760,221 @@ components:
                 "type": "array",
                 "items":
                   { "$ref": "#/components/schemas/NavigationAvailableEntry" },
+              },
+          },
+      }
+    ThemeColor: { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+    ThemeTokenKey:
+      {
+        "enum":
+          [
+            "brandPrimary",
+            "pageBackground",
+            "bodyText",
+            "bodyLink",
+            "sidebarBackground",
+            "mutedText",
+            "borderDivider",
+            "containerBackground",
+          ],
+        "type": "string",
+      }
+    ThemeTokenOverrides:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "brandPrimary",
+            "pageBackground",
+            "bodyText",
+            "bodyLink",
+            "sidebarBackground",
+            "mutedText",
+            "borderDivider",
+            "containerBackground",
+          ],
+        "properties":
+          {
+            "brandPrimary":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/ThemeColor" },
+                    { "type": "null" },
+                  ],
+              },
+            "pageBackground":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/ThemeColor" },
+                    { "type": "null" },
+                  ],
+              },
+            "bodyText":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/ThemeColor" },
+                    { "type": "null" },
+                  ],
+              },
+            "bodyLink":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/ThemeColor" },
+                    { "type": "null" },
+                  ],
+              },
+            "sidebarBackground":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/ThemeColor" },
+                    { "type": "null" },
+                  ],
+              },
+            "mutedText":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/ThemeColor" },
+                    { "type": "null" },
+                  ],
+              },
+            "borderDivider":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/ThemeColor" },
+                    { "type": "null" },
+                  ],
+              },
+            "containerBackground":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/ThemeColor" },
+                    { "type": "null" },
+                  ],
+              },
+          },
+      }
+    ThemeTokenSet:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "brandPrimary",
+            "pageBackground",
+            "bodyText",
+            "bodyLink",
+            "sidebarBackground",
+            "mutedText",
+            "borderDivider",
+            "containerBackground",
+          ],
+        "properties":
+          {
+            "brandPrimary": { "$ref": "#/components/schemas/ThemeColor" },
+            "pageBackground": { "$ref": "#/components/schemas/ThemeColor" },
+            "bodyText": { "$ref": "#/components/schemas/ThemeColor" },
+            "bodyLink": { "$ref": "#/components/schemas/ThemeColor" },
+            "sidebarBackground": { "$ref": "#/components/schemas/ThemeColor" },
+            "mutedText": { "$ref": "#/components/schemas/ThemeColor" },
+            "borderDivider": { "$ref": "#/components/schemas/ThemeColor" },
+            "containerBackground":
+              { "$ref": "#/components/schemas/ThemeColor" },
+          },
+      }
+    ReplaceSiteTheme:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["overrides"],
+        "properties":
+          {
+            "overrides": { "$ref": "#/components/schemas/ThemeTokenOverrides" },
+          },
+      }
+    SiteTheme:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["siteId", "projectId", "overrides"],
+        "properties":
+          {
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "overrides": { "$ref": "#/components/schemas/ThemeTokenOverrides" },
+          },
+      }
+    ThemePreset:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "label", "recognized", "tokens"],
+        "properties":
+          {
+            "key": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "recognized": { "type": "boolean" },
+            "tokens": { "$ref": "#/components/schemas/ThemeTokenSet" },
+          },
+      }
+    ThemeContrastLevel: { "enum": ["ok", "warn", "fail"], "type": "string" }
+    ThemeContrastCheck:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["foreground", "background", "ratio", "level"],
+        "properties":
+          {
+            "foreground": { "$ref": "#/components/schemas/ThemeTokenKey" },
+            "background": { "$ref": "#/components/schemas/ThemeTokenKey" },
+            "ratio": { "type": "number" },
+            "level": { "$ref": "#/components/schemas/ThemeContrastLevel" },
+          },
+      }
+    SiteThemeResolution:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "siteId",
+            "projectId",
+            "preset",
+            "overrides",
+            "effectiveTokens",
+            "contrast",
+            "activePublicationId",
+            "activeTokens",
+          ],
+        "properties":
+          {
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "preset": { "$ref": "#/components/schemas/ThemePreset" },
+            "overrides": { "$ref": "#/components/schemas/ThemeTokenOverrides" },
+            "effectiveTokens": { "$ref": "#/components/schemas/ThemeTokenSet" },
+            "contrast":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/ThemeContrastCheck" },
+              },
+            "activePublicationId":
+              { "$ref": "#/components/schemas/NullableId" },
+            "activeTokens":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/ThemeTokenSet" },
+                    { "type": "null" },
+                  ],
               },
           },
       }

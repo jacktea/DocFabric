@@ -5293,6 +5293,280 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "getSiteTheme-request",
+      "operationId": "getSiteTheme",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteTheme-response",
+      "operationId": "getSiteTheme",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json",
+          "etag": "\"theme-1\""
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "overrides": {
+            "brandPrimary": "#7C3AED",
+            "pageBackground": null,
+            "bodyText": null,
+            "bodyLink": null,
+            "sidebarBackground": "#F8FAFC",
+            "mutedText": null,
+            "borderDivider": null,
+            "containerBackground": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteTheme-request",
+      "operationId": "replaceSiteTheme",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
+        "body": {
+          "overrides": {
+            "brandPrimary": "#7C3AED",
+            "pageBackground": null,
+            "bodyText": null,
+            "bodyLink": null,
+            "sidebarBackground": "#F8FAFC",
+            "mutedText": null,
+            "borderDivider": null,
+            "containerBackground": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteTheme-response",
+      "operationId": "replaceSiteTheme",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json",
+          "etag": "\"theme-new\""
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "overrides": {
+            "brandPrimary": "#7C3AED",
+            "pageBackground": null,
+            "bodyText": null,
+            "bodyLink": null,
+            "sidebarBackground": "#F8FAFC",
+            "mutedText": null,
+            "borderDivider": null,
+            "containerBackground": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteTheme-request",
+      "operationId": "resolveSiteTheme",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteTheme-response",
+      "operationId": "resolveSiteTheme",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "preset": {
+            "key": "help-center",
+            "label": "Help Center",
+            "recognized": true,
+            "tokens": {
+              "brandPrimary": "#4338CA",
+              "pageBackground": "#FFFFFF",
+              "bodyText": "#1E293B",
+              "bodyLink": "#4338CA",
+              "sidebarBackground": "#F8FAFC",
+              "mutedText": "#64748B",
+              "borderDivider": "#E2E8F0",
+              "containerBackground": "#F1F5F9"
+            }
+          },
+          "overrides": {
+            "brandPrimary": "#7C3AED",
+            "pageBackground": null,
+            "bodyText": null,
+            "bodyLink": null,
+            "sidebarBackground": "#F8FAFC",
+            "mutedText": null,
+            "borderDivider": null,
+            "containerBackground": null
+          },
+          "effectiveTokens": {
+            "brandPrimary": "#7C3AED",
+            "pageBackground": "#FFFFFF",
+            "bodyText": "#1E293B",
+            "bodyLink": "#7C3AED",
+            "sidebarBackground": "#F8FAFC",
+            "mutedText": "#64748B",
+            "borderDivider": "#E2E8F0",
+            "containerBackground": "#F1F5F9"
+          },
+          "contrast": [
+            {
+              "foreground": "bodyText",
+              "background": "pageBackground",
+              "ratio": 14.63,
+              "level": "ok"
+            },
+            {
+              "foreground": "bodyLink",
+              "background": "pageBackground",
+              "ratio": 5.7,
+              "level": "ok"
+            },
+            {
+              "foreground": "mutedText",
+              "background": "pageBackground",
+              "ratio": 4.76,
+              "level": "ok"
+            },
+            {
+              "foreground": "brandPrimary",
+              "background": "pageBackground",
+              "ratio": 5.7,
+              "level": "ok"
+            },
+            {
+              "foreground": "bodyText",
+              "background": "sidebarBackground",
+              "ratio": 13.98,
+              "level": "ok"
+            },
+            {
+              "foreground": "mutedText",
+              "background": "sidebarBackground",
+              "ratio": 4.55,
+              "level": "ok"
+            }
+          ],
+          "activePublicationId": null,
+          "activeTokens": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "site-theme-unknown-token",
+      "operationId": "replaceSiteTheme",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
+        "body": {
+          "overrides": {
+            "brandPrimary": "#7C3AED",
+            "pageBackground": null,
+            "bodyText": null,
+            "bodyLink": null,
+            "sidebarBackground": "#F8FAFC",
+            "mutedText": null,
+            "borderDivider": null,
+            "containerBackground": null,
+            "customGlow": "#FF00FF"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "site-theme-bad-hex",
+      "operationId": "replaceSiteTheme",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
+        "body": {
+          "overrides": {
+            "brandPrimary": "purple",
+            "pageBackground": null,
+            "bodyText": null,
+            "bodyLink": null,
+            "sidebarBackground": "#F8FAFC",
+            "mutedText": null,
+            "borderDivider": null,
+            "containerBackground": null
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "site-theme-missing-token",
+      "operationId": "replaceSiteTheme",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
+        "body": {
+          "overrides": {
+            "brandPrimary": "#7C3AED",
+            "pageBackground": null,
+            "bodyText": null,
+            "bodyLink": null,
+            "sidebarBackground": "#F8FAFC",
+            "mutedText": null,
+            "containerBackground": null
+          }
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }
