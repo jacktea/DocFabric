@@ -1,0 +1,725 @@
+package core
+
+import (
+	"encoding/json"
+	"errors"
+	"sort"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/oapi-codegen/nullable"
+)
+
+// Site navigation is draft configuration (P3-T003): manual group/page nodes
+// plus dynamic Collection references whose children are never stored. Nothing
+// here mutates Spaces, Collections, Documents, WorkingCopies or the current
+// Publication pointer; resolution recomputes from current state only.
+const selectSiteNavigation = `SELECT nodes,metadata_version FROM site_navigation`
+
+type siteNavigationRow struct {
+	body    []byte
+	version string
+}
+
+func (s *projectSession) loadSiteNavigation(site string, write bool) (siteNavigationRow, error) {
+	lock := " FOR SHARE"
+	if write {
+		lock = " FOR UPDATE"
+	}
+	var r siteNavigationRow
+	err := s.tx.QueryRow(s.ctx, selectSiteNavigation+" WHERE site_id=$1"+lock, site).Scan(&r.body, &r.version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return siteNavigationRow{body: []byte("[]"), version: "empty"}, nil
+	}
+	return r, err
+}
+
+func (s *projectSession) siteNavigationETag(site string, row siteNavigationRow, auth coreapi.AuthorizationContext) string {
+	// The stored tree is jsonb, whose canonical key order differs from the
+	// wire marshal; the rotating metadata token is the change detector.
+	data, _ := json.Marshal(auth)
+	return `"` + digest(row.version+site+string(data)) + `"`
+}
+
+type navEntry struct {
+	node  *coreapi.SiteNavigationNode
+	depth int
+}
+
+func navScope(v nullable.Nullable[coreapi.NullableId]) (string, bool) {
+	if v.IsNull() {
+		return "", false
+	}
+	value, err := v.Get()
+	if err != nil {
+		return "", false
+	}
+	return string(value), true
+}
+
+// validateSiteNavigation decodes a complete replacement tree. Structure,
+// unique ids/routes, the reserved home route and same-Project references are
+// enforced here and again by the 0018 trigger, so trusted direct SQL cannot
+// park an illegal tree either.
+func (s *projectSession) validateSiteNavigation(project string) ([]coreapi.SiteNavigationNode, *projectResponse, error) {
+	raw, ok := s.wire.body["nodes"]
+	if len(s.wire.body) != 1 || !ok {
+		return nil, invalid(""), nil
+	}
+	var nodes []coreapi.SiteNavigationNode
+	if json.Unmarshal(raw, &nodes) != nil || nodes == nil {
+		return nil, invalid("/nodes"), nil
+	}
+	entries := make([]navEntry, 0, 16)
+	var walk func(list []coreapi.SiteNavigationNode, depth int) bool
+	walk = func(list []coreapi.SiteNavigationNode, depth int) bool {
+		if depth > 4 || len(entries)+len(list) > 200 {
+			return false
+		}
+		for i := range list {
+			entries = append(entries, navEntry{node: &list[i], depth: depth})
+			children := []coreapi.SiteNavigationNode{}
+			if !list[i].Children.IsNull() {
+				children, _ = list[i].Children.Get()
+			}
+			if !walk(children, depth+1) {
+				return false
+			}
+		}
+		return true
+	}
+	if !walk(nodes, 1) {
+		return nil, invalid("/nodes"), nil
+	}
+	seenNode, seenRoute := map[string]bool{}, map[string]bool{}
+	for _, e := range entries {
+		n := e.node
+		if !idPattern.MatchString(string(n.NodeId)) || seenNode[string(n.NodeId)] {
+			return nil, invalid("/nodes"), nil
+		}
+		seenNode[string(n.NodeId)] = true
+		label := []rune(n.Label)
+		if len(label) < 1 || len(label) > 200 {
+			return nil, invalid("/nodes"), nil
+		}
+		if !sitePathPattern.MatchString(string(n.Route)) || n.Route == "/" {
+			return nil, invalid("/nodes"), nil
+		}
+		if seenRoute[string(n.Route)] {
+			return nil, invalid("/nodes"), nil
+		}
+		seenRoute[string(n.Route)] = true
+		switch n.Kind {
+		case "group":
+			if n.Children.IsNull() || !n.DocumentId.IsNull() || !n.SpaceId.IsNull() || !n.CollectionId.IsNull() {
+				return nil, invalid("/nodes"), nil
+			}
+		case "page":
+			if !n.Children.IsNull() {
+				return nil, invalid("/nodes"), nil
+			}
+			if _, extra := navScope(n.SpaceId); extra {
+				return nil, invalid("/nodes"), nil
+			}
+			if _, extra := navScope(n.CollectionId); extra {
+				return nil, invalid("/nodes"), nil
+			}
+			document, ok := navScope(n.DocumentId)
+			if !ok || !idPattern.MatchString(document) {
+				return nil, invalid("/nodes"), nil
+			}
+			var exists bool
+			if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM documents d JOIN spaces sp ON sp.id=d.space_id WHERE d.id=$1 AND sp.project_id=$2)`, document, project).Scan(&exists); err != nil {
+				return nil, nil, err
+			}
+			if !exists {
+				return nil, invalid("/nodes"), nil
+			}
+		case "collection":
+			if !n.Children.IsNull() {
+				return nil, invalid("/nodes"), nil
+			}
+			if _, extra := navScope(n.DocumentId); extra {
+				return nil, invalid("/nodes"), nil
+			}
+			space, hasSpace := navScope(n.SpaceId)
+			collection, hasCollection := navScope(n.CollectionId)
+			if !hasSpace || !idPattern.MatchString(space) || !hasCollection || !idPattern.MatchString(collection) {
+				return nil, invalid("/nodes"), nil
+			}
+			var exists bool
+			if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM collections c JOIN spaces sp ON sp.id=c.space_id WHERE c.id=$1 AND c.space_id=$2 AND sp.project_id=$3)`, collection, space, project).Scan(&exists); err != nil {
+				return nil, nil, err
+			}
+			if !exists {
+				return nil, invalid("/nodes"), nil
+			}
+		default:
+			return nil, invalid("/nodes"), nil
+		}
+	}
+	return nodes, nil, nil
+}
+
+func (s *projectSession) siteNavigation(id string, write bool) (*projectResponse, error) {
+	project, reject, err := s.siteProject(id)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	p, _, reject, err := s.loadProject(project, write)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	r, err := s.loadSite(id, p, write)
+	if err != nil {
+		return nil, err
+	}
+	if p.Authorization.Role != "administrator" && r.site.OwnerUserId != s.principal {
+		return problem("FORBIDDEN"), nil
+	}
+	row, err := s.loadSiteNavigation(id, write)
+	if err != nil {
+		return nil, err
+	}
+	tag := s.siteNavigationETag(id, row, p.Authorization)
+	tree := func() (coreapi.SiteNavigation, error) {
+		out := coreapi.SiteNavigation{SiteId: id, ProjectId: project, Nodes: []coreapi.SiteNavigationNode{}}
+		if len(row.body) > 2 {
+			if e := json.Unmarshal(row.body, &out.Nodes); e != nil {
+				return out, e
+			}
+		}
+		return out, nil
+	}
+	if !write {
+		saved, e := tree()
+		if e != nil {
+			return nil, e
+		}
+		return &projectResponse{status: 200, body: saved, etag: tag}, nil
+	}
+	if p.Lifecycle == "archived" || r.site.Lifecycle == "archived" {
+		return problem("ARCHIVED"), nil
+	}
+	if reject = s.siteCondition(tag); reject != nil {
+		return reject, nil
+	}
+	nodes, reject, e := s.validateSiteNavigation(project)
+	if reject != nil || e != nil {
+		return reject, e
+	}
+	data, _ := json.Marshal(nodes)
+	row = siteNavigationRow{body: data, version: randomToken()}
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO site_navigation(site_id,nodes,metadata_version) VALUES($1,$2,$3) ON CONFLICT(site_id) DO UPDATE SET nodes=excluded.nodes,metadata_version=excluded.metadata_version`, id, data, row.version); err != nil {
+		return nil, err
+	}
+	return &projectResponse{status: 200, body: coreapi.SiteNavigation{SiteId: id, ProjectId: project, Nodes: nodes}, etag: s.siteNavigationETag(id, row, p.Authorization)}, nil
+}
+
+// navContent is the ADR-021 funnel result for one document identity under the
+// Site default Locale: exact approved revisions and their frozen applicability
+// decide usability; the configured fallback Locale is counted explicitly and
+// never masquerades as a native translation.
+type navContent struct {
+	publishable bool
+	fallback    bool
+	reason      nullable.Nullable[coreapi.NavigationUnusableReason]
+}
+
+func unusable(reason coreapi.NavigationUnusableReason) navContent {
+	return navContent{reason: nullable.NewNullableWithValue(reason)}
+}
+
+func usableNav(fallback bool) navContent {
+	return navContent{publishable: true, fallback: fallback, reason: nullable.NewNullNullable[coreapi.NavigationUnusableReason]()}
+}
+
+// siteNavigationResolution recomputes the builder preview from current state:
+// generated children for Collection references, lost-source states, route
+// conflicts across stored and generated nodes and the source-scope palette.
+// It stores nothing and stays readable on archived Projects.
+func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, error) {
+	project, reject, err := s.siteProject(id)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	p, _, reject, err := s.loadProject(project, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	r, err := s.loadSite(id, p, false)
+	if err != nil {
+		return nil, err
+	}
+	if p.Authorization.Role != "administrator" && r.site.OwnerUserId != s.principal {
+		return problem("FORBIDDEN"), nil
+	}
+	row, err := s.loadSiteNavigation(id, false)
+	if err != nil {
+		return nil, err
+	}
+	nodes := []coreapi.SiteNavigationNode{}
+	if len(row.body) > 2 {
+		if err = json.Unmarshal(row.body, &nodes); err != nil {
+			return nil, err
+		}
+	}
+	stored := make([]navEntry, 0, 16)
+	var walk func(list []coreapi.SiteNavigationNode, depth int)
+	walk = func(list []coreapi.SiteNavigationNode, depth int) {
+		for i := range list {
+			stored = append(stored, navEntry{node: &list[i], depth: depth})
+			children := []coreapi.SiteNavigationNode{}
+			if !list[i].Children.IsNull() {
+				children, _ = list[i].Children.Get()
+			}
+			walk(children, depth+1)
+		}
+	}
+	walk(nodes, 1)
+
+	sources, err := s.loadSiteSources(id, false)
+	if err != nil {
+		return nil, err
+	}
+	sourceEntries := []coreapi.SiteSource{}
+	if len(sources.body) > 2 {
+		if err = json.Unmarshal(sources.body, &sourceEntries); err != nil {
+			return nil, err
+		}
+	}
+	covered := func(spaceId, collectionId string) bool {
+		for _, src := range sourceEntries {
+			if src.SpaceId != coreapi.Id(spaceId) {
+				continue
+			}
+			if src.Kind == "space" {
+				return true
+			}
+			if !src.CollectionId.IsNull() {
+				value, _ := src.CollectionId.Get()
+				if string(value) == collectionId {
+					return true
+				}
+			}
+		}
+		return false
+	}
+
+	defaultKey := normalizeLocale(r.site.Draft.DefaultLocale)
+	fallbackKey := ""
+	if r.site.Draft.MissingLocalePolicy == "fallback" && !r.site.Draft.FallbackLocale.IsNull() {
+		fallbackValue, _ := r.site.Draft.FallbackLocale.Get()
+		fallbackKey = normalizeLocale(fallbackValue)
+	}
+	productVersion := ""
+	if !r.site.Draft.ProductVersionId.IsNull() {
+		productVersion, _ = r.site.Draft.ProductVersionId.Get()
+	}
+
+	// Collect every document identity the preview evaluates: palette scopes,
+	// generated Collection children and manual page links.
+	palette := map[string][]string{}   // scope key -> document ids
+	generated := map[string][]string{} // collection nodeId -> document ids
+	pageDocs := map[string]bool{}
+	archived := map[string]bool{}
+	archivedList := []string{}
+	for _, src := range sourceEntries {
+		key := string(src.Kind) + ":" + string(src.SpaceId) + ":"
+		if !src.CollectionId.IsNull() {
+			value, _ := src.CollectionId.Get()
+			key += string(value)
+		}
+		var lifecycle string
+		err = s.tx.QueryRow(s.ctx, "SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2", src.SpaceId, project).Scan(&lifecycle)
+		if errors.Is(err, pgx.ErrNoRows) {
+			palette[key] = []string{}
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if lifecycle == "archived" {
+			palette[key] = []string{}
+			if !archived[string(src.SpaceId)] {
+				archived[string(src.SpaceId)] = true
+				archivedList = append(archivedList, string(src.SpaceId))
+			}
+			continue
+		}
+		var rows pgx.Rows
+		if src.Kind == "space" {
+			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", src.SpaceId)
+		} else {
+			collection, _ := src.CollectionId.Get()
+			rows, err = s.tx.Query(s.ctx, "SELECT document_id FROM collection_documents WHERE collection_id=$1", collection)
+		}
+		if err != nil {
+			return nil, err
+		}
+		ids := []string{}
+		for rows.Next() {
+			var document string
+			if e := rows.Scan(&document); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			ids = append(ids, document)
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+		palette[key] = ids
+	}
+	for _, e := range stored {
+		if e.node.Kind != "collection" {
+			if e.node.Kind == "page" {
+				if document, ok := navScope(e.node.DocumentId); ok {
+					pageDocs[document] = true
+				}
+			}
+			continue
+		}
+		spaceId, _ := navScope(e.node.SpaceId)
+		var lifecycle string
+		err = s.tx.QueryRow(s.ctx, "SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2", spaceId, project).Scan(&lifecycle)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
+		if lifecycle == "archived" {
+			if !archived[spaceId] {
+				archived[spaceId] = true
+				archivedList = append(archivedList, spaceId)
+			}
+			continue
+		}
+		collection, _ := e.node.CollectionId.Get()
+		rows, err := s.tx.Query(s.ctx, "SELECT document_id FROM collection_documents WHERE collection_id=$1", collection)
+		if err != nil {
+			return nil, err
+		}
+		ids := []string{}
+		for rows.Next() {
+			var document string
+			if e := rows.Scan(&document); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			ids = append(ids, document)
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+		generated[string(e.node.NodeId)] = ids
+	}
+
+	// Variant facts per (normalized Locale, document): editorial state, exact
+	// approved pointer presence, default-Locale title and the frozen
+	// applicability of that approved revision.
+	needed := map[string]bool{}
+	for _, ids := range palette {
+		for _, document := range ids {
+			needed[document] = true
+		}
+	}
+	for _, ids := range generated {
+		for _, document := range ids {
+			needed[document] = true
+		}
+	}
+	for document := range pageDocs {
+		needed[document] = true
+	}
+	ids := make([]string, 0, len(needed))
+	for document := range needed {
+		ids = append(ids, document)
+	}
+	type variantFact struct {
+		state    string
+		approved bool
+		title    string
+	}
+	variants := map[string]map[string]variantFact{}
+	applicable := map[string]map[string]bool{}
+	draftTitles := map[string]map[string]string{}
+	if len(ids) > 0 {
+		rows, err := s.tx.Query(s.ctx, `SELECT dv.document_id,dv.locale,dv.editorial_state,dv.approved_revision,coalesce(dr.title,'') FROM document_variants dv
+ LEFT JOIN document_revisions dr ON dr.document_id=dv.document_id AND dr.locale=dv.locale AND dr.revision_no=dv.approved_revision
+ WHERE dv.document_id = ANY($1) ORDER BY dv.document_id,dv.locale`, ids)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var document, locale, state, title string
+			var approved *int64
+			if e := rows.Scan(&document, &locale, &state, &approved, &title); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			key := normalizeLocale(locale)
+			if variants[key] == nil {
+				variants[key] = map[string]variantFact{}
+			}
+			variants[key][document] = variantFact{state: state, approved: approved != nil, title: title}
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+		rows, err = s.tx.Query(s.ctx, `SELECT dr.document_id,dr.locale,dr.applicable_product_version_ids FROM document_revisions dr
+ JOIN document_variants dv ON dv.document_id=dr.document_id AND dv.locale=dr.locale AND dv.approved_revision=dr.revision_no
+ WHERE dr.document_id = ANY($1)`, ids)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var document, locale string
+			var applicability []byte
+			if e := rows.Scan(&document, &locale, &applicability); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			key := normalizeLocale(locale)
+			if applicable[key] == nil {
+				applicable[key] = map[string]bool{}
+			}
+			if productVersion == "" {
+				applicable[key][document] = true
+				continue
+			}
+			var versions []string
+			if json.Unmarshal(applicability, &versions) == nil {
+				for _, candidate := range versions {
+					if candidate == productVersion {
+						applicable[key][document] = true
+						break
+					}
+				}
+			}
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+		rows, err = s.tx.Query(s.ctx, "SELECT document_id,locale,title FROM document_working_copies WHERE document_id = ANY($1) ORDER BY document_id,locale", ids)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var document, locale, title string
+			if e := rows.Scan(&document, &locale, &title); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			key := normalizeLocale(locale)
+			if draftTitles[key] == nil {
+				draftTitles[key] = map[string]string{}
+			}
+			draftTitles[key][document] = title
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+	}
+	content := func(document string) navContent {
+		fact, has := variants[defaultKey][document]
+		if has && fact.state != "archived" && fact.approved && applicable[defaultKey][document] {
+			return usableNav(false)
+		}
+		if fallbackKey != "" && fallbackKey != defaultKey {
+			if fallback, ok := variants[fallbackKey][document]; ok && fallback.state != "archived" && fallback.approved && applicable[fallbackKey][document] {
+				return usableNav(true)
+			}
+		}
+		switch {
+		case !has:
+			return unusable(coreapi.MissingApprovedTranslation)
+		case fact.state == "archived":
+			return unusable(coreapi.ArchivedVariant)
+		case !fact.approved:
+			return unusable(coreapi.NoApprovedRevision)
+		default:
+			return unusable(coreapi.VersionMismatch)
+		}
+	}
+	// Label cascade: the exact approved revision title that would publish,
+	// then the fallback's approved title, then WorkingCopy draft titles, then
+	// the identity itself. The builder labels what the build would label.
+	navLabel := func(document string) string {
+		if fact, ok := variants[defaultKey][document]; ok && fact.title != "" {
+			return fact.title
+		}
+		if fallbackKey != "" {
+			if fact, ok := variants[fallbackKey][document]; ok && fact.title != "" {
+				return fact.title
+			}
+		}
+		if title, ok := draftTitles[defaultKey][document]; ok && title != "" {
+			return title
+		}
+		keys := make([]string, 0, len(draftTitles))
+		for key := range draftTitles {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		for _, key := range keys {
+			if title, ok := draftTitles[key][document]; ok && title != "" {
+				return title
+			}
+		}
+		return document
+	}
+
+	// Resolve the stored tree depth-first; Collection references gain generated
+	// children and a reference-health state, everything else passes through.
+	conflicts := map[string][]string{}
+	claim := func(route string, nodeId string) {
+		conflicts[route] = append(conflicts[route], nodeId)
+	}
+	lost := []coreapi.NavigationLostSource{}
+	var resolve func(list []coreapi.SiteNavigationNode) ([]coreapi.ResolvedNavigationNode, error)
+	resolve = func(list []coreapi.SiteNavigationNode) ([]coreapi.ResolvedNavigationNode, error) {
+		out := make([]coreapi.ResolvedNavigationNode, 0, len(list))
+		for i := range list {
+			n := &list[i]
+			item := coreapi.ResolvedNavigationNode{
+				Kind: coreapi.ResolvedNavigationNodeKind(n.Kind), NodeId: n.NodeId, Label: n.Label,
+				Route: n.Route, DocumentId: n.DocumentId, SpaceId: n.SpaceId, CollectionId: n.CollectionId,
+				State: coreapi.ResolvedNavigationNodeStateOk, Publishable: false, Fallback: false,
+				UnusableReason: nullable.NewNullNullable[coreapi.NavigationUnusableReason](),
+				Children:       nullable.NewNullNullable[[]coreapi.ResolvedNavigationNode](),
+			}
+			switch n.Kind {
+			case "group":
+				children := []coreapi.SiteNavigationNode{}
+				if !n.Children.IsNull() {
+					children, _ = n.Children.Get()
+				}
+				resolved, err := resolve(children)
+				if err != nil {
+					return nil, err
+				}
+				if len(resolved) > 0 {
+					item.Children = nullable.NewNullableWithValue(resolved)
+				}
+				claim(string(n.Route), string(n.NodeId))
+			case "page":
+				document, _ := navScope(n.DocumentId)
+				state := content(document)
+				item.Publishable, item.Fallback, item.UnusableReason = state.publishable, state.fallback, state.reason
+				claim(string(n.Route), string(n.NodeId))
+			case "collection":
+				spaceId, _ := navScope(n.SpaceId)
+				collectionId, _ := navScope(n.CollectionId)
+				var exists bool
+				if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM collections c JOIN spaces sp ON sp.id=c.space_id WHERE c.id=$1 AND c.space_id=$2 AND sp.project_id=$3)`, collectionId, spaceId, project).Scan(&exists); err != nil {
+					return nil, err
+				}
+				claim(string(n.Route), string(n.NodeId))
+				switch {
+				case !exists:
+					item.State = coreapi.ResolvedNavigationNodeStateMissingCollection
+					lost = append(lost, coreapi.NavigationLostSource{NodeId: n.NodeId, SpaceId: coreapi.Id(spaceId), CollectionId: n.CollectionId, Reason: coreapi.NavigationLostSourceReasonMissingCollection})
+				case archived[spaceId]:
+					item.State = coreapi.ResolvedNavigationNodeStateArchivedSpace
+					lost = append(lost, coreapi.NavigationLostSource{NodeId: n.NodeId, SpaceId: coreapi.Id(spaceId), CollectionId: n.CollectionId, Reason: coreapi.NavigationLostSourceReasonArchivedSpace})
+				case !covered(spaceId, collectionId):
+					item.State = coreapi.ResolvedNavigationNodeStateOutsideSources
+					lost = append(lost, coreapi.NavigationLostSource{NodeId: n.NodeId, SpaceId: coreapi.Id(spaceId), CollectionId: n.CollectionId, Reason: coreapi.NavigationLostSourceReasonOutsideSources})
+				default:
+					ids := generated[string(n.NodeId)]
+					children := make([]coreapi.ResolvedNavigationNode, 0, len(ids))
+					for _, document := range ids {
+						state := content(document)
+						childId := "gen_" + digest(string(n.NodeId) + "/" + document)[:48]
+						child := coreapi.ResolvedNavigationNode{
+							Kind: coreapi.ResolvedNavigationNodeKindPage, NodeId: coreapi.Id(childId),
+							Label: navLabel(document), Route: coreapi.NavigationRoute(string(n.Route) + "/" + document),
+							DocumentId:   nullable.NewNullableWithValue(coreapi.NullableId(document)),
+							SpaceId:      nullable.NewNullNullable[coreapi.NullableId](),
+							CollectionId: nullable.NewNullNullable[coreapi.NullableId](),
+							State:        coreapi.ResolvedNavigationNodeStateOk,
+							Publishable:  state.publishable, Fallback: state.fallback, UnusableReason: state.reason,
+							Children: nullable.NewNullNullable[[]coreapi.ResolvedNavigationNode](),
+						}
+						children = append(children, child)
+						claim(string(child.Route), childId)
+					}
+					item.GeneratedCount = len(children)
+					item.Children = nullable.NewNullableWithValue(children)
+					for _, child := range children {
+						if child.Publishable {
+							item.PublishableCount++
+						}
+					}
+				}
+			}
+			out = append(out, item)
+		}
+		return out, nil
+	}
+	resolved, err := resolve(nodes)
+	if err != nil {
+		return nil, err
+	}
+	conflictList := []coreapi.NavigationRouteConflict{}
+	for route, owners := range conflicts {
+		if len(owners) < 2 {
+			continue
+		}
+		unique := append([]string{}, owners...)
+		sort.Strings(unique)
+		deduped := unique[:0]
+		for i, owner := range unique {
+			if i == 0 || owner != unique[i-1] {
+				deduped = append(deduped, owner)
+			}
+		}
+		nodeIds := make([]coreapi.Id, 0, len(deduped))
+		for _, owner := range deduped {
+			nodeIds = append(nodeIds, coreapi.Id(owner))
+		}
+		conflictList = append(conflictList, coreapi.NavigationRouteConflict{Route: coreapi.NavigationRoute(route), NodeIds: nodeIds})
+	}
+	sort.Slice(conflictList, func(i, j int) bool { return conflictList[i].Route < conflictList[j].Route })
+	available := []coreapi.NavigationAvailableEntry{}
+	for _, src := range sourceEntries {
+		key := string(src.Kind) + ":" + string(src.SpaceId) + ":"
+		if !src.CollectionId.IsNull() {
+			value, _ := src.CollectionId.Get()
+			key += string(value)
+		}
+		entry := coreapi.NavigationAvailableEntry{
+			Kind: coreapi.NavigationAvailableEntryKind(src.Kind), Label: src.Label,
+			SpaceId: src.SpaceId, CollectionId: src.CollectionId, ArchivedSpace: archived[string(src.SpaceId)],
+			Documents: []coreapi.NavigationAvailableDocument{},
+		}
+		for _, document := range palette[key] {
+			state := content(document)
+			entry.Documents = append(entry.Documents, coreapi.NavigationAvailableDocument{
+				DocumentId: coreapi.Id(document), Label: navLabel(document),
+				Publishable: state.publishable, Fallback: state.fallback, UnusableReason: state.reason,
+			})
+		}
+		available = append(available, entry)
+	}
+	return &projectResponse{status: 200, body: coreapi.SiteNavigationResolution{
+		SiteId: id, ProjectId: project,
+		DefaultLocale: r.site.Draft.DefaultLocale, FallbackLocale: r.site.Draft.FallbackLocale,
+		MissingLocalePolicy: coreapi.SiteNavigationResolutionMissingLocalePolicy(r.site.Draft.MissingLocalePolicy),
+		ProductVersionId:    r.site.Draft.ProductVersionId,
+		Nodes:               resolved, Conflicts: conflictList, LostSources: lost,
+		ArchivedSpaces: archivedList, Available: available,
+	}}, nil
+}

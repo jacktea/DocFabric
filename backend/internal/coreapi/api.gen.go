@@ -882,6 +882,69 @@ func (e MalformedProblemType) Valid() bool {
 	}
 }
 
+// Defines values for NavigationAvailableEntryKind.
+const (
+	NavigationAvailableEntryKindCollection NavigationAvailableEntryKind = "collection"
+	NavigationAvailableEntryKindSpace      NavigationAvailableEntryKind = "space"
+)
+
+// Valid indicates whether the value is a known member of the NavigationAvailableEntryKind enum.
+func (e NavigationAvailableEntryKind) Valid() bool {
+	switch e {
+	case NavigationAvailableEntryKindCollection:
+		return true
+	case NavigationAvailableEntryKindSpace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NavigationLostSourceReason.
+const (
+	NavigationLostSourceReasonArchivedSpace     NavigationLostSourceReason = "archived_space"
+	NavigationLostSourceReasonMissingCollection NavigationLostSourceReason = "missing_collection"
+	NavigationLostSourceReasonOutsideSources    NavigationLostSourceReason = "outside_sources"
+)
+
+// Valid indicates whether the value is a known member of the NavigationLostSourceReason enum.
+func (e NavigationLostSourceReason) Valid() bool {
+	switch e {
+	case NavigationLostSourceReasonArchivedSpace:
+		return true
+	case NavigationLostSourceReasonMissingCollection:
+		return true
+	case NavigationLostSourceReasonOutsideSources:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NavigationUnusableReason.
+const (
+	ArchivedVariant            NavigationUnusableReason = "archived_variant"
+	MissingApprovedTranslation NavigationUnusableReason = "missing_approved_translation"
+	NoApprovedRevision         NavigationUnusableReason = "no_approved_revision"
+	VersionMismatch            NavigationUnusableReason = "version_mismatch"
+)
+
+// Valid indicates whether the value is a known member of the NavigationUnusableReason enum.
+func (e NavigationUnusableReason) Valid() bool {
+	switch e {
+	case ArchivedVariant:
+		return true
+	case MissingApprovedTranslation:
+		return true
+	case NoApprovedRevision:
+		return true
+	case VersionMismatch:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for NotFoundProblemCode.
 const (
 	NOTFOUND NotFoundProblemCode = "NOT_FOUND"
@@ -1128,6 +1191,51 @@ func (e PreconditionRequiredProblemType) Valid() bool {
 	}
 }
 
+// Defines values for ResolvedNavigationNodeKind.
+const (
+	ResolvedNavigationNodeKindCollection ResolvedNavigationNodeKind = "collection"
+	ResolvedNavigationNodeKindGroup      ResolvedNavigationNodeKind = "group"
+	ResolvedNavigationNodeKindPage       ResolvedNavigationNodeKind = "page"
+)
+
+// Valid indicates whether the value is a known member of the ResolvedNavigationNodeKind enum.
+func (e ResolvedNavigationNodeKind) Valid() bool {
+	switch e {
+	case ResolvedNavigationNodeKindCollection:
+		return true
+	case ResolvedNavigationNodeKindGroup:
+		return true
+	case ResolvedNavigationNodeKindPage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResolvedNavigationNodeState.
+const (
+	ResolvedNavigationNodeStateArchivedSpace     ResolvedNavigationNodeState = "archived_space"
+	ResolvedNavigationNodeStateMissingCollection ResolvedNavigationNodeState = "missing_collection"
+	ResolvedNavigationNodeStateOk                ResolvedNavigationNodeState = "ok"
+	ResolvedNavigationNodeStateOutsideSources    ResolvedNavigationNodeState = "outside_sources"
+)
+
+// Valid indicates whether the value is a known member of the ResolvedNavigationNodeState enum.
+func (e ResolvedNavigationNodeState) Valid() bool {
+	switch e {
+	case ResolvedNavigationNodeStateArchivedSpace:
+		return true
+	case ResolvedNavigationNodeStateMissingCollection:
+		return true
+	case ResolvedNavigationNodeStateOk:
+		return true
+	case ResolvedNavigationNodeStateOutsideSources:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ResourcePreconditionProblemCode.
 const (
 	RESOURCECONFLICT ResourcePreconditionProblemCode = "RESOURCE_CONFLICT"
@@ -1218,6 +1326,45 @@ func (e SiteDraftMissingLocalePolicy) Valid() bool {
 	case SiteDraftMissingLocalePolicyFallback:
 		return true
 	case SiteDraftMissingLocalePolicyHide:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteNavigationNodeKind.
+const (
+	SiteNavigationNodeKindCollection SiteNavigationNodeKind = "collection"
+	SiteNavigationNodeKindGroup      SiteNavigationNodeKind = "group"
+	SiteNavigationNodeKindPage       SiteNavigationNodeKind = "page"
+)
+
+// Valid indicates whether the value is a known member of the SiteNavigationNodeKind enum.
+func (e SiteNavigationNodeKind) Valid() bool {
+	switch e {
+	case SiteNavigationNodeKindCollection:
+		return true
+	case SiteNavigationNodeKindGroup:
+		return true
+	case SiteNavigationNodeKindPage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteNavigationResolutionMissingLocalePolicy.
+const (
+	SiteNavigationResolutionMissingLocalePolicyFallback SiteNavigationResolutionMissingLocalePolicy = "fallback"
+	SiteNavigationResolutionMissingLocalePolicyHide     SiteNavigationResolutionMissingLocalePolicy = "hide"
+)
+
+// Valid indicates whether the value is a known member of the SiteNavigationResolutionMissingLocalePolicy enum.
+func (e SiteNavigationResolutionMissingLocalePolicy) Valid() bool {
+	switch e {
+	case SiteNavigationResolutionMissingLocalePolicyFallback:
+		return true
+	case SiteNavigationResolutionMissingLocalePolicyHide:
 		return true
 	default:
 		return false
@@ -2505,6 +2652,51 @@ type Membership struct {
 // Name defines model for Name.
 type Name = string
 
+// NavigationAvailableDocument defines model for NavigationAvailableDocument.
+type NavigationAvailableDocument struct {
+	DocumentId     Id                                          `json:"documentId"`
+	Fallback       bool                                        `json:"fallback"`
+	Label          string                                      `json:"label"`
+	Publishable    bool                                        `json:"publishable"`
+	UnusableReason nullable.Nullable[NavigationUnusableReason] `json:"unusableReason"`
+}
+
+// NavigationAvailableEntry defines model for NavigationAvailableEntry.
+type NavigationAvailableEntry struct {
+	ArchivedSpace bool                          `json:"archivedSpace"`
+	CollectionId  nullable.Nullable[NullableId] `json:"collectionId"`
+	Documents     []NavigationAvailableDocument `json:"documents"`
+	Kind          NavigationAvailableEntryKind  `json:"kind"`
+	Label         string                        `json:"label"`
+	SpaceId       Id                            `json:"spaceId"`
+}
+
+// NavigationAvailableEntryKind defines model for NavigationAvailableEntry.Kind.
+type NavigationAvailableEntryKind string
+
+// NavigationLostSource defines model for NavigationLostSource.
+type NavigationLostSource struct {
+	CollectionId nullable.Nullable[NullableId] `json:"collectionId"`
+	NodeId       Id                            `json:"nodeId"`
+	Reason       NavigationLostSourceReason    `json:"reason"`
+	SpaceId      Id                            `json:"spaceId"`
+}
+
+// NavigationLostSourceReason defines model for NavigationLostSource.Reason.
+type NavigationLostSourceReason string
+
+// NavigationRoute defines model for NavigationRoute.
+type NavigationRoute = string
+
+// NavigationRouteConflict defines model for NavigationRouteConflict.
+type NavigationRouteConflict struct {
+	NodeIds []Id            `json:"nodeIds"`
+	Route   NavigationRoute `json:"route"`
+}
+
+// NavigationUnusableReason defines model for NavigationUnusableReason.
+type NavigationUnusableReason string
+
 // NotFoundProblem defines model for NotFoundProblem.
 type NotFoundProblem struct {
 	Code    NotFoundProblemCode   `json:"code"`
@@ -2648,6 +2840,11 @@ type ReplaceAsset struct {
 	MediaType MediaType `json:"mediaType"`
 }
 
+// ReplaceSiteNavigation defines model for ReplaceSiteNavigation.
+type ReplaceSiteNavigation struct {
+	Nodes []SiteNavigationNode `json:"nodes"`
+}
+
 // ReplaceSitePins defines model for ReplaceSitePins.
 type ReplaceSitePins struct {
 	SiteIds []Id `json:"siteIds"`
@@ -2657,6 +2854,30 @@ type ReplaceSitePins struct {
 type ReplaceSiteSources struct {
 	Sources []SiteSource `json:"sources"`
 }
+
+// ResolvedNavigationNode defines model for ResolvedNavigationNode.
+type ResolvedNavigationNode struct {
+	Children         nullable.Nullable[[]ResolvedNavigationNode] `json:"children"`
+	CollectionId     nullable.Nullable[NullableId]               `json:"collectionId"`
+	DocumentId       nullable.Nullable[NullableId]               `json:"documentId"`
+	Fallback         bool                                        `json:"fallback"`
+	GeneratedCount   int                                         `json:"generatedCount"`
+	Kind             ResolvedNavigationNodeKind                  `json:"kind"`
+	Label            string                                      `json:"label"`
+	NodeId           Id                                          `json:"nodeId"`
+	Publishable      bool                                        `json:"publishable"`
+	PublishableCount int                                         `json:"publishableCount"`
+	Route            NavigationRoute                             `json:"route"`
+	SpaceId          nullable.Nullable[NullableId]               `json:"spaceId"`
+	State            ResolvedNavigationNodeState                 `json:"state"`
+	UnusableReason   nullable.Nullable[NavigationUnusableReason] `json:"unusableReason"`
+}
+
+// ResolvedNavigationNodeKind defines model for ResolvedNavigationNode.Kind.
+type ResolvedNavigationNodeKind string
+
+// ResolvedNavigationNodeState defines model for ResolvedNavigationNode.State.
+type ResolvedNavigationNodeState string
 
 // ResourcePreconditionProblem defines model for ResourcePreconditionProblem.
 type ResourcePreconditionProblem struct {
@@ -2780,6 +3001,48 @@ type SiteList struct {
 	Items      []Site                    `json:"items"`
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
 }
+
+// SiteNavigation defines model for SiteNavigation.
+type SiteNavigation struct {
+	Nodes     []SiteNavigationNode `json:"nodes"`
+	ProjectId Id                   `json:"projectId"`
+	SiteId    Id                   `json:"siteId"`
+}
+
+// SiteNavigationNode defines model for SiteNavigationNode.
+type SiteNavigationNode struct {
+	Children     nullable.Nullable[[]SiteNavigationNode] `json:"children"`
+	CollectionId nullable.Nullable[NullableId]           `json:"collectionId"`
+	DocumentId   nullable.Nullable[NullableId]           `json:"documentId"`
+	Kind         SiteNavigationNodeKind                  `json:"kind"`
+	Label        string                                  `json:"label"`
+	NodeId       Id                                      `json:"nodeId"`
+	Route        NavigationRoute                         `json:"route"`
+	SpaceId      nullable.Nullable[NullableId]           `json:"spaceId"`
+}
+
+// SiteNavigationNodeKind defines model for SiteNavigationNode.Kind.
+type SiteNavigationNodeKind string
+
+// SiteNavigationResolution defines model for SiteNavigationResolution.
+type SiteNavigationResolution struct {
+	ArchivedSpaces []Id                       `json:"archivedSpaces"`
+	Available      []NavigationAvailableEntry `json:"available"`
+	Conflicts      []NavigationRouteConflict  `json:"conflicts"`
+
+	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	DefaultLocale       Locale                                      `json:"defaultLocale"`
+	FallbackLocale      nullable.Nullable[Locale]                   `json:"fallbackLocale"`
+	LostSources         []NavigationLostSource                      `json:"lostSources"`
+	MissingLocalePolicy SiteNavigationResolutionMissingLocalePolicy `json:"missingLocalePolicy"`
+	Nodes               []ResolvedNavigationNode                    `json:"nodes"`
+	ProductVersionId    nullable.Nullable[NullableId]               `json:"productVersionId"`
+	ProjectId           Id                                          `json:"projectId"`
+	SiteId              Id                                          `json:"siteId"`
+}
+
+// SiteNavigationResolutionMissingLocalePolicy defines model for SiteNavigationResolution.MissingLocalePolicy.
+type SiteNavigationResolutionMissingLocalePolicy string
 
 // SitePins defines model for SitePins.
 type SitePins struct {
@@ -3414,6 +3677,12 @@ type SaveSiteDraftParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// ReplaceSiteNavigationParams defines parameters for ReplaceSiteNavigation.
+type ReplaceSiteNavigationParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // ReplaceSiteSourcesParams defines parameters for ReplaceSiteSources.
 type ReplaceSiteSourcesParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -3588,6 +3857,9 @@ type UpdateSiteJSONRequestBody = UpdateSite
 
 // SaveSiteDraftJSONRequestBody defines body for SaveSiteDraft for application/json ContentType.
 type SaveSiteDraftJSONRequestBody = SiteDraft
+
+// ReplaceSiteNavigationJSONRequestBody defines body for ReplaceSiteNavigation for application/json ContentType.
+type ReplaceSiteNavigationJSONRequestBody = ReplaceSiteNavigation
 
 // ReplaceSiteSourcesJSONRequestBody defines body for ReplaceSiteSources for application/json ContentType.
 type ReplaceSiteSourcesJSONRequestBody = ReplaceSiteSources
@@ -5432,6 +5704,15 @@ type ServerInterface interface {
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(w http.ResponseWriter, r *http.Request, siteId Id, params SaveSiteDraftParams)
+	// GetSiteNavigation getSiteNavigation (P3-T003)
+	// (GET /sites/{siteId}/navigation)
+	GetSiteNavigation(w http.ResponseWriter, r *http.Request, siteId Id)
+	// ReplaceSiteNavigation replaceSiteNavigation (P3-T003)
+	// (PUT /sites/{siteId}/navigation)
+	ReplaceSiteNavigation(w http.ResponseWriter, r *http.Request, siteId Id, params ReplaceSiteNavigationParams)
+	// ResolveSiteNavigation resolveSiteNavigation (P3-T003)
+	// (GET /sites/{siteId}/navigation/resolution)
+	ResolveSiteNavigation(w http.ResponseWriter, r *http.Request, siteId Id)
 	// GetSiteSources getSiteSources (P3-T002)
 	// (GET /sites/{siteId}/sources)
 	GetSiteSources(w http.ResponseWriter, r *http.Request, siteId Id)
@@ -7537,6 +7818,112 @@ func (siw *ServerInterfaceWrapper) SaveSiteDraft(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// GetSiteNavigation operation middleware
+func (siw *ServerInterfaceWrapper) GetSiteNavigation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSiteNavigation(w, r, siteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReplaceSiteNavigation operation middleware
+func (siw *ServerInterfaceWrapper) ReplaceSiteNavigation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReplaceSiteNavigationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReplaceSiteNavigation(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResolveSiteNavigation operation middleware
+func (siw *ServerInterfaceWrapper) ResolveSiteNavigation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResolveSiteNavigation(w, r, siteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSiteSources operation middleware
 func (siw *ServerInterfaceWrapper) GetSiteSources(w http.ResponseWriter, r *http.Request) {
 
@@ -8761,6 +9148,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}", wrapper.GetSite)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/sites/{siteId}", wrapper.UpdateSite)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/draft", wrapper.SaveSiteDraft)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/navigation", wrapper.GetSiteNavigation)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/navigation", wrapper.ReplaceSiteNavigation)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/navigation/resolution", wrapper.ResolveSiteNavigation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.GetSiteSources)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.ReplaceSiteSources)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources/resolution", wrapper.ResolveSiteSources)
@@ -14270,6 +14660,411 @@ func (response SaveSiteDraft428ApplicationProblemPlusJSONResponse) VisitSaveSite
 	return err
 }
 
+type GetSiteNavigationRequestObject struct {
+	SiteId Id `json:"siteId"`
+}
+
+type GetSiteNavigationResponseObject interface {
+	VisitGetSiteNavigationResponse(w http.ResponseWriter) error
+}
+
+type GetSiteNavigation200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetSiteNavigation200JSONResponse struct {
+	Body    SiteNavigation
+	Headers GetSiteNavigation200ResponseHeaders
+}
+
+func (response GetSiteNavigation200JSONResponse) VisitGetSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteNavigation400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteNavigation400ApplicationProblemPlusJSONResponse) VisitGetSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteNavigation401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteNavigation401ApplicationProblemPlusJSONResponse) VisitGetSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteNavigation403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteNavigation403ApplicationProblemPlusJSONResponse) VisitGetSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteNavigation404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteNavigation404ApplicationProblemPlusJSONResponse) VisitGetSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteNavigation422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteNavigation422ApplicationProblemPlusJSONResponse) VisitGetSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteNavigationRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params ReplaceSiteNavigationParams
+	Body   *ReplaceSiteNavigationJSONRequestBody
+}
+
+type ReplaceSiteNavigationResponseObject interface {
+	VisitReplaceSiteNavigationResponse(w http.ResponseWriter) error
+}
+
+type ReplaceSiteNavigation200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ReplaceSiteNavigation200JSONResponse struct {
+	Body    SiteNavigation
+	Headers ReplaceSiteNavigation200ResponseHeaders
+}
+
+func (response ReplaceSiteNavigation200JSONResponse) VisitReplaceSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteNavigation400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteNavigation400ApplicationProblemPlusJSONResponse) VisitReplaceSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteNavigation401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteNavigation401ApplicationProblemPlusJSONResponse) VisitReplaceSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteNavigation403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteNavigation403ApplicationProblemPlusJSONResponse) VisitReplaceSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteNavigation404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteNavigation404ApplicationProblemPlusJSONResponse) VisitReplaceSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteNavigation409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteNavigation409ApplicationProblemPlusJSONResponse) VisitReplaceSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteNavigation412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteNavigation412ApplicationProblemPlusJSONResponse) VisitReplaceSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteNavigation422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteNavigation422ApplicationProblemPlusJSONResponse) VisitReplaceSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteNavigation428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteNavigation428ApplicationProblemPlusJSONResponse) VisitReplaceSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteNavigationRequestObject struct {
+	SiteId Id `json:"siteId"`
+}
+
+type ResolveSiteNavigationResponseObject interface {
+	VisitResolveSiteNavigationResponse(w http.ResponseWriter) error
+}
+
+type ResolveSiteNavigation200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ResolveSiteNavigation200JSONResponse struct {
+	Body    SiteNavigationResolution
+	Headers ResolveSiteNavigation200ResponseHeaders
+}
+
+func (response ResolveSiteNavigation200JSONResponse) VisitResolveSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteNavigation400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteNavigation400ApplicationProblemPlusJSONResponse) VisitResolveSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteNavigation401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteNavigation401ApplicationProblemPlusJSONResponse) VisitResolveSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteNavigation403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteNavigation403ApplicationProblemPlusJSONResponse) VisitResolveSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteNavigation404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteNavigation404ApplicationProblemPlusJSONResponse) VisitResolveSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteNavigation422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteNavigation422ApplicationProblemPlusJSONResponse) VisitResolveSiteNavigationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSiteSourcesRequestObject struct {
 	SiteId Id `json:"siteId"`
 }
@@ -17138,6 +17933,15 @@ type StrictServerInterface interface {
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(ctx context.Context, request SaveSiteDraftRequestObject) (SaveSiteDraftResponseObject, error)
+	// GetSiteNavigation getSiteNavigation (P3-T003)
+	// (GET /sites/{siteId}/navigation)
+	GetSiteNavigation(ctx context.Context, request GetSiteNavigationRequestObject) (GetSiteNavigationResponseObject, error)
+	// ReplaceSiteNavigation replaceSiteNavigation (P3-T003)
+	// (PUT /sites/{siteId}/navigation)
+	ReplaceSiteNavigation(ctx context.Context, request ReplaceSiteNavigationRequestObject) (ReplaceSiteNavigationResponseObject, error)
+	// ResolveSiteNavigation resolveSiteNavigation (P3-T003)
+	// (GET /sites/{siteId}/navigation/resolution)
+	ResolveSiteNavigation(ctx context.Context, request ResolveSiteNavigationRequestObject) (ResolveSiteNavigationResponseObject, error)
 	// GetSiteSources getSiteSources (P3-T002)
 	// (GET /sites/{siteId}/sources)
 	GetSiteSources(ctx context.Context, request GetSiteSourcesRequestObject) (GetSiteSourcesResponseObject, error)
@@ -18403,6 +19207,92 @@ func (sh *strictHandler) SaveSiteDraft(w http.ResponseWriter, r *http.Request, s
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SaveSiteDraftResponseObject); ok {
 		if err := validResponse.VisitSaveSiteDraftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSiteNavigation operation middleware
+func (sh *strictHandler) GetSiteNavigation(w http.ResponseWriter, r *http.Request, siteId Id) {
+	var request GetSiteNavigationRequestObject
+
+	request.SiteId = siteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSiteNavigation(ctx, request.(GetSiteNavigationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSiteNavigation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSiteNavigationResponseObject); ok {
+		if err := validResponse.VisitGetSiteNavigationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReplaceSiteNavigation operation middleware
+func (sh *strictHandler) ReplaceSiteNavigation(w http.ResponseWriter, r *http.Request, siteId Id, params ReplaceSiteNavigationParams) {
+	var request ReplaceSiteNavigationRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	var body ReplaceSiteNavigationJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReplaceSiteNavigation(ctx, request.(ReplaceSiteNavigationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReplaceSiteNavigation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReplaceSiteNavigationResponseObject); ok {
+		if err := validResponse.VisitReplaceSiteNavigationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResolveSiteNavigation operation middleware
+func (sh *strictHandler) ResolveSiteNavigation(w http.ResponseWriter, r *http.Request, siteId Id) {
+	var request ResolveSiteNavigationRequestObject
+
+	request.SiteId = siteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResolveSiteNavigation(ctx, request.(ResolveSiteNavigationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResolveSiteNavigation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResolveSiteNavigationResponseObject); ok {
+		if err := validResponse.VisitResolveSiteNavigationResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

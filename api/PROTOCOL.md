@@ -1,5 +1,48 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T003 Site navigation builder
+
+OpenAPI 0.14.0 adds getSiteNavigation/replaceSiteNavigation on
+`/sites/{siteId}/navigation` and resolveSiteNavigation on
+`/sites/{siteId}/navigation/resolution` (36 paths / 62 operations). The
+navigation is Site draft configuration: an ordered tree of at most 200 stored
+nodes at most four deep, each `{kind,nodeId,label,route,…}` where `group`
+carries a `children` array, `page` pins a same-Project `documentId` and
+`collection` names one Collection inside the same Space and Project as the
+Site — its children are never stored and are generated read-only at
+resolution/build time. Node ids are stable and tree-unique; every stored node
+owns an explicit route matching the Publication V1 route pattern and the
+reserved home route `/` is never claimable. Duplicate stored routes, illegal
+shapes and out-of-Project references are uniform 422. Replacing requires
+administrator or the currently admitted Site owner — the same admission as
+saving the draft — under the row's own strong If-Match (428 missing, 400
+malformed, 412 stale) and 409 on an archived Project/Site; it touches only
+the Site's navigation row, emits one metadata-only `site-navigation-replace`
+event with paired audit in the same transaction, never mutates Spaces,
+Collections, Documents, WorkingCopies or the current Publication, and
+rejected replacements leave no partial rows, audit or outbox records.
+
+`resolveSiteNavigation` is a stored-state-free recomputation usable while the
+Project is archived. Collection references generate children whose route is
+`collection.route + "/" + documentId` (the contract has no document slug —
+prettier paths require converting the reference to a manual subtree) and
+whose label comes from the default-Locale variant title. Per generated or
+manual page node the funnel reuses ADR-021 semantics for the Site's default
+Locale: `publishable` with explicit `fallback` and an `unusableReason` of
+`missing_approved_translation` / `no_approved_revision` / `version_mismatch`
+/ `archived_variant`, consuming only exact `approved_revision` pointers and
+their frozen applicability. Lost sources stay observable: a Collection
+reference reports `archived_space` (Space joins `archivedSpaces` and is
+excluded), `outside_sources` (the scope is no longer covered by the Site's
+configured sources) or `missing_collection`, and each entry is listed in
+`lostSources`. `conflicts` lists routes claimed by more than one stored or
+generated node — manual duplicates are already blocked at write time, so
+conflicts here derive from dynamic generation and are warnings to resolve by
+converting the reference or moving the subtree. `available` lists each
+configured source scope's deduplicated documents with the same publishability
+funnel, feeding the builder's palette; admission matches the sources read so
+restricted-Space titles never reach ordinary members.
+
 ## P3-T002 Site content sources and locale resolution
 
 OpenAPI 0.13.0 adds getSiteSources/replaceSiteSources on

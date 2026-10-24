@@ -334,7 +334,7 @@ try {
     await page.screenshot({
       path: path.join(
         output,
-        `${name.startsWith("sources-") ? "P3-T002" : "P3-T001"}-${name}.png`,
+        `${name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : "P3-T001"}-${name}.png`,
       ),
       fullPage: true,
     });
@@ -810,6 +810,256 @@ try {
     await screenshot("sources-" + width);
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
+  // P3-T003: draft navigation builder — manual nodes, read-only generated
+  // children, write-time route blocking, convert-to-manual, 412 retention,
+  // lost-source states and zero Space-structure mutation, all on real Core.
+  query(
+    "INSERT INTO collections(id,space_id,name) VALUES('p3c2','p3s1','集合B');",
+  );
+  const beforeNav = query(
+    `SELECT (SELECT count(*) FROM spaces)||'|'||(SELECT count(*) FROM collections)||'|'||
+            (SELECT count(*) FROM documents)||'|'||(SELECT count(*) FROM collection_documents)`,
+  );
+  await page.getByRole("button", { name: "导航", exact: true }).click();
+  await page
+    .getByText("导航为空。从可用内容添加文档链接或集合引用开始。", {
+      exact: true,
+    })
+    .waitFor();
+  await page
+    .getByText("生成页面 · 站点主页面 · 只读", { exact: true })
+    .waitFor();
+  await screenshot("nav-empty");
+  // Palette mirrors the site sources: the archived Space is excluded loudly.
+  await page.getByText("归档候选（已归档 · 排除）", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "＋ 添加分组", exact: true }).click();
+  await page
+    .locator("[role=tree] button", { hasText: "新分组" })
+    .first()
+    .click();
+  await page.getByLabel("导航显示标题", { exact: true }).fill("快速开始");
+  await page
+    .getByLabel("访问路径（Route / Slug）", { exact: true })
+    .fill("/getting-started");
+  await page
+    .getByLabel("选择要链接的文档", { exact: true })
+    .selectOption({ label: "指南" });
+  await page.locator("[role=tree] button", { hasText: "指南" }).first().click();
+  await page
+    .getByLabel("访问路径（Route / Slug）", { exact: true })
+    .fill("/guide");
+  await page
+    .getByLabel("选择要链接的文档", { exact: true })
+    .selectOption({ label: "q3（不可发布）" });
+  await page.getByText("尚无已批准修订", { exact: true }).first().waitFor();
+  await page.getByLabel("选择要引用的集合", { exact: true }).selectOption({
+    label: "其他页面保存 / 管理员指南",
+  });
+  // Duplicate stored routes are blocked client-side and would be a 422 server-side.
+  await page.locator("[role=tree] button", { hasText: "q3" }).first().click();
+  await page
+    .getByLabel("访问路径（Route / Slug）", { exact: true })
+    .fill("/getting-started");
+  await page
+    .getByText(/路由与 .+ 重复/)
+    .first()
+    .waitFor();
+  assert(
+    await page
+      .getByRole("button", { name: "保存导航草稿", exact: true })
+      .isDisabled(),
+  );
+  await screenshot("nav-conflict-draft");
+  await page
+    .getByLabel("访问路径（Route / Slug）", { exact: true })
+    .fill("/reference");
+  // Save the draft navigation; the follow-up resolution preview is a server
+  // recompute, so the freshly saved reference gains its generated counts now.
+  await page.getByRole("button", { name: "保存导航草稿", exact: true }).click();
+  await page
+    .getByText("按集合动态解析 1 篇 · 可发布 1", { exact: true })
+    .waitFor();
+  await page.getByText("只读生成", { exact: true }).waitFor();
+  await screenshot("nav-dynamic");
+  await page
+    .getByText("导航已保存到站点草稿；当前 Publication 保持不变。", {
+      exact: true,
+    })
+    .waitFor();
+  await screenshot("nav-configured");
+  const savedNav = await (
+    await contractFetch(base + "/sites/" + site.siteId + "/navigation", {
+      headers: auth,
+    })
+  ).json();
+  assert.equal(savedNav.nodes.length, 4, "group + three top-level entries");
+  assert.equal(
+    query(
+      "SELECT count(*) FROM outbox_events e JOIN core_change_audit a ON a.event_id=e.id WHERE e.project_id='project-airplm' AND e.payload->>'operation'='site-navigation-replace' AND e.payload->'target'->>'kind'='site_navigation'",
+    ),
+    "1",
+  );
+  assert.equal(
+    query(
+      "SELECT count(*) FROM site_navigation WHERE metadata_version IS NOT NULL",
+    ),
+    "1",
+  );
+  // Generated children are read-only; editing means converting the reference.
+  await page
+    .locator("[role=tree] button", { hasText: "快速上手" })
+    .first()
+    .click();
+  await page
+    .getByText(
+      "当前节点由集合引用动态生成，不可直接修改标题、路由或排序；如需自定义，请转换上级集合引用为手动导航。",
+      { exact: false },
+    )
+    .first()
+    .waitFor();
+  await page
+    .locator("[role=tree] button", { hasText: "管理员指南" })
+    .first()
+    .click();
+  await page
+    .getByRole("button", { name: "转换为手动导航", exact: true })
+    .click();
+  await page
+    .getByText("按集合动态解析", { exact: false })
+    .waitFor({ state: "detached" });
+  await screenshot("nav-converted");
+  await page.getByRole("button", { name: "保存导航草稿", exact: true }).click();
+  await page
+    .getByText("导航已保存到站点草稿；当前 Publication 保持不变。", {
+      exact: true,
+    })
+    .waitFor();
+  const manualNav = await (
+    await contractFetch(base + "/sites/" + site.siteId + "/navigation", {
+      headers: auth,
+    })
+  ).json();
+  const converted = manualNav.nodes.find(
+    (/** @type {any} */ n) => n.collectionId !== null,
+  );
+  assert.equal(converted, undefined, "the reference became a manual subtree");
+  // Local edits survive a real 412; recovery requires an explicit reload.
+  await page.getByRole("button", { name: "导航", exact: true }).click();
+  await page
+    .locator("[role=tree] button", { hasText: "快速开始" })
+    .first()
+    .click();
+  await page.getByLabel("导航显示标题", { exact: true }).fill("本地冲突导航");
+  const navNow = await contractFetch(
+    base + "/sites/" + site.siteId + "/navigation",
+    { headers: auth },
+  );
+  const remoteNav = (await navNow.json()).nodes;
+  remoteNav[0].label = "其他页面保存";
+  assert.equal(
+    (
+      await contractFetch(base + "/sites/" + site.siteId + "/navigation", {
+        method: "PUT",
+        headers: { ...auth, "If-Match": navNow.headers.get("etag") ?? "" },
+        body: JSON.stringify({ nodes: remoteNav }),
+      })
+    ).status,
+    200,
+  );
+  await page.getByRole("button", { name: "保存导航草稿", exact: true }).click();
+  await page
+    .getByText("服务器上的导航草稿已变化，本地输入已保留。", { exact: false })
+    .waitFor();
+  assert.equal(
+    await page.getByLabel("导航显示标题", { exact: true }).inputValue(),
+    "本地冲突导航",
+  );
+  await screenshot("nav-conflict");
+  await page.getByRole("button", { name: "重新加载", exact: true }).click();
+  await page
+    .locator("[role=tree] button", { hasText: "其他页面保存" })
+    .first()
+    .waitFor();
+  // A reference the current sources cover resolves fine; dropping the Space
+  // source will strand it — a lost source the builder must surface loudly
+  // instead of silently resolving to nothing.
+  await page.getByLabel("选择要引用的集合", { exact: true }).selectOption({
+    label: "其他页面保存 / 集合B",
+  });
+  await page.getByRole("button", { name: "保存导航草稿", exact: true }).click();
+  await page
+    .getByText("导航已保存到站点草稿；当前 Publication 保持不变。", {
+      exact: true,
+    })
+    .waitFor();
+  const sourcesForStrand = await contractFetch(
+    base + "/sites/" + site.siteId + "/sources",
+    { headers: auth },
+  );
+  const strandSources = (await sourcesForStrand.json()).sources.filter(
+    (/** @type {any} */ s) => s.kind === "collection",
+  );
+  assert.equal(
+    (
+      await contractFetch(base + "/sites/" + site.siteId + "/sources", {
+        method: "PUT",
+        headers: {
+          ...auth,
+          "If-Match": sourcesForStrand.headers.get("etag") ?? "",
+        },
+        body: JSON.stringify({ sources: strandSources }),
+      })
+    ).status,
+    200,
+  );
+  await page.getByRole("button", { name: "概览", exact: true }).click();
+  await page.getByRole("button", { name: "导航", exact: true }).click();
+  await page
+    .getByText("来源已不在站点内容来源范围 · 来源丢失", { exact: true })
+    .first()
+    .waitFor();
+  await screenshot("nav-lost-source");
+  const strandResolution = await (
+    await contractFetch(
+      base + "/sites/" + site.siteId + "/navigation/resolution",
+      { headers: auth },
+    )
+  ).json();
+  assert.equal(strandResolution.lostSources.length, 1);
+  assert.equal(strandResolution.lostSources[0].reason, "outside_sources");
+  assert.equal(strandResolution.conflicts.length, 0);
+  for (const width of [1440, 1024, 768]) {
+    await page.setViewportSize({ width, height: 1000 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await screenshot("nav-" + width);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  // Viewer admission matches the sources read: the whole tab is refused.
+  await openAs("sites?siteId=" + site.siteId, viewer.bearerToken);
+  await page
+    .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "导航", exact: true }).click();
+  await page.getByText("当前账号无访问权限", { exact: true }).waitFor();
+  await screenshot("nav-forbidden");
+  await openAs("sites?siteId=" + site.siteId);
+  await page
+    .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "导航", exact: true }).click();
+  await page.getByText("其他页面保存", { exact: true }).first().waitFor();
+  assert.equal(
+    query(
+      `SELECT (SELECT count(*) FROM spaces)||'|'||(SELECT count(*) FROM collections)||'|'||
+              (SELECT count(*) FROM documents)||'|'||(SELECT count(*) FROM collection_documents)`,
+    ),
+    beforeNav,
+    "navigation editing must never mutate Space structure or content",
+  );
   await openAs("sites", outsider.bearerToken);
   await page.getByText("无法打开发布站点", { exact: true }).waitFor();
   await screenshot("masked-404");
@@ -847,7 +1097,7 @@ try {
   await screenshot("archived");
   assert.deepEqual(errors, []);
   console.log(
-    `PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; ${captures} formal request/response exchanges; credentials omitted.`,
+    `PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; P3-T003 navigation build/save, dynamic read-only children, convert-to-manual, draft route-conflict blocking, 412 retention, lost-source state on uncovered references, viewer 403 and zero Space-structure mutation; ${captures} formal request/response exchanges; credentials omitted.`,
   );
 } catch (error) {
   const failedPage = browser?.contexts()[0]?.pages()[0];

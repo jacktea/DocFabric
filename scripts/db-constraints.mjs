@@ -35,6 +35,7 @@ const guards = [
   "sites_identity_guard",
   "site_pin_scope",
   "site_source_scope",
+  "site_navigation_shape",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -169,6 +170,103 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
     ),
     /Space sources carry no Collection/,
   );
+  // P3-T003 navigation shape guards: bounded tree, unique ids/routes, kind
+  // shape and same-Project references — trusted direct SQL included.
+  query(
+    db,
+    `INSERT INTO site_navigation(site_id,nodes,metadata_version) VALUES ('site_a',
+      '[{"kind":"group","nodeId":"n_root","label":"快速开始","route":"/getting-started",
+         "children":[{"kind":"page","nodeId":"n_overview","label":"产品介绍","route":"/getting-started/overview","children":null,"documentId":"doc","spaceId":null,"collectionId":null}],
+         "documentId":null,"spaceId":null,"collectionId":null},
+        {"kind":"collection","nodeId":"n_admin","label":"管理员指南","route":"/admin","children":null,"documentId":null,"spaceId":"space","collectionId":"col_a"}]'::jsonb,
+      'nav0');`,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_navigation SET nodes='[{"kind":"page","nodeId":"n1","label":"A","route":"/same","children":null,"documentId":"doc","spaceId":null,"collectionId":null},{"kind":"page","nodeId":"n2","label":"B","route":"/same","children":null,"documentId":"doc","spaceId":null,"collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /routes are tree-unique/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_navigation SET nodes='[{"kind":"page","nodeId":"n1","label":"A","route":"/one","children":null,"documentId":"doc","spaceId":null,"collectionId":null},{"kind":"page","nodeId":"n1","label":"B","route":"/two","children":null,"documentId":"doc","spaceId":null,"collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /node ids are tree-unique/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_navigation SET nodes='[{"kind":"page","nodeId":"n1","label":"Home","route":"/","children":null,"documentId":"doc","spaceId":null,"collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /non-home route/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_navigation SET nodes='[{"kind":"folder","nodeId":"n1","label":"A","route":"/a","children":null,"documentId":null,"spaceId":null,"collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /Unknown navigation node kind/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_navigation SET nodes='[{"kind":"page","nodeId":"n1","label":"X","route":"/x","children":null,"documentId":"doc2","spaceId":null,"collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /Page nodes link a Document of the Site Project/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_navigation SET nodes='[{"kind":"collection","nodeId":"n1","label":"C","route":"/c","children":null,"documentId":null,"spaceId":"space2","collectionId":"col_a"}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /Collection references name a Collection in the named Space/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_navigation SET nodes='[{"kind":"collection","nodeId":"n1","label":"C","route":"/c","children":null,"documentId":null,"spaceId":"space3","collectionId":"col_c"}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /Collection references name a Collection in the named Space/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_navigation SET nodes='[{"kind":"group","nodeId":"g1","label":"G","route":"/g","children":[{"kind":"group","nodeId":"g2","label":"G","route":"/g/h","children":[{"kind":"group","nodeId":"g3","label":"G","route":"/g/h/i","children":[{"kind":"group","nodeId":"g4","label":"G","route":"/g/h/i/j","children":[{"kind":"page","nodeId":"p5","label":"Deep","route":"/g/h/i/j/k","children":null,"documentId":"doc","spaceId":null,"collectionId":null}],"documentId":null,"spaceId":null,"collectionId":null}],"documentId":null,"spaceId":null,"collectionId":null}],"documentId":null,"spaceId":null,"collectionId":null}],"documentId":null,"spaceId":null,"collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /depth is bounded at 4/,
+  );
+  {
+    const many = Array.from({ length: 201 }, (_, i) =>
+      JSON.stringify({
+        kind: "page",
+        nodeId: `n${i}`,
+        label: `L${i}`,
+        route: `/p${i}`,
+        children: null,
+        documentId: "doc",
+        spaceId: null,
+        collectionId: null,
+      }),
+    ).join(",");
+    assert.match(
+      query(
+        db,
+        `UPDATE site_navigation SET nodes='[${many}]'::jsonb WHERE site_id='site_a'`,
+        false,
+      ),
+      /bounded at 200 nodes/,
+    );
+  }
   // Ownership and scoping.
   assert.match(
     query(
@@ -683,14 +781,14 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b48\b/, // Includes 0017 Site source storage.
+      /\b49\b/, // Includes 0018 Site navigation storage.
     );
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "21",
+      "22",
     );
     suite(db);
     console.log(

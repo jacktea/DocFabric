@@ -97,6 +97,7 @@ export function checkResponseSemantics(operation, status, input) {
         "saveSiteDraft",
         "replaceSitePins",
         "replaceSiteSources",
+        "replaceSiteNavigation",
         "updateProject",
         "updateSpace",
         "updateCollection",
@@ -238,6 +239,9 @@ export function validateExchange(api, exchange) {
         "getSiteSources",
         "replaceSiteSources",
         "resolveSiteSources",
+        "getSiteNavigation",
+        "replaceSiteNavigation",
+        "resolveSiteNavigation",
       ].includes(operationId) &&
       body.siteId !== request.path?.siteId
     )
@@ -252,6 +256,11 @@ export function validateExchange(api, exchange) {
       canonical(body.sources) !== canonical(request.body?.sources)
     )
       errors.push("Site sources mismatch");
+    if (
+      operationId === "replaceSiteNavigation" &&
+      canonical(body.nodes) !== canonical(request.body?.nodes)
+    )
+      errors.push("Site navigation mismatch");
     if (
       operationId === "createSite" &&
       (body.draft.name !== request.body?.name ||

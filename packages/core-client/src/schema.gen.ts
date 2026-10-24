@@ -97,6 +97,45 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/sites/{siteId}/navigation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** getSiteNavigation (P3-T003) */
+    get: operations["getSiteNavigation"];
+    /** replaceSiteNavigation (P3-T003) */
+    put: operations["replaceSiteNavigation"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/navigation/resolution": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** resolveSiteNavigation (P3-T003) */
+    get: operations["resolveSiteNavigation"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/site-pins": {
     parameters: {
       query?: never;
@@ -1564,6 +1603,91 @@ export interface components {
       sources: components["schemas"]["SiteSourceResolutionEntry"][];
       locales: components["schemas"]["LocaleResolution"][];
     };
+    NavigationRoute: string;
+    /** @enum {string} */
+    NavigationUnusableReason:
+      | "missing_approved_translation"
+      | "no_approved_revision"
+      | "version_mismatch"
+      | "archived_variant";
+    SiteNavigationNode: {
+      /** @enum {string} */
+      kind: "group" | "page" | "collection";
+      nodeId: components["schemas"]["Id"];
+      label: string;
+      route: components["schemas"]["NavigationRoute"];
+      children: components["schemas"]["SiteNavigationNode"][] | null;
+      documentId: components["schemas"]["NullableId"];
+      spaceId: components["schemas"]["NullableId"];
+      collectionId: components["schemas"]["NullableId"];
+    } & (unknown & unknown & unknown);
+    ReplaceSiteNavigation: {
+      nodes: components["schemas"]["SiteNavigationNode"][];
+    };
+    SiteNavigation: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      nodes: components["schemas"]["SiteNavigationNode"][];
+    };
+    ResolvedNavigationNode: {
+      /** @enum {string} */
+      kind: "group" | "page" | "collection";
+      nodeId: components["schemas"]["Id"];
+      label: string;
+      route: components["schemas"]["NavigationRoute"];
+      children: components["schemas"]["ResolvedNavigationNode"][] | null;
+      documentId: components["schemas"]["NullableId"];
+      spaceId: components["schemas"]["NullableId"];
+      collectionId: components["schemas"]["NullableId"];
+      /** @enum {string} */
+      state: "ok" | "archived_space" | "outside_sources" | "missing_collection";
+      publishable: boolean;
+      fallback: boolean;
+      unusableReason: components["schemas"]["NavigationUnusableReason"] | null;
+      generatedCount: number;
+      publishableCount: number;
+    };
+    NavigationRouteConflict: {
+      route: components["schemas"]["NavigationRoute"];
+      nodeIds: components["schemas"]["Id"][];
+    };
+    NavigationLostSource: {
+      nodeId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["Id"];
+      collectionId: components["schemas"]["NullableId"];
+      /** @enum {string} */
+      reason: "archived_space" | "outside_sources" | "missing_collection";
+    };
+    NavigationAvailableDocument: {
+      documentId: components["schemas"]["Id"];
+      label: string;
+      publishable: boolean;
+      fallback: boolean;
+      unusableReason: components["schemas"]["NavigationUnusableReason"] | null;
+    };
+    NavigationAvailableEntry: {
+      /** @enum {string} */
+      kind: "space" | "collection";
+      label: string;
+      spaceId: components["schemas"]["Id"];
+      collectionId: components["schemas"]["NullableId"];
+      archivedSpace: boolean;
+      documents: components["schemas"]["NavigationAvailableDocument"][];
+    };
+    SiteNavigationResolution: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      defaultLocale: components["schemas"]["Locale"];
+      fallbackLocale: components["schemas"]["Locale"] | null;
+      /** @enum {string} */
+      missingLocalePolicy: "hide" | "fallback";
+      productVersionId: components["schemas"]["NullableId"];
+      nodes: components["schemas"]["ResolvedNavigationNode"][];
+      conflicts: components["schemas"]["NavigationRouteConflict"][];
+      lostSources: components["schemas"]["NavigationLostSource"][];
+      archivedSpaces: components["schemas"]["Id"][];
+      available: components["schemas"]["NavigationAvailableEntry"][];
+    };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -2307,6 +2431,102 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SiteSourceResolution"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getSiteNavigation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Saved Site draft or governance configuration; does not publish */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteNavigation"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  replaceSiteNavigation: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplaceSiteNavigation"];
+      };
+    };
+    responses: {
+      /** @description Saved Site draft or governance configuration; does not publish */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteNavigation"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  resolveSiteNavigation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Saved Site draft or governance configuration; does not publish */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteNavigationResolution"];
         };
       };
       400: components["responses"]["BadRequest"];

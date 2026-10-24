@@ -280,3 +280,15 @@ func (a *API) ReplaceSiteSources(ctx context.Context, r coreapi.ReplaceSiteSourc
 func (a *API) ResolveSiteSources(ctx context.Context, r coreapi.ResolveSiteSourcesRequestObject) (coreapi.ResolveSiteSourcesResponseObject, error) {
 	return a.projectOperation(ctx, "site-sources-resolve", r.SiteId, r)
 }
+
+func (a *API) GetSiteNavigation(ctx context.Context, r coreapi.GetSiteNavigationRequestObject) (coreapi.GetSiteNavigationResponseObject, error) {
+	return a.projectOperation(ctx, "site-navigation-get", r.SiteId, r)
+}
+
+func (a *API) ReplaceSiteNavigation(ctx context.Context, r coreapi.ReplaceSiteNavigationRequestObject) (coreapi.ReplaceSiteNavigationResponseObject, error) {
+	return a.projectOperation(ctx, "site-navigation-replace", r.SiteId, r)
+}
+
+func (a *API) ResolveSiteNavigation(ctx context.Context, r coreapi.ResolveSiteNavigationRequestObject) (coreapi.ResolveSiteNavigationResponseObject, error) {
+	return a.projectOperation(ctx, "site-navigation-resolve", r.SiteId, r)
+}

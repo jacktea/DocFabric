@@ -18438,6 +18438,1080 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "getSiteNavigation-200",
+      "operationId": "getSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/json",
+            "etag": "\"nav-1\""
+          },
+          "body": {
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "nodes": [
+              {
+                "kind": "group",
+                "nodeId": "nav_root",
+                "label": "快速开始",
+                "route": "/getting-started",
+                "children": [
+                  {
+                    "kind": "page",
+                    "nodeId": "nav_overview",
+                    "label": "产品介绍",
+                    "route": "/getting-started/overview",
+                    "children": null,
+                    "documentId": "document-1",
+                    "spaceId": null,
+                    "collectionId": null
+                  }
+                ],
+                "documentId": null,
+                "spaceId": null,
+                "collectionId": null
+              },
+              {
+                "kind": "collection",
+                "nodeId": "nav_admin",
+                "label": "管理员指南",
+                "route": "/admin",
+                "children": null,
+                "documentId": null,
+                "spaceId": "space-1",
+                "collectionId": "collection-1"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteNavigation-400",
+      "operationId": "getSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteNavigation-401",
+      "operationId": "getSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteNavigation-403",
+      "operationId": "getSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteNavigation-404",
+      "operationId": "getSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteNavigation-422",
+      "operationId": "getSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "BAD ID"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/nodes",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteNavigation-200",
+      "operationId": "replaceSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "nodes": [
+            {
+              "kind": "group",
+              "nodeId": "nav_root",
+              "label": "快速开始",
+              "route": "/getting-started",
+              "children": [
+                {
+                  "kind": "page",
+                  "nodeId": "nav_overview",
+                  "label": "产品介绍",
+                  "route": "/getting-started/overview",
+                  "children": null,
+                  "documentId": "document-1",
+                  "spaceId": null,
+                  "collectionId": null
+                }
+              ],
+              "documentId": null,
+              "spaceId": null,
+              "collectionId": null
+            },
+            {
+              "kind": "collection",
+              "nodeId": "nav_admin",
+              "label": "管理员指南",
+              "route": "/admin",
+              "children": null,
+              "documentId": null,
+              "spaceId": "space-1",
+              "collectionId": "collection-1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/json",
+            "etag": "\"nav-new\""
+          },
+          "body": {
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "nodes": [
+              {
+                "kind": "group",
+                "nodeId": "nav_root",
+                "label": "快速开始",
+                "route": "/getting-started",
+                "children": [
+                  {
+                    "kind": "page",
+                    "nodeId": "nav_overview",
+                    "label": "产品介绍",
+                    "route": "/getting-started/overview",
+                    "children": null,
+                    "documentId": "document-1",
+                    "spaceId": null,
+                    "collectionId": null
+                  }
+                ],
+                "documentId": null,
+                "spaceId": null,
+                "collectionId": null
+              },
+              {
+                "kind": "collection",
+                "nodeId": "nav_admin",
+                "label": "管理员指南",
+                "route": "/admin",
+                "children": null,
+                "documentId": null,
+                "spaceId": "space-1",
+                "collectionId": "collection-1"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteNavigation-400",
+      "operationId": "replaceSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "nodes": [
+            {
+              "kind": "group",
+              "nodeId": "nav_root",
+              "label": "快速开始",
+              "route": "/getting-started",
+              "children": [
+                {
+                  "kind": "page",
+                  "nodeId": "nav_overview",
+                  "label": "产品介绍",
+                  "route": "/getting-started/overview",
+                  "children": null,
+                  "documentId": "document-1",
+                  "spaceId": null,
+                  "collectionId": null
+                }
+              ],
+              "documentId": null,
+              "spaceId": null,
+              "collectionId": null
+            },
+            {
+              "kind": "collection",
+              "nodeId": "nav_admin",
+              "label": "管理员指南",
+              "route": "/admin",
+              "children": null,
+              "documentId": null,
+              "spaceId": "space-1",
+              "collectionId": "collection-1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteNavigation-401",
+      "operationId": "replaceSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "nodes": [
+            {
+              "kind": "group",
+              "nodeId": "nav_root",
+              "label": "快速开始",
+              "route": "/getting-started",
+              "children": [
+                {
+                  "kind": "page",
+                  "nodeId": "nav_overview",
+                  "label": "产品介绍",
+                  "route": "/getting-started/overview",
+                  "children": null,
+                  "documentId": "document-1",
+                  "spaceId": null,
+                  "collectionId": null
+                }
+              ],
+              "documentId": null,
+              "spaceId": null,
+              "collectionId": null
+            },
+            {
+              "kind": "collection",
+              "nodeId": "nav_admin",
+              "label": "管理员指南",
+              "route": "/admin",
+              "children": null,
+              "documentId": null,
+              "spaceId": "space-1",
+              "collectionId": "collection-1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteNavigation-403",
+      "operationId": "replaceSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "nodes": [
+            {
+              "kind": "group",
+              "nodeId": "nav_root",
+              "label": "快速开始",
+              "route": "/getting-started",
+              "children": [
+                {
+                  "kind": "page",
+                  "nodeId": "nav_overview",
+                  "label": "产品介绍",
+                  "route": "/getting-started/overview",
+                  "children": null,
+                  "documentId": "document-1",
+                  "spaceId": null,
+                  "collectionId": null
+                }
+              ],
+              "documentId": null,
+              "spaceId": null,
+              "collectionId": null
+            },
+            {
+              "kind": "collection",
+              "nodeId": "nav_admin",
+              "label": "管理员指南",
+              "route": "/admin",
+              "children": null,
+              "documentId": null,
+              "spaceId": "space-1",
+              "collectionId": "collection-1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteNavigation-404",
+      "operationId": "replaceSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "nodes": [
+            {
+              "kind": "group",
+              "nodeId": "nav_root",
+              "label": "快速开始",
+              "route": "/getting-started",
+              "children": [
+                {
+                  "kind": "page",
+                  "nodeId": "nav_overview",
+                  "label": "产品介绍",
+                  "route": "/getting-started/overview",
+                  "children": null,
+                  "documentId": "document-1",
+                  "spaceId": null,
+                  "collectionId": null
+                }
+              ],
+              "documentId": null,
+              "spaceId": null,
+              "collectionId": null
+            },
+            {
+              "kind": "collection",
+              "nodeId": "nav_admin",
+              "label": "管理员指南",
+              "route": "/admin",
+              "children": null,
+              "documentId": null,
+              "spaceId": "space-1",
+              "collectionId": "collection-1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteNavigation-409",
+      "operationId": "replaceSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "nodes": [
+            {
+              "kind": "group",
+              "nodeId": "nav_root",
+              "label": "快速开始",
+              "route": "/getting-started",
+              "children": [
+                {
+                  "kind": "page",
+                  "nodeId": "nav_overview",
+                  "label": "产品介绍",
+                  "route": "/getting-started/overview",
+                  "children": null,
+                  "documentId": "document-1",
+                  "spaceId": null,
+                  "collectionId": null
+                }
+              ],
+              "documentId": null,
+              "spaceId": null,
+              "collectionId": null
+            },
+            {
+              "kind": "collection",
+              "nodeId": "nav_admin",
+              "label": "管理员指南",
+              "route": "/admin",
+              "children": null,
+              "documentId": null,
+              "spaceId": "space-1",
+              "collectionId": "collection-1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteNavigation-412",
+      "operationId": "replaceSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "nodes": [
+            {
+              "kind": "group",
+              "nodeId": "nav_root",
+              "label": "快速开始",
+              "route": "/getting-started",
+              "children": [
+                {
+                  "kind": "page",
+                  "nodeId": "nav_overview",
+                  "label": "产品介绍",
+                  "route": "/getting-started/overview",
+                  "children": null,
+                  "documentId": "document-1",
+                  "spaceId": null,
+                  "collectionId": null
+                }
+              ],
+              "documentId": null,
+              "spaceId": null,
+              "collectionId": null
+            },
+            {
+              "kind": "collection",
+              "nodeId": "nav_admin",
+              "label": "管理员指南",
+              "route": "/admin",
+              "children": null,
+              "documentId": null,
+              "spaceId": "space-1",
+              "collectionId": "collection-1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteNavigation-422",
+      "operationId": "replaceSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "nodes": [
+            {
+              "kind": "group",
+              "nodeId": "nav_root",
+              "label": "快速开始",
+              "route": "/getting-started",
+              "children": [
+                {
+                  "kind": "page",
+                  "nodeId": "nav_overview",
+                  "label": "产品介绍",
+                  "route": "/getting-started/overview",
+                  "children": null,
+                  "documentId": "document-1",
+                  "spaceId": null,
+                  "collectionId": null
+                }
+              ],
+              "documentId": null,
+              "spaceId": null,
+              "collectionId": null
+            },
+            {
+              "kind": "collection",
+              "nodeId": "nav_admin",
+              "label": "管理员指南",
+              "route": "/admin",
+              "children": null,
+              "documentId": null,
+              "spaceId": "space-1",
+              "collectionId": "collection-1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/nodes",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteNavigation-428",
+      "operationId": "replaceSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "body": {
+          "nodes": [
+            {
+              "kind": "group",
+              "nodeId": "nav_root",
+              "label": "快速开始",
+              "route": "/getting-started",
+              "children": [
+                {
+                  "kind": "page",
+                  "nodeId": "nav_overview",
+                  "label": "产品介绍",
+                  "route": "/getting-started/overview",
+                  "children": null,
+                  "documentId": "document-1",
+                  "spaceId": null,
+                  "collectionId": null
+                }
+              ],
+              "documentId": null,
+              "spaceId": null,
+              "collectionId": null
+            },
+            {
+              "kind": "collection",
+              "nodeId": "nav_admin",
+              "label": "管理员指南",
+              "route": "/admin",
+              "children": null,
+              "documentId": null,
+              "spaceId": "space-1",
+              "collectionId": "collection-1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteNavigation-200",
+      "operationId": "resolveSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/json"
+          },
+          "body": {
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "defaultLocale": "en",
+            "fallbackLocale": null,
+            "missingLocalePolicy": "hide",
+            "productVersionId": null,
+            "nodes": [
+              {
+                "kind": "group",
+                "nodeId": "nav_root",
+                "label": "快速开始",
+                "route": "/getting-started",
+                "children": [
+                  {
+                    "kind": "page",
+                    "nodeId": "nav_overview",
+                    "label": "产品介绍",
+                    "route": "/getting-started/overview",
+                    "children": null,
+                    "documentId": "document-1",
+                    "spaceId": null,
+                    "collectionId": null,
+                    "state": "ok",
+                    "publishable": true,
+                    "fallback": false,
+                    "unusableReason": null,
+                    "generatedCount": 0,
+                    "publishableCount": 0
+                  }
+                ],
+                "documentId": null,
+                "spaceId": null,
+                "collectionId": null,
+                "state": "ok",
+                "publishable": false,
+                "fallback": false,
+                "unusableReason": null,
+                "generatedCount": 0,
+                "publishableCount": 0
+              },
+              {
+                "kind": "collection",
+                "nodeId": "nav_admin",
+                "label": "管理员指南",
+                "route": "/admin",
+                "children": [
+                  {
+                    "kind": "page",
+                    "nodeId": "gen_document-1",
+                    "label": "用户与角色权限配置指南",
+                    "route": "/admin/document-1",
+                    "children": null,
+                    "documentId": "document-1",
+                    "spaceId": null,
+                    "collectionId": null,
+                    "state": "ok",
+                    "publishable": true,
+                    "fallback": false,
+                    "unusableReason": null,
+                    "generatedCount": 0,
+                    "publishableCount": 0
+                  }
+                ],
+                "documentId": null,
+                "spaceId": "space-1",
+                "collectionId": "collection-1",
+                "state": "ok",
+                "publishable": false,
+                "fallback": false,
+                "unusableReason": null,
+                "generatedCount": 1,
+                "publishableCount": 1
+              }
+            ],
+            "conflicts": [],
+            "lostSources": [],
+            "archivedSpaces": [],
+            "available": [
+              {
+                "kind": "space",
+                "label": "用户指南",
+                "spaceId": "space-1",
+                "collectionId": null,
+                "archivedSpace": false,
+                "documents": [
+                  {
+                    "documentId": "document-1",
+                    "label": "用户与角色权限配置指南",
+                    "publishable": true,
+                    "fallback": false,
+                    "unusableReason": null
+                  }
+                ]
+              },
+              {
+                "kind": "collection",
+                "label": "管理员指南",
+                "spaceId": "space-1",
+                "collectionId": "collection-1",
+                "archivedSpace": false,
+                "documents": [
+                  {
+                    "documentId": "document-1",
+                    "label": "用户与角色权限配置指南",
+                    "publishable": true,
+                    "fallback": false,
+                    "unusableReason": null
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteNavigation-400",
+      "operationId": "resolveSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteNavigation-401",
+      "operationId": "resolveSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteNavigation-403",
+      "operationId": "resolveSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteNavigation-404",
+      "operationId": "resolveSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteNavigation-422",
+      "operationId": "resolveSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "BAD ID"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/nodes",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

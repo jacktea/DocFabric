@@ -37,6 +37,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		sitePins := len(segment) == 3 && segment[0] == "projects" && segment[2] == "site-pins" && (r.Method == "GET" || r.Method == "PUT")
 		siteSources := len(segment) == 3 && segment[0] == "sites" && segment[2] == "sources" && (r.Method == "GET" || r.Method == "PUT")
 		siteSourcesResolution := len(segment) == 4 && segment[0] == "sites" && segment[2] == "sources" && segment[3] == "resolution" && r.Method == "GET"
+		siteNavigation := len(segment) == 3 && segment[0] == "sites" && segment[2] == "navigation" && (r.Method == "GET" || r.Method == "PUT")
+		siteNavigationResolution := len(segment) == 4 && segment[0] == "sites" && segment[2] == "navigation" && segment[3] == "resolution" && r.Method == "GET"
 		single := strings.HasPrefix(path, "/projects/") && len(segment) == 2
 		collection := path == "/projects"
 		permission := len(segment) == 3 && segment[0] == "projects" && segment[2] == "permissions" && (r.Method == "GET" || r.Method == "PUT")
@@ -66,7 +68,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetVersions := len(segment) == 3 && segment[0] == "assets" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
 		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
-		if !(projectSites || siteSingle || siteDraft || sitePins || siteSources || siteSourcesResolution || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
+		if !(projectSites || siteSingle || siteDraft || sitePins || siteSources || siteSourcesResolution || siteNavigation || siteNavigationResolution || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
@@ -129,7 +131,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		var err error
 		switch {
 		case projectSites || siteSingle || siteDraft || sitePins || siteSources ||
-			siteSourcesResolution:
+			siteSourcesResolution || siteNavigation || siteNavigationResolution:
 			op := "site-get"
 			switch {
 			case projectSites:
@@ -148,6 +150,13 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				}
 			case siteSourcesResolution:
 				op = "site-sources-resolve"
+			case siteNavigationResolution:
+				op = "site-navigation-resolve"
+			case siteNavigation:
+				op = "site-navigation-get"
+				if r.Method == "PUT" {
+					op = "site-navigation-replace"
+				}
 			case siteSources:
 				op = "site-sources-get"
 				if r.Method == "PUT" {
@@ -596,5 +605,17 @@ func (p *projectResponse) VisitReplaceSiteSourcesResponse(w http.ResponseWriter)
 }
 
 func (p *projectResponse) VisitResolveSiteSourcesResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitGetSiteNavigationResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitReplaceSiteNavigationResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitResolveSiteNavigationResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }

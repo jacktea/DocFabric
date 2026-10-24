@@ -1,0 +1,437 @@
+import type { components } from "@docfabric/core-client";
+
+type Schemas = components["schemas"];
+export type SiteNavigationNode = Schemas["SiteNavigationNode"];
+export type ResolvedNavigationNode = Schemas["ResolvedNavigationNode"];
+export type SiteNavigationResolution = Schemas["SiteNavigationResolution"];
+export type NavigationLostSource = Schemas["NavigationLostSource"];
+export type NavigationAvailableEntry = Schemas["NavigationAvailableEntry"];
+export type NavigationUnusableReason = Schemas["NavigationUnusableReason"];
+
+/** Contract bounds for the stored draft tree (ADR-021 vocabulary extended by
+ * P3-T003). Generated children never count. */
+export const MAX_NAVIGATION_NODES = 200;
+export const MAX_NAVIGATION_DEPTH = 4;
+/** Same pattern as the Publication V1 route and the Site base path. */
+export const ROUTE_PATTERN = /^\/([A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]*$/;
+/** The home route is generated at build time and is never a stored node. */
+export const HOME_ROUTE = "/";
+
+export type NodeKind = SiteNavigationNode["kind"];
+
+export const KIND_LABELS: Record<NodeKind, string> = {
+  group: "分组",
+  page: "文档链接",
+  collection: "集合引用（动态）",
+};
+
+export const STATE_LABELS: Record<ResolvedNavigationNode["state"], string> = {
+  ok: "来源有效",
+  archived_space: "来源空间已归档 · 已从解析排除",
+  outside_sources: "来源已不在站点内容来源范围 · 来源丢失",
+  missing_collection: "引用的集合不存在 · 来源丢失",
+};
+
+export const LOST_REASON_LABELS: Record<
+  NavigationLostSource["reason"],
+  string
+> = {
+  archived_space: "空间已归档",
+  outside_sources: "不在内容来源范围",
+  missing_collection: "集合不存在",
+};
+
+export const UNUSABLE_LABELS: Record<NavigationUnusableReason, string> = {
+  missing_approved_translation: "目标语言缺少已批准翻译",
+  no_approved_revision: "尚无已批准修订",
+  version_mismatch: "不适用于站点产品版本",
+  archived_variant: "变体已归档",
+};
+
+export function kindLabel(kind: NodeKind): string {
+  return KIND_LABELS[kind];
+}
+
+export function makeGroup(
+  nodeId: string,
+  label: string,
+  route: string,
+  children: SiteNavigationNode[] = [],
+): SiteNavigationNode {
+  return {
+    kind: "group",
+    nodeId,
+    label,
+    route,
+    children,
+    documentId: null,
+    spaceId: null,
+    collectionId: null,
+  };
+}
+
+export function makePage(
+  nodeId: string,
+  label: string,
+  route: string,
+  documentId: string,
+): SiteNavigationNode {
+  return {
+    kind: "page",
+    nodeId,
+    label,
+    route,
+    children: null,
+    documentId,
+    spaceId: null,
+    collectionId: null,
+  };
+}
+
+export function makeCollection(
+  nodeId: string,
+  label: string,
+  route: string,
+  spaceId: string,
+  collectionId: string,
+): SiteNavigationNode {
+  return {
+    kind: "collection",
+    nodeId,
+    label,
+    route,
+    children: null,
+    documentId: null,
+    spaceId,
+    collectionId,
+  };
+}
+
+export type FlatNode = {
+  node: SiteNavigationNode;
+  depth: number;
+  parentId: string | null;
+  index: number;
+  siblings: number;
+};
+
+/** Depth-first flattening of the stored tree for rendering and keyboard order. */
+export function flattenNodes(
+  nodes: SiteNavigationNode[],
+  depth = 1,
+  parentId: string | null = null,
+): FlatNode[] {
+  const out: FlatNode[] = [];
+  nodes.forEach((node, index) => {
+    out.push({ node, depth, parentId, index, siblings: nodes.length });
+    if (node.kind === "group" && node.children)
+      out.push(...flattenNodes(node.children, depth + 1, node.nodeId));
+  });
+  return out;
+}
+
+export function countNodes(nodes: SiteNavigationNode[]): number {
+  return flattenNodes(nodes).length;
+}
+
+export function treeDepth(nodes: SiteNavigationNode[]): number {
+  return flattenNodes(nodes).reduce((max, f) => Math.max(max, f.depth), 0);
+}
+
+export function findNode(
+  nodes: SiteNavigationNode[],
+  nodeId: string,
+): SiteNavigationNode | null {
+  return (
+    flattenNodes(nodes).find((f) => f.node.nodeId === nodeId)?.node ?? null
+  );
+}
+
+/** Immutable node replacement anywhere in the tree. */
+export function updateNode(
+  nodes: SiteNavigationNode[],
+  nodeId: string,
+  update: (node: SiteNavigationNode) => SiteNavigationNode,
+): SiteNavigationNode[] {
+  return nodes.map((node) => {
+    if (node.nodeId === nodeId) return update(node);
+    if (node.kind === "group" && node.children)
+      return { ...node, children: updateNode(node.children, nodeId, update) };
+    return node;
+  });
+}
+
+export function removeNode(
+  nodes: SiteNavigationNode[],
+  nodeId: string,
+): SiteNavigationNode[] {
+  return nodes
+    .filter((node) => node.nodeId !== nodeId)
+    .map((node) =>
+      node.kind === "group" && node.children
+        ? { ...node, children: removeNode(node.children, nodeId) }
+        : node,
+    );
+}
+
+/** Insert a node as the last child of parentId (root when null). */
+export function insertNode(
+  nodes: SiteNavigationNode[],
+  parentId: string | null,
+  child: SiteNavigationNode,
+): SiteNavigationNode[] {
+  if (parentId === null) return [...nodes, child];
+  return updateNode(nodes, parentId, (parent) =>
+    parent.kind === "group"
+      ? { ...parent, children: [...(parent.children ?? []), child] }
+      : parent,
+  );
+}
+
+export type MoveDirection = "up" | "down" | "outdent" | "indent";
+
+/** Keyboard-reachable reorder/re-parent. Returns the same array when the move
+ * is not possible so callers can disable controls from a dry run. */
+export function moveNode(
+  nodes: SiteNavigationNode[],
+  nodeId: string,
+  direction: MoveDirection,
+): SiteNavigationNode[] {
+  const flat = flattenNodes(nodes);
+  const target = flat.find((f) => f.node.nodeId === nodeId);
+  if (!target) return nodes;
+  const siblingsOf = (parentId: string | null): SiteNavigationNode[] =>
+    parentId === null
+      ? nodes
+      : ((findNode(nodes, parentId)?.children ?? []) as SiteNavigationNode[]);
+  const replaceSiblings = (
+    parentId: string | null,
+    next: SiteNavigationNode[],
+  ): SiteNavigationNode[] =>
+    parentId === null
+      ? next
+      : updateNode(nodes, parentId, (p) => ({ ...p, children: next }));
+  const siblings = siblingsOf(target.parentId);
+  const i = target.index;
+  if (direction === "up" || direction === "down") {
+    const j = direction === "up" ? i - 1 : i + 1;
+    if (j < 0 || j >= siblings.length) return nodes;
+    const next = [...siblings];
+    [next[i], next[j]] = [next[j], next[i]];
+    return replaceSiblings(target.parentId, next);
+  }
+  if (direction === "indent") {
+    // Become the last child of the previous sibling group.
+    const previous = siblings[i - 1];
+    if (!previous || previous.kind !== "group") return nodes;
+    if (target.depth + subtreeDepth(target.node) > MAX_NAVIGATION_DEPTH)
+      return nodes;
+    const without = siblings.filter((n) => n.nodeId !== nodeId);
+    const re = without.map((n) =>
+      n.nodeId === previous.nodeId
+        ? { ...n, children: [...(n.children ?? []), target.node] }
+        : n,
+    );
+    return replaceSiblings(target.parentId, re);
+  }
+  // outdent: move after the parent among the grandparent's children.
+  if (target.parentId === null) return nodes;
+  const parentFlat = flat.find((f) => f.node.nodeId === target.parentId);
+  if (!parentFlat) return nodes;
+  const removed = removeNode(nodes, nodeId);
+  const grandSiblings =
+    parentFlat.parentId === null
+      ? removed
+      : ((findNode(removed, parentFlat.parentId)?.children ??
+          []) as SiteNavigationNode[]);
+  const at = grandSiblings.findIndex((n) => n.nodeId === target.parentId);
+  const next = [...grandSiblings];
+  next.splice(at + 1, 0, target.node);
+  return parentFlat.parentId === null
+    ? next
+    : updateNode(removed, parentFlat.parentId, (p) => ({
+        ...p,
+        children: next,
+      }));
+}
+
+function subtreeDepth(node: SiteNavigationNode): number {
+  if (node.kind !== "group" || !node.children || node.children.length === 0)
+    return 0;
+  return 1 + Math.max(...node.children.map(subtreeDepth));
+}
+
+/** Client-side preview of what the server will block as 422: duplicate
+ * stored routes, the reserved home route and malformed routes. */
+export type DraftIssue = { nodeId: string; message: string };
+
+export function draftIssues(nodes: SiteNavigationNode[]): DraftIssue[] {
+  const issues: DraftIssue[] = [];
+  const seen = new Map<string, string>();
+  const ids = new Set<string>();
+  for (const { node } of flattenNodes(nodes)) {
+    if (ids.has(node.nodeId))
+      issues.push({ nodeId: node.nodeId, message: "节点 ID 重复" });
+    ids.add(node.nodeId);
+    if (!node.label.trim())
+      issues.push({ nodeId: node.nodeId, message: "显示标题不能为空" });
+    if (node.route === HOME_ROUTE)
+      issues.push({ nodeId: node.nodeId, message: "首页路由 / 为站点保留" });
+    else if (!ROUTE_PATTERN.test(node.route))
+      issues.push({
+        nodeId: node.nodeId,
+        message: "路由须以 / 开头，仅含字母、数字、- 与 _",
+      });
+    const owner = seen.get(node.route);
+    if (owner !== undefined)
+      issues.push({ nodeId: node.nodeId, message: `路由与 ${owner} 重复` });
+    else seen.set(node.route, node.nodeId);
+  }
+  if (countNodes(nodes) > MAX_NAVIGATION_NODES)
+    issues.push({
+      nodeId: "",
+      message: `导航节点超过 ${MAX_NAVIGATION_NODES} 个上限`,
+    });
+  if (treeDepth(nodes) > MAX_NAVIGATION_DEPTH)
+    issues.push({
+      nodeId: "",
+      message: `导航层级超过 ${MAX_NAVIGATION_DEPTH} 层上限`,
+    });
+  return issues;
+}
+
+/** Resolved nodes keyed by nodeId, including generated children. */
+export function indexResolved(
+  resolution: SiteNavigationResolution | null,
+): Map<string, ResolvedNavigationNode> {
+  const map = new Map<string, ResolvedNavigationNode>();
+  const walk = (list: ResolvedNavigationNode[]) => {
+    for (const node of list) {
+      map.set(node.nodeId, node);
+      if (node.children) walk(node.children);
+    }
+  };
+  if (resolution) walk(resolution.nodes);
+  return map;
+}
+
+export function conflictsByNode(
+  resolution: SiteNavigationResolution | null,
+): Map<string, string[]> {
+  const map = new Map<string, string[]>();
+  for (const conflict of resolution?.conflicts ?? [])
+    for (const nodeId of conflict.nodeIds)
+      map.set(nodeId, [...(map.get(nodeId) ?? []), conflict.route]);
+  return map;
+}
+
+export function lostByNode(
+  resolution: SiteNavigationResolution | null,
+): Map<string, NavigationLostSource> {
+  return new Map(
+    (resolution?.lostSources ?? []).map((lost) => [lost.nodeId, lost]),
+  );
+}
+
+/** Converting a dynamic reference materializes its generated children as
+ * manual page nodes with fresh stable ids. The result replaces only the
+ * navigation draft subtree; Space and Collection structure stay untouched. */
+export function convertToManual(
+  node: SiteNavigationNode,
+  resolved: ResolvedNavigationNode | undefined,
+  nextId: () => string,
+): SiteNavigationNode {
+  const children = (resolved?.children ?? []).map((child) =>
+    makePage(
+      nextId(),
+      child.label,
+      child.route,
+      (child.documentId ?? "") as string,
+    ),
+  );
+  return makeGroup(node.nodeId, node.label, node.route, children);
+}
+
+export type PaletteDocument = {
+  documentId: string;
+  label: string;
+  publishable: boolean;
+  fallback: boolean;
+  unusableReason: NavigationUnusableReason | null;
+  sources: string[];
+};
+
+/** Identity-deduplicated picker list across source scopes; the same document
+ * may be referenced from several places without becoming a copy. */
+export function paletteDocuments(
+  resolution: SiteNavigationResolution | null,
+): PaletteDocument[] {
+  const map = new Map<string, PaletteDocument>();
+  for (const entry of resolution?.available ?? [])
+    for (const document of entry.documents) {
+      const existing = map.get(document.documentId);
+      if (existing) existing.sources.push(entry.label);
+      else
+        map.set(document.documentId, {
+          documentId: document.documentId,
+          label: document.label,
+          publishable: document.publishable,
+          fallback: document.fallback,
+          unusableReason: document.unusableReason ?? null,
+          sources: [entry.label],
+        });
+    }
+  return [...map.values()];
+}
+
+/** Collection scopes the site sources cover, usable as dynamic references. */
+export function collectionScopes(
+  resolution: SiteNavigationResolution | null,
+  collections: Record<string, { id: string; name: string }[]>,
+): { spaceId: string; collectionId: string; label: string }[] {
+  const out: { spaceId: string; collectionId: string; label: string }[] = [];
+  const seen = new Set<string>();
+  for (const entry of resolution?.available ?? []) {
+    if (entry.archivedSpace) continue;
+    if (entry.kind === "collection" && entry.collectionId) {
+      const key = `${entry.spaceId}:${entry.collectionId}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push({
+          spaceId: entry.spaceId,
+          collectionId: entry.collectionId,
+          label: entry.label,
+        });
+      }
+      continue;
+    }
+    for (const c of collections[entry.spaceId] ?? []) {
+      const key = `${entry.spaceId}:${c.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        spaceId: entry.spaceId,
+        collectionId: c.id,
+        label: `${entry.label} / ${c.name}`,
+      });
+    }
+  }
+  return out;
+}
+
+/** Derive a route segment from a label; falls back to a time-based slug so a
+ * fresh node never collides with the reserved home route. */
+export function slugify(label: string, fallback: string): string {
+  const slug = label
+    .trim()
+    .replace(/[^A-Za-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || fallback;
+}
+
+export function nodesEqual(
+  a: SiteNavigationNode[],
+  b: SiteNavigationNode[],
+): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}

@@ -9,6 +9,9 @@ export type SiteSource = Schemas["SiteSource"];
 export type SiteSources = Schemas["SiteSources"];
 export type SiteSourceResolution = Schemas["SiteSourceResolution"];
 export type SiteSourceResolutionEntry = Schemas["SiteSourceResolutionEntry"];
+export type SiteNavigation = Schemas["SiteNavigation"];
+export type SiteNavigationNode = Schemas["SiteNavigationNode"];
+export type SiteNavigationResolution = Schemas["SiteNavigationResolution"];
 export type SiteContext = {
   project: Schemas["Project"];
   sites: Site[];
@@ -42,6 +45,15 @@ export interface SiteService {
     etag: string,
   ): Promise<Tagged<SiteSources>>;
   resolution(siteId: string): Promise<Tagged<SiteSourceResolution>>;
+  navigation(siteId: string): Promise<Tagged<SiteNavigation>>;
+  replaceNavigation(
+    siteId: string,
+    nodes: SiteNavigationNode[],
+    etag: string,
+  ): Promise<Tagged<SiteNavigation>>;
+  navigationResolution(
+    siteId: string,
+  ): Promise<Tagged<SiteNavigationResolution>>;
   spaces(projectId: string): Promise<Schemas["Space"][]>;
   collections(spaceId: string): Promise<Schemas["Collection"][]>;
 }
@@ -172,6 +184,24 @@ export class HttpSiteService implements SiteService {
   resolution(id: string) {
     return this.request<SiteSourceResolution>(
       `/sites/${encodeURIComponent(id)}/sources/resolution`,
+    );
+  }
+  navigation(id: string) {
+    return this.request<SiteNavigation>(
+      `/sites/${encodeURIComponent(id)}/navigation`,
+    );
+  }
+  replaceNavigation(id: string, nodes: SiteNavigationNode[], etag: string) {
+    return this.request<SiteNavigation>(
+      `/sites/${encodeURIComponent(id)}/navigation`,
+      "PUT",
+      { nodes },
+      { "If-Match": etag },
+    );
+  }
+  navigationResolution(id: string) {
+    return this.request<SiteNavigationResolution>(
+      `/sites/${encodeURIComponent(id)}/navigation/resolution`,
     );
   }
   spaces(id: string) {
