@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-10-23",
-  "scope": "Phase 2 fast-forward merged and main pushed to f38fa437e92bf12bde30180accd355ad0681c6c8 with user authorization on 2026-10-23. Shared codex/phase-3-publishing: P3-T001 Done / self_review_passed (self-review, not independent review), remaining Phase 3 Issues untouched; P3-EXIT not executed. P3-T001 changes remain local; no deployment. 2026-10-23: user field report registered as post-gate remediation batch P2-E05 / P2-T016..P2-T021 (Planned, execution specs with verified root causes); P3-T002 now depends on the batch, so no Phase 3 task starts before it is Done.",
+  "updated_at": "2026-10-24",
+  "scope": "Phase 2 fast-forward merged and main pushed to f38fa437e92bf12bde30180accd355ad0681c6c8 with user authorization on 2026-10-23. Shared codex/phase-3-publishing: P3-T001 Done / self_review_passed (self-review, not independent review), remaining Phase 3 Issues untouched; P3-EXIT not executed. P3-T001 changes remain local; no deployment. 2026-10-23: user field report registered as post-gate remediation batch P2-E05 / P2-T016..P2-T021 (Planned, execution specs with verified root causes); P3-T002 now depends on the batch, so no Phase 3 task starts before it is Done. 2026-10-24: second user field report registered as post-gate remediation batch P2-E06 / P2-T022..P2-T023 (Planned, execution specs with verified root causes: revision full-text read-only view missing, review back button double arrow); this batch does not gate Phase 3.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",
@@ -138,6 +138,13 @@
       "title": "Post-gate UX Remediation (2026-10-23 user field report)",
       "issue_ids": ["P2-T016", "P2-T017", "P2-T018", "P2-T019", "P2-T020", "P2-T021"],
       "path": "phase-2/README.md#p2-e05"
+    },
+    {
+      "id": "P2-E06",
+      "phase": 2,
+      "title": "Post-gate UX Remediation II (2026-10-24 user field report)",
+      "issue_ids": ["P2-T022", "P2-T023"],
+      "path": "phase-2/README.md#p2-e06"
     },
     {
       "id": "P3-E01",
@@ -932,6 +939,30 @@
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T021.md"
+    },
+    {
+      "id": "P2-T022",
+      "phase": 2,
+      "epic": "P2-E06",
+      "title": "修订全文只读查看",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P1-EXIT", "P2-T005", "P2-T008"],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T022.md"
+    },
+    {
+      "id": "P2-T023",
+      "phase": 2,
+      "epic": "P2-E06",
+      "title": "审阅页返回按钮双箭头修复",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P1-EXIT", "P2-T008"],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T023.md"
     },
     {
       "id": "P3-T001",

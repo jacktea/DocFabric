@@ -54,6 +54,15 @@ Post-gate UX Remediation (2026-10-23 user field report)
 - [P2-T020 — 提示块（Callout）类型视觉区分与切换生效](P2-T020.md)
 - [P2-T021 — 编辑器菜单对齐冻结基线与交互走查](P2-T021.md)
 
+## P2-E06
+
+Post-gate UX Remediation II (2026-10-24 user field report)
+
+2026-10-24 用户实测反馈的第二批管理端缺陷/缺口（根因已逐一现场核实并写入各 Issue）。属 P2-EXIT 判定后的修复项，不改变既有 Gate 结论；与 Phase 3 发布链路无依赖，[P3-T002](../phase-3/P3-T002.md) 的依赖仍仅为 P2-E05 批次。
+
+- [P2-T022 — 修订全文只读查看](P2-T022.md)
+- [P2-T023 — 审阅页返回按钮双箭头修复](P2-T023.md)
+
 ## Exit
 
 [P2-EXIT](../GATES.md#p2-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。
