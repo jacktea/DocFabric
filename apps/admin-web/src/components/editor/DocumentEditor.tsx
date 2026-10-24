@@ -37,6 +37,7 @@ import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
 import { EditorDialog } from "./EditorDialog.tsx";
 import { DraftComparison } from "./DraftComparison.tsx";
 import { RevisionReview } from "./RevisionReview.tsx";
+import { reviewViewFromHash, type ReviewViewMode } from "./revisionFullText.ts";
 import {
   AssetPickerModal,
   type AssetPickerResult,
@@ -482,6 +483,11 @@ function EditorWorkspace({
   >(parsedRevision);
   const [selectedBaseRev, setSelectedBaseRev] = useState<number | undefined>(
     parsedBaseRev,
+  );
+  // P2-T022: the initial review view (全文 / 差异) — seeded once from the
+  // deep link (mode=review&view=full) and set by the history dialog entries.
+  const [selectedReviewView, setSelectedReviewView] = useState<ReviewViewMode>(
+    reviewViewFromHash(window.location.hash),
   );
   const [revisions, setRevisions] = useState<Revision[]>([]);
   const [historyError, setHistoryError] = useState("");
@@ -1362,13 +1368,15 @@ function EditorWorkspace({
         baseRevisionNumber={selectedBaseRev}
         service={s.service}
         demo={s.service.demo}
+        initialView={selectedReviewView}
         onBack={() => {
           setViewMode("editor");
           setSelectedReviewRev(undefined);
           setSelectedBaseRev(undefined);
+          setSelectedReviewView("diff");
           if (window.location.hash.includes("mode=review")) {
             window.location.hash = window.location.hash.replace(
-              /[?&]mode=review(&revision=\d+)?(&baseRevision=\d+)?/,
+              /[?&]mode=review(&revision=\d+)?(&baseRevision=\d+)?(&view=(full|diff))?/,
               "",
             );
           }
@@ -1441,6 +1449,9 @@ function EditorWorkspace({
             className={actionClass}
             onClick={() => {
               setSelectedReviewRev(s.reviewRevision ?? undefined);
+              // P2-T022: the header entry keeps its historical diff default;
+              // only the history dialog's 查看全文 opens the full text.
+              setSelectedReviewView("diff");
               setViewMode("review");
             }}
           >
@@ -1692,6 +1703,8 @@ function EditorWorkspace({
                       type="button"
                       onClick={() => {
                         setSelectedReviewRev(s.reviewRevision ?? undefined);
+                        // Keep the historical diff default for this entry.
+                        setSelectedReviewView("diff");
                         setViewMode("review");
                       }}
                       className="text-xs text-indigo-600 hover:text-indigo-800 underline font-semibold"
@@ -2695,17 +2708,36 @@ function EditorWorkspace({
                     来源草稿: {r.sourceWorkingCopyVersion}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedReviewRev(r.revision);
-                    setModal(null);
-                    setViewMode("review");
-                  }}
-                  className="px-2.5 py-1 text-xs bg-indigo-50 text-indigo-700 rounded border border-indigo-200 hover:bg-indigo-100 font-medium transition-colors"
-                >
-                  审阅差异
-                </button>
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedReviewRev(r.revision);
+                      // Explicit diff: the 审阅差异 entry always opens the
+                      // diff view, even right after a 查看全文 click.
+                      setSelectedReviewView("diff");
+                      setModal(null);
+                      setViewMode("review");
+                    }}
+                    className="px-2.5 py-1 text-xs bg-indigo-50 text-indigo-700 rounded border border-indigo-200 hover:bg-indigo-100 font-medium transition-colors"
+                  >
+                    审阅差异
+                  </button>
+                  {/* P2-T022: direct entry to this exact revision's read-only
+                      full text (same wiring as 审阅差异, initial view full). */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedReviewRev(r.revision);
+                      setSelectedReviewView("full");
+                      setModal(null);
+                      setViewMode("review");
+                    }}
+                    className="px-2.5 py-1 text-xs bg-slate-50 text-slate-700 rounded border border-slate-200 hover:bg-slate-100 font-medium transition-colors"
+                  >
+                    查看全文
+                  </button>
+                </div>
               </div>
             ))
           ) : (

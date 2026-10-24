@@ -37,7 +37,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
   async function shot(name, description, prefix = "P2-T005-") {
     const scenario = `${prefix}${name}`;
     const file = path.join(outputDir, `${scenario}.png`);
-    if (prefix !== "P2-T023-" && fs.existsSync(file)) {
+    if (prefix !== "P2-T022-" && fs.existsSync(file)) {
       const existing = previousReport
         .filter(Boolean)
         .find((/** @type {{scenario:string}} */ r) => r.scenario === scenario);
@@ -4717,6 +4717,168 @@ export async function editorScreenshots(baseUrl, outputDir) {
     );
     console.log(
       "PASS: P2-T023 review back button — the header back button renders exactly one arrow_back icon (the Material Symbols ligature glyph, not a stacked literal) with the label 返回文档 and no literal ← anywhere in its DOM, and clicking it returns to the editor view",
+    );
+    // P2-T022: revision full-text read-only view — the review canvas gains a
+    // 全文/差异 toggle (component-local state: instant, no data reload, no
+    // editable Tiptap instance and no save path), a history-dialog 查看全文
+    // entry and a mode=review&view=full deep link. The full-text canvas
+    // renders exactly the immutable revision's own body blocks through the
+    // shared read-only pipeline; the diff view's collapsed unchanged-content
+    // summary never appears there.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    // Measured (P2-T022 debugging): after the in-app back click a bare
+    // same-hash goto can miss the workspace remount (the workspace's cached
+    // editorHash equals the target already), so the deep links here use the
+    // deterministic goto+reload pattern P2-T008 established for revisits.
+    const openReviewFresh = async (/** @type {string} */ scenario) => {
+      await page.goto(url(scenario));
+      await page.reload();
+      await page.getByText("只读对比审校模式").waitFor();
+    };
+    // a. The default stays the historical diff view; the toggle then opens
+    //    the full text of the same target revision (#24).
+    await openReviewFresh("review&mode=review");
+    await page.getByText("共 5 处变更（3 新增, 1 修改, 1 删除）").waitFor();
+    const t022Full = page.getByRole("button", { name: "全文", exact: true });
+    await t022Full.waitFor();
+    assert.equal(
+      await t022Full.getAttribute("aria-pressed"),
+      "false",
+      "the diff view starts with 全文 unpressed",
+    );
+    await t022Full.click();
+    // Revision #24 body = SSO_REVIEW_BODY in
+    // apps/admin-web/src/fixtures/editorFixture.ts (content array lines
+    // 184-261 at the P2-T022 baseline): 7 blocks — heading sso-heading-1,
+    // paragraphs sso-desc / sso-unchanged-1 / sso-mod-1 / sso-add-1,
+    // codeBlock sso-add-code, callout sso-add-table. The unit test
+    // revision-fulltext.test.ts pins the same count against the fixture.
+    const t022Blocks = page.locator('[data-testid^="full-block-"]');
+    await t022Blocks.first().waitFor();
+    assert.equal(
+      await t022Blocks.count(),
+      7,
+      "the full-text canvas renders exactly the 7 immutable body blocks of revision 24",
+    );
+    assert.equal(
+      await page.getByText(/未变更内容（共/).count(),
+      0,
+      "the collapsed unchanged-content summary never appears in the full-text view",
+    );
+    assert.equal(
+      await t022Full.getAttribute("aria-pressed"),
+      "true",
+      "the full-text toggle is pressed in the full view",
+    );
+    await page.getByText("修订审校 (#24)").waitFor();
+    await page
+      .getByText(/不可变快照 · 来源 WorkingCopy: demo-wc-rev24/)
+      .waitFor();
+    await page.getByText(/语言: zh-CN/).waitFor();
+    await page
+      .getByText("修订 #24 完整正文 · 共 7 个内容块（全部直接可见）")
+      .waitFor();
+    await shot(
+      "review-full-text",
+      "审阅视图全文模式：修订 #24 完整正文按块只读渲染（7 块直接可见，无折叠摘要），头部与差异模式一致",
+      "P2-T022-",
+    );
+    // b. Switch back to the diff view: the target revision is kept (the #24
+    //    badge and the diff statistics reappear — local state, no reload).
+    await page.getByRole("button", { name: "差异", exact: true }).click();
+    await page.getByText("修订审校 (#24)").waitFor();
+    await page.getByText("共 5 处变更（3 新增, 1 修改, 1 删除）").waitFor();
+    assert.equal(
+      await t022Blocks.count(),
+      0,
+      "the full-text cards unmount when switching back to the diff view",
+    );
+    // c1. Deep link with a revision the frozen demo never mints: the demo
+    //     fixture only creates #23/#24 (editorFixture.ts lines 292-315), so
+    //     revision=1 is a missing exact target. ADR-016 masks it — the
+    //     canvas must not substitute any other revision's body (the brief's
+    //     "revision #1 full text" is recorded as a deviation in the issue).
+    await openReviewFresh("review&mode=review&revision=1&view=full");
+    assert.equal(
+      await page.locator('[data-testid^="full-block-"]').count(),
+      0,
+      "a missing exact revision never falls back to another revision's content",
+    );
+    await page.getByText("该修订没有内容块。").waitFor();
+    // c2. The genuine no-base deep link: revision #23 is the fixture's
+    //     initial revision (baseNum resolves to null) and view=full opens
+    //     its complete read-only body directly.
+    await openReviewFresh("review&mode=review&revision=23&view=full");
+    await page.getByText("修订审校 (#23)").waitFor();
+    await page.getByText("基准对比：无上一修订 (初始版本)").waitFor();
+    // Revision #23 body = SSO_BASE_BODY (editorFixture.ts lines 124-178):
+    // 5 blocks.
+    await page.locator('[data-testid^="full-block-"]').first().waitFor();
+    assert.equal(
+      await page.locator('[data-testid^="full-block-"]').count(),
+      5,
+      "revision 23 (no base) reaches the full-text view with all 5 blocks",
+    );
+    assert.equal(
+      await page.getByText(/未变更内容（共/).count(),
+      0,
+      "no collapsed summary in the no-base full-text view",
+    );
+    await shot(
+      "review-full-text-no-base",
+      "深链 revision=23&view=full：无基准初始修订的只读全文（5 块全部直接可见）",
+      "P2-T022-",
+    );
+    // d. The revision history dialog offers both entries on every row;
+    //    查看全文 lands directly on that revision's full-text view (the
+    //    审阅差异 entry keeps its historical diff behavior).
+    await page.getByRole("button", { name: "返回文档" }).click();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    await page.getByRole("button", { name: "修订历史", exact: true }).click();
+    const t022Dialog = page.getByRole("dialog", { name: "修订历史" });
+    await t022Dialog.waitFor();
+    await t022Dialog.getByText("修订 #23").waitFor();
+    assert.equal(
+      await t022Dialog.getByRole("button", { name: "审阅差异" }).count(),
+      2,
+      "every history row keeps the 审阅差异 entry",
+    );
+    assert.equal(
+      await t022Dialog.getByRole("button", { name: "查看全文" }).count(),
+      2,
+      "every history row gains the 查看全文 entry",
+    );
+    await t022Dialog.getByRole("button", { name: "查看全文" }).last().click();
+    await page.getByText("修订审校 (#24)").waitFor();
+    assert.equal(
+      await page
+        .getByRole("button", { name: "全文", exact: true })
+        .getAttribute("aria-pressed"),
+      "true",
+      "the history entry lands directly in the full-text view",
+    );
+    assert.equal(
+      await page.locator('[data-testid^="full-block-"]').count(),
+      7,
+      "the history entry renders revision 24's complete body",
+    );
+    await shot(
+      "review-full-text-from-history",
+      "修订历史弹窗「查看全文」直达修订 #24 只读全文（每行并列 审阅差异 / 查看全文 两个入口）",
+      "P2-T022-",
+    );
+    // e. The back navigation cleans the whole deep link (mode=review with
+    //    revision and view=full) from the hash without residue.
+    await page.getByRole("button", { name: "返回文档" }).click();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    const t022Hash = await page.evaluate(() => window.location.hash);
+    assert.doesNotMatch(
+      t022Hash,
+      /mode=review|revision=|view=/,
+      "the back cleanup removes mode=review&revision&view=full without residue",
+    );
+    console.log(
+      "PASS: P2-T022 revision full-text view — the 全文/差异 toggle switches instantly without losing the target revision (badge and diff stats survive), the full-text canvas renders exactly the immutable body blocks (7 for revision 24, 5 for the no-base revision 23) with no collapsed unchanged summary and identical header info, a missing deep-linked revision is masked without substituting content, the back-hash cleanup covers view=full, and the history dialog's 查看全文 entry lands directly on that revision's full text",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

@@ -1,0 +1,158 @@
+{
+  "date": "2026-10-24",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "c3ba295155fe29cd910d91641f9fbbc14838d0c6",
+  "owner": "ZCode (GLM-5.3-Flash)",
+  "commands": [
+    {
+      "command": "git status --short && git log -1 --format='%H %s' && git branch --show-current",
+      "exitCode": 0,
+      "result": "HEAD=c3ba295155fe29cd910d91641f9fbbc14838d0c6 (P2-T023 关闭提交) branch=codex/phase-3-publishing；工作区干净（无遗留改动、无 untracked），开工审计即基线比对本身"
+    },
+    {
+      "command": "curl -s -o /dev/null -w %{http_code} http://localhost:8080/healthz && curl -s -o /dev/null -w %{http_code} http://localhost:8080/api/v1/projects && lsof -nP -iTCP:8080 -sTCP:LISTEN",
+      "exitCode": 0,
+      "result": "环境探测：healthz=200（body {\"status\":\"ok\"}）、未认证 /api/v1/projects=401、监听者 PID 56489（P2-T023 评审阶段复启的 docfabric 后端）。旅程要求 8080 无后端，后续按既定授权 recipe 停止/复启"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 0,
+      "result": "组件改动（RevisionReview 全文/差异切换 + DocumentEditor 查看全文接线 + revisionFullText.ts）首轮类型检查通过"
+    },
+    {
+      "command": "pnpm exec prettier --write apps/admin-web/src/components/editor/RevisionReview.tsx apps/admin-web/src/components/editor/DocumentEditor.tsx apps/admin-web/src/components/editor/revisionFullText.ts apps/admin-web/src/tests/revision-fulltext.test.ts scripts/admin-editor-browser.mjs",
+      "exitCode": 0,
+      "result": "owned 文件格式化（revisionFullText.ts 与旅程脚本 unchanged；其余重排 JSX 条件包裹缩进），随后 tsc 复跑 exit 0"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "首轮单测：181/181 全过（基线 178 + 新增 3：revision-fulltext.test.ts 的块数一致/视图参数解析与 rev1 无基准/块类型标签）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "exitCode": 0,
+      "result": "根六项 lint 首轮即通过（prettier --check 全过 + scripts tsc + go vet/gofmt）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "exitCode": 0,
+      "result": "dist 重建（旅程依赖；新组件代码进构建产物）"
+    },
+    {
+      "command": "kill -TERM 56489（SIGTERM 停止 8080 后端，沿用本会话用户授权 recipe）&& lsof -nP -iTCP:8080 -sTCP:LISTEN",
+      "exitCode": 0,
+      "result": "后端退出、8080 空闲（lsof 无输出）；复启义务连同原命令形态一并登记于本台账后部"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "真实失败 1/7：新 P2-T022 段首次 open(\"review&mode=review\")（journey 脚本 4729 行）等待「只读对比审校模式」30s 超时——此前 P2-T023 段（同一路由的 open）刚 PASS，其段末点击返回后同 URL 再进入审阅失败"
+    },
+    {
+      "command": "node /tmp/p2t022-probe.mjs（临时诊断探针，位于 /tmp 不入仓库）",
+      "exitCode": 1,
+      "result": "探针首跑真实失败：/tmp 下解析不到 playwright（ERR_MODULE_NOT_FOUND）——改为仓库根临时文件重试（运行后即删，仓库无残留）"
+    },
+    {
+      "command": "node p2t022-probe.tmp.mjs（仓库根临时探针，vite preview 4173；运行后即删）",
+      "exitCode": 0,
+      "result": "最小复现（open review → 点返回 → 再 open review）未复现：fragment 导航可正常重挂载审阅视图——说明失败依赖完整旅程的前置上下文，转为插桩诊断"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "真实失败 2/7：与 1/7 完全同处同因（确定性复现）。诊断插桩①：旅程 open() 临时 try/catch（诊断后已逐字节还原）——pageerrors 为空、URL 已带 mode=review、body 仅有项目壳：路由内容未挂载"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "真实失败 3/7（诊断插桩②：失败时截图，诊断后已还原）：截图显示编辑器视图 + URL 含 mode=review——hashchange 未使 DocumentEditor 以审阅模式重挂载"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "真实失败 4/7（诊断插桩③：临时 dialog 监听，诊断后已还原）：失败点无 confirm 弹出（排除 pending 草稿守卫拦截）、save-status=已保存、location.hash=目标串"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build && node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "真实失败 5/7（诊断插桩④：受保护文件 WorkspaceSlot.tsx 临时日志 + 旅程临时 console 转发，诊断后已逐字节还原、git diff 核实零残留）：WS-HASHCHANGE 轨迹显示 P2-T023 返回点击的那次 hash 变更从未到达 WorkspaceSlot，其 editorHash 停留在带 mode=review 的旧值；随后同串 goto 触发的 hashchange 携带相同字符串 → setEditorHash 无状态变化 → 不重挂载"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build && node scripts/admin-web-screenshots.mjs",
+      "exitCode": 1,
+      "result": "真实失败 6/7（诊断插桩⑤：owned 文件 DocumentEditor.tsx 的 navigate 守卫临时日志，诊断后已还原）：DE-NAVIGATE 轨迹证实上述机制（返回后 acceptedHash 已为无 mode 串而 WorkspaceSlot 缓存仍为带 mode 串；无 pending 拦截、无 confirm）。结论：既有 hash→remount 链的边界（P2-T008 早以 goto+reload 规避同类问题），非本任务改动引入；组件语义零改动"
+    },
+    {
+      "command": "pnpm exec prettier --write scripts/admin-editor-browser.mjs apps/admin-web/src/components/editor/DocumentEditor.tsx apps/admin-web/src/components/shell/WorkspaceSlot.tsx && git diff --stat apps/admin-web/src/components/shell/WorkspaceSlot.tsx",
+      "exitCode": 0,
+      "result": "插桩全部逐字节还原（WorkspaceSlot git diff 为空 = 与基线零差异；DocumentEditor 仅保留本任务交付改动）；同时按诊断结论修复：P2-T022 段深链打开统一改为 P2-T008 既定 goto+reload 模式（段内注释注明实测依据），并新增返回后 hash 无残留断言"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit && PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web run build",
+      "exitCode": 0,
+      "result": "还原+修复后类型检查与 dist 重建通过（旅程运行于最终交付字节）"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "exitCode": 0,
+      "result": "全旅程首次全绿：19 条 PASS（含 PASS: P2-T022 revision full-text view …；历史 18 条含 PASS: P2-T023 原样保留）、96 张截图、无页面异常；report.json 纯增量 +3（P2-T022-review-full-text / -no-base / -from-history，116 条历史条目逐条保留）；P2-T023 及全部历史 PNG 冻结复用。断言覆盖：全文块数==7（SSO_REVIEW_BODY 行号 184-261 注明）、无折叠摘要、aria-pressed、头部四要素、切回差异保 #24 徽标与统计、revision=1 掩蔽 0 块、revision=23 无基准 5 块（行号 124-178）、历史弹窗每行双入口且查看全文直达全文、返回后 hash 无 mode=review|revision=|view= 残留"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+      "exitCode": 0,
+      "result": "交付态根六项 lint 通过"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web exec tsc --noEmit",
+      "exitCode": 0,
+      "result": "交付态类型通过"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "交付态复跑：181/181（基线 178 + 新增 3），exit 0"
+    },
+    {
+      "command": "node scripts/admin-editor-browser.mjs",
+      "exitCode": 0,
+      "result": "no-op：export-only 模块无 CLI 入口（exit 0、零输出）——Issue 预期命令的实际执行载体是 admin-web-screenshots.mjs，两者均如实记录"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node scripts/admin-editor-core.mjs",
+      "exitCode": 1,
+      "result": "已知冲突：恰失败于 scripts/admin-editor-core.mjs:816 在案断言（AssertionError: Core must never contain publication or site tables; approval does not publish，P3-T001 已落地 sites 表）；其前 2 段 PASS（真实 client+PostgreSQL 段）。断言未修改，真实 Core 相关验收如实记为未验证（在案冲突），留待 Phase 3 相应任务"
+    },
+    {
+      "command": "cd backend && DOCFABRIC_SERVER_ADDR=127.0.0.1:8080 PGHOST=127.0.0.1 PGPORT=15432 PGUSER=docfabric_app PGPASSWORD=docfabric-dev-app PGDATABASE=docfabric AWS_ENDPOINT_URL_S3=http://127.0.0.1:9000 AWS_ACCESS_KEY_ID=docfabric AWS_SECRET_ACCESS_KEY=docfabric-rustfs-dev DOCFABRIC_S3_BUCKET=docfabric nohup ./bin/docfabric-server（deploy/README.md 应用连接 recipe + deploy/.env 的 15432 覆盖，参考 P2-T023 台账尾部成功命令）",
+      "exitCode": 0,
+      "result": "复启成功（授权范围内）：新 PID 76133 监听 127.0.0.1:8080，/healthz=200 {\"status\":\"ok\"}，未认证 /api/v1/projects=401（与停止前一致）；日志重定向 /tmp，未触碰仓库文件。本次一次成功，无失败尝试"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T022-audit.mjs",
+      "exitCode": 1,
+      "result": "审计真实失败 1/2：AssertionError \"Missing owned change: docs/issues/evidence/P2-T022.md\"——审计先于 evidence 叙述文件落盘运行（该文件随后创建），属执行次序问题而非交付缺陷"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T022-audit.mjs",
+      "exitCode": 1,
+      "result": "审计真实失败 2/2：AssertionError doesNotMatch /autosave|saveDraft|\\.save\\(/ 于 RevisionReview.tsx——负断言写法过宽，匹配到本任务解释性注释中的单词 autosave（\"no autosave and no save path\"）；断言收紧为精确钉扎（doesNotMatch /useEditor|EditorContent|@tiptap/ 与 /service\\.save\\(|saveDraft\\(/），组件字节零改动"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T022-audit.mjs",
+      "exitCode": 0,
+      "result": "{\"cwd\":\"/Users/xiaogang/github/jacktea/DocFabric\",\"baseline\":\"c3ba295155fe29cd910d91641f9fbbc14838d0c6\",\"status\":\"In Progress\",\"review\":\"not_started\",\"changedFiles\":14,\"protectedFiles\":1250,\"newScreenshots\":3,\"historicalReportEntries\":116}"
+    },
+    {
+      "command": "pnpm exec prettier --write docs/issues/evidence/P2-T022.md docs/issues/evidence/P2-T022-commands.json docs/issues/evidence/P2-T022-audit.mjs docs/issues/phase-2/P2-T022.md && pnpm exec prettier --check docs/issues/evidence/P2-T022.md docs/issues/evidence/P2-T022-commands.json docs/issues/evidence/P2-T022-audit.mjs docs/issues/phase-2/P2-T022.md",
+      "exitCode": 0,
+      "result": "evidence 文件 prettier-clean（registry.json 绝不跑 prettier）"
+    },
+    {
+      "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node docs/issues/evidence/P2-T022-audit.mjs",
+      "exitCode": 0,
+      "result": "交付态复跑（prettier 与 owned 集合计数修正后）：exit 0，changedFiles 14、protectedFiles 1250、newScreenshots 3、historicalReportEntries 116、status In Progress、review not_started——Done 生命周期放行 status/review/owner 三字段，其余全部冻结（复刻 P2-T016..T023 模式）"
+    }
+  ]
+}

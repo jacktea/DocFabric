@@ -16,6 +16,12 @@ import {
 } from "../../editor/draftRecovery.ts";
 import { Icon } from "../common/Icon.tsx";
 import { coreBaseUrl, useCoreConnection } from "../common/CoreConnection.tsx";
+import {
+  fullBlockTypeLabel,
+  fullTextBlockVMs,
+  parseReviewViewParam,
+  type ReviewViewMode,
+} from "./revisionFullText.ts";
 
 export interface RevisionReviewProps {
   projectId: string;
@@ -26,6 +32,7 @@ export interface RevisionReviewProps {
   service?: EditorService;
   demo?: boolean;
   scenario?: string;
+  initialView?: ReviewViewMode;
   onBack?: () => void;
 }
 
@@ -61,6 +68,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   service: customService,
   demo = false,
   scenario = "",
+  initialView,
   onBack,
 }) => {
   const { connection } = useCoreConnection();
@@ -86,6 +94,12 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   const [busy, setBusy] = useState(false);
   const [expandedLines, setExpandedLines] = useState<Record<string, boolean>>(
     {},
+  );
+  // P2-T022: 全文 / 差异 view toggle. The initial view is seeded once from
+  // the deep link (mode=review&view=full); toggling is plain local state —
+  // it never re-runs loadData and never resets the current target revision.
+  const [viewMode, setViewMode] = useState<"diff" | "full">(
+    parseReviewViewParam(initialView),
   );
 
   const loadData = useCallback(async () => {
@@ -201,6 +215,10 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       (b) => !changedIds.has(String(b?.id)),
     );
   }, [targetRev, baseRev, diffItems]);
+
+  // P2-T022: the full-text canvas maps over exactly the immutable target
+  // revision's own KDoc body blocks through the shared read-only pipeline.
+  const fullBlocks = useMemo(() => fullTextBlockVMs(targetRev), [targetRev]);
 
   // Action permissions and status
   const editorial = snapshot?.editorial.value;
@@ -472,7 +490,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
           aria-label="只读对比审校画布"
           className="w-full shrink-0 xl:shrink xl:flex-1 xl:overflow-y-auto flex flex-col bg-white border-b xl:border-b-0 xl:border-r border-slate-200"
         >
-          {/* Diff Mode & Stats Bar */}
+          {/* View Mode Toggle & Stats Bar (P2-T022: 全文 / 差异, shared bar) */}
           <div className="sticky top-0 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-6 py-2 flex items-center justify-between z-10">
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-50 text-indigo-700 rounded text-xs font-medium border border-indigo-100">
@@ -480,21 +498,68 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                 只读对比审校模式 (不可行内编辑)
               </span>
               <div className="h-3 w-px bg-slate-200" />
-              <div className="text-xs text-slate-600 font-medium">
-                共 {stats.total} 处变更（{stats.added} 新增, {stats.modified}{" "}
-                修改, {stats.deleted} 删除）
-              </div>
+              {viewMode === "diff" ? (
+                <div className="text-xs text-slate-600 font-medium">
+                  共 {stats.total} 处变更（{stats.added} 新增, {stats.modified}{" "}
+                  修改, {stats.deleted} 删除）
+                </div>
+              ) : (
+                <div className="text-xs text-slate-600 font-medium">
+                  修订 #{targetRev?.revision ?? "?"} 完整正文 · 共{" "}
+                  {fullBlocks.length} 个内容块（全部直接可见）
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[11px] font-medium">
-                +{stats.added} 新增
-              </span>
-              <span className="inline-flex items-center gap-1 text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 text-[11px] font-medium">
-                ~{stats.modified} 修改
-              </span>
-              <span className="inline-flex items-center gap-1 text-rose-800 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 text-[11px] font-medium">
-                -{stats.deleted} 删除
-              </span>
+              {viewMode === "diff" ? (
+                <>
+                  <span className="inline-flex items-center gap-1 text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[11px] font-medium">
+                    +{stats.added} 新增
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 text-[11px] font-medium">
+                    ~{stats.modified} 修改
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-rose-800 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 text-[11px] font-medium">
+                    -{stats.deleted} 删除
+                  </span>
+                </>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-[11px] font-medium">
+                  <Icon name="description" size={12} />
+                  只读全文
+                </span>
+              )}
+              <div className="h-3 w-px bg-slate-200" />
+              <div
+                role="group"
+                aria-label="审阅视图切换"
+                className="flex items-center gap-1"
+              >
+                <button
+                  type="button"
+                  aria-pressed={viewMode === "full"}
+                  onClick={() => setViewMode("full")}
+                  className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
+                    viewMode === "full"
+                      ? "bg-indigo-600 text-white border-indigo-600"
+                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  全文
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={viewMode === "diff"}
+                  onClick={() => setViewMode("diff")}
+                  className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
+                    viewMode === "diff"
+                      ? "bg-indigo-600 text-white border-indigo-600"
+                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  差异
+                </button>
+              </div>
             </div>
           </div>
 
@@ -511,158 +576,206 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
               </p>
             </div>
 
-            {/* Unchanged Content Summary Block if any */}
-            {unchangedBlocks.length > 0 && (
-              <div className="p-3.5 rounded border border-slate-200/80 bg-slate-50/70 text-slate-700">
-                <div className="text-[11px] font-semibold text-slate-400 mb-1">
-                  未变更内容（共 {unchangedBlocks.length} 个结构块）
-                </div>
-                <div className="text-xs text-slate-600 leading-relaxed line-clamp-3">
-                  {unchangedBlocks.map((b) => renderBlockContent(b)).join(" ")}
-                </div>
-              </div>
-            )}
+            {viewMode === "diff" ? (
+              <>
+                {/* Unchanged Content Summary Block if any */}
+                {unchangedBlocks.length > 0 && (
+                  <div className="p-3.5 rounded border border-slate-200/80 bg-slate-50/70 text-slate-700">
+                    <div className="text-[11px] font-semibold text-slate-400 mb-1">
+                      未变更内容（共 {unchangedBlocks.length} 个结构块）
+                    </div>
+                    <div className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                      {unchangedBlocks
+                        .map((b) => renderBlockContent(b))
+                        .join(" ")}
+                    </div>
+                  </div>
+                )}
 
-            {/* Change Blocks */}
-            {diffItems.length === 0 ? (
-              <div className="p-6 text-center text-slate-400 text-xs bg-slate-50 rounded border border-dashed border-slate-200">
-                两版本内容完全一致，无任何块级或元数据差异。
-              </div>
-            ) : (
-              diffItems.map((diff) => {
-                const isModified =
-                  diff.kind === "changed" || diff.kind === "moved";
-                const isAdded = diff.kind === "added";
-                const isDeleted = diff.kind === "removed";
-                const blockKey = diff.id;
-                const showLineDiff = !!expandedLines[blockKey];
+                {/* Change Blocks */}
+                {diffItems.length === 0 ? (
+                  <div className="p-6 text-center text-slate-400 text-xs bg-slate-50 rounded border border-dashed border-slate-200">
+                    两版本内容完全一致，无任何块级或元数据差异。
+                  </div>
+                ) : (
+                  diffItems.map((diff) => {
+                    const isModified =
+                      diff.kind === "changed" || diff.kind === "moved";
+                    const isAdded = diff.kind === "added";
+                    const isDeleted = diff.kind === "removed";
+                    const blockKey = diff.id;
+                    const showLineDiff = !!expandedLines[blockKey];
 
-                return (
-                  <div
-                    key={blockKey}
-                    data-testid={`diff-block-${blockKey}`}
-                    className={`rounded border p-4 space-y-3 ${
-                      isModified
-                        ? "border-amber-300 bg-amber-50/20"
-                        : isAdded
-                          ? "border-emerald-300 bg-emerald-50/20"
-                          : "border-rose-300 bg-rose-50/20"
-                    }`}
-                  >
-                    {/* Header */}
-                    <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-semibold text-xs ${
+                    return (
+                      <div
+                        key={blockKey}
+                        data-testid={`diff-block-${blockKey}`}
+                        className={`rounded border p-4 space-y-3 ${
                           isModified
-                            ? "bg-amber-100 text-amber-900 border border-amber-300"
+                            ? "border-amber-300 bg-amber-50/20"
                             : isAdded
-                              ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
-                              : "bg-rose-100 text-rose-900 border border-rose-300"
+                              ? "border-emerald-300 bg-emerald-50/20"
+                              : "border-rose-300 bg-rose-50/20"
                         }`}
                       >
-                        <Icon
-                          name={
-                            isModified
-                              ? "edit_note"
-                              : isAdded
-                                ? "add_circle"
-                                : "delete"
-                          }
-                          size={14}
-                        />
-                        {isModified
-                          ? `[修改] ${getBlockTitle(diff, baseRev, targetRev)}`
-                          : isAdded
-                            ? `[新增内容] ${getBlockTitle(diff, baseRev, targetRev)}`
-                            : `[删除] ${getBlockTitle(diff, baseRev, targetRev)}`}
-                      </span>
-                      <span className="text-[11px] text-slate-400 font-mono">
-                        {isModified
-                          ? `对比基准：修订 #${baseRev?.revision ?? "无"} ➔ 修订 #${targetRev?.revision}`
-                          : isAdded
-                            ? `当前审校修订 #${targetRev?.revision} 全新引入`
-                            : `修订 #${targetRev?.revision} 中彻底移除`}
-                      </span>
-                    </div>
-
-                    {/* Diff body */}
-                    <div className="space-y-2 text-xs leading-relaxed">
-                      {/* Old base version if modified or deleted */}
-                      {(isModified || isDeleted) && (
-                        <div className="bg-rose-50/80 border border-rose-200 rounded p-3 text-rose-800">
-                          <div className="text-[11px] text-rose-600 font-semibold mb-1 flex items-center gap-1">
-                            <Icon name="remove" size={12} />
-                            原基准修订 #{baseRev?.revision ?? "基准"}
-                            （已废弃移除）：
-                          </div>
-                          <div>{renderDiffBlockContent(diff.local, true)}</div>
-                        </div>
-                      )}
-
-                      {/* New target version if modified or added */}
-                      {(isModified || isAdded) && (
-                        <div className="bg-emerald-50/80 border border-emerald-300 rounded p-3 text-emerald-950 font-medium">
-                          <div className="text-[11px] text-emerald-700 font-semibold mb-1 flex items-center gap-1">
-                            <Icon name="add" size={12} />
-                            当前审校修订 #{targetRev?.revision}（新增内容）：
-                          </div>
-                          <div>
-                            {renderDiffBlockContent(diff.server, false)}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Optional Line-level diff for modified blocks */}
-                      {isModified && (
-                        <div className="pt-1">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedLines((prev) => ({
-                                ...prev,
-                                [blockKey]: !prev[blockKey],
-                              }))
-                            }
-                            className="text-[11px] text-slate-500 hover:text-indigo-600 underline flex items-center gap-1"
+                        {/* Header */}
+                        <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-semibold text-xs ${
+                              isModified
+                                ? "bg-amber-100 text-amber-900 border border-amber-300"
+                                : isAdded
+                                  ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
+                                  : "bg-rose-100 text-rose-900 border border-rose-300"
+                            }`}
                           >
                             <Icon
                               name={
-                                showLineDiff ? "expand_less" : "expand_more"
+                                isModified
+                                  ? "edit_note"
+                                  : isAdded
+                                    ? "add_circle"
+                                    : "delete"
                               }
-                              size={12}
+                              size={14}
                             />
-                            {showLineDiff
-                              ? "收起行级差异"
-                              : "查看行级差异 (Line Diff)"}
-                          </button>
+                            {isModified
+                              ? `[修改] ${getBlockTitle(diff, baseRev, targetRev)}`
+                              : isAdded
+                                ? `[新增内容] ${getBlockTitle(diff, baseRev, targetRev)}`
+                                : `[删除] ${getBlockTitle(diff, baseRev, targetRev)}`}
+                          </span>
+                          <span className="text-[11px] text-slate-400 font-mono">
+                            {isModified
+                              ? `对比基准：修订 #${baseRev?.revision ?? "无"} ➔ 修订 #${targetRev?.revision}`
+                              : isAdded
+                                ? `当前审校修订 #${targetRev?.revision} 全新引入`
+                                : `修订 #${targetRev?.revision} 中彻底移除`}
+                          </span>
+                        </div>
 
-                          {showLineDiff && (
-                            <div className="mt-2 bg-slate-900 text-slate-100 rounded p-2.5 font-mono text-[11px] overflow-x-auto">
-                              {renderLineDiffSnippet(diff.local, diff.server)}
+                        {/* Diff body */}
+                        <div className="space-y-2 text-xs leading-relaxed">
+                          {/* Old base version if modified or deleted */}
+                          {(isModified || isDeleted) && (
+                            <div className="bg-rose-50/80 border border-rose-200 rounded p-3 text-rose-800">
+                              <div className="text-[11px] text-rose-600 font-semibold mb-1 flex items-center gap-1">
+                                <Icon name="remove" size={12} />
+                                原基准修订 #{baseRev?.revision ?? "基准"}
+                                （已废弃移除）：
+                              </div>
+                              <div>
+                                {renderDiffBlockContent(diff.local, true)}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* New target version if modified or added */}
+                          {(isModified || isAdded) && (
+                            <div className="bg-emerald-50/80 border border-emerald-300 rounded p-3 text-emerald-950 font-medium">
+                              <div className="text-[11px] text-emerald-700 font-semibold mb-1 flex items-center gap-1">
+                                <Icon name="add" size={12} />
+                                当前审校修订 #{targetRev?.revision}
+                                （新增内容）：
+                              </div>
+                              <div>
+                                {renderDiffBlockContent(diff.server, false)}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Optional Line-level diff for modified blocks */}
+                          {isModified && (
+                            <div className="pt-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedLines((prev) => ({
+                                    ...prev,
+                                    [blockKey]: !prev[blockKey],
+                                  }))
+                                }
+                                className="text-[11px] text-slate-500 hover:text-indigo-600 underline flex items-center gap-1"
+                              >
+                                <Icon
+                                  name={
+                                    showLineDiff ? "expand_less" : "expand_more"
+                                  }
+                                  size={12}
+                                />
+                                {showLineDiff
+                                  ? "收起行级差异"
+                                  : "查看行级差异 (Line Diff)"}
+                              </button>
+
+                              {showLineDiff && (
+                                <div className="mt-2 bg-slate-900 text-slate-100 rounded p-2.5 font-mono text-[11px] overflow-x-auto">
+                                  {renderLineDiffSnippet(
+                                    diff.local,
+                                    diff.server,
+                                  )}
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            )}
+                      </div>
+                    );
+                  })
+                )}
 
-            {/* Bottom Inset Alternative Example (from prototype) */}
-            <div className="p-4 rounded bg-slate-50 border border-slate-200/90 space-y-1.5 text-xs text-slate-600">
-              <div className="flex items-center gap-2 font-semibold text-slate-800">
-                <Icon name="alt_route" size={16} />
-                <span>
-                  [互斥场景示例] 独立 FAQ 修订审校 (无 Space 空间归属)
-                </span>
-              </div>
-              <p className="leading-relaxed text-slate-500">
-                以独立 FAQ 条目《如何配置企业 SSO？》为例：待审修订 #7
-                对比已批准修订 #6。说明 FAQ 作为项目专属一等公民资产，无 Space
-                归属，支持单独对比与审校批注，同样遵循不可变快照隔离原则。
-              </p>
-            </div>
+                {/* Bottom Inset Alternative Example (from prototype) */}
+                <div className="p-4 rounded bg-slate-50 border border-slate-200/90 space-y-1.5 text-xs text-slate-600">
+                  <div className="flex items-center gap-2 font-semibold text-slate-800">
+                    <Icon name="alt_route" size={16} />
+                    <span>
+                      [互斥场景示例] 独立 FAQ 修订审校 (无 Space 空间归属)
+                    </span>
+                  </div>
+                  <p className="leading-relaxed text-slate-500">
+                    以独立 FAQ 条目《如何配置企业 SSO？》为例：待审修订 #7
+                    对比已批准修订 #6。说明 FAQ 作为项目专属一等公民资产，无
+                    Space
+                    归属，支持单独对比与审校批注，同样遵循不可变快照隔离原则。
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* P2-T022: full-text read-only view — the exact immutable
+                    revision's complete body, rendered block by block through
+                    the same read-only pipeline (renderBlockContent based
+                    cards). No editable Tiptap instance, no autosave and no
+                    save path; the diff view's collapsed unchanged-content
+                    summary does not exist here (everything is visible). */}
+                {fullBlocks.length === 0 ? (
+                  <div className="p-6 text-center text-slate-400 text-xs bg-slate-50 rounded border border-dashed border-slate-200">
+                    该修订没有内容块。
+                  </div>
+                ) : (
+                  fullBlocks.map((vm) => (
+                    <article
+                      key={vm.key}
+                      data-testid={`full-block-${vm.key}`}
+                      className="rounded border border-slate-200 bg-white p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-semibold text-xs bg-slate-100 text-slate-700 border border-slate-200">
+                          <Icon name="description" size={14} />
+                          {`[${vm.index}] ${fullBlockTypeLabel(vm.type)}`}
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-mono">
+                          {`修订 #${targetRev?.revision ?? "?"} · ${vm.key}`}
+                        </span>
+                      </div>
+                      <div className="text-sm leading-relaxed">
+                        {renderFullBlockContent(vm.block)}
+                      </div>
+                    </article>
+                  ))
+                )}
+              </>
+            )}
           </div>
         </section>
 
@@ -1051,6 +1164,50 @@ function renderDiffBlockContent(
   } catch {
     return <div className="font-sans whitespace-pre-wrap">{rawJson}</div>;
   }
+}
+
+// P2-T022: neutral read-only rendering for the full-text block cards — the
+// same renderBlockContent pipeline as the diff view, without the diff
+// coloring (no emerald "new" / rose "deleted" semantics, just the content).
+function renderFullBlockContent(block: unknown): React.ReactNode {
+  if (!block || typeof block !== "object") return null;
+  const b = block as {
+    type?: string;
+    attrs?: Record<string, unknown>;
+  };
+  if (b.type === "codeBlock") {
+    const lang = (b.attrs?.language as string) || "代码";
+    const codeText = renderBlockContent(block);
+    return (
+      <div className="bg-[#0B0F19] text-slate-100 rounded p-3 font-mono text-xs overflow-x-auto border border-slate-700">
+        <div className="flex justify-between items-center pb-2 mb-2 border-b border-slate-800 text-[11px] text-slate-400">
+          <span>代码示例</span>
+          <span className="text-emerald-400 font-medium uppercase">{lang}</span>
+        </div>
+        <pre className="leading-relaxed whitespace-pre font-mono">
+          <code>{codeText}</code>
+        </pre>
+      </div>
+    );
+  }
+  if (b.type === "callout") {
+    return (
+      <div className="rounded bg-sky-50/70 border border-sky-200 p-3 text-sky-950 text-xs leading-relaxed">
+        <div className="text-[11px] font-semibold text-sky-700 mb-1 flex items-center gap-1">
+          <Icon name="info" size={14} />
+          <span>提示标注：</span>
+        </div>
+        <div className="font-sans whitespace-pre-wrap">
+          {renderBlockContent(block)}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="font-sans leading-relaxed whitespace-pre-wrap text-slate-800">
+      {renderBlockContent(block)}
+    </div>
+  );
 }
 
 function previewBlockText(rawJson: string): string {
