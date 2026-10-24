@@ -5,6 +5,10 @@ type Schemas = components["schemas"];
 export type Site = Schemas["Site"];
 export type SiteDraft = Schemas["SiteDraft"];
 export type SitePins = Schemas["SitePins"];
+export type SiteSource = Schemas["SiteSource"];
+export type SiteSources = Schemas["SiteSources"];
+export type SiteSourceResolution = Schemas["SiteSourceResolution"];
+export type SiteSourceResolutionEntry = Schemas["SiteSourceResolutionEntry"];
 export type SiteContext = {
   project: Schemas["Project"];
   sites: Site[];
@@ -31,6 +35,15 @@ export interface SiteService {
     siteIds: string[],
     etag: string,
   ): Promise<Tagged<SitePins>>;
+  sources(siteId: string): Promise<Tagged<SiteSources>>;
+  replaceSources(
+    siteId: string,
+    sources: SiteSource[],
+    etag: string,
+  ): Promise<Tagged<SiteSources>>;
+  resolution(siteId: string): Promise<Tagged<SiteSourceResolution>>;
+  spaces(projectId: string): Promise<Schemas["Space"][]>;
+  collections(spaceId: string): Promise<Schemas["Collection"][]>;
 }
 
 export function siteError(status: number): Error & { status: number } {
@@ -141,6 +154,34 @@ export class HttpSiteService implements SiteService {
       "PUT",
       { siteIds },
       { "If-Match": etag },
+    );
+  }
+  sources(id: string) {
+    return this.request<SiteSources>(
+      `/sites/${encodeURIComponent(id)}/sources`,
+    );
+  }
+  replaceSources(id: string, sources: SiteSource[], etag: string) {
+    return this.request<SiteSources>(
+      `/sites/${encodeURIComponent(id)}/sources`,
+      "PUT",
+      { sources },
+      { "If-Match": etag },
+    );
+  }
+  resolution(id: string) {
+    return this.request<SiteSourceResolution>(
+      `/sites/${encodeURIComponent(id)}/sources/resolution`,
+    );
+  }
+  spaces(id: string) {
+    return this.list<Schemas["Space"]>(
+      `/projects/${encodeURIComponent(id)}/spaces`,
+    );
+  }
+  collections(id: string) {
+    return this.list<Schemas["Collection"]>(
+      `/spaces/${encodeURIComponent(id)}/collections`,
     );
   }
 }

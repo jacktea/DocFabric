@@ -89,6 +89,10 @@ P0-T003 当时只交付 ADR。后续 P0-T004 已落实 [正式 KDoc V1 Schema](.
 
 [ADR-020 — Site identity, draft settings and overview pins](ADR-020-site-draft-governance.md) records the P3-T001 unified model, one-time templates, current Publication isolation and Project pin limit.
 
+## Site content sources and resolution
+
+[ADR-021 — Site content sources and locale resolution](ADR-021-content-source-resolution.md) records the P3-T002 Space/Collection draft sources, identity dedup, archived-Space exclusion, exact-approval consumption and hide/fallback Locale policy.
+
 ## ADR Template
 
 每份 ADR 至少包含：

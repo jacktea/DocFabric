@@ -332,13 +332,19 @@ try {
   /** @param {string} name */
   const screenshot = async (name) => {
     await page.screenshot({
-      path: path.join(output, `P3-T001-${name}.png`),
+      path: path.join(
+        output,
+        `${name.startsWith("sources-") ? "P3-T002" : "P3-T001"}-${name}.png`,
+      ),
       fullPage: true,
     });
   };
   /** @param {string} route @param {string} [token] */
   const openAs = async (route, token = credential.bearerToken) => {
     await page.goto(frontendBase + "/#/project/airplm/" + route);
+    // Credentials live in page memory on the app-wide connection context, so
+    // a full reload is the identity switch the pre-P2-E05 hash navigation was.
+    await page.reload();
     await page
       .getByRole("button", { name: "连接 Core API", exact: true })
       .first()
@@ -645,6 +651,165 @@ try {
   await page.getByRole("button", { name: "设置", exact: true }).click();
   assert(await page.getByLabel("站点说明", { exact: true }).isDisabled());
   await screenshot("viewer-readonly");
+  // P3-T002: draft content sources — identity dedup, archived-Space exclusion
+  // and the hide/fallback Locale funnel in the real UI against the real Core.
+  const kdoc = JSON.stringify({ schema: "kdoc", version: 1, content: [] });
+  query(
+    `INSERT INTO spaces(id,project_id,name) VALUES('p3s1','project-airplm','用户指南空间'),('p3s2','project-airplm','归档候选空间');
+     INSERT INTO collections(id,space_id,name) VALUES('p3c1','p3s1','管理员指南');
+     INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('q1','project-airplm','p3s1','m1'),('q2','project-airplm','p3s1','m2'),('q3','project-airplm','p3s1','m3'),('q4','project-airplm','p3s2','m4');
+     INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary) VALUES('p3s1','p3c1','q2',true);
+     INSERT INTO document_variants(document_id,locale) VALUES('q1','zh-CN'),('q1','en'),('q2','zh-CN'),('q3','zh-CN'),('q4','zh-CN');
+     INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
+       ('q1','zh-CN',1,'w1','指南','Public','[]','${kdoc}'),('q1','en',1,'w1','Guide','Public','[]','${kdoc}'),('q2','zh-CN',1,'w2','快速上手','Public','[]','${kdoc}'),('q4','zh-CN',1,'w4','归档空间内容','Public','[]','${kdoc}');
+     UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE (document_id,locale) IN (('q1','zh-CN'),('q1','en'),('q2','zh-CN'),('q4','zh-CN'));`,
+  );
+  // Widen the draft to two Locales with an explicit fallback for the funnel.
+  const siteForSources = await contractFetch(base + "/sites/" + site.siteId, {
+    headers: auth,
+  });
+  const sourcesDraft = (await siteForSources.json()).draft;
+  sourcesDraft.enabledLocales = ["zh-CN", "en"];
+  sourcesDraft.missingLocalePolicy = "fallback";
+  sourcesDraft.fallbackLocale = "zh-CN";
+  assert.equal(
+    (
+      await contractFetch(base + "/sites/" + site.siteId + "/draft", {
+        method: "PUT",
+        headers: {
+          ...auth,
+          "If-Match": siteForSources.headers.get("etag") ?? "",
+        },
+        body: JSON.stringify(sourcesDraft),
+      })
+    ).status,
+    200,
+  );
+  await openAs("sites?siteId=" + site.siteId, viewer.bearerToken);
+  await page
+    .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "内容来源", exact: true }).click();
+  await page.getByText("当前账号无访问权限", { exact: true }).waitFor();
+  await screenshot("sources-forbidden");
+  await openAs("sites?siteId=" + site.siteId);
+  await page
+    .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "内容来源", exact: true }).click();
+  await page.getByText("尚未配置内容来源", { exact: false }).first().waitFor();
+  await screenshot("sources-empty");
+  await page
+    .getByRole("button", { name: "＋ 添加内容来源", exact: true })
+    .click();
+  await page.locator("#source-label-0").fill("全部指南");
+  await page
+    .getByRole("button", { name: "＋ 添加内容来源", exact: true })
+    .click();
+  await page.locator("#source-label-1").fill("管理员指南");
+  await page.locator("#source-kind-1").selectOption("collection");
+  await page.locator("#source-collection-1").selectOption({
+    label: "管理员指南",
+  });
+  await page
+    .getByRole("button", { name: "＋ 添加内容来源", exact: true })
+    .click();
+  await page.locator("#source-label-2").fill("归档候选");
+  await page.locator("#source-space-2").selectOption({ label: "归档候选空间" });
+  await page.getByRole("button", { name: "保存来源草稿", exact: true }).click();
+  await page
+    .getByText("内容来源已保存到站点草稿；当前 Publication 保持不变。", {
+      exact: true,
+    })
+    .waitFor();
+  await page.getByText("原始引用 5", { exact: true }).waitFor();
+  await page.getByText("去重后的候选 4", { exact: true }).waitFor();
+  await page.getByText("2（标注未翻译）", { exact: true }).waitFor();
+  await screenshot("sources-configured");
+  const resolved = await (
+    await contractFetch(
+      base + "/sites/" + site.siteId + "/sources/resolution",
+      {
+        headers: auth,
+      },
+    )
+  ).json();
+  assert.equal(resolved.rawReferences, 5);
+  assert.equal(resolved.dedupedCandidates, 4);
+  const byLocale = Object.fromEntries(
+    resolved.locales.map((/** @type {any} */ l) => [l.target, l]),
+  );
+  assert.equal(byLocale["zh-CN"].usable, 3);
+  assert.equal(byLocale["zh-CN"].hiddenNoApprovedRevision, 1);
+  assert.equal(byLocale.en.usable, 3);
+  assert.equal(byLocale.en.fallback, 2);
+  assert.equal(byLocale.en.hiddenMissingLocale, 1);
+  // Local edits survive a real 412; recovery requires an explicit reload.
+  await page.locator("#source-label-0").fill("本地冲突来源");
+  const sourcesNow = await contractFetch(
+    base + "/sites/" + site.siteId + "/sources",
+    { headers: auth },
+  );
+  const remoteSources = (await sourcesNow.json()).sources;
+  remoteSources[0].label = "其他页面保存";
+  assert.equal(
+    (
+      await contractFetch(base + "/sites/" + site.siteId + "/sources", {
+        method: "PUT",
+        headers: {
+          ...auth,
+          "If-Match": sourcesNow.headers.get("etag") ?? "",
+        },
+        body: JSON.stringify({ sources: remoteSources }),
+      })
+    ).status,
+    200,
+  );
+  await page.getByRole("button", { name: "保存来源草稿", exact: true }).click();
+  await page
+    .getByText("服务器上的来源配置已变化，本地输入已保留。", {
+      exact: false,
+    })
+    .waitFor();
+  assert.equal(
+    await page.locator("#source-label-0").inputValue(),
+    "本地冲突来源",
+  );
+  await screenshot("sources-conflict");
+  await page.getByRole("button", { name: "重新加载", exact: true }).click();
+  await page
+    .getByRole("button", { name: "内容来源", exact: true })
+    .click({ trial: true });
+  await page.locator("#source-label-0").waitFor();
+  // Archived Spaces drop out of resolution entirely, loudly.
+  assert.equal(
+    (
+      await contractFetch(base + "/spaces/p3s2/archive", {
+        method: "POST",
+        headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      })
+    ).status,
+    200,
+  );
+  await page.getByRole("button", { name: "概览", exact: true }).click();
+  await page.getByRole("button", { name: "内容来源", exact: true }).click();
+  await page.getByText("归档空间 · 已从解析排除", { exact: true }).waitFor();
+  await page
+    .getByText("已归档知识空间默认从解析排除：", { exact: false })
+    .waitFor();
+  await page.getByText("原始引用 4", { exact: true }).waitFor();
+  await page.getByText("去重后的候选 3", { exact: true }).waitFor();
+  await screenshot("sources-archived-space");
+  for (const width of [1440, 1024, 768]) {
+    await page.setViewportSize({ width, height: 1000 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await screenshot("sources-" + width);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await openAs("sites", outsider.bearerToken);
   await page.getByText("无法打开发布站点", { exact: true }).waitFor();
   await screenshot("masked-404");
@@ -682,7 +847,7 @@ try {
   await screenshot("archived");
   assert.deepEqual(errors, []);
   console.log(
-    `PASS: P3-T001 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; ${captures} formal request/response exchanges; credentials omitted.`,
+    `PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; ${captures} formal request/response exchanges; credentials omitted.`,
   );
 } catch (error) {
   const failedPage = browser?.contexts()[0]?.pages()[0];

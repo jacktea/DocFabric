@@ -4480,6 +4480,373 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "getSiteSources-request",
+      "operationId": "getSiteSources",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteSources-response",
+      "operationId": "getSiteSources",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"sources-new\""
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "sources": [
+            {
+              "kind": "space",
+              "label": "用户指南",
+              "spaceId": "space-1",
+              "collectionId": null
+            },
+            {
+              "kind": "collection",
+              "label": "管理员指南",
+              "spaceId": "space-1",
+              "collectionId": "collection-1"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteSources-request",
+      "operationId": "replaceSiteSources",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "sources": [
+            {
+              "kind": "space",
+              "label": "用户指南",
+              "spaceId": "space-1",
+              "collectionId": null
+            },
+            {
+              "kind": "collection",
+              "label": "管理员指南",
+              "spaceId": "space-1",
+              "collectionId": "collection-1"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteSources-response",
+      "operationId": "replaceSiteSources",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"sources-new\""
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "sources": [
+            {
+              "kind": "space",
+              "label": "用户指南",
+              "spaceId": "space-1",
+              "collectionId": null
+            },
+            {
+              "kind": "collection",
+              "label": "管理员指南",
+              "spaceId": "space-1",
+              "collectionId": "collection-1"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteSources-request",
+      "operationId": "resolveSiteSources",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteSources-response",
+      "operationId": "resolveSiteSources",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "defaultLocale": "en",
+          "fallbackLocale": null,
+          "missingLocalePolicy": "hide",
+          "productVersionId": null,
+          "rawReferences": 5,
+          "dedupedCandidates": 4,
+          "archivedSpaces": [],
+          "sources": [
+            {
+              "kind": "space",
+              "label": "用户指南",
+              "spaceId": "space-1",
+              "collectionId": null,
+              "candidates": 4,
+              "archivedSpace": false
+            },
+            {
+              "kind": "collection",
+              "label": "管理员指南",
+              "spaceId": "space-1",
+              "collectionId": "collection-1",
+              "candidates": 1,
+              "archivedSpace": false
+            }
+          ],
+          "locales": [
+            {
+              "target": "en",
+              "usable": 4,
+              "fallback": 0,
+              "hiddenMissingLocale": 0,
+              "hiddenNoApprovedRevision": 1,
+              "excludedVersionMismatch": 0,
+              "excludedArchivedVariant": 0
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "site-source-duplicate",
+      "operationId": "replaceSiteSources",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "sources": [
+            {
+              "kind": "space",
+              "label": "用户指南",
+              "spaceId": "space-1",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "用户指南",
+              "spaceId": "space-1",
+              "collectionId": null
+            }
+          ]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "site-source-collection-mismatch",
+      "operationId": "replaceSiteSources",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "sources": [
+            {
+              "kind": "space",
+              "label": "用户指南",
+              "spaceId": "space-1",
+              "collectionId": "collection-1"
+            }
+          ]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "site-source-capacity",
+      "operationId": "replaceSiteSources",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "sources": [
+            {
+              "kind": "space",
+              "label": "S0",
+              "spaceId": "space-0",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S1",
+              "spaceId": "space-1",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S2",
+              "spaceId": "space-2",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S3",
+              "spaceId": "space-3",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S4",
+              "spaceId": "space-4",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S5",
+              "spaceId": "space-5",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S6",
+              "spaceId": "space-6",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S7",
+              "spaceId": "space-7",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S8",
+              "spaceId": "space-8",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S9",
+              "spaceId": "space-9",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S10",
+              "spaceId": "space-10",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S11",
+              "spaceId": "space-11",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S12",
+              "spaceId": "space-12",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S13",
+              "spaceId": "space-13",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S14",
+              "spaceId": "space-14",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S15",
+              "spaceId": "space-15",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S16",
+              "spaceId": "space-16",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S17",
+              "spaceId": "space-17",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S18",
+              "spaceId": "space-18",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S19",
+              "spaceId": "space-19",
+              "collectionId": null
+            },
+            {
+              "kind": "space",
+              "label": "S20",
+              "spaceId": "space-20",
+              "collectionId": null
+            }
+          ]
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

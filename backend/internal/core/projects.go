@@ -171,6 +171,10 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.site(id, operation)
 	case "site-pins-get", "site-pins-replace":
 		response, err = s.sitePins(id, operation == "site-pins-replace")
+	case "site-sources-get", "site-sources-replace":
+		response, err = s.siteSources(id, operation == "site-sources-replace")
+	case "site-sources-resolve":
+		response, err = s.siteResolution(id)
 	case "snippet-list", "snippet-create", "snippet-get", "snippet-draft", "snippet-save", "snippet-revisions", "snippet-freeze", "snippet-approve", "snippet-archive", "snippet-references":
 		target := 0
 		if operation == "snippet-approve" {

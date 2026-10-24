@@ -35,6 +35,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		siteSingle := len(segment) == 2 && segment[0] == "sites" && (r.Method == "GET" || r.Method == "PATCH")
 		siteDraft := len(segment) == 3 && segment[0] == "sites" && segment[2] == "draft" && r.Method == "PUT"
 		sitePins := len(segment) == 3 && segment[0] == "projects" && segment[2] == "site-pins" && (r.Method == "GET" || r.Method == "PUT")
+		siteSources := len(segment) == 3 && segment[0] == "sites" && segment[2] == "sources" && (r.Method == "GET" || r.Method == "PUT")
+		siteSourcesResolution := len(segment) == 4 && segment[0] == "sites" && segment[2] == "sources" && segment[3] == "resolution" && r.Method == "GET"
 		single := strings.HasPrefix(path, "/projects/") && len(segment) == 2
 		collection := path == "/projects"
 		permission := len(segment) == 3 && segment[0] == "projects" && segment[2] == "permissions" && (r.Method == "GET" || r.Method == "PUT")
@@ -64,7 +66,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetVersions := len(segment) == 3 && segment[0] == "assets" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
 		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
-		if !(projectSites || siteSingle || siteDraft || sitePins || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
+		if !(projectSites || siteSingle || siteDraft || sitePins || siteSources || siteSourcesResolution || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
@@ -126,7 +128,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
 		var err error
 		switch {
-		case projectSites || siteSingle || siteDraft || sitePins:
+		case projectSites || siteSingle || siteDraft || sitePins || siteSources ||
+			siteSourcesResolution:
 			op := "site-get"
 			switch {
 			case projectSites:
@@ -142,6 +145,13 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				op = "site-pins-get"
 				if r.Method == "PUT" {
 					op = "site-pins-replace"
+				}
+			case siteSourcesResolution:
+				op = "site-sources-resolve"
+			case siteSources:
+				op = "site-sources-get"
+				if r.Method == "PUT" {
+					op = "site-sources-replace"
 				}
 			}
 			var response *projectResponse
@@ -574,5 +584,17 @@ func (p *projectResponse) VisitSaveSiteDraftResponse(w http.ResponseWriter) erro
 func (p *projectResponse) VisitGetSitePinsResponse(w http.ResponseWriter) error { return p.write(w) }
 
 func (p *projectResponse) VisitReplaceSitePinsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitGetSiteSourcesResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitReplaceSiteSourcesResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitResolveSiteSourcesResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }

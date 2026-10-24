@@ -1208,16 +1208,70 @@ func (e SiteDraftAccessMode) Valid() bool {
 
 // Defines values for SiteDraftMissingLocalePolicy.
 const (
-	Fallback SiteDraftMissingLocalePolicy = "fallback"
-	Hide     SiteDraftMissingLocalePolicy = "hide"
+	SiteDraftMissingLocalePolicyFallback SiteDraftMissingLocalePolicy = "fallback"
+	SiteDraftMissingLocalePolicyHide     SiteDraftMissingLocalePolicy = "hide"
 )
 
 // Valid indicates whether the value is a known member of the SiteDraftMissingLocalePolicy enum.
 func (e SiteDraftMissingLocalePolicy) Valid() bool {
 	switch e {
-	case Fallback:
+	case SiteDraftMissingLocalePolicyFallback:
 		return true
-	case Hide:
+	case SiteDraftMissingLocalePolicyHide:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteSourceKind.
+const (
+	SiteSourceKindCollection SiteSourceKind = "collection"
+	SiteSourceKindSpace      SiteSourceKind = "space"
+)
+
+// Valid indicates whether the value is a known member of the SiteSourceKind enum.
+func (e SiteSourceKind) Valid() bool {
+	switch e {
+	case SiteSourceKindCollection:
+		return true
+	case SiteSourceKindSpace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteSourceResolutionMissingLocalePolicy.
+const (
+	SiteSourceResolutionMissingLocalePolicyFallback SiteSourceResolutionMissingLocalePolicy = "fallback"
+	SiteSourceResolutionMissingLocalePolicyHide     SiteSourceResolutionMissingLocalePolicy = "hide"
+)
+
+// Valid indicates whether the value is a known member of the SiteSourceResolutionMissingLocalePolicy enum.
+func (e SiteSourceResolutionMissingLocalePolicy) Valid() bool {
+	switch e {
+	case SiteSourceResolutionMissingLocalePolicyFallback:
+		return true
+	case SiteSourceResolutionMissingLocalePolicyHide:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteSourceResolutionEntryKind.
+const (
+	SiteSourceResolutionEntryKindCollection SiteSourceResolutionEntryKind = "collection"
+	SiteSourceResolutionEntryKindSpace      SiteSourceResolutionEntryKind = "space"
+)
+
+// Valid indicates whether the value is a known member of the SiteSourceResolutionEntryKind enum.
+func (e SiteSourceResolutionEntryKind) Valid() bool {
+	switch e {
+	case SiteSourceResolutionEntryKindCollection:
+		return true
+	case SiteSourceResolutionEntryKindSpace:
 		return true
 	default:
 		return false
@@ -2405,6 +2459,19 @@ type Lifecycle string
 // Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 type Locale = string
 
+// LocaleResolution defines model for LocaleResolution.
+type LocaleResolution struct {
+	ExcludedArchivedVariant  int `json:"excludedArchivedVariant"`
+	ExcludedVersionMismatch  int `json:"excludedVersionMismatch"`
+	Fallback                 int `json:"fallback"`
+	HiddenMissingLocale      int `json:"hiddenMissingLocale"`
+	HiddenNoApprovedRevision int `json:"hiddenNoApprovedRevision"`
+
+	// Target BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Target Locale `json:"target"`
+	Usable int    `json:"usable"`
+}
+
 // MalformedProblem defines model for MalformedProblem.
 type MalformedProblem struct {
 	Code    MalformedProblemCode   `json:"code"`
@@ -2586,6 +2653,11 @@ type ReplaceSitePins struct {
 	SiteIds []Id `json:"siteIds"`
 }
 
+// ReplaceSiteSources defines model for ReplaceSiteSources.
+type ReplaceSiteSources struct {
+	Sources []SiteSource `json:"sources"`
+}
+
 // ResourcePreconditionProblem defines model for ResourcePreconditionProblem.
 type ResourcePreconditionProblem struct {
 	Code    ResourcePreconditionProblemCode   `json:"code"`
@@ -2713,6 +2785,57 @@ type SiteList struct {
 type SitePins struct {
 	ProjectId Id   `json:"projectId"`
 	SiteIds   []Id `json:"siteIds"`
+}
+
+// SiteSource defines model for SiteSource.
+type SiteSource struct {
+	CollectionId nullable.Nullable[NullableId] `json:"collectionId"`
+	Kind         SiteSourceKind                `json:"kind"`
+	Label        string                        `json:"label"`
+	SpaceId      Id                            `json:"spaceId"`
+}
+
+// SiteSourceKind defines model for SiteSource.Kind.
+type SiteSourceKind string
+
+// SiteSourceResolution defines model for SiteSourceResolution.
+type SiteSourceResolution struct {
+	ArchivedSpaces    []Id `json:"archivedSpaces"`
+	DedupedCandidates int  `json:"dedupedCandidates"`
+
+	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	DefaultLocale       Locale                                  `json:"defaultLocale"`
+	FallbackLocale      nullable.Nullable[Locale]               `json:"fallbackLocale"`
+	Locales             []LocaleResolution                      `json:"locales"`
+	MissingLocalePolicy SiteSourceResolutionMissingLocalePolicy `json:"missingLocalePolicy"`
+	ProductVersionId    nullable.Nullable[NullableId]           `json:"productVersionId"`
+	ProjectId           Id                                      `json:"projectId"`
+	RawReferences       int                                     `json:"rawReferences"`
+	SiteId              Id                                      `json:"siteId"`
+	Sources             []SiteSourceResolutionEntry             `json:"sources"`
+}
+
+// SiteSourceResolutionMissingLocalePolicy defines model for SiteSourceResolution.MissingLocalePolicy.
+type SiteSourceResolutionMissingLocalePolicy string
+
+// SiteSourceResolutionEntry defines model for SiteSourceResolutionEntry.
+type SiteSourceResolutionEntry struct {
+	ArchivedSpace bool                          `json:"archivedSpace"`
+	Candidates    int                           `json:"candidates"`
+	CollectionId  nullable.Nullable[NullableId] `json:"collectionId"`
+	Kind          SiteSourceResolutionEntryKind `json:"kind"`
+	Label         string                        `json:"label"`
+	SpaceId       Id                            `json:"spaceId"`
+}
+
+// SiteSourceResolutionEntryKind defines model for SiteSourceResolutionEntry.Kind.
+type SiteSourceResolutionEntryKind string
+
+// SiteSources defines model for SiteSources.
+type SiteSources struct {
+	ProjectId Id           `json:"projectId"`
+	SiteId    Id           `json:"siteId"`
+	Sources   []SiteSource `json:"sources"`
 }
 
 // Snippet defines model for Snippet.
@@ -3291,6 +3414,12 @@ type SaveSiteDraftParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// ReplaceSiteSourcesParams defines parameters for ReplaceSiteSources.
+type ReplaceSiteSourcesParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // ArchiveSnippetParams defines parameters for ArchiveSnippet.
 type ArchiveSnippetParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -3459,6 +3588,9 @@ type UpdateSiteJSONRequestBody = UpdateSite
 
 // SaveSiteDraftJSONRequestBody defines body for SaveSiteDraft for application/json ContentType.
 type SaveSiteDraftJSONRequestBody = SiteDraft
+
+// ReplaceSiteSourcesJSONRequestBody defines body for ReplaceSiteSources for application/json ContentType.
+type ReplaceSiteSourcesJSONRequestBody = ReplaceSiteSources
 
 // SaveSnippetDraftJSONRequestBody defines body for SaveSnippetDraft for application/json ContentType.
 type SaveSnippetDraftJSONRequestBody = SaveSnippetDraft
@@ -5300,6 +5432,15 @@ type ServerInterface interface {
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(w http.ResponseWriter, r *http.Request, siteId Id, params SaveSiteDraftParams)
+	// GetSiteSources getSiteSources (P3-T002)
+	// (GET /sites/{siteId}/sources)
+	GetSiteSources(w http.ResponseWriter, r *http.Request, siteId Id)
+	// ReplaceSiteSources replaceSiteSources (P3-T002)
+	// (PUT /sites/{siteId}/sources)
+	ReplaceSiteSources(w http.ResponseWriter, r *http.Request, siteId Id, params ReplaceSiteSourcesParams)
+	// ResolveSiteSources resolveSiteSources (P3-T002)
+	// (GET /sites/{siteId}/sources/resolution)
+	ResolveSiteSources(w http.ResponseWriter, r *http.Request, siteId Id)
 	// GetSnippet getSnippet
 	// (GET /snippets/{snippetId})
 	GetSnippet(w http.ResponseWriter, r *http.Request, snippetId SnippetId)
@@ -7396,6 +7537,112 @@ func (siw *ServerInterfaceWrapper) SaveSiteDraft(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// GetSiteSources operation middleware
+func (siw *ServerInterfaceWrapper) GetSiteSources(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSiteSources(w, r, siteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReplaceSiteSources operation middleware
+func (siw *ServerInterfaceWrapper) ReplaceSiteSources(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReplaceSiteSourcesParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReplaceSiteSources(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResolveSiteSources operation middleware
+func (siw *ServerInterfaceWrapper) ResolveSiteSources(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResolveSiteSources(w, r, siteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSnippet operation middleware
 func (siw *ServerInterfaceWrapper) GetSnippet(w http.ResponseWriter, r *http.Request) {
 
@@ -8514,6 +8761,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}", wrapper.GetSite)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/sites/{siteId}", wrapper.UpdateSite)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/draft", wrapper.SaveSiteDraft)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.GetSiteSources)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.ReplaceSiteSources)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources/resolution", wrapper.ResolveSiteSources)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/snippets/{snippetId}", wrapper.GetSnippet)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/snippets/{snippetId}/archive", wrapper.ArchiveSnippet)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/snippets/{snippetId}/draft", wrapper.GetSnippetDraft)
@@ -14020,6 +14270,411 @@ func (response SaveSiteDraft428ApplicationProblemPlusJSONResponse) VisitSaveSite
 	return err
 }
 
+type GetSiteSourcesRequestObject struct {
+	SiteId Id `json:"siteId"`
+}
+
+type GetSiteSourcesResponseObject interface {
+	VisitGetSiteSourcesResponse(w http.ResponseWriter) error
+}
+
+type GetSiteSources200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetSiteSources200JSONResponse struct {
+	Body    SiteSources
+	Headers GetSiteSources200ResponseHeaders
+}
+
+func (response GetSiteSources200JSONResponse) VisitGetSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteSources400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteSources400ApplicationProblemPlusJSONResponse) VisitGetSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteSources401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteSources401ApplicationProblemPlusJSONResponse) VisitGetSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteSources403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteSources403ApplicationProblemPlusJSONResponse) VisitGetSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteSources404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteSources404ApplicationProblemPlusJSONResponse) VisitGetSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteSources422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteSources422ApplicationProblemPlusJSONResponse) VisitGetSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteSourcesRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params ReplaceSiteSourcesParams
+	Body   *ReplaceSiteSourcesJSONRequestBody
+}
+
+type ReplaceSiteSourcesResponseObject interface {
+	VisitReplaceSiteSourcesResponse(w http.ResponseWriter) error
+}
+
+type ReplaceSiteSources200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ReplaceSiteSources200JSONResponse struct {
+	Body    SiteSources
+	Headers ReplaceSiteSources200ResponseHeaders
+}
+
+func (response ReplaceSiteSources200JSONResponse) VisitReplaceSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteSources400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteSources400ApplicationProblemPlusJSONResponse) VisitReplaceSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteSources401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteSources401ApplicationProblemPlusJSONResponse) VisitReplaceSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteSources403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteSources403ApplicationProblemPlusJSONResponse) VisitReplaceSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteSources404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteSources404ApplicationProblemPlusJSONResponse) VisitReplaceSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteSources409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteSources409ApplicationProblemPlusJSONResponse) VisitReplaceSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteSources412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteSources412ApplicationProblemPlusJSONResponse) VisitReplaceSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteSources422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteSources422ApplicationProblemPlusJSONResponse) VisitReplaceSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteSources428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteSources428ApplicationProblemPlusJSONResponse) VisitReplaceSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteSourcesRequestObject struct {
+	SiteId Id `json:"siteId"`
+}
+
+type ResolveSiteSourcesResponseObject interface {
+	VisitResolveSiteSourcesResponse(w http.ResponseWriter) error
+}
+
+type ResolveSiteSources200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ResolveSiteSources200JSONResponse struct {
+	Body    SiteSourceResolution
+	Headers ResolveSiteSources200ResponseHeaders
+}
+
+func (response ResolveSiteSources200JSONResponse) VisitResolveSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteSources400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteSources400ApplicationProblemPlusJSONResponse) VisitResolveSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteSources401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteSources401ApplicationProblemPlusJSONResponse) VisitResolveSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteSources403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteSources403ApplicationProblemPlusJSONResponse) VisitResolveSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteSources404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteSources404ApplicationProblemPlusJSONResponse) VisitResolveSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteSources422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteSources422ApplicationProblemPlusJSONResponse) VisitResolveSiteSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSnippetRequestObject struct {
 	SnippetId SnippetId `json:"snippetId"`
 }
@@ -16483,6 +17138,15 @@ type StrictServerInterface interface {
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(ctx context.Context, request SaveSiteDraftRequestObject) (SaveSiteDraftResponseObject, error)
+	// GetSiteSources getSiteSources (P3-T002)
+	// (GET /sites/{siteId}/sources)
+	GetSiteSources(ctx context.Context, request GetSiteSourcesRequestObject) (GetSiteSourcesResponseObject, error)
+	// ReplaceSiteSources replaceSiteSources (P3-T002)
+	// (PUT /sites/{siteId}/sources)
+	ReplaceSiteSources(ctx context.Context, request ReplaceSiteSourcesRequestObject) (ReplaceSiteSourcesResponseObject, error)
+	// ResolveSiteSources resolveSiteSources (P3-T002)
+	// (GET /sites/{siteId}/sources/resolution)
+	ResolveSiteSources(ctx context.Context, request ResolveSiteSourcesRequestObject) (ResolveSiteSourcesResponseObject, error)
 	// GetSnippet getSnippet
 	// (GET /snippets/{snippetId})
 	GetSnippet(ctx context.Context, request GetSnippetRequestObject) (GetSnippetResponseObject, error)
@@ -17739,6 +18403,92 @@ func (sh *strictHandler) SaveSiteDraft(w http.ResponseWriter, r *http.Request, s
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SaveSiteDraftResponseObject); ok {
 		if err := validResponse.VisitSaveSiteDraftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSiteSources operation middleware
+func (sh *strictHandler) GetSiteSources(w http.ResponseWriter, r *http.Request, siteId Id) {
+	var request GetSiteSourcesRequestObject
+
+	request.SiteId = siteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSiteSources(ctx, request.(GetSiteSourcesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSiteSources")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSiteSourcesResponseObject); ok {
+		if err := validResponse.VisitGetSiteSourcesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReplaceSiteSources operation middleware
+func (sh *strictHandler) ReplaceSiteSources(w http.ResponseWriter, r *http.Request, siteId Id, params ReplaceSiteSourcesParams) {
+	var request ReplaceSiteSourcesRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	var body ReplaceSiteSourcesJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReplaceSiteSources(ctx, request.(ReplaceSiteSourcesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReplaceSiteSources")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReplaceSiteSourcesResponseObject); ok {
+		if err := validResponse.VisitReplaceSiteSourcesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResolveSiteSources operation middleware
+func (sh *strictHandler) ResolveSiteSources(w http.ResponseWriter, r *http.Request, siteId Id) {
+	var request ResolveSiteSourcesRequestObject
+
+	request.SiteId = siteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResolveSiteSources(ctx, request.(ResolveSiteSourcesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResolveSiteSources")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResolveSiteSourcesResponseObject); ok {
+		if err := validResponse.VisitResolveSiteSourcesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

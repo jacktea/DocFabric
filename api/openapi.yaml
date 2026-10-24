@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core REST API
-  version: 0.12.0
+  version: 0.13.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -259,6 +259,146 @@ paths:
                   "application/json":
                     { "schema": { "$ref": "#/components/schemas/SiteDraft" } },
                 },
+            },
+        },
+    }
+  /sites/{siteId}/sources:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getSiteSources",
+          "summary": "getSiteSources (P3-T002)",
+          "parameters": [],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Saved Site draft or governance configuration; does not publish",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/SiteSources" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "put":
+        {
+          "tags": ["Sites"],
+          "operationId": "replaceSiteSources",
+          "summary": "replaceSiteSources (P3-T002)",
+          "parameters": [{ "$ref": "#/components/parameters/IfMatch" }],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Saved Site draft or governance configuration; does not publish",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/SiteSources" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/ArchiveRejected" },
+              "412":
+                { "$ref": "#/components/responses/MetadataPreconditionFailed" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "428": { "$ref": "#/components/responses/PreconditionRequired" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/ReplaceSiteSources" },
+                    },
+                },
+            },
+        },
+    }
+  /sites/{siteId}/sources/resolution:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "resolveSiteSources",
+          "summary": "resolveSiteSources (P3-T002)",
+          "parameters": [],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Saved Site draft or governance configuration; does not publish",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/SiteSourceResolution",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
             },
         },
     }
@@ -3798,6 +3938,180 @@ components:
               {
                 "anyOf":
                   [{ "type": "string", "minLength": 1 }, { "type": "null" }],
+              },
+          },
+      }
+    SiteSource:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "label", "spaceId", "collectionId"],
+        "properties":
+          {
+            "kind": { "enum": ["space", "collection"], "type": "string" },
+            "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "spaceId": { "$ref": "#/components/schemas/Id" },
+            "collectionId": { "$ref": "#/components/schemas/NullableId" },
+          },
+        "allOf":
+          [
+            {
+              "if": { "properties": { "kind": { "const": "space" } } },
+              "then": { "properties": { "collectionId": { "type": "null" } } },
+            },
+            {
+              "if": { "properties": { "kind": { "const": "collection" } } },
+              "then":
+                {
+                  "properties":
+                    { "collectionId": { "$ref": "#/components/schemas/Id" } },
+                },
+            },
+          ],
+      }
+    SiteSources:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["siteId", "projectId", "sources"],
+        "properties":
+          {
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "sources":
+              {
+                "type": "array",
+                "maxItems": 20,
+                "uniqueItems": true,
+                "items": { "$ref": "#/components/schemas/SiteSource" },
+              },
+          },
+      }
+    ReplaceSiteSources:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sources"],
+        "properties":
+          {
+            "sources":
+              {
+                "type": "array",
+                "maxItems": 20,
+                "uniqueItems": true,
+                "items": { "$ref": "#/components/schemas/SiteSource" },
+              },
+          },
+      }
+    SiteSourceResolutionEntry:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "kind",
+            "label",
+            "spaceId",
+            "collectionId",
+            "candidates",
+            "archivedSpace",
+          ],
+        "properties":
+          {
+            "kind": { "enum": ["space", "collection"], "type": "string" },
+            "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "spaceId": { "$ref": "#/components/schemas/Id" },
+            "collectionId": { "$ref": "#/components/schemas/NullableId" },
+            "candidates":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "archivedSpace": { "type": "boolean" },
+          },
+      }
+    LocaleResolution:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "target",
+            "usable",
+            "fallback",
+            "hiddenMissingLocale",
+            "hiddenNoApprovedRevision",
+            "excludedVersionMismatch",
+            "excludedArchivedVariant",
+          ],
+        "properties":
+          {
+            "target": { "$ref": "#/components/schemas/Locale" },
+            "usable":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "fallback":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "hiddenMissingLocale":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "hiddenNoApprovedRevision":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "excludedVersionMismatch":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "excludedArchivedVariant":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          },
+      }
+    SiteSourceResolution:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "siteId",
+            "projectId",
+            "defaultLocale",
+            "fallbackLocale",
+            "missingLocalePolicy",
+            "productVersionId",
+            "rawReferences",
+            "dedupedCandidates",
+            "archivedSpaces",
+            "sources",
+            "locales",
+          ],
+        "properties":
+          {
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "defaultLocale": { "$ref": "#/components/schemas/Locale" },
+            "fallbackLocale":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/Locale" },
+                    { "type": "null" },
+                  ],
+              },
+            "missingLocalePolicy":
+              { "enum": ["hide", "fallback"], "type": "string" },
+            "productVersionId": { "$ref": "#/components/schemas/NullableId" },
+            "rawReferences":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "dedupedCandidates":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "archivedSpaces":
+              {
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "$ref": "#/components/schemas/Id" },
+              },
+            "sources":
+              {
+                "type": "array",
+                "items":
+                  { "$ref": "#/components/schemas/SiteSourceResolutionEntry" },
+              },
+            "locales":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/LocaleResolution" },
               },
           },
       }

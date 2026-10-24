@@ -268,3 +268,15 @@ func (a *API) GetSitePins(ctx context.Context, r coreapi.GetSitePinsRequestObjec
 func (a *API) ReplaceSitePins(ctx context.Context, r coreapi.ReplaceSitePinsRequestObject) (coreapi.ReplaceSitePinsResponseObject, error) {
 	return a.projectOperation(ctx, "site-pins-replace", r.ProjectId, r)
 }
+
+func (a *API) GetSiteSources(ctx context.Context, r coreapi.GetSiteSourcesRequestObject) (coreapi.GetSiteSourcesResponseObject, error) {
+	return a.projectOperation(ctx, "site-sources-get", r.SiteId, r)
+}
+
+func (a *API) ReplaceSiteSources(ctx context.Context, r coreapi.ReplaceSiteSourcesRequestObject) (coreapi.ReplaceSiteSourcesResponseObject, error) {
+	return a.projectOperation(ctx, "site-sources-replace", r.SiteId, r)
+}
+
+func (a *API) ResolveSiteSources(ctx context.Context, r coreapi.ResolveSiteSourcesRequestObject) (coreapi.ResolveSiteSourcesResponseObject, error) {
+	return a.projectOperation(ctx, "site-sources-resolve", r.SiteId, r)
+}

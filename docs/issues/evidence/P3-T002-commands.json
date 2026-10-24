@@ -1,0 +1,207 @@
+{
+  "date": "2026-10-24",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "b1dbdc68601f6c7533f43206ef087b01474438b3",
+  "branch": "codex/phase-3-publishing",
+  "owner": "ZCode (GLM-5.3)",
+  "commands": [
+    {
+      "command": "node docs/issues/evidence/P3-T001-audit.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "开工准入：恰失败于注册表 epics 漂移（P3-T001 关闭后登记的 P2-E05/E06 批次，属接受的登记性动态漂移）。git diff 062c043..b1dbdc6 核对：api/backend/packages 契约/迁移/fixture 零改动，全部源码改动均为两批次 owned 前端/脚本文件。源码/fixture 保护人工核验通过。"
+    },
+    {
+      "command": "pnpm exec prettier --write api/openapi.yaml",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "契约 YAML 规范化（新增路径/模型段）。"
+    },
+    {
+      "command": "node scripts/openapi-contract.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "首跑失败：新增 422 problem fixture 缺 InvalidProblem 必需的 errors 数组（getSiteSources-422: must have required property 'errors'）。"
+    },
+    {
+      "command": "node scripts/openapi-contract.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "为三个新操作的 422 fixture 补 errors 数组后通过（59 操作 / 185 cases）。修复过程曾误以 json.dump 重排 protocol.json（违反历史字节保护），已 git checkout 回滚并改为纯文本拼接（最终 diff 纯增量 793 行）。"
+    },
+    {
+      "command": "node --test scripts/openapi-contract.test.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "负例计数断言 58 与实际 61 不符（新增 3 条负例 fixture）。"
+    },
+    {
+      "command": "node --test scripts/openapi-contract.test.mjs && node --test scripts/api-protocol.test.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "计数更新后 5/5 与 4/4 通过。"
+    },
+    {
+      "command": "pnpm codegen",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Codegen write: 0.13.0, 59 operations, Go interface / TS paths / manifest reproducible。"
+    },
+    {
+      "command": "pnpm --dir packages/core-client build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "重建 core-client dist 类型（新增 SiteSource 系列模型）。"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "单测 186/186（含 5 项新增 site-sources 纯逻辑测试；tsc --noEmit 同过）。"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "首跑失败：迁移 runner 拒绝行首 BEGIN（0017 触发器体分行违反禁止事务控制规则）。"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "按仓库惯例改写为 /* Core trigger body */ BEGIN 同行格式后通过。"
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "第 1 次失败：sources 路由未纳入 HTTP 分发外层 case，落入 GetProject 产生 422 /projectId；且新测试 token 与 Sites 套件撞哈希（identity_credentials_pkey）。"
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "第 2 次失败：token 改 runes('a'+i) 与 projects 套件撞；第 3 次：未用变量 i 编译失败；均修复。"
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "第 4 次失败：selectSiteSources 常量自带 WHERE 与拼接 LOCK 子句重复（500）。第 5 次：jsonb 键序漂移致 ETag 不稳（412 误报）+ fallback 未从 hidden 移出（zh 漏斗断言失败）。"
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "第 6 次失败：测试 SQL payload->'operation'='...'（jsonb 与 text 比较 22P02）；改 ->> 后。"
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "最终通过：14 套件全 PASS；1385 条真实 HTTP 响应按 OpenAPI 0.13.0 校验、59 操作全覆盖；499 条事件与配对审计、21 来源类型 / 29 写操作（含 site_sources）。"
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "17 份迁移 / 48 表；空库顺序执行、重放、漂移拒绝、事务 DDL 回滚。"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "FRESH+UPGRADE 双库正反例；新增 site_source_scope 四组负例（重复 scope / 跨空间集合 / 跨项目空间 / space 带 collection）与 21 个 z_core_change 触发器计数。"
+    },
+    {
+      "command": "pnpm server:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "一次性 PostgreSQL：配置诊断、健康、501/400 分流、优雅退出。"
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "领取/重试/死信/双 worker 并发恰好一次/SIGTERM 退出 0。"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "第 1 次失败（既有缺陷，非本项引入）：openAs 身份切换假设哈希导航重置页面，但 P2-E05 前 2026-10-23 全局 CoreConnection 改造后凭证存活于页面内存——该脚本自 P3-T001 关闭后从未重跑。改为 goto+reload。"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "第 2 次：viewer 403 面板渲染共享拒绝文案而非组件自定义标题，断言改判实际 UI；第 3 次：空态整句与 exact:true 不匹配；第 4 次：无已存来源时集合下拉未懒加载（组件缺陷，当场修复：切类型即按需拉取）。"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "第 5 次：412 横幅含按钮节点，整串 exact 匹配失败（脚本断言修正）；第 6 次同因格式未对上；最终修正。"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "最终通过：133 组正式请求/响应契约校验交换；来源配置/保存、去重 5→4、归档 Space 后 4→3、zh 隐藏+无批准、en 显式回退 2、来源 412 保留输入、viewer 403、三档响应式；8 张 P3-T002 新截图；P3-T001 历史 19 张截图重摄后已恢复基线字节。"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "根 Node 61/61（含 openapi-contract 185 cases / 59 ops、api-protocol 479 exchanges）。"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "全 workspace 构建。"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "OpenAPI/KDoc/Publication/协议/迁移链校验。"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Codegen check: 0.13.0, 59 operations reproducible。"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TS 5.9.3（本机默认 go 1.26.10，root lint/test 需 PATH=$HOME/.go/go1.25.5/bin）。"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "终跑通过（中途一次因 admin-sites-core.mjs 格式化失败后 prettier --write 修复）。"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 1,
+      "result": "首跑失败：T014 未连接总览段期望连不上后端，但用户会话后端正运行于 8080（P2-E06 会话内既定授权 recipe 管理的实例）。"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "result": "首跑失败：T014 未连接总览段期望后端不可达，但用户会话后端正占用 8080（P2-E06 既定授权 recipe 管理的实例）。按 recipe SIGTERM 停止（停前 /healthz=200 记录在案）后重跑：19 段 PASS / 96+8 张截图；重摄的 2 张 P2-T022 PNG 与 report.json 已恢复历史字节；随后按 deploy/README.md recipe（docfabric_app@15432）复启，/healthz=200、未认证 401 与停机前一致。"
+    },
+    {
+      "command": "应用后端复启（deploy/README.md recipe，docfabric_app@15432）",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "exitCode": 0,
+      "result": "复启后 /healthz=200、未认证 /api/v1/projects=401，与停机前一致。"
+    }
+  ]
+}

@@ -56,7 +56,8 @@
         "site-create",
         "site-save",
         "site-update",
-        "site-pins-replace"
+        "site-pins-replace",
+        "site-sources-replace"
       ]
     },
     "occurredAt": { "$ref": "#/$defs/time" },
@@ -87,7 +88,8 @@
             "document_grant",
             "project_version",
             "site",
-            "site_pins"
+            "site_pins",
+            "site_sources"
           ]
         },
         "id": { "$ref": "#/$defs/id" },

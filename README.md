@@ -1,6 +1,6 @@
 # DocFabric
 
-Phase 3 使用共享分支 `codex/phase-3-publishing`。2026-10-23 按用户授权，Phase 2 已快进合并并推送 `main` 至 `f38fa437e92bf12bde30180accd355ad0681c6c8`；本次仅执行 P3-T001。Site 正式契约扩展为 OpenAPI 0.12.0 / 56 操作，数据库 16 份迁移 / 47 表；管理页与 Project Overview 接入真实 Site 草稿及固定项。构建/激活等后续任务未启动。具体状态和验证以 [P3-T001](docs/issues/phase-3/P3-T001.md) 与注册表为准。
+Phase 3 使用共享分支 `codex/phase-3-publishing`。2026-10-23 按用户授权，Phase 2 已快进合并并推送 `main` 至 `f38fa437e92bf12bde30180accd355ad0681c6c8`；本次仅执行 P3-T001。P3-T001 交付 Site 正式契约（OpenAPI 0.12.0 / 56 操作，16 迁移 / 47 表）；P3-T002 将其扩展为 OpenAPI 0.13.0 / 59 操作，数据库 17 份迁移 / 48 表，管理页内容来源与解析预览接入真实 Core。构建/激活等后续任务未启动。具体状态和验证以 [P3-T001](docs/issues/phase-3/P3-T001.md) 与注册表为准。
 
 2026-10-20 当前 P2-T005 Block-first Editor 实现进入 **Done / self_review_passed（单独自审，非独立审查）**，见 [证据](docs/issues/evidence/P2-T005.md)。根六项、29 项前端测试、真实 Core/PostgreSQL 与 Chrome 闭环及 16 个新截图通过；实现候选 `ceea4c8` 与自审修复 `8445b3b` 均仅本地提交；Phase 2 已完成 5/15，下一候选仅准备 [P2-T006 新会话提示词](docs/issues/handoffs/P2-T006-next-session.md)，未执行。下方 Phase 2 早期进展保留历史记录。
 
@@ -117,7 +117,7 @@ go list -m
 pnpm -r list --depth -1
 ```
 
-`go.work` 当前仅引用 [backend](./backend/README.md) 的真实 `go.mod`；Go 源码包括 KDoc validator/migration、跨端 CLI、P0-T011 生成的 Core 绑定与 fixture-only probe、已有 56 个正式操作实现的 Core Server，以及 P0-T015 Outbox Worker。P1-T011 已增加事务内业务 producer 与配对审计；Worker 仍仅 probe handler，业务消费者归后续 Phase。生成器在独立 `tools/codegen` Go module 中固定，不加入运行 workspace。根级私有 `package.json` 是 pnpm 管理入口，`pnpm-workspace.yaml` 发现 `apps/*` 与 `packages/*`；[core-client](./packages/core-client/README.md) 提供生成的 TS 合同；Admin 已交付模块默认读取真实 Core，并保留明确的 fixture 演示入口；Renderer 当前仍消费离线 Publication fixture。
+`go.work` 当前仅引用 [backend](./backend/README.md) 的真实 `go.mod`；Go 源码包括 KDoc validator/migration、跨端 CLI、P0-T011 生成的 Core 绑定与 fixture-only probe、已有 59 个正式操作实现的 Core Server，以及 P0-T015 Outbox Worker。P1-T011 已增加事务内业务 producer 与配对审计；Worker 仍仅 probe handler，业务消费者归后续 Phase。生成器在独立 `tools/codegen` Go module 中固定，不加入运行 workspace。根级私有 `package.json` 是 pnpm 管理入口，`pnpm-workspace.yaml` 发现 `apps/*` 与 `packages/*`；[core-client](./packages/core-client/README.md) 提供生成的 TS 合同；Admin 已交付模块默认读取真实 Core，并保留明确的 fixture 演示入口；Renderer 当前仍消费离线 Publication fixture。
 
 | 目录                                                                          | 用途与当前交付                                                                                                                                                                                                                                   |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -150,7 +150,7 @@ pnpm validate-contracts
 
 由 [P0-T019](./docs/issues/phase-0/P0-T019.md) 整合交付。目标是新开发者克隆仓库后，只依赖仓库内文档即可完成从环境准备到全部入口启动、健康检查与退出；无需阅读任何聊天记录。除注明 cwd 外，全部命令在仓库根目录执行。
 
-当前四个入口的边界：Core Server 已实现正式 OpenAPI 0.12.0 的 56 个操作及事务变更 producer；Outbox Worker 只注册 `outbox.probe` handler，业务事件真实失败/重试/死信；Admin Web 已交付模块默认读取真实 Core（离线演示显式开启），Site Renderer 只消费离线 AirPLM fixture。本工作流验证入口启动、健康与退出，业务验证另见各 Issue 的真实集成证据。
+当前四个入口的边界：Core Server 已实现正式 OpenAPI 0.13.0 的 59 个操作及事务变更 producer；Outbox Worker 只注册 `outbox.probe` handler，业务事件真实失败/重试/死信；Admin Web 已交付模块默认读取真实 Core（离线演示显式开启），Site Renderer 只消费离线 AirPLM fixture。本工作流验证入口启动、健康与退出，业务验证另见各 Issue 的真实集成证据。
 
 ### 1. 前置工具
 

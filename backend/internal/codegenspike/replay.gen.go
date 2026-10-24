@@ -165,6 +165,96 @@ func (s *Server) SaveSiteDraft(ctx context.Context, request coreapi.SaveSiteDraf
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
 }
+func (s *Server) GetSiteSources(ctx context.Context, request coreapi.GetSiteSourcesRequestObject) (coreapi.GetSiteSourcesResponseObject, error) {
+	e, err := prepare(ctx, "getSiteSources", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetSiteSources200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetSiteSources400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetSiteSources401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetSiteSources403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetSiteSources404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetSiteSources422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ReplaceSiteSources(ctx context.Context, request coreapi.ReplaceSiteSourcesRequestObject) (coreapi.ReplaceSiteSourcesResponseObject, error) {
+	e, err := prepare(ctx, "replaceSiteSources", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ReplaceSiteSources200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ReplaceSiteSources400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ReplaceSiteSources401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ReplaceSiteSources403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ReplaceSiteSources404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ReplaceSiteSources409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ReplaceSiteSources412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ReplaceSiteSources422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.ReplaceSiteSources428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) ResolveSiteSources(ctx context.Context, request coreapi.ResolveSiteSourcesRequestObject) (coreapi.ResolveSiteSourcesResponseObject, error) {
+	e, err := prepare(ctx, "resolveSiteSources", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ResolveSiteSources200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ResolveSiteSources400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ResolveSiteSources401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ResolveSiteSources403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ResolveSiteSources404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ResolveSiteSources422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
 func (s *Server) GetSitePins(ctx context.Context, request coreapi.GetSitePinsRequestObject) (coreapi.GetSitePinsResponseObject, error) {
 	e, err := prepare(ctx, "getSitePins", request)
 	if err != nil {

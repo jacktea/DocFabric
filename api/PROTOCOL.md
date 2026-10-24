@@ -1,5 +1,46 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T002 Site content sources and locale resolution
+
+OpenAPI 0.13.0 adds getSiteSources/replaceSiteSources on
+`/sites/{siteId}/sources` and resolveSiteSources on
+`/sites/{siteId}/sources/resolution` (34 paths / 59 operations);
+[ADR-021](../docs/adr/ADR-021-content-source-resolution.md) owns the semantics.
+Sources are draft configuration: at most 20 ordered
+`{kind,label,spaceId,collectionId}` entries where `space` sources carry a null
+Collection and `collection` sources name one Collection inside the same Space
+and Project as the Site. Exact duplicate entries are uniform 422; a Collection
+source overlapping its own Space source is legal and deduplicates by Document
+identity at resolution time. FAQ and API definition sources stay unopened.
+
+Reads and resolution require administrator or the currently admitted Site
+owner — the same admission as saving the draft — so restricted-Space scope
+counts never reach ordinary members. `replaceSiteSources` fully replaces the
+list under its own strong If-Match (428 missing, 400 malformed, 412 stale) and
+409 on an archived Project/Site; it touches only the Site's source row, emits
+one metadata-only `site-sources-replace` event with paired audit in the same
+transaction, never mutates source WorkingCopies or the current Publication,
+and rejected replacements leave no partial rows, audit or outbox records.
+`getSiteSources` exposes the same ETag basis.
+
+`resolveSiteSources` is a stored-state-free recomputation usable while the
+Project is archived (the exclusion must stay observable). Sources over an
+archived Space report `candidates: 0` with `archivedSpace: true` and the Space
+joins `archivedSpaces` — archived Spaces resolve to nothing, matching frozen
+rule 7 and the Publication V1 schema vocabulary. Across sources,
+`rawReferences` sums per-source candidates while `dedupedCandidates` counts
+the identity union, so overlapping sources never double-count. Per enabled
+target Locale the funnel consumes only the exact `approved_revision` pointer
+and that revision's frozen `applicable_product_version_ids`:
+usable (fallback hits counted separately and always explicit — `hide` warns
+and hides missing target translations, `fallback` never masquerades),
+hiddenMissingLocale, hiddenNoApprovedRevision, excludedVersionMismatch (null
+product-version context disables the filter) and excludedArchivedVariant. A
+variant with a usable approval is never excluded merely because a WorkingCopy
+exists. Item-level `(document,locale,revision)` enumeration is reserved for
+the P3-T005/P3-T006 build, which re-runs this model under the build
+transaction and pins exact revisions there.
+
 ## P1-T008 Snippet exact revisions and consumer upgrades
 
 OpenAPI 0.11.0 adds ten operations on seven paths (28 paths / 49 operations).

@@ -34,6 +34,7 @@ const guards = [
   "core_change_envelope_immutable",
   "sites_identity_guard",
   "site_pin_scope",
+  "site_source_scope",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -127,6 +128,46 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
       false,
     ),
     /unique same-Project|check constraint/,
+  );
+  // P3-T002 source scope guards: same-Space/Project references, no duplicates.
+  query(
+    db,
+    `INSERT INTO site_sources(site_id,sources,metadata_version) VALUES ('site_a',
+      '[{"kind":"space","label":"Space","spaceId":"space","collectionId":null},
+        {"kind":"collection","label":"Col","spaceId":"space","collectionId":"col_a"}]'::jsonb,
+      'src0');`,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_sources SET sources='[{"kind":"space","label":"A","spaceId":"space","collectionId":null},{"kind":"space","label":"B","spaceId":"space","collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /Duplicate site source scope/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_sources SET sources='[{"kind":"collection","label":"X","spaceId":"space","collectionId":"col_c"}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /Collection source must reference a Collection in the named Space/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_sources SET sources='[{"kind":"space","label":"X","spaceId":"space3","collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /Space source must belong to the Site Project/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_sources SET sources='[{"kind":"space","label":"X","spaceId":"space","collectionId":"col_a"}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /Space sources carry no Collection/,
   );
   // Ownership and scoping.
   assert.match(
@@ -642,14 +683,14 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b47\b/, // Includes 0016 Site storage.
+      /\b48\b/, // Includes 0017 Site source storage.
     );
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "20",
+      "21",
     );
     suite(db);
     console.log(

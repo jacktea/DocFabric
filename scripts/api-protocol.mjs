@@ -96,6 +96,7 @@ export function checkResponseSemantics(operation, status, input) {
         "updateSite",
         "saveSiteDraft",
         "replaceSitePins",
+        "replaceSiteSources",
         "updateProject",
         "updateSpace",
         "updateCollection",
@@ -230,7 +231,14 @@ export function validateExchange(api, exchange) {
     errors.push("428 requires missing If-Match");
   if (response.status < 400) {
     if (
-      ["getSite", "updateSite", "saveSiteDraft"].includes(operationId) &&
+      [
+        "getSite",
+        "updateSite",
+        "saveSiteDraft",
+        "getSiteSources",
+        "replaceSiteSources",
+        "resolveSiteSources",
+      ].includes(operationId) &&
       body.siteId !== request.path?.siteId
     )
       errors.push("Site identity mismatch");
@@ -239,6 +247,11 @@ export function validateExchange(api, exchange) {
       body.projectId !== request.path?.projectId
     )
       errors.push("Site Project mismatch");
+    if (
+      operationId === "replaceSiteSources" &&
+      canonical(body.sources) !== canonical(request.body?.sources)
+    )
+      errors.push("Site sources mismatch");
     if (
       operationId === "createSite" &&
       (body.draft.name !== request.body?.name ||
