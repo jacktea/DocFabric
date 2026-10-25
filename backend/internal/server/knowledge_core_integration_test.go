@@ -404,7 +404,9 @@ func TestKnowledgeCoreIntegration(t *testing.T) {
 	if state() != before {
 		t.Fatal("archive rejection/read emitted mutation")
 	}
-	if scalar(`SELECT count(*)::text FROM outbox_events WHERE project_id=$1 AND event_type<>'core.change.v1'`, pid) != "0" || scalar(`SELECT coalesce(to_regclass('public.publications')::text,'absent')`) != "absent" {
+	// Publication snapshot storage exists since P3-T005; editorial approvals
+	// must never write snapshots — generation is an explicit Site command.
+	if scalar(`SELECT count(*)::text FROM outbox_events WHERE project_id=$1 AND event_type<>'core.change.v1'`, pid) != "0" || scalar(`SELECT count(*)::text FROM publications WHERE project_id=$1`, pid) != "0" {
 		t.Fatal("approval created publication work")
 	}
 	if scalar(`SELECT count(*)::text FROM outbox_events e FULL JOIN core_change_audit a ON a.event_id=e.id WHERE coalesce(e.project_id,a.project_id)=$1 AND (e.id IS NULL OR a.event_id IS NULL)`, pid) != "0" {

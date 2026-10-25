@@ -304,3 +304,15 @@ func (a *API) ReplaceSiteTheme(ctx context.Context, r coreapi.ReplaceSiteThemeRe
 func (a *API) ResolveSiteTheme(ctx context.Context, r coreapi.ResolveSiteThemeRequestObject) (coreapi.ResolveSiteThemeResponseObject, error) {
 	return a.projectOperation(ctx, "site-theme-resolve", r.SiteId, r)
 }
+
+func (a *API) ListSitePublications(ctx context.Context, r coreapi.ListSitePublicationsRequestObject) (coreapi.ListSitePublicationsResponseObject, error) {
+	return a.projectOperation(ctx, "publication-list", r.SiteId, r)
+}
+
+func (a *API) CreateSitePublication(ctx context.Context, r coreapi.CreateSitePublicationRequestObject) (coreapi.CreateSitePublicationResponseObject, error) {
+	return a.projectOperation(ctx, "publication-snapshot-create", r.SiteId, r)
+}
+
+func (a *API) GetSitePublication(ctx context.Context, r coreapi.GetSitePublicationRequestObject) (coreapi.GetSitePublicationResponseObject, error) {
+	return a.projectOperation(ctx, "publication-get", r.SiteId, r.PublicationId)
+}

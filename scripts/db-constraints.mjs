@@ -37,6 +37,7 @@ const guards = [
   "site_source_scope",
   "site_navigation_shape",
   "site_theme_shape",
+  "publications_immutable",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -324,6 +325,34 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
       false,
     ),
     /overrides are an object/,
+  );
+  // P3-T005 publication snapshot guards: write-once rows — trusted direct SQL
+  // included — with object-typed manifest/theme/summary payloads.
+  query(
+    db,
+    `INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version)
+     VALUES ('pub_a','site_a','project','{"schema":"publication"}'::jsonb,'{"brandPrimary":"#4338CA"}'::jsonb,'{"visible":0}'::jsonb,'user','pub0');`,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE publications SET summary='{"visible":1}'::jsonb WHERE id='pub_a';`,
+      false,
+    ),
+    /Publication snapshots are immutable/,
+  );
+  assert.match(
+    query(db, `DELETE FROM publications WHERE id='pub_a';`, false),
+    /Publication snapshots are immutable/,
+  );
+  assert.match(
+    query(
+      db,
+      `INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version)
+       VALUES ('pub_b','site_a','project','[]'::jsonb,'{}'::jsonb,'{}'::jsonb,'user','pub1');`,
+      false,
+    ),
+    /violates check constraint/,
   );
   // Ownership and scoping.
   assert.match(
@@ -839,14 +868,14 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b50\b/, // Includes 0019 Site theme storage.
+      /\b53\b/, // Includes 0020 Publication snapshot storage.
     );
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "23",
+      "24",
     );
     suite(db);
     console.log(

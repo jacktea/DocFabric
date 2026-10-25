@@ -1,5 +1,60 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T005 Publication snapshot generation
+
+OpenAPI 0.16.0 adds createSitePublication on `POST /sites/{siteId}/publications`,
+listSitePublications on the collection GET and getSitePublication on
+`/sites/{siteId}/publications/{publicationId}` (39 paths / 68 operations).
+A snapshot is one Site's complete immutable release input (ADR-022): the
+response summary carries the generation funnel counts verbatim, the detail
+adds the frozen full eight-token effective theme (the future `activeTokens`
+data source) and the Publication Manifest V1 document, whose closed shape
+stays the frozen `packages/publication-schema` contract validated by the Ajv
+snapshot-integrity chain — the API envelope carries it verbatim instead of
+duplicating the schema.
+
+Creation is the frozen build admission (administrator or the currently
+admitted Site owner), requires an `Idempotency-Key` with 24-hour exact
+replay, and takes an empty JSON object body; a fresh key deliberately
+generates a new snapshot. Archived Projects/Sites reject creation with 409
+while list/detail reads stay available. One transaction locks the Site,
+rereads the draft (sources, navigation, theme, locale policy, product-version
+context) and the exact approved state, materializes the ADR-021 funnel with
+item-level pinning, and stores one write-once `publications` row
+(migration 0020, 20 migrations / 53 tables) plus a single metadata-only
+`publication-snapshot-create` event (target `publication_snapshot`) with
+paired audit; manifest text never enters the event, and rejected generations
+leave no rows, audit or outbox records. The Site's current-Publication
+pointer is never touched and `activeTokens` stays null until activation
+exists (P3-T008).
+
+Contract-scope gates reject with 422 pointers in the closed InputIssue
+vocabulary before any work: a restricted draft access mode (Phase 7 policy
+contract), a `fallback` locale policy whose fallback is not the default (the
+manifest vocabulary only carries fallback-to-default), a public site pinning
+a non-Public Audience revision (unconfirmed risk never publishes before the
+P3-T011 administrator confirmation), reader-route collisions, `apiRef` blocks
+(Phase 6), `snippetRef` exact revisions unapproved in the host's actual
+locale including the transitive closure, and `documentRef` targets invisible
+in the same target locale or with a missing anchor block.
+
+The funnel pins per enabled target locale: native visibility from the exact
+`approved_revision` and its frozen applicability; explicit fallback to the
+default locale whenever the default publishes (actual=default,
+fallback=true); otherwise a hidden `missing_approved_translation` record —
+the coarse manifest vocabulary, while the summary keeps the precise
+hiddenMissingLocale / hiddenNoApprovedRevision / excludedVersionMismatch /
+excludedArchivedVariant counts. Archived Spaces drop out entirely into
+`resolution.archivedSpaces`. Navigation lowers one tree per target locale:
+manual groups stay, manual pages survive only when their document is visible
+(drops counted in `navDroppedPages`), Collection references become generated
+read-only children whose routes claim reader paths; unpinned documents take
+basePath + locale + identity routes. Theme freezes the V1 four-token subset
+plus the full effective set on the row. image/attachment fix the latest asset
+version with override-preserving effective AltText; later approvals,
+replacements and draft edits never rewrite stored manifests, and
+UPDATE/DELETE triggers extend that immutability to trusted direct SQL.
+
 ## P3-T004 Site presentation theme
 
 OpenAPI 0.15.0 adds getSiteTheme/replaceSiteTheme on

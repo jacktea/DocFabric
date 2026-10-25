@@ -168,11 +168,19 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|Events|KnowledgeCore)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|Events|KnowledgeCore)Integration",
     ],
     { cwd: new URL("../backend", import.meta.url), env, encoding: "utf8" },
   );
   const validator = compileAPI(await loadOpenAPI());
+  // The frozen Publication manifest validator (schema + snapshot-integrity
+  // checks incl. embedded KDoc) judges every real generated manifest that the
+  // SitePublications suite fetches over live HTTP.
+  const { createPublicationValidator } = await import(
+    "./publication-contract.mjs"
+  );
+  const publication = createPublicationValidator();
+  let validatedManifests = 0;
   let captures = 0;
   let jointCaptures = 0;
   const coveredOperations = new Set();
@@ -193,6 +201,20 @@ try {
       validation.valid,
       JSON.stringify({ capture, errors: validation.errors }),
     );
+    if (
+      capture.operationId === "getSitePublication" &&
+      capture.status === 200
+    ) {
+      const snapshot = publication.validate(capture.input.body.manifest);
+      assert(
+        snapshot.verdict === "valid",
+        JSON.stringify({
+          publicationId: capture.input.body.publicationId,
+          issues: snapshot.issues,
+        }),
+      );
+      validatedManifests++;
+    }
     captures++;
     if (capture.suite === "knowledge-core") jointCaptures++;
     coveredOperations.add(capture.operationId);
@@ -203,6 +225,13 @@ try {
     "predecessor live response coverage lost",
   );
   assert(jointCaptures > 0, "joint API journey was not executed");
+  assert(
+    validatedManifests > 0,
+    "no real Publication manifest was validated by the frozen schema",
+  );
+  console.log(
+    `PASS: ${validatedManifests} live Publication manifests validate against the frozen Publication V1 schema and snapshot-integrity checks.`,
+  );
   const formalOperations = Object.values((await loadOpenAPI()).paths).flatMap(
     (path) =>
       Object.values(path)

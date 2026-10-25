@@ -91,6 +91,7 @@ P0-T003 当时只交付 ADR。后续 P0-T004 已落实 [正式 KDoc V1 Schema](.
 ## Site content sources and resolution
 
 [ADR-021 — Site content sources and locale resolution](ADR-021-content-source-resolution.md) records the P3-T002 Space/Collection draft sources, identity dedup, archived-Space exclusion, exact-approval consumption and hide/fallback Locale policy.
+[ADR-022 — Immutable Publication snapshot generation](ADR-022-publication-snapshot-generation.md) records the P3-T005 write-once snapshot transaction: funnel materialization into Manifest V1, navigation/theme lowering, exact dependency bindings, contract-scope gates and the metadata-only event.
 
 ## ADR Template
 

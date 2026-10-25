@@ -5567,6 +5567,331 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "createSitePublication-request",
+      "operationId": "createSitePublication",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "pub-create-00001"
+        },
+        "body": {}
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSitePublication-response",
+      "operationId": "createSitePublication",
+      "direction": "response",
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"pub-1-new\""
+        },
+        "body": {
+          "publicationId": "pub-1",
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "createdByUserId": "user-1",
+          "createdAt": "2026-10-24T00:00:00Z",
+          "summary": {
+            "rawReferences": 7,
+            "dedupedCandidates": 5,
+            "visible": 4,
+            "fallback": 0,
+            "hidden": 6,
+            "hiddenMissingLocale": 4,
+            "hiddenNoApprovedRevision": 1,
+            "excludedVersionMismatch": 1,
+            "excludedArchivedVariant": 0,
+            "archivedSpaces": 1,
+            "navDroppedPages": 3,
+            "navigationTrees": 2,
+            "snippets": 1,
+            "assets": 1
+          }
+        }
+      },
+      "status": 201,
+      "expect": "valid"
+    },
+    {
+      "id": "createSitePublication-extra-body",
+      "operationId": "createSitePublication",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "pub-create-00001"
+        },
+        "body": {
+          "unexpected": true
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "listSitePublications-request",
+      "operationId": "listSitePublications",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSitePublications-response",
+      "operationId": "listSitePublications",
+      "direction": "response",
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "publicationId": "pub-1",
+              "siteId": "site-1",
+              "projectId": "project-1",
+              "createdByUserId": "user-1",
+              "createdAt": "2026-10-24T00:00:00Z",
+              "summary": {
+                "rawReferences": 7,
+                "dedupedCandidates": 5,
+                "visible": 4,
+                "fallback": 0,
+                "hidden": 6,
+                "hiddenMissingLocale": 4,
+                "hiddenNoApprovedRevision": 1,
+                "excludedVersionMismatch": 1,
+                "excludedArchivedVariant": 0,
+                "archivedSpaces": 1,
+                "navDroppedPages": 3,
+                "navigationTrees": 2,
+                "snippets": 1,
+                "assets": 1
+              }
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "status": 200,
+      "expect": "valid"
+    },
+    {
+      "id": "listSitePublications-bad-limit",
+      "operationId": "listSitePublications",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "query": {
+          "limit": 0
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getSitePublication-request",
+      "operationId": "getSitePublication",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSitePublication-response",
+      "operationId": "getSitePublication",
+      "direction": "response",
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"pub-1-frozen\""
+        },
+        "body": {
+          "publicationId": "pub-1",
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "createdByUserId": "user-1",
+          "createdAt": "2026-10-24T00:00:00Z",
+          "summary": {
+            "rawReferences": 7,
+            "dedupedCandidates": 5,
+            "visible": 4,
+            "fallback": 0,
+            "hidden": 6,
+            "hiddenMissingLocale": 4,
+            "hiddenNoApprovedRevision": 1,
+            "excludedVersionMismatch": 1,
+            "excludedArchivedVariant": 0,
+            "archivedSpaces": 1,
+            "navDroppedPages": 3,
+            "navigationTrees": 2,
+            "snippets": 1,
+            "assets": 1
+          },
+          "effectiveTheme": {
+            "brandPrimary": "#4338CA",
+            "pageBackground": "#FFFFFF",
+            "bodyText": "#1E293B",
+            "bodyLink": "#4338CA",
+            "sidebarBackground": "#F8FAFC",
+            "mutedText": "#64748B",
+            "borderDivider": "#E2E8F0",
+            "containerBackground": "#F1F5F9"
+          },
+          "manifest": {
+            "schema": "publication",
+            "version": 1,
+            "publicationId": "pub-1",
+            "site": {
+              "siteId": "site-1",
+              "projectId": "project-1",
+              "name": "Help Center",
+              "access": {
+                "mode": "public"
+              }
+            },
+            "theme": {
+              "name": "help-center",
+              "tokens": {
+                "primaryColor": "#4338CA",
+                "backgroundColor": "#FFFFFF",
+                "textColor": "#1E293B",
+                "fontFamily": "system-sans"
+              }
+            },
+            "locales": {
+              "default": "en",
+              "targets": ["en"],
+              "missingTranslation": "hide"
+            },
+            "productVersion": null,
+            "navigation": [
+              {
+                "targetLocale": "en",
+                "items": []
+              }
+            ],
+            "documents": [],
+            "snippets": [],
+            "faqs": [],
+            "apis": [],
+            "assets": [],
+            "resolution": {
+              "hidden": [],
+              "archivedSpaces": []
+            }
+          }
+        }
+      },
+      "status": 200,
+      "expect": "valid"
+    },
+    {
+      "id": "getSitePublication-bad-path",
+      "operationId": "getSitePublication",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "bad id!"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getSitePublication-missing-summary",
+      "operationId": "getSitePublication",
+      "direction": "response",
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "publicationId": "pub-1",
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "createdByUserId": "user-1",
+          "createdAt": "2026-10-24T00:00:00Z",
+          "effectiveTheme": {
+            "brandPrimary": "#4338CA",
+            "pageBackground": "#FFFFFF",
+            "bodyText": "#1E293B",
+            "bodyLink": "#4338CA",
+            "sidebarBackground": "#F8FAFC",
+            "mutedText": "#64748B",
+            "borderDivider": "#E2E8F0",
+            "containerBackground": "#F1F5F9"
+          },
+          "manifest": {
+            "schema": "publication",
+            "version": 1,
+            "publicationId": "pub-1",
+            "site": {
+              "siteId": "site-1",
+              "projectId": "project-1",
+              "name": "Help Center",
+              "access": {
+                "mode": "public"
+              }
+            },
+            "theme": {
+              "name": "help-center",
+              "tokens": {
+                "primaryColor": "#4338CA",
+                "backgroundColor": "#FFFFFF",
+                "textColor": "#1E293B",
+                "fontFamily": "system-sans"
+              }
+            },
+            "locales": {
+              "default": "en",
+              "targets": ["en"],
+              "missingTranslation": "hide"
+            },
+            "productVersion": null,
+            "navigation": [
+              {
+                "targetLocale": "en",
+                "items": []
+              }
+            ],
+            "documents": [],
+            "snippets": [],
+            "faqs": [],
+            "apis": [],
+            "assets": [],
+            "resolution": {
+              "hidden": [],
+              "archivedSpaces": []
+            }
+          }
+        }
+      },
+      "status": 200,
+      "expect": "invalid"
     }
   ]
 }

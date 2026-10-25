@@ -1,0 +1,537 @@
+package server
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jacktea/DocFabric/backend/internal/core"
+)
+
+// P3-T005: immutable Publication snapshot generation. The funnel materializes
+// exact approved revisions, hides what cannot publish, lowers navigation and
+// theme into the Manifest V1 vocabulary and stores the result write-once;
+// later approvals, asset replacements or draft edits never rewrite history,
+// and the Site's current Publication pointer stays untouched.
+func TestSitePublicationsIntegration(t *testing.T) {
+	if os.Getenv("DOCFABRIC_CORE_INTEGRATION") != "1" {
+		t.Skip("run pnpm core:integration for disposable PostgreSQL and HTTP")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, e := pool.Exec(ctx, sql, args...); e != nil {
+			t.Fatal(e)
+		}
+	}
+	execFail := func(sql string, want string) {
+		t.Helper()
+		if _, e := pool.Exec(ctx, sql); e == nil || !strings.Contains(e.Error(), want) {
+			t.Fatalf("expected %q failure, got %v", want, e)
+		}
+	}
+	count := func(sql string, args ...any) int {
+		t.Helper()
+		var n int
+		if e := pool.QueryRow(ctx, sql, args...).Scan(&n); e != nil {
+			t.Fatal(e)
+		}
+		return n
+	}
+	paragraph := func(id, text string) string {
+		return `{"type":"paragraph","id":"` + id + `","content":[{"type":"text","text":"` + text + `"}]}`
+	}
+	pd1Body := `{"schema":"kdoc","version":1,"type":"document","content":[` + paragraph("pbdoc1-intro", "Read the guide") + `,
+     {"type":"image","id":"pbdoc1-image","attrs":{"assetId":"pbasset","altText":"override text"}},
+     {"type":"snippetRef","id":"pbdoc1-snippet","attrs":{"snippetId":"pbsnip","revision":1}},
+     {"type":"documentRef","id":"pbdoc1-link","attrs":{"documentId":"pbdoc2"}}]}`
+	pd2EnBody := `{"schema":"kdoc","version":1,"type":"document","content":[` + paragraph("pbdoc2-intro", "Basics") + `]}`
+	pd2ZhBody := `{"schema":"kdoc","version":1,"type":"document","content":[` + paragraph("pbdoc2-intro", "基础内容") + `]}`
+	pd3ZhBody := `{"schema":"kdoc","version":1,"type":"document","content":[` + paragraph("pbdoc3-intro", "其他") + `]}`
+	exec(`INSERT INTO organizations(id,name) VALUES('pbo','Publications');
+ INSERT INTO users(id,display_name) VALUES('pbad','Admin'),('pbown','Owner'),('pbviewer','Viewer'),('pbeditor','Editor');
+ INSERT INTO organization_memberships VALUES('pbo','pbad','administrator'),('pbo','pbown','viewer'),('pbo','pbviewer','viewer'),('pbo','pbeditor','editor');
+ INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('pbp','pbo','Publish','en','pb0'),('pbp2','pbo','Other','en','pb0');
+ INSERT INTO project_memberships VALUES('pbp','pbad','administrator'),('pbp','pbown','viewer'),('pbp','pbviewer','viewer'),('pbp','pbeditor','editor'),('pbp2','pbad','administrator');
+ INSERT INTO project_versions(id,project_id,key,name,status,metadata_version) VALUES('pbv1','pbp','v1','One','active','pbv'),('pbv2','pbp','v2','Two','active','pbv');
+ UPDATE projects SET default_product_version_id='pbv1' WHERE id='pbp';
+ INSERT INTO spaces(id,project_id,name) VALUES('pbsp','pbp','Main'),('pbarch','pbp','Archive');
+ INSERT INTO collections(id,space_id,name) VALUES('pbc','pbsp','Guides');
+ INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES
+   ('pbdoc1','pbp','pbsp','m1'),('pbdoc2','pbp','pbsp','m2'),('pbdoc3','pbp','pbsp','m3'),('pbdoc4','pbp','pbsp','m4'),
+   ('pbdoc5','pbp','pbarch','m5'),('pbdoc6','pbp','pbsp','m6');
+ INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary) VALUES('pbsp','pbc','pbdoc1',true),('pbsp','pbc','pbdoc3',false);
+ INSERT INTO assets(id,project_id,name,default_alt_text) VALUES('pbasset','pbp','Logo','default alt');
+ INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES('pbasset',1,'pb-key-1','image/png',1,repeat('a',64));
+ INSERT INTO snippets(id,project_id,name) VALUES('pbsnip','pbp','Note');
+ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,approved_by) VALUES
+   ('pbsnip',1,'en','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb,clock_timestamp(),'pbad');
+ INSERT INTO document_variants(document_id,locale,editorial_state,approved_revision) VALUES
+   ('pbdoc1','en','draft',NULL),('pbdoc2','en','draft',NULL),('pbdoc2','zh-CN','draft',NULL),('pbdoc3','zh-CN','draft',NULL),
+   ('pbdoc4','en','draft',NULL),('pbdoc5','en','draft',NULL),('pbdoc6','en','draft',NULL);
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
+   ('pbdoc4','en',1,'w4','Draft only','Public','["pbv1"]','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb),
+   ('pbdoc5','en',1,'w5','Archived space doc','Public','["pbv1"]','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb),
+   ('pbdoc6','en',1,'w6','Other version','Public','["pbv2"]','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb);
+ UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('pbdoc5','pbdoc6');
+ UPDATE spaces SET lifecycle='archived' WHERE id='pbarch';`)
+	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
+   ('pbdoc1','en',1,'w1','Guide','Public','["pbv1"]',$1::jsonb),
+   ('pbdoc2','en',1,'w2','Basics','Public','["pbv1"]',$2::jsonb),
+   ('pbdoc2','zh-CN',1,'w2z','基础','Public','["pbv1"]',$3::jsonb),
+   ('pbdoc3','zh-CN',1,'w3z','其他指南','Public','["pbv1"]',$4::jsonb)`, pd1Body, pd2EnBody, pd2ZhBody, pd3ZhBody)
+	exec(`UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('pbdoc1','pbdoc2','pbdoc3')`)
+	tokens := map[string]string{}
+	for _, user := range []string{"pbad", "pbown", "pbviewer", "pbeditor"} {
+		token := "pubs-" + user + strings.Repeat("x", 40)
+		tokens[user] = token
+		hash := sha256.Sum256([]byte(token))
+		exec("INSERT INTO identity_credentials(token_hash,user_id,expires_at) VALUES($1,$2,clock_timestamp()+interval '1 day')", hex.EncodeToString(hash[:]), user)
+	}
+	server := httptest.NewServer(NewRouter(pool, core.New(pool)))
+	defer func() { server.Close() }()
+	request := func(method, path, user string, body any, headers map[string]string) liveProjectResult {
+		t.Helper()
+		var encoded []byte
+		if body != nil {
+			encoded, _ = json.Marshal(body)
+		}
+		r, e := http.NewRequest(method, server.URL+"/api/v1"+path, bytes.NewReader(encoded))
+		if e != nil {
+			t.Fatal(e)
+		}
+		if tokens[user] != "" {
+			r.Header.Set("Authorization", "Bearer "+tokens[user])
+		}
+		if body != nil {
+			r.Header.Set("Content-Type", "application/json")
+		}
+		for k, v := range headers {
+			r.Header.Set(k, v)
+		}
+		response, e := http.DefaultClient.Do(r)
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer response.Body.Close()
+		raw, _ := io.ReadAll(response.Body)
+		var decoded map[string]any
+		if e = json.Unmarshal(raw, &decoded); e != nil {
+			t.Fatal(e, string(raw))
+		}
+		segments := strings.Split(strings.Split(path, "?")[0], "/")
+		operation := ""
+		switch {
+		case len(segments) == 4 && segments[3] == "publications" && method == "POST":
+			operation = "createSitePublication"
+		case len(segments) == 5 && segments[3] == "publications" && method == "GET":
+			operation = "getSitePublication"
+		case len(segments) == 4 && segments[3] == "publications" && method == "GET":
+			operation = "listSitePublications"
+		case strings.HasSuffix(path, "/sites") && method == "POST":
+			operation = "createSite"
+		case strings.HasSuffix(path, "/draft") && method == "PUT":
+			operation = "saveSiteDraft"
+		case strings.HasSuffix(path, "/sources") && method == "PUT":
+			operation = "replaceSiteSources"
+		case strings.HasSuffix(path, "/navigation") && method == "PUT":
+			operation = "replaceSiteNavigation"
+		case strings.HasSuffix(path, "/theme") && method == "PUT":
+			operation = "replaceSiteTheme"
+		case strings.HasSuffix(path, "/archive") && method == "POST":
+			operation = "archiveProject"
+		}
+		if operation != "" && response.StatusCode < 500 {
+			h := map[string]string{"content-type": response.Header.Get("Content-Type"), "cache-control": response.Header.Get("Cache-Control")}
+			if v := response.Header.Get("ETag"); v != "" {
+				h["etag"] = v
+			}
+			if v := response.Header.Get("WWW-Authenticate"); v != "" {
+				h["www-authenticate"] = v
+			}
+			capture, _ := json.Marshal(map[string]any{"operationId": operation, "status": response.StatusCode, "input": map[string]any{"headers": h, "body": decoded}})
+			t.Logf("LIVE_CONTRACT %s", capture)
+		}
+		return liveProjectResult{status: response.StatusCode, body: decoded, raw: raw, etag: response.Header.Get("ETag")}
+	}
+	want := func(r liveProjectResult, status int, code string) {
+		t.Helper()
+		if r.status != status || (code != "" && r.body["code"] != code) {
+			t.Fatalf("want %d %s got %d %s", status, code, r.status, r.raw)
+		}
+	}
+	created := request("POST", "/projects/pbp/sites", "pbad", map[string]any{"name": "Help", "template": "help-center", "ownerUserId": "pbown"}, map[string]string{"Idempotency-Key": "pb-site-create-0001"})
+	want(created, 201, "")
+	site := created.body["siteId"].(string)
+	base := "/sites/" + site
+	draft := func(policy, fallback string, access string) map[string]any {
+		body := map[string]any{"name": "Help", "description": "", "basePath": "/", "canonicalUrl": "", "defaultLocale": "en", "enabledLocales": []string{"en", "zh-CN"}, "missingLocalePolicy": policy, "productVersionId": "pbv1", "accessMode": access, "themePreset": "help-center"}
+		if fallback == "" {
+			body["fallbackLocale"] = nil
+		} else {
+			body["fallbackLocale"] = fallback
+		}
+		return body
+	}
+	saved := request("PUT", base+"/draft", "pbad", draft("hide", "", "public"), map[string]string{"If-Match": created.etag})
+	want(saved, 200, "")
+	sources := request("PUT", base+"/sources", "pbad", map[string]any{"sources": []map[string]any{
+		{"kind": "space", "label": "Main", "spaceId": "pbsp", "collectionId": nil},
+		{"kind": "collection", "label": "Guides", "spaceId": "pbsp", "collectionId": "pbc"},
+		{"kind": "space", "label": "Archive", "spaceId": "pbarch", "collectionId": nil},
+	}}, map[string]string{"If-Match": firstETag(t, request("GET", base+"/sources", "pbad", nil, nil))})
+	want(sources, 200, "")
+	navGroup := func(nodeId, label, route string, children ...map[string]any) map[string]any {
+		if children == nil {
+			children = []map[string]any{}
+		}
+		return map[string]any{"kind": "group", "nodeId": nodeId, "label": label, "route": route,
+			"children": children, "documentId": nil, "spaceId": nil, "collectionId": nil}
+	}
+	navPage := func(nodeId, label, route, document string) map[string]any {
+		return map[string]any{"kind": "page", "nodeId": nodeId, "label": label, "route": route,
+			"children": nil, "documentId": document, "spaceId": nil, "collectionId": nil}
+	}
+	navCollection := func(nodeId, label, route, sp, col string) map[string]any {
+		return map[string]any{"kind": "collection", "nodeId": nodeId, "label": label, "route": route,
+			"children": nil, "documentId": nil, "spaceId": sp, "collectionId": col}
+	}
+	navigation := request("PUT", base+"/navigation", "pbad", map[string]any{"nodes": []map[string]any{
+		navGroup("start", "Start", "/start",
+			navPage("page-guide", "Guide", "/guide", "pbdoc1"),
+			navPage("page-archived", "Archived", "/archived", "pbdoc5"),
+		),
+		navCollection("col-guides", "All guides", "/products", "pbsp", "pbc"),
+	}}, map[string]string{"If-Match": firstETag(t, request("GET", base+"/navigation", "pbad", nil, nil))})
+	want(navigation, 200, "")
+	theme := request("PUT", base+"/theme", "pbad", map[string]any{"overrides": map[string]any{
+		"brandPrimary": "#0EA5E9", "pageBackground": nil, "bodyText": nil, "bodyLink": nil,
+		"sidebarBackground": nil, "mutedText": nil, "borderDivider": nil, "containerBackground": nil,
+	}}, map[string]string{"If-Match": firstETag(t, request("GET", base+"/theme", "pbad", nil, nil))})
+	want(theme, 200, "")
+
+	t.Run("admission_and_gates", func(t *testing.T) {
+		want(request("GET", base+"/publications", "", nil, nil), 401, "UNAUTHENTICATED")
+		want(request("GET", base+"/publications", "pbviewer", nil, nil), 403, "FORBIDDEN")
+		want(request("GET", base+"/publications", "pbeditor", nil, nil), 403, "FORBIDDEN")
+		want(request("POST", base+"/publications", "pbad", map[string]any{}, nil), 400, "MALFORMED_REQUEST")
+		restricted := request("PUT", base+"/draft", "pbad", draft("hide", "", "restricted"), map[string]string{"If-Match": saved.etag})
+		want(restricted, 200, "")
+		rejected := request("POST", base+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-restricted-0001"})
+		want(rejected, 422, "VALIDATION_FAILED")
+		if issue := firstIssue(rejected); issue["pointer"] != "/accessMode" {
+			t.Fatalf("expected /accessMode gate, got %v", rejected.raw)
+		}
+		restored := request("PUT", base+"/draft", "pbad", draft("hide", "", "public"), map[string]string{"If-Match": restricted.etag})
+		want(restored, 200, "")
+		crossLocale := request("PUT", base+"/draft", "pbad", draft("fallback", "zh-CN", "public"), map[string]string{"If-Match": restored.etag})
+		want(crossLocale, 200, "")
+		rejected = request("POST", base+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-fallback-0001"})
+		want(rejected, 422, "VALIDATION_FAILED")
+		if issue := firstIssue(rejected); issue["pointer"] != "/fallbackLocale" {
+			t.Fatalf("expected /fallbackLocale gate, got %v", rejected.raw)
+		}
+		saved = request("PUT", base+"/draft", "pbad", draft("hide", "", "public"), map[string]string{"If-Match": crossLocale.etag})
+		want(saved, 200, "")
+		if n := count("SELECT count(*) FROM publications"); n != 0 {
+			t.Fatalf("rejected gates must not store snapshots, got %d", n)
+		}
+		if n := count("SELECT count(*) FROM outbox_events WHERE payload->'target'->>'kind'='publication_snapshot'"); n != 0 {
+			t.Fatalf("rejected gates must not emit events, got %d", n)
+		}
+	})
+
+	t.Run("generation_materializes_funnel", func(t *testing.T) {
+		first := request("POST", base+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-main-0001"})
+		want(first, 201, "")
+		publication := first.body["publicationId"].(string)
+		summary, ok := first.body["summary"].(map[string]any)
+		if !ok {
+			t.Fatalf("missing summary %s", first.raw)
+		}
+		for field, expected := range map[string]float64{
+			"rawReferences": 7, "dedupedCandidates": 5, "visible": 4, "fallback": 0,
+			"hidden": 6, "hiddenMissingLocale": 4, "hiddenNoApprovedRevision": 1,
+			"excludedVersionMismatch": 1, "excludedArchivedVariant": 0, "archivedSpaces": 1,
+			"navDroppedPages": 3, "navigationTrees": 2, "snippets": 1, "assets": 1,
+		} {
+			if summary[field] != expected {
+				t.Fatalf("summary %s: want %v got %v (%s)", field, expected, summary[field], first.raw)
+			}
+		}
+		detail := request("GET", base+"/publications/"+publication, "pbown", nil, nil)
+		want(detail, 200, "")
+		manifest, _ := detail.body["manifest"].(map[string]any)
+		if manifest == nil || manifest["schema"] != "publication" || manifest["version"] != float64(1) {
+			t.Fatalf("manifest envelope wrong %s", detail.raw)
+		}
+		siteValue, _ := manifest["site"].(map[string]any)
+		access, _ := siteValue["access"].(map[string]any)
+		if siteValue["name"] != "Help" || access["mode"] != "public" {
+			t.Fatalf("site lowering wrong %v", siteValue)
+		}
+		themeValue, _ := manifest["theme"].(map[string]any)
+		tokens, _ := themeValue["tokens"].(map[string]any)
+		if themeValue["name"] != "help-center" || tokens["primaryColor"] != "#0EA5E9" || tokens["fontFamily"] != "system-sans" {
+			t.Fatalf("theme lowering wrong %v", themeValue)
+		}
+		locales, _ := manifest["locales"].(map[string]any)
+		if locales["default"] != "en" || locales["missingTranslation"] != "hide" {
+			t.Fatalf("locales lowering wrong %v", locales)
+		}
+		product, _ := manifest["productVersion"].(map[string]any)
+		if product["productVersionId"] != "pbv1" || product["label"] != "One" {
+			t.Fatalf("productVersion lowering wrong %v", product)
+		}
+		documents, _ := manifest["documents"].([]any)
+		if len(documents) != 4 {
+			t.Fatalf("want 4 pinned documents got %d (%s)", len(documents), detail.raw)
+		}
+		routes := map[string]string{}
+		for _, item := range documents {
+			entry, _ := item.(map[string]any)
+			routes[fmt.Sprintf("%s@%s", entry["documentId"], entry["locale"].(map[string]any)["target"])] = entry["route"].(string)
+		}
+		for key, expected := range map[string]string{
+			"pbdoc1@en": "/en/guide", "pbdoc2@en": "/en/pbdoc2", "pbdoc2@zh-CN": "/zh-CN/pbdoc2", "pbdoc3@zh-CN": "/zh-CN/products/pbdoc3",
+		} {
+			if routes[key] != expected {
+				t.Fatalf("route %s: want %s got %s", key, expected, routes[key])
+			}
+		}
+		hidden, _ := manifest["resolution"].(map[string]any)["hidden"].([]any)
+		if len(hidden) != 6 {
+			t.Fatalf("want 6 hidden records got %d", len(hidden))
+		}
+		archived, _ := manifest["resolution"].(map[string]any)["archivedSpaces"].([]any)
+		if len(archived) != 1 || archived[0] != "pbarch" {
+			t.Fatalf("archived spaces wrong %v", archived)
+		}
+		navigationTrees, _ := manifest["navigation"].([]any)
+		if len(navigationTrees) != 2 {
+			t.Fatalf("want one tree per target got %d", len(navigationTrees))
+		}
+		var zhTree map[string]any
+		for _, item := range navigationTrees {
+			tree, _ := item.(map[string]any)
+			if tree["targetLocale"] == "zh-CN" {
+				zhTree = tree
+			}
+		}
+		zhItems, _ := zhTree["items"].([]any)
+		if len(zhItems) != 2 {
+			t.Fatalf("zh tree keeps group + derived collection, got %v", zhTree)
+		}
+		effective, _ := detail.body["effectiveTheme"].(map[string]any)
+		if effective["brandPrimary"] != "#0EA5E9" || effective["sidebarBackground"] != "#F8FAFC" {
+			t.Fatalf("effective theme must freeze the full set %v", effective)
+		}
+		// The stored manifest survives later approvals, asset replacements,
+		// theme edits and trusted direct SQL untouched.
+		before := manifestBytes(t, pool, publication)
+		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
+		 VALUES('pbdoc2','en',2,'w2b','Basics v2','Public','["pbv1"]','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb);
+		 UPDATE document_variants SET editorial_state='approved',approved_revision=2 WHERE document_id='pbdoc2' AND locale='en';
+		 INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES('pbasset',2,'pb-key-2','image/png',1,repeat('b',64));`)
+		if after := manifestBytes(t, pool, publication); string(after) != string(before) {
+			t.Fatal("later approvals/replacements must not rewrite the snapshot")
+		}
+		changed := request("PUT", base+"/theme", "pbad", map[string]any{"overrides": map[string]any{
+			"brandPrimary": "#111111", "pageBackground": nil, "bodyText": nil, "bodyLink": nil,
+			"sidebarBackground": nil, "mutedText": nil, "borderDivider": nil, "containerBackground": nil,
+		}}, map[string]string{"If-Match": firstETag(t, request("GET", base+"/theme", "pbad", nil, nil))})
+		want(changed, 200, "")
+		if after := manifestBytes(t, pool, publication); string(after) != string(before) {
+			t.Fatal("draft theme edits must not rewrite the snapshot")
+		}
+		execFail("UPDATE publications SET summary='{\"visible\":99}'::jsonb WHERE id='"+publication+"'", "Publication snapshots are immutable")
+		execFail("DELETE FROM publications WHERE id='"+publication+"'", "Publication snapshots are immutable")
+		if n := count("SELECT count(*) FROM sites WHERE id=$1 AND current_publication_id IS NULL AND draft->>'name'='Help'", site); n != 1 {
+			t.Fatal("generation must not touch the Site draft or pointer")
+		}
+		// Durable replay returns the same snapshot; a fresh key freezes again.
+		replay := request("POST", base+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-main-0001"})
+		want(replay, 201, "")
+		if replay.body["publicationId"] != publication {
+			t.Fatalf("replay must return the original snapshot %s", replay.raw)
+		}
+		second := request("POST", base+"/publications", "pbown", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-main-0002"})
+		want(second, 201, "")
+		secondID, _ := second.body["publicationId"].(string)
+		if secondID == publication {
+			t.Fatal("a new key must generate a new snapshot")
+		}
+		// pd2 now pins revision 2 and the image pins asset version 2.
+		fresh := request("GET", base+"/publications/"+secondID, "pbad", nil, nil)
+		want(fresh, 200, "")
+		sawRevision2, sawAsset2 := false, false
+		for _, item := range fresh.body["manifest"].(map[string]any)["documents"].([]any) {
+			entry, _ := item.(map[string]any)
+			if entry["documentId"] == "pbdoc2" && entry["locale"].(map[string]any)["target"] == "en" && entry["revision"] == float64(2) {
+				sawRevision2 = true
+			}
+		}
+		for _, item := range fresh.body["manifest"].(map[string]any)["assets"].([]any) {
+			entry, _ := item.(map[string]any)
+			if entry["assetId"] == "pbasset" && entry["version"] == float64(2) {
+				sawAsset2 = true
+			}
+		}
+		if !sawRevision2 || !sawAsset2 {
+			t.Fatalf("fresh snapshot must pin the new approval and asset version %s", fresh.raw)
+		}
+		listed := request("GET", base+"/publications?limit=1", "pbad", nil, nil)
+		want(listed, 200, "")
+		if items := listed.body["items"].([]any); len(items) != 1 {
+			t.Fatalf("limit must page %s", listed.raw)
+		}
+		cursor, _ := listed.body["nextCursor"].(string)
+		if cursor == "" {
+			t.Fatal("second page cursor expected")
+		}
+		page2 := request("GET", base+"/publications?limit=1&cursor="+cursor, "pbad", nil, nil)
+		want(page2, 200, "")
+		if items := page2.body["items"].([]any); len(items) != 1 {
+			t.Fatalf("cursor page expected %s", page2.raw)
+		}
+		missing := request("GET", base+"/publications/pub_does_not_exist", "pbad", nil, nil)
+		want(missing, 404, "NOT_FOUND")
+		events := count("SELECT count(*) FROM outbox_events WHERE payload->'target'->>'kind'='publication_snapshot'")
+		if events != 2 {
+			t.Fatalf("want exactly two snapshot events got %d", events)
+		}
+		audits := count("SELECT count(*) FROM core_change_audit a JOIN outbox_events e ON e.id=a.event_id WHERE e.payload->'target'->>'kind'='publication_snapshot'")
+		if audits != events {
+			t.Fatalf("audit pairing broken %d/%d", audits, events)
+		}
+		if n := count(`SELECT count(*) FROM outbox_events WHERE payload->'target'->>'kind'='publication_snapshot' AND (payload->>'operation'<>'publication-snapshot-create' OR payload ? 'manifest' OR payload->'versions'->>'metadataVersion' IS NULL)`); n != 0 {
+			t.Fatal("snapshot events must stay metadata-only")
+		}
+	})
+
+	t.Run("reference_and_audience_rejections", func(t *testing.T) {
+		// Each poison document is seeded, rejected and terminally archived so
+		// the next case sees a pool without it.
+		poison := func(id, body string, audience string) {
+			exec(`INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES($1,'pbp','pbsp','m')`, id)
+			exec(`INSERT INTO document_variants(document_id,locale,editorial_state) VALUES($1,'en','draft')`, id)
+			exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES($1,'en',1,'w','Poison',$2,'["pbv1"]',$3::jsonb)`, id, audience, body)
+			exec(`UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id=$1 AND locale='en'`, id)
+		}
+		reject := func(key, pointer string) {
+			rejected := request("POST", base+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": key})
+			want(rejected, 422, "VALIDATION_FAILED")
+			if issue := firstIssue(rejected); issue["pointer"] != pointer {
+				t.Fatalf("key %s: want %s got %v", key, pointer, rejected.raw)
+			}
+		}
+		exec(`INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body) VALUES('pbsnip',2,'zh-CN','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb);`)
+		poison("pbdoc7", `{"schema":"kdoc","version":1,"type":"document","content":[{"type":"apiRef","id":"pbdoc7-api","attrs":{"apiDefinitionId":"api-1","operationId":"getPet"}}]}`, "Public")
+		reject("pb-create-api-0001", "/documents/pbdoc7/blocks/pbdoc7-api")
+		exec(`UPDATE document_variants SET editorial_state='archived' WHERE document_id='pbdoc7'`)
+		poison("pbdoc8", `{"schema":"kdoc","version":1,"type":"document","content":[{"type":"snippetRef","id":"pbdoc8-snippet","attrs":{"snippetId":"pbsnip","revision":2}}]}`, "Public")
+		reject("pb-create-locale-0001", "/documents/pbdoc8/blocks/pbdoc8-snippet")
+		exec(`UPDATE document_variants SET editorial_state='archived' WHERE document_id='pbdoc8'`)
+		poison("pbdoc9", `{"schema":"kdoc","version":1,"type":"document","content":[{"type":"documentRef","id":"pbdoc9-link","attrs":{"documentId":"pbdoc4"}}]}`, "Public")
+		reject("pb-create-dangling-001", "/documents/pbdoc9/blocks/pbdoc9-link")
+		exec(`UPDATE document_variants SET editorial_state='archived' WHERE document_id='pbdoc9'`)
+		poison("pbdoc10", `{"schema":"kdoc","version":1,"type":"document","content":[]}`, "Internal")
+		reject("pb-create-audience-001", "/documents/pbdoc10/audience")
+		exec(`UPDATE document_variants SET editorial_state='archived' WHERE document_id='pbdoc10'`)
+		if n := count("SELECT count(*) FROM publications"); n != 2 {
+			t.Fatalf("rejections must not add snapshots, got %d", n)
+		}
+	})
+
+	t.Run("fallback_site_materializes_default_locale", func(t *testing.T) {
+		second := request("POST", "/projects/pbp/sites", "pbad", map[string]any{"name": "Fallback", "template": "blank", "ownerUserId": "pbown"}, map[string]string{"Idempotency-Key": "pb-site-create-0002"})
+		want(second, 201, "")
+		other := second.body["siteId"].(string)
+		otherDraft := map[string]any{"name": "Fallback", "description": "", "basePath": "/", "canonicalUrl": "", "defaultLocale": "en", "enabledLocales": []string{"en", "zh-CN"}, "missingLocalePolicy": "fallback", "fallbackLocale": "en", "productVersionId": nil, "accessMode": "public", "themePreset": "blank"}
+		savedOther := request("PUT", "/sites/"+other+"/draft", "pbad", otherDraft, map[string]string{"If-Match": second.etag})
+		want(savedOther, 200, "")
+		sourced := request("PUT", "/sites/"+other+"/sources", "pbad", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Main", "spaceId": "pbsp", "collectionId": nil}}}, map[string]string{"If-Match": firstETag(t, request("GET", "/sites/"+other+"/sources", "pbad", nil, nil))})
+		want(sourced, 200, "")
+		created := request("POST", "/sites/"+other+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-fb-0001"})
+		want(created, 201, "")
+		summary, _ := created.body["summary"].(map[string]any)
+		if summary["fallback"].(float64) < 1 {
+			t.Fatalf("fallback snapshot must count explicit fallback uses %s", created.raw)
+		}
+		detail := request("GET", "/sites/"+other+"/publications/"+created.body["publicationId"].(string), "pbad", nil, nil)
+		want(detail, 200, "")
+		sawFallback := false
+		for _, item := range detail.body["manifest"].(map[string]any)["documents"].([]any) {
+			entry, _ := item.(map[string]any)
+			locale, _ := entry["locale"].(map[string]any)
+			if entry["documentId"] == "pbdoc1" && locale["target"] == "zh-CN" {
+				if locale["actual"] != "en" || locale["fallback"] != true {
+					t.Fatalf("pd1 zh must fall back to en explicitly %v", locale)
+				}
+				sawFallback = true
+			}
+		}
+		if !sawFallback {
+			t.Fatalf("pd1 zh fallback entry missing %s", detail.raw)
+		}
+		policy, _ := detail.body["manifest"].(map[string]any)["locales"].(map[string]any)["missingTranslation"]
+		if policy != "fallback-to-default" {
+			t.Fatalf("fallback policy must lower to fallback-to-default, got %v", policy)
+		}
+	})
+
+	t.Run("archived_freezes_new_snapshots_only", func(t *testing.T) {
+		if n := count("SELECT count(*) FROM publications"); n != 3 {
+			t.Fatalf("three snapshots expected before archive, got %d", n)
+		}
+		archived := request("POST", "/projects/pbp/archive", "pbad", nil, map[string]string{"Idempotency-Key": "pb-archive-project-0001"})
+		want(archived, 200, "")
+		want(request("POST", base+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-archived-001"}), 409, "ARCHIVED")
+		listed := request("GET", base+"/publications", "pbad", nil, nil)
+		want(listed, 200, "")
+		if items := listed.body["items"].([]any); len(items) != 2 {
+			t.Fatalf("reads stay available after archive, got %d", len(items))
+		}
+	})
+}
+
+func firstETag(t *testing.T, r liveProjectResult) string {
+	t.Helper()
+	if r.etag == "" {
+		t.Fatalf("etag expected %s", r.raw)
+	}
+	return r.etag
+}
+
+func firstIssue(r liveProjectResult) map[string]any {
+	issues, _ := r.body["errors"].([]any)
+	if len(issues) == 0 {
+		return nil
+	}
+	issue, _ := issues[0].(map[string]any)
+	return issue
+}
+
+func manifestBytes(t *testing.T, pool *pgxpool.Pool, publication string) []byte {
+	t.Helper()
+	var raw []byte
+	if e := pool.QueryRow(context.Background(), "SELECT manifest FROM publications WHERE id=$1", publication).Scan(&raw); e != nil {
+		t.Fatal(e)
+	}
+	return raw
+}

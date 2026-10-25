@@ -435,6 +435,90 @@ func (s *Server) ResolveSiteTheme(ctx context.Context, request coreapi.ResolveSi
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) ListSitePublications(ctx context.Context, request coreapi.ListSitePublicationsRequestObject) (coreapi.ListSitePublicationsResponseObject, error) {
+	e, err := prepare(ctx, "listSitePublications", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListSitePublications200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListSitePublications400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListSitePublications401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListSitePublications403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListSitePublications404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListSitePublications422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateSitePublication(ctx context.Context, request coreapi.CreateSitePublicationRequestObject) (coreapi.CreateSitePublicationResponseObject, error) {
+	e, err := prepare(ctx, "createSitePublication", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateSitePublication201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateSitePublication400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateSitePublication401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateSitePublication403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateSitePublication404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateSitePublication409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateSitePublication422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetSitePublication(ctx context.Context, request coreapi.GetSitePublicationRequestObject) (coreapi.GetSitePublicationResponseObject, error) {
+	e, err := prepare(ctx, "getSitePublication", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetSitePublication200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetSitePublication400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetSitePublication401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetSitePublication403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetSitePublication404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetSitePublication422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
 func (s *Server) GetSitePins(ctx context.Context, request coreapi.GetSitePinsRequestObject) (coreapi.GetSitePinsResponseObject, error) {
 	e, err := prepare(ctx, "getSitePins", request)
 	if err != nil {

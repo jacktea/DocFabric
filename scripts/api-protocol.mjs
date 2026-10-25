@@ -10,6 +10,7 @@ function listIdentity(item) {
   if (item.source && item.pointer)
     return `${item.documentId}|${item.locale}|${item.source}|${String(item.revision ?? 0).padStart(16, "0")}|${item.pointer}`;
   return (
+    item.publicationId ??
     item.revision ??
     item.version ??
     item.siteId ??

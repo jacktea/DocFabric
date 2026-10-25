@@ -15,6 +15,9 @@ export type SiteNavigationResolution = Schemas["SiteNavigationResolution"];
 export type SiteTheme = Schemas["SiteTheme"];
 export type ThemeTokenOverrides = Schemas["ThemeTokenOverrides"];
 export type SiteThemeResolution = Schemas["SiteThemeResolution"];
+export type PublicationSnapshot = Schemas["PublicationSnapshot"];
+export type PublicationSnapshotDetail = Schemas["PublicationSnapshotDetail"];
+export type PublicationSnapshotSummary = Schemas["PublicationSnapshotSummary"];
 export type SiteContext = {
   project: Schemas["Project"];
   sites: Site[];
@@ -64,6 +67,15 @@ export interface SiteService {
     etag: string,
   ): Promise<Tagged<SiteTheme>>;
   themeResolution(siteId: string): Promise<Tagged<SiteThemeResolution>>;
+  publications(siteId: string): Promise<PublicationSnapshot[]>;
+  createPublication(
+    siteId: string,
+    key: string,
+  ): Promise<Tagged<PublicationSnapshot>>;
+  publication(
+    siteId: string,
+    publicationId: string,
+  ): Promise<Tagged<PublicationSnapshotDetail>>;
   spaces(projectId: string): Promise<Schemas["Space"][]>;
   collections(spaceId: string): Promise<Schemas["Collection"][]>;
 }
@@ -114,7 +126,21 @@ export class HttpSiteService implements SiteService {
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       cache: "no-store",
     });
-    if (!response.ok) throw siteError(response.status);
+    if (!response.ok) {
+      const error = siteError(response.status);
+      // 422 generation rejections carry closed-vocabulary pointers; surface
+      // them verbatim instead of hiding the exact failing scope.
+      try {
+        const problem = (await response.json()) as {
+          errors?: { pointer: string; code: string }[];
+        };
+        if (problem.errors?.length)
+          Object.assign(error, { issues: problem.errors });
+      } catch {
+        // non-JSON diagnostics keep the status-mapped message
+      }
+      throw error;
+    }
     return {
       value: (await response.json()) as T,
       etag: response.headers.get("ETag") ?? "",
@@ -228,6 +254,24 @@ export class HttpSiteService implements SiteService {
   themeResolution(id: string) {
     return this.request<SiteThemeResolution>(
       `/sites/${encodeURIComponent(id)}/theme/resolution`,
+    );
+  }
+  publications(id: string) {
+    return this.list<PublicationSnapshot>(
+      `/sites/${encodeURIComponent(id)}/publications`,
+    );
+  }
+  createPublication(id: string, key: string) {
+    return this.request<PublicationSnapshot>(
+      `/sites/${encodeURIComponent(id)}/publications`,
+      "POST",
+      {},
+      { "Idempotency-Key": key },
+    );
+  }
+  publication(id: string, publicationId: string) {
+    return this.request<PublicationSnapshotDetail>(
+      `/sites/${encodeURIComponent(id)}/publications/${encodeURIComponent(publicationId)}`,
     );
   }
   spaces(id: string) {

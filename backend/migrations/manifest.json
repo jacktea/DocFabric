@@ -20,6 +20,7 @@
     "0016_sites.sql",
     "0017_site_sources.sql",
     "0018_site_navigation.sql",
-    "0019_site_theme.sql"
+    "0019_site_theme.sql",
+    "0020_publication_snapshots.sql"
   ]
 }

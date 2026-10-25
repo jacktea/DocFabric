@@ -1,0 +1,1091 @@
+package core
+
+import (
+	"encoding/json"
+	"errors"
+	"net/url"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/oapi-codegen/nullable"
+)
+
+// P3-T005: immutable Publication snapshot generation. One transaction reads the
+// Site draft (sources, navigation, theme, locale policy, product-version
+// context) under the Site write lock, materializes the ADR-021 funnel into a
+// Publication Manifest V1, validates the snapshot invariants and stores the
+// result write-once. Nothing here builds artifacts, previews, activates or
+// rolls back (P3-T006..T009) and the Site's current Publication pointer never
+// changes; the stored effective theme keeps the full eight-token set for the
+// future activation baseline while the V1 manifest carries its frozen subset.
+const selectPublication = `SELECT id,site_id,project_id,manifest,effective_theme,summary,created_by,created_at,metadata_version FROM publications`
+
+type publicationRow struct {
+	id                       string
+	site, project            string
+	manifest, theme, summary []byte
+	createdBy                string
+	createdAt                time.Time
+	version                  string
+}
+
+func (s *projectSession) loadPublication(site, id string) (publicationRow, error) {
+	var r publicationRow
+	err := s.tx.QueryRow(s.ctx, selectPublication+" WHERE site_id=$1 AND id=$2", site, id).
+		Scan(&r.id, &r.site, &r.project, &r.manifest, &r.theme, &r.summary, &r.createdBy, &r.createdAt, &r.version)
+	return r, err
+}
+
+// snapshotIssues is the multi-error 422 shape for generation rejections. The
+// closed InputIssue vocabulary carries the pointer; rejected values stay out
+// of the diagnostics, matching every other semantic rejection in this API.
+func snapshotIssues(issues ...[2]string) *projectResponse {
+	p := problem("VALIDATION_FAILED")
+	list := make([]map[string]string, 0, len(issues))
+	for _, issue := range issues {
+		list = append(list, map[string]string{"pointer": issue[0], "code": issue[1]})
+	}
+	p.body.(map[string]any)["errors"] = list
+	return p
+}
+
+// pinnedDocument is one visible (identity, target locale) result fixed to the
+// exact approved revision that publishes.
+type pinnedDocument struct {
+	document string
+	space    string
+	target   string // draft-configured target label
+	actual   string // draft-configured actual label (target or default)
+	fallback bool
+	revision int64
+	title    string
+	audience string
+	body     map[string]any
+	route    string
+}
+
+type approvedRevision struct {
+	title      string
+	audience   string
+	applicable []string
+}
+
+type docVariant struct {
+	state    string
+	approved int64
+}
+
+// assetPin freezes one (assetId, latest version) with its current default
+// AltText; later replacements never rewrite an existing snapshot.
+type assetPin struct {
+	version    int64
+	mediaType  string
+	sha256     string
+	altDefault string
+}
+
+var assetResourceExt = map[string]string{
+	"image/png":       "png",
+	"image/jpeg":      "jpg",
+	"image/gif":       "gif",
+	"image/svg+xml":   "svg",
+	"image/webp":      "webp",
+	"application/pdf": "pdf",
+}
+
+func assetResourcePath(asset string, version int64, mediaType string) string {
+	ext, ok := assetResourceExt[mediaType]
+	if !ok {
+		ext = "bin"
+	}
+	return "assets/" + asset + "/v" + strconv.FormatInt(version, 10) + "." + ext
+}
+
+// manifestRoute joins the Site base path, the target locale and the remaining
+// segments; the locale segment keeps same-identity targets distinct per the
+// manifest's snapshot-unique route rule.
+func manifestRoute(basePath, locale string, rest ...string) string {
+	segments := []string{}
+	for _, segment := range strings.Split(basePath, "/") {
+		if segment != "" {
+			segments = append(segments, segment)
+		}
+	}
+	segments = append(segments, locale)
+	for _, segment := range rest {
+		for _, part := range strings.Split(strings.Trim(segment, "/"), "/") {
+			if part != "" {
+				segments = append(segments, part)
+			}
+		}
+	}
+	return "/" + strings.Join(segments, "/")
+}
+
+func kdocBlocks(body map[string]any) []map[string]any {
+	content, _ := body["content"].([]any)
+	out := make([]map[string]any, 0, len(content))
+	for _, item := range content {
+		block, _ := item.(map[string]any)
+		if block != nil {
+			out = append(out, block)
+		}
+	}
+	return out
+}
+
+func blockString(block map[string]any, key string) string {
+	attrs, _ := block["attrs"].(map[string]any)
+	value, _ := attrs[key].(string)
+	return value
+}
+
+// hasBlockId reports whether a KDoc body contains a block with this id, for
+// documentRef anchor validation inside the pinned snapshot.
+func hasBlockId(body map[string]any, wanted string) bool {
+	var walk func(blocks []map[string]any) bool
+	walk = func(blocks []map[string]any) bool {
+		for _, block := range blocks {
+			if id, _ := block["id"].(string); id == wanted {
+				return true
+			}
+			if children, ok := block["content"].([]any); ok {
+				nested := make([]map[string]any, 0, len(children))
+				for _, child := range children {
+					if node, isMap := child.(map[string]any); isMap {
+						nested = append(nested, node)
+					}
+				}
+				if walk(nested) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	return walk(kdocBlocks(body))
+}
+
+// createPublication runs the snapshot generation transaction (ADR-022): gate
+// the draft, materialize the funnel, validate and store write-once.
+func (s *projectSession) createPublication(id string) (*projectResponse, error) {
+	project, reject, err := s.siteProject(id)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	p, _, reject, err := s.loadProject(project, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	r, err := s.loadSite(id, p, true)
+	if err != nil {
+		return nil, err
+	}
+	if p.Authorization.Role != "administrator" && r.site.OwnerUserId != s.principal {
+		return problem("FORBIDDEN"), nil
+	}
+	if p.Lifecycle == "archived" || r.site.Lifecycle == "archived" {
+		return problem("ARCHIVED"), nil
+	}
+	if len(s.wire.body) != 0 {
+		return invalid(""), nil
+	}
+	key, reject, err := s.idempotencyKey()
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	fingerprint := canonicalFingerprint(s.wire.body)
+	var savedPublication, savedFingerprint string
+	var savedBody []byte
+	err = s.tx.QueryRow(s.ctx, `SELECT publication_id,fingerprint,response_body FROM publication_create_requests WHERE principal_id=$1 AND site_id=$2 AND request_key=$3 AND completed_at>clock_timestamp()-interval '24 hours'`, s.principal, id, key).Scan(&savedPublication, &savedFingerprint, &savedBody)
+	if err == nil {
+		if savedFingerprint != fingerprint {
+			return problem("IDEMPOTENCY_KEY_REUSED"), nil
+		}
+		var original coreapi.PublicationSnapshot
+		if e := json.Unmarshal(savedBody, &original); e != nil {
+			return nil, e
+		}
+		return &projectResponse{status: 201, body: original, etag: `"` + digest(savedPublication) + `"`}, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	draft := r.site.Draft
+	// Contract-scope gates: the manifest vocabulary only carries public access
+	// and fallback-to-default, and unconfirmed Audience risk never publishes.
+	var issues [][2]string
+	if draft.AccessMode != "public" {
+		issues = append(issues, [2]string{"/accessMode", "inconsistent"})
+	}
+	fallbackLocale := ""
+	if !draft.FallbackLocale.IsNull() {
+		fallbackLocale, _ = draft.FallbackLocale.Get()
+	}
+	if draft.MissingLocalePolicy == "fallback" && normalizeLocale(fallbackLocale) != normalizeLocale(draft.DefaultLocale) {
+		issues = append(issues, [2]string{"/fallbackLocale", "inconsistent"})
+	}
+	if len(issues) > 0 {
+		return snapshotIssues(issues...), nil
+	}
+
+	// Source funnel: identity dedup with archived-Space exclusion (ADR-021).
+	sources, err := s.loadSiteSources(id, true)
+	if err != nil {
+		return nil, err
+	}
+	entries := []coreapi.SiteSource{}
+	if len(sources.body) > 2 {
+		if e := json.Unmarshal(sources.body, &entries); e != nil {
+			return nil, e
+		}
+	}
+	summary := coreapi.PublicationSnapshotSummary{}
+	identities := map[string]bool{}
+	archivedOrder := []string{}
+	archived := map[string]bool{}
+	for _, e := range entries {
+		var lifecycle string
+		err = s.tx.QueryRow(s.ctx, "SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2", e.SpaceId, project).Scan(&lifecycle)
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if lifecycle == "archived" {
+			if !archived[string(e.SpaceId)] {
+				archived[string(e.SpaceId)] = true
+				archivedOrder = append(archivedOrder, string(e.SpaceId))
+			}
+			continue
+		}
+		var rows pgx.Rows
+		if e.Kind == "space" {
+			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", e.SpaceId)
+		} else {
+			collection, _ := e.CollectionId.Get()
+			rows, err = s.tx.Query(s.ctx, "SELECT DISTINCT document_id FROM collection_documents WHERE collection_id=$1", collection)
+		}
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var document string
+			if e := rows.Scan(&document); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			summary.RawReferences++
+			identities[document] = true
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+	}
+	summary.DedupedCandidates = len(identities)
+	summary.ArchivedSpaces = len(archivedOrder)
+
+	targets := draft.EnabledLocales
+	defaultKey := normalizeLocale(draft.DefaultLocale)
+	productVersion := ""
+	if !draft.ProductVersionId.IsNull() {
+		productVersion, _ = draft.ProductVersionId.Get()
+	}
+
+	ids := make([]string, 0, len(identities))
+	for document := range identities {
+		ids = append(ids, document)
+	}
+	sort.Strings(ids)
+	spaces := map[string]string{}
+	variants := map[string]map[string]docVariant{}
+	approved := map[string]map[string]approvedRevision{}
+	if len(ids) > 0 {
+		rows, e := s.tx.Query(s.ctx, "SELECT id,space_id FROM documents WHERE id = ANY($1)", ids)
+		if e != nil {
+			return nil, e
+		}
+		for rows.Next() {
+			var document, space string
+			if e := rows.Scan(&document, &space); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			spaces[document] = space
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+		rows, e = s.tx.Query(s.ctx, "SELECT document_id,locale,editorial_state,approved_revision FROM document_variants WHERE document_id = ANY($1)", ids)
+		if e != nil {
+			return nil, e
+		}
+		for rows.Next() {
+			var document, locale, state string
+			var pointer *int64
+			if e := rows.Scan(&document, &locale, &state, &pointer); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			key := normalizeLocale(locale)
+			if variants[key] == nil {
+				variants[key] = map[string]docVariant{}
+			}
+			variant := docVariant{state: state}
+			if pointer != nil {
+				variant.approved = *pointer
+			}
+			variants[key][document] = variant
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+		rows, e = s.tx.Query(s.ctx, `SELECT dr.document_id,dr.locale,dr.title,dr.audience,dr.applicable_product_version_ids FROM document_revisions dr
+	 JOIN document_variants dv ON dv.document_id=dr.document_id AND dv.locale=dr.locale AND dv.approved_revision=dr.revision_no
+	 WHERE dr.document_id = ANY($1)`, ids)
+		if e != nil {
+			return nil, e
+		}
+		for rows.Next() {
+			var document, locale, title, audience string
+			var applicability []byte
+			if e := rows.Scan(&document, &locale, &title, &audience, &applicability); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			key := normalizeLocale(locale)
+			if approved[key] == nil {
+				approved[key] = map[string]approvedRevision{}
+			}
+			var versions []string
+			_ = json.Unmarshal(applicability, &versions)
+			approved[key][document] = approvedRevision{title: title, audience: audience, applicable: versions}
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+	}
+	covers := func(revision approvedRevision) bool {
+		if productVersion == "" {
+			return true
+		}
+		for _, candidate := range revision.applicable {
+			if candidate == productVersion {
+				return true
+			}
+		}
+		return false
+	}
+	native := func(document, key string) *approvedRevision {
+		variant, has := variants[key][document]
+		if !has || variant.state == "archived" || variant.approved == 0 {
+			return nil
+		}
+		revision, ok := approved[key][document]
+		if !ok || !covers(revision) {
+			return nil
+		}
+		return &revision
+	}
+
+	// Per target: pin visible results (native, or explicit fallback to the
+	// default locale whenever the default publishes) and record every other
+	// selected identity as hidden, classified for the summary.
+	pinned := map[string]map[string]*pinnedDocument{}
+	hidden := map[string][]map[string]any{}
+	for _, target := range targets {
+		key := normalizeLocale(target)
+		pinned[key] = map[string]*pinnedDocument{}
+		for _, document := range ids {
+			if revision := native(document, key); revision != nil {
+				pinned[key][document] = &pinnedDocument{document: document, space: spaces[document], target: target, actual: target, revision: variants[key][document].approved, title: revision.title, audience: revision.audience}
+				continue
+			}
+			if draft.MissingLocalePolicy == "fallback" && key != defaultKey {
+				if revision := native(document, defaultKey); revision != nil {
+					pinned[key][document] = &pinnedDocument{document: document, space: spaces[document], target: target, actual: draft.DefaultLocale, fallback: true, revision: variants[defaultKey][document].approved, title: revision.title, audience: revision.audience}
+					continue
+				}
+			}
+			variant, has := variants[key][document]
+			switch {
+			case !has:
+				summary.HiddenMissingLocale++
+			case variant.state == "archived":
+				summary.ExcludedArchivedVariant++
+			case variant.approved == 0:
+				summary.HiddenNoApprovedRevision++
+			default:
+				summary.ExcludedVersionMismatch++
+			}
+			summary.Hidden++
+			hidden[key] = append(hidden[key], map[string]any{"kind": "document", "documentId": document, "spaceId": spaces[document], "targetLocale": target, "reason": "missing_approved_translation"})
+		}
+	}
+
+	// Load each pinned revision body once; revisions are immutable, so a late
+	// concurrent approval cannot change what this snapshot freezes.
+	for _, key := range targetKeys(targets) {
+		for document, pin := range pinned[key] {
+			var body []byte
+			if e := s.tx.QueryRow(s.ctx, "SELECT body FROM document_revisions WHERE document_id=$1 AND locale=$2 AND revision_no=$3", document, pin.actual, pin.revision).Scan(&body); e != nil {
+				return nil, e
+			}
+			if e := json.Unmarshal(body, &pin.body); e != nil {
+				return nil, e
+			}
+		}
+	}
+
+	// Public-site Audience risk gate: unconfirmed non-Public classifications
+	// never enter an anonymous snapshot (confirmation arrives with P3-T011).
+	if draft.AccessMode == "public" {
+		flagged := map[string]bool{}
+		for _, key := range targetKeys(targets) {
+			for _, pin := range pinned[key] {
+				if pin.audience != "Public" {
+					flagged[pin.document] = true
+				}
+			}
+		}
+		if len(flagged) > 0 {
+			names := make([]string, 0, len(flagged))
+			for document := range flagged {
+				names = append(names, document)
+			}
+			sort.Strings(names)
+			issues := make([][2]string, 0, len(names))
+			for _, document := range names {
+				issues = append(issues, [2]string{"/documents/" + document + "/audience", "inconsistent"})
+			}
+			return snapshotIssues(issues...), nil
+		}
+	}
+
+	// Navigation lowering: routes first (manual pages and generated Collection
+	// children claim the reader paths), then one tree per target locale.
+	nav, err := s.loadSiteNavigation(id, true)
+	if err != nil {
+		return nil, err
+	}
+	nodes := []coreapi.SiteNavigationNode{}
+	if len(nav.body) > 2 {
+		if e := json.Unmarshal(nav.body, &nodes); e != nil {
+			return nil, e
+		}
+	}
+	collectionMembers := func(collectionId string) ([]string, error) {
+		rows, e := s.tx.Query(s.ctx, "SELECT document_id FROM collection_documents WHERE collection_id=$1", collectionId)
+		if e != nil {
+			return nil, e
+		}
+		out := []string{}
+		for rows.Next() {
+			var document string
+			if e := rows.Scan(&document); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			out = append(out, document)
+		}
+		e = rows.Err()
+		rows.Close()
+		return out, e
+	}
+	// claimRoute fixes one (document, target locale) reader route on its first
+	// claim (a second nav entry pointing at the same document in the same
+	// locale keeps the first route); two different pinned entries claiming one
+	// route is a hard generation rejection.
+	routes := map[string]string{}
+	routeOwners := map[string]string{}
+	claimRoute := func(document, target, route string) bool {
+		identity := document + "@" + normalizeLocale(target)
+		if _, taken := routes[identity]; taken {
+			return true
+		}
+		if _, taken := routeOwners[route]; taken {
+			return false
+		}
+		routes[identity] = route
+		routeOwners[route] = identity
+		return true
+	}
+	manifestNavigation := []map[string]any{}
+	for _, target := range targets {
+		key := normalizeLocale(target)
+		seenNode := map[string]bool{}
+		navDropped := 0
+		var lower func(list []coreapi.SiteNavigationNode) ([]map[string]any, bool)
+		lower = func(list []coreapi.SiteNavigationNode) ([]map[string]any, bool) {
+			out := []map[string]any{}
+			for i := range list {
+				n := &list[i]
+				if seenNode[string(n.NodeId)] {
+					return nil, false
+				}
+				seenNode[string(n.NodeId)] = true
+				switch n.Kind {
+				case "group":
+					children := []coreapi.SiteNavigationNode{}
+					if !n.Children.IsNull() {
+						children, _ = n.Children.Get()
+					}
+					lowered, ok := lower(children)
+					if !ok {
+						return nil, false
+					}
+					out = append(out, map[string]any{"kind": "group", "id": string(n.NodeId), "label": string(n.Label), "children": lowered})
+				case "page":
+					document, _ := navScope(n.DocumentId)
+					if document == "" || pinned[key][document] == nil {
+						navDropped++
+						continue
+					}
+					if !claimRoute(document, target, manifestRoute(draft.BasePath, target, string(n.Route))) {
+						return nil, false
+					}
+					out = append(out, map[string]any{"kind": "page", "id": string(n.NodeId), "label": string(n.Label), "target": map[string]any{"kind": "document", "documentId": document}})
+				case "collection":
+					collectionId, _ := navScope(n.CollectionId)
+					members, e := collectionMembers(collectionId)
+					if e != nil {
+						return nil, false
+					}
+					children := []map[string]any{}
+					for _, document := range members {
+						if pinned[key][document] == nil {
+							continue
+						}
+						childId := "gen_" + digest(string(n.NodeId) + "/" + document)[:48]
+						if seenNode[childId] {
+							return nil, false
+						}
+						seenNode[childId] = true
+						if !claimRoute(document, target, manifestRoute(draft.BasePath, target, string(n.Route), document)) {
+							return nil, false
+						}
+						children = append(children, map[string]any{"kind": "page", "id": childId, "label": pinned[key][document].title, "target": map[string]any{"kind": "document", "documentId": document}})
+					}
+					// A derived Collection group with nothing left to show is
+					// removed; manual groups always stay authored intent.
+					if len(children) == 0 {
+						continue
+					}
+					out = append(out, map[string]any{"kind": "group", "id": string(n.NodeId), "label": string(n.Label), "children": children})
+				}
+			}
+			return out, true
+		}
+		tree, ok := lower(nodes)
+		if !ok {
+			return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
+		}
+		summary.NavDroppedPages += navDropped
+		manifestNavigation = append(manifestNavigation, map[string]any{"targetLocale": target, "items": tree})
+	}
+	for _, target := range targets {
+		key := normalizeLocale(target)
+		for _, document := range ids {
+			pin := pinned[key][document]
+			if pin == nil {
+				continue
+			}
+			identity := document + "@" + key
+			if route, has := routes[identity]; has {
+				pin.route = route
+				continue
+			}
+			route := manifestRoute(draft.BasePath, target, document)
+			if !claimRoute(document, target, route) {
+				return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
+			}
+			pin.route = route
+		}
+	}
+
+	// Bindings, assets and the snippet closure fix every reference block to an
+	// exact dependency inside this snapshot (Renderer never re-resolves).
+	assets := map[string]*assetPin{}
+	snippets := map[string]map[string]any{}
+	// Each queued snippet carries the block pointer that referenced it, so a
+	// failed exact-revision lookup reports the offending reference block.
+	type snippetRef struct {
+		snippetID string
+		revision  int64
+		locale    string
+		pointer   string
+	}
+	var snippetQueue []snippetRef
+	bindingsFor := func(pointerPrefix string, body map[string]any, localeForBinding, targetLabel string) (map[string]any, *[2]string) {
+		bindAssets := []map[string]any{}
+		bindSnippets := []map[string]any{}
+		bindDocuments := []map[string]any{}
+		var walk func(blocks []map[string]any) *[2]string
+		walk = func(blocks []map[string]any) *[2]string {
+			for _, block := range blocks {
+				blockId, _ := block["id"].(string)
+				pointer := pointerPrefix + "/blocks/" + blockId
+				switch block["type"] {
+				case "image", "attachment":
+					assetId := blockString(block, "assetId")
+					if assets[assetId] == nil {
+						var alt string
+						var version int64
+						var mediaType, sha string
+						err := s.tx.QueryRow(s.ctx, `SELECT a.default_alt_text,v.version,v.media_type,v.sha256 FROM assets a
+						 JOIN asset_versions v ON v.asset_id=a.id
+						 WHERE a.id=$1 AND a.project_id=$2 ORDER BY v.version DESC LIMIT 1`, assetId, project).Scan(&alt, &version, &mediaType, &sha)
+						if err != nil {
+							return &[2]string{pointer, "inconsistent"}
+						}
+						assets[assetId] = &assetPin{version: version, mediaType: mediaType, sha256: sha, altDefault: alt}
+					}
+					altText := assets[assetId].altDefault
+					if block["type"] == "image" {
+						if attrs, ok := block["attrs"].(map[string]any); ok {
+							if override, present := attrs["altText"]; present {
+								if text, isString := override.(string); isString {
+									altText = text
+								}
+							}
+						}
+					}
+					bindAssets = append(bindAssets, map[string]any{"blockId": blockId, "assetId": assetId, "version": assets[assetId].version, "altText": altText})
+				case "snippetRef":
+					attrs, _ := block["attrs"].(map[string]any)
+					snippetId, _ := attrs["snippetId"].(string)
+					revisionNumber, _ := attrs["revision"].(float64)
+					bindSnippets = append(bindSnippets, map[string]any{"blockId": blockId, "snippetId": snippetId, "revision": int64(revisionNumber), "locale": localeForBinding})
+					snippetQueue = append(snippetQueue, snippetRef{snippetID: snippetId, revision: int64(revisionNumber), locale: localeForBinding, pointer: pointer})
+				case "documentRef":
+					bindDocuments = append(bindDocuments, map[string]any{"blockId": blockId, "documentId": blockString(block, "documentId"), "targetLocale": targetLabel})
+				case "apiRef":
+					return &[2]string{pointer, "inconsistent"}
+				}
+				if children, ok := block["content"].([]any); ok {
+					nested := make([]map[string]any, 0, len(children))
+					for _, child := range children {
+						if node, isMap := child.(map[string]any); isMap {
+							nested = append(nested, node)
+						}
+					}
+					if reject := walk(nested); reject != nil {
+						return reject
+					}
+				}
+			}
+			return nil
+		}
+		if reject := walk(kdocBlocks(body)); reject != nil {
+			return nil, reject
+		}
+		sortByBlock := func(list []map[string]any) {
+			sort.Slice(list, func(i, j int) bool { return list[i]["blockId"].(string) < list[j]["blockId"].(string) })
+		}
+		sortByBlock(bindAssets)
+		sortByBlock(bindSnippets)
+		sortByBlock(bindDocuments)
+		return map[string]any{"assets": bindAssets, "snippets": bindSnippets, "documents": bindDocuments, "apis": []map[string]any{}}, nil
+	}
+
+	manifestDocuments := []map[string]any{}
+	for _, target := range targets {
+		key := normalizeLocale(target)
+		names := make([]string, 0, len(pinned[key]))
+		for document := range pinned[key] {
+			names = append(names, document)
+		}
+		sort.Strings(names)
+		for _, document := range names {
+			pin := pinned[key][document]
+			bindings, reject := bindingsFor("/documents/"+document, pin.body, pin.actual, pin.target)
+			if reject != nil {
+				return snapshotIssues(*reject), nil
+			}
+			summary.Visible++
+			if pin.fallback {
+				summary.Fallback++
+			}
+			manifestDocuments = append(manifestDocuments, map[string]any{
+				"documentId": document, "spaceId": pin.space, "revision": pin.revision,
+				"locale":   map[string]any{"target": pin.target, "actual": pin.actual, "fallback": pin.fallback},
+				"audience": pin.audience, "title": pin.title, "route": pin.route,
+				"body": pin.body, "bindings": bindings,
+			})
+		}
+	}
+
+	// documentRef integrity: a visible document may only reference documents
+	// visible in the same target locale, and a KDoc anchor block must exist in
+	// the referenced revision's pinned body.
+	for _, entry := range manifestDocuments {
+		localeValue := entry["locale"].(map[string]any)
+		targetKey := normalizeLocale(localeValue["target"].(string))
+		documentId := entry["documentId"].(string)
+		bindings := entry["bindings"].(map[string]any)
+		for _, binding := range bindings["documents"].([]map[string]any) {
+			referenced, _ := binding["documentId"].(string)
+			target := pinned[targetKey][referenced]
+			if target == nil {
+				return snapshotIssues([2]string{"/documents/" + documentId + "/blocks/" + binding["blockId"].(string), "inconsistent"}), nil
+			}
+			if anchor := documentRefAnchor(entry, binding["blockId"].(string)); anchor != "" && !hasBlockId(target.body, anchor) {
+				return snapshotIssues([2]string{"/documents/" + documentId + "/blocks/" + binding["blockId"].(string), "inconsistent"}), nil
+			}
+		}
+	}
+
+	// Snippet closure: exact approved revisions of the host locale, recursively,
+	// with cycle rejection — the manifest forbids re-resolution by consumers.
+	inProgress := map[string]bool{}
+	done := map[string]bool{}
+	for len(snippetQueue) > 0 {
+		item := snippetQueue[0]
+		snippetQueue = snippetQueue[1:]
+		snippetID, revisionNumber, locale := item.snippetID, item.revision, item.locale
+		snippetKey := snippetID + "/" + strconv.FormatInt(revisionNumber, 10) + "/" + locale
+		if done[snippetKey] {
+			continue
+		}
+		if inProgress[snippetKey] {
+			return snapshotIssues([2]string{"/snippets", "inconsistent"}), nil
+		}
+		inProgress[snippetKey] = true
+		var body []byte
+		var approvedAt *time.Time
+		err := s.tx.QueryRow(s.ctx, `SELECT r.body,r.approved_at FROM snippet_revisions r JOIN snippets n ON n.id=r.snippet_id
+		 WHERE r.snippet_id=$1 AND r.revision_no=$2 AND r.locale=$3 AND n.project_id=$4`,
+			snippetID, revisionNumber, locale, project).Scan(&body, &approvedAt)
+		if err != nil || approvedAt == nil {
+			return snapshotIssues([2]string{item.pointer, "inconsistent"}), nil
+		}
+		snippetBody := map[string]any{}
+		if e := json.Unmarshal(body, &snippetBody); e != nil {
+			return nil, e
+		}
+		bindings, reject := bindingsFor("/snippets/"+snippetID, snippetBody, locale, locale)
+		if reject != nil {
+			return snapshotIssues(*reject), nil
+		}
+		snippets[snippetKey] = map[string]any{"snippetId": snippetID, "revision": revisionNumber, "locale": locale, "body": snippetBody, "bindings": bindings}
+		done[snippetKey] = true
+		delete(inProgress, snippetKey)
+	}
+	snippetList := make([]map[string]any, 0, len(snippets))
+	for _, value := range snippets {
+		snippetList = append(snippetList, value)
+	}
+	sort.Slice(snippetList, func(i, j int) bool {
+		left := snippetList[i]
+		right := snippetList[j]
+		return left["snippetId"].(string)+"/"+strconv.FormatInt(left["revision"].(int64), 10)+"/"+left["locale"].(string) <
+			right["snippetId"].(string)+"/"+strconv.FormatInt(right["revision"].(int64), 10)+"/"+right["locale"].(string)
+	})
+
+	manifestAssets := []map[string]any{}
+	assetNames := make([]string, 0, len(assets))
+	for assetId := range assets {
+		assetNames = append(assetNames, assetId)
+	}
+	sort.Strings(assetNames)
+	for _, assetId := range assetNames {
+		pin := assets[assetId]
+		manifestAssets = append(manifestAssets, map[string]any{
+			"assetId": assetId, "version": pin.version,
+			"resource":       map[string]any{"path": assetResourcePath(assetId, pin.version, pin.mediaType), "sha256": pin.sha256, "mediaType": pin.mediaType},
+			"defaultAltText": pin.altDefault,
+		})
+	}
+
+	manifestTheme, themeRow, err := s.publicationTheme(id, draft)
+	if err != nil {
+		return nil, err
+	}
+	productVersionValue := any(nil)
+	if productVersion != "" {
+		var label string
+		if e := s.tx.QueryRow(s.ctx, "SELECT name FROM project_versions WHERE id=$1 AND project_id=$2", productVersion, project).Scan(&label); e != nil {
+			return snapshotIssues([2]string{"/productVersionId", "inconsistent"}), nil
+		}
+		productVersionValue = map[string]any{"productVersionId": productVersion, "label": label}
+	}
+	hiddenList := []map[string]any{}
+	for _, target := range targets {
+		key := normalizeLocale(target)
+		sort.Slice(hidden[key], func(i, j int) bool {
+			return hidden[key][i]["documentId"].(string) < hidden[key][j]["documentId"].(string)
+		})
+		hiddenList = append(hiddenList, hidden[key]...)
+	}
+	summary.Snippets = len(snippetList)
+	summary.Assets = len(manifestAssets)
+	summary.NavigationTrees = len(manifestNavigation)
+
+	publicationID := "pub_" + randomToken()
+	var happened time.Time
+	if err = s.tx.QueryRow(s.ctx, "SELECT clock_timestamp()").Scan(&happened); err != nil {
+		return nil, err
+	}
+	missingPolicy := "hide"
+	if draft.MissingLocalePolicy == "fallback" {
+		missingPolicy = "fallback-to-default"
+	}
+	manifest := map[string]any{
+		"schema": "publication", "version": 1, "publicationId": publicationID,
+		"site":           map[string]any{"siteId": id, "projectId": project, "name": draft.Name, "access": map[string]any{"mode": "public"}},
+		"theme":          manifestTheme,
+		"locales":        map[string]any{"default": draft.DefaultLocale, "targets": targets, "missingTranslation": missingPolicy},
+		"productVersion": productVersionValue,
+		"navigation":     manifestNavigation,
+		"documents":      manifestDocuments,
+		"snippets":       snippetList,
+		"faqs":           []map[string]any{},
+		"apis":           []map[string]any{},
+		"assets":         manifestAssets,
+		"resolution":     map[string]any{"hidden": hiddenList, "archivedSpaces": archivedOrder},
+	}
+	manifestJSON, err := json.Marshal(manifest)
+	if err != nil {
+		return nil, err
+	}
+	summaryJSON, _ := json.Marshal(summary)
+	version := randomToken()
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,created_at,metadata_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+		publicationID, id, project, manifestJSON, themeRow, summaryJSON, s.principal, happened, version); err != nil {
+		return nil, err
+	}
+	response := coreapi.PublicationSnapshot{
+		PublicationId: coreapi.Id(publicationID), SiteId: coreapi.Id(id), ProjectId: coreapi.Id(project),
+		CreatedByUserId: coreapi.Id(s.principal), CreatedAt: happened, Summary: summary,
+	}
+	encoded, _ := json.Marshal(response)
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_create_requests(principal_id,site_id,request_key,fingerprint,publication_id,response_body,completed_at) VALUES($1,$2,$3,$4,$5,$6,clock_timestamp()) ON CONFLICT(principal_id,site_id,request_key) DO UPDATE SET fingerprint=excluded.fingerprint,publication_id=excluded.publication_id,response_body=excluded.response_body,completed_at=clock_timestamp()`,
+		s.principal, id, key, fingerprint, publicationID, encoded); err != nil {
+		return nil, err
+	}
+	return &projectResponse{status: 201, body: response, etag: `"` + digest(version) + `"`}, nil
+}
+
+// documentRefAnchor recovers the KDoc blockId anchor of one documentRef
+// binding from the already-pinned manifest entry body.
+func documentRefAnchor(entry map[string]any, blockId string) string {
+	var walk func(blocks []map[string]any) string
+	walk = func(blocks []map[string]any) string {
+		for _, block := range blocks {
+			if block["type"] == "documentRef" {
+				if id, _ := block["id"].(string); id == blockId {
+					return blockString(block, "blockId")
+				}
+			}
+			if children, ok := block["content"].([]any); ok {
+				nested := make([]map[string]any, 0, len(children))
+				for _, child := range children {
+					if node, isMap := child.(map[string]any); isMap {
+						nested = append(nested, node)
+					}
+				}
+				if found := walk(nested); found != "" {
+					return found
+				}
+			}
+		}
+		return ""
+	}
+	return walk(kdocBlocks(entry["body"].(map[string]any)))
+}
+
+// targetKeys returns the normalized keys of the configured targets in order.
+func targetKeys(targets []string) []string {
+	keys := make([]string, 0, len(targets))
+	for _, target := range targets {
+		keys = append(keys, normalizeLocale(target))
+	}
+	return keys
+}
+
+// publicationTheme lowers the stored eight-token draft overrides into the V1
+// manifest subset (with the fixed sans baseline) and returns the frozen full
+// effective set for the activation baseline column.
+func (s *projectSession) publicationTheme(site string, draft coreapi.SiteDraft) (map[string]any, []byte, error) {
+	row, err := s.loadSiteTheme(site, true)
+	if err != nil {
+		return nil, nil, err
+	}
+	overrides := emptyThemeOverrides()
+	if len(row.body) > 2 {
+		if e := json.Unmarshal(row.body, &overrides); e != nil {
+			return nil, nil, e
+		}
+	}
+	effective := effectiveThemeTokens(overrides, themeBaseline)
+	manifest := map[string]any{
+		"name": draft.ThemePreset,
+		"tokens": map[string]any{
+			"primaryColor":    string(effective.BrandPrimary),
+			"backgroundColor": string(effective.PageBackground),
+			"textColor":       string(effective.BodyText),
+			"fontFamily":      "system-sans",
+		},
+	}
+	encoded, err := json.Marshal(effective)
+	if err != nil {
+		return nil, nil, err
+	}
+	return manifest, encoded, nil
+}
+
+// listPublications orders immutable snapshots by identity; cursor pages come
+// from the same permission-generation snapshot pattern as Sites.
+func (s *projectSession) listPublications(id string, q url.Values) (*projectResponse, error) {
+	project, reject, err := s.siteProject(id)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	p, _, reject, err := s.loadProject(project, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	r, err := s.loadSite(id, p, false)
+	if err != nil {
+		return nil, err
+	}
+	if p.Authorization.Role != "administrator" && r.site.OwnerUserId != s.principal {
+		return problem("FORBIDDEN"), nil
+	}
+	limit := 50
+	if v, ok := q["limit"]; ok {
+		limit, err = strconv.Atoi(v[0])
+		if err != nil || limit < 1 || limit > 100 {
+			return invalid("/limit"), nil
+		}
+	}
+	var generation int64
+	if err = s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", p.OrganizationId).Scan(&generation); err != nil {
+		return nil, err
+	}
+	items := []coreapi.PublicationSnapshot{}
+	offset := 0
+	if cursor, ok := q["cursor"]; ok {
+		var principal, site string
+		var savedLimit int
+		var savedGeneration int64
+		var data []byte
+		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,site_id,page_limit,permission_generation,items,page_offset FROM publication_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, cursor[0]).Scan(&principal, &site, &savedLimit, &savedGeneration, &data, &offset)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("INVALID_CURSOR"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if principal != s.principal || site != id || savedLimit != limit || savedGeneration != generation {
+			return problem("INVALID_CURSOR"), nil
+		}
+		if err = json.Unmarshal(data, &items); err != nil {
+			return nil, err
+		}
+	} else {
+		rows, e := s.tx.Query(s.ctx, selectPublication+` WHERE site_id=$1 ORDER BY id COLLATE "C"`, id)
+		if e != nil {
+			return nil, e
+		}
+		for rows.Next() {
+			var row publicationRow
+			if e := rows.Scan(&row.id, &row.site, &row.project, &row.manifest, &row.theme, &row.summary, &row.createdBy, &row.createdAt, &row.version); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			item := coreapi.PublicationSnapshot{
+				PublicationId: coreapi.Id(row.id), SiteId: coreapi.Id(row.site), ProjectId: coreapi.Id(row.project),
+				CreatedByUserId: coreapi.Id(row.createdBy), CreatedAt: row.createdAt,
+			}
+			if e := json.Unmarshal(row.summary, &item.Summary); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			items = append(items, item)
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+	}
+	end := offset + limit
+	if end > len(items) {
+		end = len(items)
+	}
+	if offset < 0 || offset > len(items) {
+		return problem("INVALID_CURSOR"), nil
+	}
+	result := coreapi.PublicationList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
+	if end < len(items) {
+		handle := randomToken()
+		data, _ := json.Marshal(items)
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_list_snapshots(handle,principal_id,site_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,clock_timestamp()+interval '15 minutes')`, handle, s.principal, id, limit, generation, data, end); err != nil {
+			return nil, err
+		}
+		result.NextCursor = nullable.NewNullableWithValue(handle)
+	}
+	if _, err = s.tx.Exec(s.ctx, "DELETE FROM publication_list_snapshots WHERE expires_at<clock_timestamp()"); err != nil {
+		return nil, err
+	}
+	return &projectResponse{status: 200, body: result}, nil
+}
+
+// getPublication returns the immutable detail with the strong ETag of the
+// frozen representation; cross-Site identities stay masked 404.
+func (s *projectSession) getPublication(site, id string) (*projectResponse, error) {
+	project, reject, err := s.siteProject(site)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	p, _, reject, err := s.loadProject(project, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	r, err := s.loadSite(site, p, false)
+	if err != nil {
+		return nil, err
+	}
+	if p.Authorization.Role != "administrator" && r.site.OwnerUserId != s.principal {
+		return problem("FORBIDDEN"), nil
+	}
+	if !idPattern.MatchString(id) {
+		return invalid("/publicationId"), nil
+	}
+	row, err := s.loadPublication(site, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	detail := coreapi.PublicationSnapshotDetail{
+		PublicationId: coreapi.Id(row.id), SiteId: coreapi.Id(row.site), ProjectId: coreapi.Id(row.project),
+		CreatedByUserId: coreapi.Id(row.createdBy), CreatedAt: row.createdAt,
+	}
+	if err = json.Unmarshal(row.summary, &detail.Summary); err != nil {
+		return nil, err
+	}
+	if err = json.Unmarshal(row.theme, &detail.EffectiveTheme); err != nil {
+		return nil, err
+	}
+	if err = json.Unmarshal(row.manifest, &detail.Manifest); err != nil {
+		return nil, err
+	}
+	tag := `"` + digest(row.version+string(row.manifest)) + `"`
+	return &projectResponse{status: 200, body: detail, etag: tag}, nil
+}

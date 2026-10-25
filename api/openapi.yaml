@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.15.0
+  version: 0.16.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -672,6 +672,157 @@ paths:
                           "schema":
                             {
                               "$ref": "#/components/schemas/SiteThemeResolution",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+    }
+  /sites/{siteId}/publications:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "listSitePublications",
+          "summary": "listSitePublications (P3-T005)",
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/Cursor" },
+              { "$ref": "#/components/parameters/Limit" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Immutable Publication snapshots of one Site; ordering and activation are later concerns",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/PublicationList" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "post":
+        {
+          "tags": ["Sites"],
+          "operationId": "createSitePublication",
+          "summary": "createSitePublication (P3-T005)",
+          "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+          "responses":
+            {
+              "201":
+                {
+                  "description": "Immutable snapshot generated from exact approved revisions; does not activate",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/PublicationSnapshot",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/CreationRejected" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        {
+                          "$ref": "#/components/schemas/CreateSitePublication",
+                        },
+                    },
+                },
+            },
+        },
+    }
+  /sites/{siteId}/publications/{publicationId}:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+          {
+            "name": "publicationId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getSitePublication",
+          "summary": "getSitePublication (P3-T005)",
+          "parameters": [],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Immutable snapshot detail; the manifest is validated by the formal Publication schema, not duplicated here",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/PublicationSnapshotDetail",
                             },
                         },
                     },
@@ -4215,6 +4366,122 @@ components:
               {
                 "type": "array",
                 "items": { "$ref": "#/components/schemas/Site" },
+              },
+            "nextCursor":
+              {
+                "anyOf":
+                  [{ "type": "string", "minLength": 1 }, { "type": "null" }],
+              },
+          },
+      }
+    CreateSitePublication:
+      { "type": "object", "additionalProperties": false, "maxProperties": 0 }
+    PublicationSnapshotSummary:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "rawReferences",
+            "dedupedCandidates",
+            "visible",
+            "fallback",
+            "hidden",
+            "hiddenMissingLocale",
+            "hiddenNoApprovedRevision",
+            "excludedVersionMismatch",
+            "excludedArchivedVariant",
+            "archivedSpaces",
+            "navDroppedPages",
+            "navigationTrees",
+            "snippets",
+            "assets",
+          ],
+        "properties":
+          {
+            "rawReferences": { "type": "integer", "minimum": 0 },
+            "dedupedCandidates": { "type": "integer", "minimum": 0 },
+            "visible": { "type": "integer", "minimum": 0 },
+            "fallback": { "type": "integer", "minimum": 0 },
+            "hidden": { "type": "integer", "minimum": 0 },
+            "hiddenMissingLocale": { "type": "integer", "minimum": 0 },
+            "hiddenNoApprovedRevision": { "type": "integer", "minimum": 0 },
+            "excludedVersionMismatch": { "type": "integer", "minimum": 0 },
+            "excludedArchivedVariant": { "type": "integer", "minimum": 0 },
+            "archivedSpaces": { "type": "integer", "minimum": 0 },
+            "navDroppedPages": { "type": "integer", "minimum": 0 },
+            "navigationTrees": { "type": "integer", "minimum": 0 },
+            "snippets": { "type": "integer", "minimum": 0 },
+            "assets": { "type": "integer", "minimum": 0 },
+          },
+      }
+    PublicationSnapshot:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "publicationId",
+            "siteId",
+            "projectId",
+            "createdByUserId",
+            "createdAt",
+            "summary",
+          ],
+        "properties":
+          {
+            "publicationId": { "$ref": "#/components/schemas/Id" },
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "createdByUserId": { "$ref": "#/components/schemas/Id" },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "summary":
+              { "$ref": "#/components/schemas/PublicationSnapshotSummary" },
+          },
+      }
+    PublicationSnapshotDetail:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "publicationId",
+            "siteId",
+            "projectId",
+            "createdByUserId",
+            "createdAt",
+            "summary",
+            "effectiveTheme",
+            "manifest",
+          ],
+        "properties":
+          {
+            "publicationId": { "$ref": "#/components/schemas/Id" },
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "createdByUserId": { "$ref": "#/components/schemas/Id" },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "summary":
+              { "$ref": "#/components/schemas/PublicationSnapshotSummary" },
+            "effectiveTheme": { "$ref": "#/components/schemas/ThemeTokenSet" },
+            "manifest":
+              {
+                "type": "object",
+                "description": "Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema.",
+              },
+          },
+      }
+    PublicationList:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "nextCursor"],
+        "properties":
+          {
+            "items":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/PublicationSnapshot" },
               },
             "nextCursor":
               {

@@ -20299,6 +20299,666 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "createSitePublication-201",
+      "operationId": "createSitePublication",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "pub-create-00001"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"pub-1-new\""
+          },
+          "body": {
+            "publicationId": "pub-1",
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "createdByUserId": "user-1",
+            "createdAt": "2026-10-24T00:00:00Z",
+            "summary": {
+              "rawReferences": 7,
+              "dedupedCandidates": 5,
+              "visible": 4,
+              "fallback": 0,
+              "hidden": 6,
+              "hiddenMissingLocale": 4,
+              "hiddenNoApprovedRevision": 1,
+              "excludedVersionMismatch": 1,
+              "excludedArchivedVariant": 0,
+              "archivedSpaces": 1,
+              "navDroppedPages": 3,
+              "navigationTrees": 2,
+              "snippets": 1,
+              "assets": 1
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSitePublication-400",
+      "operationId": "createSitePublication",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "pub-create-00001"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSitePublication-401",
+      "operationId": "createSitePublication",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "pub-create-00001"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSitePublication-403",
+      "operationId": "createSitePublication",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "pub-create-00001"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSitePublication-404",
+      "operationId": "createSitePublication",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "pub-create-00001"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSitePublication-409",
+      "operationId": "createSitePublication",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "pub-create-00001"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSitePublication-422",
+      "operationId": "createSitePublication",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "pub-create-00001"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/accessMode",
+                "code": "inconsistent"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSitePublications-200",
+      "operationId": "listSitePublications",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "publicationId": "pub-1",
+                "siteId": "site-1",
+                "projectId": "project-1",
+                "createdByUserId": "user-1",
+                "createdAt": "2026-10-24T00:00:00Z",
+                "summary": {
+                  "rawReferences": 7,
+                  "dedupedCandidates": 5,
+                  "visible": 4,
+                  "fallback": 0,
+                  "hidden": 6,
+                  "hiddenMissingLocale": 4,
+                  "hiddenNoApprovedRevision": 1,
+                  "excludedVersionMismatch": 1,
+                  "excludedArchivedVariant": 0,
+                  "archivedSpaces": 1,
+                  "navDroppedPages": 3,
+                  "navigationTrees": 2,
+                  "snippets": 1,
+                  "assets": 1
+                }
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSitePublications-400",
+      "operationId": "listSitePublications",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSitePublications-401",
+      "operationId": "listSitePublications",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSitePublications-403",
+      "operationId": "listSitePublications",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSitePublications-404",
+      "operationId": "listSitePublications",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSitePublications-422",
+      "operationId": "listSitePublications",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/accessMode",
+                "code": "inconsistent"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSitePublication-200",
+      "operationId": "getSitePublication",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"pub-1-frozen\""
+          },
+          "body": {
+            "publicationId": "pub-1",
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "createdByUserId": "user-1",
+            "createdAt": "2026-10-24T00:00:00Z",
+            "summary": {
+              "rawReferences": 7,
+              "dedupedCandidates": 5,
+              "visible": 4,
+              "fallback": 0,
+              "hidden": 6,
+              "hiddenMissingLocale": 4,
+              "hiddenNoApprovedRevision": 1,
+              "excludedVersionMismatch": 1,
+              "excludedArchivedVariant": 0,
+              "archivedSpaces": 1,
+              "navDroppedPages": 3,
+              "navigationTrees": 2,
+              "snippets": 1,
+              "assets": 1
+            },
+            "effectiveTheme": {
+              "brandPrimary": "#4338CA",
+              "pageBackground": "#FFFFFF",
+              "bodyText": "#1E293B",
+              "bodyLink": "#4338CA",
+              "sidebarBackground": "#F8FAFC",
+              "mutedText": "#64748B",
+              "borderDivider": "#E2E8F0",
+              "containerBackground": "#F1F5F9"
+            },
+            "manifest": {
+              "schema": "publication",
+              "version": 1,
+              "publicationId": "pub-1",
+              "site": {
+                "siteId": "site-1",
+                "projectId": "project-1",
+                "name": "Help Center",
+                "access": {
+                  "mode": "public"
+                }
+              },
+              "theme": {
+                "name": "help-center",
+                "tokens": {
+                  "primaryColor": "#4338CA",
+                  "backgroundColor": "#FFFFFF",
+                  "textColor": "#1E293B",
+                  "fontFamily": "system-sans"
+                }
+              },
+              "locales": {
+                "default": "en",
+                "targets": ["en"],
+                "missingTranslation": "hide"
+              },
+              "productVersion": null,
+              "navigation": [
+                {
+                  "targetLocale": "en",
+                  "items": []
+                }
+              ],
+              "documents": [],
+              "snippets": [],
+              "faqs": [],
+              "apis": [],
+              "assets": [],
+              "resolution": {
+                "hidden": [],
+                "archivedSpaces": []
+              }
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSitePublication-400",
+      "operationId": "getSitePublication",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSitePublication-401",
+      "operationId": "getSitePublication",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSitePublication-403",
+      "operationId": "getSitePublication",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSitePublication-404",
+      "operationId": "getSitePublication",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSitePublication-422",
+      "operationId": "getSitePublication",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/accessMode",
+                "code": "inconsistent"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

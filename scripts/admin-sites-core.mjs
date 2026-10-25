@@ -231,7 +231,10 @@ try {
     env,
   });
   server = spawn(path.join(temp, "server"), [], {
-    env: { ...env, DOCFABRIC_SERVER_ADDR: `127.0.0.1:${port}` },
+    env: {
+      ...env,
+      DOCFABRIC_SERVER_ADDR: `127.0.0.1:${port}`,
+    },
     stdio: ["ignore", "ignore", "pipe"],
   });
   let serverError = "";
@@ -334,7 +337,7 @@ try {
     await page.screenshot({
       path: path.join(
         output,
-        `${name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : "P3-T001"}-${name}.png`,
+        `${name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : "P3-T001"}-${name}.png`,
       ),
       fullPage: true,
     });
@@ -653,7 +656,12 @@ try {
   await screenshot("viewer-readonly");
   // P3-T002: draft content sources — identity dedup, archived-Space exclusion
   // and the hide/fallback Locale funnel in the real UI against the real Core.
-  const kdoc = JSON.stringify({ schema: "kdoc", version: 1, content: [] });
+  const kdoc = JSON.stringify({
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [],
+  });
   query(
     `INSERT INTO spaces(id,project_id,name) VALUES('p3s1','project-airplm','用户指南空间'),('p3s2','project-airplm','归档候选空间');
      INSERT INTO collections(id,space_id,name) VALUES('p3c1','p3s1','管理员指南');
@@ -1049,12 +1057,8 @@ try {
   await page.getByRole("button", { name: "主题", exact: true }).click();
   await page.getByText("主题属于站点草稿", { exact: false }).waitFor();
   await page.getByText("草稿预览", { exact: true }).waitFor();
-  await page
-    .getByText("预设：Developer Portal", { exact: true })
-    .waitFor();
-  await page
-    .getByPlaceholder("跟随品牌主色", { exact: true })
-    .waitFor();
+  await page.getByText("预设：Developer Portal", { exact: true }).waitFor();
+  await page.getByPlaceholder("跟随品牌主色", { exact: true }).waitFor();
   await screenshot("theme-empty");
   await page.getByText("尚无已激活 Publication", { exact: false }).waitFor();
   assert(
@@ -1066,21 +1070,15 @@ try {
   // Overrides resolve live: the brand change recolors the follow-brand link
   // token and the preview immediately; the muted-gray change breaks two
   // contrast pairs and the hint turns loud without blocking the save.
-  await page
-    .getByLabel("品牌主色十六进制值", { exact: true })
-    .fill("#7C3AED");
-  await page
-    .getByLabel("弱化文字十六进制值", { exact: true })
-    .fill("#CBD5E1");
+  await page.getByLabel("品牌主色十六进制值", { exact: true }).fill("#7C3AED");
+  await page.getByLabel("弱化文字十六进制值", { exact: true }).fill("#CBD5E1");
   await page.getByText("对比度提示：2 项不足", { exact: true }).waitFor();
   await page.getByTestId("theme-preview-desktop").waitFor();
   await page.getByRole("button", { name: "移动", exact: true }).click();
   await page.getByTestId("theme-preview-mobile").waitFor();
   await screenshot("theme-mobile");
   await page.getByRole("button", { name: "桌面", exact: true }).click();
-  await page
-    .getByRole("button", { name: "保存主题草稿", exact: true })
-    .click();
+  await page.getByRole("button", { name: "保存主题草稿", exact: true }).click();
   await page
     .getByText("主题已保存到站点草稿；当前 Publication 保持不变。", {
       exact: true,
@@ -1152,6 +1150,136 @@ try {
     await screenshot("theme-" + width);
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
+  // P3-T005: immutable Publication snapshot generation — the seed publishing
+  // tab drives the real contract: generate from the current draft under exact
+  // approved revisions, validate the fetched manifest with the frozen Ajv
+  // Publication validator and prove the Site row, pointer and event pairing.
+  const beforeSnap = query(
+    `SELECT (SELECT draft::text FROM sites WHERE id='${site.siteId}')||'|'||
+            (SELECT coalesce(current_publication_id,'none') FROM sites WHERE id='${site.siteId}')`,
+  );
+  const { createPublicationValidator } = await import(
+    "./publication-contract.mjs"
+  );
+  await page.getByRole("button", { name: "发布", exact: true }).click();
+  await page.getByText("生成不激活", { exact: false }).waitFor();
+  await page.getByText("尚无快照", { exact: false }).waitFor();
+  await screenshot("snap-empty");
+  // A restricted draft is an explicit pre-generation rejection with the
+  // closed pointer vocabulary surfaced verbatim in the UI.
+  const siteForSnap = await contractFetch(base + "/sites/" + site.siteId, {
+    headers: auth,
+  });
+  const snapDraft = (await siteForSnap.json()).draft;
+  snapDraft.accessMode = "restricted";
+  assert.equal(
+    (
+      await contractFetch(base + "/sites/" + site.siteId + "/draft", {
+        method: "PUT",
+        headers: {
+          ...auth,
+          "If-Match": siteForSnap.headers.get("etag") ?? "",
+        },
+        body: JSON.stringify(snapDraft),
+      })
+    ).status,
+    200,
+  );
+  await page.getByRole("button", { name: "生成快照", exact: true }).click();
+  await page.getByRole("button", { name: "确认生成", exact: true }).click();
+  await page.getByText("访问模式受限", { exact: false }).waitFor();
+  await screenshot("snap-rejected");
+  assert.equal(
+    query(`SELECT count(*) FROM publications WHERE site_id='${site.siteId}'`),
+    "0",
+    "rejected generation must store nothing",
+  );
+  snapDraft.accessMode = "public";
+  const siteAfterReject = await contractFetch(base + "/sites/" + site.siteId, {
+    headers: auth,
+  });
+  assert.equal(
+    (
+      await contractFetch(base + "/sites/" + site.siteId + "/draft", {
+        method: "PUT",
+        headers: {
+          ...auth,
+          "If-Match": siteAfterReject.headers.get("etag") ?? "",
+        },
+        body: JSON.stringify(snapDraft),
+      })
+    ).status,
+    200,
+  );
+  await page.getByRole("button", { name: "生成快照", exact: true }).click();
+  await page.getByRole("button", { name: "确认生成", exact: true }).click();
+  await page.getByText("快照摘要（不可变）", { exact: true }).waitFor();
+  await page.getByText("冻结的有效主题令牌", { exact: false }).waitFor();
+  await screenshot("snap-generated");
+  assert.equal(
+    query(`SELECT count(*) FROM publications WHERE site_id='${site.siteId}'`),
+    "1",
+  );
+  const snapRow = JSON.parse(
+    query(
+      `SELECT json_build_object('id',id,'manifest',manifest)::text FROM publications WHERE site_id='${site.siteId}'`,
+    ),
+  );
+  const snapDetail = await contractFetch(
+    base + "/sites/" + site.siteId + "/publications/" + snapRow.id,
+    { headers: auth },
+  );
+  assert.equal(snapDetail.status, 200);
+  const detailBody = await snapDetail.json();
+  const verdict = createPublicationValidator().validate(detailBody.manifest);
+  assert.equal(
+    verdict.verdict,
+    "valid",
+    JSON.stringify(verdict.issues.slice(0, 5)),
+  );
+  assert.equal(
+    detailBody.manifest.publicationId,
+    snapRow.id,
+    "stored and served manifests agree",
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM outbox_events e JOIN core_change_audit a ON a.event_id=e.id WHERE e.project_id='project-airplm' AND e.payload->>'operation'='publication-snapshot-create' AND e.payload->'target'->>'kind'='publication_snapshot'`,
+    ),
+    "1",
+  );
+  assert.equal(
+    query(
+      `SELECT (SELECT draft::text FROM sites WHERE id='${site.siteId}')||'|'||
+              (SELECT coalesce(current_publication_id,'none') FROM sites WHERE id='${site.siteId}')`,
+    ),
+    beforeSnap,
+    "generation must never mutate the Site draft row or Publication pointer",
+  );
+  // The frozen manifest survives a later approval byte-for-byte.
+  query(
+    `INSERT INTO document_variants(document_id,locale) VALUES('q2','en');
+     INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
+     VALUES('q2','en',1,'w2e','Quick start','Public','[]','${kdoc}');
+     UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id='q2' AND locale='en';`,
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM publications WHERE site_id='${site.siteId}' AND manifest IS NOT DISTINCT FROM '${JSON.stringify(snapRow.manifest).replaceAll("'", "''")}'::jsonb`,
+    ),
+    "1",
+    "later approvals must not rewrite the snapshot",
+  );
+  for (const width of [1440, 1024, 768]) {
+    await page.setViewportSize({ width, height: 1000 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await screenshot("snap-" + width);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
   // Viewer admission matches the sources read: the whole tab is refused.
   await openAs("sites?siteId=" + site.siteId, viewer.bearerToken);
   await page
@@ -1163,6 +1291,9 @@ try {
   await page.getByRole("button", { name: "主题", exact: true }).click();
   await page.getByText("当前账号无访问权限", { exact: true }).waitFor();
   await screenshot("theme-forbidden");
+  await page.getByRole("button", { name: "发布", exact: true }).click();
+  await page.getByText("当前账号无访问权限", { exact: true }).waitFor();
+  await screenshot("snap-forbidden");
   await openAs("sites?siteId=" + site.siteId);
   await page
     .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
@@ -1214,7 +1345,7 @@ try {
   await screenshot("archived");
   assert.deepEqual(errors, []);
   console.log(
-    `PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; P3-T003 navigation build/save, dynamic read-only children, convert-to-manual, draft route-conflict blocking, 412 retention, lost-source state on uncovered references, viewer 403 and zero Space-structure mutation; P3-T004 theme token overrides with follow-brand link resolution, advisory contrast hints, desktop/mobile previews, saved with zero Site-draft/Publication mutation, 412 retention, unpublished-diff placeholder and viewer 403; ${captures} formal request/response exchanges; credentials omitted.`,
+    `PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; P3-T003 navigation build/save, dynamic read-only children, convert-to-manual, draft route-conflict blocking, 412 retention, lost-source state on uncovered references, viewer 403 and zero Space-structure mutation; P3-T004 theme token overrides with follow-brand link resolution, advisory contrast hints, desktop/mobile previews, saved with zero Site-draft/Publication mutation, 412 retention, unpublished-diff placeholder and viewer 403; P3-T005 snapshot generation with restricted-draft rejection, immutable storage (Ajv-validated manifest), zero Site-draft/pointer mutation, byte-stable under later approvals and viewer 403; ${captures} formal request/response exchanges; credentials omitted.`,
   );
 } catch (error) {
   const failedPage = browser?.contexts()[0]?.pages()[0];

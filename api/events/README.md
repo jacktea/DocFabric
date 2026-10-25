@@ -48,6 +48,7 @@ No new public audit listing endpoint or audit retention policy is introduced.
 | project_memberships          | project_membership    | Project / subjectId=user               | none                                               |
 | space_role_grants            | space_grant           | Space / subjectId=user                 | none                                               |
 | document_role_grants         | document_grant        | Document / subjectId=user              | none                                               |
+| publications                 | publication_snapshot  | Site snapshot                          | metadataVersion                                    |
 
 `versions` contains only applicable fields. Nullable approved/review/revision
 values stay explicit null; absent means inapplicable. Versions are storage values,

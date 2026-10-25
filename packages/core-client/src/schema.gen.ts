@@ -175,6 +175,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/sites/{siteId}/publications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** listSitePublications (P3-T005) */
+    get: operations["listSitePublications"];
+    put?: never;
+    /** createSitePublication (P3-T005) */
+    post: operations["createSitePublication"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/publications/{publicationId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        publicationId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** getSitePublication (P3-T005) */
+    get: operations["getSitePublication"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/site-pins": {
     parameters: {
       query?: never;
@@ -1595,6 +1635,48 @@ export interface components {
       items: components["schemas"]["Site"][];
       nextCursor: string | null;
     };
+    CreateSitePublication: Record<string, never>;
+    PublicationSnapshotSummary: {
+      rawReferences: number;
+      dedupedCandidates: number;
+      visible: number;
+      fallback: number;
+      hidden: number;
+      hiddenMissingLocale: number;
+      hiddenNoApprovedRevision: number;
+      excludedVersionMismatch: number;
+      excludedArchivedVariant: number;
+      archivedSpaces: number;
+      navDroppedPages: number;
+      navigationTrees: number;
+      snippets: number;
+      assets: number;
+    };
+    PublicationSnapshot: {
+      publicationId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      createdByUserId: components["schemas"]["Id"];
+      /** Format: date-time */
+      createdAt: string;
+      summary: components["schemas"]["PublicationSnapshotSummary"];
+    };
+    PublicationSnapshotDetail: {
+      publicationId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      createdByUserId: components["schemas"]["Id"];
+      /** Format: date-time */
+      createdAt: string;
+      summary: components["schemas"]["PublicationSnapshotSummary"];
+      effectiveTheme: components["schemas"]["ThemeTokenSet"];
+      /** @description Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. */
+      manifest: Record<string, never>;
+    };
+    PublicationList: {
+      items: components["schemas"]["PublicationSnapshot"][];
+      nextCursor: string | null;
+    };
     SiteSource: {
       /** @enum {string} */
       kind: "space" | "collection";
@@ -2725,6 +2807,105 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SiteThemeResolution"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listSitePublications: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Immutable Publication snapshots of one Site; ordering and activation are later concerns */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createSitePublication: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateSitePublication"];
+      };
+    };
+    responses: {
+      /** @description Immutable snapshot generated from exact approved revisions; does not activate */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationSnapshot"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getSitePublication: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        publicationId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Immutable snapshot detail; the manifest is validated by the formal Publication schema, not duplicated here */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationSnapshotDetail"];
         };
       };
       400: components["responses"]["BadRequest"];

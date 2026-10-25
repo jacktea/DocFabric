@@ -1,0 +1,279 @@
+{
+  "task": "P3-T005",
+  "baseline": "91220e5ad5c606b1f3bf88d82f4c288624d4c9a0",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/phase-3-publishing",
+  "pathNote": "root Go toolchain requires PATH=$HOME/.go/go1.25.5/bin",
+  "commands": [
+    {
+      "command": "node docs/issues/evidence/P3-T004-audit.mjs",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "pre-start prior-task audit; after registry claim it failed exactly on the P3-T005 registration assertion (expected drift)"
+    },
+    {
+      "command": "node docs/issues/evidence/P3-T004-audit.mjs",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "post-claim: AssertionError P3-T005 registry entry only"
+    },
+    {
+      "command": "pnpm codegen",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "0.16.0 / 68 operations; rerun after prettier reformat regenerated tools/codegen/manifest.json"
+    },
+    {
+      "command": "node scripts/openapi-contract.mjs",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "failure: Missing success fixture listSitePublications:request — fixtures added afterwards"
+    },
+    {
+      "command": "go test -count=1 -v ./internal/server -run TestSitePublicationsIntegration (isolated disposable PG)",
+      "cwd": "backend",
+      "exit": 1,
+      "note": "round 1: multi-statement SQL with bind parameters (42601); split parameterized INSERT"
+    },
+    {
+      "command": "go test ... -run TestSitePublicationsIntegration",
+      "cwd": "backend",
+      "exit": 1,
+      "note": "round 2: duplicate documents_pkey — permissions suite owns pd2; renamed seeds to pbdoc1..10"
+    },
+    {
+      "command": "go test ... -run TestSitePublicationsIntegration",
+      "cwd": "backend",
+      "exit": 1,
+      "note": "round 3: navigation PUT 422 /nodes — omitted nullable fields zero-value; added explicit nulls like P3-T003 tests"
+    },
+    {
+      "command": "go test ... -run TestSitePublicationsIntegration",
+      "cwd": "backend",
+      "exit": 1,
+      "note": "round 4: claimRoute rejected repeated same-document claim; first-claim keeps route"
+    },
+    {
+      "command": "go test ... -run TestSitePublicationsIntegration",
+      "cwd": "backend",
+      "exit": 1,
+      "note": "round 5: seed missed space archive + expectation recount (hidden 4+1) + pointer renames"
+    },
+    {
+      "command": "go test ... -run TestSitePublicationsIntegration",
+      "cwd": "backend",
+      "exit": 1,
+      "note": "round 6: route keys not per-locale (zh reused en route); claimRoute keyed by (document, locale) — real bug found by test"
+    },
+    {
+      "command": "go test ... -run TestSitePublicationsIntegration",
+      "cwd": "backend",
+      "exit": 1,
+      "note": "round 7: metadata-only event assertion + archive key below 16-char minimum + dispatch op renamed publication-snapshot-create"
+    },
+    {
+      "command": "go test ... -run TestSitePublicationsIntegration",
+      "cwd": "backend",
+      "exit": 1,
+      "note": "round 8: archive Idempotency-Key length; fixed to pb-archive-project-0001"
+    },
+    {
+      "command": "go test ... -run TestSitePublicationsIntegration",
+      "cwd": "backend",
+      "exit": 0,
+      "note": "suite PASS in isolation"
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "assets suite stale assertion tablename LIKE 'publication%'; knowledge-core stale to_regclass('publications') check — both updated to count rows instead of requiring table absence"
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "LIVE_CONTRACT capture operation mapping used wrong segment index; Ajv validatedManifests stayed 0"
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "generated manifests failed frozen KDoc: seed bodies lacked type:document; added to all test bodies"
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "api-protocol listIdentity lacked publicationId branch (duplicate list identity); added publicationId first"
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "1500 responses / 68 operations / 530 events / 24 kinds / 32 write ops; 3 live manifests valid under frozen Ajv Publication V1 + snapshot integrity"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "202/202 including 4 new site-publications tests"
+    },
+    {
+      "command": "pnpm --dir packages/core-client build && pnpm --dir apps/admin-web exec tsc --noEmit",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "after client rebuild"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web build",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "dist rebuilt; rebuilt again after confirm-panel fix"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": ""
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "prettier drift on new files; formatted within package scopes"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": ""
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "db-migrate test expected 19 versions (now 20); openapi-contract test counts 203/65 -> 213/68 and invalid 67 -> 71"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "61/61"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": ""
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": ""
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "codegen manifest digest stale after prettier reformat; pnpm codegen rerun"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": ""
+    },
+    {
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "20 migrations / 53 tables"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "immutability guards incl. publications_immutable; z_core_change count 24"
+    },
+    {
+      "command": "pnpm server:smoke",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": ""
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": ""
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "round 1: confirm panel stayed open after 422 (component fix + dist rebuild)"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "round 2: generated manifest failed frozen KDoc — journey seed kdoc lacked type:document; fixed seed"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "round 3: audit join column typo e.event_id -> a.event_id=e.id"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "round 4: q2-en revision insert missing variant row; seeded variant first"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "round 5: P3-T001 conflict assertion flake (headless Chrome timing); rerun"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "round 6: viewer 403 renders shared copy title, not the tab title; assertion aligned with nav/theme-forbidden"
+    },
+    {
+      "command": "node scripts/admin-sites-core.mjs",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "204 formal exchanges; snap-empty/rejected/generated/forbidden/1440/1024/768 screenshots; manifest Ajv-valid; byte-stability and zero Site-draft/pointer mutation asserted"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "repo root",
+      "exit": 1,
+      "note": "run with user backend occupying 8080 — required free port; stopped backend first"
+    },
+    {
+      "command": "node scripts/admin-web-screenshots.mjs",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "19 segments PASS / 96 screenshots; re-shot historical PNGs restored to HEAD bytes via git checkout"
+    },
+    {
+      "command": "restart user backend (deploy/README.md recipe, PGPORT=15432)",
+      "cwd": "backend",
+      "exit": 0,
+      "note": "SIGTERM wrapper+binary -> recipe restart; /healthz=200 and unauthenticated 401 verified before and after"
+    },
+    {
+      "command": "node docs/issues/evidence/P3-T005-audit.mjs",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "fixed-baseline audit: owned files enumerated, all historical bytes protected"
+    }
+  ]
+}

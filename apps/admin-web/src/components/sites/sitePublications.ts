@@ -1,0 +1,140 @@
+import type {
+  PublicationSnapshotDetail,
+  PublicationSnapshotSummary,
+} from "../../services/siteService.ts";
+
+export interface SummaryRow {
+  label: string;
+  value: number;
+  hint: string;
+}
+
+/** Rows for the snapshot summary card. Values come only from the stored
+ * summary — nothing is derived or invented client-side. */
+export function summaryRows(summary: PublicationSnapshotSummary): SummaryRow[] {
+  return [
+    {
+      label: "来源引用（去重前）",
+      value: summary.rawReferences,
+      hint: "各来源文档计数之和",
+    },
+    {
+      label: "候选文档（去重后）",
+      value: summary.dedupedCandidates,
+      hint: "按文档 identity 去重",
+    },
+    { label: "可见文档", value: summary.visible, hint: "进入快照的精确修订" },
+    {
+      label: "其中显式回退",
+      value: summary.fallback,
+      hint: "以默认语言内容发布的未翻译告警",
+    },
+    {
+      label: "隐藏记录",
+      value: summary.hidden,
+      hint: "Manifest resolution.hidden",
+    },
+    {
+      label: "缺失目标语言",
+      value: summary.hiddenMissingLocale,
+      hint: "hidden 分类",
+    },
+    {
+      label: "无已批准修订",
+      value: summary.hiddenNoApprovedRevision,
+      hint: "hidden 分类",
+    },
+    {
+      label: "产品版本不符",
+      value: summary.excludedVersionMismatch,
+      hint: "hidden 分类",
+    },
+    {
+      label: "归档语言变体",
+      value: summary.excludedArchivedVariant,
+      hint: "hidden 分类",
+    },
+    {
+      label: "归档空间排除",
+      value: summary.archivedSpaces,
+      hint: "archivedSpaces",
+    },
+    {
+      label: "导航丢弃页面",
+      value: summary.navDroppedPages,
+      hint: "不可见或来源外的导航节点",
+    },
+    { label: "导航树", value: summary.navigationTrees, hint: "每目标语言一棵" },
+    { label: "固定 Snippet", value: summary.snippets, hint: "精确已批准修订" },
+    { label: "固定素材版本", value: summary.assets, hint: "生成时最新版本" },
+  ];
+}
+
+/** Human labels for the closed generation-rejection pointers. Unknown
+ * pointers fall back to the raw pointer so nothing is silently dropped. */
+const POINTER_LABELS: [RegExp, string][] = [
+  [/^\/accessMode$/, "访问模式受限：受限站点的访问策略契约属后续阶段"],
+  [/^\/fallbackLocale$/, "回退语言必须等于默认语言"],
+  [/^\/productVersionId$/, "产品版本上下文不可用"],
+  [/^\/routes$/, "读者路由冲突"],
+  [/^\/snippets$/, "Snippet 依赖无法固定（未批准或成环）"],
+  [/^\/documents\/([^/]+)\/audience$/, "文档 $1 的 Audience 需管理员风险确认"],
+  [/^\/documents\/([^/]+)\/blocks\/(.+)$/, "文档 $1 的引用块 $2 无法固定"],
+  [/^\/snippets\/([^/]+)\/revision$/, "Snippet $1 的修订无法固定"],
+];
+
+export function issueLabel(pointer: string, code: string): string {
+  for (const [pattern, label] of POINTER_LABELS) {
+    const match = pattern.exec(pointer);
+    if (!match) continue;
+    return (
+      label.replace("$1", match[1] ?? "").replace("$2", match[2] ?? "") +
+      `（${code}）`
+    );
+  }
+  return `${pointer}（${code}）`;
+}
+
+/** Deterministic idempotency key prefix per site so retries in one session
+ * replay instead of stacking new snapshots; the suffix rotates per click. */
+export function snapshotKey(siteId: string, nonce: number): string {
+  return `pb-snap-${siteId}-${nonce}`
+    .replace(/[^A-Za-z0-9_-]/g, "")
+    .slice(0, 128);
+}
+
+export interface ManifestOutline {
+  documents: number;
+  navigation: number;
+  locales: string[];
+  routes: string[];
+}
+
+/** Read-only outline of the frozen manifest for the detail view. */
+export function manifestOutline(
+  detail: PublicationSnapshotDetail,
+): ManifestOutline {
+  const manifest = detail.manifest;
+  const documents = Array.isArray(manifest.documents)
+    ? (manifest.documents as unknown[])
+    : [];
+  const navigation = Array.isArray(manifest.navigation)
+    ? (manifest.navigation as unknown[])
+    : [];
+  const locales =
+    manifest.locales && typeof manifest.locales === "object"
+      ? (((manifest.locales as { targets?: unknown }).targets as string[]) ??
+        [])
+      : [];
+  const routes = documents
+    .map((entry) => (entry as { route?: unknown }).route)
+    .filter((route): route is string => typeof route === "string")
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+    .slice(0, 20);
+  return {
+    documents: documents.length,
+    navigation: navigation.length,
+    locales,
+    routes,
+  };
+}

@@ -74,11 +74,14 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.match(tableCount, /\b50\b/); // Includes P3-T004 Site theme storage.
+  assert.match(tableCount, /\b53\b/); // Includes P3-T005 Publication snapshots.
   const expectedTables = [
     "site_sources",
     "site_navigation",
     "site_theme",
+    "publications",
+    "publication_create_requests",
+    "publication_list_snapshots",
     "sites",
     "project_site_pins",
     "site_create_requests",

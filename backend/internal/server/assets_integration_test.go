@@ -627,8 +627,10 @@ func TestAssetsIntegration(t *testing.T) {
 		if count("SELECT count(*) FROM outbox_events WHERE event_type <> 'core.change.v1'") != 0 {
 			t.Fatal("asset operations enqueued publication work")
 		}
-		if count("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename LIKE 'publication%'") != 0 {
-			t.Fatal("unexpected publication storage")
+		// Publication snapshot storage arrives with P3-T005; asset operations
+		// must never write into it.
+		if count("SELECT count(*) FROM publications") != 0 {
+			t.Fatal("asset operations created publication snapshots")
 		}
 	})
 }

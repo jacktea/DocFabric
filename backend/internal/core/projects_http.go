@@ -41,6 +41,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		siteNavigationResolution := len(segment) == 4 && segment[0] == "sites" && segment[2] == "navigation" && segment[3] == "resolution" && r.Method == "GET"
 		siteTheme := len(segment) == 3 && segment[0] == "sites" && segment[2] == "theme" && (r.Method == "GET" || r.Method == "PUT")
 		siteThemeResolution := len(segment) == 4 && segment[0] == "sites" && segment[2] == "theme" && segment[3] == "resolution" && r.Method == "GET"
+		sitePublications := len(segment) == 3 && segment[0] == "sites" && segment[2] == "publications" && (r.Method == "GET" || r.Method == "POST")
+		sitePublicationSingle := len(segment) == 4 && segment[0] == "sites" && segment[2] == "publications" && r.Method == "GET"
 		single := strings.HasPrefix(path, "/projects/") && len(segment) == 2
 		collection := path == "/projects"
 		permission := len(segment) == 3 && segment[0] == "projects" && segment[2] == "permissions" && (r.Method == "GET" || r.Method == "PUT")
@@ -70,7 +72,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetVersions := len(segment) == 3 && segment[0] == "assets" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
 		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
-		if !(projectSites || siteSingle || siteDraft || sitePins || siteSources || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
+		if !(projectSites || siteSingle || siteDraft || sitePins || siteSources || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
@@ -133,8 +135,10 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		var err error
 		switch {
 		case projectSites || siteSingle || siteDraft || sitePins || siteSources ||
-			siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution:
+			siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution ||
+			sitePublications || sitePublicationSingle:
 			op := "site-get"
+			var extra any
 			switch {
 			case projectSites:
 				op = "site-list"
@@ -156,6 +160,14 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				op = "site-navigation-resolve"
 			case siteThemeResolution:
 				op = "site-theme-resolve"
+			case sitePublicationSingle:
+				op = "publication-get"
+				extra = segment[3]
+			case sitePublications:
+				op = "publication-list"
+				if r.Method == "POST" {
+					op = "publication-snapshot-create"
+				}
 			case siteNavigation:
 				op = "site-navigation-get"
 				if r.Method == "PUT" {
@@ -173,7 +185,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				}
 			}
 			var response *projectResponse
-			response, err = a.projectOperation(ctx, op, segment[1], nil)
+			response, err = a.projectOperation(ctx, op, segment[1], extra)
 			if err == nil {
 				err = response.write(w)
 			}
@@ -638,5 +650,17 @@ func (p *projectResponse) VisitReplaceSiteThemeResponse(w http.ResponseWriter) e
 }
 
 func (p *projectResponse) VisitResolveSiteThemeResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitListSitePublicationsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitCreateSitePublicationResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitGetSitePublicationResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }

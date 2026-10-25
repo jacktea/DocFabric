@@ -125,6 +125,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "site-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
+	if operation == "publication-list" {
+		allowed = map[string]bool{"cursor": true, "limit": true}
+	}
 	if operation == "version-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
@@ -183,6 +186,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.siteTheme(id, operation == "site-theme-replace")
 	case "site-theme-resolve":
 		response, err = s.siteThemeResolution(id)
+	case "publication-snapshot-create":
+		response, err = s.createPublication(id)
+	case "publication-list":
+		response, err = s.listPublications(id, query)
+	case "publication-get":
+		response, err = s.getPublication(id, request.(string))
 	case "snippet-list", "snippet-create", "snippet-get", "snippet-draft", "snippet-save", "snippet-revisions", "snippet-freeze", "snippet-approve", "snippet-archive", "snippet-references":
 		target := 0
 		if operation == "snippet-approve" {
