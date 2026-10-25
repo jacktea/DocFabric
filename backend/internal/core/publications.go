@@ -488,7 +488,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		}
 	}
 	collectionMembers := func(collectionId string) ([]string, error) {
-		rows, e := s.tx.Query(s.ctx, "SELECT document_id FROM collection_documents WHERE collection_id=$1", collectionId)
+		rows, e := s.tx.Query(s.ctx, "SELECT document_id FROM collection_documents WHERE collection_id=$1 ORDER BY document_id COLLATE \"C\"", collectionId)
 		if e != nil {
 			return nil, e
 		}
@@ -794,6 +794,40 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		return left["snippetId"].(string)+"/"+strconv.FormatInt(left["revision"].(int64), 10)+"/"+left["locale"].(string) <
 			right["snippetId"].(string)+"/"+strconv.FormatInt(right["revision"].(int64), 10)+"/"+right["locale"].(string)
 	})
+	// Explicit cycle check over the frozen binding graph: the queue's
+	// done/inProgress bookkeeping alone cannot catch A→B→A once A finishes,
+	// and the manifest forbids cyclic snippet dependencies outright.
+	snippetGraph := map[string][]string{}
+	for key, value := range snippets {
+		edges := []string{}
+		for _, binding := range value["bindings"].(map[string]any)["snippets"].([]map[string]any) {
+			edges = append(edges, binding["snippetId"].(string)+"/"+strconv.FormatInt(binding["revision"].(int64), 10)+"/"+binding["locale"].(string))
+		}
+		snippetGraph[key] = edges
+	}
+	snippetState := map[string]int{}
+	var visitSnippet func(key string) bool
+	visitSnippet = func(key string) bool {
+		switch snippetState[key] {
+		case 1:
+			return false
+		case 2:
+			return true
+		}
+		snippetState[key] = 1
+		for _, next := range snippetGraph[key] {
+			if !visitSnippet(next) {
+				return false
+			}
+		}
+		snippetState[key] = 2
+		return true
+	}
+	for key := range snippetGraph {
+		if !visitSnippet(key) {
+			return snapshotIssues([2]string{"/snippets", "inconsistent"}), nil
+		}
+	}
 
 	manifestAssets := []map[string]any{}
 	assetNames := make([]string, 0, len(assets))

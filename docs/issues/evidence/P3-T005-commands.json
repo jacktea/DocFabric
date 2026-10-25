@@ -274,6 +274,24 @@
       "cwd": "repo root",
       "exit": 0,
       "note": "fixed-baseline audit: owned files enumerated, all historical bytes protected"
+    },
+    {
+      "command": "self-review fix 1: collectionMembers ORDER BY document_id COLLATE \"C\"",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "self review found non-deterministic generated-child ordering (unORDERED SQL); fixed and reran core:integration green"
+    },
+    {
+      "command": "self-review fix 2: explicit snippet binding-graph cycle check + pbdoc11/pbsnipA↔pbsnipB negative case",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "self review found A→B→A cycles escaping the queue's done-early-exit; graph check added, negative case integrated, core:integration green"
+    },
+    {
+      "command": "pnpm core:integration (after each self-review fix)",
+      "cwd": "repo root",
+      "exit": 0,
+      "note": "1500 responses / 68 operations / 530 events; 3 manifests valid under frozen Ajv"
     }
   ]
 }

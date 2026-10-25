@@ -453,6 +453,16 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		poison("pbdoc10", `{"schema":"kdoc","version":1,"type":"document","content":[]}`, "Internal")
 		reject("pb-create-audience-001", "/documents/pbdoc10/audience")
 		exec(`UPDATE document_variants SET editorial_state='archived' WHERE document_id='pbdoc10'`)
+		// Two mutually-referencing snippet revisions form a cycle that the
+		// frozen manifest forbids; generation refuses it (the queue alone
+		// misses it once one side finishes, the graph check catches it).
+		exec(`INSERT INTO snippets(id,project_id,name) VALUES('pbsnipA','pbp','A'),('pbsnipB','pbp','B');
+		 INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,approved_by) VALUES
+		   ('pbsnipA',1,'en','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"snippetRef","id":"a1","attrs":{"snippetId":"pbsnipB","revision":1}}]}'::jsonb,clock_timestamp(),'pbad'),
+		   ('pbsnipB',1,'en','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"snippetRef","id":"b1","attrs":{"snippetId":"pbsnipA","revision":1}}]}'::jsonb,clock_timestamp(),'pbad');`)
+		poison("pbdoc11", `{"schema":"kdoc","version":1,"type":"document","content":[{"type":"snippetRef","id":"pbdoc11-snippet","attrs":{"snippetId":"pbsnipA","revision":1}}]}`, "Public")
+		reject("pb-create-cycle-0001", "/snippets")
+		exec(`UPDATE document_variants SET editorial_state='archived' WHERE document_id='pbdoc11'`)
 		if n := count("SELECT count(*) FROM publications"); n != 2 {
 			t.Fatalf("rejections must not add snapshots, got %d", n)
 		}
