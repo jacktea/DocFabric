@@ -1,0 +1,72 @@
+import type { KDocDocument } from "@docfabric/kdoc-tiptap";
+import type { SitePreview } from "../../services/siteService.ts";
+
+// View adapter over the formal Publication Manifest; no independent persisted
+// body format or latest resolver. KDoc comes from the existing domain adapter.
+export interface PreviewBindings {
+  assets: {
+    blockId: string;
+    assetId: string;
+    version: number;
+    altText?: string;
+  }[];
+  snippets: {
+    blockId: string;
+    snippetId: string;
+    revision: number;
+    locale: string;
+  }[];
+  documents: { blockId: string; documentId: string; targetLocale: string }[];
+}
+export interface PreviewDocument {
+  documentId: string;
+  title: string;
+  audience: string;
+  route: string;
+  revision: number;
+  locale: { target: string; actual: string; fallback: boolean };
+  body: KDocDocument;
+  bindings: PreviewBindings;
+}
+export interface PreviewNavigation {
+  kind: "group" | "page";
+  label: string;
+  target?: { kind: "document"; documentId: string };
+  children?: PreviewNavigation[];
+}
+export interface PreviewManifest {
+  site: { name: string };
+  locales: { targets: string[]; default: string };
+  productVersion: {
+    name?: string;
+    label?: string;
+    productVersionId?: string;
+  } | null;
+  documents: PreviewDocument[];
+  snippets: {
+    snippetId: string;
+    revision: number;
+    locale: string;
+    body: KDocDocument;
+    bindings: PreviewBindings;
+  }[];
+  assets: {
+    assetId: string;
+    version: number;
+    resource: { mediaType: string; sha256: string };
+    defaultAltText: string;
+  }[];
+  navigation: { targetLocale: string; items: PreviewNavigation[] }[];
+}
+export const previewManifest = (preview: SitePreview) =>
+  preview.snapshot.manifest as unknown as PreviewManifest;
+export const staleReasonLabels: Record<string, string> = {
+  site_changed: "站点配置已变化",
+  content_changed: "项目内容已变化，请重新核对来源",
+  authorization_changed: "权限上下文已变化",
+  archived: "项目或站点已归档",
+};
+/** Explicit allowlist: relative in-preview routes are resolved separately. */
+export function previewSafeHref(href: string): string | undefined {
+  return /^(https?:\/\/|mailto:)/i.test(href) ? href : undefined;
+}

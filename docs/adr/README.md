@@ -111,3 +111,5 @@ Follow-ups
 架构变更不得只修改代码；如果推翻已冻结方向，必须新增或 supersede 对应 ADR。
 
 - [ADR-023 — Outbox Publication build candidates](ADR-023-publication-build-candidates.md)（P3-T006）
+
+- [ADR-024 — Authenticated Site draft previews and expiry](ADR-024-site-draft-preview.md)

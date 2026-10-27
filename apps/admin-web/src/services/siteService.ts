@@ -2,6 +2,7 @@ import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 
 type Schemas = components["schemas"];
+export type SitePreview = Schemas["SitePreview"];
 export type Site = Schemas["Site"];
 export type SiteDraft = Schemas["SiteDraft"];
 export type SitePins = Schemas["SitePins"];
@@ -28,6 +29,18 @@ export type SiteContext = {
 };
 export interface SiteService {
   readonly demo: boolean;
+  createPreview(siteId: string, key: string): Promise<Tagged<SitePreview>>;
+  preview(siteId: string, previewId: string): Promise<Tagged<SitePreview>>;
+  previewBuild(
+    siteId: string,
+    previewId: string,
+    key: string,
+  ): Promise<Tagged<PublicationBuild>>;
+  previewAsset(
+    siteId: string,
+    previewId: string,
+    assetId: string,
+  ): Promise<Tagged<Schemas["AssetVersionContent"]>>;
   load(projectId: string): Promise<SiteContext>;
   get(siteId: string): Promise<Tagged<Site>>;
   create(
@@ -146,8 +159,12 @@ export class HttpSiteService implements SiteService {
       // them verbatim instead of hiding the exact failing scope.
       try {
         const problem = (await response.json()) as {
+          code?: string;
           errors?: { pointer: string; code: string }[];
         };
+        if (problem.code) Object.assign(error, { code: problem.code });
+        if (problem.code === "PREVIEW_STALE")
+          error.message = "预览已过期，请重新解析并预览。";
         if (problem.errors?.length)
           Object.assign(error, { issues: problem.errors });
       } catch {
@@ -314,6 +331,32 @@ export class HttpSiteService implements SiteService {
   buildContent(site: string, id: string) {
     return this.request<PublicationBuildContent>(
       `/sites/${encodeURIComponent(site)}/builds/${encodeURIComponent(id)}/content`,
+    );
+  }
+  createPreview(site: string, key: string) {
+    return this.request<SitePreview>(
+      `/sites/${encodeURIComponent(site)}/previews`,
+      "POST",
+      {},
+      { "Idempotency-Key": key },
+    );
+  }
+  preview(site: string, preview: string) {
+    return this.request<SitePreview>(
+      `/sites/${encodeURIComponent(site)}/previews/${encodeURIComponent(preview)}`,
+    );
+  }
+  previewBuild(site: string, preview: string, key: string) {
+    return this.request<PublicationBuild>(
+      `/sites/${encodeURIComponent(site)}/previews/${encodeURIComponent(preview)}/builds`,
+      "POST",
+      {},
+      { "Idempotency-Key": key },
+    );
+  }
+  previewAsset(site: string, preview: string, asset: string) {
+    return this.request<Schemas["AssetVersionContent"]>(
+      `/sites/${encodeURIComponent(site)}/previews/${encodeURIComponent(preview)}/assets/${encodeURIComponent(asset)}/content`,
     );
   }
   spaces(id: string) {

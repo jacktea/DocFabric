@@ -1,5 +1,7 @@
 # DocFabric Status
 
+2026-10-27：P3-T007 草稿预览与过期检测 Review（实现与验证完成，待单独自审）。共享分支 `codex/phase-3-publishing`，基线 `a0010e210caf51d7888a76a18230a61160ee76ec`；OpenAPI 0.18.0 / 76 操作 / 46 路径，forward 0022（22 迁移 / 60 表）。受限预览独立绑定不可变 Publication，读取重检权限/过期，旧预览不改 Draft/Active，过期构建返回 PREVIEW_STALE。验证与自审状态见 [证据](docs/issues/evidence/P3-T007.md) 和注册表；P3-T008 与 P3-EXIT 未启动。
+
 Last updated: 2026-10-27
 
 ## Current Stage

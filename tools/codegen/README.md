@@ -51,3 +51,5 @@ Official references: [oapi-codegen configuration and Go 3.1 support](https://git
 P3-T001 adds generated Site/SiteDraft/SitePins models and seven strict operations. Template enums are creation input only; owner/draft conditional writes and Project pins follow ADR-020. Generator outputs are regenerated from the formal input, including provenance.
 
 P3-T006 extends generated contracts to OpenAPI 0.17.0 / 72 operations: exact-Publication build create/list, candidate detail and authenticated content. Binding generation does not prove Worker or artifact persistence; see P3-T006 integration evidence.
+
+P3-T007 generates OpenAPI 0.18.0 / 76 operations (46 paths): four authenticated Site preview operations, with SitePreview wrapping the existing PublicationSnapshotDetail. The Manifest and KDoc schemas remain their owning frozen contracts; reproducible Go/TS/replay/provenance outputs are regenerated from the increment.

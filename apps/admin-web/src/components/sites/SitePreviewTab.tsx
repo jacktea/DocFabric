@@ -1,0 +1,482 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
+import type { Tagged } from "../../services/editorService.ts";
+import {
+  HttpSiteService,
+  type Site,
+  type SitePreview,
+  type PublicationBuild,
+} from "../../services/siteService.ts";
+import {
+  coreBaseUrl,
+  coreHeaders,
+  useCoreConnection,
+} from "../common/CoreConnection.tsx";
+import { PreviewReader } from "./PreviewReader.tsx";
+import { previewManifest, staleReasonLabels } from "./sitePreview.ts";
+import { issueLabel, summaryRows } from "./sitePublications.ts";
+
+const button =
+  "rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40";
+const primary =
+  button.replace("hover:bg-slate-50", "") +
+  " bg-brand-600 text-white hover:bg-brand-700";
+type PreviewError = Error & {
+  status?: number;
+  code?: string;
+  issues?: { pointer: string; code: string }[];
+};
+
+export function SitePreviewTab({ site }: { site: Tagged<Site> }) {
+  const { connection } = useCoreConnection();
+  // Remount before rendering a different identity/Site, so previous read-only
+  // content cannot flash while the next admission request is pending.
+  const session = useMemo(
+    () => crypto.randomUUID(),
+    [connection, site.value.siteId],
+  );
+  return <SitePreviewSession key={session} site={site} />;
+}
+
+function SitePreviewSession({ site }: { site: Tagged<Site> }) {
+  const { connection } = useCoreConnection();
+  const client = useMemo(
+    () => new HttpSiteService(coreBaseUrl(connection), coreHeaders(connection)),
+    [connection],
+  );
+  const id = site.value.siteId;
+  const storageKey = "docfabric-preview-" + id;
+  const [preview, setPreview] = useState<SitePreview | null>(null);
+  const [loading, setLoading] = useState(true),
+    [busy, setBusy] = useState(false),
+    [verified, setVerified] = useState(false);
+  const [error, setError] = useState<PreviewError | null>(null);
+  const [build, setBuild] = useState<PublicationBuild | null>(null);
+  const [locale, setLocale] = useState("");
+  const [route, setRoute] = useState("");
+  const [mobile, setMobile] = useState(false);
+  const [resources, setResources] = useState<Record<string, string>>({});
+  const [resourceError, setResourceError] = useState(false);
+  const seq = useRef(0),
+    creating = useRef(false),
+    previewKey = useRef<string | null>(null),
+    buildKey = useRef<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null),
+    refresh = useRef<HTMLButtonElement>(null);
+  const previewRef = useRef<SitePreview | null>(null);
+  const accept = useCallback(
+    (value: SitePreview) => {
+      previewRef.current = value;
+      setPreview(value);
+      setVerified(true);
+      setError(null);
+      sessionStorage.setItem(storageKey, value.previewId);
+    },
+    [storageKey],
+  );
+  const fail = useCallback((e: unknown) => {
+    const err =
+      e instanceof Error ? (e as PreviewError) : new Error("预览暂不可用");
+    setError(err);
+    setVerified(false);
+    if ([401, 403, 404].includes((err as PreviewError).status ?? 0)) {
+      setPreview(null);
+      previewRef.current = null;
+      setResources({});
+    }
+  }, []);
+  const check = useCallback(async () => {
+    const current = previewRef.current;
+    if (!current || creating.current) return;
+    const n = ++seq.current;
+    try {
+      const r = await client.preview(id, current.previewId);
+      if (n === seq.current) accept(r.value);
+    } catch (e) {
+      if (n === seq.current) fail(e);
+    }
+  }, [client, id, accept, fail]);
+  useEffect(() => {
+    const n = ++seq.current;
+    setPreview(null);
+    previewRef.current = null;
+    setVerified(false);
+    setError(null);
+    setBuild(null);
+    setResources({});
+    setLoading(true);
+    creating.current = false;
+    setBusy(false);
+    previewKey.current = null;
+    buildKey.current = null;
+    heading.current?.focus();
+    const saved = sessionStorage.getItem(storageKey);
+    if (saved)
+      void client
+        .preview(id, saved)
+        .then((r) => {
+          if (n === seq.current) accept(r.value);
+        })
+        .catch((e) => {
+          if (n === seq.current) fail(e);
+        })
+        .finally(() => {
+          if (n === seq.current) setLoading(false);
+        });
+    else setLoading(false);
+    return () => {
+      seq.current++;
+    };
+  }, [client, id, storageKey, accept, fail]);
+  useEffect(() => {
+    const visible = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    const timer = window.setInterval(visible, 5000);
+    window.addEventListener("focus", visible);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", visible);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [check]);
+  const previewId = preview?.previewId;
+  useEffect(() => {
+    setResources({});
+    setResourceError(false);
+    if (!previewId || !previewRef.current) return;
+    let active = true;
+    const assets = previewManifest(previewRef.current).assets;
+    void Promise.all(
+      assets.map(async (asset) => {
+        const result = await client.previewAsset(id, previewId, asset.assetId);
+        // Rendering uses only verified bytes of the exact resource set.
+        const v = result.value;
+        if (
+          v.version !== asset.version ||
+          v.sha256 !== asset.resource.sha256 ||
+          v.mediaType !== asset.resource.mediaType
+        )
+          throw new Error("素材不匹配");
+        // SVG/PDF remain fixed downloadable resources; do not execute active media.
+        return [
+          asset.assetId,
+          `data:${/^image\/(png|jpeg|gif|webp)$/.test(v.mediaType) ? v.mediaType : "application/octet-stream"};base64,${v.content}`,
+        ] as const;
+      }),
+    )
+      .then((entries) => {
+        if (active) setResources(Object.fromEntries(entries));
+      })
+      .catch((e) => {
+        if (active) {
+          setResourceError(true);
+          if ([401, 403, 404].includes((e as PreviewError).status ?? 0))
+            fail(e);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, id, previewId, fail]);
+  const generate = async () => {
+    creating.current = true;
+    const n = ++seq.current;
+    setBusy(true);
+    setError(null);
+    setVerified(false);
+    previewKey.current ??= "preview-" + crypto.randomUUID();
+    try {
+      const r = await client.createPreview(id, previewKey.current);
+      if (n !== seq.current) return;
+      previewKey.current = null;
+      buildKey.current = null;
+      accept(r.value);
+      setBuild(null);
+      setLocale("");
+      setRoute("");
+    } catch (e) {
+      if (n === seq.current) {
+        fail(e);
+        if (
+          ((e as PreviewError).status ?? 0) >= 400 &&
+          ((e as PreviewError).status ?? 0) < 500
+        )
+          previewKey.current = null;
+      }
+    } finally {
+      if (n === seq.current) {
+        setBusy(false);
+        creating.current = false;
+        requestAnimationFrame(() => refresh.current?.focus());
+      }
+    }
+  };
+  const queue = async () => {
+    if (!preview || !verified || preview.stale) return;
+    creating.current = true;
+    const n = ++seq.current;
+    setBusy(true);
+    setError(null);
+    buildKey.current ??= "preview-build-" + crypto.randomUUID();
+    try {
+      const r = await client.previewBuild(
+        id,
+        preview.previewId,
+        buildKey.current,
+      );
+      if (n === seq.current) {
+        setBuild(r.value);
+        buildKey.current = null;
+      }
+    } catch (e) {
+      if (n === seq.current) fail(e);
+    } finally {
+      if (n === seq.current) {
+        setBusy(false);
+        creating.current = false;
+        void check();
+      }
+    }
+  };
+  const manifest = preview ? previewManifest(preview) : null;
+  const selectedLocale = manifest?.locales.targets.includes(locale)
+    ? locale
+    : (manifest?.locales.default ?? "");
+  const docs =
+    manifest?.documents.filter((d) => d.locale.target === selectedLocale) ?? [];
+  const selected = docs.find((d) => d.route === route.split("#")[0]) ?? docs[0];
+  useEffect(() => {
+    const anchor = route.includes("#")
+      ? route.slice(route.indexOf("#") + 1)
+      : "";
+    if (anchor)
+      document
+        .getElementById("preview-block-" + anchor)
+        ?.scrollIntoView({ block: "nearest" });
+  }, [route, previewId]);
+  const archived = site.value.lifecycle === "archived";
+  return (
+    <section className="space-y-5" aria-label="草稿预览与解析">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">
+            草稿预览与内容解析
+          </h2>
+          <p className="mt-1 text-sm text-slate-500">
+            仅限授权账号查看 · 当前线上发布{" "}
+            {site.value.currentPublicationId ?? "尚无"}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            ref={refresh}
+            className={primary}
+            disabled={busy || archived}
+            onClick={() => void generate()}
+          >
+            {busy ? "处理中…" : "重新解析并预览"}
+          </button>
+          <button
+            className={button}
+            disabled={!preview || busy}
+            onClick={() => void check()}
+          >
+            检查预览状态
+          </button>
+          <button
+            className={button}
+            disabled={
+              !preview ||
+              !verified ||
+              preview.stale ||
+              busy ||
+              archived ||
+              resourceError
+            }
+            onClick={() => void queue()}
+          >
+            创建此预览的构建
+          </button>
+        </div>
+      </header>
+      {loading ? <p role="status">正在加载受限预览…</p> : null}
+      {busy ? <p role="status">正在处理预览请求…</p> : null}
+      {error ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm"
+        >
+          <p>{error.message}</p>
+          {error.issues?.map((i) => (
+            <p key={i.pointer}>{issueLabel(i.pointer, i.code)}</p>
+          ))}
+          <p className="mt-2">当前预览尚未重新验证；请重试检查或重新解析。</p>
+        </div>
+      ) : null}
+      {!loading && !preview && !error ? (
+        <div className="rounded-xl border border-dashed border-slate-200 p-12 text-center">
+          <h3 className="font-medium">还没有草稿预览</h3>
+          <p className="mt-2 text-sm text-slate-500">
+            重新解析站点配置，读取已批准内容并生成受限预览。
+          </p>
+        </div>
+      ) : null}
+      {preview && manifest ? (
+        <>
+          <div
+            role={preview.stale ? "alert" : "status"}
+            className={`rounded-xl border p-4 text-sm ${preview.stale || !verified ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}
+          >
+            <p className="font-semibold">
+              {preview.stale
+                ? "草稿预览已过期，请重新解析"
+                : verified
+                  ? "解析有效 · 预览就绪"
+                  : "预览状态尚未确认"}
+            </p>
+            {preview.staleReasons.map((reason) => (
+              <p key={reason}>{staleReasonLabels[reason] ?? reason}</p>
+            ))}
+            <p className="mt-1">
+              预览不会发布，也不会覆盖站点草稿或当前线上内容。
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <label>
+              语言{" "}
+              <select
+                aria-label="预览语言"
+                className="ml-2 rounded border border-slate-200 p-2"
+                value={selectedLocale}
+                onChange={(e) => {
+                  setLocale(e.target.value);
+                  setRoute("");
+                }}
+              >
+                {manifest.locales.targets.map((l) => (
+                  <option key={l}>{l}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              页面{" "}
+              <select
+                aria-label="预览页面"
+                className="ml-2 max-w-full rounded border border-slate-200 p-2"
+                value={selected?.route ?? ""}
+                onChange={(e) => setRoute(e.target.value)}
+              >
+                {docs.map((d) => (
+                  <option key={d.route} value={d.route}>
+                    {d.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span>
+              产品版本 {manifest.productVersion?.label ?? "不限定"} · 分类{" "}
+              {selected?.audience ?? "无"}
+            </span>
+            <button
+              className={button}
+              onClick={() => setMobile(!mobile)}
+              aria-pressed={mobile}
+            >
+              {mobile ? "切换桌面预览" : "切换移动预览"}
+            </button>
+          </div>
+          <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_290px]">
+            <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <div className="border-b border-slate-200 px-4 py-2 text-xs text-slate-500 break-all">
+                受限预览 · {selected?.route ?? selectedLocale}
+              </div>
+              <div
+                className={`${mobile ? "mx-auto max-w-[390px]" : ""}`}
+                style={
+                  {
+                    backgroundColor:
+                      preview.snapshot.effectiveTheme.pageBackground,
+                    color: preview.snapshot.effectiveTheme.bodyText,
+                    "--preview-link": preview.snapshot.effectiveTheme.bodyLink,
+                    "--preview-sidebar":
+                      preview.snapshot.effectiveTheme.sidebarBackground,
+                    "--preview-muted":
+                      preview.snapshot.effectiveTheme.mutedText,
+                    "--preview-border":
+                      preview.snapshot.effectiveTheme.borderDivider,
+                    "--preview-container":
+                      preview.snapshot.effectiveTheme.containerBackground,
+                  } as CSSProperties
+                }
+              >
+                <div
+                  className="border-b border-slate-200 p-4 font-semibold"
+                  style={{
+                    color: preview.snapshot.effectiveTheme.brandPrimary,
+                  }}
+                >
+                  {manifest.site.name}
+                </div>
+                <PreviewReader
+                  manifest={manifest}
+                  document={selected}
+                  locale={selectedLocale}
+                  resources={resources}
+                  onNavigate={setRoute}
+                />
+              </div>
+            </div>
+            <aside
+              className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4"
+              aria-label="站点内容解析结果"
+            >
+              <h3 className="font-semibold">站点内容解析结果</h3>
+              <p className="break-all text-xs text-slate-500">
+                {preview.previewId}
+                <br />
+                快照 {preview.publicationId}
+                <br />
+                {new Date(preview.createdAt).toLocaleString("zh-CN")}
+              </p>
+              <dl className="space-y-2 text-sm">
+                {summaryRows(preview.snapshot.summary).map((row) => (
+                  <div key={row.label} className="flex justify-between gap-3">
+                    <dt title={row.hint}>{row.label}</dt>
+                    <dd className="font-medium">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {preview.snapshot.summary.hidden > 0 ||
+              preview.snapshot.summary.fallback > 0 ||
+              preview.snapshot.summary.archivedSpaces > 0 ||
+              preview.snapshot.summary.navDroppedPages > 0 ? (
+                <p className="rounded bg-amber-50 p-3 text-sm text-amber-800">
+                  存在隐藏、回退、归档排除或导航丢弃告警，请核对解析结果。
+                </p>
+              ) : null}
+              {resourceError ? (
+                <p role="alert" className="text-sm text-rose-700">
+                  固定素材暂不可用，请重新解析后重试。
+                </p>
+              ) : null}
+              {build ? (
+                <p role="status" className="break-all text-sm text-indigo-700">
+                  已创建构建 {build.buildId} · 快照 {build.publicationId}
+                  。请前往发布页查看进度；成功后仍待激活。
+                </p>
+              ) : null}
+            </aside>
+          </div>
+        </>
+      ) : null}
+    </section>
+  );
+}

@@ -1251,6 +1251,36 @@ func (e PreconditionRequiredProblemType) Valid() bool {
 	}
 }
 
+// Defines values for PreviewStaleProblemStatus.
+const (
+	PreviewStaleProblemStatusN409 PreviewStaleProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the PreviewStaleProblemStatus enum.
+func (e PreviewStaleProblemStatus) Valid() bool {
+	switch e {
+	case PreviewStaleProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreviewStaleProblemTitle.
+const (
+	DraftPreviewIsStale PreviewStaleProblemTitle = "Draft preview is stale"
+)
+
+// Valid indicates whether the value is a known member of the PreviewStaleProblemTitle enum.
+func (e PreviewStaleProblemTitle) Valid() bool {
+	switch e {
+	case DraftPreviewIsStale:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PublicationBuildError.
 const (
 	ARTIFACTSTORAGE      PublicationBuildError = "ARTIFACT_STORAGE"
@@ -1572,6 +1602,30 @@ func (e SiteNavigationResolutionMissingLocalePolicy) Valid() bool {
 	case SiteNavigationResolutionMissingLocalePolicyFallback:
 		return true
 	case SiteNavigationResolutionMissingLocalePolicyHide:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SitePreviewStaleReasons.
+const (
+	SitePreviewStaleReasonsArchived             SitePreviewStaleReasons = "archived"
+	SitePreviewStaleReasonsAuthorizationChanged SitePreviewStaleReasons = "authorization_changed"
+	SitePreviewStaleReasonsContentChanged       SitePreviewStaleReasons = "content_changed"
+	SitePreviewStaleReasonsSiteChanged          SitePreviewStaleReasons = "site_changed"
+)
+
+// Valid indicates whether the value is a known member of the SitePreviewStaleReasons enum.
+func (e SitePreviewStaleReasons) Valid() bool {
+	switch e {
+	case SitePreviewStaleReasonsArchived:
+		return true
+	case SitePreviewStaleReasonsAuthorizationChanged:
+		return true
+	case SitePreviewStaleReasonsContentChanged:
+		return true
+	case SitePreviewStaleReasonsSiteChanged:
 		return true
 	default:
 		return false
@@ -2192,6 +2246,9 @@ type CreateSite struct {
 
 // CreateSiteTemplate defines model for CreateSite.Template.
 type CreateSiteTemplate string
+
+// CreateSitePreview defines model for CreateSitePreview.
+type CreateSitePreview = map[string]interface{}
 
 // CreateSitePublication defines model for CreateSitePublication.
 type CreateSitePublication = map[string]interface{}
@@ -3080,6 +3137,21 @@ type PreconditionRequiredProblemTitle string
 // PreconditionRequiredProblemType defines model for PreconditionRequiredProblem.Type.
 type PreconditionRequiredProblemType string
 
+// PreviewStaleProblem defines model for PreviewStaleProblem.
+type PreviewStaleProblem struct {
+	Code    interface{}               `json:"code"`
+	Status  PreviewStaleProblemStatus `json:"status"`
+	Title   PreviewStaleProblemTitle  `json:"title"`
+	TraceId Id                        `json:"traceId"`
+	Type    interface{}               `json:"type"`
+}
+
+// PreviewStaleProblemStatus defines model for PreviewStaleProblem.Status.
+type PreviewStaleProblemStatus int
+
+// PreviewStaleProblemTitle defines model for PreviewStaleProblem.Title.
+type PreviewStaleProblemTitle string
+
 // ProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
 type ProductVersionIds = []Id
 
@@ -3455,6 +3527,22 @@ type SitePins struct {
 	ProjectId Id   `json:"projectId"`
 	SiteIds   []Id `json:"siteIds"`
 }
+
+// SitePreview Immutable snapshot plus live expiry. Replay preserves identity but recomputes expiry. Any Project editorial content change conservatively expires the preview; Project defaults and new builds do not.
+type SitePreview struct {
+	CreatedAt       time.Time                 `json:"createdAt"`
+	CreatedByUserId Id                        `json:"createdByUserId"`
+	PreviewId       Id                        `json:"previewId"`
+	ProjectId       Id                        `json:"projectId"`
+	PublicationId   Id                        `json:"publicationId"`
+	SiteId          Id                        `json:"siteId"`
+	Snapshot        PublicationSnapshotDetail `json:"snapshot"`
+	Stale           bool                      `json:"stale"`
+	StaleReasons    []SitePreviewStaleReasons `json:"staleReasons"`
+}
+
+// SitePreviewStaleReasons defines model for SitePreview.StaleReasons.
+type SitePreviewStaleReasons string
 
 // SiteSource defines model for SiteSource.
 type SiteSource struct {
@@ -4157,6 +4245,23 @@ type ReplaceSiteNavigationParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// CreateSitePreviewParams defines parameters for CreateSitePreview.
+type CreateSitePreviewParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateSitePreviewBuildParams defines parameters for CreateSitePreviewBuild.
+type CreateSitePreviewBuildParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody defines parameters for CreateSitePreviewBuild.
+type CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
 // ListSitePublicationsParams defines parameters for ListSitePublications.
 type ListSitePublicationsParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
@@ -4366,6 +4471,12 @@ type SaveSiteDraftJSONRequestBody = SiteDraft
 
 // ReplaceSiteNavigationJSONRequestBody defines body for ReplaceSiteNavigation for application/json ContentType.
 type ReplaceSiteNavigationJSONRequestBody = ReplaceSiteNavigation
+
+// CreateSitePreviewJSONRequestBody defines body for CreateSitePreview for application/json ContentType.
+type CreateSitePreviewJSONRequestBody = CreateSitePreview
+
+// CreateSitePreviewBuildJSONRequestBody defines body for CreateSitePreviewBuild for application/json ContentType.
+type CreateSitePreviewBuildJSONRequestBody = CreateSitePreview
 
 // CreateSitePublicationJSONRequestBody defines body for CreateSitePublication for application/json ContentType.
 type CreateSitePublicationJSONRequestBody = CreateSitePublication
@@ -6012,6 +6123,68 @@ func (t *UpdatePermissions409ApplicationProblemPlusJSONResponseBody) UnmarshalJS
 	return err
 }
 
+// AsCreationProblem returns the union data inside the CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody as a CreationProblem
+func (t CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody) AsCreationProblem() (CreationProblem, error) {
+	var body CreationProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreationProblem overwrites any union data inside the CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody as the provided CreationProblem
+func (t *CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody) FromCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCreationProblem performs a merge with any union data inside the CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody, using the provided CreationProblem
+func (t *CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody) MergeCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPreviewStaleProblem returns the union data inside the CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody as a PreviewStaleProblem
+func (t CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody) AsPreviewStaleProblem() (PreviewStaleProblem, error) {
+	var body PreviewStaleProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPreviewStaleProblem overwrites any union data inside the CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody as the provided PreviewStaleProblem
+func (t *CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody) FromPreviewStaleProblem(v PreviewStaleProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePreviewStaleProblem performs a merge with any union data inside the CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody, using the provided PreviewStaleProblem
+func (t *CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody) MergePreviewStaleProblem(v PreviewStaleProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the ArchiveSpace409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
 func (t ArchiveSpace409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -6234,6 +6407,18 @@ type ServerInterface interface {
 	// ResolveSiteNavigation resolveSiteNavigation (P3-T003)
 	// (GET /sites/{siteId}/navigation/resolution)
 	ResolveSiteNavigation(w http.ResponseWriter, r *http.Request, siteId Id)
+	// CreateSitePreview createSitePreview (P3-T007)
+	// (POST /sites/{siteId}/previews)
+	CreateSitePreview(w http.ResponseWriter, r *http.Request, siteId Id, params CreateSitePreviewParams)
+	// GetSitePreview getSitePreview (P3-T007)
+	// (GET /sites/{siteId}/previews/{previewId})
+	GetSitePreview(w http.ResponseWriter, r *http.Request, siteId Id, previewId Id)
+	// GetSitePreviewAssetContent getSitePreviewAssetContent (P3-T007)
+	// (GET /sites/{siteId}/previews/{previewId}/assets/{assetId}/content)
+	GetSitePreviewAssetContent(w http.ResponseWriter, r *http.Request, siteId Id, previewId Id, assetId Id)
+	// CreateSitePreviewBuild createSitePreviewBuild (P3-T007)
+	// (POST /sites/{siteId}/previews/{previewId}/builds)
+	CreateSitePreviewBuild(w http.ResponseWriter, r *http.Request, siteId Id, previewId Id, params CreateSitePreviewBuildParams)
 	// ListSitePublications listSitePublications (P3-T005)
 	// (GET /sites/{siteId}/publications)
 	ListSitePublications(w http.ResponseWriter, r *http.Request, siteId Id, params ListSitePublicationsParams)
@@ -8539,6 +8724,202 @@ func (siw *ServerInterfaceWrapper) ResolveSiteNavigation(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// CreateSitePreview operation middleware
+func (siw *ServerInterfaceWrapper) CreateSitePreview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateSitePreviewParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSitePreview(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSitePreview operation middleware
+func (siw *ServerInterfaceWrapper) GetSitePreview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "previewId" -------------
+	var previewId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "previewId", r.PathValue("previewId"), &previewId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "previewId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSitePreview(w, r, siteId, previewId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSitePreviewAssetContent operation middleware
+func (siw *ServerInterfaceWrapper) GetSitePreviewAssetContent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "previewId" -------------
+	var previewId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "previewId", r.PathValue("previewId"), &previewId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "previewId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "assetId" -------------
+	var assetId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "assetId", r.PathValue("assetId"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "assetId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSitePreviewAssetContent(w, r, siteId, previewId, assetId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSitePreviewBuild operation middleware
+func (siw *ServerInterfaceWrapper) CreateSitePreviewBuild(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "previewId" -------------
+	var previewId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "previewId", r.PathValue("previewId"), &previewId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "previewId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateSitePreviewBuildParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSitePreviewBuild(w, r, siteId, previewId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSitePublications operation middleware
 func (siw *ServerInterfaceWrapper) ListSitePublications(w http.ResponseWriter, r *http.Request) {
 
@@ -10145,6 +10526,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/navigation", wrapper.GetSiteNavigation)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/navigation", wrapper.ReplaceSiteNavigation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/navigation/resolution", wrapper.ResolveSiteNavigation)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/previews", wrapper.CreateSitePreview)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/previews/{previewId}", wrapper.GetSitePreview)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/previews/{previewId}/assets/{assetId}/content", wrapper.GetSitePreviewAssetContent)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/previews/{previewId}/builds", wrapper.CreateSitePreviewBuild)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications", wrapper.ListSitePublications)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/publications", wrapper.CreateSitePublication)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}", wrapper.GetSitePublication)
@@ -16340,6 +16725,534 @@ func (response ResolveSiteNavigation422ApplicationProblemPlusJSONResponse) Visit
 	return err
 }
 
+type CreateSitePreviewRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params CreateSitePreviewParams
+	Body   *CreateSitePreviewJSONRequestBody
+}
+
+type CreateSitePreviewResponseObject interface {
+	VisitCreateSitePreviewResponse(w http.ResponseWriter) error
+}
+
+type CreateSitePreview201ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateSitePreview201JSONResponse struct {
+	Body    SitePreview
+	Headers CreateSitePreview201ResponseHeaders
+}
+
+func (response CreateSitePreview201JSONResponse) VisitCreateSitePreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSitePreview400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSitePreview400ApplicationProblemPlusJSONResponse) VisitCreateSitePreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSitePreview401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSitePreview401ApplicationProblemPlusJSONResponse) VisitCreateSitePreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSitePreview403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSitePreview403ApplicationProblemPlusJSONResponse) VisitCreateSitePreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSitePreview404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSitePreview404ApplicationProblemPlusJSONResponse) VisitCreateSitePreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSitePreview409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSitePreview409ApplicationProblemPlusJSONResponse) VisitCreateSitePreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSitePreview422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSitePreview422ApplicationProblemPlusJSONResponse) VisitCreateSitePreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSitePreviewRequestObject struct {
+	SiteId    Id `json:"siteId"`
+	PreviewId Id `json:"previewId"`
+}
+
+type GetSitePreviewResponseObject interface {
+	VisitGetSitePreviewResponse(w http.ResponseWriter) error
+}
+
+type GetSitePreview200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetSitePreview200JSONResponse struct {
+	Body    SitePreview
+	Headers GetSitePreview200ResponseHeaders
+}
+
+func (response GetSitePreview200JSONResponse) VisitGetSitePreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSitePreview400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetSitePreview400ApplicationProblemPlusJSONResponse) VisitGetSitePreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSitePreview401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetSitePreview401ApplicationProblemPlusJSONResponse) VisitGetSitePreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSitePreview403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetSitePreview403ApplicationProblemPlusJSONResponse) VisitGetSitePreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSitePreview404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetSitePreview404ApplicationProblemPlusJSONResponse) VisitGetSitePreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSitePreview422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetSitePreview422ApplicationProblemPlusJSONResponse) VisitGetSitePreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSitePreviewAssetContentRequestObject struct {
+	SiteId    Id `json:"siteId"`
+	PreviewId Id `json:"previewId"`
+	AssetId   Id `json:"assetId"`
+}
+
+type GetSitePreviewAssetContentResponseObject interface {
+	VisitGetSitePreviewAssetContentResponse(w http.ResponseWriter) error
+}
+
+type GetSitePreviewAssetContent200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetSitePreviewAssetContent200JSONResponse struct {
+	Body    AssetVersionContent
+	Headers GetSitePreviewAssetContent200ResponseHeaders
+}
+
+func (response GetSitePreviewAssetContent200JSONResponse) VisitGetSitePreviewAssetContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSitePreviewAssetContent400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetSitePreviewAssetContent400ApplicationProblemPlusJSONResponse) VisitGetSitePreviewAssetContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSitePreviewAssetContent401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetSitePreviewAssetContent401ApplicationProblemPlusJSONResponse) VisitGetSitePreviewAssetContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSitePreviewAssetContent403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetSitePreviewAssetContent403ApplicationProblemPlusJSONResponse) VisitGetSitePreviewAssetContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSitePreviewAssetContent404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetSitePreviewAssetContent404ApplicationProblemPlusJSONResponse) VisitGetSitePreviewAssetContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSitePreviewAssetContent422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetSitePreviewAssetContent422ApplicationProblemPlusJSONResponse) VisitGetSitePreviewAssetContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSitePreviewAssetContent503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetSitePreviewAssetContent503ApplicationProblemPlusJSONResponse) VisitGetSitePreviewAssetContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSitePreviewBuildRequestObject struct {
+	SiteId    Id `json:"siteId"`
+	PreviewId Id `json:"previewId"`
+	Params    CreateSitePreviewBuildParams
+	Body      *CreateSitePreviewBuildJSONRequestBody
+}
+
+type CreateSitePreviewBuildResponseObject interface {
+	VisitCreateSitePreviewBuildResponse(w http.ResponseWriter) error
+}
+
+type CreateSitePreviewBuild201ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateSitePreviewBuild201JSONResponse struct {
+	Body    PublicationBuild
+	Headers CreateSitePreviewBuild201ResponseHeaders
+}
+
+func (response CreateSitePreviewBuild201JSONResponse) VisitCreateSitePreviewBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSitePreviewBuild400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSitePreviewBuild400ApplicationProblemPlusJSONResponse) VisitCreateSitePreviewBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSitePreviewBuild401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSitePreviewBuild401ApplicationProblemPlusJSONResponse) VisitCreateSitePreviewBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSitePreviewBuild403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSitePreviewBuild403ApplicationProblemPlusJSONResponse) VisitCreateSitePreviewBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSitePreviewBuild404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSitePreviewBuild404ApplicationProblemPlusJSONResponse) VisitCreateSitePreviewBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSitePreviewBuild409ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateSitePreviewBuild409ApplicationProblemPlusJSONResponse struct {
+	Body    CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody
+	Headers CreateSitePreviewBuild409ResponseHeaders
+}
+
+func (response CreateSitePreviewBuild409ApplicationProblemPlusJSONResponse) VisitCreateSitePreviewBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSitePreviewBuild422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSitePreviewBuild422ApplicationProblemPlusJSONResponse) VisitCreateSitePreviewBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSitePublicationsRequestObject struct {
 	SiteId Id `json:"siteId"`
 	Params ListSitePublicationsParams
@@ -20255,6 +21168,18 @@ type StrictServerInterface interface {
 	// ResolveSiteNavigation resolveSiteNavigation (P3-T003)
 	// (GET /sites/{siteId}/navigation/resolution)
 	ResolveSiteNavigation(ctx context.Context, request ResolveSiteNavigationRequestObject) (ResolveSiteNavigationResponseObject, error)
+	// CreateSitePreview createSitePreview (P3-T007)
+	// (POST /sites/{siteId}/previews)
+	CreateSitePreview(ctx context.Context, request CreateSitePreviewRequestObject) (CreateSitePreviewResponseObject, error)
+	// GetSitePreview getSitePreview (P3-T007)
+	// (GET /sites/{siteId}/previews/{previewId})
+	GetSitePreview(ctx context.Context, request GetSitePreviewRequestObject) (GetSitePreviewResponseObject, error)
+	// GetSitePreviewAssetContent getSitePreviewAssetContent (P3-T007)
+	// (GET /sites/{siteId}/previews/{previewId}/assets/{assetId}/content)
+	GetSitePreviewAssetContent(ctx context.Context, request GetSitePreviewAssetContentRequestObject) (GetSitePreviewAssetContentResponseObject, error)
+	// CreateSitePreviewBuild createSitePreviewBuild (P3-T007)
+	// (POST /sites/{siteId}/previews/{previewId}/builds)
+	CreateSitePreviewBuild(ctx context.Context, request CreateSitePreviewBuildRequestObject) (CreateSitePreviewBuildResponseObject, error)
 	// ListSitePublications listSitePublications (P3-T005)
 	// (GET /sites/{siteId}/publications)
 	ListSitePublications(ctx context.Context, request ListSitePublicationsRequestObject) (ListSitePublicationsResponseObject, error)
@@ -21684,6 +22609,130 @@ func (sh *strictHandler) ResolveSiteNavigation(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ResolveSiteNavigationResponseObject); ok {
 		if err := validResponse.VisitResolveSiteNavigationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSitePreview operation middleware
+func (sh *strictHandler) CreateSitePreview(w http.ResponseWriter, r *http.Request, siteId Id, params CreateSitePreviewParams) {
+	var request CreateSitePreviewRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	var body CreateSitePreviewJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateSitePreview(ctx, request.(CreateSitePreviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSitePreview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSitePreviewResponseObject); ok {
+		if err := validResponse.VisitCreateSitePreviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSitePreview operation middleware
+func (sh *strictHandler) GetSitePreview(w http.ResponseWriter, r *http.Request, siteId Id, previewId Id) {
+	var request GetSitePreviewRequestObject
+
+	request.SiteId = siteId
+	request.PreviewId = previewId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSitePreview(ctx, request.(GetSitePreviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSitePreview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSitePreviewResponseObject); ok {
+		if err := validResponse.VisitGetSitePreviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSitePreviewAssetContent operation middleware
+func (sh *strictHandler) GetSitePreviewAssetContent(w http.ResponseWriter, r *http.Request, siteId Id, previewId Id, assetId Id) {
+	var request GetSitePreviewAssetContentRequestObject
+
+	request.SiteId = siteId
+	request.PreviewId = previewId
+	request.AssetId = assetId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSitePreviewAssetContent(ctx, request.(GetSitePreviewAssetContentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSitePreviewAssetContent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSitePreviewAssetContentResponseObject); ok {
+		if err := validResponse.VisitGetSitePreviewAssetContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSitePreviewBuild operation middleware
+func (sh *strictHandler) CreateSitePreviewBuild(w http.ResponseWriter, r *http.Request, siteId Id, previewId Id, params CreateSitePreviewBuildParams) {
+	var request CreateSitePreviewBuildRequestObject
+
+	request.SiteId = siteId
+	request.PreviewId = previewId
+	request.Params = params
+
+	var body CreateSitePreviewBuildJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateSitePreviewBuild(ctx, request.(CreateSitePreviewBuildRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSitePreviewBuild")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSitePreviewBuildResponseObject); ok {
+		if err := validResponse.VisitCreateSitePreviewBuildResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

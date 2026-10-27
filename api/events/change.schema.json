@@ -72,7 +72,8 @@
         "site-navigation-replace",
         "site-theme-replace",
         "publication-snapshot-create",
-        "publication-build-create"
+        "publication-build-create",
+        "site-preview-create"
       ]
     },
     "occurredAt": {
@@ -112,7 +113,8 @@
             "site_navigation",
             "site_theme",
             "publication_snapshot",
-            "publication_build"
+            "publication_build",
+            "site_preview"
           ]
         },
         "id": {

@@ -1,0 +1,190 @@
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm --dir packages/core-client build && pnpm --dir apps/admin-web build && node scripts/admin-sites-core.mjs
+
+> @docfabric/core-client@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/packages/core-client
+> tsc
+
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+vite v6.2.0 building for production...
+transforming...
+✓ 156 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                   0.98 kB │ gzip:   0.52 kB
+dist/assets/editor-C5Xu78xF.css                   9.46 kB │ gzip:   2.89 kB
+dist/assets/index-CrwDSOPu.css                   53.72 kB │ gzip:   9.56 kB
+dist/assets/EditorDialog-xZ13XLCq.js              0.74 kB │ gzip:   0.51 kB
+dist/assets/siteService-BkQz_VaC.js               4.68 kB │ gzip:   1.83 kB
+dist/assets/projectAdminService-CysWJhqd.js       8.73 kB │ gzip:   3.28 kB
+dist/assets/ProjectSettingsView-B47KU8Ub.js      13.83 kB │ gzip:   4.80 kB
+dist/assets/VersionManagementView-DpGyOhp_.js    16.46 kB │ gzip:   5.80 kB
+dist/assets/ProjectOverviewView-SJFTtGH7.js      16.67 kB │ gzip:   5.90 kB
+dist/assets/MembersPermissionsView-BO7dcXue.js   17.40 kB │ gzip:   6.29 kB
+dist/assets/SnippetEditorView-C2Z2_ChL.js        18.46 kB │ gzip:   6.43 kB
+dist/assets/SnippetManagementView-qvVdvgYz.js    22.62 kB │ gzip:   7.39 kB
+dist/assets/SiteManagementView-AebavE1x.js       86.77 kB │ gzip:  27.25 kB
+dist/assets/DocumentEditor-C182KGI4.js          126.37 kB │ gzip:  38.27 kB
+dist/assets/editor-CwXF9UMO.js                  472.47 kB │ gzip: 116.32 kB
+dist/assets/index-CEuSh4HX.js                   535.69 kB │ gzip: 149.76 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.59s
+PAGE URL http://127.0.0.1:62116/#/project/airplm/sites?siteId=site_-m3Sjjea8rg8HW_5Y6dZI9Sy2KGfp5mGf5CQlgEzrAk
+PAGE TEXT DF
+智汇科技
+/
+AirPLM
+/
+发布站点
+⌘K
+LW
+李文华
+AP
+AirPLM
+v3.0
+智汇科技有限公司
+总览
+内容
+文档
+324
+FAQ
+48
+API 文档
+复用内容
+素材库
+知识与发布
+知识空间
+发布站点
+版本管理
+运营
+搜索
+访问分析
+管理
+成员与权限
+18
+项目设置
+帮助与文档
+李
+李文华 (WenHua)
+知识架构主管 · Admin
+P3 真实帮助中心
+
+独立发布渠道 · 草稿配置与当前 Publication 分离
+
+连接 Core API
+← 返回发布站点列表
+概览
+内容来源
+导航
+主题
+草稿预览
+发布
+设置
+访问与鉴权 · 未开放
+主题属于站点草稿，保存不会改变当前 Publication；构建与激活在后续发布任务开放。令牌为封闭集合，不支持自定义 CSS/JS 或主题上传。
+主题
+草稿预览
+预设：Developer Portal
+已自定义 0 / 8 项
+恢复预设默认
+保存主题草稿
+颜色令牌（核心与高级）
+
+空值表示使用预设默认；正文链接色未覆写时自动跟随品牌主色有效值。
+
+品牌主色
+品牌主色颜色
+品牌主色十六进制值
+页面主背景
+页面主背景颜色
+页面主背景十六进制值
+正文文字
+正文文字颜色
+正文文字十六进制值
+正文链接色
+正文链接色颜色
+正文链接色十六进制值
+左侧导航背景
+左侧导航背景颜色
+左侧导航背景十六进制值
+弱化文字
+弱化文字颜色
+弱化文字十六进制值
+轻量边框分割线
+轻量边框分割线颜色
+轻量边框分割线十六进制值
+浅色容器背景
+浅色容器背景颜色
+浅色容器背景十六进制值
+
+对比度为提示，不阻断保存，也不会自动改稿；正式呈现以保存后的服务器解析为准。
+
+主题预览
+桌面
+移动
+A
+AirPLM 帮助中心
+在帮助中心搜索…
+帮助中心首页
+管理员指南
+开发者接入
+用户与角色权限配置指南
+
+本指南说明组织角色、空间权限与多渠道发布站点的访问控制矩阵。
+
+提示：站点访问策略与文档权限相互独立。
+
+查看权限管理细节（链接色示例）
+
+GET /api/v1/projects/{projectId}
+Authorization: Bearer <token>
+
+每个发布渠道使用独立导航与呈现配置；构建生成不可变快照，显式激活后读者可见。
+
+最后更新于 2026-10-24 · 约 4 分钟 · 最近更新
+
+本页目录
+角色矩阵概览
+空间编辑权限
+常见问题排查
+对比度提示
+对比度检查良好 4.55:1
+按当前草稿输入实时计算；保存后与服务器解析一致，校验以服务器为准。
+前景令牌	背景令牌	对比度	提示
+正文文字	页面主背景	14.63:1	良好
+正文链接色	页面主背景	7.9:1	良好
+弱化文字	页面主背景	4.76:1	良好
+品牌主色	页面主背景	7.9:1	良好
+正文文字	左侧导航背景	13.98:1	良好
+弱化文字	左侧导航背景	4.55:1	良好
+未发布差异
+
+尚无已激活 Publication，主题暂无已发布基线可比对（构建与激活在后续任务开放）。
+
+撤销未发布更改
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Error: strict mode violation: getByText('草稿预览', { exact: true }) resolved to 2 elements:
+    1) <button class="px-4 py-3 text-sm border-b-2 border-transparent text-slate-500">草稿预览</button> aka getByRole('button', { name: '草稿预览' })
+    2) <span class="rounded-full bg-sky-100 px-3 py-1 text-xs text-sky-800">草稿预览</span> aka locator('span').filter({ hasText: '草稿预览' })
+
+Call log:
+[2m  - waiting for getByText('草稿预览', { exact: true }) to be visible[22m
+
+    at /Users/xiaogang/github/jacktea/DocFabric/scripts/admin-sites-core.mjs:1061:49 {
+  log: [
+    "  - waiting for getByText('草稿预览', { exact: true }) to be visible"
+  ]
+}
+
+Node.js v24.12.0
+
+EXIT=1

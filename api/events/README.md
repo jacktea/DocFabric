@@ -88,3 +88,5 @@ simultaneous live claims; an external effect can be repeated after rollback/cras
 Protocol/list/credential/bootstrap tables are excluded. Trusted direct SQL without
 request context is not a supported business command or universal audit source.
 No new indexing, publishing, governance permissions or user-facing workflow exists.
+
+P3-T007 adds operation `site-preview-create` / target kind `site_preview`. A controlled preview transaction emits the existing snapshot-create event and then a metadata-only preview event; neither includes body/title/URLs/credentials. The exact preview-build queue emits publication-build-create, using the existing Worker. No acknowledgment-only consumer is added; non-build events keep the established retry/dead-letter behavior. Preview GET/expiry calculations emit no change events.

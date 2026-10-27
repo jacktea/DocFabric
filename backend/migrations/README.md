@@ -257,3 +257,7 @@ ZIP bytes. Build replay/list snapshots and the per-consumer event-ID inbox are
 runtime tables. Only queued INSERTs emit Core events/audits. Existing migrations,
 immutable publications, Site draft and activation pointer are preserved. See
 [ADR-023](../../docs/adr/ADR-023-publication-build-candidates.md).
+
+## 0022 — Site preview contexts (P3-T007)
+
+Forward 0022 adds immutable same-Site/same-Project `site_previews` and 24-hour `site_preview_requests` (22 migrations / 60 tables). Context captures configuration, permission and committed content audit basis without duplicating KDoc/Manifest or mutating drafts. The metadata-only preview producer brings the total to 26 source kinds. Existing 0001–0021 SQL remains byte-for-byte unchanged.

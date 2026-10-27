@@ -1,0 +1,6 @@
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: cd backend && go test ./internal/core ./internal/server -run "^TestNonexistent$"
+ok  	github.com/jacktea/DocFabric/backend/internal/core	0.342s [no tests to run]
+ok  	github.com/jacktea/DocFabric/backend/internal/server	0.386s [no tests to run]
+
+EXIT=0

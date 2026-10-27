@@ -28,7 +28,6 @@ immutable revisions, explicit approval/archive and ACL-filtered Document locatio
 OpenAPI 0.11.0 has 49 implemented operations. Forward 0014 brings the manifest to
 14 migrations / 42 tables; old 0014 predecessors remain byte-identical.
 
-
 Go Modular Monolith 的 module 入口为 `github.com/jacktea/DocFabric/backend`，由根目录 `go.work` 引用。
 
 ## 目录与模块边界
@@ -160,3 +159,7 @@ health 处理器与 strict interface 适配，随 `pnpm test` 执行。
 ## P1-T003 Collection 结构与 membership
 
 `internal/core/collections.go` 实现四个 Collection 结构操作与 Document membership 读改（[ADR-012](../docs/adr/ADR-012-collection-structure-membership.md)）：`listCollections`（15 分钟权限 generation 快照 cursor，受限 Space 同形 404）、`createCollection`（Idempotency-Key + 24 小时路径去重重放，`collection_create_requests`）、`getCollection`/`updateCollection`（强 If-Match 绑定 `collections.metadata_version` 表示；改名/移动/排序在一个事务内密集重排受影响兄弟组并轮换其令牌；环/跨 Space 父级统一 422）、`getDocument`/`updateDocument`（Document 作用域 read/edit + 同 Space/Primary 校验 + `documents.metadata_version` If-Match 整集替换 membership；清空 membership 不触碰 identity）。结构治理为 Project administrator 专属；归档 Space/Project 冻结结构写与 membership 写、读取保持。迁移 0008 见 [migrations README](migrations/README.md#p1-t003-forward-collection-structure-migration)。P1-T004 拥有 Document 创建/列表/聚合。
+
+## P3-T007 authenticated draft preview
+
+OpenAPI 0.18.0 adds createSitePreview, getSitePreview, createSitePreviewBuild and getSitePreviewAssetContent. Preview creation generates its own immutable Publication in one transaction; only administrators/current admitted Site owners can read or queue it. Reads compute expiry from configuration, permission and conservative Project-wide content context. The guarded queue rejects PREVIEW_STALE; it never activates. Pinned Asset bytes are authenticated and digest-verified against the snapshot. No extra runtime settings or public preview server exists. See [ADR-024](../docs/adr/ADR-024-site-draft-preview.md) and [verification](../docs/issues/evidence/P3-T007.md).

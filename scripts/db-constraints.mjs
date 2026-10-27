@@ -38,6 +38,8 @@ const guards = [
   "site_navigation_shape",
   "site_theme_shape",
   "publications_immutable",
+  "site_preview_scope",
+  "site_previews_immutable",
   "publication_build_guard",
   "publication_build_artifacts_immutable",
 ];
@@ -357,6 +359,16 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
     /violates check constraint/,
   );
   // P3-T006: runtime identity/terminal guards and write-once artifact metadata.
+  query(
+    db,
+    `INSERT INTO site_previews(id,site_id,project_id,publication_id,created_by,metadata_version,configuration_digest,content_generation,permission_generation,lifecycle_context) VALUES('preview_a','site_a','project','pub_a','user','preview0',repeat('a',64),0,0,'active:active')`,
+  );
+  for (const sql of [
+    `UPDATE site_previews SET configuration_digest=repeat('b',64) WHERE id='preview_a'`,
+    `DELETE FROM site_previews WHERE id='preview_a'`,
+    `INSERT INTO site_previews(id,site_id,project_id,publication_id,created_by,metadata_version,configuration_digest,content_generation,permission_generation,lifecycle_context) VALUES('preview_bad','site_b','project','pub_a','user','preview0',repeat('a',64),0,0,'active:active')`,
+  ])
+    assert.match(query(db, sql, false), /immutable|same-Site same-Project/);
   query(
     db,
     `INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,metadata_version) VALUES('build_a','pub_a','site_a','project','user','build0')`,
@@ -931,14 +943,14 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b58\b/, // Includes 0021 Publication build runtime storage.
+      /\b60\b/, // Includes 0022 authenticated preview context storage.
     );
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "25",
+      "26",
     );
     suite(db);
     console.log(

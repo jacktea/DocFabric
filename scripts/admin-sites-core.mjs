@@ -339,7 +339,7 @@ try {
     await page.screenshot({
       path: path.join(
         output,
-        `${name.startsWith("build-") ? "P3-T006" : name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : "P3-T001"}-${name}.png`,
+        `${name.startsWith("preview-") ? "P3-T007" : name.startsWith("build-") ? "P3-T006" : name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : "P3-T001"}-${name}.png`,
       ),
       fullPage: true,
     });
@@ -1454,6 +1454,370 @@ try {
     await screenshot("snap-" + width);
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
+  // P3-T007: restricted draft reader and live expiry; all data comes from Core.
+  const png =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDTkAAAAASUVORK5CYII=";
+  const previewAsset = await contractFetch(
+    base + "/projects/project-airplm/assets",
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": "preview-browser-asset-123" },
+      body: JSON.stringify({
+        name: "预览素材",
+        defaultAltText: "素材库说明",
+        mediaType: "image/png",
+        content: png,
+      }),
+    },
+  );
+  assert.equal(previewAsset.status, 201);
+  const previewAssetId = (await previewAsset.json()).assetId;
+  const previewBody = JSON.stringify({
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "documentRef",
+        id: "preview-self",
+        attrs: { documentId: "q2", blockId: "preview-heading" },
+      },
+      {
+        type: "heading",
+        id: "preview-heading",
+        attrs: { level: 2 },
+        content: [{ type: "text", text: "固定内容与依赖" }],
+      },
+      {
+        type: "paragraph",
+        id: "preview-intro",
+        content: [
+          { type: "text", text: "预览固定正文与素材；保存草稿不会改变此页。" },
+        ],
+      },
+      {
+        type: "paragraph",
+        id: "preview-escaped",
+        content: [
+          {
+            type: "text",
+            text: "<script>window.previewInjected=true</script>",
+          },
+        ],
+      },
+      {
+        type: "callout",
+        id: "preview-callout",
+        attrs: { kind: "info" },
+        content: [
+          {
+            type: "paragraph",
+            id: "preview-note",
+            content: [{ type: "text", text: "当前阅读已批准的精确修订。" }],
+          },
+        ],
+      },
+      {
+        type: "image",
+        id: "preview-image",
+        attrs: { assetId: previewAssetId, altText: "预览引用覆写说明" },
+      },
+      {
+        type: "snippetRef",
+        id: "preview-snippet",
+        attrs: { snippetId: "preview-snippet", revision: 1 },
+      },
+    ],
+  });
+  query(`INSERT INTO snippets(id,project_id,name) VALUES('preview-snippet','project-airplm','预览固定引用');
+    INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,approved_by) VALUES
+    ('preview-snippet',1,'zh-CN','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"preview-snippet-text","content":[{"type":"text","text":"固定 Snippet 的批准正文"}]}]}',clock_timestamp(),'${credential.principalId}');
+    INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
+    VALUES('q2','zh-CN',2,'preview-w2','指南','Public','[]','${previewBody.replaceAll("'", "''")}');
+    UPDATE document_variants SET editorial_state='approved',approved_revision=2 WHERE document_id='q2' AND locale='zh-CN';`);
+  await page.getByRole("button", { name: "预览与解析", exact: true }).click();
+  const previewPanel = page.getByRole("region", {
+    name: "草稿预览与解析",
+    exact: true,
+  });
+  await previewPanel.getByText("还没有草稿预览", { exact: true }).waitFor();
+  assert(
+    await previewPanel
+      .getByRole("button", { name: "创建此预览的构建", exact: true })
+      .isDisabled(),
+  );
+  await screenshot("preview-empty");
+  const previewDraftResponse = await contractFetch(
+    base + "/sites/" + site.siteId,
+    { headers: auth },
+  );
+  const previewDraft = (await previewDraftResponse.json()).draft;
+  previewDraft.accessMode = "restricted";
+  assert.equal(
+    (
+      await contractFetch(base + "/sites/" + site.siteId + "/draft", {
+        method: "PUT",
+        headers: {
+          ...auth,
+          "If-Match": previewDraftResponse.headers.get("etag") ?? "",
+        },
+        body: JSON.stringify(previewDraft),
+      })
+    ).status,
+    200,
+  );
+  await previewPanel
+    .getByRole("button", { name: "重新解析并预览", exact: true })
+    .click();
+  await previewPanel.getByText("访问模式受限", { exact: false }).waitFor();
+  await screenshot("preview-blocked");
+  previewDraft.accessMode = "public";
+  const restoreDraftResponse = await contractFetch(
+    base + "/sites/" + site.siteId,
+    { headers: auth },
+  );
+  assert.equal(
+    (
+      await contractFetch(base + "/sites/" + site.siteId + "/draft", {
+        method: "PUT",
+        headers: {
+          ...auth,
+          "If-Match": restoreDraftResponse.headers.get("etag") ?? "",
+        },
+        body: JSON.stringify(previewDraft),
+      })
+    ).status,
+    200,
+  );
+  let releasePreview = () => {};
+  const previewGate = new Promise((resolve) => {
+    releasePreview = () => resolve(undefined);
+  });
+  const previewCreatePattern = "**/api/v1/sites/*/previews";
+  await page.route(previewCreatePattern, async (route) => {
+    await previewGate;
+    await route.continue();
+  });
+  await previewPanel
+    .getByRole("button", { name: "重新解析并预览", exact: true })
+    .click();
+  await previewPanel.getByText("正在处理预览请求…", { exact: true }).waitFor();
+  await screenshot("preview-loading");
+  releasePreview();
+  await previewPanel
+    .getByText("解析有效 · 预览就绪", { exact: true })
+    .waitFor();
+  await page.unroute(previewCreatePattern);
+  await previewPanel
+    .getByText("预览固定正文与素材；保存草稿不会改变此页。", { exact: true })
+    .waitFor();
+  await previewPanel
+    .getByText("固定 Snippet 的批准正文", { exact: true })
+    .waitFor();
+  await previewPanel
+    .getByRole("img", { name: "预览引用覆写说明", exact: true })
+    .waitFor();
+  await page.waitForFunction(() => {
+    const image = document.querySelector('img[alt="预览引用覆写说明"]');
+    return (
+      image instanceof HTMLImageElement &&
+      image.complete &&
+      image.naturalWidth > 0
+    );
+  });
+  assert.equal(
+    await page.evaluate(() => Object.hasOwn(window, "previewInjected")),
+    false,
+    "KDoc text must remain escaped",
+  );
+  await previewPanel
+    .getByRole("button", { name: "重新解析并预览", exact: true })
+    .focus();
+  assert.equal(
+    await page.evaluate(() => document.activeElement?.textContent),
+    "重新解析并预览",
+  );
+  await page.keyboard.press("Tab");
+  assert.equal(
+    await page.evaluate(() => document.activeElement?.textContent),
+    "检查预览状态",
+  );
+  const reparseButton = previewPanel.getByRole("button", {
+    name: "重新解析并预览",
+    exact: true,
+  });
+  assert(await reparseButton.isEnabled());
+  await reparseButton.hover();
+  assert.notEqual(
+    await reparseButton.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    ),
+    "rgb(248, 250, 252)",
+    "primary hover must retain contrast",
+  );
+  await previewPanel
+    .getByRole("article", { name: "快照正文" })
+    .getByRole("button", { name: "指南", exact: true })
+    .click();
+  assert(await page.locator("#preview-block-preview-heading").isVisible());
+  await screenshot("preview-ready");
+  const previewRow = JSON.parse(
+    query(
+      `SELECT json_build_object('id',id,'publication',publication_id)::text FROM site_previews WHERE site_id='${site.siteId}' ORDER BY created_at DESC LIMIT 1`,
+    ),
+  );
+  const previewURL =
+    base + "/sites/" + site.siteId + "/previews/" + previewRow.id;
+  const previewResponse = await contractFetch(previewURL, { headers: auth });
+  assert.equal(previewResponse.status, 200);
+  const previewJSON = await previewResponse.json();
+  assert.equal(
+    createPublicationValidator().validate(previewJSON.snapshot.manifest)
+      .verdict,
+    "valid",
+  );
+  await previewPanel
+    .getByRole("button", { name: "创建此预览的构建", exact: true })
+    .click();
+  await previewPanel.getByText("已创建构建", { exact: false }).waitFor();
+  assert.equal(
+    query(
+      `SELECT publication_id FROM publication_builds WHERE publication_id='${previewRow.publication}'`,
+    ),
+    previewRow.publication,
+  );
+  const previewReadPattern = "**/api/v1/sites/*/previews/" + previewRow.id;
+  await page.route(previewReadPattern, (route) => route.abort());
+  await previewPanel
+    .getByRole("button", { name: "检查预览状态", exact: true })
+    .click();
+  await previewPanel
+    .getByText("当前预览尚未重新验证", { exact: false })
+    .waitFor();
+  assert(
+    await previewPanel
+      .getByRole("button", { name: "创建此预览的构建", exact: true })
+      .isDisabled(),
+  );
+  await screenshot("preview-network-error");
+  await page.unroute(previewReadPattern);
+  await previewPanel
+    .getByRole("button", { name: "检查预览状态", exact: true })
+    .click();
+  await previewPanel
+    .getByText("解析有效 · 预览就绪", { exact: true })
+    .waitFor();
+  const assetMeta = await contractFetch(base + "/assets/" + previewAssetId, {
+    headers: auth,
+  });
+  assert.equal(
+    (
+      await contractFetch(base + "/assets/" + previewAssetId, {
+        method: "PATCH",
+        headers: { ...auth, "If-Match": assetMeta.headers.get("etag") ?? "" },
+        body: JSON.stringify({ defaultAltText: "素材说明已更新" }),
+      })
+    ).status,
+    200,
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await previewPanel
+    .getByText("草稿预览已过期，请重新解析", { exact: true })
+    .waitFor();
+  assert(
+    await previewPanel
+      .getByRole("button", { name: "创建此预览的构建", exact: true })
+      .isDisabled(),
+  );
+  assert.equal(
+    (
+      await contractFetch(previewURL + "/builds", {
+        method: "POST",
+        headers: { ...auth, "Idempotency-Key": "preview-browser-stale-123" },
+        body: "{}",
+      })
+    ).status,
+    409,
+  );
+  await screenshot("preview-stale");
+  await previewPanel
+    .getByRole("button", { name: "重新解析并预览", exact: true })
+    .click();
+  await previewPanel
+    .getByText("解析有效 · 预览就绪", { exact: true })
+    .waitFor();
+  assert.notEqual(
+    query(
+      `SELECT id FROM site_previews WHERE site_id='${site.siteId}' ORDER BY created_at DESC LIMIT 1`,
+    ),
+    previewRow.id,
+  );
+  // Reparse failure must retain the old read-only view without build eligibility.
+  const forBlocked = await contractFetch(base + "/sites/" + site.siteId, {
+    headers: auth,
+  });
+  previewDraft.accessMode = "restricted";
+  await contractFetch(base + "/sites/" + site.siteId + "/draft", {
+    method: "PUT",
+    headers: { ...auth, "If-Match": forBlocked.headers.get("etag") ?? "" },
+    body: JSON.stringify(previewDraft),
+  });
+  await previewPanel
+    .getByRole("button", { name: "重新解析并预览", exact: true })
+    .click();
+  await previewPanel.getByText("访问模式受限", { exact: false }).waitFor();
+  assert(
+    await previewPanel
+      .getByRole("button", { name: "创建此预览的构建", exact: true })
+      .isDisabled(),
+  );
+  await previewPanel
+    .getByText("预览固定正文与素材；保存草稿不会改变此页。", { exact: true })
+    .waitFor();
+  await screenshot("preview-failed-refresh");
+  const forUnblocked = await contractFetch(base + "/sites/" + site.siteId, {
+    headers: auth,
+  });
+  previewDraft.accessMode = "public";
+  await contractFetch(base + "/sites/" + site.siteId + "/draft", {
+    method: "PUT",
+    headers: { ...auth, "If-Match": forUnblocked.headers.get("etag") ?? "" },
+    body: JSON.stringify(previewDraft),
+  });
+  await previewPanel
+    .getByRole("button", { name: "重新解析并预览", exact: true })
+    .click();
+  await previewPanel
+    .getByText("解析有效 · 预览就绪", { exact: true })
+    .waitFor();
+  await previewPanel.getByLabel("预览语言", { exact: true }).selectOption("en");
+  await screenshot("preview-locale");
+  await previewPanel
+    .getByLabel("预览语言", { exact: true })
+    .selectOption("zh-CN");
+  for (const width of [1440, 1024, 768]) {
+    await page.setViewportSize({ width, height: 1000 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await screenshot("preview-" + width);
+  }
+  await previewPanel
+    .getByRole("button", { name: "切换移动预览", exact: true })
+    .click();
+  await screenshot("preview-mobile");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  assert.equal(
+    query(
+      `SELECT coalesce(current_publication_id,'none') FROM sites WHERE id='${site.siteId}'`,
+    ),
+    "none",
+  );
+  console.log(
+    "PASS: P3-T007 real preview reader, fixed Snippet/PNG and AltText, escaped text, empty/loading/blocking/error/expiry/reparse, guarded exact build, language/keyboard/mobile and 3 widths; current pointer unchanged.",
+  );
   // Viewer admission matches the sources read: the whole tab is refused.
   await openAs("sites?siteId=" + site.siteId, viewer.bearerToken);
   await page
@@ -1469,6 +1833,13 @@ try {
   await page.getByText("当前账号无访问权限", { exact: true }).waitFor();
   await screenshot("snap-forbidden");
   await screenshot("build-forbidden");
+  await page.getByRole("button", { name: "预览与解析", exact: true }).click();
+  await page.getByText("当前账号无权执行此操作。", { exact: true }).waitFor();
+  assert.equal(
+    await page.getByRole("article", { name: "快照正文" }).count(),
+    0,
+  );
+  await screenshot("preview-forbidden");
   await openAs("sites?siteId=" + site.siteId);
   await page
     .getByRole("heading", { name: "P3 真实帮助中心", exact: true })

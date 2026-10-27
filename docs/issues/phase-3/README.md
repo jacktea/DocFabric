@@ -4,6 +4,8 @@
 
 本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001～P3-T006 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（6/14）；其余任务仍为 outline / Planned，按各次授权逐项执行。状态始终以注册表为准。
 
+2026-10-27：P3-T007 草稿预览与过期检测 Review（实现与验证完成，待单独自审）；OpenAPI 0.18.0 / 76 操作，迁移 0022（22 份 / 60 表）。独立受限预览、实时过期判定、服务端过期构建拦截和固定素材字节；见 [证据](../evidence/P3-T007.md)。P3-T008 只准备交接，未启动。
+
 2026-10-27：P3-T006 Outbox 构建任务与候选制品 Done / self_review_passed（单独自审，非独立审查）——OpenAPI 0.17.0 / 72 操作，迁移 0021（21 份 / 58 表），选择性 Worker 消费构建事件、固定快照/资源 ZIP、持久 inbox、失败重试与管理端下载；自审修复投递重试耗尽后的永久活动状态，真实 Worker/集成与根检查复验通过。成功仍待激活；详见 [证据](../evidence/P3-T006.md)。P3-T007 仅准备交接，未启动。
 
 2026-10-25：P3-T005 不可变 Publication 快照生成交付——OpenAPI 0.16.0 / 68 操作新增快照创建/列表/详情（39 路径），迁移 0020（20/53 表）写后不可变 `publications` 行，ADR-021 漏斗物化为 Manifest V1（精确批准修订/显式回退/归档排除）、navNode 与主题降维、逐块依赖固定、restricted/fallback≠default/Audience 风险前置 422 门禁，真实 manifest 经正式 Ajv 快照完整性校验，全部真实 Core 实测；证据见 [P3-T005](../evidence/P3-T005.md)。

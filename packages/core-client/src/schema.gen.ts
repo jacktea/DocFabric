@@ -999,10 +999,132 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/sites/{siteId}/previews": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * createSitePreview (P3-T007)
+     * @description Current Project administrator or current Site owner only. Rechecks authorization; expiry is derived under the Core locks. No public link or activation.
+     */
+    post: operations["createSitePreview"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/previews/{previewId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        previewId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * getSitePreview (P3-T007)
+     * @description Current Project administrator or current Site owner only. Rechecks authorization; expiry is derived under the Core locks. No public link or activation.
+     */
+    get: operations["getSitePreview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/previews/{previewId}/builds": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        previewId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * createSitePreviewBuild (P3-T007)
+     * @description Current Project administrator or current Site owner only. Rechecks authorization; expiry is derived under the Core locks. No public link or activation.
+     */
+    post: operations["createSitePreviewBuild"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/previews/{previewId}/assets/{assetId}/content": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        previewId: components["schemas"]["Id"];
+        assetId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * getSitePreviewAssetContent (P3-T007)
+     * @description Current Project administrator or current Site owner only. Rechecks authorization; expiry is derived under the Core locks. No public link or activation.
+     */
+    get: operations["getSitePreviewAssetContent"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    CreateSitePreview: Record<string, never>;
+    PreviewStaleProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:preview-stale";
+      /** @constant */
+      title: "Draft preview is stale";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "PREVIEW_STALE";
+      traceId: components["schemas"]["Id"];
+    };
+    /** @description Immutable snapshot plus live expiry. Replay preserves identity but recomputes expiry. Any Project editorial content change conservatively expires the preview; Project defaults and new builds do not. */
+    SitePreview: {
+      previewId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      publicationId: components["schemas"]["Id"];
+      /** Format: date-time */
+      createdAt: string;
+      createdByUserId: components["schemas"]["Id"];
+      stale: boolean;
+      staleReasons: (
+        | "site_changed"
+        | "content_changed"
+        | "authorization_changed"
+        | "archived"
+      )[];
+      snapshot: components["schemas"]["PublicationSnapshotDetail"];
+    };
     BuildNotReadyProblem: {
       /** @constant */
       type: "urn:docfabric:problem:build-not-ready";
@@ -5009,6 +5131,150 @@ export interface operations {
           "application/problem+json": components["schemas"]["BuildNotReadyProblem"];
         };
       };
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  createSitePreview: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateSitePreview"];
+      };
+    };
+    responses: {
+      /** @description Authenticated immutable draft preview; never activates a Site */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SitePreview"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getSitePreview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        previewId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authenticated immutable draft preview; never activates a Site */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SitePreview"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createSitePreviewBuild: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+        previewId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateSitePreview"];
+      };
+    };
+    responses: {
+      /** @description Authenticated immutable draft preview; never activates a Site */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationBuild"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Authenticated immutable draft preview; never activates a Site */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["CreationProblem"]
+            | components["schemas"]["PreviewStaleProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getSitePreviewAssetContent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        previewId: components["schemas"]["Id"];
+        assetId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authenticated immutable draft preview; never activates a Site */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssetVersionContent"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
       503: components["responses"]["StorageUnavailable"];
     };

@@ -1,0 +1,301 @@
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm build && pnpm --dir apps/admin-web test && node docs/issues/evidence/P3-T007-audit.mjs && git diff --check
+
+> @docfabric/workspace@ build /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/toolchain.mjs build
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+vite v6.2.0 building for production...
+transforming...
+✓ 156 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                   0.98 kB │ gzip:   0.52 kB
+dist/assets/editor-C5Xu78xF.css                   9.46 kB │ gzip:   2.89 kB
+dist/assets/index-CrwDSOPu.css                   53.72 kB │ gzip:   9.56 kB
+dist/assets/EditorDialog-CnN2cNG6.js              0.74 kB │ gzip:   0.51 kB
+dist/assets/siteService-BkQz_VaC.js               4.68 kB │ gzip:   1.83 kB
+dist/assets/projectAdminService-CysWJhqd.js       8.73 kB │ gzip:   3.28 kB
+dist/assets/ProjectSettingsView-ChhGemaU.js      13.83 kB │ gzip:   4.80 kB
+dist/assets/VersionManagementView-Ke7es3-c.js    16.46 kB │ gzip:   5.80 kB
+dist/assets/ProjectOverviewView-ha8NABRR.js      16.67 kB │ gzip:   5.91 kB
+dist/assets/MembersPermissionsView-Dl9BHLAf.js   17.40 kB │ gzip:   6.29 kB
+dist/assets/SnippetEditorView-C9FAmqWX.js        18.46 kB │ gzip:   6.43 kB
+dist/assets/SnippetManagementView-BwjdTMpE.js    22.62 kB │ gzip:   7.39 kB
+dist/assets/SiteManagementView-Te_JWPPt.js       88.06 kB │ gzip:  27.64 kB
+dist/assets/DocumentEditor-CXioOAdf.js          126.37 kB │ gzip:  38.27 kB
+dist/assets/editor-Bwl0-eTK.js                  472.47 kB │ gzip: 116.32 kB
+dist/assets/index-ZOV5wq7m.js                   535.69 kB │ gzip: 149.76 kB
+✓ built in 1.41s
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/site-renderer@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer
+> astro build
+
+12:11:39 [content] Syncing content
+12:11:39 [content] Synced content
+12:11:39 [types] Generated 13ms
+12:11:39 [build] output: "static"
+12:11:39 [build] mode: "static"
+12:11:39 [build] directory: /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer/dist/
+12:11:39 [build] Collecting build info...
+12:11:39 [build] ✓ Completed in 17ms.
+12:11:39 [build] Building static entrypoints...
+12:11:39 [vite] ✓ built in 260ms
+12:11:39 [build] ✓ Completed in 273ms.
+
+ generating static routes 
+12:11:39 ▶ src/pages/[...slug].astro
+12:11:39   ├─ /en/v1/getting-started/index.html (+3ms) 
+12:11:39   ├─ /en/v1/user-guide/index.html (+1ms) 
+12:11:39   ├─ /en/v1/create-user/index.html (+1ms) 
+12:11:39   ├─ /zh-CN/v1/getting-started/index.html (+1ms) 
+12:11:39   ├─ /zh-CN/v1/user-guide/index.html (+0ms) 
+12:11:39   ├─ /zh-CN/v1/create-user/index.html (+0ms) 
+12:11:39   └─ /en/v1/api-users/index.html (+1ms) 
+12:11:39 ▶ src/pages/index.astro
+12:11:39   └─ /index.html (+1ms) 
+12:11:39 ✓ Completed in 11ms.
+
+12:11:39 [build] 8 page(s) built in 307ms
+12:11:39 [build] Complete!
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/core-client run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/core-client@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/packages/core-client
+> tsc
+
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-tiptap run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/kdoc-tiptap@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-tiptap
+> tsc
+
+RUN go build ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)
+
+> @docfabric/admin-web@0.0.0 test /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> node --experimental-strip-types --test src/tests/*.test.ts
+
+✔ Asset: Library listing, filtering, search and cursor pagination isolated by Project (9.312ms)
+✔ Asset: Upload creates identity and immutable version 1 with default AltText (1.162ms)
+✔ Asset: Replacement appends new immutable version without modifying prior versions (1.144208ms)
+✔ Asset: AltText separation — default AltText vs node override independence and ETag concurrency (0.7075ms)
+✔ Asset: Citation queries return referencing documents and publications with locked snapshot version (0.287084ms)
+✔ Asset: HttpAssetService formats requests and headers according to OpenAPI 0.11.0 contract (18.110667ms)
+✔ Asset: Citation counts are correctly resolved per-asset across list/grid views and reflect immutability upon replacement (0.194417ms)
+✔ Asset: Editor image node AltText inheritance vs explicit override invariants (0.100084ms)
+✔ AssetPreview: isImageMediaType routes image/* to real preview and other types to icon placeholder (0.325333ms)
+✔ AssetPreview: base64ToBlob preserves exact bytes and media type (shared with the download path) (0.403625ms)
+✔ AssetPreview: store dedupes concurrent loads of one immutable version and revokes on the last release (0.2815ms)
+✔ AssetPreview: release before acquire (unmount during load) never drops a live reference (0.082917ms)
+✔ AssetPreview: failed loads (401/403/network) are not cached and the next load retries (0.187834ms)
+✔ AssetPreview: store exposes mediaType so non-image versions keep the icon placeholder (0.089ms)
+✔ Block transform: the submenu covers exactly the ten frozen baseline shapes and only real block kinds are convertible (0.636625ms)
+✔ Block transform: paragraph↔heading keeps the exact inline content (marks included) and the original block id (0.199959ms)
+✔ Block transform: list retypes keep item ids and nesting; ordered start survives; taskItem checked is a recorded loss and new task items start unchecked (0.137042ms)
+✔ Block transform: quote↔callout keeps content; the callout kind is managed (quote→callout defaults info, callout→quote drops the carrier-less attr) (0.061375ms)
+✔ Block transform: text targets flatten lists/containers keeping inline content and inner ids; code targets flatten to plain text and keep non-text siblings (0.184333ms)
+✔ Block transform: list targets wrap inner blocks one item each (heading demotes to a paragraph); container targets hoist list item bodies with ids intact (0.102542ms)
+✔ Block id stability: running the real editor plugins, the first replacement inherits the source id and every new inner node gets a fresh unique id (3.675583ms)
+✔ Block id stability: undo-safe shape — a converted block converted again keeps one stable id through the whole chain (0.4ms)
+✔ KDoc legality: every source×target conversion path round-trips through the Adapter and the editor schema (19.524792ms)
+✔ KDoc legality: converted empty code blocks stay legal (codeText requires minLength 1, empty runs are omitted) (0.293375ms)
+✔ Block highlight: the flash is an editor-state node decoration that follows the block through doc changes and never enters the document (0.536834ms)
+✔ Block links: the deep-link shape anchors document+locale+block, appends demo=editor only for fixture sessions and coexists with mode=preview (0.208125ms)
+✔ Insert menu: the three heading levels are offered directly and map onto the wire heading type with an exact level (0.912083ms)
+✔ UI pins: the block menu wires the convert submenu, the copy-link toast, the skip-disabled keyboard nav and the temporary highlight styles (1.185834ms)
+✔ Callout: the editor schema carries all four KDoc kinds and defaults to info (0.562834ms)
+✔ Callout: switching kind is one setNodeMarkup transaction that changes the doc immediately (1.149666ms)
+✔ Callout: KDoc round trip keeps the kind for all four schema kinds (1.69925ms)
+✔ Callout: unknown and missing kinds stay KDoc schema errors (no new enum) (0.217292ms)
+✔ Callout: editor.css styles all four kinds offline and the quote style stands alone (0.368666ms)
+✔ Editor: archive waits for latest edits made during an earlier pending save (9.76175ms)
+✔ Editor: membership switches preserve draft object, content, identity and do no I/O (0.8335ms)
+✔ Editor: Adapter round trip rejects unsafe nodes before replacing the draft (5.404917ms)
+✔ Editor: serialized saves retain edits typed while a request is pending and use the new ETag (0.690625ms)
+✔ Editor: conflict preserves local content and concurrency basis, blocks repeated autosave (0.5245ms)
+✔ Editor: submit saves first, freezes exact content and posts only that Revision (1.025166ms)
+✔ Editor: uncertain submit retries the same immutable target and idempotency key (0.343334ms)
+✔ Editor: archive and viewer are read-only, and archive action freezes further writes (0.595416ms)
+✔ Editor: HTTP adapter uses formal paths, explicit approval basis, separate ETags and idempotency (9.945167ms)
+✔ Editor: HTTP errors do not fall back to fixture and missing strong ETag fails closed (0.409ms)
+✔ Editor: Audience updates among 5 valid values, dirty flag, and invalid audience rejection (0.317834ms)
+✔ Editor: Applicable product versions addition, deduplication, removal, and draft persistence (0.276209ms)
+✔ Editor: Collection membership updates atomically with If-Match ETag without creating revisions (0.664417ms)
+✔ Editor: Multiple Locale variants maintain single document identity and acknowledge contract gap (0.134167ms)
+✔ Editor: References in document handle Image AltText semantics and Snippet exact approved revision (0.739916ms)
+✔ Document Management: Single row per Document Identity (no duplication by locale or collection) (0.749208ms)
+✔ Document Management: Strict editorial states and 'published' prohibition (0.354958ms)
+✔ Document Management: Collection filter strictly requires Space filter (0.106667ms)
+✔ Document Management: Multi-dimensional search, filter and state matrix counts (0.121292ms)
+✔ Document Management: Create document rules (owning space required, collection optional, draft only) (0.191666ms)
+✔ HttpDocumentService: aggregate list reads the real contract operations with permission-safe payloads (17.381417ms)
+✔ HttpDocumentService: my-documents caliber is ownerUserId === requesting principal (2.185458ms)
+✔ HttpDocumentService: collection filter strictly requires a Space filter and timestamp views are honestly unavailable (0.291167ms)
+✔ HttpDocumentService: createDocument posts the formal CreateDocument body with Idempotency-Key (0.916583ms)
+✔ documentHttpError: safe read semantics per status without leaking resources (0.100959ms)
+✔ adaptCoreDocumentToItem: single row per identity, primary collection marked, honest unavailable calibers (0.105167ms)
+✔ Recovery: authorized reload prompts without replacing server draft; restore and explicit save clear only consumed records (8.39825ms)
+✔ Recovery: cache keys isolate source, organization, project, principal, document and locale; malformed data fails closed (2.095166ms)
+✔ Recovery: independent tab generations survive another tab save/discard and stale removal (1.265417ms)
+✔ Recovery: a write interleaved with consuming an old entry cannot erase the newer input (2.171792ms)
+✔ Recovery: quota or disabled storage keeps in-memory input and reports persistence failure (0.456ms)
+✔ Recovery: confirmed discard retires persistence so late editor teardown cannot recreate the discarded cache (0.477ms)
+✔ Recovery: offline and reconnect require comparison; transient failure can retry original basis (1.888208ms)
+✔ Recovery: 409/412 cannot be bypassed by metadata changes or retry; changed approved basis prohibits comparison/save (1.072583ms)
+✔ Recovery: old save acknowledgements retain newer input/cache generation then advance the ETag for next save (0.86125ms)
+✔ Recovery: unauthorized or mismatched comparison and archived/viewer restore never authorize writes (1.186166ms)
+✔ Recovery diff: stable IDs retain added/removed/marks/attributes/order and render safe line changes (0.668125ms)
+✔ Recovery: comparison cannot bypass invalid live editor content (0.527ms)
+✔ Hub & Shell Architectural Invariants from Decisions & State Acceptance Matrix (1.313292ms)
+✔ ImageDisplay: AltText three semantics map to alt + source (0.589375ms)
+✔ ImageDisplay: session record pins (blockId, assetId, version) and never crosses assets (0.094625ms)
+✔ ImageDisplay: pinned version wins over asset currentVersion and renders real bytes (0.645ms)
+✔ ImageDisplay: without a session record the caliber falls back to the asset latest version (0.1275ms)
+✔ ImageDisplay: explicit empty AltText stays decorative on the img alt (0.099166ms)
+✔ ImageDisplay: unreachable assets resolve to honest placeholders, never images (0.235417ms)
+✔ ImageDisplay: concurrent/duplicate reads of one immutable version hit the content endpoint once (0.115666ms)
+✔ ImageDisplay: editor schema keeps image attributes exactly id/assetId/altText and only image gets a NodeView (0.202458ms)
+✔ ImageDisplay: KDoc round trip keeps only assetId/altText and rejects src/version persistence (0.992375ms)
+✔ viewStateKind: 加载优先于错误与空态（互斥呈现的第一优先级） (0.360166ms)
+✔ viewStateKind: 错误优先于空态与数据 (0.055792ms)
+✔ viewStateKind: 无数据时区分筛选无结果与首次空数据 (0.043ms)
+✔ viewErrorKind: 401 → auth_required（原型 E1） (0.056125ms)
+✔ viewErrorKind: 403 → forbidden 且文案不泄露资源路径/名称/计数（原型 E2） (0.090167ms)
+✔ viewErrorKind: 无 status / 其他 status → generic (0.048791ms)
+✔ viewErrorCopy: auth_required 使用登录引导标题 (0.053792ms)
+✔ errorStatus/errorMessage: 结构化字段与 Error 消息提取 (0.047125ms)
+✔ viewErrorFrom: 保留原始 err 供拒绝态分流，message 用于行内 banner (0.055958ms)
+✔ isFocusableElement: 按钮/链接/输入可聚焦，disabled/hidden/tabindex=-1 排除 (0.110833ms)
+✔ Organization vs Project Scope Isolation Invariants (0.346ms)
+✔ P2-T012: role→action matrix mirrors ADR-010 exactly with four default roles only (1.242167ms)
+✔ P2-T012: project scope view is the actor's server-derived synthesis per role (0.518459ms)
+✔ P2-T012: inherit Space inherits the project role; restricted Space needs a direct grant except for administrators (0.215459ms)
+✔ P2-T012: Space direct grants supplement inheritance; removing the grant keeps the inherited role (4.852792ms)
+✔ P2-T012: custom Document blocks ordinary inheritance and uses only Document grants; administrators keep governance (0.189708ms)
+✔ P2-T012: explicit action check returns 200 when allowed, 403 when visible but insufficient, 422 for unknown action (0.117458ms)
+✔ P2-T012: updatePermissions requires manage_permissions (viewer 403 from the server, not hidden), If-Match 428/412, and rotates the ETag through the generation (0.221ms)
+✔ P2-T012: last eligible Project administrator cannot be removed or demoted (409 LAST_ADMINISTRATOR) until a spare is promoted (0.184084ms)
+✔ P2-T012: self-removal of a non-last administrator is acknowledged with an empty-actions view (0.096959ms)
+✔ P2-T012: mode changes are explicit per scope; Project mode is immutable; admission validates the target user (0.306ms)
+✔ P2-T012: archived Space/Project freeze permission writes while reads stay open; outsiders get the masked 404 before any write check (0.136375ms)
+✔ P2-T012: HTTP service composes the two formal operations with scope query, If-Match and problem mapping (19.181417ms)
+✔ P2-T014: pending-review aggregation keeps only open in_review variants with exact revisions (4.931916ms)
+✔ P2-T014: each (document, locale) variant is one pending-review row (0.102125ms)
+✔ P2-T014: counts cover frozen capabilities only; FAQ/API/members stay explicitly null (0.105584ms)
+✔ P2-T014: site region is exactly three fixed not-open slots without pseudo data (0.076417ms)
+✔ P2-T014: aggregate resolves the default version key and never invents one (0.131583ms)
+✔ P2-T014: fixture aggregate mirrors the frozen caliber (site slots not open, pending from documents only) (0.202791ms)
+✔ P2-T014: HTTP service paginates every list fully and aggregates counts (18.1895ms)
+✔ P2-T014: HTTP read errors carry honest read semantics and no resource paths in messages (0.54425ms)
+✔ P2-T014: the overview view reuses shared states and never renders pseudo publication data (0.349125ms)
+✔ Core API adaptCoreProject domain model to UI view model mapping (0.935583ms)
+✔ ProjectService: Template blank constraint and permanent type invariant (0.333292ms)
+✔ ProjectService: Search, Filtering, and Sorting logic (4.973542ms)
+✔ P2-T011: version key shape is enforced before any request is composed (0.873209ms)
+✔ P2-T011: one-way status machine mirrors ADR-013 exactly (0.308375ms)
+✔ P2-T011: default candidates exclude archived versions (archived can never become default) (0.079083ms)
+✔ P2-T011: fixture rejects duplicate keys in the same Project with 409 VERSION_KEY_EXISTS (0.246375ms)
+✔ P2-T011: fixture create is idempotent — exact replay returns the same version, changed body is 409 (0.9855ms)
+✔ P2-T011: status advance rotates ETag, stale If-Match is 412, missing is 428 (0.178375ms)
+✔ P2-T011: reverse transitions are 422 and archived versions are a frozen terminal (409) with reads intact (0.10675ms)
+✔ P2-T011: archiving the current default is 422 until the default is cleared (0.131083ms)
+✔ P2-T011: updateProject rejects archived default candidates with 422 /defaultProductVersionId (0.128083ms)
+✔ P2-T011: settings dirty/diff sends only changed fields and cancel restores the server representation (0.852083ms)
+✔ P2-T011: stale settings save is 412 and non-admin governance is 403 (0.255709ms)
+✔ P2-T011: project archive is a one-way explicit command; archived project freezes version and settings writes with reads intact (0.210041ms)
+✔ P2-T011: HttpProjectAdminService composes formal contract requests and maps problem codes (14.069834ms)
+✔ P2-T011: adminHttpError surfaces pointer-specific validation hints (0.085291ms)
+✔ S1 HttpProjectService: real list/create/get and 401/403 refusals (16.797292ms)
+✔ S2 HttpSpaceService: honest list/summary, If-Match 412 and archived 409 (2.839833ms)
+✔ S3 HttpAssetService: no fabricated metadata/citations; 403 and 412 (0.491583ms)
+✔ S4 HttpSnippetService: loaded-page totals, 403/412/409 write refusals (0.41125ms)
+✔ RevisionFullText: the full-text pipeline renders exactly the immutable revision's own body blocks (fixture count parity) (0.93775ms)
+✔ RevisionFullText: deep-link view parsing — view=full selects full text, absence keeps diff, revision=1 without a base is a valid full-text target (0.146083ms)
+✔ RevisionFullText: neutral block-type labels for the full-text cards (0.05175ms)
+✔ RevisionReview: loads exact immutable Revision; subsequent WorkingCopy edits do NOT move or modify review target (3.153416ms)
+✔ RevisionReview: calculates structured block difference and line-level diff between base and review target (0.36525ms)
+✔ RevisionReview: approve action transitions in_review -> approved, updates approvedRevision and records decision (3.291791ms)
+✔ RevisionReview: return action requires nonblank reason; empty reason rejected; valid reason returns to draft (0.508209ms)
+✔ RevisionReview: viewer lacking approve permission cannot approve or return (0.235583ms)
+✔ RevisionReview: stale ETag or conflict rejects editorial action and preserves session state (1.522584ms)
+✔ RevisionReview: HttpEditorService getRevision and getEditorial send formal queries and headers (20.052458ms)
+✔ RevisionReview: compareRevisions and lineDiff handle null/undefined properties and missing block IDs without crashing (0.190292ms)
+✔ P3-T003: tree helpers keep node identity stable and never mutate (0.699875ms)
+✔ P3-T003: insert appends under the parent and move covers up/down/indent/outdent (0.197334ms)
+✔ P3-T003: draft issues block duplicate routes, the reserved home route and bounds (0.921375ms)
+✔ P3-T003: convertToManual materializes generated children as manual pages (0.1395ms)
+✔ P3-T003: resolution indexes, conflicts, lost sources and palette dedupe (0.167208ms)
+✔ P3-T003: slugify keeps routes representable and never returns empty (0.096209ms)
+✔ preview adapters reject executable links and never interpolate credentials (0.362625ms)
+✔ preview commands preserve exact identities and server expiry refusal (11.678833ms)
+✔ summary rows expose every stored counter verbatim (0.352ms)
+✔ issue labels map the closed pointer vocabulary and never drop unknowns (0.272958ms)
+✔ snapshot keys stay in the idempotency-key shape across sites (0.089ms)
+✔ manifest outline reads only real manifest fields (0.3305ms)
+✔ P3-T002: only Space/Collection kinds are open; FAQ/API stay explicit closed entries (0.548792ms)
+✔ P3-T002: scope labels resolve Space and Collection names without inventing scopes (0.081833ms)
+✔ P3-T002: archived Spaces resolve to zero candidates and say so loudly (0.091709ms)
+✔ P3-T002: funnel rows keep hide vs fallback distinguishable and every fallback counted (0.105584ms)
+✔ P3-T002: dirty comparison is order- and shape-sensitive on the wire payload (0.110125ms)
+✔ theme tokens resolve overrides over the frozen baseline with the follow-brand rule (0.586666ms)
+✔ contrast ratios match the contract fixtures exactly and grade thresholds (0.111917ms)
+✔ contrast report covers the fixed six pairs in contract order (0.119666ms)
+✔ override bookkeeping: count, equality and the closed key set (0.088792ms)
+✔ contrast summary names the binding figure and counts problems (0.187792ms)
+✔ preset labels resolve catalog keys and fall back to the raw key (0.04275ms)
+✔ Snippet: listing isolated by Project with search, status, usage filters and cursor pagination (6.35825ms)
+✔ Snippet: display state derives approved pointer, latest approved revision, dirty draft and archived lifecycle (0.233375ms)
+✔ Snippet: create opens one Locale with no approved revision; save rotates ETag even on identical input and guards basis (1.653041ms)
+✔ Snippet: freeze allocates max+1, keeps revisions immutable and never approves (0.543875ms)
+✔ Snippet: approval is an explicit one-time pair on an exact revision; pointer moves; history untouched (0.263ms)
+✔ Snippet: archive is one-way, freezes all writes in every Locale and keeps reads/references valid; replay succeeds (0.221916ms)
+✔ Snippet: reference occurrences pin exact revisions; upgrade candidates only target consumer WorkingCopy (0.204667ms)
+✔ Snippet: type label is a display derivation from the body's first block (0.051084ms)
+✔ Snippet: HTTP client issues contract-shaped requests (paths, If-Match, Idempotency-Key, locales) (9.88ms)
+✔ Space Management: Space list filtering, search and sorting (5.261416ms)
+✔ Space Management: Acceptance Criterion 1 — Single Document Identity across Multiple Collections (No Duplication) (0.510292ms)
+✔ Space Management: Acceptance Criterion 2 — Removing Membership vs Archiving Document semantic distinction (0.205167ms)
+✔ Space Management: Acceptance Criterion 3 — Collection has no ACL, Space Archive write restrictions strictly enforced (0.430875ms)
+✔ Space Management: If-Match ETag concurrency precondition protection (0.168875ms)
+✔ Space Management: Collection hierarchy invariants and cycle prevention (0.163208ms)
+✔ Space Management: Space permissions mode and direct grants management (1.040083ms)
+✔ Design Freeze & State Acceptance Matrix Invariants (0.648708ms)
+✔ P2-T018: fixture navigation keeps the working caliber and appends demo=editor with the Active Context membership (0.352708ms)
+✔ P2-T018: real-mode navigation is never polluted with demo=editor (0.061084ms)
+✔ P2-T018: read-only preview navigation requests mode=preview and keeps the membership context (0.052542ms)
+✔ P2-T018: navigation encodes identities and falls back to the default locale (0.048959ms)
+✔ P2-T018: the editor entry stays active for editable documents in an active Space (0.348625ms)
+✔ P2-T018: an archived document degrades the editor entry to the read-only hint (0.087667ms)
+✔ P2-T018: an archived Space freezes editing while reading stays available (0.070292ms)
+✔ P2-T018: mode=preview parses exactly and leaves other modes alone (0.847709ms)
+✔ P2-T018: exiting the preview drops only the mode param and keeps the editor route (0.337375ms)
+✔ P2-T018: exiting handles a leading mode param and an empty remaining query (0.217917ms)
+✔ Project Switcher Filtering & Search Logic (0.363333ms)
+✔ TaskList: toggleTaskItem flips checked at the item position and rejects other targets (1.688041ms)
+✔ TaskList: checked toggle joins the undo/redo history (0.395833ms)
+✔ TaskList: Enter splits a task item into an unchecked sibling (0.81225ms)
+✔ TaskList: the real Tab shortcut sinks a task item and Shift-Tab lifts it back (0.449959ms)
+✔ TaskList: Tab keeps listItem priority for bullet items and stays inert outside lists (0.190334ms)
+✔ TaskList: KDoc round trip keeps checked and nested lists with exact shapes (1.004625ms)
+✔ TaskList: a task item without checked is still rejected by the KDoc schema (0.177708ms)
+✔ TaskList: only taskItem among containers registers a NodeView (0.087292ms)
+ℹ tests 204
+ℹ suites 0
+ℹ pass 204
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 357.03125
+{"cwd":"/Users/xiaogang/github/jacktea/DocFabric","baseline":"a0010e210caf51d7888a76a18230a61160ee76ec","status":"Review","review":"pending","changedFiles":59,"protectedFiles":1367,"otherIssuesPreserved":101,"gatesPreserved":9,"historicalMigrationsPreserved":21,"totalMigrations":22,"operations":76}
+
+EXIT=0

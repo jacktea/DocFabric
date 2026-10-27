@@ -1,0 +1,12 @@
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm --dir apps/admin-web build
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+src/components/sites/PreviewReader.tsx(40,9): error TS2678: Type '"horizontalRule"' is not comparable to type '"attachment" | "blockquote" | "details" | "embed" | "table" | "image" | "text" | "tab" | "step" | "heading" | "paragraph" | "codeBlock" | "divider" | "bulletList" | "orderedList" | ... 13 more ... | "mention"'.
+src/components/sites/SitePreviewTab.tsx(111,31): error TS7006: Parameter 'reason' implicitly has an 'any' type.
+src/services/siteService.ts(5,35): error TS2339: Property 'SitePreview' does not exist on type '{ BuildNotReadyProblem: { type: "urn:docfabric:problem:build-not-ready"; title: "Build artifact is not ready"; status: 409; code: "BUILD_NOT_READY"; traceId: string; }; CreatePublicationBuild: { ...; }; ... 181 more ...; KDoc_link: { ...; }; }'.
+ ELIFECYCLE  Command failed with exit code 2.
+
+EXIT=2

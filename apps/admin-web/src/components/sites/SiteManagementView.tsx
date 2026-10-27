@@ -11,6 +11,7 @@ import {
 import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
 import { SiteNavigationTab } from "./SiteNavigationTab.tsx";
 import { SiteThemeTab } from "./SiteThemeTab.tsx";
+import { SitePreviewTab } from "./SitePreviewTab.tsx";
 import { SitePublicationTab } from "./SitePublicationTab.tsx";
 import { SiteSourcesTab } from "./SiteSourcesTab.tsx";
 import {
@@ -511,6 +512,7 @@ export function SiteManagementView({
                   ["sources", "内容来源"],
                   ["navigation", "导航"],
                   ["theme", "主题"],
+                  ["preview", "预览与解析"],
                   ["publications", "发布"],
                   ["settings", "设置"],
                 ].map(([id, label]) => (
@@ -541,6 +543,8 @@ export function SiteManagementView({
                 />
               ) : tab === "theme" ? (
                 <SiteThemeTab site={selected} />
+              ) : tab === "preview" ? (
+                <SitePreviewTab site={selected} />
               ) : tab === "publications" ? (
                 <SitePublicationTab site={selected} />
               ) : tab === "overview" ? (

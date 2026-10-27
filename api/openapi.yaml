@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.17.0
+  version: 0.18.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -2845,6 +2845,263 @@ paths:
             },
         },
     }
+  /sites/{siteId}/previews:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "post":
+        {
+          "tags": ["Sites"],
+          "operationId": "createSitePreview",
+          "summary": "createSitePreview (P3-T007)",
+          "description": "Current Project administrator or current Site owner only. Rechecks authorization; expiry is derived under the Core locks. No public link or activation.",
+          "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/CreateSitePreview" },
+                    },
+                },
+            },
+          "responses":
+            {
+              "201":
+                {
+                  "description": "Authenticated immutable draft preview; never activates a Site",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/SitePreview" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/CreationRejected" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+    }
+  /sites/{siteId}/previews/{previewId}:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+          {
+            "name": "previewId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getSitePreview",
+          "summary": "getSitePreview (P3-T007)",
+          "description": "Current Project administrator or current Site owner only. Rechecks authorization; expiry is derived under the Core locks. No public link or activation.",
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Authenticated immutable draft preview; never activates a Site",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/SitePreview" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+    }
+  /sites/{siteId}/previews/{previewId}/builds:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+          {
+            "name": "previewId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "post":
+        {
+          "tags": ["Sites"],
+          "operationId": "createSitePreviewBuild",
+          "summary": "createSitePreviewBuild (P3-T007)",
+          "description": "Current Project administrator or current Site owner only. Rechecks authorization; expiry is derived under the Core locks. No public link or activation.",
+          "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/CreateSitePreview" },
+                    },
+                },
+            },
+          "responses":
+            {
+              "201":
+                {
+                  "description": "Authenticated immutable draft preview; never activates a Site",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/PublicationBuild" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "Authenticated immutable draft preview; never activates a Site",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "oneOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/CreationProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/PreviewStaleProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+    }
+  /sites/{siteId}/previews/{previewId}/assets/{assetId}/content:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+          {
+            "name": "previewId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getSitePreviewAssetContent",
+          "summary": "getSitePreviewAssetContent (P3-T007)",
+          "description": "Current Project administrator or current Site owner only. Rechecks authorization; expiry is derived under the Core locks. No public link or activation.",
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Authenticated immutable draft preview; never activates a Site",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/AssetVersionContent",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "503": { "$ref": "#/components/responses/StorageUnavailable" },
+            },
+        },
+    }
 components:
   securitySchemes:
     bearerAuth:
@@ -3059,6 +3316,68 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/StorageUnavailableProblem" }
   schemas:
+    CreateSitePreview:
+      { "type": "object", "additionalProperties": false, "properties": {} }
+    PreviewStaleProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type": { "const": "urn:docfabric:problem:preview-stale" },
+            "title": { "type": "string", "const": "Draft preview is stale" },
+            "status": { "type": "integer", "const": 409 },
+            "code": { "const": "PREVIEW_STALE" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    SitePreview:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "previewId",
+            "siteId",
+            "projectId",
+            "publicationId",
+            "createdAt",
+            "createdByUserId",
+            "stale",
+            "staleReasons",
+            "snapshot",
+          ],
+        "description": "Immutable snapshot plus live expiry. Replay preserves identity but recomputes expiry. Any Project editorial content change conservatively expires the preview; Project defaults and new builds do not.",
+        "properties":
+          {
+            "previewId": { "$ref": "#/components/schemas/Id" },
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "publicationId": { "$ref": "#/components/schemas/Id" },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "createdByUserId": { "$ref": "#/components/schemas/Id" },
+            "stale": { "type": "boolean" },
+            "staleReasons":
+              {
+                "type": "array",
+                "uniqueItems": true,
+                "items":
+                  {
+                    "type": "string",
+                    "enum":
+                      [
+                        "site_changed",
+                        "content_changed",
+                        "authorization_changed",
+                        "archived",
+                      ],
+                  },
+              },
+            "snapshot":
+              { "$ref": "#/components/schemas/PublicationSnapshotDetail" },
+          },
+      }
     BuildNotReadyProblem:
       {
         "type": "object",

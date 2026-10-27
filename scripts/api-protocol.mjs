@@ -74,8 +74,24 @@ export function checkResponseSemantics(operation, status, input) {
         "asset content digest differs",
       );
     }
+    if (["createSitePreview", "getSitePreview"].includes(operation)) {
+      fail(
+        body.stale === body.staleReasons.length > 0,
+        "preview stale/reasons disagree",
+      );
+      for (const key of ["siteId", "projectId", "publicationId"])
+        fail(
+          body[key] === body.snapshot[key],
+          "preview snapshot identity mismatch",
+        );
+    }
     return errors;
   }
+  if (body.code === "PREVIEW_STALE")
+    fail(
+      operation === "createSitePreviewBuild",
+      "preview expiry on wrong operation",
+    );
   fail(body.status === status, "problem status differs from HTTP status");
   if (body.code === "INVALID_CURSOR")
     fail(operation.startsWith("list"), "cursor error on non-list");
@@ -96,6 +112,7 @@ export function checkResponseSemantics(operation, status, input) {
         "replaceAsset",
         "getAssetVersionContent",
         "getPublicationBuildContent",
+        "getSitePreviewAssetContent",
       ].includes(operation),
       "storage error on an operation that never touches object storage",
     );
@@ -155,8 +172,8 @@ export function checkResponseSemantics(operation, status, input) {
   return errors;
 }
 
-/** @param {any} api @param {any} exchange */
-export function validateExchange(api, exchange) {
+/** @param {any} api @param {any} exchange @param {ReturnType<typeof compileAPI>} [validator] */
+export function validateExchange(api, exchange, validator = compileAPI(api)) {
   const originalRequest = exchange.request;
   assert.deepEqual(
     Object.keys(exchange.response).sort(),
@@ -183,7 +200,6 @@ export function validateExchange(api, exchange) {
         : {}),
     },
   };
-  const validator = compileAPI(api);
   const { operationId, request, response } = exchange;
   assert(Object.hasOwn(routes, operationId), "Unknown protocol operation");
   const [path, method] =
@@ -206,6 +222,20 @@ export function validateExchange(api, exchange) {
     errors.push(...req.errors);
   if (!result.valid) return { valid: false, errors };
   const body = response.input.body;
+  if (response.status < 400 && operationId.includes("SitePreview")) {
+    if (body.siteId && body.siteId !== request.path?.siteId)
+      errors.push("preview Site mismatch");
+    if (
+      operationId === "getSitePreview" &&
+      body.previewId !== request.path?.previewId
+    )
+      errors.push("preview identity mismatch");
+    if (
+      operationId === "getSitePreviewAssetContent" &&
+      body.assetId !== request.path?.assetId
+    )
+      errors.push("preview Asset mismatch");
+  }
   const c = body.conflict;
   if (c) {
     if (
@@ -607,8 +637,8 @@ export function canonical(value) {
   return JSON.stringify(value);
 }
 
-/** @param {any} api @param {any} sequence */
-export function validateSequence(api, sequence) {
+/** @param {any} api @param {any} sequence @param {ReturnType<typeof compileAPI>} [validator] */
+export function validateSequence(api, sequence, validator = compileAPI(api)) {
   assert(
     ["cursor", "idempotency"].includes(sequence.kind),
     "Unknown sequence kind",
@@ -618,7 +648,7 @@ export function validateSequence(api, sequence) {
     "Missing sequence exchanges",
   );
   const errors = sequence.exchanges.flatMap(
-    (/** @type {any} */ e) => validateExchange(api, e).errors,
+    (/** @type {any} */ e) => validateExchange(api, e, validator).errors,
   );
   const first = sequence.exchanges[0];
   if (sequence.kind === "cursor") {
@@ -708,6 +738,7 @@ export function validateSequence(api, sequence) {
 
 /** @param {any} api @param {any} matrix */
 export function checkProtocolCases(api, matrix) {
+  const validator = compileAPI(api);
   assert.deepEqual(Object.keys(matrix).sort(), [
     "entries",
     "sequences",
@@ -737,8 +768,8 @@ export function checkProtocolCases(api, matrix) {
       "unknown protocol expectation",
     );
     const result = entry.kind
-      ? validateSequence(api, entry)
-      : validateExchange(api, entry);
+      ? validateSequence(api, entry, validator)
+      : validateExchange(api, entry, validator);
     assert.equal(
       result.valid,
       entry.expect === "valid",

@@ -168,9 +168,14 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|Events|KnowledgeCore)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|Events|KnowledgeCore)Integration",
     ],
-    { cwd: new URL("../backend", import.meta.url), env, encoding: "utf8" },
+    {
+      cwd: new URL("../backend", import.meta.url),
+      env,
+      encoding: "utf8",
+      maxBuffer: 64 << 20,
+    },
   );
   const validator = compileAPI(await loadOpenAPI());
   // The frozen Publication manifest validator (schema + snapshot-integrity
@@ -202,10 +207,14 @@ try {
       JSON.stringify({ capture, errors: validation.errors }),
     );
     if (
-      capture.operationId === "getSitePublication" &&
-      capture.status === 200
+      ["getSitePublication", "getSitePreview", "createSitePreview"].includes(
+        capture.operationId,
+      ) &&
+      [200, 201].includes(capture.status)
     ) {
-      const snapshot = publication.validate(capture.input.body.manifest);
+      const snapshot = publication.validate(
+        capture.input.body.manifest ?? capture.input.body.snapshot.manifest,
+      );
       assert(
         snapshot.verdict === "valid",
         JSON.stringify({

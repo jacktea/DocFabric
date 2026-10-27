@@ -1,0 +1,9 @@
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: git status --short --branch && git rev-parse HEAD && git remote -v && node docs/issues/evidence/P3-T006-audit.mjs
+## codex/phase-3-publishing
+a0010e210caf51d7888a76a18230a61160ee76ec
+origin	https://github.com/jacktea/DocFabric.git (fetch)
+origin	https://github.com/jacktea/DocFabric.git (push)
+{"cwd":"/Users/xiaogang/github/jacktea/DocFabric","baseline":"515de225cfc96c6e26bd3cbbba18fa56bc86718b","status":"Done","review":"self_review_passed","changedFiles":101,"protectedFiles":1300,"otherIssuesPreserved":101,"gatesPreserved":9,"historicalMigrationsPreserved":20,"totalMigrations":21,"operations":72}
+
+EXIT=0

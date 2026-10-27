@@ -1,0 +1,17 @@
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm build && pnpm codegen:check && pnpm --dir apps/admin-web test
+
+> @docfabric/workspace@ build /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/toolchain.mjs build
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+src/components/sites/SitePreviewTab.tsx(388,22): error TS2304: Cannot find name 'CSSProperties'.
+ ELIFECYCLE  Command failed with exit code 2.
+ ELIFECYCLE  Command failed with exit code 2.
+
+EXIT=2

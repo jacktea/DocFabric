@@ -1,0 +1,38 @@
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm --dir apps/admin-web build && node scripts/admin-sites-core.mjs
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+vite v6.2.0 building for production...
+transforming...
+✓ 156 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                   0.98 kB │ gzip:   0.52 kB
+dist/assets/editor-C5Xu78xF.css                   9.46 kB │ gzip:   2.89 kB
+dist/assets/index-CrwDSOPu.css                   53.72 kB │ gzip:   9.56 kB
+dist/assets/EditorDialog-G1CNACjR.js              0.74 kB │ gzip:   0.50 kB
+dist/assets/siteService-BkQz_VaC.js               4.68 kB │ gzip:   1.83 kB
+dist/assets/projectAdminService-CysWJhqd.js       8.73 kB │ gzip:   3.28 kB
+dist/assets/ProjectSettingsView-BnJohhMv.js      13.83 kB │ gzip:   4.80 kB
+dist/assets/VersionManagementView-2p2Tdp7z.js    16.46 kB │ gzip:   5.80 kB
+dist/assets/ProjectOverviewView-C5bKIOEK.js      16.67 kB │ gzip:   5.90 kB
+dist/assets/MembersPermissionsView-DlgTYfnr.js   17.40 kB │ gzip:   6.29 kB
+dist/assets/SnippetEditorView-CXuLe-Ny.js        18.46 kB │ gzip:   6.43 kB
+dist/assets/SnippetManagementView-BUSWAeF9.js    22.62 kB │ gzip:   7.39 kB
+dist/assets/SiteManagementView-D1Ms1xpO.js       86.86 kB │ gzip:  27.26 kB
+dist/assets/DocumentEditor-Crj4yfFM.js          126.37 kB │ gzip:  38.27 kB
+dist/assets/editor-CGqMJwxh.js                  472.47 kB │ gzip: 116.32 kB
+dist/assets/index-Ds29ByG5.js                   535.69 kB │ gzip: 149.75 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.60s
+PASS: P3-T006 actual Worker binary + browser queue, visible stages, success pending activation, failed storage, explicit retry, download, keyboard focus and 3 responsive widths; exact snapshot and active pointer preserved.
+PASS: P3-T007 real preview reader, fixed Snippet/PNG and AltText, escaped text, empty/loading/blocking/error/expiry/reparse, guarded exact build, language/keyboard/mobile and 3 widths; current pointer unchanged.
+PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; P3-T003 navigation build/save, dynamic read-only children, convert-to-manual, draft route-conflict blocking, 412 retention, lost-source state on uncovered references, viewer 403 and zero Space-structure mutation; P3-T004 theme token overrides with follow-brand link resolution, advisory contrast hints, desktop/mobile previews, saved with zero Site-draft/Publication mutation, 412 retention, unpublished-diff placeholder and viewer 403; P3-T005 snapshot generation with restricted-draft rejection, immutable storage (Ajv-validated manifest), zero Site-draft/pointer mutation, byte-stable under later approvals and viewer 403; 246 formal request/response exchanges; credentials omitted.
+
+EXIT=0

@@ -166,6 +166,13 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	}
 	var response *projectResponse
 	switch operation {
+	case "site-preview-create":
+		response, err = s.createPreview(id)
+	case "site-preview-get", "site-preview-build":
+		response, err = s.getPreview(id, request.(string), operation == "site-preview-build")
+	case "site-preview-asset":
+		ids := request.([]string)
+		response, err = s.previewAsset(id, ids[0], ids[1])
 	case "publication-build-create":
 		response, err = s.createBuild(id, request.(string))
 	case "publication-build-list":

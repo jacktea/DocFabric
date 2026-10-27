@@ -1,0 +1,167 @@
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm --dir apps/admin-web build && node scripts/admin-sites-core.mjs
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+vite v6.2.0 building for production...
+transforming...
+✓ 156 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                   0.98 kB │ gzip:   0.52 kB
+dist/assets/editor-C5Xu78xF.css                   9.46 kB │ gzip:   2.89 kB
+dist/assets/index-CrwDSOPu.css                   53.72 kB │ gzip:   9.56 kB
+dist/assets/EditorDialog-DJeHAmJS.js              0.74 kB │ gzip:   0.50 kB
+dist/assets/siteService-BkQz_VaC.js               4.68 kB │ gzip:   1.83 kB
+dist/assets/projectAdminService-CysWJhqd.js       8.73 kB │ gzip:   3.28 kB
+dist/assets/ProjectSettingsView-BumbhMaI.js      13.83 kB │ gzip:   4.80 kB
+dist/assets/VersionManagementView-BgynjUlK.js    16.46 kB │ gzip:   5.80 kB
+dist/assets/ProjectOverviewView-BTHMqMNd.js      16.67 kB │ gzip:   5.90 kB
+dist/assets/MembersPermissionsView-C24dcuuq.js   17.40 kB │ gzip:   6.29 kB
+dist/assets/SnippetEditorView-1uwTagF3.js        18.46 kB │ gzip:   6.43 kB
+dist/assets/SnippetManagementView-BxdUmCJ4.js    22.62 kB │ gzip:   7.39 kB
+dist/assets/SiteManagementView-CVynYUTJ.js       86.85 kB │ gzip:  27.27 kB
+dist/assets/DocumentEditor-DIA__QHp.js          126.37 kB │ gzip:  38.27 kB
+dist/assets/editor-MQzJLglb.js                  472.47 kB │ gzip: 116.32 kB
+dist/assets/index-BQtJufNj.js                   535.69 kB │ gzip: 149.75 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.52s
+PASS: P3-T006 actual Worker binary + browser queue, visible stages, success pending activation, failed storage, explicit retry, download, keyboard focus and 3 responsive widths; exact snapshot and active pointer preserved.
+PAGE URL http://127.0.0.1:62429/#/project/airplm/sites?siteId=site_wDK-VYVq9w7oReoErOqyKTlbhSbawFtp2MXxmgec0_w
+PAGE TEXT DF
+智汇科技
+/
+AirPLM
+/
+发布站点
+⌘K
+LW
+李文华
+AP
+AirPLM
+v3.0
+智汇科技有限公司
+总览
+内容
+文档
+324
+FAQ
+48
+API 文档
+复用内容
+素材库
+知识与发布
+知识空间
+发布站点
+版本管理
+运营
+搜索
+访问分析
+管理
+成员与权限
+18
+项目设置
+帮助与文档
+李
+李文华 (WenHua)
+知识架构主管 · Admin
+P3 真实帮助中心
+
+独立发布渠道 · 草稿配置与当前 Publication 分离
+
+连接 Core API
+← 返回发布站点列表
+概览
+内容来源
+导航
+主题
+预览与解析
+发布
+设置
+访问与鉴权 · 未开放
+草稿预览与内容解析
+
+仅限授权账号查看 · 当前线上发布 尚无
+
+重新解析并预览
+检查预览状态
+创建此预览的构建
+
+解析有效 · 预览就绪
+
+预览不会发布，也不会覆盖站点草稿或当前线上内容。
+
+语言 
+zh-CN
+en
+页面 
+快速上手
+切换移动预览
+受限预览 · /zh-CN/collection-4/q2
+P3 真实帮助中心
+其他页面保存
+其他页面保存 / 管理员指南
+快速上手
+
+已批准修订 #1 · zh-CN
+
+快速上手
+站点内容解析结果
+
+prv_CvSS19DJYE4YpqfMTw03MBLMLxx9a07SQ4HJXTJySvU
+快照 pub_meM3HeDySj_-anl1hwcBl10oq9cRGnwxiaMwvvJEMaw
+2026/10/27 12:03:00
+
+来源引用（去重前）
+1
+候选文档（去重后）
+1
+可见文档
+2
+其中显式回退
+0
+隐藏记录
+0
+缺失目标语言
+0
+无已批准修订
+0
+产品版本不符
+0
+归档语言变体
+0
+归档空间排除
+0
+导航丢弃页面
+4
+导航树
+2
+固定 Snippet
+0
+固定素材版本
+0
+
+存在隐藏、回退、归档排除或导航丢弃告警，请核对解析结果。
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('region', { name: '草稿预览与解析', exact: true }).getByText('预览固定正文与素材；保存草稿不会改变此页。', { exact: true }) to be visible[22m
+
+    at /Users/xiaogang/github/jacktea/DocFabric/scripts/admin-sites-core.mjs:1504:70 {
+  log: [
+    "  - waiting for getByRole('region', { name: '草稿预览与解析', exact: true }).getByText('预览固定正文与素材；保存草稿不会改变此页。', { exact: true }) to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.12.0
+
+EXIT=1

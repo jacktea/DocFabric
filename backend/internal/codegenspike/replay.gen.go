@@ -2175,3 +2175,120 @@ func (s *Server) GetPublicationBuildContent(ctx context.Context, request coreapi
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) CreateSitePreview(ctx context.Context, request coreapi.CreateSitePreviewRequestObject) (coreapi.CreateSitePreviewResponseObject, error) {
+	e, err := prepare(ctx, "createSitePreview", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateSitePreview201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateSitePreview400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateSitePreview401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateSitePreview403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateSitePreview404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateSitePreview409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateSitePreview422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetSitePreview(ctx context.Context, request coreapi.GetSitePreviewRequestObject) (coreapi.GetSitePreviewResponseObject, error) {
+	e, err := prepare(ctx, "getSitePreview", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetSitePreview200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetSitePreview400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetSitePreview401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetSitePreview403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetSitePreview404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetSitePreview422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateSitePreviewBuild(ctx context.Context, request coreapi.CreateSitePreviewBuildRequestObject) (coreapi.CreateSitePreviewBuildResponseObject, error) {
+	e, err := prepare(ctx, "createSitePreviewBuild", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateSitePreviewBuild201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateSitePreviewBuild400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateSitePreviewBuild401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateSitePreviewBuild403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateSitePreviewBuild404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateSitePreviewBuild409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateSitePreviewBuild422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetSitePreviewAssetContent(ctx context.Context, request coreapi.GetSitePreviewAssetContentRequestObject) (coreapi.GetSitePreviewAssetContentResponseObject, error) {
+	e, err := prepare(ctx, "getSitePreviewAssetContent", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetSitePreviewAssetContent200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetSitePreviewAssetContent400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetSitePreviewAssetContent401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetSitePreviewAssetContent403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetSitePreviewAssetContent404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetSitePreviewAssetContent422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.GetSitePreviewAssetContent503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}

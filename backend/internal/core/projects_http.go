@@ -31,6 +31,10 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := strings.TrimPrefix(r.URL.Path, "/api/v1")
 		segment := strings.Split(strings.Trim(path, "/"), "/")
+		previews := len(segment) == 3 && segment[0] == "sites" && segment[2] == "previews" && r.Method == "POST"
+		previewSingle := len(segment) == 4 && segment[0] == "sites" && segment[2] == "previews" && r.Method == "GET"
+		previewBuild := len(segment) == 5 && segment[0] == "sites" && segment[2] == "previews" && segment[4] == "builds" && r.Method == "POST"
+		previewAsset := len(segment) == 7 && segment[0] == "sites" && segment[2] == "previews" && segment[4] == "assets" && segment[6] == "content" && r.Method == "GET"
 		projectSites := len(segment) == 3 && segment[0] == "projects" && segment[2] == "sites" && (r.Method == "GET" || r.Method == "POST")
 		siteSingle := len(segment) == 2 && segment[0] == "sites" && (r.Method == "GET" || r.Method == "PATCH")
 		siteDraft := len(segment) == 3 && segment[0] == "sites" && segment[2] == "draft" && r.Method == "PUT"
@@ -75,7 +79,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetVersions := len(segment) == 3 && segment[0] == "assets" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
 		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
-		if !(builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
+		if !(previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
@@ -137,12 +141,23 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
 		var err error
 		switch {
-		case builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources ||
+		case previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources ||
 			siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution ||
 			sitePublications || sitePublicationSingle:
 			op := "site-get"
 			var extra any
 			switch {
+			case previews:
+				op = "site-preview-create"
+			case previewSingle || previewBuild:
+				op = "site-preview-get"
+				if previewBuild {
+					op = "site-preview-build"
+				}
+				extra = segment[3]
+			case previewAsset:
+				op = "site-preview-asset"
+				extra = []string{segment[3], segment[5]}
 			case builds:
 				op = "publication-build-list"
 				if r.Method == "POST" {
@@ -595,6 +610,7 @@ func problem(code string) *projectResponse {
 		"UNAUTHENTICATED":         {401, "Authentication required", "unauthenticated"},
 		"FORBIDDEN":               {403, "Action denied", "forbidden"},
 		"NOT_FOUND":               {404, "Resource unavailable", "not-found"},
+		"PREVIEW_STALE":           {409, "Draft preview is stale", "preview-stale"},
 		"BUILD_NOT_READY":         {409, "Build artifact is not ready", "build-not-ready"},
 		"ARCHIVED":                {409, "Resource is archived", "archived"},
 		"IDEMPOTENCY_KEY_REUSED":  {409, "Key already used for another request", "idempotency-key-reused"},
@@ -694,5 +710,19 @@ func (p *projectResponse) VisitGetPublicationBuildResponse(w http.ResponseWriter
 }
 
 func (p *projectResponse) VisitGetPublicationBuildContentResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitCreateSitePreviewResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitGetSitePreviewResponse(w http.ResponseWriter) error { return p.write(w) }
+
+func (p *projectResponse) VisitCreateSitePreviewBuildResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitGetSitePreviewAssetContentResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }

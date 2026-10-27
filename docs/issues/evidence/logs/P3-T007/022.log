@@ -1,0 +1,3637 @@
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm lint && pnpm validate-contracts && pnpm codegen:check
+
+> @docfabric/workspace@ lint /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/toolchain.mjs lint
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN pnpm exec prettier --check package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.json .prettierrc.json .github/workflows/ci.yml docs/development/toolchain.md backend/migrations/manifest.json backend/migrations/README.md api/events/audit.schema.json api/events/change.schema.json api/events/fixtures.json api/events/README.md api/fixtures/cases.json api/fixtures/protocol.json api/openapi.yaml api/PROTOCOL.md api/README.md packages/kdoc-schema/examples/invalid.json packages/kdoc-schema/examples/valid.json packages/kdoc-schema/fixtures/cases/invalid-alttext-null.json packages/kdoc-schema/fixtures/cases/invalid-attachment-version-ref.json packages/kdoc-schema/fixtures/cases/invalid-block-at-inline-position.json packages/kdoc-schema/fixtures/cases/invalid-duplicate-block-ids.json packages/kdoc-schema/fixtures/cases/invalid-embed-unknown-provider.json packages/kdoc-schema/fixtures/cases/invalid-embed-url-as-resource.json packages/kdoc-schema/fixtures/cases/invalid-empty-blockquote.json packages/kdoc-schema/fixtures/cases/invalid-empty-table-row.json packages/kdoc-schema/fixtures/cases/invalid-extra-property-numeric-order.json packages/kdoc-schema/fixtures/cases/invalid-extra-property-pointer.json packages/kdoc-schema/fixtures/cases/invalid-extra-property-unicode-order.json packages/kdoc-schema/fixtures/cases/invalid-heading-level-range.json packages/kdoc-schema/fixtures/cases/invalid-html-node.json packages/kdoc-schema/fixtures/cases/invalid-id-empty.json packages/kdoc-schema/fixtures/cases/invalid-id-leading-hyphen.json packages/kdoc-schema/fixtures/cases/invalid-id-not-string.json packages/kdoc-schema/fixtures/cases/invalid-id-too-long.json packages/kdoc-schema/fixtures/cases/invalid-iframe-node.json packages/kdoc-schema/fixtures/cases/invalid-image-assetid-as-url.json packages/kdoc-schema/fixtures/cases/invalid-image-src-url.json packages/kdoc-schema/fixtures/cases/invalid-inline-at-block-position.json packages/kdoc-schema/fixtures/cases/invalid-link-javascript-href.json packages/kdoc-schema/fixtures/cases/invalid-link-nbsp-href.json packages/kdoc-schema/fixtures/cases/invalid-link-protocol-relative.json packages/kdoc-schema/fixtures/cases/invalid-mark-type.json packages/kdoc-schema/fixtures/cases/invalid-marks-on-code-text.json packages/kdoc-schema/fixtures/cases/invalid-mention-missing-user.json packages/kdoc-schema/fixtures/cases/invalid-missing-block-id.json packages/kdoc-schema/fixtures/cases/invalid-orderedlist-start-missing.json packages/kdoc-schema/fixtures/cases/invalid-root-unknown-property.json packages/kdoc-schema/fixtures/cases/invalid-root-version.json packages/kdoc-schema/fixtures/cases/invalid-snippet-approved-claim.json packages/kdoc-schema/fixtures/cases/invalid-snippet-revision-float.json packages/kdoc-schema/fixtures/cases/invalid-snippet-revision-latest.json packages/kdoc-schema/fixtures/cases/invalid-snippet-revision-missing.json packages/kdoc-schema/fixtures/cases/invalid-snippet-revision-zero.json packages/kdoc-schema/fixtures/cases/invalid-taskitem-checked-type.json packages/kdoc-schema/fixtures/cases/valid-alttext-overrides.json packages/kdoc-schema/fixtures/cases/valid-empty-document.json packages/kdoc-schema/fixtures/cases/valid-html-literal-text.json packages/kdoc-schema/fixtures/cases/valid-id-boundaries.json packages/kdoc-schema/fixtures/cases/valid-link-href-schemes.json packages/kdoc-schema/fixtures/cases/valid-nested-containers.json packages/kdoc-schema/fixtures/cases/valid-optional-attrs-omitted.json packages/kdoc-schema/fixtures/cases/valid-snippet-revision-boundaries.json packages/kdoc-schema/fixtures/cases.json packages/kdoc-schema/fixtures/help-guide.json packages/kdoc-schema/fixtures/invalid-document.json packages/kdoc-schema/fixtures/minimal-document.json packages/kdoc-schema/fixtures/rich-document.json packages/kdoc-schema/migration/cases.json packages/kdoc-schema/MIGRATION.md packages/kdoc-schema/README.md packages/kdoc-schema/schema.json packages/publication-schema/examples/fallback.json packages/publication-schema/examples/invalid-reference.json packages/publication-schema/examples/invalid.json packages/publication-schema/examples/valid.json packages/publication-schema/fixtures/airplm/fallback-expected.json packages/publication-schema/fixtures/airplm/fallback.json packages/publication-schema/fixtures/airplm/hide-expected.json packages/publication-schema/fixtures/airplm/hide.json packages/publication-schema/fixtures/airplm/normal-expected.json packages/publication-schema/fixtures/airplm/normal.json packages/publication-schema/fixtures/airplm/README.md packages/publication-schema/fixtures/cases.json packages/publication-schema/README.md packages/publication-schema/schema.json scripts/admin-editor-browser.mjs scripts/admin-editor-core.mjs scripts/admin-sites-core.mjs scripts/admin-web-screenshots.mjs scripts/api-codegen.mjs scripts/api-codegen.test.mjs scripts/api-protocol.mjs scripts/api-protocol.test.mjs scripts/contract-compatibility.test.mjs scripts/core-events-contract.mjs scripts/core-events-contract.test.mjs scripts/core-integration.mjs scripts/db-constraints.mjs scripts/db-migrate.mjs scripts/db-migrate.test.mjs scripts/db-smoke.mjs scripts/kdoc-contract.mjs scripts/kdoc-contract.test.mjs scripts/kdoc-migration.mjs scripts/kdoc-migration.test.mjs scripts/kdoc-tiptap-codegen.mjs scripts/kdoc-validator.mjs scripts/kdoc-validator.test.mjs scripts/object-storage.mjs scripts/openapi-contract.mjs scripts/openapi-contract.test.mjs scripts/publication-contract.mjs scripts/publication-contract.test.mjs scripts/publication-fixture.mjs scripts/publication-fixture.test.mjs scripts/server-smoke.mjs scripts/site-renderer-screenshots.mjs scripts/toolchain.mjs scripts/toolchain.test.mjs scripts/worker-smoke.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Checking formatting...
+All matched files use Prettier code style!
+RUN pnpm exec tsc --project tsconfig.json (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+RUN go work edit -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+{
+	"Go": "1.25.0",
+	"Use": [
+		{
+			"DiskPath": "./backend"
+		}
+	],
+	"Replace": null
+}
+RUN go list -m -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+{
+	"Path": "github.com/jacktea/DocFabric/backend",
+	"Main": true,
+	"Dir": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+	"GoMod": "/Users/xiaogang/github/jacktea/DocFabric/backend/go.mod",
+	"GoVersion": "1.25.0"
+}
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web run lint (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/admin-web@0.0.0 lint /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> prettier --check "package.json" "tsconfig.json" "tsconfig.node.json" "vite.config.ts" "tailwind.config.js" "postcss.config.js" "index.html" "src/**/*.{ts,tsx,css}" && tsc --noEmit
+
+Checking formatting...
+All matched files use Prettier code style!
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer run lint (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/site-renderer@0.0.0 lint /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer
+> prettier --plugin=prettier-plugin-astro --check "package.json" "tsconfig.json" "astro.config.mjs" "README.md" "src/**/*.{ts,astro,css}" && tsc --noEmit
+
+Checking formatting...
+All matched files use Prettier code style!
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/core-client run lint (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/core-client@0.0.0 lint /Users/xiaogang/github/jacktea/DocFabric/packages/core-client
+> prettier --check package.json tsconfig.json src && tsc --noEmit
+
+Checking formatting...
+All matched files use Prettier code style!
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-tiptap run lint (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/kdoc-tiptap@0.0.0 lint /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-tiptap
+> prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit && node ../../scripts/kdoc-tiptap-codegen.mjs check
+
+Checking formatting...
+All matched files use Prettier code style!
+KDoc adapter static validator + 30-node metadata: exact match
+RUN gofmt -l /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/codegenspike/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/identity-bootstrap/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/kdocmigrate/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/kdocvalidate/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/server/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/worker/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/codegenspike/replay.gen.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/codegenspike/replay.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/assets.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/collections.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/core_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/core.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/documents.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/permissions_guard.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/permissions.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/projects_http.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/projects.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/publication_builds.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/publications.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/revisions.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/site_navigation.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/site_previews.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/site_sources.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/site_theme.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/sites.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/snippets.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/spaces.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/versions.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/working_copies.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/coreapi/api.gen.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/kdoc_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/kdoc.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/migration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/migration.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/schema.gen.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/assets_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/collections_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/config_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/config.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/documents_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/events_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/health.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/knowledge_core_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/logger_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/logger.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/permissions_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/projects_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/revisions_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/server_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/server.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/site_navigation_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/site_publications_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/site_sources_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/site_theme_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/sites_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/snippets_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/spaces_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/versions_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/working_copies_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/z_publication_builds_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/z_site_previews_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/storage/client_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/storage/client.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/storage/config.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/config_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/config.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/db_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/logger.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/outbox.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/publication_builds.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/worker_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/worker.go (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+RUN go vet ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)
+
+> @docfabric/workspace@ validate-contracts /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/toolchain.mjs validate-contracts
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/db-migrate.mjs --check (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Migration inputs OK: 22 ordered SQL files
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+KDoc valid.json: expected valid, confirmed
+KDoc invalid.json: expected invalid, confirmed
+KDoc V1: strict 2020-12 schema compiled; minimal examples checked.
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-validator.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+KDoc minimal-document.json: valid
+KDoc help-guide.json: valid
+KDoc rich-document.json: valid
+KDoc invalid-document.json: invalid
+KDoc cases/invalid-alttext-null.json: invalid
+KDoc cases/invalid-attachment-version-ref.json: invalid
+KDoc cases/invalid-block-at-inline-position.json: invalid
+KDoc cases/invalid-duplicate-block-ids.json: invalid
+KDoc cases/invalid-embed-unknown-provider.json: invalid
+KDoc cases/invalid-embed-url-as-resource.json: invalid
+KDoc cases/invalid-empty-blockquote.json: invalid
+KDoc cases/invalid-empty-table-row.json: invalid
+KDoc cases/invalid-heading-level-range.json: invalid
+KDoc cases/invalid-html-node.json: invalid
+KDoc cases/invalid-id-empty.json: invalid
+KDoc cases/invalid-id-leading-hyphen.json: invalid
+KDoc cases/invalid-id-not-string.json: invalid
+KDoc cases/invalid-id-too-long.json: invalid
+KDoc cases/invalid-iframe-node.json: invalid
+KDoc cases/invalid-image-assetid-as-url.json: invalid
+KDoc cases/invalid-image-src-url.json: invalid
+KDoc cases/invalid-inline-at-block-position.json: invalid
+KDoc cases/invalid-link-javascript-href.json: invalid
+KDoc cases/invalid-link-nbsp-href.json: invalid
+KDoc cases/invalid-link-protocol-relative.json: invalid
+KDoc cases/invalid-mark-type.json: invalid
+KDoc cases/invalid-marks-on-code-text.json: invalid
+KDoc cases/invalid-mention-missing-user.json: invalid
+KDoc cases/invalid-missing-block-id.json: invalid
+KDoc cases/invalid-orderedlist-start-missing.json: invalid
+KDoc cases/invalid-root-unknown-property.json: invalid
+KDoc cases/invalid-root-version.json: invalid
+KDoc cases/invalid-snippet-approved-claim.json: invalid
+KDoc cases/invalid-snippet-revision-float.json: invalid
+KDoc cases/invalid-snippet-revision-latest.json: invalid
+KDoc cases/invalid-snippet-revision-missing.json: invalid
+KDoc cases/invalid-snippet-revision-zero.json: invalid
+KDoc cases/invalid-taskitem-checked-type.json: invalid
+KDoc cases/valid-alttext-overrides.json: valid
+KDoc cases/valid-empty-document.json: valid
+KDoc cases/valid-html-literal-text.json: valid
+KDoc cases/valid-id-boundaries.json: valid
+KDoc cases/valid-link-href-schemes.json: valid
+KDoc cases/valid-nested-containers.json: valid
+KDoc cases/valid-optional-attrs-omitted.json: valid
+KDoc cases/valid-snippet-revision-boundaries.json: valid
+KDoc cases/invalid-extra-property-pointer.json: invalid
+KDoc cases/invalid-extra-property-unicode-order.json: invalid
+KDoc cases/invalid-extra-property-numeric-order.json: invalid
+KDoc fixture matrix: 49 entries consistent with cases.json.
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-migration.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+KDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-tiptap-codegen.mjs check (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+KDoc adapter static validator + 30-node metadata: exact match
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/core-events-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Core Events V1: event/audit schemas and exact-revision fixtures valid.
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Publication valid: valid
+Publication fallback: valid
+Publication invalid: invalid
+Publication invalid-reference: invalid
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-fixture.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+AirPLM Publication fixtures: [{"name":"normal","documents":6,"warnings":0},{"name":"hide","documents":5,"warnings":1},{"name":"fallback","documents":6,"warnings":1}]
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/openapi-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+{
+  "operations": 76,
+  "cases": 234,
+  "results": [
+    {
+      "id": "getEditorial-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getEditorial-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "applyEditorialAction-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "applyEditorialAction-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "editorial-invalid-missing-reason",
+      "verdict": "invalid"
+    },
+    {
+      "id": "editorial-invalid-blank-reason",
+      "verdict": "invalid"
+    },
+    {
+      "id": "editorial-invalid-archive-target",
+      "verdict": "invalid"
+    },
+    {
+      "id": "editorial-invalid-submit-null",
+      "verdict": "invalid"
+    },
+    {
+      "id": "editorial-invalid-forged-actor",
+      "verdict": "invalid"
+    },
+    {
+      "id": "p1-t004-owner-create",
+      "verdict": "valid"
+    },
+    {
+      "id": "p1-t004-null-owner-create",
+      "verdict": "valid"
+    },
+    {
+      "id": "p1-t004-owner-shape-rejected",
+      "verdict": "invalid"
+    },
+    {
+      "id": "p1-t004-project-space-collection-filter",
+      "verdict": "valid"
+    },
+    {
+      "id": "p1-t004-space-collection-filter",
+      "verdict": "valid"
+    },
+    {
+      "id": "p1-t004-filter-shape-rejected",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listProjects-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listProjects-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createProject-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createProject-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getProject-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getProject-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateProject-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateProject-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSpaces-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSpaces-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSpace-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSpace-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listProjectDocuments-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listProjectDocuments-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSpaceDocuments-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSpaceDocuments-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createDocument-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createDocument-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getDocument-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getDocument-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateDocument-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateDocument-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getWorkingCopy-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getWorkingCopy-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "saveWorkingCopy-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "saveWorkingCopy-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createRevision-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createRevision-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listRevisions-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listRevisions-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "save-missing-write-basis",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-missing-approval-context",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-moving-approval-basis",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-missing-locale",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-forged-role",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-no-branch-entity",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-no-tiptap-json",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-no-html",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-duplicate-block-ids",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-duplicate-product-versions",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-invalid-locale",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-unsafe-revision-number",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-no-approved-revision-yet",
+      "verdict": "valid"
+    },
+    {
+      "id": "create-missing-owner-space",
+      "verdict": "invalid"
+    },
+    {
+      "id": "create-no-multiple-owner-spaces",
+      "verdict": "invalid"
+    },
+    {
+      "id": "create-inherit-default-zero-memberships",
+      "verdict": "valid"
+    },
+    {
+      "id": "membership-duplicate-collection",
+      "verdict": "invalid"
+    },
+    {
+      "id": "membership-single-primary",
+      "verdict": "invalid"
+    },
+    {
+      "id": "membership-no-reparent",
+      "verdict": "invalid"
+    },
+    {
+      "id": "revision-no-unsaved-body",
+      "verdict": "invalid"
+    },
+    {
+      "id": "revision-no-approval-claim",
+      "verdict": "invalid"
+    },
+    {
+      "id": "workingcopy-no-revision-number",
+      "verdict": "invalid"
+    },
+    {
+      "id": "document-no-global-published",
+      "verdict": "invalid"
+    },
+    {
+      "id": "project-no-client-lifecycle-write",
+      "verdict": "invalid"
+    },
+    {
+      "id": "projects-missing-organization-scope",
+      "verdict": "invalid"
+    },
+    {
+      "id": "revisions-exact-not-latest",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getPermissions-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getPermissions-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updatePermissions-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updatePermissions-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSpace-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSpace-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateSpace-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateSpace-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "archiveProject-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "archiveProject-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "archiveSpace-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "archiveSpace-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateSpace-extra-field",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listCollections-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listCollections-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listCollections-bad-limit",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createCollection-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createCollection-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createCollection-missing-name",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createCollection-bad-parent-type",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getCollection-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getCollection-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateCollection-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateCollection-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateCollection-empty-body",
+      "verdict": "invalid"
+    },
+    {
+      "id": "updateCollection-position-zero",
+      "verdict": "invalid"
+    },
+    {
+      "id": "updateCollection-extra-field",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listProjectVersions-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listProjectVersions-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listProjectVersions-bad-limit",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createProjectVersion-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createProjectVersion-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createProjectVersion-missing-key",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createProjectVersion-bad-key",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getProjectVersion-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getProjectVersion-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateProjectVersion-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateProjectVersion-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateProjectVersion-empty-body",
+      "verdict": "invalid"
+    },
+    {
+      "id": "updateProjectVersion-bad-status",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listAssets-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listAssets-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createAsset-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createAsset-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getAsset-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getAsset-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateAsset-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateAsset-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listAssetVersions-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listAssetVersions-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceAsset-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceAsset-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getAssetVersion-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getAssetVersion-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getAssetVersionContent-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getAssetVersionContent-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createAsset-invalid-base64",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createAsset-missing-media-type",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createAsset-uppercase-media-type",
+      "verdict": "invalid"
+    },
+    {
+      "id": "replaceAsset-metadata-not-allowed",
+      "verdict": "invalid"
+    },
+    {
+      "id": "updateAsset-empty",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getAssetVersion-zero-version",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listAssets-response-missing-current-version",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getAssetVersionContent-response-uppercase-digest",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listSnippets-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSnippets-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSnippet-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSnippet-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSnippet-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSnippet-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSnippetDraft-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSnippetDraft-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSnippetRevisions-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSnippetRevisions-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSnippetRevision-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSnippetRevision-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "archiveSnippet-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "archiveSnippet-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSnippetReferences-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSnippetReferences-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "snippet-moving-latest",
+      "verdict": "invalid"
+    },
+    {
+      "id": "snippet-approval-partial-pair-case",
+      "verdict": "invalid"
+    },
+    {
+      "id": "snippet-reference-source-revision-mismatch-case",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listSites-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSites-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSite-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSite-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSite-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSite-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateSite-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateSite-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "saveSiteDraft-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "saveSiteDraft-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePins-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePins-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSitePins-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSitePins-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "site-no-permanent-type",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-pin-capacity",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-pin-duplicates",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-publication-not-writable",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getSiteSources-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSiteSources-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSiteSources-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSiteSources-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "resolveSiteSources-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "resolveSiteSources-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "site-source-duplicate",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-source-collection-mismatch",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-source-capacity",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getSiteNavigation-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSiteNavigation-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSiteNavigation-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSiteNavigation-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "resolveSiteNavigation-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "resolveSiteNavigation-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "site-navigation-unknown-kind",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-navigation-page-missing-document",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-navigation-page-with-children",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getSiteTheme-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSiteTheme-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSiteTheme-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSiteTheme-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "resolveSiteTheme-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "resolveSiteTheme-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "site-theme-unknown-token",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-theme-bad-hex",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-theme-missing-token",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createSitePublication-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSitePublication-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSitePublication-extra-body",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listSitePublications-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSitePublications-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSitePublications-bad-limit",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getSitePublication-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePublication-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePublication-bad-path",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getSitePublication-missing-summary",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listPublicationBuilds-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listPublicationBuilds-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createPublicationBuild-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createPublicationBuild-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getPublicationBuild-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getPublicationBuild-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getPublicationBuildContent-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getPublicationBuildContent-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "build-unknown-state",
+      "verdict": "invalid"
+    },
+    {
+      "id": "build-forged-activation",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createSitePreview-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSitePreview-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePreview-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePreview-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSitePreviewBuild-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSitePreviewBuild-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePreviewAssetContent-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePreviewAssetContent-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "preview-unknown-stale-reason",
+      "verdict": "invalid"
+    },
+    {
+      "id": "preview-forged-activation",
+      "verdict": "invalid"
+    },
+    {
+      "id": "preview-null-body",
+      "verdict": "invalid"
+    }
+  ],
+  "protocol": {
+    "cases": 597,
+    "sequences": 39,
+    "results": [
+      {
+        "id": "getEditorial-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getEditorial-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getEditorial-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getEditorial-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getEditorial-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getEditorial-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "p1-t004-filter-needs-space",
+        "verdict": "valid"
+      },
+      {
+        "id": "p1-t004-empty-filter-result",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjects-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-replay-archived",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjects-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjects-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjects-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjects-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjects-invalid-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-key-reused",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-key-pending",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-missing-key",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProject-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProject-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProject-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProject-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProject-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-archive",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-missing-condition",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-bad-condition-0",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-bad-condition-1",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-bad-condition-2",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-stale",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-invalid-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-archive",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-key-reused",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-key-pending",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-missing-key",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectDocuments-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectDocuments-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectDocuments-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectDocuments-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectDocuments-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectDocuments-invalid-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaceDocuments-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaceDocuments-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaceDocuments-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaceDocuments-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaceDocuments-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaceDocuments-invalid-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-archive",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-key-reused",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-key-pending",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-missing-key",
+        "verdict": "valid"
+      },
+      {
+        "id": "getDocument-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getDocument-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getDocument-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getDocument-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getDocument-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-archive",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-missing-condition",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-bad-condition-0",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-bad-condition-1",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-bad-condition-2",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-stale",
+        "verdict": "valid"
+      },
+      {
+        "id": "getWorkingCopy-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getWorkingCopy-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getWorkingCopy-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getWorkingCopy-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getWorkingCopy-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-archive",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-missing-condition",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-bad-condition-0",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-bad-condition-1",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-bad-condition-2",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-archive",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-key-reused",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-key-pending",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-missing-key",
+        "verdict": "valid"
+      },
+      {
+        "id": "listRevisions-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listRevisions-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listRevisions-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listRevisions-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listRevisions-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listRevisions-invalid-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "draft-stale-same-approved",
+        "verdict": "valid"
+      },
+      {
+        "id": "draft-stale-null-approved",
+        "verdict": "valid"
+      },
+      {
+        "id": "draft-stale-and-approval-changed",
+        "verdict": "valid"
+      },
+      {
+        "id": "draft-approval-changed",
+        "verdict": "valid"
+      },
+      {
+        "id": "revision-stale-saved-version",
+        "verdict": "valid"
+      },
+      {
+        "id": "revision-first-approval",
+        "verdict": "valid"
+      },
+      {
+        "id": "cross-document-latest",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cross-locale-latest",
+        "verdict": "invalid"
+      },
+      {
+        "id": "wrong-approved-revision",
+        "verdict": "invalid"
+      },
+      {
+        "id": "moving-latest-approved",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cross-document-base",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cross-locale-base",
+        "verdict": "invalid"
+      },
+      {
+        "id": "missing-approved-base",
+        "verdict": "invalid"
+      },
+      {
+        "id": "false-comparable",
+        "verdict": "invalid"
+      },
+      {
+        "id": "wrong-latest-etag",
+        "verdict": "invalid"
+      },
+      {
+        "id": "wrong-request-context",
+        "verdict": "invalid"
+      },
+      {
+        "id": "wrong-echoed-basis",
+        "verdict": "invalid"
+      },
+      {
+        "id": "matching-if-match-412",
+        "verdict": "invalid"
+      },
+      {
+        "id": "status-code-mismatch",
+        "verdict": "invalid"
+      },
+      {
+        "id": "problem-as-json",
+        "verdict": "invalid"
+      },
+      {
+        "id": "unsafe-error-detail",
+        "verdict": "invalid"
+      },
+      {
+        "id": "revoked-no-conflict-payload",
+        "verdict": "invalid"
+      },
+      {
+        "id": "masked-no-title",
+        "verdict": "invalid"
+      },
+      {
+        "id": "unsafe-diagnostic-value",
+        "verdict": "invalid"
+      },
+      {
+        "id": "conflict-on-list",
+        "verdict": "invalid"
+      },
+      {
+        "id": "getWorkingCopy-bad-success-etag",
+        "verdict": "invalid"
+      },
+      {
+        "id": "saveWorkingCopy-bad-success-etag",
+        "verdict": "invalid"
+      },
+      {
+        "id": "list-missing-nextCursor",
+        "verdict": "invalid"
+      },
+      {
+        "id": "empty-list-complete",
+        "verdict": "valid"
+      },
+      {
+        "id": "empty-list-nonterminal",
+        "verdict": "invalid"
+      },
+      {
+        "id": "getPermissions-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPermissions-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPermissions-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPermissions-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPermissions-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-ARCHIVED",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-RESOURCE_CONFLICT",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-PRECONDITION_REQUIRED",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-last-administrator",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSpace-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSpace-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSpace-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSpace-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSpace-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSpace-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-archived-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-stale-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-missing-condition",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveProject-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveProject-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveProject-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveProject-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveProject-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveProject-key-pending",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveProject-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-archived-noop-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-parent-archived-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-invalid-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-archived-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-key-reused",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-key-pending",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getCollection-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getCollection-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getCollection-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getCollection-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getCollection-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getCollection-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-archived-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-stale-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-missing-condition",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectVersions-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectVersions-bad-cursor-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectVersions-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectVersions-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectVersions-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectVersions-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-key-exists-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProjectVersion-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProjectVersion-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProjectVersion-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProjectVersion-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProjectVersion-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProjectVersion-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-bad-condition-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-archived-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-stale-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-reverse-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-missing-condition-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssets-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssets-bad-cursor-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssets-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssets-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssets-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssets-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-missing-key-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-archived-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-oversized-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-503",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAsset-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAsset-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAsset-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAsset-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAsset-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAsset-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-bad-condition-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-archived-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-stale-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-missing-condition-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssetVersions-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssetVersions-bad-cursor-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssetVersions-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssetVersions-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssetVersions-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssetVersions-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-missing-key-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-reused-key-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-503",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersion-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersion-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersion-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersion-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersion-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersion-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersionContent-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersionContent-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersionContent-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersionContent-503",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersionContent-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersionContent-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersionContent-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-201-wrong-parent",
+        "verdict": "invalid"
+      },
+      {
+        "id": "listAssetVersions-200-descending",
+        "verdict": "invalid"
+      },
+      {
+        "id": "getAssetVersionContent-200-digest-mismatch",
+        "verdict": "invalid"
+      },
+      {
+        "id": "listSnippets-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippets-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippets-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippets-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippets-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippets-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-ARCHIVED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-IDEMPOTENCY_KEY_REUSED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-IDEMPOTENCY_IN_PROGRESS",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippet-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippet-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippet-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippet-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippet-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippet-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippetDraft-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippetDraft-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippetDraft-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippetDraft-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippetDraft-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippetDraft-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-ARCHIVED",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-RESOURCE_CONFLICT",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-PRECONDITION_REQUIRED",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetRevisions-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetRevisions-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetRevisions-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetRevisions-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetRevisions-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetRevisions-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-ARCHIVED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-IDEMPOTENCY_KEY_REUSED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-IDEMPOTENCY_IN_PROGRESS",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-ARCHIVED",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-RESOURCE_CONFLICT",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-PRECONDITION_REQUIRED",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-IDEMPOTENCY_KEY_REUSED",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-IDEMPOTENCY_IN_PROGRESS",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-ARCHIVED",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-RESOURCE_CONFLICT",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-PRECONDITION_REQUIRED",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-IDEMPOTENCY_KEY_REUSED",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-IDEMPOTENCY_IN_PROGRESS",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetReferences-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetReferences-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetReferences-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetReferences-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetReferences-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetReferences-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "snippet-approval-wrong-target",
+        "verdict": "invalid"
+      },
+      {
+        "id": "snippet-list-wrong-project",
+        "verdict": "invalid"
+      },
+      {
+        "id": "snippet-approval-partial-pair",
+        "verdict": "invalid"
+      },
+      {
+        "id": "snippet-reference-source-revision-mismatch",
+        "verdict": "invalid"
+      },
+      {
+        "id": "listSites-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSites-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSites-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSites-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSites-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSites-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSite-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSite-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSite-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSite-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSite-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSite-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSite-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSite-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSite-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSite-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSite-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSite-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSite-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePins-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePins-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePins-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePins-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePins-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePins-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteSources-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteSources-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteSources-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteSources-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteSources-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteSources-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteSources-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteSources-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteSources-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteSources-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteSources-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteSources-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteNavigation-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteNavigation-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteNavigation-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteNavigation-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteNavigation-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteNavigation-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteNavigation-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteNavigation-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteNavigation-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteNavigation-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteNavigation-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteNavigation-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteTheme-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteTheme-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteTheme-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteTheme-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteTheme-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteTheme-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteTheme-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteTheme-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteTheme-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteTheme-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteTheme-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteTheme-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePublication-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePublication-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePublication-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePublication-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePublication-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePublication-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePublication-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSitePublications-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSitePublications-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSitePublications-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSitePublications-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSitePublications-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSitePublications-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePublication-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePublication-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePublication-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePublication-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePublication-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePublication-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listPublicationBuilds-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listPublicationBuilds-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listPublicationBuilds-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listPublicationBuilds-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listPublicationBuilds-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listPublicationBuilds-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createPublicationBuild-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createPublicationBuild-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createPublicationBuild-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createPublicationBuild-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createPublicationBuild-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createPublicationBuild-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "createPublicationBuild-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuild-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuild-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuild-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuild-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuild-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuild-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-503",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreview-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreview-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreview-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreview-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreview-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreview-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreviewAssetContent-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreviewAssetContent-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreviewAssetContent-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreviewAssetContent-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreviewAssetContent-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreviewAssetContent-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreviewAssetContent-503",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-stale",
+        "verdict": "valid"
+      },
+      {
+        "id": "preview-identity-mismatch",
+        "verdict": "invalid"
+      },
+      {
+        "id": "preview-stale-disagreement",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cursor-complete",
+        "verdict": "valid"
+      },
+      {
+        "id": "cursor-duplicate-identity",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cursor-wrong-limit",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cursor-wrong-scope",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cursor-broken-chain",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cursor-incomplete",
+        "verdict": "invalid"
+      },
+      {
+        "id": "createProject-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-changed-result",
+        "verdict": "invalid"
+      },
+      {
+        "id": "createProject-different-body-key-rejected",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-revoked-replay-no-content",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-changed-result",
+        "verdict": "invalid"
+      },
+      {
+        "id": "createSpace-different-body-key-rejected",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-revoked-replay-no-content",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-changed-result",
+        "verdict": "invalid"
+      },
+      {
+        "id": "createDocument-different-body-key-rejected",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-revoked-replay-no-content",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-changed-result",
+        "verdict": "invalid"
+      },
+      {
+        "id": "createRevision-different-body-key-rejected",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-revoked-replay-no-content",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-cursor-complete",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-cursor-complete",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectVersions-cursor-complete",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssets-cursor-complete",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssetVersions-cursor-complete",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippets-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetRevisions-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetReferences-cursor",
+        "verdict": "valid"
+      }
+    ]
+  }
+}
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/api-codegen.mjs check (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Codegen check: 0.18.0, 76 operations, Go interface / TS paths / manifest reproducible
+
+> @docfabric/workspace@ codegen:check /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/api-codegen.mjs check
+
+Codegen check: 0.18.0, 76 operations, Go interface / TS paths / manifest reproducible
+
+EXIT=0

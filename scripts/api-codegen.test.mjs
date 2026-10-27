@@ -21,7 +21,7 @@ import {
   inputs,
   outputs,
 } from "./api-codegen.mjs";
-import { routes, loadOpenAPI } from "./openapi-contract.mjs";
+import { routes, loadOpenAPI, compileAPI } from "./openapi-contract.mjs";
 import { validateExchange } from "./api-protocol.mjs";
 
 test("KDoc relocation retains every definition/assertion; stale generation and missing input fail", async (t) => {
@@ -175,6 +175,7 @@ test(
     );
     const client = createCoreClient({ baseUrl });
     const api = await loadOpenAPI();
+    const validator = compileAPI(api);
     for (const e of exchanges) {
       const result = await /** @type {any} */ (client).request(
         e.method,
@@ -225,7 +226,7 @@ test(
         },
       };
       assert.deepEqual(
-        validateExchange(api, actual),
+        validateExchange(api, actual, validator),
         { valid: true, errors: [] },
         e.id,
       );
