@@ -1045,11 +1045,11 @@
       "phase": 3,
       "epic": "P3-E02",
       "title": "Outbox 构建任务与候选制品",
-      "status": "Review",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-EXIT", "P3-T005"],
       "owner": "Codex (GPT-6)",
-      "review": "pending_self_review",
+      "review": "self_review_passed",
       "path": "phase-3/P3-T006.md"
     },
     {
