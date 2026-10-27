@@ -717,11 +717,22 @@ export function validateSequence(api, sequence, validator = compileAPI(api)) {
         errors.push("replay scope/key changed");
       const same =
         canonical(current.request.body) === canonical(first.request.body);
+      // Preview replay retains its immutable context but derives live expiry.
+      // Only those two derived fields may differ; identities, snapshot, time,
+      // status and response headers retain the ordinary replay guarantees.
+      const replayResponse = (/** @type {any} */ response) => {
+        const comparable = structuredClone(response);
+        if (first.operationId === "createSitePreview") {
+          delete comparable.input.body.stale;
+          delete comparable.input.body.staleReasons;
+        }
+        return canonical(comparable);
+      };
       if (
         current.response.status < 400 &&
         (!same ||
           first.response.status >= 400 ||
-          canonical(current.response) !== canonical(first.response))
+          replayResponse(current.response) !== replayResponse(first.response))
       )
         errors.push("replay differs from original success");
       if (current.response.input.body.code === "IDEMPOTENCY_KEY_REUSED" && same)

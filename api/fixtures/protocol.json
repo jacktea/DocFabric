@@ -17668,13 +17668,13 @@
             "sources": [
               {
                 "kind": "space",
-                "label": "用户指南",
+                "label": "\u7528\u6237\u6307\u5357",
                 "spaceId": "space-1",
                 "collectionId": null
               },
               {
                 "kind": "collection",
-                "label": "管理员指南",
+                "label": "\u7ba1\u7406\u5458\u6307\u5357",
                 "spaceId": "space-1",
                 "collectionId": "collection-1"
               }
@@ -17835,13 +17835,13 @@
           "sources": [
             {
               "kind": "space",
-              "label": "用户指南",
+              "label": "\u7528\u6237\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": null
             },
             {
               "kind": "collection",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": "collection-1"
             }
@@ -17862,13 +17862,13 @@
             "sources": [
               {
                 "kind": "space",
-                "label": "用户指南",
+                "label": "\u7528\u6237\u6307\u5357",
                 "spaceId": "space-1",
                 "collectionId": null
               },
               {
                 "kind": "collection",
-                "label": "管理员指南",
+                "label": "\u7ba1\u7406\u5458\u6307\u5357",
                 "spaceId": "space-1",
                 "collectionId": "collection-1"
               }
@@ -17892,13 +17892,13 @@
           "sources": [
             {
               "kind": "space",
-              "label": "用户指南",
+              "label": "\u7528\u6237\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": null
             },
             {
               "kind": "collection",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": "collection-1"
             }
@@ -17937,13 +17937,13 @@
           "sources": [
             {
               "kind": "space",
-              "label": "用户指南",
+              "label": "\u7528\u6237\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": null
             },
             {
               "kind": "collection",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": "collection-1"
             }
@@ -17983,13 +17983,13 @@
           "sources": [
             {
               "kind": "space",
-              "label": "用户指南",
+              "label": "\u7528\u6237\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": null
             },
             {
               "kind": "collection",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": "collection-1"
             }
@@ -18028,13 +18028,13 @@
           "sources": [
             {
               "kind": "space",
-              "label": "用户指南",
+              "label": "\u7528\u6237\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": null
             },
             {
               "kind": "collection",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": "collection-1"
             }
@@ -18073,13 +18073,13 @@
           "sources": [
             {
               "kind": "space",
-              "label": "用户指南",
+              "label": "\u7528\u6237\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": null
             },
             {
               "kind": "collection",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": "collection-1"
             }
@@ -18118,13 +18118,13 @@
           "sources": [
             {
               "kind": "space",
-              "label": "用户指南",
+              "label": "\u7528\u6237\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": null
             },
             {
               "kind": "collection",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": "collection-1"
             }
@@ -18163,13 +18163,13 @@
           "sources": [
             {
               "kind": "space",
-              "label": "用户指南",
+              "label": "\u7528\u6237\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": null
             },
             {
               "kind": "collection",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": "collection-1"
             }
@@ -18212,13 +18212,13 @@
           "sources": [
             {
               "kind": "space",
-              "label": "用户指南",
+              "label": "\u7528\u6237\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": null
             },
             {
               "kind": "collection",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "spaceId": "space-1",
               "collectionId": "collection-1"
             }
@@ -18271,7 +18271,7 @@
             "sources": [
               {
                 "kind": "space",
-                "label": "用户指南",
+                "label": "\u7528\u6237\u6307\u5357",
                 "spaceId": "space-1",
                 "collectionId": null,
                 "candidates": 4,
@@ -18279,7 +18279,7 @@
               },
               {
                 "kind": "collection",
-                "label": "管理员指南",
+                "label": "\u7ba1\u7406\u5458\u6307\u5357",
                 "spaceId": "space-1",
                 "collectionId": "collection-1",
                 "candidates": 1,
@@ -18462,13 +18462,13 @@
               {
                 "kind": "group",
                 "nodeId": "nav_root",
-                "label": "快速开始",
+                "label": "\u5feb\u901f\u5f00\u59cb",
                 "route": "/getting-started",
                 "children": [
                   {
                     "kind": "page",
                     "nodeId": "nav_overview",
-                    "label": "产品介绍",
+                    "label": "\u4ea7\u54c1\u4ecb\u7ecd",
                     "route": "/getting-started/overview",
                     "children": null,
                     "documentId": "document-1",
@@ -18483,7 +18483,7 @@
               {
                 "kind": "collection",
                 "nodeId": "nav_admin",
-                "label": "管理员指南",
+                "label": "\u7ba1\u7406\u5458\u6307\u5357",
                 "route": "/admin",
                 "children": null,
                 "documentId": null,
@@ -18648,13 +18648,13 @@
             {
               "kind": "group",
               "nodeId": "nav_root",
-              "label": "快速开始",
+              "label": "\u5feb\u901f\u5f00\u59cb",
               "route": "/getting-started",
               "children": [
                 {
                   "kind": "page",
                   "nodeId": "nav_overview",
-                  "label": "产品介绍",
+                  "label": "\u4ea7\u54c1\u4ecb\u7ecd",
                   "route": "/getting-started/overview",
                   "children": null,
                   "documentId": "document-1",
@@ -18669,7 +18669,7 @@
             {
               "kind": "collection",
               "nodeId": "nav_admin",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "route": "/admin",
               "children": null,
               "documentId": null,
@@ -18694,13 +18694,13 @@
               {
                 "kind": "group",
                 "nodeId": "nav_root",
-                "label": "快速开始",
+                "label": "\u5feb\u901f\u5f00\u59cb",
                 "route": "/getting-started",
                 "children": [
                   {
                     "kind": "page",
                     "nodeId": "nav_overview",
-                    "label": "产品介绍",
+                    "label": "\u4ea7\u54c1\u4ecb\u7ecd",
                     "route": "/getting-started/overview",
                     "children": null,
                     "documentId": "document-1",
@@ -18715,7 +18715,7 @@
               {
                 "kind": "collection",
                 "nodeId": "nav_admin",
-                "label": "管理员指南",
+                "label": "\u7ba1\u7406\u5458\u6307\u5357",
                 "route": "/admin",
                 "children": null,
                 "documentId": null,
@@ -18743,13 +18743,13 @@
             {
               "kind": "group",
               "nodeId": "nav_root",
-              "label": "快速开始",
+              "label": "\u5feb\u901f\u5f00\u59cb",
               "route": "/getting-started",
               "children": [
                 {
                   "kind": "page",
                   "nodeId": "nav_overview",
-                  "label": "产品介绍",
+                  "label": "\u4ea7\u54c1\u4ecb\u7ecd",
                   "route": "/getting-started/overview",
                   "children": null,
                   "documentId": "document-1",
@@ -18764,7 +18764,7 @@
             {
               "kind": "collection",
               "nodeId": "nav_admin",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "route": "/admin",
               "children": null,
               "documentId": null,
@@ -18807,13 +18807,13 @@
             {
               "kind": "group",
               "nodeId": "nav_root",
-              "label": "快速开始",
+              "label": "\u5feb\u901f\u5f00\u59cb",
               "route": "/getting-started",
               "children": [
                 {
                   "kind": "page",
                   "nodeId": "nav_overview",
-                  "label": "产品介绍",
+                  "label": "\u4ea7\u54c1\u4ecb\u7ecd",
                   "route": "/getting-started/overview",
                   "children": null,
                   "documentId": "document-1",
@@ -18828,7 +18828,7 @@
             {
               "kind": "collection",
               "nodeId": "nav_admin",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "route": "/admin",
               "children": null,
               "documentId": null,
@@ -18872,13 +18872,13 @@
             {
               "kind": "group",
               "nodeId": "nav_root",
-              "label": "快速开始",
+              "label": "\u5feb\u901f\u5f00\u59cb",
               "route": "/getting-started",
               "children": [
                 {
                   "kind": "page",
                   "nodeId": "nav_overview",
-                  "label": "产品介绍",
+                  "label": "\u4ea7\u54c1\u4ecb\u7ecd",
                   "route": "/getting-started/overview",
                   "children": null,
                   "documentId": "document-1",
@@ -18893,7 +18893,7 @@
             {
               "kind": "collection",
               "nodeId": "nav_admin",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "route": "/admin",
               "children": null,
               "documentId": null,
@@ -18936,13 +18936,13 @@
             {
               "kind": "group",
               "nodeId": "nav_root",
-              "label": "快速开始",
+              "label": "\u5feb\u901f\u5f00\u59cb",
               "route": "/getting-started",
               "children": [
                 {
                   "kind": "page",
                   "nodeId": "nav_overview",
-                  "label": "产品介绍",
+                  "label": "\u4ea7\u54c1\u4ecb\u7ecd",
                   "route": "/getting-started/overview",
                   "children": null,
                   "documentId": "document-1",
@@ -18957,7 +18957,7 @@
             {
               "kind": "collection",
               "nodeId": "nav_admin",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "route": "/admin",
               "children": null,
               "documentId": null,
@@ -19000,13 +19000,13 @@
             {
               "kind": "group",
               "nodeId": "nav_root",
-              "label": "快速开始",
+              "label": "\u5feb\u901f\u5f00\u59cb",
               "route": "/getting-started",
               "children": [
                 {
                   "kind": "page",
                   "nodeId": "nav_overview",
-                  "label": "产品介绍",
+                  "label": "\u4ea7\u54c1\u4ecb\u7ecd",
                   "route": "/getting-started/overview",
                   "children": null,
                   "documentId": "document-1",
@@ -19021,7 +19021,7 @@
             {
               "kind": "collection",
               "nodeId": "nav_admin",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "route": "/admin",
               "children": null,
               "documentId": null,
@@ -19064,13 +19064,13 @@
             {
               "kind": "group",
               "nodeId": "nav_root",
-              "label": "快速开始",
+              "label": "\u5feb\u901f\u5f00\u59cb",
               "route": "/getting-started",
               "children": [
                 {
                   "kind": "page",
                   "nodeId": "nav_overview",
-                  "label": "产品介绍",
+                  "label": "\u4ea7\u54c1\u4ecb\u7ecd",
                   "route": "/getting-started/overview",
                   "children": null,
                   "documentId": "document-1",
@@ -19085,7 +19085,7 @@
             {
               "kind": "collection",
               "nodeId": "nav_admin",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "route": "/admin",
               "children": null,
               "documentId": null,
@@ -19128,13 +19128,13 @@
             {
               "kind": "group",
               "nodeId": "nav_root",
-              "label": "快速开始",
+              "label": "\u5feb\u901f\u5f00\u59cb",
               "route": "/getting-started",
               "children": [
                 {
                   "kind": "page",
                   "nodeId": "nav_overview",
-                  "label": "产品介绍",
+                  "label": "\u4ea7\u54c1\u4ecb\u7ecd",
                   "route": "/getting-started/overview",
                   "children": null,
                   "documentId": "document-1",
@@ -19149,7 +19149,7 @@
             {
               "kind": "collection",
               "nodeId": "nav_admin",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "route": "/admin",
               "children": null,
               "documentId": null,
@@ -19195,13 +19195,13 @@
             {
               "kind": "group",
               "nodeId": "nav_root",
-              "label": "快速开始",
+              "label": "\u5feb\u901f\u5f00\u59cb",
               "route": "/getting-started",
               "children": [
                 {
                   "kind": "page",
                   "nodeId": "nav_overview",
-                  "label": "产品介绍",
+                  "label": "\u4ea7\u54c1\u4ecb\u7ecd",
                   "route": "/getting-started/overview",
                   "children": null,
                   "documentId": "document-1",
@@ -19216,7 +19216,7 @@
             {
               "kind": "collection",
               "nodeId": "nav_admin",
-              "label": "管理员指南",
+              "label": "\u7ba1\u7406\u5458\u6307\u5357",
               "route": "/admin",
               "children": null,
               "documentId": null,
@@ -19270,13 +19270,13 @@
               {
                 "kind": "group",
                 "nodeId": "nav_root",
-                "label": "快速开始",
+                "label": "\u5feb\u901f\u5f00\u59cb",
                 "route": "/getting-started",
                 "children": [
                   {
                     "kind": "page",
                     "nodeId": "nav_overview",
-                    "label": "产品介绍",
+                    "label": "\u4ea7\u54c1\u4ecb\u7ecd",
                     "route": "/getting-started/overview",
                     "children": null,
                     "documentId": "document-1",
@@ -19303,13 +19303,13 @@
               {
                 "kind": "collection",
                 "nodeId": "nav_admin",
-                "label": "管理员指南",
+                "label": "\u7ba1\u7406\u5458\u6307\u5357",
                 "route": "/admin",
                 "children": [
                   {
                     "kind": "page",
                     "nodeId": "gen_document-1",
-                    "label": "用户与角色权限配置指南",
+                    "label": "\u7528\u6237\u4e0e\u89d2\u8272\u6743\u9650\u914d\u7f6e\u6307\u5357",
                     "route": "/admin/document-1",
                     "children": null,
                     "documentId": "document-1",
@@ -19340,14 +19340,14 @@
             "available": [
               {
                 "kind": "space",
-                "label": "用户指南",
+                "label": "\u7528\u6237\u6307\u5357",
                 "spaceId": "space-1",
                 "collectionId": null,
                 "archivedSpace": false,
                 "documents": [
                   {
                     "documentId": "document-1",
-                    "label": "用户与角色权限配置指南",
+                    "label": "\u7528\u6237\u4e0e\u89d2\u8272\u6743\u9650\u914d\u7f6e\u6307\u5357",
                     "publishable": true,
                     "fallback": false,
                     "unusableReason": null
@@ -19356,14 +19356,14 @@
               },
               {
                 "kind": "collection",
-                "label": "管理员指南",
+                "label": "\u7ba1\u7406\u5458\u6307\u5357",
                 "spaceId": "space-1",
                 "collectionId": "collection-1",
                 "archivedSpace": false,
                 "documents": [
                   {
                     "documentId": "document-1",
-                    "label": "用户与角色权限配置指南",
+                    "label": "\u7528\u6237\u4e0e\u89d2\u8272\u6743\u9650\u914d\u7f6e\u6307\u5357",
                     "publishable": true,
                     "fallback": false,
                     "unusableReason": null
@@ -26664,6 +26664,448 @@
         }
       ],
       "expect": "valid"
+    },
+    {
+      "id": "createSitePreview-live-expiry-replay",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "operationId": "createSitePreview",
+          "request": {
+            "path": {
+              "siteId": "site-1"
+            },
+            "headers": {
+              "idempotency-key": "preview-fixture-key-123"
+            },
+            "body": {}
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "previewId": "preview-1",
+                "siteId": "site-1",
+                "projectId": "project-1",
+                "publicationId": "pub-1",
+                "createdAt": "2026-10-24T00:00:00Z",
+                "createdByUserId": "user-1",
+                "stale": false,
+                "staleReasons": [],
+                "snapshot": {
+                  "publicationId": "pub-1",
+                  "siteId": "site-1",
+                  "projectId": "project-1",
+                  "createdByUserId": "user-1",
+                  "createdAt": "2026-10-24T00:00:00Z",
+                  "summary": {
+                    "rawReferences": 7,
+                    "dedupedCandidates": 5,
+                    "visible": 4,
+                    "fallback": 0,
+                    "hidden": 6,
+                    "hiddenMissingLocale": 4,
+                    "hiddenNoApprovedRevision": 1,
+                    "excludedVersionMismatch": 1,
+                    "excludedArchivedVariant": 0,
+                    "archivedSpaces": 1,
+                    "navDroppedPages": 3,
+                    "navigationTrees": 2,
+                    "snippets": 1,
+                    "assets": 1
+                  },
+                  "effectiveTheme": {
+                    "brandPrimary": "#4338CA",
+                    "pageBackground": "#FFFFFF",
+                    "bodyText": "#1E293B",
+                    "bodyLink": "#4338CA",
+                    "sidebarBackground": "#F8FAFC",
+                    "mutedText": "#64748B",
+                    "borderDivider": "#E2E8F0",
+                    "containerBackground": "#F1F5F9"
+                  },
+                  "manifest": {
+                    "schema": "publication",
+                    "version": 1,
+                    "publicationId": "pub-1",
+                    "site": {
+                      "siteId": "site-1",
+                      "projectId": "project-1",
+                      "name": "Help Center",
+                      "access": {
+                        "mode": "public"
+                      }
+                    },
+                    "theme": {
+                      "name": "help-center",
+                      "tokens": {
+                        "primaryColor": "#4338CA",
+                        "backgroundColor": "#FFFFFF",
+                        "textColor": "#1E293B",
+                        "fontFamily": "system-sans"
+                      }
+                    },
+                    "locales": {
+                      "default": "en",
+                      "targets": ["en"],
+                      "missingTranslation": "hide"
+                    },
+                    "productVersion": null,
+                    "navigation": [
+                      {
+                        "targetLocale": "en",
+                        "items": []
+                      }
+                    ],
+                    "documents": [],
+                    "snippets": [],
+                    "faqs": [],
+                    "apis": [],
+                    "assets": [],
+                    "resolution": {
+                      "hidden": [],
+                      "archivedSpaces": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "operationId": "createSitePreview",
+          "request": {
+            "path": {
+              "siteId": "site-1"
+            },
+            "headers": {
+              "idempotency-key": "preview-fixture-key-123"
+            },
+            "body": {}
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "previewId": "preview-1",
+                "siteId": "site-1",
+                "projectId": "project-1",
+                "publicationId": "pub-1",
+                "createdAt": "2026-10-24T00:00:00Z",
+                "createdByUserId": "user-1",
+                "stale": true,
+                "staleReasons": ["content_changed"],
+                "snapshot": {
+                  "publicationId": "pub-1",
+                  "siteId": "site-1",
+                  "projectId": "project-1",
+                  "createdByUserId": "user-1",
+                  "createdAt": "2026-10-24T00:00:00Z",
+                  "summary": {
+                    "rawReferences": 7,
+                    "dedupedCandidates": 5,
+                    "visible": 4,
+                    "fallback": 0,
+                    "hidden": 6,
+                    "hiddenMissingLocale": 4,
+                    "hiddenNoApprovedRevision": 1,
+                    "excludedVersionMismatch": 1,
+                    "excludedArchivedVariant": 0,
+                    "archivedSpaces": 1,
+                    "navDroppedPages": 3,
+                    "navigationTrees": 2,
+                    "snippets": 1,
+                    "assets": 1
+                  },
+                  "effectiveTheme": {
+                    "brandPrimary": "#4338CA",
+                    "pageBackground": "#FFFFFF",
+                    "bodyText": "#1E293B",
+                    "bodyLink": "#4338CA",
+                    "sidebarBackground": "#F8FAFC",
+                    "mutedText": "#64748B",
+                    "borderDivider": "#E2E8F0",
+                    "containerBackground": "#F1F5F9"
+                  },
+                  "manifest": {
+                    "schema": "publication",
+                    "version": 1,
+                    "publicationId": "pub-1",
+                    "site": {
+                      "siteId": "site-1",
+                      "projectId": "project-1",
+                      "name": "Help Center",
+                      "access": {
+                        "mode": "public"
+                      }
+                    },
+                    "theme": {
+                      "name": "help-center",
+                      "tokens": {
+                        "primaryColor": "#4338CA",
+                        "backgroundColor": "#FFFFFF",
+                        "textColor": "#1E293B",
+                        "fontFamily": "system-sans"
+                      }
+                    },
+                    "locales": {
+                      "default": "en",
+                      "targets": ["en"],
+                      "missingTranslation": "hide"
+                    },
+                    "productVersion": null,
+                    "navigation": [
+                      {
+                        "targetLocale": "en",
+                        "items": []
+                      }
+                    ],
+                    "documents": [],
+                    "snippets": [],
+                    "faqs": [],
+                    "apis": [],
+                    "assets": [],
+                    "resolution": {
+                      "hidden": [],
+                      "archivedSpaces": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "createSitePreview-replay-cannot-rebind",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "operationId": "createSitePreview",
+          "request": {
+            "path": {
+              "siteId": "site-1"
+            },
+            "headers": {
+              "idempotency-key": "preview-fixture-key-123"
+            },
+            "body": {}
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "previewId": "preview-1",
+                "siteId": "site-1",
+                "projectId": "project-1",
+                "publicationId": "pub-1",
+                "createdAt": "2026-10-24T00:00:00Z",
+                "createdByUserId": "user-1",
+                "stale": false,
+                "staleReasons": [],
+                "snapshot": {
+                  "publicationId": "pub-1",
+                  "siteId": "site-1",
+                  "projectId": "project-1",
+                  "createdByUserId": "user-1",
+                  "createdAt": "2026-10-24T00:00:00Z",
+                  "summary": {
+                    "rawReferences": 7,
+                    "dedupedCandidates": 5,
+                    "visible": 4,
+                    "fallback": 0,
+                    "hidden": 6,
+                    "hiddenMissingLocale": 4,
+                    "hiddenNoApprovedRevision": 1,
+                    "excludedVersionMismatch": 1,
+                    "excludedArchivedVariant": 0,
+                    "archivedSpaces": 1,
+                    "navDroppedPages": 3,
+                    "navigationTrees": 2,
+                    "snippets": 1,
+                    "assets": 1
+                  },
+                  "effectiveTheme": {
+                    "brandPrimary": "#4338CA",
+                    "pageBackground": "#FFFFFF",
+                    "bodyText": "#1E293B",
+                    "bodyLink": "#4338CA",
+                    "sidebarBackground": "#F8FAFC",
+                    "mutedText": "#64748B",
+                    "borderDivider": "#E2E8F0",
+                    "containerBackground": "#F1F5F9"
+                  },
+                  "manifest": {
+                    "schema": "publication",
+                    "version": 1,
+                    "publicationId": "pub-1",
+                    "site": {
+                      "siteId": "site-1",
+                      "projectId": "project-1",
+                      "name": "Help Center",
+                      "access": {
+                        "mode": "public"
+                      }
+                    },
+                    "theme": {
+                      "name": "help-center",
+                      "tokens": {
+                        "primaryColor": "#4338CA",
+                        "backgroundColor": "#FFFFFF",
+                        "textColor": "#1E293B",
+                        "fontFamily": "system-sans"
+                      }
+                    },
+                    "locales": {
+                      "default": "en",
+                      "targets": ["en"],
+                      "missingTranslation": "hide"
+                    },
+                    "productVersion": null,
+                    "navigation": [
+                      {
+                        "targetLocale": "en",
+                        "items": []
+                      }
+                    ],
+                    "documents": [],
+                    "snippets": [],
+                    "faqs": [],
+                    "apis": [],
+                    "assets": [],
+                    "resolution": {
+                      "hidden": [],
+                      "archivedSpaces": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "operationId": "createSitePreview",
+          "request": {
+            "path": {
+              "siteId": "site-1"
+            },
+            "headers": {
+              "idempotency-key": "preview-fixture-key-123"
+            },
+            "body": {}
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "previewId": "preview-1",
+                "siteId": "site-1",
+                "projectId": "project-1",
+                "publicationId": "another-snapshot",
+                "createdAt": "2026-10-24T00:00:00Z",
+                "createdByUserId": "user-1",
+                "stale": true,
+                "staleReasons": ["content_changed"],
+                "snapshot": {
+                  "publicationId": "another-snapshot",
+                  "siteId": "site-1",
+                  "projectId": "project-1",
+                  "createdByUserId": "user-1",
+                  "createdAt": "2026-10-24T00:00:00Z",
+                  "summary": {
+                    "rawReferences": 7,
+                    "dedupedCandidates": 5,
+                    "visible": 4,
+                    "fallback": 0,
+                    "hidden": 6,
+                    "hiddenMissingLocale": 4,
+                    "hiddenNoApprovedRevision": 1,
+                    "excludedVersionMismatch": 1,
+                    "excludedArchivedVariant": 0,
+                    "archivedSpaces": 1,
+                    "navDroppedPages": 3,
+                    "navigationTrees": 2,
+                    "snippets": 1,
+                    "assets": 1
+                  },
+                  "effectiveTheme": {
+                    "brandPrimary": "#4338CA",
+                    "pageBackground": "#FFFFFF",
+                    "bodyText": "#1E293B",
+                    "bodyLink": "#4338CA",
+                    "sidebarBackground": "#F8FAFC",
+                    "mutedText": "#64748B",
+                    "borderDivider": "#E2E8F0",
+                    "containerBackground": "#F1F5F9"
+                  },
+                  "manifest": {
+                    "schema": "publication",
+                    "version": 1,
+                    "publicationId": "another-snapshot",
+                    "site": {
+                      "siteId": "site-1",
+                      "projectId": "project-1",
+                      "name": "Help Center",
+                      "access": {
+                        "mode": "public"
+                      }
+                    },
+                    "theme": {
+                      "name": "help-center",
+                      "tokens": {
+                        "primaryColor": "#4338CA",
+                        "backgroundColor": "#FFFFFF",
+                        "textColor": "#1E293B",
+                        "fontFamily": "system-sans"
+                      }
+                    },
+                    "locales": {
+                      "default": "en",
+                      "targets": ["en"],
+                      "missingTranslation": "hide"
+                    },
+                    "productVersion": null,
+                    "navigation": [
+                      {
+                        "targetLocale": "en",
+                        "items": []
+                      }
+                    ],
+                    "documents": [],
+                    "snippets": [],
+                    "faqs": [],
+                    "apis": [],
+                    "assets": [],
+                    "resolution": {
+                      "hidden": [],
+                      "archivedSpaces": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": "invalid"
     }
   ]
 }

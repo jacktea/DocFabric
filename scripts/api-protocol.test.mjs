@@ -50,7 +50,7 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
     before = structuredClone(m);
   const report = checkProtocolCases(api, m);
   assert.equal(report.cases, 597);
-  assert.equal(report.sequences, 39);
+  assert.equal(report.sequences, 41);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);
   // An apparently successful review response cannot redirect the selected

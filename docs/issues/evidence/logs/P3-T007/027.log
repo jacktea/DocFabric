@@ -1,0 +1,5 @@
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: node docs/issues/evidence/P3-T007-audit.mjs && git diff --check
+{"cwd":"/Users/xiaogang/github/jacktea/DocFabric","baseline":"a0010e210caf51d7888a76a18230a61160ee76ec","status":"Review","review":"pending","changedFiles":83,"protectedFiles":1367,"otherIssuesPreserved":101,"gatesPreserved":9,"historicalMigrationsPreserved":21,"totalMigrations":22,"operations":76}
+
+EXIT=0

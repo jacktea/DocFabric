@@ -1,0 +1,4063 @@
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm lint && pnpm test && pnpm validate-contracts && pnpm codegen:check
+
+> @docfabric/workspace@ lint /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/toolchain.mjs lint
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN pnpm exec prettier --check package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.json .prettierrc.json .github/workflows/ci.yml docs/development/toolchain.md backend/migrations/manifest.json backend/migrations/README.md api/events/audit.schema.json api/events/change.schema.json api/events/fixtures.json api/events/README.md api/fixtures/cases.json api/fixtures/protocol.json api/openapi.yaml api/PROTOCOL.md api/README.md packages/kdoc-schema/examples/invalid.json packages/kdoc-schema/examples/valid.json packages/kdoc-schema/fixtures/cases/invalid-alttext-null.json packages/kdoc-schema/fixtures/cases/invalid-attachment-version-ref.json packages/kdoc-schema/fixtures/cases/invalid-block-at-inline-position.json packages/kdoc-schema/fixtures/cases/invalid-duplicate-block-ids.json packages/kdoc-schema/fixtures/cases/invalid-embed-unknown-provider.json packages/kdoc-schema/fixtures/cases/invalid-embed-url-as-resource.json packages/kdoc-schema/fixtures/cases/invalid-empty-blockquote.json packages/kdoc-schema/fixtures/cases/invalid-empty-table-row.json packages/kdoc-schema/fixtures/cases/invalid-extra-property-numeric-order.json packages/kdoc-schema/fixtures/cases/invalid-extra-property-pointer.json packages/kdoc-schema/fixtures/cases/invalid-extra-property-unicode-order.json packages/kdoc-schema/fixtures/cases/invalid-heading-level-range.json packages/kdoc-schema/fixtures/cases/invalid-html-node.json packages/kdoc-schema/fixtures/cases/invalid-id-empty.json packages/kdoc-schema/fixtures/cases/invalid-id-leading-hyphen.json packages/kdoc-schema/fixtures/cases/invalid-id-not-string.json packages/kdoc-schema/fixtures/cases/invalid-id-too-long.json packages/kdoc-schema/fixtures/cases/invalid-iframe-node.json packages/kdoc-schema/fixtures/cases/invalid-image-assetid-as-url.json packages/kdoc-schema/fixtures/cases/invalid-image-src-url.json packages/kdoc-schema/fixtures/cases/invalid-inline-at-block-position.json packages/kdoc-schema/fixtures/cases/invalid-link-javascript-href.json packages/kdoc-schema/fixtures/cases/invalid-link-nbsp-href.json packages/kdoc-schema/fixtures/cases/invalid-link-protocol-relative.json packages/kdoc-schema/fixtures/cases/invalid-mark-type.json packages/kdoc-schema/fixtures/cases/invalid-marks-on-code-text.json packages/kdoc-schema/fixtures/cases/invalid-mention-missing-user.json packages/kdoc-schema/fixtures/cases/invalid-missing-block-id.json packages/kdoc-schema/fixtures/cases/invalid-orderedlist-start-missing.json packages/kdoc-schema/fixtures/cases/invalid-root-unknown-property.json packages/kdoc-schema/fixtures/cases/invalid-root-version.json packages/kdoc-schema/fixtures/cases/invalid-snippet-approved-claim.json packages/kdoc-schema/fixtures/cases/invalid-snippet-revision-float.json packages/kdoc-schema/fixtures/cases/invalid-snippet-revision-latest.json packages/kdoc-schema/fixtures/cases/invalid-snippet-revision-missing.json packages/kdoc-schema/fixtures/cases/invalid-snippet-revision-zero.json packages/kdoc-schema/fixtures/cases/invalid-taskitem-checked-type.json packages/kdoc-schema/fixtures/cases/valid-alttext-overrides.json packages/kdoc-schema/fixtures/cases/valid-empty-document.json packages/kdoc-schema/fixtures/cases/valid-html-literal-text.json packages/kdoc-schema/fixtures/cases/valid-id-boundaries.json packages/kdoc-schema/fixtures/cases/valid-link-href-schemes.json packages/kdoc-schema/fixtures/cases/valid-nested-containers.json packages/kdoc-schema/fixtures/cases/valid-optional-attrs-omitted.json packages/kdoc-schema/fixtures/cases/valid-snippet-revision-boundaries.json packages/kdoc-schema/fixtures/cases.json packages/kdoc-schema/fixtures/help-guide.json packages/kdoc-schema/fixtures/invalid-document.json packages/kdoc-schema/fixtures/minimal-document.json packages/kdoc-schema/fixtures/rich-document.json packages/kdoc-schema/migration/cases.json packages/kdoc-schema/MIGRATION.md packages/kdoc-schema/README.md packages/kdoc-schema/schema.json packages/publication-schema/examples/fallback.json packages/publication-schema/examples/invalid-reference.json packages/publication-schema/examples/invalid.json packages/publication-schema/examples/valid.json packages/publication-schema/fixtures/airplm/fallback-expected.json packages/publication-schema/fixtures/airplm/fallback.json packages/publication-schema/fixtures/airplm/hide-expected.json packages/publication-schema/fixtures/airplm/hide.json packages/publication-schema/fixtures/airplm/normal-expected.json packages/publication-schema/fixtures/airplm/normal.json packages/publication-schema/fixtures/airplm/README.md packages/publication-schema/fixtures/cases.json packages/publication-schema/README.md packages/publication-schema/schema.json scripts/admin-editor-browser.mjs scripts/admin-editor-core.mjs scripts/admin-sites-core.mjs scripts/admin-web-screenshots.mjs scripts/api-codegen.mjs scripts/api-codegen.test.mjs scripts/api-protocol.mjs scripts/api-protocol.test.mjs scripts/contract-compatibility.test.mjs scripts/core-events-contract.mjs scripts/core-events-contract.test.mjs scripts/core-integration.mjs scripts/db-constraints.mjs scripts/db-migrate.mjs scripts/db-migrate.test.mjs scripts/db-smoke.mjs scripts/kdoc-contract.mjs scripts/kdoc-contract.test.mjs scripts/kdoc-migration.mjs scripts/kdoc-migration.test.mjs scripts/kdoc-tiptap-codegen.mjs scripts/kdoc-validator.mjs scripts/kdoc-validator.test.mjs scripts/object-storage.mjs scripts/openapi-contract.mjs scripts/openapi-contract.test.mjs scripts/publication-contract.mjs scripts/publication-contract.test.mjs scripts/publication-fixture.mjs scripts/publication-fixture.test.mjs scripts/server-smoke.mjs scripts/site-renderer-screenshots.mjs scripts/toolchain.mjs scripts/toolchain.test.mjs scripts/worker-smoke.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Checking formatting...
+All matched files use Prettier code style!
+RUN pnpm exec tsc --project tsconfig.json (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+RUN go work edit -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+{
+	"Go": "1.25.0",
+	"Use": [
+		{
+			"DiskPath": "./backend"
+		}
+	],
+	"Replace": null
+}
+RUN go list -m -json (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+{
+	"Path": "github.com/jacktea/DocFabric/backend",
+	"Main": true,
+	"Dir": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+	"GoMod": "/Users/xiaogang/github/jacktea/DocFabric/backend/go.mod",
+	"GoVersion": "1.25.0"
+}
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web run lint (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/admin-web@0.0.0 lint /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> prettier --check "package.json" "tsconfig.json" "tsconfig.node.json" "vite.config.ts" "tailwind.config.js" "postcss.config.js" "index.html" "src/**/*.{ts,tsx,css}" && tsc --noEmit
+
+Checking formatting...
+All matched files use Prettier code style!
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer run lint (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/site-renderer@0.0.0 lint /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer
+> prettier --plugin=prettier-plugin-astro --check "package.json" "tsconfig.json" "astro.config.mjs" "README.md" "src/**/*.{ts,astro,css}" && tsc --noEmit
+
+Checking formatting...
+All matched files use Prettier code style!
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/core-client run lint (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/core-client@0.0.0 lint /Users/xiaogang/github/jacktea/DocFabric/packages/core-client
+> prettier --check package.json tsconfig.json src && tsc --noEmit
+
+Checking formatting...
+All matched files use Prettier code style!
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-tiptap run lint (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/kdoc-tiptap@0.0.0 lint /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-tiptap
+> prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit && node ../../scripts/kdoc-tiptap-codegen.mjs check
+
+Checking formatting...
+All matched files use Prettier code style!
+KDoc adapter static validator + 30-node metadata: exact match
+RUN gofmt -l /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/codegenspike/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/identity-bootstrap/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/kdocmigrate/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/kdocvalidate/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/server/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/cmd/worker/main.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/codegenspike/replay.gen.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/codegenspike/replay.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/assets.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/collections.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/core_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/core.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/documents.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/permissions_guard.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/permissions.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/projects_http.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/projects.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/publication_builds.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/publications.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/revisions.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/site_navigation.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/site_previews.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/site_sources.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/site_theme.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/sites.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/snippets.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/spaces.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/versions.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/core/working_copies.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/coreapi/api.gen.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/kdoc_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/kdoc.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/migration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/migration.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/kdoc/schema.gen.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/assets_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/collections_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/config_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/config.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/documents_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/events_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/health.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/knowledge_core_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/logger_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/logger.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/permissions_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/projects_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/revisions_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/server_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/server.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/site_navigation_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/site_publications_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/site_sources_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/site_theme_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/sites_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/snippets_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/spaces_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/versions_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/working_copies_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/z_publication_builds_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/server/z_site_previews_integration_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/storage/client_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/storage/client.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/storage/config.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/config_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/config.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/db_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/logger.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/outbox.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/publication_builds.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/worker_test.go /Users/xiaogang/github/jacktea/DocFabric/backend/internal/worker/worker.go (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+RUN go vet ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)
+
+> @docfabric/workspace@ test /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/toolchain.mjs test
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN node --test /Users/xiaogang/github/jacktea/DocFabric/scripts/api-codegen.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/api-protocol.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/contract-compatibility.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/core-events-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/db-migrate.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-migration.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-validator.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/openapi-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-fixture.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/toolchain.test.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Codegen check: 0.18.0, 76 operations, Go interface / TS paths / manifest reproducible
+✔ KDoc relocation retains every definition/assertion; stale generation and missing input fail (1408.710833ms)
+HTTP strict adapter: 703 complete exchanges, all 76 operations; fixture replay only
+✔ TS fetch client and generated Go strict HTTP binding preserve complete shared exchanges (3151.277875ms)
+✔ Document filters cannot certify a success outside the selected Space or Collection (557.281125ms)
+✔ complete protocol exchanges and sequences preserve inputs and reject unsafe output (1206.99825ms)
+✔ protocol unknown expectations, missing failures, duplicate IDs and extra input cannot bypass validation (1430.318958ms)
+✔ one write version, case-insensitive header fields, strict conditions and cursor limits (257.942ms)
+Publication KDoc: 69 TS/Go validation + migration comparisons
+✔ Publication KDoc bodies and corrupted versions agree in TS/Go validation and migration (1127.981833ms)
+✔ Renderer consumes the complete Publication oracle and selects exact dependencies despite newer decoys (98.858167ms)
+Cross-contract HTTP: 21 complete exchanges (Publication bodies + four conflict contexts); fixture-only
+✔ Publication bodies survive generated TS client / Go strict binding; conflict recovery context survives the wire (3549.662583ms)
+✔ private event/audit contract rejects secrets, incomplete identities and unsupported versions (45.063625ms)
+✔ migration inputs reject missing/unowned/empty/transaction-control SQL (2.493417ms)
+✔ migration plan discovers exact files and uses version/checksum transaction guards (2.391667ms)
+KDoc valid.json: expected valid, confirmed
+KDoc invalid.json: expected invalid, confirmed
+KDoc V1: strict 2020-12 schema compiled; minimal examples checked.
+✔ strict schema compiles and committed positive/negative examples are checked (62.25675ms)
+✔ all 30 planned node kinds work in their actual parent contexts (18.179792ms)
+✔ all seven marks accept explicit text; unsupported marks/attrs/unsafe links fail (1.287416ms)
+✔ root/body metadata, unknown properties, raw HTML and illegal parents fail closed (1.560667ms)
+✔ every block definition requires an ID and a closed property set (0.415958ms)
+✔ image AltText omission, empty override and exact override remain distinct; storage URLs/versions are rejected (0.338166ms)
+✔ references require IDs, snippet exact integer revision and no caller approval claim (7.057625ms)
+✔ embeds accept only enumerated providers and resource IDs, never arbitrary URLs/HTML (0.257459ms)
+KDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.
+✔ migration constant matches formal schema and configuration drift fails closed (57.921334ms)
+✔ shared migration fixture pins exact status, output, issues and input purity on both ends (473.887375ms)
+✔ all 49 validator fixtures keep diagnostics or preserve every current JSON value (4426.393791ms)
+✔ current output has no mutable aliases to source even deep inside marks/attrs (116.92875ms)
+✔ missing, empty or duplicate migration fixtures cannot become green evidence (24.295916ms)
+✔ shared fixture matrix matches cases.json on the TS side (2594.504458ms)
+✔ baseline fixtures keep their planned verdicts (257.933875ms)
+✔ duplicate block IDs locate every repeat occurrence (12.014833ms)
+✔ structure failures suppress the semantic layer and locate problems (90.617958ms)
+✔ oneOf noise reduction keeps the discriminated branch's errors (87.5715ms)
+✔ unknown fixture files cannot silently join the matrix (13.283791ms)
+✔ paths sort by numeric segments then content order (0.127125ms)
+✔ Go validator reproduces every TS verdict and issue exactly (2171.42875ms)
+✔ real OpenAPI validator, local KDoc reference and all 234 request/response cases (5926.314291ms)
+✔ real validator rejects malformed OAS metadata and unresolved formal refs (106.2345ms)
+✔ route, auth failure and strict schema drift fail closed (135.740916ms)
+✔ fixture expectations, coverage and identities cannot silently drift (434.302875ms)
+✔ API embeds the complete existing KDoc acceptance language without a private copy (3789.137792ms)
+Publication valid: valid
+Publication fallback: valid
+Publication invalid: invalid
+Publication invalid-reference: invalid
+✔ Publication strict 2020-12 plus fixed examples and KDoc external ref compile offline (100.210667ms)
+✔ Manifest rejects mutable lifecycle state, unsafe theme/resource and floating dependencies (47.302792ms)
+✔ Locale outputs and hidden warnings cannot silently represent a translation (7.80575ms)
+✔ Project FAQ/API independence, single-Space identities, archive exclusion and Audience/access boundary (5.206791ms)
+✔ Snapshot identities, routes, navigation, resource metadata and nested KDoc are checked (12.0275ms)
+✔ Every body reference has one matching exact binding and preserves effective AltText (22.511666ms)
+✔ Publication diagnostic pointers retain KDoc escaping and numeric/UTF-8 ordering (0.796708ms)
+✔ AirPLM three complete offline packages reproduce exact expected inputs and warnings (361.299792ms)
+✔ all AirPLM embedded KDoc bodies retain exact TS/Go validator agreement (181.354084ms)
+✔ fixture validation fails for missing inputs, altered bytes, wrong expectations and orphan content (579.336625ms)
+✔ empty/duplicate indexes, traversal and symlinks cannot bypass fixture ownership (207.802083ms)
+RUN /Users/xiaogang/.nvm/versions/node/v24.12.0/bin/node -e process.exit(7) (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-QTfJP7)
+RUN /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-QTfJP7/missing-executable  (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-QTfJP7)
+✔ metadata-only workspace reports build and contracts as not applicable (2.465458ms)
+✔ new contract content cannot silently retain the bootstrap skip (3.4435ms)
+✔ KDoc checks dispatch only with every real input; new contracts cannot piggyback (72.323625ms)
+✔ workspace source without manifest and packages missing checks fail closed (1.563ms)
+✔ CI workflow stays inside the root lint/format scope (0.419625ms)
+✔ Go source activates actual formatter, vet, test and build commands (1.391791ms)
+✔ command failures propagate and prevent subsequent commands (25.076791ms)
+✔ runtime version drift is rejected (2.28925ms)
+✔ missing toolchain tests and unknown actions cannot succeed (0.806834ms)
+ℹ tests 58
+ℹ suites 0
+ℹ pass 58
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10499.355583
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web run test (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/admin-web@0.0.0 test /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> node --experimental-strip-types --test src/tests/*.test.ts
+
+✔ Asset: Library listing, filtering, search and cursor pagination isolated by Project (11.025958ms)
+✔ Asset: Upload creates identity and immutable version 1 with default AltText (9.5085ms)
+✔ Asset: Replacement appends new immutable version without modifying prior versions (0.7895ms)
+✔ Asset: AltText separation — default AltText vs node override independence and ETag concurrency (0.304791ms)
+✔ Asset: Citation queries return referencing documents and publications with locked snapshot version (0.1135ms)
+✔ Asset: HttpAssetService formats requests and headers according to OpenAPI 0.11.0 contract (21.303083ms)
+✔ Asset: Citation counts are correctly resolved per-asset across list/grid views and reflect immutability upon replacement (0.1645ms)
+✔ Asset: Editor image node AltText inheritance vs explicit override invariants (0.08ms)
+✔ AssetPreview: isImageMediaType routes image/* to real preview and other types to icon placeholder (0.324042ms)
+✔ AssetPreview: base64ToBlob preserves exact bytes and media type (shared with the download path) (0.389542ms)
+✔ AssetPreview: store dedupes concurrent loads of one immutable version and revokes on the last release (0.289292ms)
+✔ AssetPreview: release before acquire (unmount during load) never drops a live reference (0.085041ms)
+✔ AssetPreview: failed loads (401/403/network) are not cached and the next load retries (0.206958ms)
+✔ AssetPreview: store exposes mediaType so non-image versions keep the icon placeholder (2.293959ms)
+✔ Block transform: the submenu covers exactly the ten frozen baseline shapes and only real block kinds are convertible (0.618292ms)
+✔ Block transform: paragraph↔heading keeps the exact inline content (marks included) and the original block id (0.193208ms)
+✔ Block transform: list retypes keep item ids and nesting; ordered start survives; taskItem checked is a recorded loss and new task items start unchecked (0.137875ms)
+✔ Block transform: quote↔callout keeps content; the callout kind is managed (quote→callout defaults info, callout→quote drops the carrier-less attr) (0.062792ms)
+✔ Block transform: text targets flatten lists/containers keeping inline content and inner ids; code targets flatten to plain text and keep non-text siblings (0.191375ms)
+✔ Block transform: list targets wrap inner blocks one item each (heading demotes to a paragraph); container targets hoist list item bodies with ids intact (0.1055ms)
+✔ Block id stability: running the real editor plugins, the first replacement inherits the source id and every new inner node gets a fresh unique id (2.646291ms)
+✔ Block id stability: undo-safe shape — a converted block converted again keeps one stable id through the whole chain (0.408083ms)
+✔ KDoc legality: every source×target conversion path round-trips through the Adapter and the editor schema (12.698833ms)
+✔ KDoc legality: converted empty code blocks stay legal (codeText requires minLength 1, empty runs are omitted) (1.228333ms)
+✔ Block highlight: the flash is an editor-state node decoration that follows the block through doc changes and never enters the document (0.568916ms)
+✔ Block links: the deep-link shape anchors document+locale+block, appends demo=editor only for fixture sessions and coexists with mode=preview (0.205667ms)
+✔ Insert menu: the three heading levels are offered directly and map onto the wire heading type with an exact level (0.241125ms)
+✔ UI pins: the block menu wires the convert submenu, the copy-link toast, the skip-disabled keyboard nav and the temporary highlight styles (1.171458ms)
+✔ Callout: the editor schema carries all four KDoc kinds and defaults to info (0.535083ms)
+✔ Callout: switching kind is one setNodeMarkup transaction that changes the doc immediately (1.679416ms)
+✔ Callout: KDoc round trip keeps the kind for all four schema kinds (1.223458ms)
+✔ Callout: unknown and missing kinds stay KDoc schema errors (no new enum) (0.2175ms)
+✔ Callout: editor.css styles all four kinds offline and the quote style stands alone (0.676583ms)
+✔ Editor: archive waits for latest edits made during an earlier pending save (6.082541ms)
+✔ Editor: membership switches preserve draft object, content, identity and do no I/O (0.751833ms)
+✔ Editor: Adapter round trip rejects unsafe nodes before replacing the draft (1.2305ms)
+✔ Editor: serialized saves retain edits typed while a request is pending and use the new ETag (0.613083ms)
+✔ Editor: conflict preserves local content and concurrency basis, blocks repeated autosave (0.543375ms)
+✔ Editor: submit saves first, freezes exact content and posts only that Revision (1.846625ms)
+✔ Editor: uncertain submit retries the same immutable target and idempotency key (0.472375ms)
+✔ Editor: archive and viewer are read-only, and archive action freezes further writes (0.597375ms)
+✔ Editor: HTTP adapter uses formal paths, explicit approval basis, separate ETags and idempotency (12.299625ms)
+✔ Editor: HTTP errors do not fall back to fixture and missing strong ETag fails closed (0.42325ms)
+✔ Editor: Audience updates among 5 valid values, dirty flag, and invalid audience rejection (0.330625ms)
+✔ Editor: Applicable product versions addition, deduplication, removal, and draft persistence (0.305083ms)
+✔ Editor: Collection membership updates atomically with If-Match ETag without creating revisions (0.685916ms)
+✔ Editor: Multiple Locale variants maintain single document identity and acknowledge contract gap (0.132833ms)
+✔ Editor: References in document handle Image AltText semantics and Snippet exact approved revision (0.741291ms)
+✔ Document Management: Single row per Document Identity (no duplication by locale or collection) (0.690208ms)
+✔ Document Management: Strict editorial states and 'published' prohibition (0.352709ms)
+✔ Document Management: Collection filter strictly requires Space filter (0.104458ms)
+✔ Document Management: Multi-dimensional search, filter and state matrix counts (0.109625ms)
+✔ Document Management: Create document rules (owning space required, collection optional, draft only) (0.183542ms)
+✔ HttpDocumentService: aggregate list reads the real contract operations with permission-safe payloads (23.427708ms)
+✔ HttpDocumentService: my-documents caliber is ownerUserId === requesting principal (2.229792ms)
+✔ HttpDocumentService: collection filter strictly requires a Space filter and timestamp views are honestly unavailable (0.270583ms)
+✔ HttpDocumentService: createDocument posts the formal CreateDocument body with Idempotency-Key (0.913958ms)
+✔ documentHttpError: safe read semantics per status without leaking resources (0.090083ms)
+✔ adaptCoreDocumentToItem: single row per identity, primary collection marked, honest unavailable calibers (0.103708ms)
+✔ Recovery: authorized reload prompts without replacing server draft; restore and explicit save clear only consumed records (4.662958ms)
+✔ Recovery: cache keys isolate source, organization, project, principal, document and locale; malformed data fails closed (4.541292ms)
+✔ Recovery: independent tab generations survive another tab save/discard and stale removal (0.926542ms)
+✔ Recovery: a write interleaved with consuming an old entry cannot erase the newer input (2.534625ms)
+✔ Recovery: quota or disabled storage keeps in-memory input and reports persistence failure (0.455792ms)
+✔ Recovery: confirmed discard retires persistence so late editor teardown cannot recreate the discarded cache (0.481375ms)
+✔ Recovery: offline and reconnect require comparison; transient failure can retry original basis (0.918ms)
+✔ Recovery: 409/412 cannot be bypassed by metadata changes or retry; changed approved basis prohibits comparison/save (0.990375ms)
+✔ Recovery: old save acknowledgements retain newer input/cache generation then advance the ETag for next save (1.2765ms)
+✔ Recovery: unauthorized or mismatched comparison and archived/viewer restore never authorize writes (1.486917ms)
+✔ Recovery diff: stable IDs retain added/removed/marks/attributes/order and render safe line changes (0.656042ms)
+✔ Recovery: comparison cannot bypass invalid live editor content (0.530708ms)
+✔ Hub & Shell Architectural Invariants from Decisions & State Acceptance Matrix (5.574541ms)
+✔ ImageDisplay: AltText three semantics map to alt + source (0.582666ms)
+✔ ImageDisplay: session record pins (blockId, assetId, version) and never crosses assets (0.095125ms)
+✔ ImageDisplay: pinned version wins over asset currentVersion and renders real bytes (0.650792ms)
+✔ ImageDisplay: without a session record the caliber falls back to the asset latest version (0.130792ms)
+✔ ImageDisplay: explicit empty AltText stays decorative on the img alt (0.1005ms)
+✔ ImageDisplay: unreachable assets resolve to honest placeholders, never images (0.224125ms)
+✔ ImageDisplay: concurrent/duplicate reads of one immutable version hit the content endpoint once (0.111917ms)
+✔ ImageDisplay: editor schema keeps image attributes exactly id/assetId/altText and only image gets a NodeView (0.19775ms)
+✔ ImageDisplay: KDoc round trip keeps only assetId/altText and rejects src/version persistence (1.038375ms)
+✔ viewStateKind: 加载优先于错误与空态（互斥呈现的第一优先级） (0.359208ms)
+✔ viewStateKind: 错误优先于空态与数据 (0.060167ms)
+✔ viewStateKind: 无数据时区分筛选无结果与首次空数据 (0.049959ms)
+✔ viewErrorKind: 401 → auth_required（原型 E1） (0.060667ms)
+✔ viewErrorKind: 403 → forbidden 且文案不泄露资源路径/名称/计数（原型 E2） (0.091375ms)
+✔ viewErrorKind: 无 status / 其他 status → generic (0.047959ms)
+✔ viewErrorCopy: auth_required 使用登录引导标题 (0.052916ms)
+✔ errorStatus/errorMessage: 结构化字段与 Error 消息提取 (0.051041ms)
+✔ viewErrorFrom: 保留原始 err 供拒绝态分流，message 用于行内 banner (0.05775ms)
+✔ isFocusableElement: 按钮/链接/输入可聚焦，disabled/hidden/tabindex=-1 排除 (0.113458ms)
+✔ Organization vs Project Scope Isolation Invariants (0.332292ms)
+✔ P2-T012: role→action matrix mirrors ADR-010 exactly with four default roles only (0.749209ms)
+✔ P2-T012: project scope view is the actor's server-derived synthesis per role (0.518458ms)
+✔ P2-T012: inherit Space inherits the project role; restricted Space needs a direct grant except for administrators (0.2075ms)
+✔ P2-T012: Space direct grants supplement inheritance; removing the grant keeps the inherited role (11.332292ms)
+✔ P2-T012: custom Document blocks ordinary inheritance and uses only Document grants; administrators keep governance (0.6055ms)
+✔ P2-T012: explicit action check returns 200 when allowed, 403 when visible but insufficient, 422 for unknown action (0.325333ms)
+✔ P2-T012: updatePermissions requires manage_permissions (viewer 403 from the server, not hidden), If-Match 428/412, and rotates the ETag through the generation (0.69275ms)
+✔ P2-T012: last eligible Project administrator cannot be removed or demoted (409 LAST_ADMINISTRATOR) until a spare is promoted (0.561083ms)
+✔ P2-T012: self-removal of a non-last administrator is acknowledged with an empty-actions view (0.313042ms)
+✔ P2-T012: mode changes are explicit per scope; Project mode is immutable; admission validates the target user (0.52ms)
+✔ P2-T012: archived Space/Project freeze permission writes while reads stay open; outsiders get the masked 404 before any write check (0.18825ms)
+✔ P2-T012: HTTP service composes the two formal operations with scope query, If-Match and problem mapping (19.729208ms)
+✔ P2-T014: pending-review aggregation keeps only open in_review variants with exact revisions (0.659917ms)
+✔ P2-T014: each (document, locale) variant is one pending-review row (0.078791ms)
+✔ P2-T014: counts cover frozen capabilities only; FAQ/API/members stay explicitly null (0.098125ms)
+✔ P2-T014: site region is exactly three fixed not-open slots without pseudo data (0.070041ms)
+✔ P2-T014: aggregate resolves the default version key and never invents one (0.11725ms)
+✔ P2-T014: fixture aggregate mirrors the frozen caliber (site slots not open, pending from documents only) (0.193959ms)
+✔ P2-T014: HTTP service paginates every list fully and aggregates counts (10.558166ms)
+✔ P2-T014: HTTP read errors carry honest read semantics and no resource paths in messages (5.007ms)
+✔ P2-T014: the overview view reuses shared states and never renders pseudo publication data (0.845917ms)
+✔ Core API adaptCoreProject domain model to UI view model mapping (6.18125ms)
+✔ ProjectService: Template blank constraint and permanent type invariant (0.378083ms)
+✔ ProjectService: Search, Filtering, and Sorting logic (5.163917ms)
+✔ P2-T011: version key shape is enforced before any request is composed (2.721666ms)
+✔ P2-T011: one-way status machine mirrors ADR-013 exactly (0.75375ms)
+✔ P2-T011: default candidates exclude archived versions (archived can never become default) (0.217917ms)
+✔ P2-T011: fixture rejects duplicate keys in the same Project with 409 VERSION_KEY_EXISTS (0.572625ms)
+✔ P2-T011: fixture create is idempotent — exact replay returns the same version, changed body is 409 (1.918833ms)
+✔ P2-T011: status advance rotates ETag, stale If-Match is 412, missing is 428 (0.191792ms)
+✔ P2-T011: reverse transitions are 422 and archived versions are a frozen terminal (409) with reads intact (0.10525ms)
+✔ P2-T011: archiving the current default is 422 until the default is cleared (0.120333ms)
+✔ P2-T011: updateProject rejects archived default candidates with 422 /defaultProductVersionId (0.111166ms)
+✔ P2-T011: settings dirty/diff sends only changed fields and cancel restores the server representation (0.154125ms)
+✔ P2-T011: stale settings save is 412 and non-admin governance is 403 (0.156125ms)
+✔ P2-T011: project archive is a one-way explicit command; archived project freezes version and settings writes with reads intact (0.166583ms)
+✔ P2-T011: HttpProjectAdminService composes formal contract requests and maps problem codes (9.671125ms)
+✔ P2-T011: adminHttpError surfaces pointer-specific validation hints (0.0815ms)
+✔ S1 HttpProjectService: real list/create/get and 401/403 refusals (15.045042ms)
+✔ S2 HttpSpaceService: honest list/summary, If-Match 412 and archived 409 (4.825625ms)
+✔ S3 HttpAssetService: no fabricated metadata/citations; 403 and 412 (0.670833ms)
+✔ S4 HttpSnippetService: loaded-page totals, 403/412/409 write refusals (0.588125ms)
+✔ RevisionFullText: the full-text pipeline renders exactly the immutable revision's own body blocks (fixture count parity) (0.9365ms)
+✔ RevisionFullText: deep-link view parsing — view=full selects full text, absence keeps diff, revision=1 without a base is a valid full-text target (0.134416ms)
+✔ RevisionFullText: neutral block-type labels for the full-text cards (0.04975ms)
+✔ RevisionReview: loads exact immutable Revision; subsequent WorkingCopy edits do NOT move or modify review target (3.143875ms)
+✔ RevisionReview: calculates structured block difference and line-level diff between base and review target (0.364125ms)
+✔ RevisionReview: approve action transitions in_review -> approved, updates approvedRevision and records decision (1.374833ms)
+✔ RevisionReview: return action requires nonblank reason; empty reason rejected; valid reason returns to draft (0.439542ms)
+✔ RevisionReview: viewer lacking approve permission cannot approve or return (0.215833ms)
+✔ RevisionReview: stale ETag or conflict rejects editorial action and preserves session state (0.530834ms)
+✔ RevisionReview: HttpEditorService getRevision and getEditorial send formal queries and headers (8.72275ms)
+✔ RevisionReview: compareRevisions and lineDiff handle null/undefined properties and missing block IDs without crashing (0.175542ms)
+✔ P3-T003: tree helpers keep node identity stable and never mutate (0.670625ms)
+✔ P3-T003: insert appends under the parent and move covers up/down/indent/outdent (0.196584ms)
+✔ P3-T003: draft issues block duplicate routes, the reserved home route and bounds (0.978209ms)
+✔ P3-T003: convertToManual materializes generated children as manual pages (0.163041ms)
+✔ P3-T003: resolution indexes, conflicts, lost sources and palette dedupe (0.182209ms)
+✔ P3-T003: slugify keeps routes representable and never returns empty (0.108417ms)
+✔ preview adapters reject executable links and never interpolate credentials (0.428416ms)
+✔ preview commands preserve exact identities and server expiry refusal (15.2725ms)
+✔ summary rows expose every stored counter verbatim (0.387417ms)
+✔ issue labels map the closed pointer vocabulary and never drop unknowns (0.276708ms)
+✔ snapshot keys stay in the idempotency-key shape across sites (0.088583ms)
+✔ manifest outline reads only real manifest fields (0.365459ms)
+✔ P3-T002: only Space/Collection kinds are open; FAQ/API stay explicit closed entries (0.545375ms)
+✔ P3-T002: scope labels resolve Space and Collection names without inventing scopes (0.083292ms)
+✔ P3-T002: archived Spaces resolve to zero candidates and say so loudly (0.091375ms)
+✔ P3-T002: funnel rows keep hide vs fallback distinguishable and every fallback counted (0.108334ms)
+✔ P3-T002: dirty comparison is order- and shape-sensitive on the wire payload (0.110584ms)
+✔ theme tokens resolve overrides over the frozen baseline with the follow-brand rule (0.607083ms)
+✔ contrast ratios match the contract fixtures exactly and grade thresholds (0.119334ms)
+✔ contrast report covers the fixed six pairs in contract order (0.131708ms)
+✔ override bookkeeping: count, equality and the closed key set (0.096709ms)
+✔ contrast summary names the binding figure and counts problems (0.199208ms)
+✔ preset labels resolve catalog keys and fall back to the raw key (0.042458ms)
+✔ Snippet: listing isolated by Project with search, status, usage filters and cursor pagination (6.617042ms)
+✔ Snippet: display state derives approved pointer, latest approved revision, dirty draft and archived lifecycle (0.2235ms)
+✔ Snippet: create opens one Locale with no approved revision; save rotates ETag even on identical input and guards basis (2.157333ms)
+✔ Snippet: freeze allocates max+1, keeps revisions immutable and never approves (0.517541ms)
+✔ Snippet: approval is an explicit one-time pair on an exact revision; pointer moves; history untouched (0.247708ms)
+✔ Snippet: archive is one-way, freezes all writes in every Locale and keeps reads/references valid; replay succeeds (0.2135ms)
+✔ Snippet: reference occurrences pin exact revisions; upgrade candidates only target consumer WorkingCopy (0.173458ms)
+✔ Snippet: type label is a display derivation from the body's first block (0.047833ms)
+✔ Snippet: HTTP client issues contract-shaped requests (paths, If-Match, Idempotency-Key, locales) (11.402875ms)
+✔ Space Management: Space list filtering, search and sorting (6.538958ms)
+✔ Space Management: Acceptance Criterion 1 — Single Document Identity across Multiple Collections (No Duplication) (0.555542ms)
+✔ Space Management: Acceptance Criterion 2 — Removing Membership vs Archiving Document semantic distinction (0.238083ms)
+✔ Space Management: Acceptance Criterion 3 — Collection has no ACL, Space Archive write restrictions strictly enforced (0.42325ms)
+✔ Space Management: If-Match ETag concurrency precondition protection (0.187958ms)
+✔ Space Management: Collection hierarchy invariants and cycle prevention (0.167875ms)
+✔ Space Management: Space permissions mode and direct grants management (1.416125ms)
+✔ Design Freeze & State Acceptance Matrix Invariants (0.637084ms)
+✔ P2-T018: fixture navigation keeps the working caliber and appends demo=editor with the Active Context membership (0.357708ms)
+✔ P2-T018: real-mode navigation is never polluted with demo=editor (0.063875ms)
+✔ P2-T018: read-only preview navigation requests mode=preview and keeps the membership context (0.061208ms)
+✔ P2-T018: navigation encodes identities and falls back to the default locale (0.0545ms)
+✔ P2-T018: the editor entry stays active for editable documents in an active Space (0.326625ms)
+✔ P2-T018: an archived document degrades the editor entry to the read-only hint (0.092416ms)
+✔ P2-T018: an archived Space freezes editing while reading stays available (0.066667ms)
+✔ P2-T018: mode=preview parses exactly and leaves other modes alone (0.07925ms)
+✔ P2-T018: exiting the preview drops only the mode param and keeps the editor route (0.105ms)
+✔ P2-T018: exiting handles a leading mode param and an empty remaining query (0.148ms)
+✔ Project Switcher Filtering & Search Logic (0.32625ms)
+✔ TaskList: toggleTaskItem flips checked at the item position and rejects other targets (2.121333ms)
+✔ TaskList: checked toggle joins the undo/redo history (0.385ms)
+✔ TaskList: Enter splits a task item into an unchecked sibling (0.76775ms)
+✔ TaskList: the real Tab shortcut sinks a task item and Shift-Tab lifts it back (0.429125ms)
+✔ TaskList: Tab keeps listItem priority for bullet items and stays inert outside lists (0.202084ms)
+✔ TaskList: KDoc round trip keeps checked and nested lists with exact shapes (0.969166ms)
+✔ TaskList: a task item without checked is still rejected by the KDoc schema (0.157583ms)
+✔ TaskList: only taskItem among containers registers a NodeView (0.081417ms)
+ℹ tests 204
+ℹ suites 0
+ℹ pass 204
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 352.686166
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer run test (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/site-renderer@0.0.0 test /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer
+> node --experimental-strip-types --test src/tests/*.test.ts
+
+✔ Publication Fixture Loading & Invariants (0.817584ms)
+✔ Asset Verification & AltText Resolution (0.590334ms)
+✔ Snippet, DocumentRef and ApiRef Resolution (0.205208ms)
+✔ Static Site Generation (SSG) Output Verification (0.593083ms)
+✔ Reader Layout, Branding & Navigation Invariants (0.092292ms)
+✔ Content Rendering: Headings, Callout, Steps and References (0.083792ms)
+✔ Image AltText Override and Exact Asset Versioning (0.155209ms)
+✔ API Reference Page & Payload Rendering (0.076ms)
+✔ Fallback and Hide Fixture SSG Verification (2249.511667ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3195.219833
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/core-client run test (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/core-client@0.0.0 test /Users/xiaogang/github/jacktea/DocFabric/packages/core-client
+> tsc --noEmit
+
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-tiptap run test (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/kdoc-tiptap@0.0.0 test /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-tiptap
+> node --experimental-strip-types --test tests/*.test.ts
+
+✔ formal fixture: minimal-document.json (1.342459ms)
+✔ formal fixture: help-guide.json (3.797834ms)
+✔ formal fixture: rich-document.json (1.590458ms)
+✔ formal fixture: invalid-document.json (0.237958ms)
+✔ formal fixture: cases/invalid-alttext-null.json (0.098458ms)
+✔ formal fixture: cases/invalid-attachment-version-ref.json (0.089958ms)
+✔ formal fixture: cases/invalid-block-at-inline-position.json (0.095875ms)
+✔ formal fixture: cases/invalid-duplicate-block-ids.json (0.101667ms)
+✔ formal fixture: cases/invalid-embed-unknown-provider.json (0.085792ms)
+✔ formal fixture: cases/invalid-embed-url-as-resource.json (0.107625ms)
+✔ formal fixture: cases/invalid-empty-blockquote.json (0.07575ms)
+✔ formal fixture: cases/invalid-empty-table-row.json (0.071209ms)
+✔ formal fixture: cases/invalid-heading-level-range.json (0.07025ms)
+✔ formal fixture: cases/invalid-html-node.json (0.054792ms)
+✔ formal fixture: cases/invalid-id-empty.json (0.04675ms)
+✔ formal fixture: cases/invalid-id-leading-hyphen.json (0.043834ms)
+✔ formal fixture: cases/invalid-id-not-string.json (0.052209ms)
+✔ formal fixture: cases/invalid-id-too-long.json (0.046375ms)
+✔ formal fixture: cases/invalid-iframe-node.json (0.053375ms)
+✔ formal fixture: cases/invalid-image-assetid-as-url.json (0.045875ms)
+✔ formal fixture: cases/invalid-image-src-url.json (0.04625ms)
+✔ formal fixture: cases/invalid-inline-at-block-position.json (0.039875ms)
+✔ formal fixture: cases/invalid-link-javascript-href.json (0.052083ms)
+✔ formal fixture: cases/invalid-link-nbsp-href.json (0.056875ms)
+✔ formal fixture: cases/invalid-link-protocol-relative.json (0.064042ms)
+✔ formal fixture: cases/invalid-mark-type.json (0.054791ms)
+✔ formal fixture: cases/invalid-marks-on-code-text.json (0.062375ms)
+✔ formal fixture: cases/invalid-mention-missing-user.json (0.059667ms)
+✔ formal fixture: cases/invalid-missing-block-id.json (0.058625ms)
+✔ formal fixture: cases/invalid-orderedlist-start-missing.json (0.052334ms)
+✔ formal fixture: cases/invalid-root-unknown-property.json (0.044625ms)
+✔ formal fixture: cases/invalid-root-version.json (0.04925ms)
+✔ formal fixture: cases/invalid-snippet-approved-claim.json (0.06075ms)
+✔ formal fixture: cases/invalid-snippet-revision-float.json (0.04375ms)
+✔ formal fixture: cases/invalid-snippet-revision-latest.json (0.040666ms)
+✔ formal fixture: cases/invalid-snippet-revision-missing.json (0.043167ms)
+✔ formal fixture: cases/invalid-snippet-revision-zero.json (0.0575ms)
+✔ formal fixture: cases/invalid-taskitem-checked-type.json (0.0505ms)
+✔ formal fixture: cases/valid-alttext-overrides.json (0.082542ms)
+✔ formal fixture: cases/valid-empty-document.json (0.060292ms)
+✔ formal fixture: cases/valid-html-literal-text.json (0.088541ms)
+✔ formal fixture: cases/valid-id-boundaries.json (0.0915ms)
+✔ formal fixture: cases/valid-link-href-schemes.json (0.144708ms)
+✔ formal fixture: cases/valid-nested-containers.json (0.253375ms)
+✔ formal fixture: cases/valid-optional-attrs-omitted.json (0.144208ms)
+✔ formal fixture: cases/valid-snippet-revision-boundaries.json (0.101291ms)
+✔ formal fixture: cases/invalid-extra-property-pointer.json (0.055209ms)
+✔ formal fixture: cases/invalid-extra-property-unicode-order.json (0.046959ms)
+✔ formal fixture: cases/invalid-extra-property-numeric-order.json (0.057834ms)
+✔ rich fixture exercises all 30 node names and 7 Marks, nested IDs and attrs (0.742542ms)
+✔ semantic oracle: adapter output satisfies existing shared validator (1846.110292ms)
+✔ AltText omission, explicit empty and exact Unicode override; no versions or URLs (0.295375ms)
+✔ exact Snippet revision at safe integer boundary and service-owned approval (0.13775ms)
+✔ marks order, attr order, empty marks and text segments remain unchanged (0.074667ms)
+✔ editor empty containers restore KDoc arrays; divider uses horizontalRule (0.080583ms)
+✔ closed editor envelope, unknown nodes/Marks/attrs and inline locations (0.111583ms)
+✔ nested duplicate and missing ID diagnostics point at editor attrs.id (0.085292ms)
+✔ dangerous links, unknown mark attributes and embed providers fail closed (0.11725ms)
+✔ input/output trees are independent; no random ID replacement (0.045ms)
+✔ non-JSON input, cycles, sparse arrays, getters, deep nesting and nonfinite values diagnose (0.195625ms)
+✔ static validator has no Node dependency, eval or runtime compiler (0.558917ms)
+ℹ tests 61
+ℹ suites 0
+ℹ pass 61
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1943.344417
+RUN go test ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)
+?   	github.com/jacktea/DocFabric/backend/cmd/codegenspike	[no test files]
+?   	github.com/jacktea/DocFabric/backend/cmd/identity-bootstrap	[no test files]
+?   	github.com/jacktea/DocFabric/backend/cmd/kdocmigrate	[no test files]
+?   	github.com/jacktea/DocFabric/backend/cmd/kdocvalidate	[no test files]
+?   	github.com/jacktea/DocFabric/backend/cmd/server	[no test files]
+?   	github.com/jacktea/DocFabric/backend/cmd/worker	[no test files]
+?   	github.com/jacktea/DocFabric/backend/internal/codegenspike	[no test files]
+ok  	github.com/jacktea/DocFabric/backend/internal/core	(cached)
+?   	github.com/jacktea/DocFabric/backend/internal/coreapi	[no test files]
+ok  	github.com/jacktea/DocFabric/backend/internal/kdoc	(cached)
+ok  	github.com/jacktea/DocFabric/backend/internal/server	(cached)
+ok  	github.com/jacktea/DocFabric/backend/internal/storage	(cached)
+ok  	github.com/jacktea/DocFabric/backend/internal/worker	(cached)
+
+> @docfabric/workspace@ validate-contracts /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/toolchain.mjs validate-contracts
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/db-migrate.mjs --check (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Migration inputs OK: 22 ordered SQL files
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+KDoc valid.json: expected valid, confirmed
+KDoc invalid.json: expected invalid, confirmed
+KDoc V1: strict 2020-12 schema compiled; minimal examples checked.
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-validator.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+KDoc minimal-document.json: valid
+KDoc help-guide.json: valid
+KDoc rich-document.json: valid
+KDoc invalid-document.json: invalid
+KDoc cases/invalid-alttext-null.json: invalid
+KDoc cases/invalid-attachment-version-ref.json: invalid
+KDoc cases/invalid-block-at-inline-position.json: invalid
+KDoc cases/invalid-duplicate-block-ids.json: invalid
+KDoc cases/invalid-embed-unknown-provider.json: invalid
+KDoc cases/invalid-embed-url-as-resource.json: invalid
+KDoc cases/invalid-empty-blockquote.json: invalid
+KDoc cases/invalid-empty-table-row.json: invalid
+KDoc cases/invalid-heading-level-range.json: invalid
+KDoc cases/invalid-html-node.json: invalid
+KDoc cases/invalid-id-empty.json: invalid
+KDoc cases/invalid-id-leading-hyphen.json: invalid
+KDoc cases/invalid-id-not-string.json: invalid
+KDoc cases/invalid-id-too-long.json: invalid
+KDoc cases/invalid-iframe-node.json: invalid
+KDoc cases/invalid-image-assetid-as-url.json: invalid
+KDoc cases/invalid-image-src-url.json: invalid
+KDoc cases/invalid-inline-at-block-position.json: invalid
+KDoc cases/invalid-link-javascript-href.json: invalid
+KDoc cases/invalid-link-nbsp-href.json: invalid
+KDoc cases/invalid-link-protocol-relative.json: invalid
+KDoc cases/invalid-mark-type.json: invalid
+KDoc cases/invalid-marks-on-code-text.json: invalid
+KDoc cases/invalid-mention-missing-user.json: invalid
+KDoc cases/invalid-missing-block-id.json: invalid
+KDoc cases/invalid-orderedlist-start-missing.json: invalid
+KDoc cases/invalid-root-unknown-property.json: invalid
+KDoc cases/invalid-root-version.json: invalid
+KDoc cases/invalid-snippet-approved-claim.json: invalid
+KDoc cases/invalid-snippet-revision-float.json: invalid
+KDoc cases/invalid-snippet-revision-latest.json: invalid
+KDoc cases/invalid-snippet-revision-missing.json: invalid
+KDoc cases/invalid-snippet-revision-zero.json: invalid
+KDoc cases/invalid-taskitem-checked-type.json: invalid
+KDoc cases/valid-alttext-overrides.json: valid
+KDoc cases/valid-empty-document.json: valid
+KDoc cases/valid-html-literal-text.json: valid
+KDoc cases/valid-id-boundaries.json: valid
+KDoc cases/valid-link-href-schemes.json: valid
+KDoc cases/valid-nested-containers.json: valid
+KDoc cases/valid-optional-attrs-omitted.json: valid
+KDoc cases/valid-snippet-revision-boundaries.json: valid
+KDoc cases/invalid-extra-property-pointer.json: invalid
+KDoc cases/invalid-extra-property-unicode-order.json: invalid
+KDoc cases/invalid-extra-property-numeric-order.json: invalid
+KDoc fixture matrix: 49 entries consistent with cases.json.
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-migration.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+KDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-tiptap-codegen.mjs check (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+KDoc adapter static validator + 30-node metadata: exact match
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/core-events-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Core Events V1: event/audit schemas and exact-revision fixtures valid.
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Publication valid: valid
+Publication fallback: valid
+Publication invalid: invalid
+Publication invalid-reference: invalid
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-fixture.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+AirPLM Publication fixtures: [{"name":"normal","documents":6,"warnings":0},{"name":"hide","documents":5,"warnings":1},{"name":"fallback","documents":6,"warnings":1}]
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/openapi-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+{
+  "operations": 76,
+  "cases": 234,
+  "results": [
+    {
+      "id": "getEditorial-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getEditorial-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "applyEditorialAction-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "applyEditorialAction-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "editorial-invalid-missing-reason",
+      "verdict": "invalid"
+    },
+    {
+      "id": "editorial-invalid-blank-reason",
+      "verdict": "invalid"
+    },
+    {
+      "id": "editorial-invalid-archive-target",
+      "verdict": "invalid"
+    },
+    {
+      "id": "editorial-invalid-submit-null",
+      "verdict": "invalid"
+    },
+    {
+      "id": "editorial-invalid-forged-actor",
+      "verdict": "invalid"
+    },
+    {
+      "id": "p1-t004-owner-create",
+      "verdict": "valid"
+    },
+    {
+      "id": "p1-t004-null-owner-create",
+      "verdict": "valid"
+    },
+    {
+      "id": "p1-t004-owner-shape-rejected",
+      "verdict": "invalid"
+    },
+    {
+      "id": "p1-t004-project-space-collection-filter",
+      "verdict": "valid"
+    },
+    {
+      "id": "p1-t004-space-collection-filter",
+      "verdict": "valid"
+    },
+    {
+      "id": "p1-t004-filter-shape-rejected",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listProjects-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listProjects-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createProject-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createProject-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getProject-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getProject-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateProject-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateProject-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSpaces-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSpaces-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSpace-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSpace-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listProjectDocuments-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listProjectDocuments-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSpaceDocuments-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSpaceDocuments-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createDocument-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createDocument-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getDocument-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getDocument-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateDocument-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateDocument-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getWorkingCopy-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getWorkingCopy-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "saveWorkingCopy-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "saveWorkingCopy-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createRevision-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createRevision-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listRevisions-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listRevisions-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "save-missing-write-basis",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-missing-approval-context",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-moving-approval-basis",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-missing-locale",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-forged-role",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-no-branch-entity",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-no-tiptap-json",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-no-html",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-duplicate-block-ids",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-duplicate-product-versions",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-invalid-locale",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-unsafe-revision-number",
+      "verdict": "invalid"
+    },
+    {
+      "id": "save-no-approved-revision-yet",
+      "verdict": "valid"
+    },
+    {
+      "id": "create-missing-owner-space",
+      "verdict": "invalid"
+    },
+    {
+      "id": "create-no-multiple-owner-spaces",
+      "verdict": "invalid"
+    },
+    {
+      "id": "create-inherit-default-zero-memberships",
+      "verdict": "valid"
+    },
+    {
+      "id": "membership-duplicate-collection",
+      "verdict": "invalid"
+    },
+    {
+      "id": "membership-single-primary",
+      "verdict": "invalid"
+    },
+    {
+      "id": "membership-no-reparent",
+      "verdict": "invalid"
+    },
+    {
+      "id": "revision-no-unsaved-body",
+      "verdict": "invalid"
+    },
+    {
+      "id": "revision-no-approval-claim",
+      "verdict": "invalid"
+    },
+    {
+      "id": "workingcopy-no-revision-number",
+      "verdict": "invalid"
+    },
+    {
+      "id": "document-no-global-published",
+      "verdict": "invalid"
+    },
+    {
+      "id": "project-no-client-lifecycle-write",
+      "verdict": "invalid"
+    },
+    {
+      "id": "projects-missing-organization-scope",
+      "verdict": "invalid"
+    },
+    {
+      "id": "revisions-exact-not-latest",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getPermissions-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getPermissions-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updatePermissions-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updatePermissions-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSpace-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSpace-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateSpace-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateSpace-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "archiveProject-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "archiveProject-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "archiveSpace-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "archiveSpace-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateSpace-extra-field",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listCollections-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listCollections-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listCollections-bad-limit",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createCollection-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createCollection-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createCollection-missing-name",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createCollection-bad-parent-type",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getCollection-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getCollection-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateCollection-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateCollection-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateCollection-empty-body",
+      "verdict": "invalid"
+    },
+    {
+      "id": "updateCollection-position-zero",
+      "verdict": "invalid"
+    },
+    {
+      "id": "updateCollection-extra-field",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listProjectVersions-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listProjectVersions-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listProjectVersions-bad-limit",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createProjectVersion-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createProjectVersion-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createProjectVersion-missing-key",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createProjectVersion-bad-key",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getProjectVersion-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getProjectVersion-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateProjectVersion-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateProjectVersion-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateProjectVersion-empty-body",
+      "verdict": "invalid"
+    },
+    {
+      "id": "updateProjectVersion-bad-status",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listAssets-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listAssets-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createAsset-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createAsset-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getAsset-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getAsset-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateAsset-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateAsset-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listAssetVersions-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listAssetVersions-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceAsset-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceAsset-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getAssetVersion-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getAssetVersion-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getAssetVersionContent-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getAssetVersionContent-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createAsset-invalid-base64",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createAsset-missing-media-type",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createAsset-uppercase-media-type",
+      "verdict": "invalid"
+    },
+    {
+      "id": "replaceAsset-metadata-not-allowed",
+      "verdict": "invalid"
+    },
+    {
+      "id": "updateAsset-empty",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getAssetVersion-zero-version",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listAssets-response-missing-current-version",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getAssetVersionContent-response-uppercase-digest",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listSnippets-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSnippets-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSnippet-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSnippet-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSnippet-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSnippet-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSnippetDraft-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSnippetDraft-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "saveSnippetDraft-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSnippetRevisions-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSnippetRevisions-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSnippetRevision-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSnippetRevision-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "approveSnippetRevision-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "archiveSnippet-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "archiveSnippet-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSnippetReferences-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSnippetReferences-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "snippet-moving-latest",
+      "verdict": "invalid"
+    },
+    {
+      "id": "snippet-approval-partial-pair-case",
+      "verdict": "invalid"
+    },
+    {
+      "id": "snippet-reference-source-revision-mismatch-case",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listSites-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSites-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSite-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSite-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSite-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSite-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateSite-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "updateSite-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "saveSiteDraft-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "saveSiteDraft-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePins-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePins-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSitePins-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSitePins-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "site-no-permanent-type",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-pin-capacity",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-pin-duplicates",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-publication-not-writable",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getSiteSources-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSiteSources-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSiteSources-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSiteSources-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "resolveSiteSources-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "resolveSiteSources-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "site-source-duplicate",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-source-collection-mismatch",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-source-capacity",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getSiteNavigation-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSiteNavigation-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSiteNavigation-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSiteNavigation-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "resolveSiteNavigation-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "resolveSiteNavigation-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "site-navigation-unknown-kind",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-navigation-page-missing-document",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-navigation-page-with-children",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getSiteTheme-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSiteTheme-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSiteTheme-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "replaceSiteTheme-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "resolveSiteTheme-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "resolveSiteTheme-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "site-theme-unknown-token",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-theme-bad-hex",
+      "verdict": "invalid"
+    },
+    {
+      "id": "site-theme-missing-token",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createSitePublication-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSitePublication-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSitePublication-extra-body",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listSitePublications-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSitePublications-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "listSitePublications-bad-limit",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getSitePublication-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePublication-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePublication-bad-path",
+      "verdict": "invalid"
+    },
+    {
+      "id": "getSitePublication-missing-summary",
+      "verdict": "invalid"
+    },
+    {
+      "id": "listPublicationBuilds-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "listPublicationBuilds-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createPublicationBuild-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createPublicationBuild-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getPublicationBuild-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getPublicationBuild-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getPublicationBuildContent-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getPublicationBuildContent-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "build-unknown-state",
+      "verdict": "invalid"
+    },
+    {
+      "id": "build-forged-activation",
+      "verdict": "invalid"
+    },
+    {
+      "id": "createSitePreview-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSitePreview-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePreview-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePreview-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSitePreviewBuild-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "createSitePreviewBuild-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePreviewAssetContent-request",
+      "verdict": "valid"
+    },
+    {
+      "id": "getSitePreviewAssetContent-response",
+      "verdict": "valid"
+    },
+    {
+      "id": "preview-unknown-stale-reason",
+      "verdict": "invalid"
+    },
+    {
+      "id": "preview-forged-activation",
+      "verdict": "invalid"
+    },
+    {
+      "id": "preview-null-body",
+      "verdict": "invalid"
+    }
+  ],
+  "protocol": {
+    "cases": 597,
+    "sequences": 41,
+    "results": [
+      {
+        "id": "getEditorial-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getEditorial-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getEditorial-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getEditorial-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getEditorial-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getEditorial-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "applyEditorialAction-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "p1-t004-filter-needs-space",
+        "verdict": "valid"
+      },
+      {
+        "id": "p1-t004-empty-filter-result",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjects-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-replay-archived",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjects-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjects-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjects-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjects-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjects-invalid-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-key-reused",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-key-pending",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-missing-key",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProject-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProject-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProject-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProject-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProject-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-archive",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-missing-condition",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-bad-condition-0",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-bad-condition-1",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-bad-condition-2",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProject-stale",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-invalid-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-archive",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-key-reused",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-key-pending",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-missing-key",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectDocuments-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectDocuments-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectDocuments-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectDocuments-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectDocuments-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectDocuments-invalid-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaceDocuments-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaceDocuments-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaceDocuments-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaceDocuments-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaceDocuments-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaceDocuments-invalid-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-archive",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-key-reused",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-key-pending",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-missing-key",
+        "verdict": "valid"
+      },
+      {
+        "id": "getDocument-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getDocument-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getDocument-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getDocument-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getDocument-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-archive",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-missing-condition",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-bad-condition-0",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-bad-condition-1",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-bad-condition-2",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateDocument-stale",
+        "verdict": "valid"
+      },
+      {
+        "id": "getWorkingCopy-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getWorkingCopy-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getWorkingCopy-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getWorkingCopy-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getWorkingCopy-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-archive",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-missing-condition",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-bad-condition-0",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-bad-condition-1",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveWorkingCopy-bad-condition-2",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-archive",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-key-reused",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-key-pending",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-missing-key",
+        "verdict": "valid"
+      },
+      {
+        "id": "listRevisions-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listRevisions-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listRevisions-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listRevisions-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listRevisions-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listRevisions-invalid-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "draft-stale-same-approved",
+        "verdict": "valid"
+      },
+      {
+        "id": "draft-stale-null-approved",
+        "verdict": "valid"
+      },
+      {
+        "id": "draft-stale-and-approval-changed",
+        "verdict": "valid"
+      },
+      {
+        "id": "draft-approval-changed",
+        "verdict": "valid"
+      },
+      {
+        "id": "revision-stale-saved-version",
+        "verdict": "valid"
+      },
+      {
+        "id": "revision-first-approval",
+        "verdict": "valid"
+      },
+      {
+        "id": "cross-document-latest",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cross-locale-latest",
+        "verdict": "invalid"
+      },
+      {
+        "id": "wrong-approved-revision",
+        "verdict": "invalid"
+      },
+      {
+        "id": "moving-latest-approved",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cross-document-base",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cross-locale-base",
+        "verdict": "invalid"
+      },
+      {
+        "id": "missing-approved-base",
+        "verdict": "invalid"
+      },
+      {
+        "id": "false-comparable",
+        "verdict": "invalid"
+      },
+      {
+        "id": "wrong-latest-etag",
+        "verdict": "invalid"
+      },
+      {
+        "id": "wrong-request-context",
+        "verdict": "invalid"
+      },
+      {
+        "id": "wrong-echoed-basis",
+        "verdict": "invalid"
+      },
+      {
+        "id": "matching-if-match-412",
+        "verdict": "invalid"
+      },
+      {
+        "id": "status-code-mismatch",
+        "verdict": "invalid"
+      },
+      {
+        "id": "problem-as-json",
+        "verdict": "invalid"
+      },
+      {
+        "id": "unsafe-error-detail",
+        "verdict": "invalid"
+      },
+      {
+        "id": "revoked-no-conflict-payload",
+        "verdict": "invalid"
+      },
+      {
+        "id": "masked-no-title",
+        "verdict": "invalid"
+      },
+      {
+        "id": "unsafe-diagnostic-value",
+        "verdict": "invalid"
+      },
+      {
+        "id": "conflict-on-list",
+        "verdict": "invalid"
+      },
+      {
+        "id": "getWorkingCopy-bad-success-etag",
+        "verdict": "invalid"
+      },
+      {
+        "id": "saveWorkingCopy-bad-success-etag",
+        "verdict": "invalid"
+      },
+      {
+        "id": "list-missing-nextCursor",
+        "verdict": "invalid"
+      },
+      {
+        "id": "empty-list-complete",
+        "verdict": "valid"
+      },
+      {
+        "id": "empty-list-nonterminal",
+        "verdict": "invalid"
+      },
+      {
+        "id": "getPermissions-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPermissions-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPermissions-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPermissions-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPermissions-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-ARCHIVED",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-RESOURCE_CONFLICT",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-PRECONDITION_REQUIRED",
+        "verdict": "valid"
+      },
+      {
+        "id": "updatePermissions-last-administrator",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSpace-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSpace-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSpace-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSpace-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSpace-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSpace-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-archived-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-stale-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSpace-missing-condition",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveProject-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveProject-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveProject-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveProject-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveProject-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveProject-key-pending",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveProject-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-archived-noop-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-parent-archived-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-invalid-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-archived-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-key-reused",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-key-pending",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getCollection-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getCollection-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getCollection-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getCollection-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getCollection-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getCollection-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-masked-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-archived-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-stale-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateCollection-missing-condition",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectVersions-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectVersions-bad-cursor-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectVersions-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectVersions-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectVersions-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectVersions-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-key-exists-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProjectVersion-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProjectVersion-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProjectVersion-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProjectVersion-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProjectVersion-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getProjectVersion-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-bad-condition-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-archived-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-stale-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-reverse-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateProjectVersion-missing-condition-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssets-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssets-bad-cursor-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssets-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssets-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssets-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssets-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-missing-key-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-archived-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-oversized-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-503",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAsset-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAsset-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAsset-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAsset-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAsset-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAsset-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-bad-condition-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-archived-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-stale-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-missing-condition-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateAsset-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssetVersions-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssetVersions-bad-cursor-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssetVersions-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssetVersions-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssetVersions-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssetVersions-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-missing-key-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-reused-key-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-503",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersion-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersion-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersion-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersion-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersion-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersion-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersionContent-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersionContent-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersionContent-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersionContent-503",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersionContent-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersionContent-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getAssetVersionContent-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-201-wrong-parent",
+        "verdict": "invalid"
+      },
+      {
+        "id": "listAssetVersions-200-descending",
+        "verdict": "invalid"
+      },
+      {
+        "id": "getAssetVersionContent-200-digest-mismatch",
+        "verdict": "invalid"
+      },
+      {
+        "id": "listSnippets-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippets-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippets-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippets-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippets-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippets-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-ARCHIVED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-IDEMPOTENCY_KEY_REUSED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-IDEMPOTENCY_IN_PROGRESS",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippet-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippet-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippet-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippet-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippet-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippet-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippetDraft-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippetDraft-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippetDraft-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippetDraft-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippetDraft-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSnippetDraft-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-ARCHIVED",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-RESOURCE_CONFLICT",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSnippetDraft-PRECONDITION_REQUIRED",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetRevisions-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetRevisions-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetRevisions-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetRevisions-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetRevisions-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetRevisions-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-ARCHIVED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-IDEMPOTENCY_KEY_REUSED",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-IDEMPOTENCY_IN_PROGRESS",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-ARCHIVED",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-RESOURCE_CONFLICT",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-PRECONDITION_REQUIRED",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-IDEMPOTENCY_KEY_REUSED",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-IDEMPOTENCY_IN_PROGRESS",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-ARCHIVED",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-RESOURCE_CONFLICT",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-PRECONDITION_REQUIRED",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-IDEMPOTENCY_KEY_REUSED",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-IDEMPOTENCY_IN_PROGRESS",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetReferences-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetReferences-MALFORMED_REQUEST",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetReferences-UNAUTHENTICATED",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetReferences-FORBIDDEN",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetReferences-NOT_FOUND",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetReferences-VALIDATION_FAILED",
+        "verdict": "valid"
+      },
+      {
+        "id": "snippet-approval-wrong-target",
+        "verdict": "invalid"
+      },
+      {
+        "id": "snippet-list-wrong-project",
+        "verdict": "invalid"
+      },
+      {
+        "id": "snippet-approval-partial-pair",
+        "verdict": "invalid"
+      },
+      {
+        "id": "snippet-reference-source-revision-mismatch",
+        "verdict": "invalid"
+      },
+      {
+        "id": "listSites-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSites-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSites-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSites-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSites-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSites-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSite-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSite-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSite-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSite-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSite-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSite-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSite-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSite-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSite-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSite-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSite-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSite-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSite-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "updateSite-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "saveSiteDraft-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePins-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePins-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePins-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePins-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePins-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePins-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSitePins-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteSources-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteSources-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteSources-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteSources-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteSources-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteSources-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteSources-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteSources-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteSources-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteSources-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteSources-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteSources-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteSources-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteNavigation-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteNavigation-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteNavigation-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteNavigation-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteNavigation-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteNavigation-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteNavigation-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteNavigation-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteNavigation-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteNavigation-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteNavigation-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteNavigation-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteNavigation-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteTheme-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteTheme-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteTheme-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteTheme-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteTheme-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSiteTheme-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-412",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceSiteTheme-428",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteTheme-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteTheme-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteTheme-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteTheme-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteTheme-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "resolveSiteTheme-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePublication-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePublication-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePublication-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePublication-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePublication-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePublication-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePublication-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSitePublications-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSitePublications-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSitePublications-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSitePublications-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSitePublications-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSitePublications-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePublication-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePublication-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePublication-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePublication-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePublication-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePublication-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "listPublicationBuilds-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "listPublicationBuilds-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "listPublicationBuilds-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "listPublicationBuilds-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "listPublicationBuilds-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "listPublicationBuilds-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createPublicationBuild-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createPublicationBuild-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createPublicationBuild-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createPublicationBuild-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createPublicationBuild-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createPublicationBuild-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "createPublicationBuild-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuild-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuild-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuild-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuild-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuild-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuild-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getPublicationBuildContent-503",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreview-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreview-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreview-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreview-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreview-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreview-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-201",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-409",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreviewAssetContent-200",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreviewAssetContent-400",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreviewAssetContent-401",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreviewAssetContent-403",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreviewAssetContent-404",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreviewAssetContent-422",
+        "verdict": "valid"
+      },
+      {
+        "id": "getSitePreviewAssetContent-503",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreviewBuild-stale",
+        "verdict": "valid"
+      },
+      {
+        "id": "preview-identity-mismatch",
+        "verdict": "invalid"
+      },
+      {
+        "id": "preview-stale-disagreement",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cursor-complete",
+        "verdict": "valid"
+      },
+      {
+        "id": "cursor-duplicate-identity",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cursor-wrong-limit",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cursor-wrong-scope",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cursor-broken-chain",
+        "verdict": "invalid"
+      },
+      {
+        "id": "cursor-incomplete",
+        "verdict": "invalid"
+      },
+      {
+        "id": "createProject-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-changed-result",
+        "verdict": "invalid"
+      },
+      {
+        "id": "createProject-different-body-key-rejected",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProject-revoked-replay-no-content",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-changed-result",
+        "verdict": "invalid"
+      },
+      {
+        "id": "createSpace-different-body-key-rejected",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSpace-revoked-replay-no-content",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-changed-result",
+        "verdict": "invalid"
+      },
+      {
+        "id": "createDocument-different-body-key-rejected",
+        "verdict": "valid"
+      },
+      {
+        "id": "createDocument-revoked-replay-no-content",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-changed-result",
+        "verdict": "invalid"
+      },
+      {
+        "id": "createRevision-different-body-key-rejected",
+        "verdict": "valid"
+      },
+      {
+        "id": "createRevision-revoked-replay-no-content",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSpace-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSpaces-cursor-complete",
+        "verdict": "valid"
+      },
+      {
+        "id": "createCollection-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "listCollections-cursor-complete",
+        "verdict": "valid"
+      },
+      {
+        "id": "createProjectVersion-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "listProjectVersions-cursor-complete",
+        "verdict": "valid"
+      },
+      {
+        "id": "createAsset-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "replaceAsset-same-key-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssets-cursor-complete",
+        "verdict": "valid"
+      },
+      {
+        "id": "listAssetVersions-cursor-complete",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippet-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSnippetRevision-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "approveSnippetRevision-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "archiveSnippet-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippets-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetRevisions-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "listSnippetReferences-cursor",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-live-expiry-replay",
+        "verdict": "valid"
+      },
+      {
+        "id": "createSitePreview-replay-cannot-rebind",
+        "verdict": "invalid"
+      }
+    ]
+  }
+}
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/api-codegen.mjs check (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Codegen check: 0.18.0, 76 operations, Go interface / TS paths / manifest reproducible
+
+> @docfabric/workspace@ codegen:check /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/api-codegen.mjs check
+
+Codegen check: 0.18.0, 76 operations, Go interface / TS paths / manifest reproducible
+
+EXIT=0

@@ -142,6 +142,12 @@ for (const f of ["api/fixtures/cases.json", "api/fixtures/protocol.json"]) {
     f + " historical prefix",
   );
   assert(b.entries.length > a.entries.length);
+  if (a.sequences)
+    assert.deepEqual(
+      b.sequences.slice(0, a.sequences.length),
+      a.sequences,
+      f + " historical sequences",
+    );
 }
 const oldEvent = JSON.parse(old("api/events/change.schema.json")),
   newEvent = json("api/events/change.schema.json");

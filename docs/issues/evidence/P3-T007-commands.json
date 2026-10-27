@@ -167,5 +167,26 @@
     "startedAt": "2026-10-27T04:11:32.957059+00:00",
     "exitCode": 0,
     "log": "docs/issues/evidence/logs/P3-T007/024.log"
+  },
+  {
+    "command": "node docs/issues/evidence/P3-T007-audit.mjs && pnpm core:integration && git diff --check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-27T04:12:29.997678+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T007/025.log"
+  },
+  {
+    "command": "pnpm lint && pnpm test && pnpm validate-contracts && pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-27T04:14:17.478677+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T007/026.log"
+  },
+  {
+    "command": "node docs/issues/evidence/P3-T007-audit.mjs && git diff --check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-27T04:15:13.432336+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T007/027.log"
   }
 ]
