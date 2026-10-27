@@ -354,6 +354,25 @@ func TestPublicationBuildsIntegration(t *testing.T) {
 			t.Fatal("failed admission leaked side effects")
 		}
 	})
+	t.Run("dead_letter_finishes_failed_candidate", func(t *testing.T) {
+		id := queue("dead-letter", "bdadmin", nil)
+		exec(`CREATE FUNCTION bd_artifact_fault() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected repeated persistence failure'; END $$;CREATE TRIGGER bd_artifact_fault BEFORE INSERT ON publication_build_artifacts FOR EACH ROW EXECUTE FUNCTION bd_artifact_fault()`)
+		e := event(id)
+		exec(`UPDATE outbox_events SET available_at='1999-01-01' WHERE id=$1`, e.ID)
+		w := worker.New(pool, worker.Config{MaxAttempts: 1, RetryBackoff: time.Millisecond}, slog.New(slog.NewTextHandler(io.Discard, nil)), map[string]worker.Handler{worker.CoreChangeEventType: handler})
+		claimed, err := w.ProcessOne(ctx)
+		if err != nil || !claimed {
+			t.Fatalf("dead letter completion %v %v", claimed, err)
+		}
+		exec(`DROP TRIGGER bd_artifact_fault ON publication_build_artifacts;DROP FUNCTION bd_artifact_fault()`)
+		checkState(id, "failed", "BUILD_INTERRUPTED")
+		if scalar(`SELECT attempts::text||'|'||(processed_at IS NULL)::text FROM outbox_events WHERE id=$1`, e.ID) != "1|true" || scalar(`SELECT count(*)::text FROM publication_build_inbox WHERE build_id=$1`, id) != "1" {
+			t.Fatal("dead-letter/inbox not paired")
+		}
+		retry := queue("dead-letter-retry", "bdadmin", id)
+		run(retry)
+		checkState(retry, "succeeded", "")
+	})
 	t.Run("archive_and_permission_changes", func(t *testing.T) {
 		id := queue("space-archive", "bdadmin", nil)
 		exec(`UPDATE spaces SET lifecycle='archived' WHERE id='bdspace'`)

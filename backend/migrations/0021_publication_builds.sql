@@ -12,7 +12,7 @@ CREATE TABLE publication_builds (
   state text NOT NULL DEFAULT 'queued' CHECK(state IN ('queued','resolving','validating','building','succeeded','failed')),
   history jsonb NOT NULL DEFAULT '[]' CHECK(jsonb_typeof(history)='array'),
   warnings jsonb NOT NULL DEFAULT '[]' CHECK(jsonb_typeof(warnings)='array'),
-  error text CHECK(error IN ('SOURCE_ARCHIVED','AUTHORIZATION_CHANGED','RESOURCE_UNAVAILABLE','RESOURCE_INTEGRITY','SNAPSHOT_INVALID','ARTIFACT_STORAGE')),
+  error text CHECK(error IN ('SOURCE_ARCHIVED','AUTHORIZATION_CHANGED','RESOURCE_UNAVAILABLE','RESOURCE_INTEGRITY','SNAPSHOT_INVALID','ARTIFACT_STORAGE','BUILD_INTERRUPTED')),
   CHECK ((state='failed') = (error IS NOT NULL)),
   UNIQUE (id,publication_id,site_id,project_id),
   FOREIGN KEY (project_id,publication_id) REFERENCES publications(project_id,id)

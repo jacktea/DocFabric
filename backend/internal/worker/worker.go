@@ -142,6 +142,11 @@ func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
 	if err := w.store.MarkFailed(ctx, tx, event.ID, errorMessage(handleErr), retryAt); err != nil {
 		return false, err
 	}
+	if attempts >= w.cfg.MaxAttempts {
+		if err := finishDeadBuild(ctx, tx, *event); err != nil {
+			return false, fmt.Errorf("finalize dead build: %w", err)
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return false, fmt.Errorf("commit failed event: %w", err)
 	}

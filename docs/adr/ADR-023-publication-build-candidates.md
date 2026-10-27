@@ -52,7 +52,11 @@ Project/Site/pinned-Space archive locks; revoked work or newly archived pinned
 sources fail. Admission uses the same checks; existing excluded archived sources
 remain warning metadata. Completed business failures have a safe closed error code
 and are acknowledged; explicit user retry creates another candidate. Database or
-claim failures retain normal Outbox retry/backoff/dead-letter behavior. A crash
+claim failures retain normal Outbox retry/backoff/dead-letter behavior. On the
+last handler failure, the claim transaction atomically records BUILD_INTERRUPTED,
+terminal build history and its inbox alongside the dead letter; explicit retry
+therefore remains available instead of leaving an active build forever. An
+already committed successful/failed outcome is preserved after ambiguous delivery. A crash
 after artifact upload can leave an unreferenced object; no success is exposed.
 Such orphans require later retention tooling. Objects are not deleted after an
 ambiguous commit: a lost response must never cause deletion of a committed success.

@@ -1068,6 +1068,7 @@ export interface components {
             | "RESOURCE_INTEGRITY"
             | "SNAPSHOT_INVALID"
             | "ARTIFACT_STORAGE"
+            | "BUILD_INTERRUPTED"
           )
         | null;
       artifact: components["schemas"]["PublicationBuildArtifact"] | null;

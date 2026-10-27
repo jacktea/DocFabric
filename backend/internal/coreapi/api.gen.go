@@ -1255,6 +1255,7 @@ func (e PreconditionRequiredProblemType) Valid() bool {
 const (
 	ARTIFACTSTORAGE      PublicationBuildError = "ARTIFACT_STORAGE"
 	AUTHORIZATIONCHANGED PublicationBuildError = "AUTHORIZATION_CHANGED"
+	BUILDINTERRUPTED     PublicationBuildError = "BUILD_INTERRUPTED"
 	RESOURCEINTEGRITY    PublicationBuildError = "RESOURCE_INTEGRITY"
 	RESOURCEUNAVAILABLE  PublicationBuildError = "RESOURCE_UNAVAILABLE"
 	SNAPSHOTINVALID      PublicationBuildError = "SNAPSHOT_INVALID"
@@ -1267,6 +1268,8 @@ func (e PublicationBuildError) Valid() bool {
 	case ARTIFACTSTORAGE:
 		return true
 	case AUTHORIZATIONCHANGED:
+		return true
+	case BUILDINTERRUPTED:
 		return true
 	case RESOURCEINTEGRITY:
 		return true

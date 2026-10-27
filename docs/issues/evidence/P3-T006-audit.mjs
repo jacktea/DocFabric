@@ -197,9 +197,17 @@ if (target.status === "Done") {
     "pnpm --dir apps/admin-web test",
     "pnpm core:integration",
   ])
-    assert(
-      ledger.some((e) => e.command === command && e.exitCode === 0),
-      `missing completed check ${command}`,
+    assert.equal(
+      ledger
+        .filter((e) =>
+          e.command
+            .split("&&")
+            .map((part) => part.trim())
+            .includes(command),
+        )
+        .at(-1)?.exitCode,
+      0,
+      `latest check did not pass: ${command}`,
     );
 }
 console.log(

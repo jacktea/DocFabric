@@ -3208,6 +3208,7 @@ components:
                           "RESOURCE_INTEGRITY",
                           "SNAPSHOT_INVALID",
                           "ARTIFACT_STORAGE",
+                          "BUILD_INTERRUPTED",
                         ],
                     },
                     { "type": "null" },

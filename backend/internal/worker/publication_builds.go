@@ -45,6 +45,31 @@ type buildManifest struct {
 	FAQs []json.RawMessage `json:"faqs"`
 }
 
+type buildCommand struct {
+	ID        string `json:"id"`
+	EventType string `json:"eventType"`
+	ProjectID string `json:"projectId"`
+	ActorID   string `json:"actorId"`
+	Operation string `json:"operation"`
+	Change    string `json:"change"`
+	Target    struct {
+		Kind string `json:"kind"`
+		ID   string `json:"id"`
+	} `json:"target"`
+	Versions struct {
+		Metadata string `json:"metadataVersion"`
+	} `json:"versions"`
+}
+
+func parseBuildCommand(event Event) (buildCommand, bool) {
+	var envelope buildCommand
+	if json.Unmarshal(event.Payload, &envelope) != nil || event.Type != CoreChangeEventType || envelope.ID != event.ID || envelope.EventType != event.Type || envelope.ProjectID != event.ProjectID || envelope.Target.ID != event.AggregateID || envelope.Target.Kind != "publication_build" || envelope.Operation != "publication-build-create" || envelope.Change != "created" {
+		return envelope, false
+	}
+
+	return envelope, true
+}
+
 // PublicationBuildHandler processes only admitted build commands. It never
 // acknowledges unrelated Core changes. Session advisory locking spans committed
 // visible stages; a lost process releases the lock and redelivery safely resumes.
@@ -52,22 +77,8 @@ type buildManifest struct {
 // Outbox claim may commit later: a crash in that gap replays the durable inbox.
 func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler {
 	return func(ctx context.Context, event Event) error {
-		var envelope struct {
-			ID        string `json:"id"`
-			EventType string `json:"eventType"`
-			ProjectID string `json:"projectId"`
-			ActorID   string `json:"actorId"`
-			Operation string `json:"operation"`
-			Change    string `json:"change"`
-			Target    struct {
-				Kind string `json:"kind"`
-				ID   string `json:"id"`
-			} `json:"target"`
-			Versions struct {
-				Metadata string `json:"metadataVersion"`
-			} `json:"versions"`
-		}
-		if json.Unmarshal(event.Payload, &envelope) != nil || event.Type != CoreChangeEventType || envelope.ID != event.ID || envelope.EventType != event.Type || envelope.ProjectID != event.ProjectID || envelope.Target.ID != event.AggregateID || envelope.Target.Kind != "publication_build" || envelope.Operation != "publication-build-create" || envelope.Change != "created" {
+		envelope, ok := parseBuildCommand(event)
+		if !ok {
 			return errors.New("no business consumer for this Core event")
 		}
 		conn, err := pool.Acquire(ctx)
@@ -249,4 +260,39 @@ func buildArchive(files map[string][]byte) ([]byte, error) {
 		return nil, fmt.Errorf("close candidate archive: %w", err)
 	}
 	return b.Bytes(), nil
+}
+
+// finishDeadBuild runs in the outer claim transaction after its final failure.
+// If infrastructure errors exhaust delivery retries, the build must not remain
+// permanently active. Terminal outcome + inbox + Outbox dead letter are atomic.
+// A prior successful but ambiguously acknowledged completion is preserved.
+func finishDeadBuild(ctx context.Context, tx pgx.Tx, event Event) error {
+	command, ok := parseBuildCommand(event)
+	if !ok {
+		return nil
+	}
+	id := command.Target.ID
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, id); err != nil {
+		return err
+	}
+	var state, actor, project, token string
+	err := tx.QueryRow(ctx, `SELECT state,created_by,project_id,metadata_version FROM publication_builds WHERE id=$1 FOR UPDATE`, id).Scan(&state, &actor, &project, &token)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if actor != command.ActorID || project != command.ProjectID || token != command.Versions.Metadata {
+		return nil
+	}
+	if state == "succeeded" || state == "failed" {
+		return nil
+	}
+	_, err = tx.Exec(ctx, `UPDATE publication_builds SET state='failed',error='BUILD_INTERRUPTED',updated_at=clock_timestamp(),history=history||jsonb_build_array(jsonb_build_object('state','failed','at',clock_timestamp())) WHERE id=$1`, id)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO publication_build_inbox(consumer,event_id,build_id) VALUES($1,$2,$3)`, buildConsumer, event.ID, id)
+	return err
 }

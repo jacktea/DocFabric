@@ -195,5 +195,40 @@
     "startedAt": "2026-10-27T03:05:14.372351+00:00",
     "exitCode": 0,
     "log": "docs/issues/evidence/logs/P3-T006/028.log"
+  },
+  {
+    "command": "gofmt -w backend/internal/worker/publication_builds.go backend/internal/worker/worker.go backend/internal/server/z_publication_builds_integration_test.go && pnpm exec prettier --write api/openapi.yaml apps/admin-web/src/components/sites/PublicationBuildPanel.tsx && pnpm codegen && pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-27T03:07:13.732219+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T006/029.log"
+  },
+  {
+    "command": "pnpm toolchain:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-27T03:08:09.373862+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T006/030.log"
+  },
+  {
+    "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke && pnpm db:constraints && pnpm worker:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-27T03:08:10.289369+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T006/031.log"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-27T03:08:10.289991+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T006/032.log"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-27T03:08:23.903510+00:00",
+    "exitCode": null,
+    "log": "docs/issues/evidence/logs/P3-T006/033.log"
   }
 ]

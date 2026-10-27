@@ -24,6 +24,7 @@ const errors: Record<string, string> = {
   RESOURCE_UNAVAILABLE: "固定版本资源暂时不可读取，恢复后可重试。",
   RESOURCE_INTEGRITY: "资源字节与快照摘要不一致，请检查资源。",
   SNAPSHOT_INVALID: "快照不符合候选构建要求。",
+  BUILD_INTERRUPTED: "构建处理多次失败，已停止。服务恢复后可重试。",
   ARTIFACT_STORAGE: "候选制品保存或校验失败，恢复存储后可重试。",
 };
 const button =

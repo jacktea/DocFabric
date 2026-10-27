@@ -28,7 +28,9 @@ Admission and Worker completion apply current permissions/archive locks. Creatio
 emits one metadata-only core.change.v1/publication_build event and paired audit.
 Worker consumes only this kind and persists a consumer/event-ID inbox. Completed
 business failure is retained and acknowledged; database/claim failures use Outbox
-backoff/dead-letter and crash redelivery resumes safely. At most one referenced
+backoff/dead-letter and crash redelivery resumes safely. Exhausted delivery records
+BUILD_INTERRUPTED and the inbox with the final dead letter, preserving an already
+committed terminal outcome and permitting explicit retry. At most one referenced
 artifact per build; external writes can repeat and leave unreferenced objects on
 crash. See ADR-023 for the separate claim/build commit boundary. Builds never write
 a Site draft, current Publication pointer, active theme or frozen snapshot. T007–
