@@ -38,6 +38,8 @@ const guards = [
   "site_navigation_shape",
   "site_theme_shape",
   "publications_immutable",
+  "publication_build_guard",
+  "publication_build_artifacts_immutable",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -353,6 +355,67 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
       false,
     ),
     /violates check constraint/,
+  );
+  // P3-T006: runtime identity/terminal guards and write-once artifact metadata.
+  query(
+    db,
+    `INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,metadata_version) VALUES('build_a','pub_a','site_a','project','user','build0')`,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE publication_builds SET publication_id='other' WHERE id='build_a'`,
+      false,
+    ),
+    /Build identity is immutable/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE publication_builds SET state='succeeded' WHERE id='build_a'`,
+      false,
+    ),
+    /Invalid build state transition/,
+  );
+  query(
+    db,
+    `UPDATE publication_builds SET state='resolving' WHERE id='build_a';UPDATE publication_builds SET state='validating' WHERE id='build_a';UPDATE publication_builds SET state='building' WHERE id='build_a'`,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE publication_builds SET state='succeeded' WHERE id='build_a'`,
+      false,
+    ),
+    /Successful build requires artifact/,
+  );
+  query(
+    db,
+    `INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type) VALUES('build_a','candidate',repeat('a',64),1,'application/zip');UPDATE publication_builds SET state='succeeded' WHERE id='build_a'`,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE publication_builds SET state='queued' WHERE id='build_a'`,
+      false,
+    ),
+    /Terminal build is immutable/,
+  );
+  assert.match(
+    query(
+      db,
+      `DELETE FROM publication_build_artifacts WHERE build_id='build_a'`,
+      false,
+    ),
+    /Publication snapshots are immutable/,
+  );
+  assert.match(
+    query(
+      db,
+      `INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,metadata_version,retry_of) VALUES('build_retry','pub_a','site_a','project','user','build1','build_a')`,
+      false,
+    ),
+    /Retry must reference failed build/,
   );
   // Ownership and scoping.
   assert.match(
@@ -868,14 +931,14 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b53\b/, // Includes 0020 Publication snapshot storage.
+      /\b58\b/, // Includes 0021 Publication build runtime storage.
     );
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "24",
+      "25",
     );
     suite(db);
     console.log(

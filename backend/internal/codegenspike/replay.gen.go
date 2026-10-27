@@ -2058,3 +2058,120 @@ func (s *Server) ListSnippetReferences(ctx context.Context, request coreapi.List
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) ListPublicationBuilds(ctx context.Context, request coreapi.ListPublicationBuildsRequestObject) (coreapi.ListPublicationBuildsResponseObject, error) {
+	e, err := prepare(ctx, "listPublicationBuilds", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListPublicationBuilds200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListPublicationBuilds400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListPublicationBuilds401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListPublicationBuilds403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListPublicationBuilds404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListPublicationBuilds422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreatePublicationBuild(ctx context.Context, request coreapi.CreatePublicationBuildRequestObject) (coreapi.CreatePublicationBuildResponseObject, error) {
+	e, err := prepare(ctx, "createPublicationBuild", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreatePublicationBuild201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreatePublicationBuild400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreatePublicationBuild401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreatePublicationBuild403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreatePublicationBuild404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreatePublicationBuild409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreatePublicationBuild422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetPublicationBuild(ctx context.Context, request coreapi.GetPublicationBuildRequestObject) (coreapi.GetPublicationBuildResponseObject, error) {
+	e, err := prepare(ctx, "getPublicationBuild", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetPublicationBuild200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetPublicationBuild400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetPublicationBuild401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetPublicationBuild403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetPublicationBuild404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetPublicationBuild422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) GetPublicationBuildContent(ctx context.Context, request coreapi.GetPublicationBuildContentRequestObject) (coreapi.GetPublicationBuildContentResponseObject, error) {
+	e, err := prepare(ctx, "getPublicationBuildContent", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetPublicationBuildContent200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetPublicationBuildContent400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetPublicationBuildContent401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetPublicationBuildContent403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetPublicationBuildContent404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.GetPublicationBuildContent409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetPublicationBuildContent422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.GetPublicationBuildContent503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}

@@ -23,10 +23,9 @@ type Pool interface {
 	Close()
 }
 
-// ProbeEventType is the only event type the worker skeleton can complete. It
-// has no business meaning. Core's real producer uses core.change.v1, whose
-// consumers are later work; every unregistered type honestly fails its attempts
-// instead of being dropped silently.
+// ProbeEventType has no business meaning. The production registry also accepts
+// core.change.v1 through the selective Publication builder; other business
+// sources still fail honestly instead of being dropped silently.
 const ProbeEventType = "outbox.probe"
 
 // ProbeHandler acknowledges an event without any business effect. It exists

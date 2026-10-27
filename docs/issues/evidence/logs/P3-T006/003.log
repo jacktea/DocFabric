@@ -1,0 +1,12 @@
+go: downloading github.com/oapi-codegen/runtime v1.6.0
+go: downloading github.com/oapi-codegen/nullable v1.2.0
+go: downloading github.com/jackc/pgx/v5 v5.11.0
+go: downloading github.com/apapsch/go-jsonmerge/v2 v2.0.0
+go: downloading github.com/jackc/puddle/v2 v2.2.2
+go: downloading github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761
+go: downloading golang.org/x/text v0.32.0
+go: downloading github.com/jackc/pgpassfile v1.0.0
+go: downloading golang.org/x/sync v0.19.0
+ok  	github.com/jacktea/DocFabric/backend/internal/core	0.963s
+ok  	github.com/jacktea/DocFabric/backend/internal/worker	0.970s
+ok  	github.com/jacktea/DocFabric/backend/internal/server	0.446s

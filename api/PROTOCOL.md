@@ -1,5 +1,39 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T006 Publication build candidates
+
+OpenAPI 0.17.0 adds createPublicationBuild/listPublicationBuilds under the exact
+`/sites/{siteId}/publications/{publicationId}/builds`, getPublicationBuild at
+`/sites/{siteId}/builds/{buildId}` and getPublicationBuildContent at its `/content`
+child (42 paths / 72 operations). POST requires `retryOf` (null or a failed build
+of the same snapshot) and a 24-hour Idempotency-Key, returns 201 with its frozen
+queued representation on replay, and creates a fresh linked candidate on explicit
+retry. Current administrator/current admitted Site owner only; Project/Site or
+pinned-source Space archive rejects new builds with 409. Reads remain available
+after archive. Cross-scope identities are masked 404. Lists follow the existing
+principal/limit/permission-generation-bound cursor rules, ordered by build ID in
+C collation; cursor pages freeze progress, so UI polling starts fresh lists.
+
+Persisted states are queued/resolving/validating/building/succeeded/failed. History
+records each entered stage; warnings retain hidden/fallback/archived-source/nav
+semantics. Failed candidates expose only closed safe codes. The candidate packages
+its existing immutable snapshot and exact dependency bytes in a deterministic ZIP,
+with manifest.json/effective-theme.json plus frozen resource paths, no source
+re-resolution. Success carries digest/byte size/media type and waits for activation.
+The content response carries canonical contentBase64 and the same metadata; a
+not-yet-successful candidate returns 409 BUILD_NOT_READY, unavailable/corrupt
+artifact bytes return 503 STORAGE_UNAVAILABLE. No object key is exposed.
+
+Admission and Worker completion apply current permissions/archive locks. Creation
+emits one metadata-only core.change.v1/publication_build event and paired audit.
+Worker consumes only this kind and persists a consumer/event-ID inbox. Completed
+business failure is retained and acknowledged; database/claim failures use Outbox
+backoff/dead-letter and crash redelivery resumes safely. At most one referenced
+artifact per build; external writes can repeat and leave unreferenced objects on
+crash. See ADR-023 for the separate claim/build commit boundary. Builds never write
+a Site draft, current Publication pointer, active theme or frozen snapshot. T007–
+T010 preview/activation/rollback/reader behavior remains outside this contract.
+
 ## P3-T005 Publication snapshot generation
 
 OpenAPI 0.16.0 adds createSitePublication on `POST /sites/{siteId}/publications`,

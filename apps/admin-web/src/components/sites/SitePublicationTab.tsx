@@ -1,3 +1,4 @@
+import { PublicationBuildPanel } from "./PublicationBuildPanel.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Tagged } from "../../services/editorService.ts";
 import {
@@ -145,8 +146,8 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
             从当前草稿配置与精确已批准修订生成不可变 Publication 快照。
             生成不激活：当前 Publication 指针保持{" "}
-            {site.value.currentPublicationId ?? "无（激活属后续任务）"}；
-            构建制品、预览、激活与回滚在后续任务开放。
+            {site.value.currentPublicationId ?? "无"}；
+            选择快照后可构建候选制品，核对结果后再进入后续激活流程。
           </p>
         </div>
         {confirming ? (
@@ -253,6 +254,18 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
         <section className="space-y-4">
           {selected ? (
             <>
+              <PublicationBuildPanel
+                key={`${siteId}:${selected.publicationId}`}
+                siteId={siteId}
+                publicationId={selected.publicationId}
+                client={client}
+                archived={
+                  site.value.lifecycle === "archived" ||
+                  (site.value.authorization.role !== "administrator" &&
+                    site.value.ownerUserId !==
+                      site.value.authorization.principalId)
+                }
+              />
               <div className="rounded-xl border border-slate-200 bg-white p-4">
                 <h3 className="font-semibold text-slate-800">
                   快照摘要（不可变）
@@ -323,7 +336,7 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
                 ) : null}
                 <p className="mt-3 text-xs text-slate-500">
                   快照写后不可变：新的批准、素材替换或草稿修改不会改写本记录。
-                  Renderer 消费离线制品包（构建任务属后续阶段）。
+                  候选制品保存本快照与固定版本资源。
                 </p>
               </div>
             </>

@@ -1,0 +1,5 @@
+
+> @docfabric/workspace@ codegen /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/api-codegen.mjs write
+
+Codegen write: 0.17.0, 72 operations, Go interface / TS paths / manifest reproducible

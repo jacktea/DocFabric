@@ -1,5 +1,7 @@
 # DocFabric
 
+2026-10-27：P3-T006 交付精确 Publication 的 Outbox 构建与候选制品（OpenAPI 0.17.0 / 72 操作，21 迁移 / 58 表）。Worker 首次选择性消费构建事件；管理端支持排队、状态、失败重试和制品下载。构建成功仍待激活，预览/激活/回滚属后续 Issue。执行与验证见 [P3-T006 证据](docs/issues/evidence/P3-T006.md)；下方为历史交付记录。
+
 Phase 3 使用共享分支 `codex/phase-3-publishing`。2026-10-23 按用户授权，Phase 2 已快进合并并推送 `main` 至 `f38fa437e92bf12bde30180accd355ad0681c6c8`；本次仅执行 P3-T001。P3-T001 交付 Site 正式契约（OpenAPI 0.12.0 / 56 操作，16 迁移 / 47 表）；P3-T002 将其扩展为 OpenAPI 0.13.0 / 59 操作，数据库 17 份迁移 / 48 表，管理页内容来源与解析预览接入真实 Core。构建/激活等后续任务未启动。具体状态和验证以 [P3-T001](docs/issues/phase-3/P3-T001.md) 与注册表为准。
 
 2026-10-20 当前 P2-T005 Block-first Editor 实现进入 **Done / self_review_passed（单独自审，非独立审查）**，见 [证据](docs/issues/evidence/P2-T005.md)。根六项、29 项前端测试、真实 Core/PostgreSQL 与 Chrome 闭环及 16 个新截图通过；实现候选 `ceea4c8` 与自审修复 `8445b3b` 均仅本地提交；Phase 2 已完成 5/15，下一候选仅准备 [P2-T006 新会话提示词](docs/issues/handoffs/P2-T006-next-session.md)，未执行。下方 Phase 2 早期进展保留历史记录。

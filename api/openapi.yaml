@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.16.0
+  version: 0.17.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -2622,6 +2622,229 @@ paths:
             },
         },
     }
+  /sites/{siteId}/publications/{publicationId}/builds:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+          {
+            "name": "publicationId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "listPublicationBuilds",
+          "summary": "listPublicationBuilds (P3-T006)",
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Publication candidate build; success remains pending activation",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/PublicationBuildList",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/Cursor" },
+              { "$ref": "#/components/parameters/Limit" },
+            ],
+        },
+      "post":
+        {
+          "tags": ["Sites"],
+          "operationId": "createPublicationBuild",
+          "summary": "createPublicationBuild (P3-T006)",
+          "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        {
+                          "$ref": "#/components/schemas/CreatePublicationBuild",
+                        },
+                    },
+                },
+            },
+          "responses":
+            {
+              "201":
+                {
+                  "description": "Publication candidate build; success remains pending activation",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/PublicationBuild" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/CreationRejected" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+    }
+  /sites/{siteId}/builds/{buildId}:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+          {
+            "name": "buildId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getPublicationBuild",
+          "summary": "getPublicationBuild (P3-T006)",
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Publication candidate build; success remains pending activation",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/PublicationBuild" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+    }
+  /sites/{siteId}/builds/{buildId}/content:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+          {
+            "name": "buildId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getPublicationBuildContent",
+          "summary": "getPublicationBuildContent (P3-T006)",
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Publication candidate build; success remains pending activation",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/PublicationBuildContent",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "Candidate not yet available",
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/BuildNotReadyProblem",
+                            },
+                        },
+                    },
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "503": { "$ref": "#/components/responses/StorageUnavailable" },
+            },
+        },
+    }
 components:
   securitySchemes:
     bearerAuth:
@@ -2836,6 +3059,200 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/StorageUnavailableProblem" }
   schemas:
+    BuildNotReadyProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:build-not-ready",
+              },
+            "title":
+              { "type": "string", "const": "Build artifact is not ready" },
+            "status": { "type": "integer", "const": 409 },
+            "code": { "type": "string", "const": "BUILD_NOT_READY" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    CreatePublicationBuild:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["retryOf"],
+        "properties":
+          {
+            "retryOf":
+              {
+                "anyOf":
+                  [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }],
+              },
+          },
+      }
+    PublicationBuildArtifact:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sha256", "byteSize", "mediaType"],
+        "properties":
+          {
+            "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+            "byteSize": { "type": "integer", "minimum": 1 },
+            "mediaType": { "type": "string", "enum": ["application/zip"] },
+          },
+      }
+    PublicationBuild:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "buildId",
+            "publicationId",
+            "siteId",
+            "projectId",
+            "createdByUserId",
+            "createdAt",
+            "updatedAt",
+            "retryOf",
+            "state",
+            "history",
+            "warnings",
+            "error",
+            "artifact",
+          ],
+        "properties":
+          {
+            "buildId": { "$ref": "#/components/schemas/Id" },
+            "publicationId": { "$ref": "#/components/schemas/Id" },
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "createdByUserId": { "$ref": "#/components/schemas/Id" },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "updatedAt": { "type": "string", "format": "date-time" },
+            "retryOf":
+              {
+                "anyOf":
+                  [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }],
+              },
+            "state":
+              {
+                "type": "string",
+                "enum":
+                  [
+                    "queued",
+                    "resolving",
+                    "validating",
+                    "building",
+                    "succeeded",
+                    "failed",
+                  ],
+              },
+            "history":
+              {
+                "type": "array",
+                "items":
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["state", "at"],
+                    "properties":
+                      {
+                        "state":
+                          {
+                            "type": "string",
+                            "enum":
+                              [
+                                "queued",
+                                "resolving",
+                                "validating",
+                                "building",
+                                "succeeded",
+                                "failed",
+                              ],
+                          },
+                        "at": { "type": "string", "format": "date-time" },
+                      },
+                  },
+              },
+            "warnings":
+              {
+                "type": "array",
+                "uniqueItems": true,
+                "items":
+                  {
+                    "type": "string",
+                    "enum":
+                      [
+                        "hidden_content",
+                        "locale_fallback",
+                        "archived_sources",
+                        "navigation_dropped",
+                      ],
+                  },
+              },
+            "error":
+              {
+                "anyOf":
+                  [
+                    {
+                      "type": "string",
+                      "enum":
+                        [
+                          "SOURCE_ARCHIVED",
+                          "AUTHORIZATION_CHANGED",
+                          "RESOURCE_UNAVAILABLE",
+                          "RESOURCE_INTEGRITY",
+                          "SNAPSHOT_INVALID",
+                          "ARTIFACT_STORAGE",
+                        ],
+                    },
+                    { "type": "null" },
+                  ],
+              },
+            "artifact":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/PublicationBuildArtifact" },
+                    { "type": "null" },
+                  ],
+              },
+          },
+      }
+    PublicationBuildList:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "nextCursor"],
+        "properties":
+          {
+            "items":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/PublicationBuild" },
+              },
+            "nextCursor": { "type": ["string", "null"] },
+          },
+      }
+    PublicationBuildContent:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          ["buildId", "sha256", "byteSize", "mediaType", "contentBase64"],
+        "properties":
+          {
+            "buildId": { "$ref": "#/components/schemas/Id" },
+            "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+            "byteSize": { "type": "integer", "minimum": 1 },
+            "mediaType": { "type": "string", "enum": ["application/zip"] },
+            "contentBase64": { "type": "string", "contentEncoding": "base64" },
+          },
+      }
     PermissionRole:
       type: string
       enum: [administrator, editor, reviewer, viewer]

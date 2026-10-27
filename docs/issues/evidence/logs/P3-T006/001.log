@@ -1,0 +1,46 @@
+api/openapi.yaml 183ms
+api/events/change.schema.json 19ms
+scripts/openapi-contract.mjs 25ms
+
+> @docfabric/workspace@ codegen /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/api-codegen.mjs write
+
+Error: Command failed: go tool oapi-codegen -config go-server.yaml -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-codegen-pNuYjP/api.gen.go /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-codegen-pNuYjP/openapi.json
+go: downloading github.com/oapi-codegen/oapi-codegen/v2 v2.8.0
+go: downloading go.yaml.in/yaml/v3 v3.0.4
+go: downloading github.com/getkin/kin-openapi v0.142.0
+go: downloading golang.org/x/mod v0.38.0
+go: downloading golang.org/x/text v0.40.0
+go: downloading golang.org/x/tools v0.48.0
+go: downloading github.com/speakeasy-api/openapi v1.24.0
+go: downloading gopkg.in/yaml.v3 v3.0.1
+go: downloading github.com/oasdiff/yaml v0.1.1
+go: downloading github.com/go-openapi/jsonpointer v0.23.1
+go: downloading github.com/santhosh-tekuri/jsonschema/v6 v6.0.2
+go: downloading github.com/oasdiff/yaml3 v0.0.14
+go: downloading github.com/vmware-labs/yaml-jsonpath v0.3.2
+go: downloading github.com/speakeasy-api/jsonpath v0.6.3
+go: downloading github.com/go-openapi/swag/jsonname v0.26.0
+go: downloading github.com/dprotaso/go-yit v0.0.0-20220510233725-9ba8df137936
+go: downloading golang.org/x/sync v0.22.0
+error loading swagger spec in /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-codegen-pNuYjP/openapi.json
+: failed to load OpenAPI specification: map key "ServiceUnavailable" not found
+
+    at genericNodeError (node:internal/errors:985:15)
+    at wrappedFn (node:internal/errors:539:14)
+    at checkExecSyncError (node:child_process:925:11)
+    at execFileSync (node:child_process:961:15)
+    at generate (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/api-codegen.mjs:120:5)
+    at async file:///Users/xiaogang/github/jacktea/DocFabric/scripts/api-codegen.mjs:230:5 {
+  status: 1,
+  signal: null,
+  output: [
+    null,
+    <Buffer >,
+    <Buffer 67 6f 3a 20 64 6f 77 6e 6c 6f 61 64 69 6e 67 20 67 69 74 68 75 62 2e 63 6f 6d 2f 6f 61 70 69 2d 63 6f 64 65 67 65 6e 2f 6f 61 70 69 2d 63 6f 64 65 67 ... 1044 more bytes>
+  ],
+  pid: 12247,
+  stdout: <Buffer >,
+  stderr: <Buffer 67 6f 3a 20 64 6f 77 6e 6c 6f 61 64 69 6e 67 20 67 69 74 68 75 62 2e 63 6f 6d 2f 6f 61 70 69 2d 63 6f 64 65 67 65 6e 2f 6f 61 70 69 2d 63 6f 64 65 67 ... 1044 more bytes>
+}
+ ELIFECYCLE  Command failed with exit code 1.

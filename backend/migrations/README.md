@@ -247,3 +247,13 @@ Architecture: [ADR index](../../docs/adr/README.md),
 ## P1-T009 forward product version migration
 
 `0009_project_versions.sql` turns `project_versions` into the governed registry: a per-Project unique `key` (backfilled from each row's id, shape-checked to allow identifier forms like `v3.1`), a `core_version_status` of `active`/`maintenance`/`archived` (existing rows start active) and a per-write `metadata_version` token starting at `migrated`. It adds `project_version_create_requests` (24-hour durable exact replay of `createProjectVersion`, scoped to principal + path Project + key) and `project_version_list_snapshots` (15-minute permission-generation-bound snapshot cursors for `listProjectVersions`). One-way status transitions, default-eligibility (an archived version can never be the Project default) and archived-write rejection stay service-transaction obligations (ADR-013); migrations 0001–0008 remain unchanged. `pnpm db:smoke`/`pnpm db:constraints` cover the upgraded 30-table shape on both fresh and upgrade databases.
+
+## P3-T006 build candidates — forward 0021
+
+21 migrations / 58 tables. `publication_builds` records exact snapshot identity,
+progress/history, safe failure and retry ancestry; terminal rows and identities
+are guarded. `publication_build_artifacts` is write-once metadata for verified S3
+ZIP bytes. Build replay/list snapshots and the per-consumer event-ID inbox are
+runtime tables. Only queued INSERTs emit Core events/audits. Existing migrations,
+immutable publications, Site draft and activation pointer are preserved. See
+[ADR-023](../../docs/adr/ADR-023-publication-build-candidates.md).

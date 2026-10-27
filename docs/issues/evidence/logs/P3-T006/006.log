@@ -1,0 +1,35 @@
+
+> @docfabric/core-client@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/packages/core-client
+> tsc
+
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+vite v6.2.0 building for production...
+transforming...
+✓ 153 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                   0.98 kB │ gzip:   0.52 kB
+dist/assets/editor-C5Xu78xF.css                   9.46 kB │ gzip:   2.89 kB
+dist/assets/index-hFR4JWY4.css                   53.15 kB │ gzip:   9.47 kB
+dist/assets/EditorDialog-D5EoLN9J.js              0.74 kB │ gzip:   0.50 kB
+dist/assets/siteService-B0Iq3glQ.js               4.07 kB │ gzip:   1.71 kB
+dist/assets/projectAdminService-CysWJhqd.js       8.73 kB │ gzip:   3.28 kB
+dist/assets/ProjectSettingsView-BDzR6j7i.js      13.83 kB │ gzip:   4.80 kB
+dist/assets/VersionManagementView-DnhnGVlx.js    16.46 kB │ gzip:   5.80 kB
+dist/assets/ProjectOverviewView-fHklxa4l.js      16.67 kB │ gzip:   5.90 kB
+dist/assets/MembersPermissionsView-B-KLEF2A.js   17.40 kB │ gzip:   6.29 kB
+dist/assets/SnippetEditorView-DU1-xbBV.js        18.46 kB │ gzip:   6.43 kB
+dist/assets/SnippetManagementView-B6UKcHlk.js    22.62 kB │ gzip:   7.39 kB
+dist/assets/SiteManagementView-BcHb5E5C.js       72.75 kB │ gzip:  22.42 kB
+dist/assets/DocumentEditor-LYxkDKUd.js          126.37 kB │ gzip:  38.27 kB
+dist/assets/editor-ClFwJSWy.js                  472.47 kB │ gzip: 116.32 kB
+dist/assets/index-8eyvB2pU.js                   535.69 kB │ gzip: 149.76 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.50s

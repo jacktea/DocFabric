@@ -1,0 +1,252 @@
+package worker
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
+	"sort"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jacktea/DocFabric/backend/internal/core"
+)
+
+const CoreChangeEventType = "core.change.v1"
+const buildConsumer = "publication-builder-v1"
+
+var resourcePath = regexp.MustCompile(`^assets/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/v[1-9][0-9]*\.[a-z0-9]+$`)
+var resourceHash = regexp.MustCompile(`^[a-f0-9]{64}$`)
+
+type buildManifest struct {
+	Schema        string `json:"schema"`
+	Version       int    `json:"version"`
+	PublicationID string `json:"publicationId"`
+	Site          struct {
+		SiteID    string `json:"siteId"`
+		ProjectID string `json:"projectId"`
+	} `json:"site"`
+	Assets []struct {
+		AssetID  string `json:"assetId"`
+		Version  int    `json:"version"`
+		Resource struct {
+			Path      string `json:"path"`
+			SHA       string `json:"sha256"`
+			MediaType string `json:"mediaType"`
+		} `json:"resource"`
+	} `json:"assets"`
+	APIs []json.RawMessage `json:"apis"`
+	FAQs []json.RawMessage `json:"faqs"`
+}
+
+// PublicationBuildHandler processes only admitted build commands. It never
+// acknowledges unrelated Core changes. Session advisory locking spans committed
+// visible stages; a lost process releases the lock and redelivery safely resumes.
+// The final artifact + terminal state + event-ID inbox commit together. The outer
+// Outbox claim may commit later: a crash in that gap replays the durable inbox.
+func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler {
+	return func(ctx context.Context, event Event) error {
+		var envelope struct {
+			ID        string `json:"id"`
+			EventType string `json:"eventType"`
+			ProjectID string `json:"projectId"`
+			ActorID   string `json:"actorId"`
+			Operation string `json:"operation"`
+			Change    string `json:"change"`
+			Target    struct {
+				Kind string `json:"kind"`
+				ID   string `json:"id"`
+			} `json:"target"`
+			Versions struct {
+				Metadata string `json:"metadataVersion"`
+			} `json:"versions"`
+		}
+		if json.Unmarshal(event.Payload, &envelope) != nil || event.Type != CoreChangeEventType || envelope.ID != event.ID || envelope.EventType != event.Type || envelope.ProjectID != event.ProjectID || envelope.Target.ID != event.AggregateID || envelope.Target.Kind != "publication_build" || envelope.Operation != "publication-build-create" || envelope.Change != "created" {
+			return errors.New("no business consumer for this Core event")
+		}
+		conn, err := pool.Acquire(ctx)
+		if err != nil {
+			return err
+		}
+		defer conn.Release()
+		id := envelope.Target.ID
+		if _, err = conn.Exec(ctx, `SELECT pg_advisory_lock(hashtextextended($1,0))`, id); err != nil {
+			return err
+		}
+		defer func() {
+			unlockCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if _, e := conn.Exec(unlockCtx, `SELECT pg_advisory_unlock(hashtextextended($1,0))`, id); e != nil {
+				_ = conn.Conn().Close(unlockCtx)
+			}
+		}()
+		var done bool
+		if err = conn.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM publication_build_inbox WHERE consumer=$1 AND event_id=$2)`, buildConsumer, event.ID).Scan(&done); err != nil {
+			return err
+		}
+		if done {
+			return nil
+		}
+		var publication, site, project, actor, token, state string
+		var manifest, theme []byte
+		err = conn.QueryRow(ctx, `SELECT b.publication_id,b.site_id,b.project_id,b.created_by,b.metadata_version,b.state,p.manifest,p.effective_theme
+  FROM publication_builds b JOIN publications p ON p.id=b.publication_id WHERE b.id=$1`, id).Scan(&publication, &site, &project, &actor, &token, &state, &manifest, &theme)
+		if err != nil {
+			return err
+		}
+		if project != envelope.ProjectID || actor != envelope.ActorID || token != envelope.Versions.Metadata {
+			return errors.New("build event identity mismatch")
+		}
+		if state == "succeeded" || state == "failed" {
+			return errors.New("terminal build missing its consumer inbox")
+		}
+		stage := func(next string) error {
+			_, e := conn.Exec(ctx, `UPDATE publication_builds SET state=$2,updated_at=clock_timestamp(),history=history||jsonb_build_array(jsonb_build_object('state',$2::text,'at',clock_timestamp())) WHERE id=$1`, id, next)
+			return e
+		}
+		// Completed business failures are persisted and acknowledged; explicit retry
+		// creates a new linked candidate. Database/claim failures use Outbox backoff.
+		finish := func(code, key, sha string, size int) error {
+			tx, e := conn.Begin(ctx)
+			if e != nil {
+				return e
+			}
+			defer tx.Rollback(ctx)
+			if code == "" {
+				code, e = core.BuildAdmission(ctx, tx, actor, site, publication)
+				if e != nil {
+					return e
+				}
+			}
+			next := "failed"
+			var errorValue any = code
+			if code == "" {
+				next = "succeeded"
+				errorValue = nil
+				_, e = tx.Exec(ctx, `INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type) VALUES($1,$2,$3,$4,'application/zip')`, id, key, sha, size)
+				if e != nil {
+					return e
+				}
+			}
+			_, e = tx.Exec(ctx, `UPDATE publication_builds SET state=$2,error=$3,updated_at=clock_timestamp(),history=history||jsonb_build_array(jsonb_build_object('state',$2::text,'at',clock_timestamp())) WHERE id=$1`, id, next, errorValue)
+			if e != nil {
+				return e
+			}
+			_, e = tx.Exec(ctx, `INSERT INTO publication_build_inbox(consumer,event_id,build_id) VALUES($1,$2,$3)`, buildConsumer, event.ID, id)
+			if e != nil {
+				return e
+			}
+			return tx.Commit(ctx)
+		}
+		tx, err := conn.Begin(ctx)
+		if err != nil {
+			return err
+		}
+		code, err := core.BuildAdmission(ctx, tx, actor, site, publication)
+		_ = tx.Rollback(ctx)
+		if err != nil {
+			return err
+		}
+		if code != "" {
+			return finish(code, "", "", 0)
+		}
+		if err = stage("resolving"); err != nil {
+			return err
+		}
+		var m buildManifest
+		if json.Unmarshal(manifest, &m) != nil || m.Schema != "publication" || m.Version != 1 || m.PublicationID != publication || m.Site.SiteID != site || m.Site.ProjectID != project || m.Assets == nil || len(m.APIs) != 0 || len(m.FAQs) != 0 {
+			return finish("SNAPSHOT_INVALID", "", "", 0)
+		}
+		if err = stage("validating"); err != nil {
+			return err
+		}
+		files := map[string][]byte{"manifest.json": manifest, "effective-theme.json": theme}
+		total := len(manifest) + len(theme)
+		if total > 128<<20 {
+			return finish("SNAPSHOT_INVALID", "", "", 0)
+		}
+		for _, a := range m.Assets {
+			r := a.Resource
+			if r.Path != core.PublicationAssetPath(a.AssetID, int64(a.Version), r.MediaType) || a.Version < 1 || !resourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType == "" || files[r.Path] != nil {
+				return finish("SNAPSHOT_INVALID", "", "", 0)
+			}
+			var key, sha, media string
+			var size int64
+			err = conn.QueryRow(ctx, `SELECT v.object_key,v.sha256,v.media_type,v.byte_size FROM asset_versions v JOIN assets a ON a.id=v.asset_id WHERE v.asset_id=$1 AND v.version=$2 AND a.project_id=$3`, a.AssetID, a.Version, project).Scan(&key, &sha, &media, &size)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+			}
+			if err != nil {
+				return err
+			}
+			if sha != r.SHA || media != r.MediaType || size < 1 || size > 8<<20 || total+int(size) > 128<<20 {
+				return finish("RESOURCE_INTEGRITY", "", "", 0)
+			}
+			if store == nil {
+				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+			}
+			body, e := store.Get(ctx, key)
+			if e != nil {
+				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+			}
+			if int64(len(body)) != size || buildDigest(body) != sha {
+				return finish("RESOURCE_INTEGRITY", "", "", 0)
+			}
+			files[r.Path] = body
+			total += len(body)
+		}
+		if err = stage("building"); err != nil {
+			return err
+		}
+		body, err := buildArchive(files)
+		if err != nil {
+			return err
+		}
+		sha := buildDigest(body)
+		if store == nil {
+			return finish("ARTIFACT_STORAGE", "", "", 0)
+		}
+		key := store.Key("publication-builds/" + id + "/" + sha + ".zip")
+		if err = store.Put(ctx, key, body, "application/zip"); err != nil {
+			return finish("ARTIFACT_STORAGE", "", "", 0)
+		}
+		// Verify persisted bytes before exposing a successful candidate. Unreferenced
+		// objects after a crash/failed final admission are safe orphans, never deleted
+		// here: a commit response can be lost and a later retry must not erase success.
+		persisted, e := store.Get(ctx, key)
+		if e != nil || len(persisted) != len(body) || buildDigest(persisted) != sha {
+			return finish("ARTIFACT_STORAGE", "", "", 0)
+		}
+		return finish("", key, sha, len(body))
+	}
+}
+
+func buildDigest(body []byte) string { sum := sha256.Sum256(body); return hex.EncodeToString(sum[:]) }
+func buildArchive(files map[string][]byte) ([]byte, error) {
+	var b bytes.Buffer
+	z := zip.NewWriter(&b)
+	names := make([]string, 0, len(files))
+	for name := range files {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		entry, err := z.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store})
+		if err != nil {
+			return nil, err
+		}
+		if _, err = entry.Write(files[name]); err != nil {
+			return nil, err
+		}
+	}
+	if err := z.Close(); err != nil {
+		return nil, fmt.Errorf("close candidate archive: %w", err)
+	}
+	return b.Bytes(), nil
+}

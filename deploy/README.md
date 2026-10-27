@@ -85,3 +85,15 @@ Worker（`go run ./cmd/worker`）只使用 libpq 变量。Core server 自 P1-T00
 - `docker compose -f deploy/compose.yaml logs <service>` 查看单个服务日志；健康检查命令见 compose.yaml（PostgreSQL `pg_isready`，RustFS/Meilisearch `curl /health`）。
 - Meilisearch `MEILI_ENV=development` 且禁用分析；`/health` 恒为公开，其余端点需 `MEILI_MASTER_KEY`（样例为开发占位值，生产模式强制 ≥16 字节密钥）。
 - RustFS 使用 `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` 认证；本栈固定 path-style S3 访问（`RUSTFS_SERVER_DOMAINS` 未设置）。1.0.3 镜像的控制台旗标不生效（见上），需图形界面时用任意 S3 兼容客户端（如 `mc`、S3 Browser）指向 `http://127.0.0.1:9000`。
+
+### P3-T006 Worker storage and candidates
+
+The Worker now reads the same AWS endpoint/region/credentials and
+DOCFABRIC_S3_BUCKET/PREFIX/TIMEOUT as Core (export the existing root `.env`
+before `go run ./backend/cmd/worker`, or run `go run ./cmd/worker` from backend).
+No new credentials or external model are needed. The running Core creates/checks
+the shared bucket. Worker consumes only admitted Publication build events; other
+Core event kinds retain retry/dead-letter behavior. Missing/corrupt resource bytes
+and failed artifact writes become retained failed candidates. Database delivery
+failures use Outbox retry. Successful candidates wait for a later explicit
+activation; S3 orphan cleanup after crashed uploads remains future retention work.

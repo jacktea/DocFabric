@@ -22,11 +22,22 @@
       "type": "string",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     },
-    "eventType": { "const": "core.change.v1" },
-    "schemaVersion": { "const": 1 },
-    "projectId": { "$ref": "#/$defs/id" },
-    "actorId": { "$ref": "#/$defs/id" },
-    "mutationId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+    "eventType": {
+      "const": "core.change.v1"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "projectId": {
+      "$ref": "#/$defs/id"
+    },
+    "actorId": {
+      "$ref": "#/$defs/id"
+    },
+    "mutationId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
     "operation": {
       "enum": [
         "create",
@@ -60,11 +71,16 @@
         "site-sources-replace",
         "site-navigation-replace",
         "site-theme-replace",
-        "publication-snapshot-create"
+        "publication-snapshot-create",
+        "publication-build-create"
       ]
     },
-    "occurredAt": { "$ref": "#/$defs/time" },
-    "change": { "enum": ["created", "updated", "deleted"] },
+    "occurredAt": {
+      "$ref": "#/$defs/time"
+    },
+    "change": {
+      "enum": ["created", "updated", "deleted"]
+    },
     "target": {
       "type": "object",
       "additionalProperties": false,
@@ -95,31 +111,56 @@
             "site_sources",
             "site_navigation",
             "site_theme",
-            "publication_snapshot"
+            "publication_snapshot",
+            "publication_build"
           ]
         },
-        "id": { "$ref": "#/$defs/id" },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
         "locale": {
           "type": "string",
           "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
         },
-        "relatedId": { "$ref": "#/$defs/id" },
-        "subjectId": { "$ref": "#/$defs/id" }
+        "relatedId": {
+          "$ref": "#/$defs/id"
+        },
+        "subjectId": {
+          "$ref": "#/$defs/id"
+        }
       }
     },
     "versions": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "metadataVersion": { "$ref": "#/$defs/token" },
-        "workingCopyVersion": { "$ref": "#/$defs/token" },
-        "sourceWorkingCopyVersion": { "$ref": "#/$defs/token" },
-        "editorialVersion": { "$ref": "#/$defs/token" },
-        "revision": { "$ref": "#/$defs/nullableRevision" },
-        "approvedRevision": { "$ref": "#/$defs/nullableRevision" },
-        "reviewRevision": { "$ref": "#/$defs/nullableRevision" },
-        "assetVersion": { "$ref": "#/$defs/revision" },
-        "sequence": { "$ref": "#/$defs/revision" }
+        "metadataVersion": {
+          "$ref": "#/$defs/token"
+        },
+        "workingCopyVersion": {
+          "$ref": "#/$defs/token"
+        },
+        "sourceWorkingCopyVersion": {
+          "$ref": "#/$defs/token"
+        },
+        "editorialVersion": {
+          "$ref": "#/$defs/token"
+        },
+        "revision": {
+          "$ref": "#/$defs/nullableRevision"
+        },
+        "approvedRevision": {
+          "$ref": "#/$defs/nullableRevision"
+        },
+        "reviewRevision": {
+          "$ref": "#/$defs/nullableRevision"
+        },
+        "assetVersion": {
+          "$ref": "#/$defs/revision"
+        },
+        "sequence": {
+          "$ref": "#/$defs/revision"
+        }
       }
     }
   },
@@ -146,8 +187,13 @@
       },
       "then": {
         "properties": {
-          "target": { "maxProperties": 2 },
-          "versions": { "required": ["metadataVersion"], "maxProperties": 1 }
+          "target": {
+            "maxProperties": 2
+          },
+          "versions": {
+            "required": ["metadataVersion"],
+            "maxProperties": 1
+          }
         }
       }
     },
@@ -155,14 +201,23 @@
       "if": {
         "properties": {
           "target": {
-            "properties": { "kind": { "const": "collection_membership" } }
+            "properties": {
+              "kind": {
+                "const": "collection_membership"
+              }
+            }
           }
         }
       },
       "then": {
         "properties": {
-          "target": { "required": ["relatedId"], "maxProperties": 3 },
-          "versions": { "maxProperties": 0 }
+          "target": {
+            "required": ["relatedId"],
+            "maxProperties": 3
+          },
+          "versions": {
+            "maxProperties": 0
+          }
         }
       }
     },
@@ -180,8 +235,13 @@
       },
       "then": {
         "properties": {
-          "target": { "required": ["subjectId"], "maxProperties": 3 },
-          "versions": { "maxProperties": 0 }
+          "target": {
+            "required": ["subjectId"],
+            "maxProperties": 3
+          },
+          "versions": {
+            "maxProperties": 0
+          }
         }
       }
     },
@@ -189,13 +249,20 @@
       "if": {
         "properties": {
           "target": {
-            "properties": { "kind": { "const": "document_variant" } }
+            "properties": {
+              "kind": {
+                "const": "document_variant"
+              }
+            }
           }
         }
       },
       "then": {
         "properties": {
-          "target": { "required": ["locale"], "maxProperties": 3 },
+          "target": {
+            "required": ["locale"],
+            "maxProperties": 3
+          },
           "versions": {
             "required": [
               "editorialVersion",
@@ -211,14 +278,24 @@
       "if": {
         "properties": {
           "target": {
-            "properties": { "kind": { "const": "document_working_copy" } }
+            "properties": {
+              "kind": {
+                "const": "document_working_copy"
+              }
+            }
           }
         }
       },
       "then": {
         "properties": {
-          "target": { "required": ["locale"], "maxProperties": 3 },
-          "versions": { "required": ["workingCopyVersion"], "maxProperties": 1 }
+          "target": {
+            "required": ["locale"],
+            "maxProperties": 3
+          },
+          "versions": {
+            "required": ["workingCopyVersion"],
+            "maxProperties": 1
+          }
         }
       }
     },
@@ -226,17 +303,28 @@
       "if": {
         "properties": {
           "target": {
-            "properties": { "kind": { "const": "document_revision" } }
+            "properties": {
+              "kind": {
+                "const": "document_revision"
+              }
+            }
           }
         }
       },
       "then": {
         "properties": {
-          "target": { "required": ["locale"], "maxProperties": 3 },
+          "target": {
+            "required": ["locale"],
+            "maxProperties": 3
+          },
           "versions": {
             "required": ["revision", "sourceWorkingCopyVersion"],
             "maxProperties": 2,
-            "properties": { "revision": { "$ref": "#/$defs/revision" } }
+            "properties": {
+              "revision": {
+                "$ref": "#/$defs/revision"
+              }
+            }
           }
         }
       }
@@ -245,13 +333,20 @@
       "if": {
         "properties": {
           "target": {
-            "properties": { "kind": { "const": "editorial_decision" } }
+            "properties": {
+              "kind": {
+                "const": "editorial_decision"
+              }
+            }
           }
         }
       },
       "then": {
         "properties": {
-          "target": { "required": ["locale", "relatedId"], "maxProperties": 4 },
+          "target": {
+            "required": ["locale", "relatedId"],
+            "maxProperties": 4
+          },
           "versions": {
             "required": ["sequence", "revision"],
             "maxProperties": 2
@@ -262,13 +357,24 @@
     {
       "if": {
         "properties": {
-          "target": { "properties": { "kind": { "const": "asset_version" } } }
+          "target": {
+            "properties": {
+              "kind": {
+                "const": "asset_version"
+              }
+            }
+          }
         }
       },
       "then": {
         "properties": {
-          "target": { "maxProperties": 2 },
-          "versions": { "required": ["assetVersion"], "maxProperties": 1 }
+          "target": {
+            "maxProperties": 2
+          },
+          "versions": {
+            "required": ["assetVersion"],
+            "maxProperties": 1
+          }
         }
       }
     },
@@ -276,13 +382,20 @@
       "if": {
         "properties": {
           "target": {
-            "properties": { "kind": { "const": "snippet_working_copy" } }
+            "properties": {
+              "kind": {
+                "const": "snippet_working_copy"
+              }
+            }
           }
         }
       },
       "then": {
         "properties": {
-          "target": { "required": ["locale"], "maxProperties": 3 },
+          "target": {
+            "required": ["locale"],
+            "maxProperties": 3
+          },
           "versions": {
             "required": ["workingCopyVersion", "approvedRevision"],
             "maxProperties": 2
@@ -294,32 +407,57 @@
       "if": {
         "properties": {
           "target": {
-            "properties": { "kind": { "const": "snippet_revision" } }
+            "properties": {
+              "kind": {
+                "const": "snippet_revision"
+              }
+            }
           }
         }
       },
       "then": {
         "properties": {
-          "target": { "required": ["locale"], "maxProperties": 3 },
+          "target": {
+            "required": ["locale"],
+            "maxProperties": 3
+          },
           "versions": {
             "required": ["revision"],
             "maxProperties": 1,
-            "properties": { "revision": { "$ref": "#/$defs/revision" } }
+            "properties": {
+              "revision": {
+                "$ref": "#/$defs/revision"
+              }
+            }
           }
         }
       }
     }
   ],
   "$defs": {
-    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" },
-    "token": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "token": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
     "revision": {
       "type": "integer",
       "minimum": 1,
       "maximum": 9007199254740991
     },
     "nullableRevision": {
-      "anyOf": [{ "$ref": "#/$defs/revision" }, { "type": "null" }]
+      "anyOf": [
+        {
+          "$ref": "#/$defs/revision"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "time": {
       "type": "string",

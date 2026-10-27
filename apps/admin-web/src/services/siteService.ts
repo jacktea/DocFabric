@@ -15,6 +15,8 @@ export type SiteNavigationResolution = Schemas["SiteNavigationResolution"];
 export type SiteTheme = Schemas["SiteTheme"];
 export type ThemeTokenOverrides = Schemas["ThemeTokenOverrides"];
 export type SiteThemeResolution = Schemas["SiteThemeResolution"];
+export type PublicationBuild = Schemas["PublicationBuild"];
+export type PublicationBuildContent = Schemas["PublicationBuildContent"];
 export type PublicationSnapshot = Schemas["PublicationSnapshot"];
 export type PublicationSnapshotDetail = Schemas["PublicationSnapshotDetail"];
 export type PublicationSnapshotSummary = Schemas["PublicationSnapshotSummary"];
@@ -76,6 +78,18 @@ export interface SiteService {
     siteId: string,
     publicationId: string,
   ): Promise<Tagged<PublicationSnapshotDetail>>;
+  builds(siteId: string, publicationId: string): Promise<PublicationBuild[]>;
+  createBuild(
+    siteId: string,
+    publicationId: string,
+    key: string,
+    retryOf: string | null,
+  ): Promise<Tagged<PublicationBuild>>;
+  build(siteId: string, buildId: string): Promise<Tagged<PublicationBuild>>;
+  buildContent(
+    siteId: string,
+    buildId: string,
+  ): Promise<Tagged<PublicationBuildContent>>;
   spaces(projectId: string): Promise<Schemas["Space"][]>;
   collections(spaceId: string): Promise<Schemas["Collection"][]>;
 }
@@ -272,6 +286,34 @@ export class HttpSiteService implements SiteService {
   publication(id: string, publicationId: string) {
     return this.request<PublicationSnapshotDetail>(
       `/sites/${encodeURIComponent(id)}/publications/${encodeURIComponent(publicationId)}`,
+    );
+  }
+  builds(site: string, publication: string) {
+    return this.list<PublicationBuild>(
+      `/sites/${encodeURIComponent(site)}/publications/${encodeURIComponent(publication)}/builds`,
+    );
+  }
+  createBuild(
+    site: string,
+    publication: string,
+    key: string,
+    retryOf: string | null,
+  ) {
+    return this.request<PublicationBuild>(
+      `/sites/${encodeURIComponent(site)}/publications/${encodeURIComponent(publication)}/builds`,
+      "POST",
+      { retryOf },
+      { "Idempotency-Key": key },
+    );
+  }
+  build(site: string, id: string) {
+    return this.request<PublicationBuild>(
+      `/sites/${encodeURIComponent(site)}/builds/${encodeURIComponent(id)}`,
+    );
+  }
+  buildContent(site: string, id: string) {
+    return this.request<PublicationBuildContent>(
+      `/sites/${encodeURIComponent(site)}/builds/${encodeURIComponent(id)}/content`,
     );
   }
   spaces(id: string) {

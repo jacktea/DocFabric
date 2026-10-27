@@ -1,8 +1,8 @@
 // Command worker runs the DocFabric outbox worker skeleton (P0-T015): it
 // claims outbox_events with FOR UPDATE SKIP LOCKED, records success and
 // failure, retries with a bounded exponential schedule and dead-letters
-// events that exhaust their attempts. Business handlers arrive in later
-// phases; unregistered event types fail their attempts honestly.
+// events that exhaust their attempts. P3-T006 registers the selective Publication
+// builder; unrelated business event kinds still fail their attempts honestly.
 //
 // Exit codes: 0 after a clean shutdown (the in-flight event finished); 1 for
 // a configuration, database or shutdown-timeout failure; 130/143 on a forced
@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/jacktea/DocFabric/backend/internal/worker"
 )
 
@@ -38,8 +39,15 @@ func main() {
 		"host", cfg.DatabaseHost, "port", cfg.DatabasePort,
 		"database", cfg.DatabaseName, "user", cfg.DatabaseUser)
 
+	storeConfig, err := storage.LoadConfig(os.LookupEnv)
+	if err != nil {
+		logger.Error("worker object storage configuration error", "error", err.Error())
+		os.Exit(1)
+	}
+	store := storage.New(storeConfig)
 	theWorker := worker.New(pool, cfg, logger, map[string]worker.Handler{
-		worker.ProbeEventType: worker.ProbeHandler(logger),
+		worker.ProbeEventType:      worker.ProbeHandler(logger),
+		worker.CoreChangeEventType: worker.PublicationBuildHandler(pool, store),
 	})
 	done := make(chan struct{})
 	go func() {

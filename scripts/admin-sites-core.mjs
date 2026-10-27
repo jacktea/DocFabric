@@ -21,6 +21,8 @@ const api = await loadOpenAPI(),
   validator = compileAPI(api);
 /** @type {import("node:child_process").ChildProcess | undefined} */
 let server;
+/** @type {import("node:child_process").ChildProcess | undefined} */
+let buildWorker;
 /** @type {import("node:http").Server | undefined} */
 let frontend;
 /** @type {import("playwright").Browser | undefined} */
@@ -337,7 +339,7 @@ try {
     await page.screenshot({
       path: path.join(
         output,
-        `${name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : "P3-T001"}-${name}.png`,
+        `${name.startsWith("build-") ? "P3-T006" : name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : "P3-T001"}-${name}.png`,
       ),
       fullPage: true,
     });
@@ -1256,6 +1258,178 @@ try {
     beforeSnap,
     "generation must never mutate the Site draft row or Publication pointer",
   );
+  // P3-T006: real binary Worker consumes the queued business event. Hold the
+  // binary until the queued UI is captured, then verify terminal stages and ZIP.
+  const buildPanel = page.getByRole("region", {
+    name: "候选构建",
+    exact: true,
+  });
+  // Delay the actual collection GET to observe loading, then release it.
+  let releaseBuildLoad = () => {};
+  const buildGate = new Promise((resolve) => {
+    releaseBuildLoad = () => resolve(undefined);
+  });
+  const buildPattern = "**/api/v1/sites/*/publications/*/builds*";
+  await page.route(buildPattern, async (route) => {
+    await buildGate;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "概览", exact: true }).click();
+  await page.getByRole("button", { name: "发布", exact: true }).click();
+  await buildPanel.getByText("正在加载构建…", { exact: true }).waitFor();
+  await screenshot("build-loading");
+  releaseBuildLoad();
+  await page.unroute(buildPattern);
+  await buildPanel.getByText("尚无构建。", { exact: false }).waitFor();
+  await screenshot("build-empty");
+  await buildPanel
+    .getByRole("button", { name: "构建此快照", exact: true })
+    .focus();
+  await page.keyboard.press("Enter");
+  await buildPanel.getByRole("status").filter({ hasText: "排队中" }).waitFor();
+  await page.waitForFunction(
+    () => document.activeElement?.textContent === "刷新构建",
+  );
+  await screenshot("build-queued");
+  const buildId = query(
+    `SELECT id FROM publication_builds WHERE site_id='${site.siteId}'`,
+  );
+  command("go", ["build", "-o", path.join(temp, "worker"), "./cmd/worker"], {
+    cwd: path.join(root, "backend"),
+    env,
+  });
+  buildWorker = spawn(path.join(temp, "worker"), [], {
+    env: {
+      ...env,
+      DOCFABRIC_WORKER_POLL_INTERVAL: "100ms",
+      DOCFABRIC_WORKER_RETRY_BACKOFF: "100ms",
+      DOCFABRIC_WORKER_MAX_ATTEMPTS: "3",
+    },
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  let workerError = "";
+  buildWorker.stderr?.on("data", (chunk) => {
+    workerError += chunk;
+  });
+  await buildPanel
+    .getByRole("status")
+    .filter({ hasText: "构建成功 · 待激活" })
+    .waitFor({ timeout: 30000 });
+  assert.equal(buildWorker.exitCode, null, workerError);
+  await screenshot("build-success");
+  await page.route(buildPattern, (route) => route.abort(), { times: 1 });
+  await buildPanel
+    .getByRole("button", { name: "刷新构建", exact: true })
+    .click();
+  await buildPanel
+    .getByText("无法连接服务，请检查网络后重试。", { exact: false })
+    .waitFor();
+  await screenshot("build-network-error");
+  await buildPanel
+    .getByRole("button", { name: "重新加载构建", exact: true })
+    .click();
+  await buildPanel
+    .getByText("无法连接服务，请检查网络后重试。", { exact: false })
+    .waitFor({ state: "hidden" });
+
+  const built = await contractFetch(
+    base + `/sites/${site.siteId}/builds/${buildId}`,
+    { headers: auth },
+  );
+  const builtBody = await built.json();
+  assert.equal(builtBody.state, "succeeded");
+  assert.deepEqual(
+    builtBody.history.map((/** @type {{state:string}} */ step) => step.state),
+    ["queued", "resolving", "validating", "building", "succeeded"],
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM publication_build_artifacts WHERE build_id='${buildId}'`,
+    ),
+    "1",
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM publication_build_inbox WHERE build_id='${buildId}'`,
+    ),
+    "1",
+  );
+  const downloadEvent = page.waitForEvent("download");
+  await buildPanel
+    .getByRole("button", { name: "下载候选制品", exact: true })
+    .click();
+  const download = await downloadEvent;
+  await download.saveAs(path.join(temp, "candidate.zip"));
+  assert(fs.statSync(path.join(temp, "candidate.zip")).size > 0);
+  // Inject an unreadable object-store endpoint for a second real Worker process;
+  // the admitted build must expose a failed candidate and offer explicit retry.
+  buildWorker.kill("SIGTERM");
+  await once(buildWorker, "exit");
+  await buildPanel
+    .getByRole("button", { name: "构建此快照", exact: true })
+    .click();
+  await buildPanel.getByRole("status").filter({ hasText: "排队中" }).waitFor();
+  buildWorker = spawn(path.join(temp, "worker"), [], {
+    env: {
+      ...env,
+      AWS_ENDPOINT_URL_S3: "http://127.0.0.1:1",
+      DOCFABRIC_WORKER_POLL_INTERVAL: "100ms",
+      DOCFABRIC_WORKER_MAX_ATTEMPTS: "3",
+    },
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  buildWorker.stderr?.on("data", () => {});
+  // Empty-resource snapshots reach artifact storage, which now fails honestly.
+  await buildPanel
+    .getByRole("status")
+    .filter({ hasText: "构建失败" })
+    .waitFor({ timeout: 30000 });
+  await screenshot("build-failed");
+  buildWorker.kill("SIGTERM");
+  await once(buildWorker, "exit");
+  buildWorker = spawn(path.join(temp, "worker"), [], {
+    env: {
+      ...env,
+      DOCFABRIC_WORKER_POLL_INTERVAL: "100ms",
+      DOCFABRIC_WORKER_MAX_ATTEMPTS: "3",
+    },
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  buildWorker.stderr?.on("data", () => {});
+  await buildPanel
+    .getByRole("button", { name: "重试此构建", exact: true })
+    .click();
+  await buildPanel
+    .getByRole("status")
+    .filter({ hasText: "构建成功 · 待激活" })
+    .waitFor({ timeout: 30000 });
+  await buildPanel.getByText("重试来源：", { exact: false }).waitFor();
+  await screenshot("build-retried");
+  for (const width of [1440, 1024, 768]) {
+    await page.setViewportSize({ width, height: 1000 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await screenshot("build-" + width);
+  }
+  await page.setViewportSize({ width: 768, height: 1000 });
+  await buildPanel
+    .getByRole("button", { name: "下载候选制品", exact: true })
+    .scrollIntoViewIfNeeded();
+  await screenshot("build-mobile-artifact");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  assert.equal(
+    query(
+      `SELECT (SELECT draft::text FROM sites WHERE id='${site.siteId}')||'|'||(SELECT coalesce(current_publication_id,'none') FROM sites WHERE id='${site.siteId}')`,
+    ),
+    beforeSnap,
+    "build failure/retry/success never changes draft or current pointer",
+  );
+  console.log(
+    "PASS: P3-T006 actual Worker binary + browser queue, visible stages, success pending activation, failed storage, explicit retry, download, keyboard focus and 3 responsive widths; exact snapshot and active pointer preserved.",
+  );
   // The frozen manifest survives a later approval byte-for-byte.
   query(
     `INSERT INTO document_variants(document_id,locale) VALUES('q2','en');
@@ -1294,6 +1468,7 @@ try {
   await page.getByRole("button", { name: "发布", exact: true }).click();
   await page.getByText("当前账号无访问权限", { exact: true }).waitFor();
   await screenshot("snap-forbidden");
+  await screenshot("build-forbidden");
   await openAs("sites?siteId=" + site.siteId);
   await page
     .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
@@ -1365,6 +1540,10 @@ try {
   }
   throw error;
 } finally {
+  if (buildWorker && buildWorker.exitCode === null) {
+    buildWorker.kill("SIGTERM");
+    await once(buildWorker, "exit");
+  }
   await browser?.close();
   if (frontend) {
     const closingFrontend = frontend;

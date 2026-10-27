@@ -26,6 +26,19 @@ export const openapiFiles = [
 // P1-T003 Collection structure operations, the P1-T009 product versions and
 // the P1-T007 Project-owned Asset library with immutable versions.
 export const routes = {
+  listPublicationBuilds: [
+    "/sites/{siteId}/publications/{publicationId}/builds",
+    "get",
+  ],
+  createPublicationBuild: [
+    "/sites/{siteId}/publications/{publicationId}/builds",
+    "post",
+  ],
+  getPublicationBuild: ["/sites/{siteId}/builds/{buildId}", "get"],
+  getPublicationBuildContent: [
+    "/sites/{siteId}/builds/{buildId}/content",
+    "get",
+  ],
   listSites: ["/projects/{projectId}/sites", "get"],
   createSite: ["/projects/{projectId}/sites", "post"],
   getSite: ["/sites/{siteId}", "get"],

@@ -10,6 +10,7 @@ function listIdentity(item) {
   if (item.source && item.pointer)
     return `${item.documentId}|${item.locale}|${item.source}|${String(item.revision ?? 0).padStart(16, "0")}|${item.pointer}`;
   return (
+    item.buildId ??
     item.publicationId ??
     item.revision ??
     item.version ??
@@ -57,10 +58,14 @@ export function checkResponseSemantics(operation, status, input) {
       );
     }
     // Asset content must be the exact committed bytes: size and digest agree.
-    if (typeof body.content === "string" && body.sha256) {
-      const bytes = Buffer.from(body.content, "base64");
+    if (
+      (typeof body.content === "string" ||
+        typeof body.contentBase64 === "string") &&
+      body.sha256
+    ) {
+      const bytes = Buffer.from(body.content ?? body.contentBase64, "base64");
       fail(
-        bytes.toString("base64") === body.content,
+        bytes.toString("base64") === (body.content ?? body.contentBase64),
         "asset content is not canonical base64",
       );
       fail(bytes.length === body.byteSize, "asset content size differs");
@@ -86,9 +91,12 @@ export function checkResponseSemantics(operation, status, input) {
     );
   if (body.code === "STORAGE_UNAVAILABLE")
     fail(
-      ["createAsset", "replaceAsset", "getAssetVersionContent"].includes(
-        operation,
-      ),
+      [
+        "createAsset",
+        "replaceAsset",
+        "getAssetVersionContent",
+        "getPublicationBuildContent",
+      ].includes(operation),
       "storage error on an operation that never touches object storage",
     );
   if (body.code === "RESOURCE_CONFLICT")

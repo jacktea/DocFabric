@@ -41,6 +41,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		siteNavigationResolution := len(segment) == 4 && segment[0] == "sites" && segment[2] == "navigation" && segment[3] == "resolution" && r.Method == "GET"
 		siteTheme := len(segment) == 3 && segment[0] == "sites" && segment[2] == "theme" && (r.Method == "GET" || r.Method == "PUT")
 		siteThemeResolution := len(segment) == 4 && segment[0] == "sites" && segment[2] == "theme" && segment[3] == "resolution" && r.Method == "GET"
+		builds := len(segment) == 5 && segment[0] == "sites" && segment[2] == "publications" && segment[4] == "builds" && (r.Method == "GET" || r.Method == "POST")
+		buildSingle := len(segment) == 4 && segment[0] == "sites" && segment[2] == "builds" && r.Method == "GET"
+		buildContent := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "content" && r.Method == "GET"
 		sitePublications := len(segment) == 3 && segment[0] == "sites" && segment[2] == "publications" && (r.Method == "GET" || r.Method == "POST")
 		sitePublicationSingle := len(segment) == 4 && segment[0] == "sites" && segment[2] == "publications" && r.Method == "GET"
 		single := strings.HasPrefix(path, "/projects/") && len(segment) == 2
@@ -72,7 +75,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetVersions := len(segment) == 3 && segment[0] == "assets" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
 		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
-		if !(projectSites || siteSingle || siteDraft || sitePins || siteSources || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
+		if !(builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
@@ -134,12 +137,24 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
 		var err error
 		switch {
-		case projectSites || siteSingle || siteDraft || sitePins || siteSources ||
+		case builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources ||
 			siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution ||
 			sitePublications || sitePublicationSingle:
 			op := "site-get"
 			var extra any
 			switch {
+			case builds:
+				op = "publication-build-list"
+				if r.Method == "POST" {
+					op = "publication-build-create"
+				}
+				extra = segment[3]
+			case buildSingle || buildContent:
+				op = "publication-build-get"
+				if buildContent {
+					op = "publication-build-content"
+				}
+				extra = segment[3]
 			case projectSites:
 				op = "site-list"
 				if r.Method == "POST" {
@@ -580,6 +595,7 @@ func problem(code string) *projectResponse {
 		"UNAUTHENTICATED":         {401, "Authentication required", "unauthenticated"},
 		"FORBIDDEN":               {403, "Action denied", "forbidden"},
 		"NOT_FOUND":               {404, "Resource unavailable", "not-found"},
+		"BUILD_NOT_READY":         {409, "Build artifact is not ready", "build-not-ready"},
 		"ARCHIVED":                {409, "Resource is archived", "archived"},
 		"IDEMPOTENCY_KEY_REUSED":  {409, "Key already used for another request", "idempotency-key-reused"},
 		"IDEMPOTENCY_IN_PROGRESS": {409, "Request in progress", "idempotency-in-progress"},
@@ -662,5 +678,21 @@ func (p *projectResponse) VisitCreateSitePublicationResponse(w http.ResponseWrit
 }
 
 func (p *projectResponse) VisitGetSitePublicationResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitCreatePublicationBuildResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitListPublicationBuildsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitGetPublicationBuildResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitGetPublicationBuildContentResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }

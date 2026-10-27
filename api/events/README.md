@@ -48,6 +48,7 @@ No new public audit listing endpoint or audit retention policy is introduced.
 | project_memberships          | project_membership    | Project / subjectId=user               | none                                               |
 | space_role_grants            | space_grant           | Space / subjectId=user                 | none                                               |
 | document_role_grants         | document_grant        | Document / subjectId=user              | none                                               |
+| publication_builds           | publication_build     | Build candidate                        | metadataVersion                                    |
 | publications                 | publication_snapshot  | Site snapshot                          | metadataVersion                                    |
 
 `versions` contains only applicable fields. Nullable approved/review/revision
@@ -71,8 +72,13 @@ since it occurred. Exact historical consumers resolve the full Project/identity/
 Locale/revision or Asset/version tuple. Events are hints, not content snapshots
 or a full event-sourced history. Full rebuild still scans canonical source data.
 
-The current Worker registers only `outbox.probe`. Core events therefore accumulate
-as pending/retry/dead-letter rows until a real future consumer is delivered.
+P3-T006 registers a selective `core.change.v1` Publication builder alongside
+`outbox.probe`. Only `publication-build-create` / `publication_build` INSERTs are
+consumed (one atomic Core event/audit per admitted candidate). Other Core kinds
+continue to fail/retry/dead-letter honestly. Build stages are runtime bookkeeping,
+not broad invalidation consumers. Durable `(publication-builder-v1,event ID)`
+inbox, exact build token/actor/project matching, current admission at completion
+and artifact/inbox atomicity are specified in ADR-023.
 `processed_at` means completion by the registered handler, not global delivery to
 all future consumers. Future multiple projections must design fan-out/checkpoints
 before sharing this single completion marker. Retry/dead-letter state is retained

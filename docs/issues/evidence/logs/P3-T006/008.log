@@ -1,0 +1,183 @@
+apps/admin-web/src/components/sites/PublicationBuildPanel.tsx 57ms
+apps/admin-web/src/components/sites/SitePublicationTab.tsx 19ms
+apps/admin-web/src/services/siteService.ts 23ms
+scripts/admin-sites-core.mjs 62ms
+scripts/worker-smoke.mjs 11ms
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+vite v6.2.0 building for production...
+transforming...
+✓ 153 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                   0.98 kB │ gzip:   0.52 kB
+dist/assets/editor-C5Xu78xF.css                   9.46 kB │ gzip:   2.89 kB
+dist/assets/index-hFR4JWY4.css                   53.15 kB │ gzip:   9.47 kB
+dist/assets/EditorDialog-CPNwmXNI.js              0.74 kB │ gzip:   0.50 kB
+dist/assets/siteService-B0Iq3glQ.js               4.07 kB │ gzip:   1.71 kB
+dist/assets/projectAdminService-CysWJhqd.js       8.73 kB │ gzip:   3.28 kB
+dist/assets/ProjectSettingsView-4874z4zm.js      13.83 kB │ gzip:   4.80 kB
+dist/assets/VersionManagementView-DQaVFQ9K.js    16.46 kB │ gzip:   5.80 kB
+dist/assets/ProjectOverviewView-C_o2qlEv.js      16.67 kB │ gzip:   5.90 kB
+dist/assets/MembersPermissionsView-BS65odZU.js   17.40 kB │ gzip:   6.29 kB
+dist/assets/SnippetEditorView-CPJmCOpy.js        18.46 kB │ gzip:   6.43 kB
+dist/assets/SnippetManagementView-4axaQyjY.js    22.62 kB │ gzip:   7.39 kB
+dist/assets/SiteManagementView-u5fAkxfz.js       72.76 kB │ gzip:  22.42 kB
+dist/assets/DocumentEditor-CAj5WCJ9.js          126.37 kB │ gzip:  38.27 kB
+dist/assets/editor-CSSLQswn.js                  472.47 kB │ gzip: 116.32 kB
+dist/assets/index-s4JuJ0kP.js                   535.69 kB │ gzip: 149.76 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.28s
+PAGE URL http://127.0.0.1:57978/#/project/airplm/sites?siteId=site_6UULB_c5XQiFlhVE-hSRxaXdQoeMMDAcG7PJaxm5P20
+PAGE TEXT DF
+智汇科技
+/
+AirPLM
+/
+发布站点
+⌘K
+LW
+李文华
+AP
+AirPLM
+v3.0
+智汇科技有限公司
+总览
+内容
+文档
+324
+FAQ
+48
+API 文档
+复用内容
+素材库
+知识与发布
+知识空间
+发布站点
+版本管理
+运营
+搜索
+访问分析
+管理
+成员与权限
+18
+项目设置
+帮助与文档
+李
+李文华 (WenHua)
+知识架构主管 · Admin
+P3 真实帮助中心
+
+独立发布渠道 · 草稿配置与当前 Publication 分离
+
+连接 Core API
+← 返回发布站点列表
+概览
+内容来源
+导航
+主题
+发布
+设置
+访问与鉴权 · 未开放
+发布快照
+
+从当前草稿配置与精确已批准修订生成不可变 Publication 快照。 生成不激活：当前 Publication 指针保持 无； 选择快照后可构建候选制品，核对结果后再进入后续激活流程。
+
+生成快照
+快照列表
+pub_t4d5RhPS94YdoGJ-UgLzSJOBtpDTX24dQ-Tl_W3-0nI
+2026/10/27 10:49:41 · 可见 2 · 隐藏 0
+候选构建
+
+构建固定快照与资源；成功后等待激活，当前线上内容保持不变。
+
+刷新构建
+构建此快照
+bld_oQqJLYPv1CPx-m0Oj0cxS8caYLMg7nybP-ea-FzvOgA
+排队中 · 2026/10/27 10:49:42
+
+排队中
+
+部分内容使用默认语言回退
+部分导航页面已排除
+排队中 · 10:49:42
+快照摘要（不可变）
+来源引用（去重前）
+1
+候选文档（去重后）
+1
+可见文档
+2
+其中显式回退
+1
+隐藏记录
+0
+缺失目标语言
+0
+无已批准修订
+0
+产品版本不符
+0
+归档语言变体
+0
+归档空间排除
+0
+导航丢弃页面
+4
+导航树
+2
+固定 Snippet
+0
+固定素材版本
+0
+冻结的有效主题令牌（激活基线数据源）
+正文链接
+#7C3AED
+正文文字
+#1E293B
+分割线
+#E2E8F0
+品牌主色
+#7C3AED
+容器背景
+#F1F5F9
+弱化文字
+#7C8CA0
+页面背景
+#FFFFFF
+侧栏背景
+#F8FAFC
+Manifest（Publication V1）
+展开只读 JSON
+
+2 篇文档 · 2 棵导航树 · 语言 zh-CN、en
+
+/en/collection-4/q2 /zh-CN/collection-4/q2
+
+快照写后不可变：新的批准、素材替换或草稿修改不会改写本记录。 候选制品保存本快照与固定版本资源。
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+false !== true
+
+    at file:///Users/xiaogang/github/jacktea/DocFabric/scripts/admin-sites-core.mjs:1274:10
+    at runNextTicks (node:internal/process/task_queues:64:5)
+    at process.processImmediate (node:internal/timers:472:9) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.12.0

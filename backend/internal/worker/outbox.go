@@ -5,7 +5,7 @@
 // workers never hold the same event inside their claim transaction; delivery
 // is therefore at-least-once (a crashed worker's transaction rolls back and
 // the event is redelivered), never exactly-once. Core produces core.change.v1
-// transactionally (ADR-019); business consumers/indexers/builders are later work.
+// transactionally (ADR-019); P3-T006 adds the selective Publication builder.
 package worker
 
 import (

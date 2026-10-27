@@ -129,6 +129,66 @@ func (e AuthorizationContextRole) Valid() bool {
 	}
 }
 
+// Defines values for BuildNotReadyProblemCode.
+const (
+	BUILDNOTREADY BuildNotReadyProblemCode = "BUILD_NOT_READY"
+)
+
+// Valid indicates whether the value is a known member of the BuildNotReadyProblemCode enum.
+func (e BuildNotReadyProblemCode) Valid() bool {
+	switch e {
+	case BUILDNOTREADY:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BuildNotReadyProblemStatus.
+const (
+	BuildNotReadyProblemStatusN409 BuildNotReadyProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the BuildNotReadyProblemStatus enum.
+func (e BuildNotReadyProblemStatus) Valid() bool {
+	switch e {
+	case BuildNotReadyProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BuildNotReadyProblemTitle.
+const (
+	BuildArtifactIsNotReady BuildNotReadyProblemTitle = "Build artifact is not ready"
+)
+
+// Valid indicates whether the value is a known member of the BuildNotReadyProblemTitle enum.
+func (e BuildNotReadyProblemTitle) Valid() bool {
+	switch e {
+	case BuildArtifactIsNotReady:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BuildNotReadyProblemType.
+const (
+	UrnDocfabricProblemBuildNotReady BuildNotReadyProblemType = "urn:docfabric:problem:build-not-ready"
+)
+
+// Valid indicates whether the value is a known member of the BuildNotReadyProblemType enum.
+func (e BuildNotReadyProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemBuildNotReady:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateProjectTemplate.
 const (
 	CreateProjectTemplateBlank CreateProjectTemplate = "blank"
@@ -1191,6 +1251,150 @@ func (e PreconditionRequiredProblemType) Valid() bool {
 	}
 }
 
+// Defines values for PublicationBuildError.
+const (
+	ARTIFACTSTORAGE      PublicationBuildError = "ARTIFACT_STORAGE"
+	AUTHORIZATIONCHANGED PublicationBuildError = "AUTHORIZATION_CHANGED"
+	RESOURCEINTEGRITY    PublicationBuildError = "RESOURCE_INTEGRITY"
+	RESOURCEUNAVAILABLE  PublicationBuildError = "RESOURCE_UNAVAILABLE"
+	SNAPSHOTINVALID      PublicationBuildError = "SNAPSHOT_INVALID"
+	SOURCEARCHIVED       PublicationBuildError = "SOURCE_ARCHIVED"
+)
+
+// Valid indicates whether the value is a known member of the PublicationBuildError enum.
+func (e PublicationBuildError) Valid() bool {
+	switch e {
+	case ARTIFACTSTORAGE:
+		return true
+	case AUTHORIZATIONCHANGED:
+		return true
+	case RESOURCEINTEGRITY:
+		return true
+	case RESOURCEUNAVAILABLE:
+		return true
+	case SNAPSHOTINVALID:
+		return true
+	case SOURCEARCHIVED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationBuildHistoryState.
+const (
+	PublicationBuildHistoryStateBuilding   PublicationBuildHistoryState = "building"
+	PublicationBuildHistoryStateFailed     PublicationBuildHistoryState = "failed"
+	PublicationBuildHistoryStateQueued     PublicationBuildHistoryState = "queued"
+	PublicationBuildHistoryStateResolving  PublicationBuildHistoryState = "resolving"
+	PublicationBuildHistoryStateSucceeded  PublicationBuildHistoryState = "succeeded"
+	PublicationBuildHistoryStateValidating PublicationBuildHistoryState = "validating"
+)
+
+// Valid indicates whether the value is a known member of the PublicationBuildHistoryState enum.
+func (e PublicationBuildHistoryState) Valid() bool {
+	switch e {
+	case PublicationBuildHistoryStateBuilding:
+		return true
+	case PublicationBuildHistoryStateFailed:
+		return true
+	case PublicationBuildHistoryStateQueued:
+		return true
+	case PublicationBuildHistoryStateResolving:
+		return true
+	case PublicationBuildHistoryStateSucceeded:
+		return true
+	case PublicationBuildHistoryStateValidating:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationBuildState.
+const (
+	PublicationBuildStateBuilding   PublicationBuildState = "building"
+	PublicationBuildStateFailed     PublicationBuildState = "failed"
+	PublicationBuildStateQueued     PublicationBuildState = "queued"
+	PublicationBuildStateResolving  PublicationBuildState = "resolving"
+	PublicationBuildStateSucceeded  PublicationBuildState = "succeeded"
+	PublicationBuildStateValidating PublicationBuildState = "validating"
+)
+
+// Valid indicates whether the value is a known member of the PublicationBuildState enum.
+func (e PublicationBuildState) Valid() bool {
+	switch e {
+	case PublicationBuildStateBuilding:
+		return true
+	case PublicationBuildStateFailed:
+		return true
+	case PublicationBuildStateQueued:
+		return true
+	case PublicationBuildStateResolving:
+		return true
+	case PublicationBuildStateSucceeded:
+		return true
+	case PublicationBuildStateValidating:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationBuildWarnings.
+const (
+	ArchivedSources   PublicationBuildWarnings = "archived_sources"
+	HiddenContent     PublicationBuildWarnings = "hidden_content"
+	LocaleFallback    PublicationBuildWarnings = "locale_fallback"
+	NavigationDropped PublicationBuildWarnings = "navigation_dropped"
+)
+
+// Valid indicates whether the value is a known member of the PublicationBuildWarnings enum.
+func (e PublicationBuildWarnings) Valid() bool {
+	switch e {
+	case ArchivedSources:
+		return true
+	case HiddenContent:
+		return true
+	case LocaleFallback:
+		return true
+	case NavigationDropped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationBuildArtifactMediaType.
+const (
+	PublicationBuildArtifactMediaTypeApplicationzip PublicationBuildArtifactMediaType = "application/zip"
+)
+
+// Valid indicates whether the value is a known member of the PublicationBuildArtifactMediaType enum.
+func (e PublicationBuildArtifactMediaType) Valid() bool {
+	switch e {
+	case PublicationBuildArtifactMediaTypeApplicationzip:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationBuildContentMediaType.
+const (
+	PublicationBuildContentMediaTypeApplicationzip PublicationBuildContentMediaType = "application/zip"
+)
+
+// Valid indicates whether the value is a known member of the PublicationBuildContentMediaType enum.
+func (e PublicationBuildContentMediaType) Valid() bool {
+	switch e {
+	case PublicationBuildContentMediaTypeApplicationzip:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ResolvedNavigationNodeKind.
 const (
 	ResolvedNavigationNodeKindCollection ResolvedNavigationNodeKind = "collection"
@@ -1844,6 +2048,27 @@ type BadRequestProblem struct {
 // Base64Content Complete content as standard padded base64 without whitespace. The decoded size must be 1..8388608 bytes (8 MiB) in this contract; oversized or undecodable content is invalid input at /content.
 type Base64Content = string
 
+// BuildNotReadyProblem defines model for BuildNotReadyProblem.
+type BuildNotReadyProblem struct {
+	Code    BuildNotReadyProblemCode   `json:"code"`
+	Status  BuildNotReadyProblemStatus `json:"status"`
+	Title   BuildNotReadyProblemTitle  `json:"title"`
+	TraceId Id                         `json:"traceId"`
+	Type    BuildNotReadyProblemType   `json:"type"`
+}
+
+// BuildNotReadyProblemCode defines model for BuildNotReadyProblem.Code.
+type BuildNotReadyProblemCode string
+
+// BuildNotReadyProblemStatus defines model for BuildNotReadyProblem.Status.
+type BuildNotReadyProblemStatus int
+
+// BuildNotReadyProblemTitle defines model for BuildNotReadyProblem.Title.
+type BuildNotReadyProblemTitle string
+
+// BuildNotReadyProblemType defines model for BuildNotReadyProblem.Type.
+type BuildNotReadyProblemType string
+
 // Collection One structural node of exactly one Space; a reference organizer, never an ACL, Site navigation or physical folder. parentId null means root level; position is the dense 1-based slot among the current siblings of the same parent. Structure governance belongs to Project administrators (ADR-010/011/012).
 type Collection struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
@@ -1941,6 +2166,11 @@ type CreateProjectVersion struct {
 	// Key Project-unique version identifier such as v3.1; immutable after creation and distinct from the opaque versionId, content revisions, API DefinitionRevisions and Publication versions.
 	Key  VersionKey `json:"key"`
 	Name Name       `json:"name"`
+}
+
+// CreatePublicationBuild defines model for CreatePublicationBuild.
+type CreatePublicationBuild struct {
+	RetryOf nullable.Nullable[Id] `json:"retryOf"`
 }
 
 // CreateRevision defines model for CreateRevision.
@@ -2889,6 +3119,66 @@ type ProjectVersion struct {
 type ProjectVersionList struct {
 	Items      []ProjectVersion               `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+}
+
+// PublicationBuild defines model for PublicationBuild.
+type PublicationBuild struct {
+	Artifact        nullable.Nullable[PublicationBuildArtifact] `json:"artifact"`
+	BuildId         Id                                          `json:"buildId"`
+	CreatedAt       time.Time                                   `json:"createdAt"`
+	CreatedByUserId Id                                          `json:"createdByUserId"`
+	Error           nullable.Nullable[PublicationBuildError]    `json:"error"`
+	History         []struct {
+		At    time.Time                    `json:"at"`
+		State PublicationBuildHistoryState `json:"state"`
+	} `json:"history"`
+	ProjectId     Id                         `json:"projectId"`
+	PublicationId Id                         `json:"publicationId"`
+	RetryOf       nullable.Nullable[Id]      `json:"retryOf"`
+	SiteId        Id                         `json:"siteId"`
+	State         PublicationBuildState      `json:"state"`
+	UpdatedAt     time.Time                  `json:"updatedAt"`
+	Warnings      []PublicationBuildWarnings `json:"warnings"`
+}
+
+// PublicationBuildError defines model for PublicationBuild.Error.
+type PublicationBuildError string
+
+// PublicationBuildHistoryState defines model for PublicationBuild.History.State.
+type PublicationBuildHistoryState string
+
+// PublicationBuildState defines model for PublicationBuild.State.
+type PublicationBuildState string
+
+// PublicationBuildWarnings defines model for PublicationBuild.Warnings.
+type PublicationBuildWarnings string
+
+// PublicationBuildArtifact defines model for PublicationBuildArtifact.
+type PublicationBuildArtifact struct {
+	ByteSize  int                               `json:"byteSize"`
+	MediaType PublicationBuildArtifactMediaType `json:"mediaType"`
+	Sha256    string                            `json:"sha256"`
+}
+
+// PublicationBuildArtifactMediaType defines model for PublicationBuildArtifact.MediaType.
+type PublicationBuildArtifactMediaType string
+
+// PublicationBuildContent defines model for PublicationBuildContent.
+type PublicationBuildContent struct {
+	BuildId       Id                               `json:"buildId"`
+	ByteSize      int                              `json:"byteSize"`
+	ContentBase64 []byte                           `json:"contentBase64"`
+	MediaType     PublicationBuildContentMediaType `json:"mediaType"`
+	Sha256        string                           `json:"sha256"`
+}
+
+// PublicationBuildContentMediaType defines model for PublicationBuildContent.MediaType.
+type PublicationBuildContentMediaType string
+
+// PublicationBuildList defines model for PublicationBuildList.
+type PublicationBuildList struct {
+	Items      []PublicationBuild        `json:"items"`
+	NextCursor nullable.Nullable[string] `json:"nextCursor"`
 }
 
 // PublicationList defines model for PublicationList.
@@ -3877,6 +4167,19 @@ type CreateSitePublicationParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// ListPublicationBuildsParams defines parameters for ListPublicationBuilds.
+type ListPublicationBuildsParams struct {
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreatePublicationBuildParams defines parameters for CreatePublicationBuild.
+type CreatePublicationBuildParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // ReplaceSiteSourcesParams defines parameters for ReplaceSiteSources.
 type ReplaceSiteSourcesParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -4063,6 +4366,9 @@ type ReplaceSiteNavigationJSONRequestBody = ReplaceSiteNavigation
 
 // CreateSitePublicationJSONRequestBody defines body for CreateSitePublication for application/json ContentType.
 type CreateSitePublicationJSONRequestBody = CreateSitePublication
+
+// CreatePublicationBuildJSONRequestBody defines body for CreatePublicationBuild for application/json ContentType.
+type CreatePublicationBuildJSONRequestBody = CreatePublicationBuild
 
 // ReplaceSiteSourcesJSONRequestBody defines body for ReplaceSiteSources for application/json ContentType.
 type ReplaceSiteSourcesJSONRequestBody = ReplaceSiteSources
@@ -5907,6 +6213,12 @@ type ServerInterface interface {
 	// UpdateSite updateSite (P3-T001)
 	// (PATCH /sites/{siteId})
 	UpdateSite(w http.ResponseWriter, r *http.Request, siteId Id, params UpdateSiteParams)
+	// GetPublicationBuild getPublicationBuild (P3-T006)
+	// (GET /sites/{siteId}/builds/{buildId})
+	GetPublicationBuild(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id)
+	// GetPublicationBuildContent getPublicationBuildContent (P3-T006)
+	// (GET /sites/{siteId}/builds/{buildId}/content)
+	GetPublicationBuildContent(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id)
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(w http.ResponseWriter, r *http.Request, siteId Id, params SaveSiteDraftParams)
@@ -5928,6 +6240,12 @@ type ServerInterface interface {
 	// GetSitePublication getSitePublication (P3-T005)
 	// (GET /sites/{siteId}/publications/{publicationId})
 	GetSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id)
+	// ListPublicationBuilds listPublicationBuilds (P3-T006)
+	// (GET /sites/{siteId}/publications/{publicationId}/builds)
+	ListPublicationBuilds(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id, params ListPublicationBuildsParams)
+	// CreatePublicationBuild createPublicationBuild (P3-T006)
+	// (POST /sites/{siteId}/publications/{publicationId}/builds)
+	CreatePublicationBuild(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id, params CreatePublicationBuildParams)
 	// GetSiteSources getSiteSources (P3-T002)
 	// (GET /sites/{siteId}/sources)
 	GetSiteSources(w http.ResponseWriter, r *http.Request, siteId Id)
@@ -7988,6 +8306,76 @@ func (siw *ServerInterfaceWrapper) UpdateSite(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// GetPublicationBuild operation middleware
+func (siw *ServerInterfaceWrapper) GetPublicationBuild(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "buildId" -------------
+	var buildId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "buildId", r.PathValue("buildId"), &buildId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "buildId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPublicationBuild(w, r, siteId, buildId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPublicationBuildContent operation middleware
+func (siw *ServerInterfaceWrapper) GetPublicationBuildContent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "buildId" -------------
+	var buildId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "buildId", r.PathValue("buildId"), &buildId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "buildId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPublicationBuildContent(w, r, siteId, buildId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SaveSiteDraft operation middleware
 func (siw *ServerInterfaceWrapper) SaveSiteDraft(w http.ResponseWriter, r *http.Request) {
 
@@ -8283,6 +8671,133 @@ func (siw *ServerInterfaceWrapper) GetSitePublication(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetSitePublication(w, r, siteId, publicationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPublicationBuilds operation middleware
+func (siw *ServerInterfaceWrapper) ListPublicationBuilds(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "publicationId" -------------
+	var publicationId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "publicationId", r.PathValue("publicationId"), &publicationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "publicationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPublicationBuildsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPublicationBuilds(w, r, siteId, publicationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreatePublicationBuild operation middleware
+func (siw *ServerInterfaceWrapper) CreatePublicationBuild(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "publicationId" -------------
+	var publicationId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "publicationId", r.PathValue("publicationId"), &publicationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "publicationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreatePublicationBuildParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePublicationBuild(w, r, siteId, publicationId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9621,6 +10136,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/versions", wrapper.CreateProjectVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}", wrapper.GetSite)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/sites/{siteId}", wrapper.UpdateSite)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}", wrapper.GetPublicationBuild)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/content", wrapper.GetPublicationBuildContent)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/draft", wrapper.SaveSiteDraft)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/navigation", wrapper.GetSiteNavigation)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/navigation", wrapper.ReplaceSiteNavigation)
@@ -9628,6 +10145,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications", wrapper.ListSitePublications)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/publications", wrapper.CreateSitePublication)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}", wrapper.GetSitePublication)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds", wrapper.ListPublicationBuilds)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds", wrapper.CreatePublicationBuild)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.GetSiteSources)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.ReplaceSiteSources)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources/resolution", wrapper.ResolveSiteSources)
@@ -14969,6 +15488,279 @@ func (response UpdateSite428ApplicationProblemPlusJSONResponse) VisitUpdateSiteR
 	return err
 }
 
+type GetPublicationBuildRequestObject struct {
+	SiteId  Id `json:"siteId"`
+	BuildId Id `json:"buildId"`
+}
+
+type GetPublicationBuildResponseObject interface {
+	VisitGetPublicationBuildResponse(w http.ResponseWriter) error
+}
+
+type GetPublicationBuild200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetPublicationBuild200JSONResponse struct {
+	Body    PublicationBuild
+	Headers GetPublicationBuild200ResponseHeaders
+}
+
+func (response GetPublicationBuild200JSONResponse) VisitGetPublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationBuild400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationBuild400ApplicationProblemPlusJSONResponse) VisitGetPublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationBuild401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationBuild401ApplicationProblemPlusJSONResponse) VisitGetPublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationBuild403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationBuild403ApplicationProblemPlusJSONResponse) VisitGetPublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationBuild404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationBuild404ApplicationProblemPlusJSONResponse) VisitGetPublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationBuild422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationBuild422ApplicationProblemPlusJSONResponse) VisitGetPublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationBuildContentRequestObject struct {
+	SiteId  Id `json:"siteId"`
+	BuildId Id `json:"buildId"`
+}
+
+type GetPublicationBuildContentResponseObject interface {
+	VisitGetPublicationBuildContentResponse(w http.ResponseWriter) error
+}
+
+type GetPublicationBuildContent200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetPublicationBuildContent200JSONResponse struct {
+	Body    PublicationBuildContent
+	Headers GetPublicationBuildContent200ResponseHeaders
+}
+
+func (response GetPublicationBuildContent200JSONResponse) VisitGetPublicationBuildContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationBuildContent400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationBuildContent400ApplicationProblemPlusJSONResponse) VisitGetPublicationBuildContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationBuildContent401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationBuildContent401ApplicationProblemPlusJSONResponse) VisitGetPublicationBuildContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationBuildContent403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationBuildContent403ApplicationProblemPlusJSONResponse) VisitGetPublicationBuildContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationBuildContent404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationBuildContent404ApplicationProblemPlusJSONResponse) VisitGetPublicationBuildContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationBuildContent409ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetPublicationBuildContent409ApplicationProblemPlusJSONResponse struct {
+	Body    BuildNotReadyProblem
+	Headers GetPublicationBuildContent409ResponseHeaders
+}
+
+func (response GetPublicationBuildContent409ApplicationProblemPlusJSONResponse) VisitGetPublicationBuildContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationBuildContent422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationBuildContent422ApplicationProblemPlusJSONResponse) VisitGetPublicationBuildContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationBuildContent503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationBuildContent503ApplicationProblemPlusJSONResponse) VisitGetPublicationBuildContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SaveSiteDraftRequestObject struct {
 	SiteId Id `json:"siteId"`
 	Params SaveSiteDraftParams
@@ -15906,6 +16698,260 @@ type GetSitePublication422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetSitePublication422ApplicationProblemPlusJSONResponse) VisitGetSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicationBuildsRequestObject struct {
+	SiteId        Id `json:"siteId"`
+	PublicationId Id `json:"publicationId"`
+	Params        ListPublicationBuildsParams
+}
+
+type ListPublicationBuildsResponseObject interface {
+	VisitListPublicationBuildsResponse(w http.ResponseWriter) error
+}
+
+type ListPublicationBuilds200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListPublicationBuilds200JSONResponse struct {
+	Body    PublicationBuildList
+	Headers ListPublicationBuilds200ResponseHeaders
+}
+
+func (response ListPublicationBuilds200JSONResponse) VisitListPublicationBuildsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicationBuilds400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListPublicationBuilds400ApplicationProblemPlusJSONResponse) VisitListPublicationBuildsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicationBuilds401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListPublicationBuilds401ApplicationProblemPlusJSONResponse) VisitListPublicationBuildsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicationBuilds403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListPublicationBuilds403ApplicationProblemPlusJSONResponse) VisitListPublicationBuildsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicationBuilds404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListPublicationBuilds404ApplicationProblemPlusJSONResponse) VisitListPublicationBuildsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPublicationBuilds422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListPublicationBuilds422ApplicationProblemPlusJSONResponse) VisitListPublicationBuildsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicationBuildRequestObject struct {
+	SiteId        Id `json:"siteId"`
+	PublicationId Id `json:"publicationId"`
+	Params        CreatePublicationBuildParams
+	Body          *CreatePublicationBuildJSONRequestBody
+}
+
+type CreatePublicationBuildResponseObject interface {
+	VisitCreatePublicationBuildResponse(w http.ResponseWriter) error
+}
+
+type CreatePublicationBuild201ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreatePublicationBuild201JSONResponse struct {
+	Body    PublicationBuild
+	Headers CreatePublicationBuild201ResponseHeaders
+}
+
+func (response CreatePublicationBuild201JSONResponse) VisitCreatePublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicationBuild400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePublicationBuild400ApplicationProblemPlusJSONResponse) VisitCreatePublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicationBuild401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePublicationBuild401ApplicationProblemPlusJSONResponse) VisitCreatePublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicationBuild403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePublicationBuild403ApplicationProblemPlusJSONResponse) VisitCreatePublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicationBuild404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePublicationBuild404ApplicationProblemPlusJSONResponse) VisitCreatePublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicationBuild409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePublicationBuild409ApplicationProblemPlusJSONResponse) VisitCreatePublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePublicationBuild422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePublicationBuild422ApplicationProblemPlusJSONResponse) VisitCreatePublicationBuildResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -19188,6 +20234,12 @@ type StrictServerInterface interface {
 	// UpdateSite updateSite (P3-T001)
 	// (PATCH /sites/{siteId})
 	UpdateSite(ctx context.Context, request UpdateSiteRequestObject) (UpdateSiteResponseObject, error)
+	// GetPublicationBuild getPublicationBuild (P3-T006)
+	// (GET /sites/{siteId}/builds/{buildId})
+	GetPublicationBuild(ctx context.Context, request GetPublicationBuildRequestObject) (GetPublicationBuildResponseObject, error)
+	// GetPublicationBuildContent getPublicationBuildContent (P3-T006)
+	// (GET /sites/{siteId}/builds/{buildId}/content)
+	GetPublicationBuildContent(ctx context.Context, request GetPublicationBuildContentRequestObject) (GetPublicationBuildContentResponseObject, error)
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(ctx context.Context, request SaveSiteDraftRequestObject) (SaveSiteDraftResponseObject, error)
@@ -19209,6 +20261,12 @@ type StrictServerInterface interface {
 	// GetSitePublication getSitePublication (P3-T005)
 	// (GET /sites/{siteId}/publications/{publicationId})
 	GetSitePublication(ctx context.Context, request GetSitePublicationRequestObject) (GetSitePublicationResponseObject, error)
+	// ListPublicationBuilds listPublicationBuilds (P3-T006)
+	// (GET /sites/{siteId}/publications/{publicationId}/builds)
+	ListPublicationBuilds(ctx context.Context, request ListPublicationBuildsRequestObject) (ListPublicationBuildsResponseObject, error)
+	// CreatePublicationBuild createPublicationBuild (P3-T006)
+	// (POST /sites/{siteId}/publications/{publicationId}/builds)
+	CreatePublicationBuild(ctx context.Context, request CreatePublicationBuildRequestObject) (CreatePublicationBuildResponseObject, error)
 	// GetSiteSources getSiteSources (P3-T002)
 	// (GET /sites/{siteId}/sources)
 	GetSiteSources(ctx context.Context, request GetSiteSourcesRequestObject) (GetSiteSourcesResponseObject, error)
@@ -20456,6 +21514,60 @@ func (sh *strictHandler) UpdateSite(w http.ResponseWriter, r *http.Request, site
 	}
 }
 
+// GetPublicationBuild operation middleware
+func (sh *strictHandler) GetPublicationBuild(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id) {
+	var request GetPublicationBuildRequestObject
+
+	request.SiteId = siteId
+	request.BuildId = buildId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPublicationBuild(ctx, request.(GetPublicationBuildRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPublicationBuild")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPublicationBuildResponseObject); ok {
+		if err := validResponse.VisitGetPublicationBuildResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPublicationBuildContent operation middleware
+func (sh *strictHandler) GetPublicationBuildContent(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id) {
+	var request GetPublicationBuildContentRequestObject
+
+	request.SiteId = siteId
+	request.BuildId = buildId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPublicationBuildContent(ctx, request.(GetPublicationBuildContentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPublicationBuildContent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPublicationBuildContentResponseObject); ok {
+		if err := validResponse.VisitGetPublicationBuildContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // SaveSiteDraft operation middleware
 func (sh *strictHandler) SaveSiteDraft(w http.ResponseWriter, r *http.Request, siteId Id, params SaveSiteDraftParams) {
 	var request SaveSiteDraftRequestObject
@@ -20657,6 +21769,69 @@ func (sh *strictHandler) GetSitePublication(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetSitePublicationResponseObject); ok {
 		if err := validResponse.VisitGetSitePublicationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPublicationBuilds operation middleware
+func (sh *strictHandler) ListPublicationBuilds(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id, params ListPublicationBuildsParams) {
+	var request ListPublicationBuildsRequestObject
+
+	request.SiteId = siteId
+	request.PublicationId = publicationId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPublicationBuilds(ctx, request.(ListPublicationBuildsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPublicationBuilds")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPublicationBuildsResponseObject); ok {
+		if err := validResponse.VisitListPublicationBuildsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreatePublicationBuild operation middleware
+func (sh *strictHandler) CreatePublicationBuild(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id, params CreatePublicationBuildParams) {
+	var request CreatePublicationBuildRequestObject
+
+	request.SiteId = siteId
+	request.PublicationId = publicationId
+	request.Params = params
+
+	var body CreatePublicationBuildJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreatePublicationBuild(ctx, request.(CreatePublicationBuildRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreatePublicationBuild")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreatePublicationBuildResponseObject); ok {
+		if err := validResponse.VisitCreatePublicationBuildResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

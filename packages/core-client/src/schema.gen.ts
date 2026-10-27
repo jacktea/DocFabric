@@ -938,10 +938,152 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/sites/{siteId}/publications/{publicationId}/builds": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        publicationId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** listPublicationBuilds (P3-T006) */
+    get: operations["listPublicationBuilds"];
+    put?: never;
+    /** createPublicationBuild (P3-T006) */
+    post: operations["createPublicationBuild"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/builds/{buildId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        buildId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** getPublicationBuild (P3-T006) */
+    get: operations["getPublicationBuild"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/builds/{buildId}/content": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        buildId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** getPublicationBuildContent (P3-T006) */
+    get: operations["getPublicationBuildContent"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    BuildNotReadyProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:build-not-ready";
+      /** @constant */
+      title: "Build artifact is not ready";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "BUILD_NOT_READY";
+      traceId: components["schemas"]["Id"];
+    };
+    CreatePublicationBuild: {
+      retryOf: components["schemas"]["Id"] | null;
+    };
+    PublicationBuildArtifact: {
+      sha256: string;
+      byteSize: number;
+      /** @enum {string} */
+      mediaType: "application/zip";
+    };
+    PublicationBuild: {
+      buildId: components["schemas"]["Id"];
+      publicationId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      createdByUserId: components["schemas"]["Id"];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      retryOf: components["schemas"]["Id"] | null;
+      /** @enum {string} */
+      state:
+        | "queued"
+        | "resolving"
+        | "validating"
+        | "building"
+        | "succeeded"
+        | "failed";
+      history: {
+        /** @enum {string} */
+        state:
+          | "queued"
+          | "resolving"
+          | "validating"
+          | "building"
+          | "succeeded"
+          | "failed";
+        /** Format: date-time */
+        at: string;
+      }[];
+      warnings: (
+        | "hidden_content"
+        | "locale_fallback"
+        | "archived_sources"
+        | "navigation_dropped"
+      )[];
+      error:
+        | (
+            | "SOURCE_ARCHIVED"
+            | "AUTHORIZATION_CHANGED"
+            | "RESOURCE_UNAVAILABLE"
+            | "RESOURCE_INTEGRITY"
+            | "SNAPSHOT_INVALID"
+            | "ARTIFACT_STORAGE"
+          )
+        | null;
+      artifact: components["schemas"]["PublicationBuildArtifact"] | null;
+    };
+    PublicationBuildList: {
+      items: components["schemas"]["PublicationBuild"][];
+      nextCursor: string | null;
+    };
+    PublicationBuildContent: {
+      buildId: components["schemas"]["Id"];
+      sha256: string;
+      byteSize: number;
+      /** @enum {string} */
+      mediaType: "application/zip";
+      contentBase64: string;
+    };
     /** @enum {string} */
     PermissionRole: "administrator" | "editor" | "reviewer" | "viewer";
     /** @enum {string} */
@@ -4729,6 +4871,145 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  listPublicationBuilds: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        publicationId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Publication candidate build; success remains pending activation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationBuildList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createPublicationBuild: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+        publicationId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreatePublicationBuild"];
+      };
+    };
+    responses: {
+      /** @description Publication candidate build; success remains pending activation */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationBuild"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPublicationBuild: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        buildId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Publication candidate build; success remains pending activation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationBuild"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPublicationBuildContent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        buildId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Publication candidate build; success remains pending activation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationBuildContent"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Candidate not yet available */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["BuildNotReadyProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
     };
   };
 }

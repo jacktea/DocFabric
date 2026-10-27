@@ -1,0 +1,90 @@
+api/openapi.yaml 171ms (unchanged)
+api/fixtures/cases.json 49ms (unchanged)
+api/fixtures/protocol.json 106ms (unchanged)
+scripts/openapi-contract.test.mjs 11ms (unchanged)
+scripts/api-protocol.test.mjs 6ms (unchanged)
+scripts/api-protocol.mjs 21ms
+scripts/db-migrate.test.mjs 2ms (unchanged)
+
+> @docfabric/workspace@ codegen /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/api-codegen.mjs write
+
+Codegen write: 0.17.0, 72 operations, Go interface / TS paths / manifest reproducible
+
+> @docfabric/workspace@ validate-contracts /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/toolchain.mjs validate-contracts
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/db-migrate.mjs --check (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Migration inputs OK: 21 ordered SQL files
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+KDoc valid.json: expected valid, confirmed
+KDoc invalid.json: expected invalid, confirmed
+KDoc V1: strict 2020-12 schema compiled; minimal examples checked.
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-validator.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+KDoc minimal-document.json: valid
+KDoc help-guide.json: valid
+KDoc rich-document.json: valid
+KDoc invalid-document.json: invalid
+KDoc cases/invalid-alttext-null.json: invalid
+KDoc cases/invalid-attachment-version-ref.json: invalid
+KDoc cases/invalid-block-at-inline-position.json: invalid
+KDoc cases/invalid-duplicate-block-ids.json: invalid
+KDoc cases/invalid-embed-unknown-provider.json: invalid
+KDoc cases/invalid-embed-url-as-resource.json: invalid
+KDoc cases/invalid-empty-blockquote.json: invalid
+KDoc cases/invalid-empty-table-row.json: invalid
+KDoc cases/invalid-heading-level-range.json: invalid
+KDoc cases/invalid-html-node.json: invalid
+KDoc cases/invalid-id-empty.json: invalid
+KDoc cases/invalid-id-leading-hyphen.json: invalid
+KDoc cases/invalid-id-not-string.json: invalid
+KDoc cases/invalid-id-too-long.json: invalid
+KDoc cases/invalid-iframe-node.json: invalid
+KDoc cases/invalid-image-assetid-as-url.json: invalid
+KDoc cases/invalid-image-src-url.json: invalid
+KDoc cases/invalid-inline-at-block-position.json: invalid
+KDoc cases/invalid-link-javascript-href.json: invalid
+KDoc cases/invalid-link-nbsp-href.json: invalid
+KDoc cases/invalid-link-protocol-relative.json: invalid
+KDoc cases/invalid-mark-type.json: invalid
+KDoc cases/invalid-marks-on-code-text.json: invalid
+KDoc cases/invalid-mention-missing-user.json: invalid
+KDoc cases/invalid-missing-block-id.json: invalid
+KDoc cases/invalid-orderedlist-start-missing.json: invalid
+KDoc cases/invalid-root-unknown-property.json: invalid
+KDoc cases/invalid-root-version.json: invalid
+KDoc cases/invalid-snippet-approved-claim.json: invalid
+KDoc cases/invalid-snippet-revision-float.json: invalid
+KDoc cases/invalid-snippet-revision-latest.json: invalid
+KDoc cases/invalid-snippet-revision-missing.json: invalid
+KDoc cases/invalid-snippet-revision-zero.json: invalid
+KDoc cases/invalid-taskitem-checked-type.json: invalid
+KDoc cases/valid-alttext-overrides.json: valid
+KDoc cases/valid-empty-document.json: valid
+KDoc cases/valid-html-literal-text.json: valid
+KDoc cases/valid-id-boundaries.json: valid
+KDoc cases/valid-link-href-schemes.json: valid
+KDoc cases/valid-nested-containers.json: valid
+KDoc cases/valid-optional-attrs-omitted.json: valid
+KDoc cases/valid-snippet-revision-boundaries.json: valid
+KDoc cases/invalid-extra-property-pointer.json: invalid
+KDoc cases/invalid-extra-property-unicode-order.json: invalid
+KDoc cases/invalid-extra-property-numeric-order.json: invalid
+KDoc fixture matrix: 49 entries consistent with cases.json.
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-migration.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+KDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-tiptap-codegen.mjs check (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+KDoc adapter static validator + 30-node metadata: exact match
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/core-events-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Core Events V1: event/audit schemas and exact-revision fixtures valid.
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Publication valid: valid
+Publication fallback: valid
+Publication invalid: invalid
+Publication invalid-reference: invalid
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-fixture.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+AirPLM Publication fixtures: [{"name":"normal","documents":6,"warnings":0},{"name":"hide","documents":5,"warnings":1},{"name":"fallback","documents":6,"warnings":1}]
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/openapi-contract.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Missing success fixture listPublicationBuilds:request
+ ELIFECYCLE  Command failed with exit code 1.

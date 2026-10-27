@@ -1,5 +1,13 @@
 # Backend
 
+P3-T006 adds the selective Publication builder on OpenAPI 0.17.0 (72 operations),
+migration 0021 (21 migrations / 58 tables). Worker now requires the same S3
+environment as Core and consumes only publication-build-create / publication_build
+Core events; other business events still fail/retry/dead-letter. See
+[ADR-023](../docs/adr/ADR-023-publication-build-candidates.md). Candidates package
+frozen manifests and exact resource bytes; they never activate Sites. Historical
+Phase 1 counts and probe-only descriptions below describe that delivery boundary.
+
 P1-T012 adds a reproducible cross-module API journey to `pnpm core:integration`:
 12 real PostgreSQL/HTTP/RustFS suites, 1260 captured responses covering all 49
 operations, and 477 paired Core events/audits. It preserves the original eleven
@@ -117,9 +125,10 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=docfabric \
   投递是 **at-least-once**：worker 崩溃时事务回滚、事件重新可见，不承诺 exactly-once。
 - 状态由存储字段推导：`processed_at` 非空=已处理；`attempts` 达到上限且未处理=死信
   （留在原地、不再领取）；`available_at` 未到=等待重试。无独立状态列。
-- 事件类型分派：骨架只注册 `outbox.probe`（probe handler 仅记录日志，无业务语义）。
-  未注册类型如实失败并按上述重试/死信路径处理，不静默丢弃、不伪装成功；P1-T011
-  的 `core.change.v1` producer 已交付，搜索索引器与站点构建器仍归后续 Phase。
+- 事件类型分派：`outbox.probe` 加选择性 `core.change.v1` 站点构建消费者。
+  仅 `publication_build` / `publication-build-create` 被消费；其余业务类型继续如实失败、
+  重试与死信。构建阶段与最终制品/inbox 在消费者事务中提交，外层 claim 后提交；崩溃间隙
+  由持久 event-ID inbox 去重。Worker 需要与 Core 相同的 S3 配置；搜索消费者仍属后续阶段。
 - 关停：SIGINT/SIGTERM 停止领取新事件，等在途事件结束后退出 0；超出
   `DOCFABRIC_WORKER_SHUTDOWN_TIMEOUT` 时在途事务随进程中止、事件保持待处理并 exit 1；
   第二信号立即 130/143。连接池以 `application_name=docfabric-worker` 标识。

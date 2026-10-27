@@ -1,0 +1,54 @@
+node:internal/child_process:1120
+    result.error = new ErrnoException(result.error, 'spawnSync ' + options.file);
+                   ^
+
+<ref *1> Error: spawnSync git ENOBUFS
+    at Object.spawnSync (node:internal/child_process:1120:20)
+    at spawnSync (node:child_process:911:24)
+    at execFileSync (node:child_process:954:15)
+    at old (file:///Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/P3-T006-audit.mjs:9:17)
+    at file:///Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/P3-T006-audit.mjs:42:142 {
+  errno: -55,
+  code: 'ENOBUFS',
+  syscall: 'spawnSync git',
+  path: 'git',
+  spawnargs: [
+    'show',
+    '515de225cfc96c6e26bd3cbbba18fa56bc86718b:docs/design/prototypes/2026-10-17/0cc07cb86abc404a9bc5ff179a19d250.png'
+  ],
+  error: [Circular *1],
+  status: null,
+  signal: 'SIGTERM',
+  output: [
+    null,
+    Buffer(1064960) [Uint8Array] [
+      137,  80,  78,  71,  13,  10,  26,  10,   0,   0,   0,  13,
+       73,  72,  68,  82,   0,   0,  10,   0,   0,   0,  23, 150,
+        8,   2,   0,   0,   0,  63,   0, 228, 223,   0,   0,   0,
+        3, 115,  66,  73,  84,   8,   8,   8, 219, 225,  79, 224,
+        0,   0,  11, 254, 122,  84,  88, 116,  82,  97, 119,  32,
+      112, 114, 111, 102, 105, 108, 101,  32, 116, 121, 112, 101,
+       32,  65,  80,  80,  49,   0,   0,  88, 133, 181, 152,  93,
+      114,  36, 185,  13, 132, 223, 231,  20, 123,   4,  18, 252,
+       63,  14,   8, 130,
+      ... 1064860 more items
+    ],
+    Buffer(0) [Uint8Array] []
+  ],
+  pid: 79141,
+  stdout: Buffer(1064960) [Uint8Array] [
+    137,  80,  78,  71,  13,  10,  26,  10,   0,   0,   0,  13,
+     73,  72,  68,  82,   0,   0,  10,   0,   0,   0,  23, 150,
+      8,   2,   0,   0,   0,  63,   0, 228, 223,   0,   0,   0,
+      3, 115,  66,  73,  84,   8,   8,   8, 219, 225,  79, 224,
+      0,   0,  11, 254, 122,  84,  88, 116,  82,  97, 119,  32,
+    112, 114, 111, 102, 105, 108, 101,  32, 116, 121, 112, 101,
+     32,  65,  80,  80,  49,   0,   0,  88, 133, 181, 152,  93,
+    114,  36, 185,  13, 132, 223, 231,  20, 123,   4,  18, 252,
+     63,  14,   8, 130,
+    ... 1064860 more items
+  ],
+  stderr: Buffer(0) [Uint8Array] []
+}
+
+Node.js v24.12.0
