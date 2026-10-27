@@ -4,6 +4,8 @@ Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此�
 
 ## 当前入口
 
+2026-10-27：P3-T007 已 Done / self_review_passed；下一候选为 P3-T011（依赖 P2-EXIT/T001/T002 已完成，仍须逐项授权与 execution 细化）。P3-T008 尚依赖 Planned 的 T011，不能提前开工。以下初始 Ready 说明为任务包创建时的历史背景，实时状态以注册表为准。
+
 - 初始 Ready：[P0-T001](phase-0/P0-T001.md)。其余 Issue 均 Planned，Phase 9 Epic Deferred。
 - Phase 0：21 项 execution 规格；完成依赖并复核后逐项开放，不能整批标 Ready。
 - Phase 1：12 项较详细规格，全部等待 [P0-EXIT](GATES.md#p0-exit) 及各自直接依赖。
@@ -92,7 +94,7 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 | [P3-T004](phase-3/P3-T004.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md) |
 | [P3-T005](phase-3/P3-T005.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T002](phase-3/P3-T002.md), [P3-T003](phase-3/P3-T003.md), [P3-T004](phase-3/P3-T004.md) |
 | [P3-T006](phase-3/P3-T006.md) | 3 | execution | [P2-EXIT](GATES.md#p2-exit), [P3-T005](phase-3/P3-T005.md) |
-| [P3-T007](phase-3/P3-T007.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T005](phase-3/P3-T005.md) |
+| [P3-T007](phase-3/P3-T007.md) | 3 | execution | [P2-EXIT](GATES.md#p2-exit), [P3-T005](phase-3/P3-T005.md) |
 | [P3-T008](phase-3/P3-T008.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T006](phase-3/P3-T006.md), [P3-T007](phase-3/P3-T007.md), [P3-T011](phase-3/P3-T011.md) |
 | [P3-T009](phase-3/P3-T009.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T008](phase-3/P3-T008.md) |
 | [P3-T010](phase-3/P3-T010.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T004](phase-3/P3-T004.md), [P3-T005](phase-3/P3-T005.md) |

@@ -44,10 +44,11 @@ const allowed = new Set([
   "docs/issues/evidence/P3-T007-audit.mjs",
   "docs/issues/evidence/P3-T007-commands.json",
   "docs/issues/evidence/P3-T007.md",
-  "docs/issues/handoffs/P3-T008-next-session.md",
+  "docs/issues/handoffs/P3-T011-next-session.md",
   "docs/issues/phase-3/P3-T007.md",
   "docs/issues/phase-3/README.md",
   "docs/issues/registry.json",
+  "docs/issues/DEPENDENCIES.md",
   "packages/core-client/src/schema.gen.ts",
   "scripts/admin-sites-core.mjs",
   "scripts/api-codegen.test.mjs",
@@ -107,6 +108,21 @@ assert.equal(target.specification, "execution");
 assert.equal(target.owner, "Codex (GPT-6)");
 assert(["In Progress", "Review", "Done"].includes(target.status));
 if (target.status === "Done") assert.equal(target.review, "self_review_passed");
+// The dependency index is owned only for the T007 maturity cell and the
+// current-entry handoff note; every other dependency row stays exact.
+const dependencyNote =
+  "\n2026-10-27：P3-T007 已 Done / self_review_passed；下一候选为 P3-T011（依赖 P2-EXIT/T001/T002 已完成，仍须逐项授权与 execution 细化）。P3-T008 尚依赖 Planned 的 T011，不能提前开工。以下初始 Ready 说明为任务包创建时的历史背景，实时状态以注册表为准。\n";
+const expectedDependencies = old("docs/issues/DEPENDENCIES.md")
+  .toString("utf8")
+  .replace("## 当前入口\n", "## 当前入口\n" + dependencyNote)
+  .replace(
+    "| [P3-T007](phase-3/P3-T007.md) | 3 | outline |",
+    "| [P3-T007](phase-3/P3-T007.md) | 3 | execution |",
+  );
+assert.equal(
+  fs.readFileSync("docs/issues/DEPENDENCIES.md", "utf8"),
+  expectedDependencies,
+);
 // Parse the old YAML in a temporary directory so frozen paths/schemas are
 // compared structurally, allowing only the four new operations and schemas.
 import os from "node:os";
