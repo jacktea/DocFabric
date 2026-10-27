@@ -255,6 +255,60 @@ func (s *Server) ResolveSiteSources(ctx context.Context, request coreapi.Resolve
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) GetSiteAudienceRisk(ctx context.Context, request coreapi.GetSiteAudienceRiskRequestObject) (coreapi.GetSiteAudienceRiskResponseObject, error) {
+	e, err := prepare(ctx, "getSiteAudienceRisk", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetSiteAudienceRisk200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetSiteAudienceRisk400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetSiteAudienceRisk401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetSiteAudienceRisk403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetSiteAudienceRisk404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ConfirmSiteAudienceRisk(ctx context.Context, request coreapi.ConfirmSiteAudienceRiskRequestObject) (coreapi.ConfirmSiteAudienceRiskResponseObject, error) {
+	e, err := prepare(ctx, "confirmSiteAudienceRisk", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.ConfirmSiteAudienceRisk201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ConfirmSiteAudienceRisk400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ConfirmSiteAudienceRisk401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ConfirmSiteAudienceRisk403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ConfirmSiteAudienceRisk404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ConfirmSiteAudienceRisk409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ConfirmSiteAudienceRisk422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) GetSiteNavigation(ctx context.Context, request coreapi.GetSiteNavigationRequestObject) (coreapi.GetSiteNavigationResponseObject, error) {
 	e, err := prepare(ctx, "getSiteNavigation", request)
 	if err != nil {

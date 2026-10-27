@@ -2,7 +2,9 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001～P3-T007 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（7/14）；其余任务仍为 outline / Planned，按各次授权逐项执行。状态始终以注册表为准。
+本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001～P3-T007 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（7/14）；P3-T011 已完成 execution 细化并实现验证，当前 Review / 待自审关闭（1/14 进行中）；其余任务仍为 outline / Planned，按各次授权逐项执行。状态始终以注册表为准。
+
+2026-10-28：P3-T011 公开访问与 Audience 风险确认实现完成（Review 候选）；OpenAPI 0.19.0 / 78 操作，迁移 0023（23 份 / 62 表）。`getSiteAudienceRisk`/`confirmSiteAudienceRisk`、共享漏斗提取、生成门禁确认感知放行（未确认/过期维持逐文档 422）、仅管理员确认、metadata-only 事件、管理端「访问与鉴权」tab 与显式确认对话；真实集成 1661 响应 / 78 操作 / 621 事件与浏览器 299 组交换通过，见 [证据](../evidence/P3-T011.md)。
 
 2026-10-27：P3-T007 草稿预览与过期检测 Done / self_review_passed（自审，非独立审查）；OpenAPI 0.18.0 / 76 操作，迁移 0022（22 份 / 60 表）。独立受限预览、实时过期判定、服务端过期构建拦截和固定素材字节；见 [证据](../evidence/P3-T007.md)。P3-T011 只准备交接，未启动；T008 仍等待 T011 依赖。
 

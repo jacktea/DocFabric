@@ -14,6 +14,7 @@ import { SiteThemeTab } from "./SiteThemeTab.tsx";
 import { SitePreviewTab } from "./SitePreviewTab.tsx";
 import { SitePublicationTab } from "./SitePublicationTab.tsx";
 import { SiteSourcesTab } from "./SiteSourcesTab.tsx";
+import { SiteAccessTab } from "./SiteAccessTab.tsx";
 import {
   coreBaseUrl,
   coreHeaders,
@@ -514,6 +515,7 @@ export function SiteManagementView({
                   ["theme", "主题"],
                   ["preview", "预览与解析"],
                   ["publications", "发布"],
+                  ["access", "访问与鉴权"],
                   ["settings", "设置"],
                 ].map(([id, label]) => (
                   <button
@@ -525,17 +527,11 @@ export function SiteManagementView({
                     {label}
                   </button>
                 ))}
-                {["访问与鉴权"].map((label) => (
-                  <span
-                    key={label}
-                    className="px-3 py-3 text-xs text-slate-400"
-                  >
-                    {label} · 未开放
-                  </span>
-                ))}
               </nav>
               {tab === "sources" ? (
                 <SiteSourcesTab projectId={currentProject.id} site={selected} />
+              ) : tab === "access" ? (
+                <SiteAccessTab site={selected} />
               ) : tab === "navigation" ? (
                 <SiteNavigationTab
                   projectId={currentProject.id}

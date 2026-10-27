@@ -42,6 +42,8 @@ const guards = [
   "site_previews_immutable",
   "publication_build_guard",
   "publication_build_artifacts_immutable",
+  "site_audience_confirmation_scope",
+  "site_audience_confirmation_shape",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -428,6 +430,63 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
       false,
     ),
     /Retry must reference failed build/,
+  );
+  // P3-T011 audience confirmation guards: same-Project binding and a closed
+  // {documentId, audience} coverage shape — trusted direct SQL included.
+  query(
+    db,
+    `INSERT INTO site_audience_confirmations(id,site_id,project_id,covered,confirmed_by,confirmed_at,metadata_version)
+     VALUES('confirm_a','site_a','project','[{"documentId":"document_a","audience":"Customer"}]'::jsonb,'user',clock_timestamp(),'confirm0')`,
+  );
+  assert.match(
+    query(
+      db,
+      `INSERT INTO site_audience_confirmations(id,site_id,project_id,covered,confirmed_by,confirmed_at,metadata_version)
+       VALUES('confirm_bad','site_b','project','[{"documentId":"document_a","audience":"Customer"}]'::jsonb,'user',clock_timestamp(),'confirm0')`,
+      false,
+    ),
+    /same-Project Site/,
+  );
+  for (const [covered, failure] of /** @type {[string, RegExp][]} */ ([
+    [`'[]'`, /non-empty/],
+    [`'{"documentId":"document_a","audience":"Customer"}'`, /are an array/],
+    [`'[{"documentId":"document_a"}]'`, /exactly documentId and audience/],
+    [
+      `'[{"documentId":"document_a","audience":"Customer","title":"T"}]'`,
+      /exactly documentId and audience/,
+    ],
+    [
+      `'[{"documentId":"document_a","audience":"External"}]'`,
+      /contract classification/,
+    ],
+    [
+      `'[{"documentId":"document_a","audience":"Customer"},{"documentId":"document_a","audience":"Customer"}]'`,
+      /pairs are unique/,
+    ],
+  ])) {
+    assert.match(
+      query(
+        db,
+        `INSERT INTO site_audience_confirmations(id,site_id,project_id,covered,confirmed_by,confirmed_at,metadata_version)
+         VALUES('confirm_shape','site_a','project',${covered}::jsonb,'user',clock_timestamp(),'confirm0')`,
+        false,
+      ),
+      failure,
+    );
+  }
+  // A re-confirmation replaces the single row; no second row per Site.
+  query(
+    db,
+    `INSERT INTO site_audience_confirmations(id,site_id,project_id,covered,confirmed_by,confirmed_at,metadata_version)
+     VALUES('confirm_b','site_a','project','[{"documentId":"document_a","audience":"Customer"},{"documentId":"document_b","audience":"Partner"}]'::jsonb,'user',clock_timestamp(),'confirm1')
+     ON CONFLICT(site_id) DO UPDATE SET id=excluded.id,covered=excluded.covered,metadata_version=excluded.metadata_version`,
+  );
+  assert.equal(
+    query(
+      db,
+      "SELECT count(*) FROM site_audience_confirmations WHERE site_id='site_a';",
+    ),
+    "1",
   );
   // Ownership and scoping.
   assert.match(
@@ -943,14 +1002,14 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b60\b/, // Includes 0022 authenticated preview context storage.
+      /\b62\b/, // Includes 0023 audience risk confirmation storage.
     );
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "26",
+      "27",
     );
     suite(db);
     console.log(

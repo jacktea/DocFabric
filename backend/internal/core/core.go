@@ -273,6 +273,14 @@ func (a *API) GetSiteSources(ctx context.Context, r coreapi.GetSiteSourcesReques
 	return a.projectOperation(ctx, "site-sources-get", r.SiteId, r)
 }
 
+func (a *API) GetSiteAudienceRisk(ctx context.Context, r coreapi.GetSiteAudienceRiskRequestObject) (coreapi.GetSiteAudienceRiskResponseObject, error) {
+	return a.projectOperation(ctx, "site-audience-risk-get", r.SiteId, r)
+}
+
+func (a *API) ConfirmSiteAudienceRisk(ctx context.Context, r coreapi.ConfirmSiteAudienceRiskRequestObject) (coreapi.ConfirmSiteAudienceRiskResponseObject, error) {
+	return a.projectOperation(ctx, "site-audience-confirm", r.SiteId, r)
+}
+
 func (a *API) ReplaceSiteSources(ctx context.Context, r coreapi.ReplaceSiteSourcesRequestObject) (coreapi.ReplaceSiteSourcesResponseObject, error) {
 	return a.projectOperation(ctx, "site-sources-replace", r.SiteId, r)
 }

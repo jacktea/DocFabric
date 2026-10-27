@@ -73,7 +73,8 @@
         "site-theme-replace",
         "publication-snapshot-create",
         "publication-build-create",
-        "site-preview-create"
+        "site-preview-create",
+        "site-audience-confirm"
       ]
     },
     "occurredAt": {
@@ -114,7 +115,8 @@
             "site_theme",
             "publication_snapshot",
             "publication_build",
-            "site_preview"
+            "site_preview",
+            "site_audience_confirmation"
           ]
         },
         "id": {

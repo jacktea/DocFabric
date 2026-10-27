@@ -1,8 +1,10 @@
 # DocFabric Status
 
+2026-10-28：P3-T011 公开访问与 Audience 风险确认实现完成，**Review / self_review_pending（候选待自审关闭）**。共享分支 `codex/phase-3-publishing`，基线 `b1c6b78d95d04dbf8a182098ae385079765cf442`；OpenAPI **0.19.0 / 78 操作 / 47 路径**，forward **0023（23 迁移 / 62 表）**。`getSiteAudienceRisk` 派生暴露报告（共享漏斗 `resolvePinnedFunnel` 与快照生成同源）、`confirmSiteAudienceRisk` 仅项目管理员且 `covered` 与锁下重算集合完全相等、生成门禁 `flagged ⊆ covered` 放行（未确认/过期维持逐文档 422 零副作用）、metadata-only `site-audience-confirm` 事件、24h 幂等、失效为派生语义（[ADR-025](docs/adr/ADR-025-site-audience-risk-confirmation.md)）；管理端「访问与鉴权」tab 激活（原型 `b66cb4a5…` + 冻结纠正，非公开三模式显式 Phase 7 未开放）。验证：根六项 exit 0（一次 tsc checkjs 失败如实保留后修复复跑）、Admin **208/208**、真实集成 **1661 响应 / 78 操作 / 42 manifest Ajv / 621 事件（27 来源 / 35 写操作）**、四 smoke（23 迁移 / 62 表 / 27 触发器正反例）、真实浏览器 **299 组交换** + 9 张 `P3-T011-access-*` 截图（历史 PNG 恢复字节）；固定审计 [P3-T011-audit.mjs](docs/issues/evidence/P3-T011-audit.mjs) exit 0（48 owned / **1422 历史文件逐字节保护**）。失败 11 轮集成 / 9 轮旅程如实保留[台账](docs/issues/evidence/P3-T011-commands.json)；详见[证据](docs/issues/evidence/P3-T011.md)。自审后关闭；T008 依赖（T006/T007/T011）在本项 Done 后即满足，P3-EXIT 未放行。
+
 2026-10-27：P3-T007 草稿预览与过期检测 Done / self_review_passed（自审，非独立审查）。共享分支 `codex/phase-3-publishing`，基线 `a0010e210caf51d7888a76a18230a61160ee76ec`；OpenAPI 0.18.0 / 76 操作 / 46 路径，forward 0022（22 迁移 / 60 表）。受限预览独立绑定不可变 Publication，读取重检权限/过期，旧预览不改 Draft/Active，过期构建返回 PREVIEW_STALE。实现 cfd3b98 / 自审修正 4341572 均仅本地提交；根检查、204 项前端测试、真实集成（1616 响应 / 607 事件）与浏览器复验通过，详见 [证据](docs/issues/evidence/P3-T007.md) 和注册表；下一候选为 P3-T011（仅交接）；T008 等待 T011，P3-EXIT 未启动。
 
-Last updated: 2026-10-27
+Last updated: 2026-10-28
 
 ## Current Stage
 

@@ -53,6 +53,301 @@ func snapshotIssues(issues ...[2]string) *projectResponse {
 	return p
 }
 
+// pinnedFunnel is the ADR-021 materialization shared by snapshot generation,
+// the advisory risk read and the confirmation equality check: sources
+// deduplicate by identity, archived Spaces drop out entirely, and per enabled
+// target locale every identity pins its exact approved revision (native or an
+// explicit fallback to the default locale) or lands in a hidden class.
+type pinnedFunnel struct {
+	pinned         map[string]map[string]*pinnedDocument
+	hidden         map[string][]map[string]any
+	summary        coreapi.PublicationSnapshotSummary
+	archivedOrder  []string
+	documents      []string // deduplicated identities, C-collation sorted
+	productVersion string
+}
+
+func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi.SiteDraft) (*pinnedFunnel, error) {
+	// Source funnel: identity dedup with archived-Space exclusion (ADR-021).
+	sources, err := s.loadSiteSources(site, true)
+	if err != nil {
+		return nil, err
+	}
+	entries := []coreapi.SiteSource{}
+	if len(sources.body) > 2 {
+		if e := json.Unmarshal(sources.body, &entries); e != nil {
+			return nil, e
+		}
+	}
+	f := &pinnedFunnel{
+		pinned:        map[string]map[string]*pinnedDocument{},
+		hidden:        map[string][]map[string]any{},
+		summary:       coreapi.PublicationSnapshotSummary{},
+		archivedOrder: []string{},
+	}
+	identities := map[string]bool{}
+	archived := map[string]bool{}
+	for _, e := range entries {
+		var lifecycle string
+		err = s.tx.QueryRow(s.ctx, "SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2", e.SpaceId, project).Scan(&lifecycle)
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if lifecycle == "archived" {
+			if !archived[string(e.SpaceId)] {
+				archived[string(e.SpaceId)] = true
+				f.archivedOrder = append(f.archivedOrder, string(e.SpaceId))
+			}
+			continue
+		}
+		var rows pgx.Rows
+		if e.Kind == "space" {
+			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", e.SpaceId)
+		} else {
+			collection, _ := e.CollectionId.Get()
+			rows, err = s.tx.Query(s.ctx, "SELECT DISTINCT document_id FROM collection_documents WHERE collection_id=$1", collection)
+		}
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var document string
+			if e := rows.Scan(&document); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			f.summary.RawReferences++
+			identities[document] = true
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+	}
+	f.summary.DedupedCandidates = len(identities)
+	f.summary.ArchivedSpaces = len(f.archivedOrder)
+
+	targets := draft.EnabledLocales
+	defaultKey := normalizeLocale(draft.DefaultLocale)
+	if !draft.ProductVersionId.IsNull() {
+		f.productVersion, _ = draft.ProductVersionId.Get()
+	}
+	productVersion := f.productVersion
+
+	ids := make([]string, 0, len(identities))
+	for document := range identities {
+		ids = append(ids, document)
+	}
+	sort.Strings(ids)
+	spaces := map[string]string{}
+	variants := map[string]map[string]docVariant{}
+	approved := map[string]map[string]approvedRevision{}
+	if len(ids) > 0 {
+		rows, e := s.tx.Query(s.ctx, "SELECT id,space_id FROM documents WHERE id = ANY($1)", ids)
+		if e != nil {
+			return nil, e
+		}
+		for rows.Next() {
+			var document, space string
+			if e := rows.Scan(&document, &space); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			spaces[document] = space
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+		rows, e = s.tx.Query(s.ctx, "SELECT document_id,locale,editorial_state,approved_revision FROM document_variants WHERE document_id = ANY($1)", ids)
+		if e != nil {
+			return nil, e
+		}
+		for rows.Next() {
+			var document, locale, state string
+			var pointer *int64
+			if e := rows.Scan(&document, &locale, &state, &pointer); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			key := normalizeLocale(locale)
+			if variants[key] == nil {
+				variants[key] = map[string]docVariant{}
+			}
+			variant := docVariant{state: state}
+			if pointer != nil {
+				variant.approved = *pointer
+			}
+			variants[key][document] = variant
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+		rows, e = s.tx.Query(s.ctx, `SELECT dr.document_id,dr.locale,dr.title,dr.audience,dr.applicable_product_version_ids FROM document_revisions dr
+		JOIN document_variants dv ON dv.document_id=dr.document_id AND dv.locale=dr.locale AND dv.approved_revision=dr.revision_no
+		WHERE dr.document_id = ANY($1)`, ids)
+		if e != nil {
+			return nil, e
+		}
+		for rows.Next() {
+			var document, locale, title, audience string
+			var applicability []byte
+			if e := rows.Scan(&document, &locale, &title, &audience, &applicability); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			key := normalizeLocale(locale)
+			if approved[key] == nil {
+				approved[key] = map[string]approvedRevision{}
+			}
+			var versions []string
+			_ = json.Unmarshal(applicability, &versions)
+			approved[key][document] = approvedRevision{title: title, audience: audience, applicable: versions}
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+	}
+	covers := func(revision approvedRevision) bool {
+		if productVersion == "" {
+			return true
+		}
+		for _, candidate := range revision.applicable {
+			if candidate == productVersion {
+				return true
+			}
+		}
+		return false
+	}
+	native := func(document, key string) *approvedRevision {
+		variant, has := variants[key][document]
+		if !has || variant.state == "archived" || variant.approved == 0 {
+			return nil
+		}
+		revision, ok := approved[key][document]
+		if !ok || !covers(revision) {
+			return nil
+		}
+		return &revision
+	}
+
+	// Per target: pin visible results (native, or explicit fallback to the
+	// default locale whenever the default publishes) and record every other
+	// selected identity as hidden, classified for the summary.
+	for _, target := range targets {
+		key := normalizeLocale(target)
+		f.pinned[key] = map[string]*pinnedDocument{}
+		for _, document := range ids {
+			if revision := native(document, key); revision != nil {
+				f.pinned[key][document] = &pinnedDocument{document: document, space: spaces[document], target: target, actual: target, revision: variants[key][document].approved, title: revision.title, audience: revision.audience}
+				continue
+			}
+			if draft.MissingLocalePolicy == "fallback" && key != defaultKey {
+				if revision := native(document, defaultKey); revision != nil {
+					f.pinned[key][document] = &pinnedDocument{document: document, space: spaces[document], target: target, actual: draft.DefaultLocale, fallback: true, revision: variants[defaultKey][document].approved, title: revision.title, audience: revision.audience}
+					continue
+				}
+			}
+			variant, has := variants[key][document]
+			switch {
+			case !has:
+				f.summary.HiddenMissingLocale++
+			case variant.state == "archived":
+				f.summary.ExcludedArchivedVariant++
+			case variant.approved == 0:
+				f.summary.HiddenNoApprovedRevision++
+			default:
+				f.summary.ExcludedVersionMismatch++
+			}
+			f.summary.Hidden++
+			f.hidden[key] = append(f.hidden[key], map[string]any{"kind": "document", "documentId": document, "spaceId": spaces[document], "targetLocale": target, "reason": "missing_approved_translation"})
+		}
+	}
+	f.documents = ids
+	return f, nil
+}
+
+// audiencePair is one (document, audience) anonymous-exposure pair; audience
+// is the frozen classification of the exact revision that would publish.
+type audiencePair struct {
+	document string
+	audience string
+}
+
+// audienceExposure adds the display title of one pinned pair; the stored
+// confirmation never carries titles — this is advisory read output only.
+type audienceExposure struct {
+	document string
+	audience string
+	title    string
+}
+
+// audienceExposures lists one entry per distinct (document, audience) pair,
+// sorted by (document, audience, title) and keeping the smallest title when
+// the same pair is pinned in several locales, so the report is deterministic.
+func audienceExposures(pinned map[string]map[string]*pinnedDocument) []audienceExposure {
+	titles := map[audiencePair]string{}
+	for _, targets := range pinned {
+		for _, pin := range targets {
+			if pin.audience == "Public" {
+				continue
+			}
+			key := audiencePair{pin.document, pin.audience}
+			if existing, has := titles[key]; !has || pin.title < existing {
+				titles[key] = pin.title
+			}
+		}
+	}
+	out := make([]audienceExposure, 0, len(titles))
+	for pair, title := range titles {
+		out = append(out, audienceExposure{document: pair.document, audience: pair.audience, title: title})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].document != out[j].document {
+			return out[i].document < out[j].document
+		}
+		if out[i].audience != out[j].audience {
+			return out[i].audience < out[j].audience
+		}
+		return out[i].title < out[j].title
+	})
+	return out
+}
+
+// audiencePairs collects the distinct non-Public pairs a public site would
+// publish right now, sorted for deterministic comparison and diagnostics.
+func audiencePairs(pinned map[string]map[string]*pinnedDocument) []audiencePair {
+	exposures := audienceExposures(pinned)
+	out := make([]audiencePair, len(exposures))
+	for i, exposure := range exposures {
+		out[i] = audiencePair{exposure.document, exposure.audience}
+	}
+	return out
+}
+
+// audienceDocuments reduces pairs to the distinct sorted document identities
+// for the closed per-document pointer diagnostics (input pairs are sorted).
+func audienceDocuments(pairs []audiencePair) []string {
+	seen := map[string]bool{}
+	names := []string{}
+	for _, pair := range pairs {
+		if !seen[pair.document] {
+			seen[pair.document] = true
+			names = append(names, pair.document)
+		}
+	}
+	return names
+}
+
 // pinnedDocument is one visible (identity, target locale) result fixed to the
 // exact approved revision that publishes.
 type pinnedDocument struct {
@@ -233,206 +528,46 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		return snapshotIssues(issues...), nil
 	}
 
-	// Source funnel: identity dedup with archived-Space exclusion (ADR-021).
-	sources, err := s.loadSiteSources(id, true)
+	funnel, err := s.resolvePinnedFunnel(id, project, draft)
 	if err != nil {
 		return nil, err
 	}
-	entries := []coreapi.SiteSource{}
-	if len(sources.body) > 2 {
-		if e := json.Unmarshal(sources.body, &entries); e != nil {
-			return nil, e
-		}
-	}
-	summary := coreapi.PublicationSnapshotSummary{}
-	identities := map[string]bool{}
-	archivedOrder := []string{}
-	archived := map[string]bool{}
-	for _, e := range entries {
-		var lifecycle string
-		err = s.tx.QueryRow(s.ctx, "SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2", e.SpaceId, project).Scan(&lifecycle)
-		if errors.Is(err, pgx.ErrNoRows) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		if lifecycle == "archived" {
-			if !archived[string(e.SpaceId)] {
-				archived[string(e.SpaceId)] = true
-				archivedOrder = append(archivedOrder, string(e.SpaceId))
-			}
-			continue
-		}
-		var rows pgx.Rows
-		if e.Kind == "space" {
-			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", e.SpaceId)
-		} else {
-			collection, _ := e.CollectionId.Get()
-			rows, err = s.tx.Query(s.ctx, "SELECT DISTINCT document_id FROM collection_documents WHERE collection_id=$1", collection)
-		}
-		if err != nil {
-			return nil, err
-		}
-		for rows.Next() {
-			var document string
-			if e := rows.Scan(&document); e != nil {
-				rows.Close()
-				return nil, e
-			}
-			summary.RawReferences++
-			identities[document] = true
-		}
-		if e := rows.Err(); e != nil {
-			rows.Close()
-			return nil, e
-		}
-		rows.Close()
-	}
-	summary.DedupedCandidates = len(identities)
-	summary.ArchivedSpaces = len(archivedOrder)
-
+	summary := funnel.summary
+	pinned := funnel.pinned
+	hidden := funnel.hidden
+	archivedOrder := funnel.archivedOrder
+	ids := funnel.documents
 	targets := draft.EnabledLocales
-	defaultKey := normalizeLocale(draft.DefaultLocale)
-	productVersion := ""
-	if !draft.ProductVersionId.IsNull() {
-		productVersion, _ = draft.ProductVersionId.Get()
-	}
 
-	ids := make([]string, 0, len(identities))
-	for document := range identities {
-		ids = append(ids, document)
-	}
-	sort.Strings(ids)
-	spaces := map[string]string{}
-	variants := map[string]map[string]docVariant{}
-	approved := map[string]map[string]approvedRevision{}
-	if len(ids) > 0 {
-		rows, e := s.tx.Query(s.ctx, "SELECT id,space_id FROM documents WHERE id = ANY($1)", ids)
-		if e != nil {
-			return nil, e
-		}
-		for rows.Next() {
-			var document, space string
-			if e := rows.Scan(&document, &space); e != nil {
-				rows.Close()
-				return nil, e
+	// Public-site Audience risk gate (ADR-003 rule 7): non-Public
+	// classifications enter an anonymous snapshot only under a stored
+	// administrator confirmation that covers every currently flagged
+	// (document, audience) pair. Unconfirmed or outgrown risk keeps the
+	// original per-document pointers with zero side effects.
+	if draft.AccessMode == "public" {
+		flagged := audiencePairs(funnel.pinned)
+		if len(flagged) > 0 {
+			coveredPairs, err := s.loadAudienceCoverage(id)
+			if err != nil {
+				return nil, err
 			}
-			spaces[document] = space
-		}
-		if e := rows.Err(); e != nil {
-			rows.Close()
-			return nil, e
-		}
-		rows.Close()
-		rows, e = s.tx.Query(s.ctx, "SELECT document_id,locale,editorial_state,approved_revision FROM document_variants WHERE document_id = ANY($1)", ids)
-		if e != nil {
-			return nil, e
-		}
-		for rows.Next() {
-			var document, locale, state string
-			var pointer *int64
-			if e := rows.Scan(&document, &locale, &state, &pointer); e != nil {
-				rows.Close()
-				return nil, e
+			set := make(map[audiencePair]bool, len(coveredPairs))
+			for _, pair := range coveredPairs {
+				set[audiencePair{string(pair.DocumentId), string(pair.Audience)}] = true
 			}
-			key := normalizeLocale(locale)
-			if variants[key] == nil {
-				variants[key] = map[string]docVariant{}
-			}
-			variant := docVariant{state: state}
-			if pointer != nil {
-				variant.approved = *pointer
-			}
-			variants[key][document] = variant
-		}
-		if e := rows.Err(); e != nil {
-			rows.Close()
-			return nil, e
-		}
-		rows.Close()
-		rows, e = s.tx.Query(s.ctx, `SELECT dr.document_id,dr.locale,dr.title,dr.audience,dr.applicable_product_version_ids FROM document_revisions dr
-	 JOIN document_variants dv ON dv.document_id=dr.document_id AND dv.locale=dr.locale AND dv.approved_revision=dr.revision_no
-	 WHERE dr.document_id = ANY($1)`, ids)
-		if e != nil {
-			return nil, e
-		}
-		for rows.Next() {
-			var document, locale, title, audience string
-			var applicability []byte
-			if e := rows.Scan(&document, &locale, &title, &audience, &applicability); e != nil {
-				rows.Close()
-				return nil, e
-			}
-			key := normalizeLocale(locale)
-			if approved[key] == nil {
-				approved[key] = map[string]approvedRevision{}
-			}
-			var versions []string
-			_ = json.Unmarshal(applicability, &versions)
-			approved[key][document] = approvedRevision{title: title, audience: audience, applicable: versions}
-		}
-		if e := rows.Err(); e != nil {
-			rows.Close()
-			return nil, e
-		}
-		rows.Close()
-	}
-	covers := func(revision approvedRevision) bool {
-		if productVersion == "" {
-			return true
-		}
-		for _, candidate := range revision.applicable {
-			if candidate == productVersion {
-				return true
-			}
-		}
-		return false
-	}
-	native := func(document, key string) *approvedRevision {
-		variant, has := variants[key][document]
-		if !has || variant.state == "archived" || variant.approved == 0 {
-			return nil
-		}
-		revision, ok := approved[key][document]
-		if !ok || !covers(revision) {
-			return nil
-		}
-		return &revision
-	}
-
-	// Per target: pin visible results (native, or explicit fallback to the
-	// default locale whenever the default publishes) and record every other
-	// selected identity as hidden, classified for the summary.
-	pinned := map[string]map[string]*pinnedDocument{}
-	hidden := map[string][]map[string]any{}
-	for _, target := range targets {
-		key := normalizeLocale(target)
-		pinned[key] = map[string]*pinnedDocument{}
-		for _, document := range ids {
-			if revision := native(document, key); revision != nil {
-				pinned[key][document] = &pinnedDocument{document: document, space: spaces[document], target: target, actual: target, revision: variants[key][document].approved, title: revision.title, audience: revision.audience}
-				continue
-			}
-			if draft.MissingLocalePolicy == "fallback" && key != defaultKey {
-				if revision := native(document, defaultKey); revision != nil {
-					pinned[key][document] = &pinnedDocument{document: document, space: spaces[document], target: target, actual: draft.DefaultLocale, fallback: true, revision: variants[defaultKey][document].approved, title: revision.title, audience: revision.audience}
-					continue
+			uncovered := make([]audiencePair, 0, len(flagged))
+			for _, pair := range flagged {
+				if !set[pair] {
+					uncovered = append(uncovered, pair)
 				}
 			}
-			variant, has := variants[key][document]
-			switch {
-			case !has:
-				summary.HiddenMissingLocale++
-			case variant.state == "archived":
-				summary.ExcludedArchivedVariant++
-			case variant.approved == 0:
-				summary.HiddenNoApprovedRevision++
-			default:
-				summary.ExcludedVersionMismatch++
+			if len(uncovered) > 0 {
+				issues := make([][2]string, 0, len(uncovered))
+				for _, document := range audienceDocuments(uncovered) {
+					issues = append(issues, [2]string{"/documents/" + document + "/audience", "inconsistent"})
+				}
+				return snapshotIssues(issues...), nil
 			}
-			summary.Hidden++
-			hidden[key] = append(hidden[key], map[string]any{"kind": "document", "documentId": document, "spaceId": spaces[document], "targetLocale": target, "reason": "missing_approved_translation"})
 		}
 	}
 
@@ -447,31 +582,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 			if e := json.Unmarshal(body, &pin.body); e != nil {
 				return nil, e
 			}
-		}
-	}
-
-	// Public-site Audience risk gate: unconfirmed non-Public classifications
-	// never enter an anonymous snapshot (confirmation arrives with P3-T011).
-	if draft.AccessMode == "public" {
-		flagged := map[string]bool{}
-		for _, key := range targetKeys(targets) {
-			for _, pin := range pinned[key] {
-				if pin.audience != "Public" {
-					flagged[pin.document] = true
-				}
-			}
-		}
-		if len(flagged) > 0 {
-			names := make([]string, 0, len(flagged))
-			for document := range flagged {
-				names = append(names, document)
-			}
-			sort.Strings(names)
-			issues := make([][2]string, 0, len(names))
-			for _, document := range names {
-				issues = append(issues, [2]string{"/documents/" + document + "/audience", "inconsistent"})
-			}
-			return snapshotIssues(issues...), nil
 		}
 	}
 
@@ -849,12 +959,12 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		return nil, err
 	}
 	productVersionValue := any(nil)
-	if productVersion != "" {
+	if funnel.productVersion != "" {
 		var label string
-		if e := s.tx.QueryRow(s.ctx, "SELECT name FROM project_versions WHERE id=$1 AND project_id=$2", productVersion, project).Scan(&label); e != nil {
+		if e := s.tx.QueryRow(s.ctx, "SELECT name FROM project_versions WHERE id=$1 AND project_id=$2", funnel.productVersion, project).Scan(&label); e != nil {
 			return snapshotIssues([2]string{"/productVersionId", "inconsistent"}), nil
 		}
-		productVersionValue = map[string]any{"productVersionId": productVersion, "label": label}
+		productVersionValue = map[string]any{"productVersionId": funnel.productVersion, "label": label}
 	}
 	hiddenList := []map[string]any{}
 	for _, target := range targets {

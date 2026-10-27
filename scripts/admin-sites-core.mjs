@@ -339,7 +339,7 @@ try {
     await page.screenshot({
       path: path.join(
         output,
-        `${name.startsWith("preview-") ? "P3-T007" : name.startsWith("build-") ? "P3-T006" : name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : "P3-T001"}-${name}.png`,
+        `${name.startsWith("preview-") ? "P3-T007" : name.startsWith("build-") ? "P3-T006" : name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : name.startsWith("access-") ? "P3-T011" : "P3-T001"}-${name}.png`,
       ),
       fullPage: true,
     });
@@ -826,7 +826,9 @@ try {
   query(
     "INSERT INTO collections(id,space_id,name) VALUES('p3c2','p3s1','集合B');",
   );
-  const beforeNav = query(
+  // Recomputed after the P3-T011 segment seeds its exposure documents, so the
+  // navigation invariant below keeps asserting nav-only zero mutation.
+  let beforeNav = query(
     `SELECT (SELECT count(*) FROM spaces)||'|'||(SELECT count(*) FROM collections)||'|'||
             (SELECT count(*) FROM documents)||'|'||(SELECT count(*) FROM collection_documents)`,
   );
@@ -1818,6 +1820,209 @@ try {
   console.log(
     "PASS: P3-T007 real preview reader, fixed Snippet/PNG and AltText, escaped text, empty/loading/blocking/error/expiry/reparse, guarded exact build, language/keyboard/mobile and 3 widths; current pointer unchanged.",
   );
+  // P3-T011: public-access Audience risk confirmation. The frozen rule keeps
+  // Audience a label: the exposure report derives from the same funnel as the
+  // snapshot gate, only a Project administrator confirms, and any scope growth
+  // outdates the stored attestation before the next generation.
+  query(`INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('access-doc1','project-airplm','p3s1','a1'),('access-doc2','project-airplm','p3s1','a2');
+   INSERT INTO document_variants(document_id,locale) VALUES('access-doc1','zh-CN'),('access-doc2','zh-CN');
+   INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
+    ('access-doc1','zh-CN',1,'aw1','客户专属指南','Customer','[]','${kdoc}'),
+    ('access-doc2','zh-CN',1,'aw2','合作伙伴指南','Partner','[]','${kdoc}');
+   UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('access-doc1','access-doc2');
+   -- The Site's saved scope is the 管理员指南 Collection, so the exposure
+   -- documents must join it to enter the resolution identity set.
+   INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary) VALUES('p3s1','p3c1','access-doc1',false),('p3s1','p3c1','access-doc2',false);`);
+  await openAs("sites?siteId=" + site.siteId);
+  await page
+    .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "访问与鉴权", exact: true }).click();
+  await page.getByText("待确认的匿名可读范围", { exact: true }).waitFor();
+  await page.getByText("客户专属指南", { exact: true }).waitFor();
+  await page.getByText("合作伙伴指南", { exact: true }).first().waitFor();
+  await screenshot("access-risk");
+  await page
+    .getByRole("button", { name: "确认公开风险", exact: true })
+    .first()
+    .click();
+  const accessDialog = page.getByRole("dialog", {
+    name: "确认公开访问风险",
+  });
+  await accessDialog.waitFor();
+  await screenshot("access-confirm-dialog");
+  await accessDialog.getByRole("checkbox").check();
+  await accessDialog
+    .getByRole("button", { name: "确认公开风险", exact: true })
+    .click();
+  await page
+    .getByText("公开风险确认已记录", { exact: false })
+    .first()
+    .waitFor();
+  await screenshot("access-confirmed");
+  // The relaxed gate is observable live: the same sources now snapshot.
+  const relaxed = await contractFetch(
+    base + "/sites/" + site.siteId + "/publications",
+    {
+      method: "POST",
+      headers: {
+        ...auth,
+        "Idempotency-Key": "access-browser-snap-01",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({}),
+    },
+  );
+  assert.equal(relaxed.status, 201);
+  assert.equal(
+    query(
+      `SELECT coalesce(current_publication_id,'none') FROM sites WHERE id='${site.siteId}'`,
+    ),
+    "none",
+  );
+  // A later approved non-Public document outdates the stored confirmation.
+  query(`INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('access-doc3','project-airplm','p3s1','a3');
+   INSERT INTO document_variants(document_id,locale) VALUES('access-doc3','zh-CN');
+   INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
+    ('access-doc3','zh-CN',1,'aw3','内部运维手册','Internal','[]','${kdoc}');
+   UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id='access-doc3';
+   INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary) VALUES('p3s1','p3c1','access-doc3',false);`);
+  // The detail view has no refresh control; switching tabs remounts the
+  // access panel and re-derives the exposure from current Core state.
+  await page.getByRole("button", { name: "概览", exact: true }).click();
+  await page.getByRole("button", { name: "访问与鉴权", exact: true }).click();
+  await page
+    .getByText("受众范围已变化，原确认不再适用", { exact: true })
+    .waitFor();
+  await page.getByText("内部运维手册", { exact: true }).waitFor();
+  await screenshot("access-stale");
+  const staleGate = await contractFetch(
+    base + "/sites/" + site.siteId + "/publications",
+    {
+      method: "POST",
+      headers: {
+        ...auth,
+        "Idempotency-Key": "access-browser-snap-02",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({}),
+    },
+  );
+  assert.equal(staleGate.status, 422);
+  await page
+    .getByRole("button", { name: "重新确认公开风险", exact: true })
+    .click();
+  await accessDialog.waitFor();
+  await accessDialog.getByRole("checkbox").check();
+  await accessDialog
+    .getByRole("button", { name: "确认公开风险", exact: true })
+    .click();
+  await page.getByText("已确认当前匿名可读范围", { exact: true }).waitFor();
+  assert.equal(
+    query(
+      `SELECT jsonb_array_length(covered) FROM site_audience_confirmations WHERE site_id='${site.siteId}'`,
+    ),
+    "3",
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM site_audience_confirmations WHERE site_id='${site.siteId}'`,
+    ),
+    "1",
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM core_change_audit a JOIN outbox_events e ON e.id=a.event_id
+       WHERE e.payload->'target'->>'kind'='site_audience_confirmation' AND e.project_id='project-airplm'`,
+    ),
+    "2",
+  );
+  // A non-administrator owner reads the risk but can never confirm it.
+  const accessSite = await contractFetch(
+    base + "/projects/project-airplm/sites",
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": "access-browser-site-01" },
+      body: JSON.stringify({
+        name: "访问确认站点",
+        template: "help-center",
+        ownerUserId: "site-viewer",
+      }),
+    },
+  );
+  assert.equal(accessSite.status, 201);
+  const accessSiteId = (await accessSite.json()).siteId;
+  const ownerSourceEtag = (
+    await contractFetch(base + "/sites/" + accessSiteId + "/sources", {
+      headers: { ...auth },
+    })
+  ).headers.get("etag");
+  assert.equal(
+    (
+      await contractFetch(base + "/sites/" + accessSiteId + "/sources", {
+        method: "PUT",
+        headers: { ...auth, "If-Match": ownerSourceEtag ?? "" },
+        body: JSON.stringify({
+          sources: [
+            {
+              kind: "space",
+              label: "全部指南",
+              spaceId: "p3s1",
+              collectionId: null,
+            },
+          ],
+        }),
+      })
+    ).status,
+    200,
+  );
+  await openAs("sites?siteId=" + accessSiteId, viewer.bearerToken);
+  await page
+    .getByRole("heading", { name: "访问确认站点", exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "访问与鉴权", exact: true }).click();
+  await page.getByText("待确认的匿名可读范围", { exact: true }).waitFor();
+  await page
+    .getByText("公开风险确认仅限项目管理员；站点负责人身份不能替代此确认。", {
+      exact: true,
+    })
+    .waitFor();
+  assert.equal(
+    await page
+      .getByRole("button", { name: "确认公开风险", exact: true })
+      .count(),
+    0,
+  );
+  await screenshot("access-owner-readonly");
+  await openAs("sites?siteId=" + site.siteId, viewer.bearerToken);
+  await page
+    .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "访问与鉴权", exact: true }).click();
+  await page.getByText("当前账号无访问权限", { exact: true }).waitFor();
+  await screenshot("access-forbidden");
+  await openAs("sites?siteId=" + site.siteId);
+  await page
+    .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "访问与鉴权", exact: true }).click();
+  await page.getByText("已确认当前匿名可读范围", { exact: true }).waitFor();
+  for (const width of [1024, 768]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.waitForTimeout(150);
+    await screenshot("access-" + width);
+  }
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.waitForTimeout(150);
+  await screenshot("access-mobile");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  beforeNav = query(
+    `SELECT (SELECT count(*) FROM spaces)||'|'||(SELECT count(*) FROM collections)||'|'||
+            (SELECT count(*) FROM documents)||'|'||(SELECT count(*) FROM collection_documents)`,
+  );
+  console.log(
+    "PASS: P3-T011 exposure report with titles and classifications, explicit acknowledgment dialog, administrator-only confirmation, live gate relaxation (201) and staleness re-422, derived re-confirmation with one row/two events, non-admin owner read-only and viewer 403; screenshots cannot prove admission or transaction atomicity.",
+  );
   // Viewer admission matches the sources read: the whole tab is refused.
   await openAs("sites?siteId=" + site.siteId, viewer.bearerToken);
   await page
@@ -1891,7 +2096,7 @@ try {
   await screenshot("archived");
   assert.deepEqual(errors, []);
   console.log(
-    `PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; P3-T003 navigation build/save, dynamic read-only children, convert-to-manual, draft route-conflict blocking, 412 retention, lost-source state on uncovered references, viewer 403 and zero Space-structure mutation; P3-T004 theme token overrides with follow-brand link resolution, advisory contrast hints, desktop/mobile previews, saved with zero Site-draft/Publication mutation, 412 retention, unpublished-diff placeholder and viewer 403; P3-T005 snapshot generation with restricted-draft rejection, immutable storage (Ajv-validated manifest), zero Site-draft/pointer mutation, byte-stable under later approvals and viewer 403; ${captures} formal request/response exchanges; credentials omitted.`,
+    `PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; P3-T003 navigation build/save, dynamic read-only children, convert-to-manual, draft route-conflict blocking, 412 retention, lost-source state on uncovered references, viewer 403 and zero Space-structure mutation; P3-T004 theme token overrides with follow-brand link resolution, advisory contrast hints, desktop/mobile previews, saved with zero Site-draft/Publication mutation, 412 retention, unpublished-diff placeholder and viewer 403; P3-T005 snapshot generation with restricted-draft rejection, immutable storage (Ajv-validated manifest), zero Site-draft/pointer mutation, byte-stable under later approvals and viewer 403; P3-T011 audience risk confirmation with exposure report, exact acknowledgment dialog, administrator-only confirm, live gate relaxation and staleness re-422, non-admin owner read-only and viewer 403; ${captures} formal request/response exchanges; credentials omitted.`,
   );
 } catch (error) {
   const failedPage = browser?.contexts()[0]?.pages()[0];

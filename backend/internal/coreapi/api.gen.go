@@ -1533,6 +1533,24 @@ func (e ResourcePreconditionProblemType) Valid() bool {
 	}
 }
 
+// Defines values for SiteAudienceRiskAccessMode.
+const (
+	SiteAudienceRiskAccessModePublic     SiteAudienceRiskAccessMode = "public"
+	SiteAudienceRiskAccessModeRestricted SiteAudienceRiskAccessMode = "restricted"
+)
+
+// Valid indicates whether the value is a known member of the SiteAudienceRiskAccessMode enum.
+func (e SiteAudienceRiskAccessMode) Valid() bool {
+	switch e {
+	case SiteAudienceRiskAccessModePublic:
+		return true
+	case SiteAudienceRiskAccessModeRestricted:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SiteDraftAccessMode.
 const (
 	SiteDraftAccessModePublic     SiteDraftAccessMode = "public"
@@ -2144,6 +2162,11 @@ type Collection struct {
 type CollectionList struct {
 	Items      []Collection                   `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+}
+
+// ConfirmSiteAudienceRisk The administrator attests exactly the flagged (documentId, audience) pairs they saw; the server requires set equality with the recomputed exposure under the Site lock, so a stale view is rejected instead of silently authorizing more content.
+type ConfirmSiteAudienceRisk struct {
+	Covered []SiteAudienceCoverage `json:"covered"`
 }
 
 // ConflictContext defines model for ConflictContext.
@@ -3451,6 +3474,49 @@ type Site struct {
 	SiteId               Id                            `json:"siteId"`
 }
 
+// SiteAudienceConfirmation defines model for SiteAudienceConfirmation.
+type SiteAudienceConfirmation struct {
+	ConfirmedAt       time.Time              `json:"confirmedAt"`
+	ConfirmedByUserId Id                     `json:"confirmedByUserId"`
+	Covered           []SiteAudienceCoverage `json:"covered"`
+}
+
+// SiteAudienceConfirmationRecord defines model for SiteAudienceConfirmationRecord.
+type SiteAudienceConfirmationRecord struct {
+	ConfirmedAt       time.Time              `json:"confirmedAt"`
+	ConfirmedByUserId Id                     `json:"confirmedByUserId"`
+	Covered           []SiteAudienceCoverage `json:"covered"`
+	SiteId            Id                     `json:"siteId"`
+}
+
+// SiteAudienceCoverage defines model for SiteAudienceCoverage.
+type SiteAudienceCoverage struct {
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience   Audience `json:"audience"`
+	DocumentId Id       `json:"documentId"`
+}
+
+// SiteAudienceExposure defines model for SiteAudienceExposure.
+type SiteAudienceExposure struct {
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience   Audience `json:"audience"`
+	DocumentId Id       `json:"documentId"`
+	Title      string   `json:"title"`
+}
+
+// SiteAudienceRisk Classification exposure report for the frozen rule that Audience is a label, never an ACL or authentication. flagged lists the exact (documentId, audience) pairs an anonymous public site would publish right now; it is empty unless the draft access mode is public. stale reports that a stored confirmation no longer covers every flagged pair; the snapshot gate enforces this under the Site lock regardless of this advisory read.
+type SiteAudienceRisk struct {
+	AccessMode   SiteAudienceRiskAccessMode                  `json:"accessMode"`
+	Confirmation nullable.Nullable[SiteAudienceConfirmation] `json:"confirmation"`
+	Flagged      []SiteAudienceExposure                      `json:"flagged"`
+	ProjectId    Id                                          `json:"projectId"`
+	SiteId       Id                                          `json:"siteId"`
+	Stale        bool                                        `json:"stale"`
+}
+
+// SiteAudienceRiskAccessMode defines model for SiteAudienceRisk.AccessMode.
+type SiteAudienceRiskAccessMode string
+
 // SiteDraft defines model for SiteDraft.
 type SiteDraft struct {
 	AccessMode   SiteDraftAccessMode `json:"accessMode"`
@@ -4233,6 +4299,12 @@ type UpdateSiteParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// ConfirmSiteAudienceRiskParams defines parameters for ConfirmSiteAudienceRisk.
+type ConfirmSiteAudienceRiskParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // SaveSiteDraftParams defines parameters for SaveSiteDraft.
 type SaveSiteDraftParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -4465,6 +4537,9 @@ type CreateProjectVersionJSONRequestBody = CreateProjectVersion
 
 // UpdateSiteJSONRequestBody defines body for UpdateSite for application/json ContentType.
 type UpdateSiteJSONRequestBody = UpdateSite
+
+// ConfirmSiteAudienceRiskJSONRequestBody defines body for ConfirmSiteAudienceRisk for application/json ContentType.
+type ConfirmSiteAudienceRiskJSONRequestBody = ConfirmSiteAudienceRisk
 
 // SaveSiteDraftJSONRequestBody defines body for SaveSiteDraft for application/json ContentType.
 type SaveSiteDraftJSONRequestBody = SiteDraft
@@ -6389,6 +6464,12 @@ type ServerInterface interface {
 	// UpdateSite updateSite (P3-T001)
 	// (PATCH /sites/{siteId})
 	UpdateSite(w http.ResponseWriter, r *http.Request, siteId Id, params UpdateSiteParams)
+	// GetSiteAudienceRisk getSiteAudienceRisk (P3-T011)
+	// (GET /sites/{siteId}/audience-risk)
+	GetSiteAudienceRisk(w http.ResponseWriter, r *http.Request, siteId Id)
+	// ConfirmSiteAudienceRisk confirmSiteAudienceRisk (P3-T011)
+	// (POST /sites/{siteId}/audience-risk)
+	ConfirmSiteAudienceRisk(w http.ResponseWriter, r *http.Request, siteId Id, params ConfirmSiteAudienceRiskParams)
 	// GetPublicationBuild getPublicationBuild (P3-T006)
 	// (GET /sites/{siteId}/builds/{buildId})
 	GetPublicationBuild(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id)
@@ -8494,6 +8575,86 @@ func (siw *ServerInterfaceWrapper) UpdateSite(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// GetSiteAudienceRisk operation middleware
+func (siw *ServerInterfaceWrapper) GetSiteAudienceRisk(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSiteAudienceRisk(w, r, siteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmSiteAudienceRisk operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmSiteAudienceRisk(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ConfirmSiteAudienceRiskParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmSiteAudienceRisk(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetPublicationBuild operation middleware
 func (siw *ServerInterfaceWrapper) GetPublicationBuild(w http.ResponseWriter, r *http.Request) {
 
@@ -10520,6 +10681,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/versions", wrapper.CreateProjectVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}", wrapper.GetSite)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/sites/{siteId}", wrapper.UpdateSite)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/audience-risk", wrapper.GetSiteAudienceRisk)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/audience-risk", wrapper.ConfirmSiteAudienceRisk)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}", wrapper.GetPublicationBuild)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/content", wrapper.GetPublicationBuildContent)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/draft", wrapper.SaveSiteDraft)
@@ -15876,6 +16039,244 @@ func (response UpdateSite428ApplicationProblemPlusJSONResponse) VisitUpdateSiteR
 	return err
 }
 
+type GetSiteAudienceRiskRequestObject struct {
+	SiteId Id `json:"siteId"`
+}
+
+type GetSiteAudienceRiskResponseObject interface {
+	VisitGetSiteAudienceRiskResponse(w http.ResponseWriter) error
+}
+
+type GetSiteAudienceRisk200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetSiteAudienceRisk200JSONResponse struct {
+	Body    SiteAudienceRisk
+	Headers GetSiteAudienceRisk200ResponseHeaders
+}
+
+func (response GetSiteAudienceRisk200JSONResponse) VisitGetSiteAudienceRiskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteAudienceRisk400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteAudienceRisk400ApplicationProblemPlusJSONResponse) VisitGetSiteAudienceRiskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteAudienceRisk401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteAudienceRisk401ApplicationProblemPlusJSONResponse) VisitGetSiteAudienceRiskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteAudienceRisk403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteAudienceRisk403ApplicationProblemPlusJSONResponse) VisitGetSiteAudienceRiskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteAudienceRisk404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteAudienceRisk404ApplicationProblemPlusJSONResponse) VisitGetSiteAudienceRiskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSiteAudienceRiskRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params ConfirmSiteAudienceRiskParams
+	Body   *ConfirmSiteAudienceRiskJSONRequestBody
+}
+
+type ConfirmSiteAudienceRiskResponseObject interface {
+	VisitConfirmSiteAudienceRiskResponse(w http.ResponseWriter) error
+}
+
+type ConfirmSiteAudienceRisk201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ConfirmSiteAudienceRisk201JSONResponse struct {
+	Body    SiteAudienceConfirmationRecord
+	Headers ConfirmSiteAudienceRisk201ResponseHeaders
+}
+
+func (response ConfirmSiteAudienceRisk201JSONResponse) VisitConfirmSiteAudienceRiskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSiteAudienceRisk400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmSiteAudienceRisk400ApplicationProblemPlusJSONResponse) VisitConfirmSiteAudienceRiskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSiteAudienceRisk401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmSiteAudienceRisk401ApplicationProblemPlusJSONResponse) VisitConfirmSiteAudienceRiskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSiteAudienceRisk403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmSiteAudienceRisk403ApplicationProblemPlusJSONResponse) VisitConfirmSiteAudienceRiskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSiteAudienceRisk404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmSiteAudienceRisk404ApplicationProblemPlusJSONResponse) VisitConfirmSiteAudienceRiskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSiteAudienceRisk409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmSiteAudienceRisk409ApplicationProblemPlusJSONResponse) VisitConfirmSiteAudienceRiskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSiteAudienceRisk422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmSiteAudienceRisk422ApplicationProblemPlusJSONResponse) VisitConfirmSiteAudienceRiskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPublicationBuildRequestObject struct {
 	SiteId  Id `json:"siteId"`
 	BuildId Id `json:"buildId"`
@@ -21150,6 +21551,12 @@ type StrictServerInterface interface {
 	// UpdateSite updateSite (P3-T001)
 	// (PATCH /sites/{siteId})
 	UpdateSite(ctx context.Context, request UpdateSiteRequestObject) (UpdateSiteResponseObject, error)
+	// GetSiteAudienceRisk getSiteAudienceRisk (P3-T011)
+	// (GET /sites/{siteId}/audience-risk)
+	GetSiteAudienceRisk(ctx context.Context, request GetSiteAudienceRiskRequestObject) (GetSiteAudienceRiskResponseObject, error)
+	// ConfirmSiteAudienceRisk confirmSiteAudienceRisk (P3-T011)
+	// (POST /sites/{siteId}/audience-risk)
+	ConfirmSiteAudienceRisk(ctx context.Context, request ConfirmSiteAudienceRiskRequestObject) (ConfirmSiteAudienceRiskResponseObject, error)
 	// GetPublicationBuild getPublicationBuild (P3-T006)
 	// (GET /sites/{siteId}/builds/{buildId})
 	GetPublicationBuild(ctx context.Context, request GetPublicationBuildRequestObject) (GetPublicationBuildResponseObject, error)
@@ -22435,6 +22842,66 @@ func (sh *strictHandler) UpdateSite(w http.ResponseWriter, r *http.Request, site
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateSiteResponseObject); ok {
 		if err := validResponse.VisitUpdateSiteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSiteAudienceRisk operation middleware
+func (sh *strictHandler) GetSiteAudienceRisk(w http.ResponseWriter, r *http.Request, siteId Id) {
+	var request GetSiteAudienceRiskRequestObject
+
+	request.SiteId = siteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSiteAudienceRisk(ctx, request.(GetSiteAudienceRiskRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSiteAudienceRisk")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSiteAudienceRiskResponseObject); ok {
+		if err := validResponse.VisitGetSiteAudienceRiskResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmSiteAudienceRisk operation middleware
+func (sh *strictHandler) ConfirmSiteAudienceRisk(w http.ResponseWriter, r *http.Request, siteId Id, params ConfirmSiteAudienceRiskParams) {
+	var request ConfirmSiteAudienceRiskRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	var body ConfirmSiteAudienceRiskJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ConfirmSiteAudienceRisk(ctx, request.(ConfirmSiteAudienceRiskRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmSiteAudienceRisk")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfirmSiteAudienceRiskResponseObject); ok {
+		if err := validResponse.VisitConfirmSiteAudienceRiskResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

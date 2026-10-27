@@ -97,6 +97,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/sites/{siteId}/audience-risk": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** getSiteAudienceRisk (P3-T011) */
+    get: operations["getSiteAudienceRisk"];
+    put?: never;
+    /** confirmSiteAudienceRisk (P3-T011) */
+    post: operations["confirmSiteAudienceRisk"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/sites/{siteId}/navigation": {
     parameters: {
       query?: never;
@@ -1889,6 +1909,42 @@ export interface components {
     UpdateSite: {
       ownerUserId: components["schemas"]["Id"];
     };
+    SiteAudienceExposure: {
+      documentId: components["schemas"]["Id"];
+      title: string;
+      audience: components["schemas"]["Audience"];
+    };
+    SiteAudienceCoverage: {
+      documentId: components["schemas"]["Id"];
+      audience: components["schemas"]["Audience"];
+    };
+    SiteAudienceConfirmation: {
+      confirmedByUserId: components["schemas"]["Id"];
+      /** Format: date-time */
+      confirmedAt: string;
+      covered: components["schemas"]["SiteAudienceCoverage"][];
+    };
+    SiteAudienceConfirmationRecord: {
+      siteId: components["schemas"]["Id"];
+      confirmedByUserId: components["schemas"]["Id"];
+      /** Format: date-time */
+      confirmedAt: string;
+      covered: components["schemas"]["SiteAudienceCoverage"][];
+    };
+    /** @description Classification exposure report for the frozen rule that Audience is a label, never an ACL or authentication. flagged lists the exact (documentId, audience) pairs an anonymous public site would publish right now; it is empty unless the draft access mode is public. stale reports that a stored confirmation no longer covers every flagged pair; the snapshot gate enforces this under the Site lock regardless of this advisory read. */
+    SiteAudienceRisk: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      /** @enum {string} */
+      accessMode: "public" | "restricted";
+      flagged: components["schemas"]["SiteAudienceExposure"][];
+      stale: boolean;
+      confirmation: components["schemas"]["SiteAudienceConfirmation"] | null;
+    };
+    /** @description The administrator attests exactly the flagged (documentId, audience) pairs they saw; the server requires set equality with the recomputed exposure under the Site lock, so a stale view is rejected instead of silently authorizing more content. */
+    ConfirmSiteAudienceRisk: {
+      covered: components["schemas"]["SiteAudienceCoverage"][];
+    };
     SitePins: {
       projectId: components["schemas"]["Id"];
       siteIds: components["schemas"]["Id"][];
@@ -2886,6 +2942,71 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getSiteAudienceRisk: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Derived public-exposure classification and the stored administrator confirmation; reads stay available after archive */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteAudienceRisk"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  confirmSiteAudienceRisk: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmSiteAudienceRisk"];
+      };
+    };
+    responses: {
+      /** @description Administrator risk confirmation stored; it never publishes or activates by itself */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteAudienceConfirmationRecord"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
       422: components["responses"]["Invalid"];
     };
   };

@@ -189,6 +189,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.sitePins(id, operation == "site-pins-replace")
 	case "site-sources-get", "site-sources-replace":
 		response, err = s.siteSources(id, operation == "site-sources-replace")
+	case "site-audience-risk-get", "site-audience-confirm":
+		response, err = s.siteAudienceRisk(id, operation == "site-audience-confirm")
 	case "site-sources-resolve":
 		response, err = s.siteResolution(id)
 	case "site-navigation-get", "site-navigation-replace":

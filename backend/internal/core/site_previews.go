@@ -51,7 +51,7 @@ func (s *projectSession) previewBasis(site string) (previewBasis, error) {
  coalesce(src.metadata_version,''),coalesce(nav.metadata_version,''),coalesce(theme.metadata_version,''))::text,
  (SELECT count(*) FROM core_change_audit a WHERE a.project_id=s.project_id
  AND a.operation NOT IN ('create','update','site-create','site-save','site-update','site-pins-replace',
- 'site-sources-replace','site-navigation-replace','site-theme-replace','publication-snapshot-create','publication-build-create','site-preview-create')),
+ 'site-sources-replace','site-navigation-replace','site-theme-replace','publication-snapshot-create','publication-build-create','site-preview-create','site-audience-confirm')),
  o.permission_generation,p.lifecycle||':'||s.lifecycle
  FROM sites s JOIN projects p ON p.id=s.project_id JOIN organizations o ON o.id=p.organization_id
  LEFT JOIN site_sources src ON src.site_id=s.id LEFT JOIN site_navigation nav ON nav.site_id=s.id

@@ -1,5 +1,48 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T011 Public-access Audience risk confirmation
+
+OpenAPI 0.19.0 adds getSiteAudienceRisk and confirmSiteAudienceRisk on
+`/sites/{siteId}/audience-risk` (47 paths / 78 operations). Audience remains a
+classification label — never an ACL, access mode or authentication — and a
+public Site may pin non-Public classifications only under an administrator
+confirmation (frozen decision B.4, ADR-003 rule 7, ADR-025).
+
+`GET` derives the exposure report without storing anything: the exact
+non-Public `(documentId, audience)` pairs the Site would publish right now
+(the same funnel helper snapshot generation uses), their pinned titles,
+`accessMode`, the stored confirmation (`confirmedByUserId`, `confirmedAt`,
+`covered`) and the advisory `stale` flag. Reads require administrator or the
+currently admitted Site owner — the same admission as sources reads — stay
+available after archive, are no-store and carry a strong ETag; ordinary
+members are 403 and hidden identities share one masked 404.
+
+`POST` requires `{covered:[{documentId,audience}]}` (non-empty, pair-unique)
+plus a 24-hour Idempotency-Key with exact replay after current permission and
+archive rechecks. Only a Project administrator may confirm; the current Site
+owner is 403 here even though the owner may build and preview. Order of
+evaluation: authenticate; mask 404; action 403; archive 409; input shape
+400/422; durable replay; semantics; write. Under the Site write lock the
+submitted set must equal the recomputed exposure exactly — extra pairs
+report `/covered/<index>` pointers and any uncovered remainder reports
+`/covered`, so a stale dialog cannot confirm more than it showed. Success
+replaces the single Site row and emits one metadata-only
+`site-audience-confirm` event (target `site_audience_confirmation`) with its
+paired audit; failures leave no rows, events, audit or replay records. The
+confirmation never touches the draft, owner, current Publication pointer or
+any content entity, and does not expire previews.
+
+The ADR-022 generation gate now passes a public Site with non-Public
+classifications only when every flagged pair is covered by the stored
+confirmation; unconfirmed or outgrown risk keeps the original per-document
+`/documents/{id}/audience` 422 with zero side effects, and preview creation
+inherits the gate through the shared generator. Coverage is classification-
+scoped: a new body revision of the same `(documentId, audience)` pair does
+not widen the exposure, while any newly pinned or escalated pair forces
+re-confirmation. Restricted-access drafts expose nothing anonymously and
+reject confirmation as there is nothing to attest. See ADR-025 for the
+mutation boundary and derived-invalidation scope.
+
 ## P3-T006 Publication build candidates
 
 OpenAPI 0.17.0 adds createPublicationBuild/listPublicationBuilds under the exact

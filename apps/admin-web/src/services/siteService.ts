@@ -21,6 +21,11 @@ export type PublicationBuildContent = Schemas["PublicationBuildContent"];
 export type PublicationSnapshot = Schemas["PublicationSnapshot"];
 export type PublicationSnapshotDetail = Schemas["PublicationSnapshotDetail"];
 export type PublicationSnapshotSummary = Schemas["PublicationSnapshotSummary"];
+export type SiteAudienceRisk = Schemas["SiteAudienceRisk"];
+export type SiteAudienceExposure = Schemas["SiteAudienceExposure"];
+export type SiteAudienceCoverage = Schemas["SiteAudienceCoverage"];
+export type SiteAudienceConfirmationRecord =
+  Schemas["SiteAudienceConfirmationRecord"];
 export type SiteContext = {
   project: Schemas["Project"];
   sites: Site[];
@@ -66,6 +71,12 @@ export interface SiteService {
     etag: string,
   ): Promise<Tagged<SiteSources>>;
   resolution(siteId: string): Promise<Tagged<SiteSourceResolution>>;
+  audienceRisk(siteId: string): Promise<Tagged<SiteAudienceRisk>>;
+  confirmAudienceRisk(
+    siteId: string,
+    covered: SiteAudienceCoverage[],
+    key: string,
+  ): Promise<Tagged<SiteAudienceConfirmationRecord>>;
   navigation(siteId: string): Promise<Tagged<SiteNavigation>>;
   replaceNavigation(
     siteId: string,
@@ -251,6 +262,23 @@ export class HttpSiteService implements SiteService {
   resolution(id: string) {
     return this.request<SiteSourceResolution>(
       `/sites/${encodeURIComponent(id)}/sources/resolution`,
+    );
+  }
+  audienceRisk(id: string) {
+    return this.request<SiteAudienceRisk>(
+      `/sites/${encodeURIComponent(id)}/audience-risk`,
+    );
+  }
+  confirmAudienceRisk(
+    id: string,
+    covered: SiteAudienceCoverage[],
+    key: string,
+  ) {
+    return this.request<SiteAudienceConfirmationRecord>(
+      `/sites/${encodeURIComponent(id)}/audience-risk`,
+      "POST",
+      { covered },
+      { "Idempotency-Key": key },
     );
   }
   navigation(id: string) {

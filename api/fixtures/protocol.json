@@ -23031,6 +23031,416 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "getSiteAudienceRisk-200",
+      "operationId": "getSiteAudienceRisk",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"risk-1\""
+          },
+          "body": {
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "accessMode": "public",
+            "flagged": [
+              {
+                "documentId": "document-2",
+                "title": "\u5ba2\u6237\u6307\u5357",
+                "audience": "Customer"
+              }
+            ],
+            "stale": false,
+            "confirmation": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteAudienceRisk-400",
+      "operationId": "getSiteAudienceRisk",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteAudienceRisk-401",
+      "operationId": "getSiteAudienceRisk",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteAudienceRisk-403",
+      "operationId": "getSiteAudienceRisk",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteAudienceRisk-404",
+      "operationId": "getSiteAudienceRisk",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "confirmSiteAudienceRisk-201",
+      "operationId": "confirmSiteAudienceRisk",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "audience-fixture-key-01"
+        },
+        "body": {
+          "covered": [
+            {
+              "documentId": "document-2",
+              "audience": "Customer"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"confirm-1\""
+          },
+          "body": {
+            "siteId": "site-1",
+            "confirmedByUserId": "user-1",
+            "confirmedAt": "2026-10-27T00:00:00Z",
+            "covered": [
+              {
+                "documentId": "document-2",
+                "audience": "Customer"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "confirmSiteAudienceRisk-400",
+      "operationId": "confirmSiteAudienceRisk",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "audience-fixture-key-01"
+        },
+        "body": {
+          "covered": [
+            {
+              "documentId": "document-2",
+              "audience": "Customer"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "confirmSiteAudienceRisk-401",
+      "operationId": "confirmSiteAudienceRisk",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "audience-fixture-key-01"
+        },
+        "body": {
+          "covered": [
+            {
+              "documentId": "document-2",
+              "audience": "Customer"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "confirmSiteAudienceRisk-403",
+      "operationId": "confirmSiteAudienceRisk",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "audience-fixture-key-01"
+        },
+        "body": {
+          "covered": [
+            {
+              "documentId": "document-2",
+              "audience": "Customer"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "confirmSiteAudienceRisk-404",
+      "operationId": "confirmSiteAudienceRisk",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "audience-fixture-key-01"
+        },
+        "body": {
+          "covered": [
+            {
+              "documentId": "document-2",
+              "audience": "Customer"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "confirmSiteAudienceRisk-409",
+      "operationId": "confirmSiteAudienceRisk",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "audience-fixture-key-01"
+        },
+        "body": {
+          "covered": [
+            {
+              "documentId": "document-2",
+              "audience": "Customer"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "confirmSiteAudienceRisk-422",
+      "operationId": "confirmSiteAudienceRisk",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "audience-fixture-key-01"
+        },
+        "body": {
+          "covered": [
+            {
+              "documentId": "document-2",
+              "audience": "Customer"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/covered",
+                "code": "inconsistent"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

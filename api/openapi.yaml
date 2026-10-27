@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.18.0
+  version: 0.19.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -399,6 +399,100 @@ paths:
               "403": { "$ref": "#/components/responses/Forbidden" },
               "404": { "$ref": "#/components/responses/NotFound" },
               "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+    }
+  /sites/{siteId}/audience-risk:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getSiteAudienceRisk",
+          "summary": "getSiteAudienceRisk (P3-T011)",
+          "parameters": [],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Derived public-exposure classification and the stored administrator confirmation; reads stay available after archive",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/SiteAudienceRisk" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+            },
+        },
+      "post":
+        {
+          "tags": ["Sites"],
+          "operationId": "confirmSiteAudienceRisk",
+          "summary": "confirmSiteAudienceRisk (P3-T011)",
+          "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+          "responses":
+            {
+              "201":
+                {
+                  "description": "Administrator risk confirmation stored; it never publishes or activates by itself",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/SiteAudienceConfirmationRecord",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409": { "$ref": "#/components/responses/CreationRejected" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        {
+                          "$ref": "#/components/schemas/ConfirmSiteAudienceRisk",
+                        },
+                    },
+                },
             },
         },
     }
@@ -5058,6 +5152,124 @@ components:
         "additionalProperties": false,
         "required": ["ownerUserId"],
         "properties": { "ownerUserId": { "$ref": "#/components/schemas/Id" } },
+      }
+    SiteAudienceExposure:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["documentId", "title", "audience"],
+        "properties":
+          {
+            "documentId": { "$ref": "#/components/schemas/Id" },
+            "title": { "type": "string", "maxLength": 200 },
+            "audience": { "$ref": "#/components/schemas/Audience" },
+          },
+      }
+    SiteAudienceCoverage:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["documentId", "audience"],
+        "properties":
+          {
+            "documentId": { "$ref": "#/components/schemas/Id" },
+            "audience": { "$ref": "#/components/schemas/Audience" },
+          },
+      }
+    SiteAudienceConfirmation:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["confirmedByUserId", "confirmedAt", "covered"],
+        "properties":
+          {
+            "confirmedByUserId": { "$ref": "#/components/schemas/Id" },
+            "confirmedAt": { "type": "string", "format": "date-time" },
+            "covered":
+              {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items":
+                  { "$ref": "#/components/schemas/SiteAudienceCoverage" },
+              },
+          },
+      }
+    SiteAudienceConfirmationRecord:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["siteId", "confirmedByUserId", "confirmedAt", "covered"],
+        "properties":
+          {
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "confirmedByUserId": { "$ref": "#/components/schemas/Id" },
+            "confirmedAt": { "type": "string", "format": "date-time" },
+            "covered":
+              {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items":
+                  { "$ref": "#/components/schemas/SiteAudienceCoverage" },
+              },
+          },
+      }
+    SiteAudienceRisk:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "siteId",
+            "projectId",
+            "accessMode",
+            "flagged",
+            "stale",
+            "confirmation",
+          ],
+        "properties":
+          {
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "accessMode":
+              { "enum": ["public", "restricted"], "type": "string" },
+            "flagged":
+              {
+                "type": "array",
+                "uniqueItems": true,
+                "items":
+                  { "$ref": "#/components/schemas/SiteAudienceExposure" },
+              },
+            "stale": { "type": "boolean" },
+            "confirmation":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/SiteAudienceConfirmation" },
+                    { "type": "null" },
+                  ],
+              },
+          },
+        "description": "Classification exposure report for the frozen rule that Audience is a label, never an ACL or authentication. flagged lists the exact (documentId, audience) pairs an anonymous public site would publish right now; it is empty unless the draft access mode is public. stale reports that a stored confirmation no longer covers every flagged pair; the snapshot gate enforces this under the Site lock regardless of this advisory read.",
+      }
+    ConfirmSiteAudienceRisk:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["covered"],
+        "properties":
+          {
+            "covered":
+              {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items":
+                  { "$ref": "#/components/schemas/SiteAudienceCoverage" },
+              },
+          },
+        "description": "The administrator attests exactly the flagged (documentId, audience) pairs they saw; the server requires set equality with the recomputed exposure under the Site lock, so a stale view is rejected instead of silently authorizing more content.",
       }
     SitePins:
       {

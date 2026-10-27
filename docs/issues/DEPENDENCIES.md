@@ -4,6 +4,8 @@ Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此�
 
 ## 当前入口
 
+2026-10-27：P3-T011 已认领执行（Owner ZCode (GLM-5.3-Flash)，基线 `b1c6b78`）——公开访问与 Audience 风险确认，OpenAPI 0.19.0 / 78 操作，迁移 0023（23 份 / 62 表）。完成后 T008 的全部依赖（T006、T007、T011）即满足。以下初始 Ready 说明为任务包创建时的历史背景，实时状态以注册表为准。
+
 2026-10-27：P3-T007 已 Done / self_review_passed；下一候选为 P3-T011（依赖 P2-EXIT/T001/T002 已完成，仍须逐项授权与 execution 细化）。P3-T008 尚依赖 Planned 的 T011，不能提前开工。以下初始 Ready 说明为任务包创建时的历史背景，实时状态以注册表为准。
 
 - 初始 Ready：[P0-T001](phase-0/P0-T001.md)。其余 Issue 均 Planned，Phase 9 Epic Deferred。

@@ -102,7 +102,8 @@ export function checkResponseSemantics(operation, status, input) {
         operation.startsWith("archive") ||
         operation === "applyEditorialAction" ||
         operation === "replaceAsset" ||
-        operation === "approveSnippetRevision",
+        operation === "approveSnippetRevision" ||
+        operation === "confirmSiteAudienceRisk",
       "idempotency error on non-POST",
     );
   if (body.code === "STORAGE_UNAVAILABLE")
