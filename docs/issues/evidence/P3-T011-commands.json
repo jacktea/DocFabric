@@ -306,5 +306,12 @@
     "startedAt": "2026-10-28T08:20:00+08:00",
     "exitCode": 0,
     "log": "docs/issues/evidence/logs/P3-T011/044.log"
+  },
+  {
+    "command": "node docs/issues/evidence/P3-T011-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": null,
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T011/045.log"
   }
 ]

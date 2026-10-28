@@ -46,7 +46,7 @@ const allowed = new Set([
   "docs/issues/evidence/P3-T011-commands.json",
   "docs/issues/evidence/P3-T011.md",
   "docs/issues/evidence/P3-T011-walkthrough.md",
-  "docs/issues/handoffs/P3-T012-next-session.md",
+  "docs/issues/handoffs/P3-T008-next-session.md",
   "docs/issues/phase-3/P3-T011.md",
   "docs/issues/phase-3/README.md",
   "docs/issues/registry.json",
