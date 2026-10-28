@@ -470,10 +470,34 @@ func TestPublicationActivationIntegration(t *testing.T) {
 	if _, e = pool.Exec(ctx, `UPDATE publication_build_intents SET auto_activate=true WHERE id=$1`, second); e == nil {
 		t.Fatal("mutable intent")
 	}
+
+	// A->B->A must invalidate an old confirmation even when Publication IDs
+	// are unchanged. The rotating exact-build head generation is the basis.
+	staleABA := compare(first, "axadmin")
+	want(staleABA, 200, "")
+	want(activate(first, "axadmin", "aba-away", staleABA), 201, "")
+	back := compare(autoLate, "axadmin")
+	want(back, 200, "")
+	want(activate(autoLate, "axadmin", "aba-back", back), 201, "")
+	want(activate(first, "axadmin", "aba-stale", staleABA), 409, "ACTIVATION_CONFLICT")
+	// Expired command keys are not durable grants and can be used for a fresh
+	// request only after current comparison and authorization are satisfied.
+	exec(`UPDATE publication_activation_requests SET completed_at=clock_timestamp()-interval '25 hours' WHERE principal_id='axowner' AND site_id=$1 AND request_key=$2`, site, headers("first")["Idempotency-Key"])
+	want(activate(first, "axowner", "first", c), 409, "ACTIVATION_CONFLICT")
+	fresh := compare(first, "axowner")
+	want(fresh, 200, "")
+	want(activate(first, "axowner", "first", fresh), 201, "")
+	// Retained expired queue choices cannot collide with a new live choice.
+	expiredBuild := queue("old-intent-row", "axadmin", nil)
+	exec(`INSERT INTO publication_build_intents(id,project_id,site_id,publication_id,principal_id,request_key,fingerprint,auto_activate,comparison_basis,status,response_body,completed_at,metadata_version) VALUES($1,'axp',$2,$3,'axadmin',$4,'old-fingerprint',false,'old-basis','not_requested','{}',clock_timestamp()-interval '25 hours','expired0')`, expiredBuild, site, pub, headers("expired-intent")["Idempotency-Key"])
+	renewed := autoQueue("expired-intent", "axadmin", true)
+	if renewed == expiredBuild || autoQueue("expired-intent", "axadmin", true) != renewed || scalar(`SELECT count(*)::text FROM publication_build_intents WHERE principal_id='axadmin' AND request_key=$1`, headers("expired-intent")["Idempotency-Key"]) != "2" {
+		t.Fatal("expired intent request did not renew and replay")
+	}
 	if scalar(`SELECT manifest::text FROM publications WHERE id=$1`, pub) != frozen {
 		t.Fatal("snapshot changed")
 	}
-	if scalar(`SELECT count(*)::text FROM core_change_audit a JOIN outbox_events e ON e.id=a.event_id WHERE a.project_id='axp' AND a.operation IN ('publication-activate','publication-auto-activate') AND e.payload->'target'->>'kind'='publication_activation'`) != "6" {
+	if scalar(`SELECT count(*)::text FROM core_change_audit a JOIN outbox_events e ON e.id=a.event_id WHERE a.project_id='axp' AND a.operation IN ('publication-activate','publication-auto-activate') AND e.payload->'target'->>'kind'='publication_activation'`) != "9" {
 		t.Fatal("activation audit pairing count")
 	}
 }

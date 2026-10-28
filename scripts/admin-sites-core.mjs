@@ -2256,6 +2256,9 @@ try {
   await screenshot("activate-auto-success");
   await page.getByRole("button", { name: "主题", exact: true }).click();
   await page.getByText("与线上 Publication", { exact: false }).waitFor();
+  await page
+    .getByText("与线上 Publication", { exact: false })
+    .scrollIntoViewIfNeeded();
   await screenshot("activate-theme-baseline");
 
   console.log(

@@ -1,0 +1,44 @@
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+command=pnpm exec prettier --write apps/admin-web/src/components/sites/SiteThemeTab.tsx scripts/admin-sites-core.mjs && pnpm --dir apps/admin-web build && node scripts/admin-sites-core.mjs && python3 node_modules/.cache/P3-T008/restore-screenshots.py
+startedAt=2026-10-28T23:52:07.145807+00:00
+apps/admin-web/src/components/sites/SiteThemeTab.tsx 53ms (unchanged)
+scripts/admin-sites-core.mjs 75ms
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+vite v6.2.0 building for production...
+transforming...
+✓ 160 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                   0.98 kB │ gzip:   0.52 kB
+dist/assets/editor-C5Xu78xF.css                   9.46 kB │ gzip:   2.89 kB
+dist/assets/index-BbcXHMLy.css                   53.93 kB │ gzip:   9.59 kB
+dist/assets/EditorDialog-B-FwYK97.js              0.74 kB │ gzip:   0.50 kB
+dist/assets/siteService-vO3HyPIs.js               5.53 kB │ gzip:   2.08 kB
+dist/assets/projectAdminService-CysWJhqd.js       8.73 kB │ gzip:   3.28 kB
+dist/assets/ProjectSettingsView-B-Qr_0ze.js      13.83 kB │ gzip:   4.80 kB
+dist/assets/VersionManagementView-DvcS7R6c.js    16.46 kB │ gzip:   5.80 kB
+dist/assets/ProjectOverviewView-CNXfm_PQ.js      16.67 kB │ gzip:   5.90 kB
+dist/assets/MembersPermissionsView-DBvTTDr-.js   17.40 kB │ gzip:   6.29 kB
+dist/assets/SnippetEditorView-CWRrC8j-.js        18.46 kB │ gzip:   6.43 kB
+dist/assets/SnippetManagementView-C-36V0Ws.js    22.62 kB │ gzip:   7.39 kB
+dist/assets/SiteManagementView-D7nsWt0e.js      104.89 kB │ gzip:  32.40 kB
+dist/assets/DocumentEditor-CZqXnjA3.js          126.37 kB │ gzip:  38.27 kB
+dist/assets/editor-CCBJy8LW.js                  472.47 kB │ gzip: 116.32 kB
+dist/assets/index-DoMtYZVw.js                   535.69 kB │ gzip: 149.75 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.50s
+PASS: P3-T006 actual Worker binary + browser queue, visible stages, success pending activation, failed storage, explicit retry, download, keyboard focus and 3 responsive widths; exact snapshot and active pointer preserved.
+PASS: P3-T007 real preview reader, fixed Snippet/PNG and AltText, escaped text, empty/loading/blocking/error/expiry/reparse, guarded exact build, language/keyboard/mobile and 3 widths; current pointer unchanged.
+PASS: P3-T011 exposure report with titles and classifications, explicit acknowledgment dialog, administrator-only confirmation, live gate relaxation (201) and staleness re-422, derived re-confirmation with one row/two events, non-admin owner read-only and viewer 403; screenshots cannot prove admission or transaction atomicity.
+PASS: P3-T008 actual Core/Worker/browser candidate comparison, loading/empty, keyboard modal focus, stale confirmation refusal, explicit switch, auto opt-in, warning block, zero-warning auto success and responsive 1024/768/375.
+PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; P3-T003 navigation build/save, dynamic read-only children, convert-to-manual, draft route-conflict blocking, 412 retention, lost-source state on uncovered references, viewer 403 and zero Space-structure mutation; P3-T004 theme token overrides with follow-brand link resolution, advisory contrast hints, desktop/mobile previews, saved with zero Site-draft/Publication mutation, 412 retention, unpublished null baseline before activation and viewer 403; P3-T005 snapshot generation with restricted-draft rejection, immutable storage (Ajv-validated manifest), zero Site-draft/pointer mutation, byte-stable under later approvals and viewer 403; P3-T011 audience risk confirmation with exposure report, exact acknowledgment dialog, administrator-only confirm, live gate relaxation and staleness re-422, non-admin owner read-only and viewer 403; 359 formal request/response exchanges; credentials omitted.
+restored historical screenshot bytes 79
+
+EXIT=0

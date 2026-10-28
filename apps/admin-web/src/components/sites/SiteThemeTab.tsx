@@ -162,7 +162,7 @@ export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
     <div className="space-y-5">
       <div className="rounded-lg bg-brand-50 p-3 text-xs leading-relaxed text-brand-800">
         主题属于站点草稿，保存不会改变当前
-        Publication；构建与激活在后续发布任务开放。令牌为封闭集合，不支持自定义
+        Publication；生成快照并构建后，可在发布页比较并激活。令牌为封闭集合，不支持自定义
         CSS/JS 或主题上传。
       </div>
       {message && (
