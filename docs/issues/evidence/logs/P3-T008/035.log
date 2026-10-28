@@ -1,0 +1,6 @@
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+command=node docs/issues/evidence/P3-T008-audit.mjs && git diff --check
+startedAt=2026-10-28T23:57:18.325646+00:00
+{"cwd":"/Users/xiaogang/github/jacktea/DocFabric","baseline":"9df9e5a2fa822fe484e6764f55c5d37ae84d4bce","status":"Done","review":"self_review_passed","changedFiles":94,"protectedFiles":1440,"otherIssuesPreserved":101,"gatesPreserved":9,"historicalMigrationsPreserved":23,"totalMigrations":24,"operations":82,"paths":52}
+
+EXIT=0

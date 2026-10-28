@@ -256,5 +256,29 @@
     "startedAt": "2026-10-28T23:56:19.985325+00:00",
     "finishedAt": "2026-10-28T23:56:20.598010+00:00",
     "log": "docs/issues/evidence/logs/P3-T008/032.log"
+  },
+  {
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "command": "node docs/issues/evidence/P3-T008-audit.mjs && git diff --check",
+    "exitCode": 1,
+    "startedAt": "2026-10-28T23:56:50.632738+00:00",
+    "finishedAt": "2026-10-28T23:56:50.973706+00:00",
+    "log": "docs/issues/evidence/logs/P3-T008/033.log"
+  },
+  {
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "command": "pnpm --dir apps/admin-web build",
+    "exitCode": 0,
+    "startedAt": "2026-10-28T23:57:02.666151+00:00",
+    "finishedAt": "2026-10-28T23:57:07.911505+00:00",
+    "log": "docs/issues/evidence/logs/P3-T008/034.log"
+  },
+  {
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "command": "node docs/issues/evidence/P3-T008-audit.mjs && git diff --check",
+    "exitCode": 0,
+    "startedAt": "2026-10-28T23:57:18.325646+00:00",
+    "finishedAt": "2026-10-28T23:57:18.893030+00:00",
+    "log": "docs/issues/evidence/logs/P3-T008/035.log"
   }
 ]
