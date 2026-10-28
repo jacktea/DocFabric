@@ -149,6 +149,9 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			if e != nil {
 				return e
 			}
+			if e = core.CompleteBuildActivation(ctx, tx, store, actor, site, id, next == "succeeded"); e != nil {
+				return e
+			}
 			_, e = tx.Exec(ctx, `INSERT INTO publication_build_inbox(consumer,event_id,build_id) VALUES($1,$2,$3)`, buildConsumer, event.ID, id)
 			if e != nil {
 				return e
@@ -291,6 +294,9 @@ func finishDeadBuild(ctx context.Context, tx pgx.Tx, event Event) error {
 	}
 	_, err = tx.Exec(ctx, `UPDATE publication_builds SET state='failed',error='BUILD_INTERRUPTED',updated_at=clock_timestamp(),history=history||jsonb_build_array(jsonb_build_object('state','failed','at',clock_timestamp())) WHERE id=$1`, id)
 	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE publication_build_intents SET status='build_failed' WHERE id=$1 AND status='pending'`, id); err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO publication_build_inbox(consumer,event_id,build_id) VALUES($1,$2,$3)`, buildConsumer, event.ID, id)

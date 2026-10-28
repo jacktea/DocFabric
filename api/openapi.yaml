@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.19.0
+  version: 0.20.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -35,6 +35,338 @@ tags:
   - name: Versions
   - name: Assets
 paths:
+  /sites/{siteId}/publications/{publicationId}/builds-with-activation:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+          {
+            "name": "publicationId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "post":
+        {
+          "tags": ["Sites"],
+          "operationId": "createSiteActivationBuild",
+          "summary": "createSiteActivationBuild (P3-T008)",
+          "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+          "responses":
+            {
+              "201":
+                {
+                  "description": "createSiteActivationBuild",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/PublicationBuild" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "Activation admission rejection",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "oneOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/CreationProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/BuildNotReadyProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ActivationConflictProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "503": { "$ref": "#/components/responses/StorageUnavailable" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        {
+                          "$ref": "#/components/schemas/CreateActivationBuild",
+                        },
+                    },
+                },
+            },
+        },
+    }
+  /sites/{siteId}/builds/{buildId}/activation:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+          {
+            "name": "buildId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getSiteActivationComparison",
+          "summary": "getSiteActivationComparison (P3-T008)",
+          "parameters": [],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "getSiteActivationComparison",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/ActivationComparison",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "Activation admission rejection",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "oneOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/CreationProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/BuildNotReadyProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ActivationConflictProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "503": { "$ref": "#/components/responses/StorageUnavailable" },
+            },
+        },
+      "post":
+        {
+          "tags": ["Sites"],
+          "operationId": "activateSitePublication",
+          "summary": "activateSitePublication (P3-T008)",
+          "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+          "responses":
+            {
+              "201":
+                {
+                  "description": "activateSitePublication",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/PublicationActivation",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "Activation admission rejection",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "oneOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/CreationProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/BuildNotReadyProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ActivationConflictProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "503": { "$ref": "#/components/responses/StorageUnavailable" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/ConfirmActivation" },
+                    },
+                },
+            },
+        },
+    }
+  /sites/{siteId}/theme/resolution-v2:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "resolveSiteThemeV2",
+          "summary": "resolveSiteThemeV2 (P3-T008)",
+          "parameters": [],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "resolveSiteThemeV2",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/SiteThemeResolutionV2",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "Activation admission rejection",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "oneOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/CreationProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/BuildNotReadyProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ActivationConflictProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "503": { "$ref": "#/components/responses/StorageUnavailable" },
+            },
+        },
+    }
   /projects/{projectId}/sites:
     {
       "parameters":
@@ -3410,6 +3742,186 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/StorageUnavailableProblem" }
   schemas:
+    ActivationConflictProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:activation-conflict",
+              },
+            "title": { "type": "string", "const": "Active candidate changed" },
+            "status": { "type": "integer", "const": 409 },
+            "code": { "type": "string", "const": "ACTIVATION_CONFLICT" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    CreateActivationBuild:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["retryOf", "autoActivate"],
+        "properties":
+          {
+            "retryOf":
+              {
+                "anyOf":
+                  [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }],
+              },
+            "autoActivate": { "type": "boolean" },
+          },
+      }
+    ActivationAutoStatus:
+      {
+        "type": "string",
+        "enum":
+          [
+            "not_requested",
+            "pending",
+            "activated",
+            "warnings",
+            "superseded",
+            "build_failed",
+            "unavailable",
+          ],
+      }
+    ActivationComparison:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "siteId",
+            "projectId",
+            "comparisonToken",
+            "current",
+            "currentBuild",
+            "target",
+            "targetBuild",
+            "autoActivate",
+            "autoActivationStatus",
+          ],
+        "properties":
+          {
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "comparisonToken": { "type": "string" },
+            "current":
+              {
+                "anyOf":
+                  [
+                    {
+                      "$ref": "#/components/schemas/PublicationSnapshotDetail",
+                    },
+                    { "type": "null" },
+                  ],
+              },
+            "currentBuild":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/PublicationBuild" },
+                    { "type": "null" },
+                  ],
+              },
+            "target":
+              { "$ref": "#/components/schemas/PublicationSnapshotDetail" },
+            "targetBuild": { "$ref": "#/components/schemas/PublicationBuild" },
+            "autoActivate": { "type": "boolean" },
+            "autoActivationStatus":
+              { "$ref": "#/components/schemas/ActivationAutoStatus" },
+          },
+      }
+    ConfirmActivation:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["comparisonToken", "confirmed"],
+        "properties":
+          {
+            "comparisonToken": { "type": "string", "minLength": 1 },
+            "confirmed": { "type": "boolean", "const": true },
+          },
+      }
+    PublicationActivation:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "activationId",
+            "siteId",
+            "projectId",
+            "publicationId",
+            "buildId",
+            "previousPublicationId",
+            "previousBuildId",
+            "mode",
+            "activatedByUserId",
+            "activatedAt",
+          ],
+        "properties":
+          {
+            "activationId": { "$ref": "#/components/schemas/Id" },
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "publicationId": { "$ref": "#/components/schemas/Id" },
+            "buildId": { "$ref": "#/components/schemas/Id" },
+            "previousPublicationId":
+              { "$ref": "#/components/schemas/NullableId" },
+            "previousBuildId": { "$ref": "#/components/schemas/NullableId" },
+            "mode": { "type": "string", "enum": ["explicit", "automatic"] },
+            "activatedByUserId": { "$ref": "#/components/schemas/Id" },
+            "activatedAt": { "type": "string", "format": "date-time" },
+          },
+      }
+    SiteThemeResolutionV2:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "siteId",
+            "projectId",
+            "preset",
+            "overrides",
+            "effectiveTokens",
+            "contrast",
+            "activePublicationId",
+            "activeTokens",
+            "version",
+            "activeBuildId",
+          ],
+        "properties":
+          {
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "preset": { "$ref": "#/components/schemas/ThemePreset" },
+            "overrides": { "$ref": "#/components/schemas/ThemeTokenOverrides" },
+            "effectiveTokens": { "$ref": "#/components/schemas/ThemeTokenSet" },
+            "contrast":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/ThemeContrastCheck" },
+              },
+            "activePublicationId":
+              { "$ref": "#/components/schemas/NullableId" },
+            "activeTokens":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/ThemeTokenSet" },
+                    { "type": "null" },
+                  ],
+              },
+            "version": { "type": "integer", "const": 2 },
+            "activeBuildId": { "$ref": "#/components/schemas/NullableId" },
+          },
+      }
     CreateSitePreview:
       { "type": "object", "additionalProperties": false, "properties": {} }
     PreviewStaleProblem:

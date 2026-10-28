@@ -324,3 +324,16 @@ func (a *API) CreateSitePublication(ctx context.Context, r coreapi.CreateSitePub
 func (a *API) GetSitePublication(ctx context.Context, r coreapi.GetSitePublicationRequestObject) (coreapi.GetSitePublicationResponseObject, error) {
 	return a.projectOperation(ctx, "publication-get", r.SiteId, r.PublicationId)
 }
+
+func (a *API) GetSiteActivationComparison(ctx context.Context, r coreapi.GetSiteActivationComparisonRequestObject) (coreapi.GetSiteActivationComparisonResponseObject, error) {
+	return a.projectOperation(ctx, "publication-activation-compare", r.SiteId, r.BuildId)
+}
+func (a *API) ActivateSitePublication(ctx context.Context, r coreapi.ActivateSitePublicationRequestObject) (coreapi.ActivateSitePublicationResponseObject, error) {
+	return a.projectOperation(ctx, "publication-activate", r.SiteId, r.BuildId)
+}
+func (a *API) CreateSiteActivationBuild(ctx context.Context, r coreapi.CreateSiteActivationBuildRequestObject) (coreapi.CreateSiteActivationBuildResponseObject, error) {
+	return a.projectOperation(ctx, "publication-activation-build", r.SiteId, r.PublicationId)
+}
+func (a *API) ResolveSiteThemeV2(ctx context.Context, r coreapi.ResolveSiteThemeV2RequestObject) (coreapi.ResolveSiteThemeV2ResponseObject, error) {
+	return a.projectOperation(ctx, "site-theme-resolve-v2", r.SiteId, r)
+}

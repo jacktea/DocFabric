@@ -339,7 +339,7 @@ try {
     await page.screenshot({
       path: path.join(
         output,
-        `${name.startsWith("preview-") ? "P3-T007" : name.startsWith("build-") ? "P3-T006" : name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : name.startsWith("access-") ? "P3-T011" : "P3-T001"}-${name}.png`,
+        `${name.startsWith("activate-") ? "P3-T008" : name.startsWith("preview-") ? "P3-T007" : name.startsWith("build-") ? "P3-T006" : name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : name.startsWith("access-") ? "P3-T011" : "P3-T001"}-${name}.png`,
       ),
       fullPage: true,
     });
@@ -1315,7 +1315,7 @@ try {
   });
   await buildPanel
     .getByRole("status")
-    .filter({ hasText: "构建成功 · 待激活" })
+    .filter({ hasText: "构建成功 · 请核对激活状态" })
     .waitFor({ timeout: 30000 });
   assert.equal(buildWorker.exitCode, null, workerError);
   await screenshot("build-success");
@@ -1403,7 +1403,7 @@ try {
     .click();
   await buildPanel
     .getByRole("status")
-    .filter({ hasText: "构建成功 · 待激活" })
+    .filter({ hasText: "构建成功 · 请核对激活状态" })
     .waitFor({ timeout: 30000 });
   await buildPanel.getByText("重试来源：", { exact: false }).waitFor();
   await screenshot("build-retried");
@@ -2023,6 +2023,245 @@ try {
   console.log(
     "PASS: P3-T011 exposure report with titles and classifications, explicit acknowledgment dialog, administrator-only confirmation, live gate relaxation (201) and staleness re-422, derived re-confirmation with one row/two events, non-admin owner read-only and viewer 403; screenshots cannot prove admission or transaction atomicity.",
   );
+  // P3-T008: exact candidate comparison, explicit confirmation, concurrency
+  // refusal, queue-time auto intent, warnings and the actual binary Worker.
+  await openAs("sites?siteId=" + site.siteId);
+  await page
+    .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "发布", exact: true }).click();
+  await page.getByRole("button").filter({ hasText: snapRow.id }).click();
+  await buildPanel.getByRole("button").filter({ hasText: buildId }).click();
+  const activationPanel = page.getByRole("region", {
+    name: "发布详情与激活",
+    exact: true,
+  });
+  await activationPanel
+    .getByText("加载比较后核对差异，再确认激活。", { exact: true })
+    .waitFor();
+  await screenshot("activate-empty");
+  let releaseActivation = () => {};
+  const activationGate = new Promise((resolve) => {
+    releaseActivation = () => resolve(undefined);
+  });
+  const activationPattern = "**/api/v1/sites/*/builds/*/activation";
+  await page.route(
+    activationPattern,
+    async (route) => {
+      await activationGate;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await activationPanel
+    .getByRole("button", { name: "比较当前与候选", exact: true })
+    .click();
+  await activationPanel
+    .getByRole("button", { name: "正在比较…", exact: true })
+    .waitFor();
+  await screenshot("activate-loading");
+  releaseActivation();
+  await activationPanel
+    .getByText("尚无线上 Publication", { exact: true })
+    .waitFor();
+  await screenshot("activate-comparison");
+  const activationTrigger = activationPanel.getByRole("button", {
+    name: "激活此候选",
+    exact: true,
+  });
+  await activationTrigger.focus();
+  await page.keyboard.press("Enter");
+  const activationDialog = page.getByRole("dialog", {
+    name: "确认激活 Publication",
+    exact: true,
+  });
+  await activationDialog.waitFor();
+  await screenshot("activate-confirm-dialog");
+  await page.keyboard.press("Escape");
+  await activationDialog.waitFor({ state: "hidden" });
+  assert(
+    await activationTrigger.evaluate((el) => el === document.activeElement),
+  );
+  // A competing successful activation invalidates the displayed comparison.
+  const otherBuild = query(
+    `SELECT id FROM publication_builds WHERE site_id='${site.siteId}' AND state='succeeded' AND id<>'${buildId}' ORDER BY id LIMIT 1`,
+  );
+  const otherComparison = await contractFetch(
+    base + `/sites/${site.siteId}/builds/${otherBuild}/activation`,
+    { headers: auth },
+  );
+  assert.equal(otherComparison.status, 200);
+  const otherBody = await otherComparison.json();
+  const otherActivation = await contractFetch(
+    base + `/sites/${site.siteId}/builds/${otherBuild}/activation`,
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({
+        comparisonToken: otherBody.comparisonToken,
+        confirmed: true,
+      }),
+    },
+  );
+  assert.equal(otherActivation.status, 201);
+  await activationTrigger.click();
+  await activationDialog
+    .getByRole("button", { name: "确认激活", exact: true })
+    .click();
+  await activationPanel.getByRole("alert").waitFor();
+  await screenshot("activate-stale-failure");
+  assert.equal(
+    query(
+      `SELECT build_id FROM site_activation_heads WHERE site_id='${site.siteId}'`,
+    ),
+    otherBuild,
+  );
+  await activationPanel
+    .getByRole("button", { name: "比较当前与候选", exact: true })
+    .click();
+  await activationPanel.getByText("当前线上", { exact: true }).waitFor();
+  for (const width of [1024, 768, 375]) {
+    await page.setViewportSize({ width, height: 1000 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await activationPanel.scrollIntoViewIfNeeded();
+    await screenshot("activate-" + width);
+    if (width === 375) {
+      await activationPanel
+        .getByRole("button", { name: "激活此候选", exact: true })
+        .scrollIntoViewIfNeeded();
+      await screenshot("activate-375-action");
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await activationPanel
+    .getByRole("button", { name: "激活此候选", exact: true })
+    .click();
+  await activationDialog
+    .getByRole("button", { name: "确认激活", exact: true })
+    .click();
+  await activationPanel
+    .getByText("激活成功，线上指针已切换至精确成功候选。", { exact: true })
+    .waitFor();
+  await screenshot("activate-success");
+  assert.equal(
+    query(
+      `SELECT build_id FROM site_activation_heads WHERE site_id='${site.siteId}'`,
+    ),
+    buildId,
+  );
+  // Old immutable snapshot contains warnings: explicit queue intent may not hide them.
+  assert(
+    Number(
+      query(
+        `SELECT jsonb_array_length(warnings) FROM publication_builds WHERE id='${buildId}'`,
+      ),
+    ) > 0,
+  );
+  await buildPanel.getByRole("checkbox").check();
+  await screenshot("activate-auto-selected");
+  await buildPanel
+    .getByRole("button", { name: "构建此快照", exact: true })
+    .click();
+  for (let i = 0; i < 100; i++) {
+    if (
+      query(
+        `SELECT count(*) FROM publication_build_intents WHERE site_id='${site.siteId}' AND auto_activate AND status='warnings'`,
+      ) === "1"
+    )
+      break;
+    await page.waitForTimeout(100);
+  }
+  assert.equal(
+    query(
+      `SELECT count(*) FROM publication_build_intents WHERE site_id='${site.siteId}' AND auto_activate AND status='warnings'`,
+    ),
+    "1",
+  );
+  await buildPanel
+    .getByRole("button", { name: "刷新构建", exact: true })
+    .click();
+  const warningBuild = query(
+    `SELECT id FROM publication_build_intents WHERE site_id='${site.siteId}' AND auto_activate AND status='warnings'`,
+  );
+  await buildPanel
+    .getByRole("button")
+    .filter({ hasText: warningBuild })
+    .click();
+  await activationPanel
+    .getByRole("button", { name: "比较当前与候选", exact: true })
+    .click();
+  await activationPanel
+    .getByText("存在告警，保留候选等待显式确认", { exact: true })
+    .waitFor();
+  await screenshot("activate-auto-warnings");
+  assert.equal(
+    query(
+      `SELECT build_id FROM site_activation_heads WHERE site_id='${site.siteId}'`,
+    ),
+    buildId,
+  );
+  // A new empty Site is a real zero-warning publication, with opt-in captured
+  // before the binary Worker processes it. No mock response authorizes activation.
+  const autoSiteResponse = await contractFetch(
+    base + "/projects/project-airplm/sites",
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({
+        name: "自动激活验收站点",
+        template: "blank",
+        ownerUserId: credential.principalId,
+      }),
+    },
+  );
+  assert.equal(autoSiteResponse.status, 201);
+  const autoSite = await autoSiteResponse.json();
+  await openAs("sites?siteId=" + autoSite.siteId);
+  await page
+    .getByRole("heading", { name: "自动激活验收站点", exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "发布", exact: true }).click();
+  await page.getByRole("button", { name: "生成快照", exact: true }).click();
+  await page.getByRole("button", { name: "确认生成", exact: true }).click();
+  await buildPanel.getByRole("checkbox").check();
+  await buildPanel
+    .getByRole("button", { name: "构建此快照", exact: true })
+    .click();
+  for (let i = 0; i < 100; i++) {
+    if (
+      query(
+        `SELECT count(*) FROM publication_build_intents WHERE site_id='${autoSite.siteId}' AND status='activated'`,
+      ) === "1"
+    )
+      break;
+    await page.waitForTimeout(100);
+  }
+  assert.equal(
+    query(
+      `SELECT count(*) FROM publication_build_intents WHERE site_id='${autoSite.siteId}' AND status='activated'`,
+    ),
+    "1",
+  );
+  await buildPanel
+    .getByRole("button", { name: "刷新构建", exact: true })
+    .click();
+  await activationPanel
+    .getByRole("button", { name: "比较当前与候选", exact: true })
+    .click();
+  await activationPanel.getByText("已自动激活", { exact: true }).waitFor();
+  await screenshot("activate-auto-success");
+  await page.getByRole("button", { name: "主题", exact: true }).click();
+  await page.getByText("与线上 Publication", { exact: false }).waitFor();
+  await screenshot("activate-theme-baseline");
+
+  console.log(
+    "PASS: P3-T008 actual Core/Worker/browser candidate comparison, loading/empty, keyboard modal focus, stale confirmation refusal, explicit switch, auto opt-in, warning block, zero-warning auto success and responsive 1024/768/375.",
+  );
+
   // Viewer admission matches the sources read: the whole tab is refused.
   await openAs("sites?siteId=" + site.siteId, viewer.bearerToken);
   await page
@@ -2038,6 +2277,7 @@ try {
   await page.getByText("当前账号无访问权限", { exact: true }).waitFor();
   await screenshot("snap-forbidden");
   await screenshot("build-forbidden");
+  await screenshot("activate-forbidden");
   await page.getByRole("button", { name: "预览与解析", exact: true }).click();
   await page.getByText("当前账号无权执行此操作。", { exact: true }).waitFor();
   assert.equal(
@@ -2096,7 +2336,7 @@ try {
   await screenshot("archived");
   assert.deepEqual(errors, []);
   console.log(
-    `PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; P3-T003 navigation build/save, dynamic read-only children, convert-to-manual, draft route-conflict blocking, 412 retention, lost-source state on uncovered references, viewer 403 and zero Space-structure mutation; P3-T004 theme token overrides with follow-brand link resolution, advisory contrast hints, desktop/mobile previews, saved with zero Site-draft/Publication mutation, 412 retention, unpublished-diff placeholder and viewer 403; P3-T005 snapshot generation with restricted-draft rejection, immutable storage (Ajv-validated manifest), zero Site-draft/pointer mutation, byte-stable under later approvals and viewer 403; P3-T011 audience risk confirmation with exposure report, exact acknowledgment dialog, administrator-only confirm, live gate relaxation and staleness re-422, non-admin owner read-only and viewer 403; ${captures} formal request/response exchanges; credentials omitted.`,
+    `PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; P3-T003 navigation build/save, dynamic read-only children, convert-to-manual, draft route-conflict blocking, 412 retention, lost-source state on uncovered references, viewer 403 and zero Space-structure mutation; P3-T004 theme token overrides with follow-brand link resolution, advisory contrast hints, desktop/mobile previews, saved with zero Site-draft/Publication mutation, 412 retention, unpublished null baseline before activation and viewer 403; P3-T005 snapshot generation with restricted-draft rejection, immutable storage (Ajv-validated manifest), zero Site-draft/pointer mutation, byte-stable under later approvals and viewer 403; P3-T011 audience risk confirmation with exposure report, exact acknowledgment dialog, administrator-only confirm, live gate relaxation and staleness re-422, non-admin owner read-only and viewer 403; ${captures} formal request/response exchanges; credentials omitted.`,
   );
 } catch (error) {
   const failedPage = browser?.contexts()[0]?.pages()[0];

@@ -1,0 +1,23 @@
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+command=node docs/issues/evidence/P3-T008-audit.mjs && git diff --check
+startedAt=2026-10-28T14:43:28.244791+00:00
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+52 !== 50
+
+    at file:///Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/P3-T008-audit.mjs:123:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 52,
+  expected: 50,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.12.0
+
+EXIT=1

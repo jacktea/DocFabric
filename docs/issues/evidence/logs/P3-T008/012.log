@@ -1,0 +1,490 @@
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+command=gofmt -w backend/internal/server/zz_publication_activation_integration_test.gPASS: P3-T006 actual Worker binary + browser queue, visible stages, success pending activation, failed storage, explicit retry, download, keyboard focus and 3 responsive widths; exact snapshot and active pointer preserved.
+PASS: P3-T007 real preview reader, fixed Snippet/PNG and AltText, escaped text, empty/loading/blocking/error/expiry/reparse, guarded exact build, language/keyboard/mobile and 3 widths; current pointer unchanged.
+PASS: P3-T011 exposure report with titles and classifications, explicit acknowledgment dialog, administrator-only confirmation, live gate relaxation (201) and staleness re-422, derived re-confirmation with one row/two events, non-admin owner read-only and viewer 403; screenshots cannot prove admission or transaction atomicity.
+PAGE URL http://127.0.0.1:60965/#/project/airplm/sites?siteId=site_x-658VqjV1Im7kdPggFH3I4GF006IVo5_rzINZKGwL8
+PAGE TEXT DF
+智汇科技
+/
+AirPLM
+/
+发布站点
+⌘K
+LW
+李文华
+AP
+AirPLM
+v3.0
+智汇科技有限公司
+总览
+内容
+文档
+324
+FAQ
+48
+API 文档
+复用内容
+素材库
+知识与发布
+知识空间
+发布站点
+版本管理
+运营
+搜索
+访问分析
+管理
+成员与权限
+18
+项目设置
+帮助与文档
+李
+李文华 (WenHua)
+知识架构主管 · Admin
+P3 真实帮助中心
+
+独立发布渠道 · 草稿配置与当前 Publication 分离
+
+连接 Core API
+← 返回发布站点列表
+概览
+内容来源
+导航
+主题
+预览与解析
+发布
+访问与鉴权
+设置
+发布快照
+
+从当前草稿配置与精确已批准修订生成不可变 Publication 快照。 生成不激活：当前 Publication 指针保持 pub_yszuz7pYV6AR2CfzMIUMeinnCU_Y1XzSOP4gfrMfaYY； 选择快照后可构建候选制品，核对结果后显式激活，或在排队前选择无告警自动激活。
+
+生成快照
+快照列表
+pub_BKZkH-WYAa8AkGtDTS42uiQyPHNXTNYiDSTleNmvm6Q
+2026/10/28 22:27:55 · 可见 2 · 隐藏 0
+pub_NSM-h7Wjt4it5s4cbipB9WjYUe7gA934fKKPEyQUClw
+2026/10/28 22:27:58 · 可见 6 · 隐藏 0
+pub_eAj_HfMAnhcsMjj1JIHOUOBuwUBe0cmCci29dFT3g8I
+2026/10/28 22:27:56 · 可见 2 · 隐藏 0
+pub_kfpTF2Ly6FfeONSCdsBfBodzpm7KQu_mE-ycAgUcPR8
+2026/10/28 22:27:56 · 可见 2 · 隐藏 0
+pub_yszuz7pYV6AR2CfzMIUMeinnCU_Y1XzSOP4gfrMfaYY
+2026/10/28 22:27:47 · 可见 2 · 隐藏 0
+候选构建
+
+构建固定快照与资源；成功后等待激活，当前线上内容保持不变。
+
+刷新构建
+处理中…
+本次构建成功且无告警时自动激活（须在排队前选择；含告警保留候选等待确认）
+bld_BiyU6ZUDXnZhcYtGpL1DUkMDWwrGgtGI6BgozUPzDVQ
+构建成功 · 待激活 · 2026/10/28 22:27:48
+bld_l2B1Nq9pwsPTkoXAj0AMFY8MxeI9EV6v59m5uiEpbl0
+构建成功 · 待激活 · 2026/10/28 22:27:52
+bld_sFNh4Id1xgUfz6paRItZH72otdamL5VeHBqDK-9PcSE
+构建失败 · 2026/10/28 22:27:50
+
+构建失败
+
+部分内容使用默认语言回退
+部分导航页面已排除
+排队中 · 22:27:50
+解析固定快照 · 22:27:50
+验证固定资源 · 22:27:50
+构建候选制品 · 22:27:50
+构建失败 · 22:27:50
+候选制品保存或校验失败，恢复存储后可重试。
+重试此构建
+快照摘要（不可变）
+来源引用（去重前）
+1
+候选文档（去重后）
+1
+可见文档
+2
+其中显式回退
+1
+隐藏记录
+0
+缺失目标语言
+0
+无已批准修订
+0
+产品版本不符
+0
+归档语言变体
+0
+归档空间排除
+0
+导航丢弃页面
+4
+导航树
+2
+固定 Snippet
+0
+固定素材版本
+0
+冻结的有效主题令牌（激活基线数据源）
+正文链接
+#7C3AED
+正文文字
+#1E293B
+分割线
+#E2E8F0
+品牌主色
+#7C3AED
+容器背景
+#F1F5F9
+弱化文字
+#7C8CA0
+页面背景
+#FFFFFF
+侧栏背景
+#F8FAFC
+Manifest（Publication V1）
+展开只读 JSON
+
+2 篇文档 · 2 棵导航树 · 语言 zh-CN、en
+
+/en/collection-4/q2 /zh-CN/collection-4/q2
+
+快照写后不可变：新的批准、素材替换或草稿修改不会改写本记录。 候选制品保存本快照与固定版本资源。
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: TypeError: Failed to fetch
+    at eval (eval at predicate (eval at evaluate (:370:30)), <anonymous>:1:37)
+    at predicate (eval at evaluate (:370:30), <anonymous>:7:27)
+    at next (eval at evaluate (:370:30), <anonymous>:29:33)
+    at eval (eval at evaluate (:370:30), <anonymous>:42:13)
+    at UtilityScript.evaluate (<anonymous>:372:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at /Users/xiaogang/github/jacktea/DocFabric/scripts/admin-sites-core.mjs:2073:14 {
+  log: []
+}
+
+Node.js v24.12.0
+
+EXIT=1
+=== NAME  TestDocumentsIntegration
+=== RUN   TestDocumentsIntegration/aggregation_filtering_permission_chain_and_cursors
+=== NAME  TestDocumentsIntegration
+=== RUN   TestDocumentsIntegration/concurrent_exactly_once_replay_expiry_and_archive
+=== NAME  TestDocumentsIntegration
+--- PASS: TestDocumentsIntegration (0.19s)
+    --- PASS: TestDocumentsIntegration/creation_metadata_defaults_and_durable_replay (0.04s)
+    --- PASS: TestDocumentsIntegration/validation_atomicity_and_masking (0.05s)
+    --- PASS: TestDocumentsIntegration/aggregation_filtering_permission_chain_and_cursors (0.06s)
+    --- PASS: TestDocumentsIntegration/concurrent_exactly_once_replay_expiry_and_archive (0.03s)
+=== RUN   TestEventsIntegration
+    events_integration_test.go:353: Core events: commit/producer/audit/protocol/deferred failure, retry/replay, actors, ACL/archive, context reset, unregistered retry/dead-letter and independently committed deduplicated redelivery verified
+--- PASS: TestEventsIntegration (0.09s)
+=== RUN   TestKnowledgeCoreIntegration
+=== RUN   TestKnowledgeCoreIntegration/listProjects_ASCII
+=== NAME  TestKnowledgeCoreIntegration
+=== RUN   TestKnowledgeCoreIntegration/listSpaces_ASCII
+=== NAME  TestKnowledgeCoreIntegration
+=== RUN   TestKnowledgeCoreIntegration/listCollections_ASCII
+=== NAME  TestKnowledgeCoreIntegration
+=== RUN   TestKnowledgeCoreIntegration/listProjectVersions_ASCII
+=== NAME  TestKnowledgeCoreIntegration
+    knowledge_core_integration_test.go:449: Joint API acceptance: real creation, four roles/custom grants, conditional race, exact review/return, library independence/explicit upgrade, defaults, archive, paired rollback/retry/replay and ASCII pagination verified
+--- PASS: TestKnowledgeCoreIntegration (0.27s)
+    --- PASS: TestKnowledgeCoreIntegration/listProjects_ASCII (0.00s)
+    --- PASS: TestKnowledgeCoreIntegration/listSpaces_ASCII (0.00s)
+    --- PASS: TestKnowledgeCoreIntegration/listCollections_ASCII (0.00s)
+    --- PASS: TestKnowledgeCoreIntegration/listProjectVersions_ASCII (0.00s)
+=== RUN   TestPermissionsIntegration
+=== RUN   TestPermissionsIntegration/four_roles_and_real_route_denials
+=== NAME  TestPermissionsIntegration
+=== RUN   TestPermissionsIntegration/restricted_space_supplement_and_custom_document
+=== NAME  TestPermissionsIntegration
+=== RUN   TestPermissionsIntegration/masking_input_archive_and_conditional_write
+=== NAME  TestPermissionsIntegration
+=== RUN   TestPermissionsIntegration/last_administrator_and_concurrent_mutations
+=== NAME  TestPermissionsIntegration
+=== RUN   TestPermissionsIntegration/database_guard_serializes_two_admin_demotions
+=== RUN   TestPermissionsIntegration/generation_and_non_acl_labels
+=== NAME  TestPermissionsIntegration
+--- PASS: TestPermissionsIntegration (0.19s)
+    --- PASS: TestPermissionsIntegration/four_roles_and_real_route_denials (0.04s)
+    --- PASS: TestPermissionsIntegration/restricted_space_supplement_and_custom_document (0.05s)
+    --- PASS: TestPermissionsIntegration/masking_input_archive_and_conditional_write (0.02s)
+    --- PASS: TestPermissionsIntegration/last_administrator_and_concurrent_mutations (0.02s)
+    --- PASS: TestPermissionsIntegration/database_guard_serializes_two_admin_demotions (0.00s)
+    --- PASS: TestPermissionsIntegration/generation_and_non_acl_labels (0.05s)
+=== RUN   TestProjectsIntegration
+=== RUN   TestProjectsIntegration/identity_scope_and_masking
+=== NAME  TestProjectsIntegration
+=== RUN   TestProjectsIntegration/create_blank_template_and_durable_idempotency
+=== NAME  TestProjectsIntegration
+=== RUN   TestProjectsIntegration/conditional_updates_and_failure_atomicity
+=== NAME  TestProjectsIntegration
+=== RUN   TestProjectsIntegration/invalid_inputs_and_no_key_consumption
+=== NAME  TestProjectsIntegration
+=== RUN   TestProjectsIntegration/snapshot_order_stability_binding_expiry_and_revocation
+=== NAME  TestProjectsIntegration
+=== RUN   TestProjectsIntegration/concurrent_writes_pending_and_create_deduplication
+=== NAME  TestProjectsIntegration
+=== RUN   TestProjectsIntegration/replay_refreshes_downgraded_authorization
+=== NAME  TestProjectsIntegration
+=== RUN   TestProjectsIntegration/credential_revocation_expiry_and_generation_etag
+=== NAME  TestProjectsIntegration
+--- PASS: TestProjectsIntegration (0.14s)
+    --- PASS: TestProjectsIntegration/identity_scope_and_masking (0.02s)
+    --- PASS: TestProjectsIntegration/create_blank_template_and_durable_idempotency (0.02s)
+    --- PASS: TestProjectsIntegration/conditional_updates_and_failure_atomicity (0.02s)
+    --- PASS: TestProjectsIntegration/invalid_inputs_and_no_key_consumption (0.02s)
+    --- PASS: TestProjectsIntegration/snapshot_order_stability_binding_expiry_and_revocation (0.02s)
+    --- PASS: TestProjectsIntegration/concurrent_writes_pending_and_create_deduplication (0.02s)
+    --- PASS: TestProjectsIntegration/replay_refreshes_downgraded_authorization (0.01s)
+    --- PASS: TestProjectsIntegration/credential_revocation_expiry_and_generation_etag (0.01s)
+=== RUN   TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/exact_snapshot_replay_and_failures
+=== NAME  TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/concurrent_monotonic_and_idempotent
+=== NAME  TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/history_snapshot_exact_filter_and_reauthorization
+=== NAME  TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/exact_review_return_approval_and_stale_context
+=== NAME  TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/concurrent_decisions_token_isolation_and_pending_replay
+=== NAME  TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/late_failure_atomicity_and_immutable_history
+=== NAME  TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/permission_exception_masking_revocation_and_archive
+=== NAME  TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/archive_from_draft_and_approved
+=== NAME  TestRevisionsIntegration
+--- PASS: TestRevisionsIntegration (0.35s)
+    --- PASS: TestRevisionsIntegration/exact_snapshot_replay_and_failures (0.04s)
+    --- PASS: TestRevisionsIntegration/concurrent_monotonic_and_idempotent (0.03s)
+    --- PASS: TestRevisionsIntegration/history_snapshot_exact_filter_and_reauthorization (0.04s)
+    --- PASS: TestRevisionsIntegration/exact_review_return_approval_and_stale_context (0.07s)
+    --- PASS: TestRevisionsIntegration/concurrent_decisions_token_isolation_and_pending_replay (0.03s)
+    --- PASS: TestRevisionsIntegration/late_failure_atomicity_and_immutable_history (0.04s)
+    --- PASS: TestRevisionsIntegration/permission_exception_masking_revocation_and_archive (0.06s)
+    --- PASS: TestRevisionsIntegration/archive_from_draft_and_approved (0.03s)
+=== RUN   TestSiteNavigationIntegration
+=== RUN   TestSiteNavigationIntegration/admission_and_conditional_replacement
+=== NAME  TestSiteNavigationIntegration
+=== RUN   TestSiteNavigationIntegration/resolution_generated_children_funnel_and_conflicts
+=== NAME  TestSiteNavigationIntegration
+=== RUN   TestSiteNavigationIntegration/lost_sources_and_convert_to_manual
+=== NAME  TestSiteNavigationIntegration
+=== RUN   TestSiteNavigationIntegration/navigation_is_draft_only_and_survives_project_archive_reads
+=== NAME  TestSiteNavigationIntegration
+--- PASS: TestSiteNavigationIntegration (0.10s)
+    --- PASS: TestSiteNavigationIntegration/admission_and_conditional_replacement (0.03s)
+    --- PASS: TestSiteNavigationIntegration/resolution_generated_children_funnel_and_conflicts (0.01s)
+    --- PASS: TestSiteNavigationIntegration/lost_sources_and_convert_to_manual (0.02s)
+    --- PASS: TestSiteNavigationIntegration/navigation_is_draft_only_and_survives_project_archive_reads (0.01s)
+=== RUN   TestSitePublicationsIntegration
+=== RUN   TestSitePublicationsIntegration/admission_and_gates
+=== NAME  TestSitePublicationsIntegration
+=== RUN   TestSitePublicationsIntegration/generation_materializes_funnel
+=== NAME  TestSitePublicationsIntegration
+=== RUN   TestSitePublicationsIntegration/reference_and_audience_rejections
+=== NAME  TestSitePublicationsIntegration
+=== RUN   TestSitePublicationsIntegration/fallback_site_materializes_default_locale
+=== NAME  TestSitePublicationsIntegration
+=== RUN   TestSitePublicationsIntegration/archived_freezes_new_snapshots_only
+=== NAME  TestSitePublicationsIntegration
+--- PASS: TestSitePublicationsIntegration (0.14s)
+    --- PASS: TestSitePublicationsIntegration/admission_and_gates (0.01s)
+    --- PASS: TestSitePublicationsIntegration/generation_materializes_funnel (0.03s)
+    --- PASS: TestSitePublicationsIntegration/reference_and_audience_rejections (0.04s)
+    --- PASS: TestSitePublicationsIntegration/fallback_site_materializes_default_locale (0.01s)
+    --- PASS: TestSitePublicationsIntegration/archived_freezes_new_snapshots_only (0.00s)
+=== RUN   TestSiteSourcesIntegration
+=== RUN   TestSiteSourcesIntegration/admission_and_conditional_replacement
+=== NAME  TestSiteSourcesIntegration
+=== RUN   TestSiteSourcesIntegration/resolution_dedup_archived_space_and_locale_funnel
+=== NAME  TestSiteSourcesIntegration
+=== RUN   TestSiteSourcesIntegration/sources_are_draft_only_and_survive_project_archive_reads
+=== NAME  TestSiteSourcesIntegration
+--- PASS: TestSiteSourcesIntegration (0.07s)
+    --- PASS: TestSiteSourcesIntegration/admission_and_conditional_replacement (0.02s)
+    --- PASS: TestSiteSourcesIntegration/resolution_dedup_archived_space_and_locale_funnel (0.02s)
+    --- PASS: TestSiteSourcesIntegration/sources_are_draft_only_and_survive_project_archive_reads (0.01s)
+=== RUN   TestSiteThemeIntegration
+=== RUN   TestSiteThemeIntegration/admission_and_conditional_replacement
+=== NAME  TestSiteThemeIntegration
+=== RUN   TestSiteThemeIntegration/resolution_preset_tokens_and_contrast
+=== NAME  TestSiteThemeIntegration
+=== RUN   TestSiteThemeIntegration/theme_is_draft_only_and_survives_project_archive_reads
+=== NAME  TestSiteThemeIntegration
+--- PASS: TestSiteThemeIntegration (0.06s)
+    --- PASS: TestSiteThemeIntegration/admission_and_conditional_replacement (0.03s)
+    --- PASS: TestSiteThemeIntegration/resolution_preset_tokens_and_contrast (0.01s)
+    --- PASS: TestSiteThemeIntegration/theme_is_draft_only_and_survives_project_archive_reads (0.01s)
+=== RUN   TestSitesIntegration
+=== RUN   TestSitesIntegration/creation_defaults_replay_and_template_are_not_types
+=== NAME  TestSitesIntegration
+=== RUN   TestSitesIntegration/read_visibility_owner_and_conditional_draft_isolation
+=== NAME  TestSitesIntegration
+=== RUN   TestSitesIntegration/concurrent_saves_pins_and_atomic_rollback
+=== NAME  TestSitesIntegration
+=== RUN   TestSitesIntegration/snapshot_ascii_scope_expiry_and_archived_freeze
+=== NAME  TestSitesIntegration
+--- PASS: TestSitesIntegration (0.14s)
+    --- PASS: TestSitesIntegration/creation_defaults_replay_and_template_are_not_types (0.02s)
+    --- PASS: TestSitesIntegration/read_visibility_owner_and_conditional_draft_isolation (0.03s)
+    --- PASS: TestSitesIntegration/concurrent_saves_pins_and_atomic_rollback (0.03s)
+    --- PASS: TestSitesIntegration/snapshot_ascii_scope_expiry_and_archived_freeze (0.05s)
+=== RUN   TestSnippetsIntegration
+    snippets_integration_test.go:484: Snippet real HTTP: drafts, exact approvals, no consumer propagation, explicit upgrade/re-review, ACL-filtered locations, concurrency, durable replay, archive and late rollback verified
+--- PASS: TestSnippetsIntegration (0.24s)
+=== RUN   TestSpacesIntegration
+=== RUN   TestSpacesIntegration/visibility_masking_and_role_labels
+=== NAME  TestSpacesIntegration
+=== RUN   TestSpacesIntegration/permission_filtered_listing_and_cursors
+=== NAME  TestSpacesIntegration
+=== RUN   TestSpacesIntegration/create_deduplication_and_atomicity
+=== NAME  TestSpacesIntegration
+=== RUN   TestSpacesIntegration/conditional_rename_and_concurrency
+=== NAME  TestSpacesIntegration
+=== RUN   TestSpacesIntegration/space_archive_freeze_and_preservation
+=== NAME  TestSpacesIntegration
+=== RUN   TestSpacesIntegration/project_archive_freeze_and_boundary
+=== NAME  TestSpacesIntegration
+=== RUN   TestSpacesIntegration/cross_project_and_revocation
+=== NAME  TestSpacesIntegration
+--- PASS: TestSpacesIntegration (0.13s)
+    --- PASS: TestSpacesIntegration/visibility_masking_and_role_labels (0.01s)
+    --- PASS: TestSpacesIntegration/permission_filtered_listing_and_cursors (0.02s)
+    --- PASS: TestSpacesIntegration/create_deduplication_and_atomicity (0.03s)
+    --- PASS: TestSpacesIntegration/conditional_rename_and_concurrency (0.02s)
+    --- PASS: TestSpacesIntegration/space_archive_freeze_and_preservation (0.01s)
+    --- PASS: TestSpacesIntegration/project_archive_freeze_and_boundary (0.01s)
+    --- PASS: TestSpacesIntegration/cross_project_and_revocation (0.01s)
+=== RUN   TestVersionsIntegration
+=== RUN   TestVersionsIntegration/visibility_and_registry_read
+=== NAME  TestVersionsIntegration
+=== RUN   TestVersionsIntegration/listing_cursor_pagination
+=== NAME  TestVersionsIntegration
+=== RUN   TestVersionsIntegration/create_governance_duplicate_keys_and_replay
+=== NAME  TestVersionsIntegration
+=== RUN   TestVersionsIntegration/rename_status_matrix_and_conditionals
+=== NAME  TestVersionsIntegration
+=== RUN   TestVersionsIntegration/archived_project_freezes_writes_reads_stay
+=== NAME  TestVersionsIntegration
+=== RUN   TestVersionsIntegration/default_rule_and_existing_rows_unchanged
+=== NAME  TestVersionsIntegration
+=== RUN   TestVersionsIntegration/concurrent_writes_settle_exactly_once
+=== NAME  TestVersionsIntegration
+--- PASS: TestVersionsIntegration (0.09s)
+    --- PASS: TestVersionsIntegration/visibility_and_registry_read (0.01s)
+    --- PASS: TestVersionsIntegration/listing_cursor_pagination (0.01s)
+    --- PASS: TestVersionsIntegration/create_governance_duplicate_keys_and_replay (0.01s)
+    --- PASS: TestVersionsIntegration/rename_status_matrix_and_conditionals (0.02s)
+    --- PASS: TestVersionsIntegration/archived_project_freezes_writes_reads_stay (0.00s)
+    --- PASS: TestVersionsIntegration/default_rule_and_existing_rows_unchanged (0.01s)
+    --- PASS: TestVersionsIntegration/concurrent_writes_settle_exactly_once (0.01s)
+=== RUN   TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/initial_full_replacement_metadata_and_persistence
+=== NAME  TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/transport_validation_and_failure_atomicity
+=== NAME  TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/tokens_bind_actor_document_locale_and_representation
+=== NAME  TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/double_client_single_winner_and_deliberate_retry
+=== NAME  TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/exact_approval_bases_null_same_changed_and_ABA
+=== NAME  TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/late_persistence_failure_rollback_and_retry
+=== NAME  TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/metadata_list_snapshot_stability
+=== NAME  TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/permission_masking_revocation_archive_and_revision_boundary
+=== NAME  TestWorkingCopiesIntegration
+--- PASS: TestWorkingCopiesIntegration (0.20s)
+    --- PASS: TestWorkingCopiesIntegration/initial_full_replacement_metadata_and_persistence (0.02s)
+    --- PASS: TestWorkingCopiesIntegration/transport_validation_and_failure_atomicity (0.05s)
+    --- PASS: TestWorkingCopiesIntegration/tokens_bind_actor_document_locale_and_representation (0.02s)
+    --- PASS: TestWorkingCopiesIntegration/double_client_single_winner_and_deliberate_retry (0.01s)
+    --- PASS: TestWorkingCopiesIntegration/exact_approval_bases_null_same_changed_and_ABA (0.03s)
+    --- PASS: TestWorkingCopiesIntegration/late_persistence_failure_rollback_and_retry (0.01s)
+    --- PASS: TestWorkingCopiesIntegration/metadata_list_snapshot_stability (0.01s)
+    --- PASS: TestWorkingCopiesIntegration/permission_masking_revocation_archive_and_revision_boundary (0.03s)
+=== RUN   TestPublicationBuildsIntegration
+=== RUN   TestPublicationBuildsIntegration/admission_replay_and_scope
+=== NAME  TestPublicationBuildsIntegration
+=== RUN   TestPublicationBuildsIntegration/failure_explicit_retry_and_missing_bytes
+=== NAME  TestPublicationBuildsIntegration
+=== RUN   TestPublicationBuildsIntegration/rollback_after_upload_resume_and_pagination
+=== NAME  TestPublicationBuildsIntegration
+=== RUN   TestPublicationBuildsIntegration/concurrent_queue_and_completion_admission
+=== NAME  TestPublicationBuildsIntegration
+=== RUN   TestPublicationBuildsIntegration/dead_letter_finishes_failed_candidate
+=== NAME  TestPublicationBuildsIntegration
+=== RUN   TestPublicationBuildsIntegration/archive_and_permission_changes
+=== NAME  TestPublicationBuildsIntegration
+    z_publication_builds_integration_test.go:407: builds keep exact snapshot, old resource bytes, draft and retained-active pointer; per-event inbox, visible stages, safe failures, retries, revocation and archive verified
+--- PASS: TestPublicationBuildsIntegration (0.27s)
+    --- PASS: TestPublicationBuildsIntegration/admission_replay_and_scope (0.04s)
+    --- PASS: TestPublicationBuildsIntegration/failure_explicit_retry_and_missing_bytes (0.08s)
+    --- PASS: TestPublicationBuildsIntegration/rollback_after_upload_resume_and_pagination (0.03s)
+    --- PASS: TestPublicationBuildsIntegration/concurrent_queue_and_completion_admission (0.03s)
+    --- PASS: TestPublicationBuildsIntegration/dead_letter_finishes_failed_candidate (0.03s)
+    --- PASS: TestPublicationBuildsIntegration/archive_and_permission_changes (0.03s)
+=== RUN   TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/admission
+=== NAME  TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/flagged_computation
+=== NAME  TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/confirmation_exact_set_and_persistence
+=== NAME  TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/gate_relaxation_and_preview
+=== NAME  TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/staleness_after_scope_grows
+=== NAME  TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/concurrent_confirmation_serialized
+=== NAME  TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/late_failure_rollback
+=== NAME  TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/restricted_site_has_no_anonymous_exposure
+=== NAME  TestSiteAudienceRiskIntegration
+--- PASS: TestSiteAudienceRiskIntegration (0.11s)
+    --- PASS: TestSiteAudienceRiskIntegration/admission (0.01s)
+    --- PASS: TestSiteAudienceRiskIntegration/flagged_computation (0.00s)
+    --- PASS: TestSiteAudienceRiskIntegration/confirmation_exact_set_and_persistence (0.01s)
+    --- PASS: TestSiteAudienceRiskIntegration/gate_relaxation_and_preview (0.01s)
+    --- PASS: TestSiteAudienceRiskIntegration/staleness_after_scope_grows (0.02s)
+    --- PASS: TestSiteAudienceRiskIntegration/concurrent_confirmation_serialized (0.01s)
+    --- PASS: TestSiteAudienceRiskIntegration/late_failure_rollback (0.01s)
+    --- PASS: TestSiteAudienceRiskIntegration/restricted_site_has_no_anonymous_exposure (0.01s)
+=== RUN   TestSitePreviewsIntegration
+=== RUN   TestSitePreviewsIntegration/replay_restart_concurrency_and_separate_snapshot_keys
+=== NAME  TestSitePreviewsIntegration
+=== RUN   TestSitePreviewsIntegration/fixed_resources_and_successful_candidate_do_not_adopt_latest
+=== NAME  TestSitePreviewsIntegration
+=== RUN   TestSitePreviewsIntegration/site_config_and_project_defaults
+=== NAME  TestSitePreviewsIntegration
+=== RUN   TestSitePreviewsIntegration/working_copy_approval_membership_and_permission_expiry
+=== NAME  TestSitePreviewsIntegration
+=== RUN   TestSitePreviewsIntegration/late_failure_rolls_back_snapshot_context_requests_and_events
+=== RUN   TestSitePreviewsIntegration/concurrent_edit_serializes_before_guarded_queue
+=== NAME  TestSitePreviewsIntegration
+=== RUN   TestSitePreviewsIntegration/archive_and_blocking_resolution
+=== NAME  TestSitePreviewsIntegration
+    z_site_previews_integration_test.go:440: authenticated preview: replay/restart/concurrency, fixed RustFS resources, real build, all configuration and content invalidation, stale queue refusal, rollback, archive and retained immutable snapshot passed
+--- PASS: TestSitePreviewsIntegration (0.47s)
+    --- PASS: TestSitePreviewsIntegration/replay_restart_concurrency_and_separate_snapshot_keys (0.02s)
+    --- PASS: TestSitePreviewsIntegration/fixed_resources_and_successful_candidate_do_not_adopt_latest (0.06s)
+    --- PASS: TestSitePreviewsIntegration/site_config_and_project_defaults (0.09s)
+    --- PASS: TestSitePreviewsIntegration/working_copy_approval_membership_and_permission_expiry (0.14s)
+    --- PASS: TestSitePreviewsIntegration/late_failure_rolls_back_snapshot_context_requests_and_events (0.01s)
+    --- PASS: TestSitePreviewsIntegration/concurrent_edit_serializes_before_guarded_queue (0.06s)
+    --- PASS: TestSitePreviewsIntegration/archive_and_blocking_resolution (0.04s)
+=== RUN   TestPublicationActivationIntegration
+--- PASS: TestPublicationActivationIntegration (0.42s)
+PASS
+ok  	github.com/jacktea/DocFabric/backend/internal/server	5.161s
+
+PASS: 42 live Publication manifests validate against the frozen Publication V1 schema and snapshot-integrity checks.
+PASS: 1714 actual HTTP responses (1594 predecessor + 120 joint) validated against formal OpenAPI schemas and headers; all 82 operations covered.
+PASS: 665 live Core events and paired audits validate against formal V1 schemas; all 29 source kinds and 38 mutation operations covered; envelope columns and exact immutable Revision/Asset/Snippet sources match.
+
+EXIT=0

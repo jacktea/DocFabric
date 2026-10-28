@@ -1,0 +1,12 @@
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+command=pnpm --dir apps/admin-web build
+startedAt=2026-10-28T14:19:55.922939+00:00
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+src/services/siteService.ts(19,44): error TS2339: Property 'ActivationComparison' does not exist on type '{ CreateSitePreview: Record<string, never>; PreviewStaleProblem: { type: "urn:docfabric:problem:preview-stale"; title: "Draft preview is stale"; status: 409; code: "PREVIEW_STALE"; traceId: string; }; ... 190 more ...; KDoc_link: { ...; }; }'.
+src/services/siteService.ts(20,45): error TS2339: Property 'PublicationActivation' does not exist on type '{ CreateSitePreview: Record<string, never>; PreviewStaleProblem: { type: "urn:docfabric:problem:preview-stale"; title: "Draft preview is stale"; status: 409; code: "PREVIEW_STALE"; traceId: string; }; ... 190 more ...; KDoc_link: { ...; }; }'.
+ ELIFECYCLE  Command failed with exit code 2.
+
+EXIT=2

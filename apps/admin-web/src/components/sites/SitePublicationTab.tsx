@@ -48,6 +48,9 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
     () => new HttpSiteService(coreBaseUrl(connection), coreHeaders(connection)),
     [connection],
   );
+  const [activePublication, setActivePublication] = useState(
+    site.value.currentPublicationId,
+  );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -62,6 +65,9 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
   const seq = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const siteId = site.value.siteId;
+  useEffect(() => {
+    setActivePublication(site.value.currentPublicationId);
+  }, [siteId, site.value.currentPublicationId]);
   const load = useCallback(async () => {
     const n = ++seq.current;
     setLoading(true);
@@ -145,9 +151,8 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
             从当前草稿配置与精确已批准修订生成不可变 Publication 快照。
-            生成不激活：当前 Publication 指针保持{" "}
-            {site.value.currentPublicationId ?? "无"}；
-            选择快照后可构建候选制品，核对结果后再进入后续激活流程。
+            生成不激活：当前 Publication 指针保持 {activePublication ?? "无"}；
+            选择快照后可构建候选制品，核对结果后显式激活，或在排队前选择无告警自动激活。
           </p>
         </div>
         {confirming ? (
@@ -259,6 +264,21 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
                 siteId={siteId}
                 publicationId={selected.publicationId}
                 client={client}
+                onActivated={() => {
+                  const n = seq.current;
+                  void client
+                    .get(siteId)
+                    .then((r) => {
+                      if (n === seq.current && r.value.siteId === siteId)
+                        setActivePublication(r.value.currentPublicationId);
+                    })
+                    .catch(() => {
+                      if (n === seq.current)
+                        setError(
+                          new Error("无法刷新当前线上指针，请重新加载。"),
+                        );
+                    });
+                }}
                 archived={
                   site.value.lifecycle === "archived" ||
                   (site.value.authorization.role !== "administrator" &&

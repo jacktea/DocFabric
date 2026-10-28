@@ -1,0 +1,454 @@
+package core
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"reflect"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// Activation compares exact immutable candidates. It does not run source resolution
+// or reinterpret a frozen Audience confirmation against today's editorial draft.
+type activationHead struct{ publication, build, version string }
+
+func (s *projectSession) activationScope(site string, write bool) (siteRow, *projectResponse, error) {
+	project, reject, err := s.siteProject(site)
+	if reject != nil || err != nil {
+		return siteRow{}, reject, err
+	}
+	p, _, reject, err := s.loadProject(project, write)
+	if reject != nil || err != nil {
+		return siteRow{}, reject, err
+	}
+	r, err := s.loadSite(site, p, write)
+	if err != nil {
+		return r, nil, err
+	}
+	if p.Authorization.Role != "administrator" && r.site.OwnerUserId != s.principal {
+		return r, problem("FORBIDDEN"), nil
+	}
+	if write && (p.Lifecycle == "archived" || r.site.Lifecycle == "archived") {
+		return r, problem("ARCHIVED"), nil
+	}
+	return r, nil, nil
+}
+func (s *projectSession) activationHead(site string) (activationHead, error) {
+	h := activationHead{version: "empty"}
+	var pub, build, version *string
+	err := s.tx.QueryRow(s.ctx, `SELECT s.current_publication_id,h.build_id,h.metadata_version FROM sites s LEFT JOIN site_activation_heads h ON h.site_id=s.id WHERE s.id=$1`, site).Scan(&pub, &build, &version)
+	if err != nil {
+		return h, err
+	}
+	if pub != nil {
+		h.publication = *pub
+	}
+	if build != nil {
+		h.build = *build
+	}
+	if version != nil {
+		h.version = *version
+	}
+	return h, nil
+}
+func activationBasis(h activationHead) string {
+	return digest(h.publication + "/" + h.build + "/" + h.version)
+}
+func (s *projectSession) activationToken(site, build string, h activationHead) string {
+	return digest(site + "/" + build + "/" + s.principal + "/" + activationBasis(h))
+}
+func jsonEqual(a, b []byte) bool {
+	var x, y any
+	return json.Unmarshal(a, &x) == nil && json.Unmarshal(b, &y) == nil && reflect.DeepEqual(x, y)
+}
+
+// Verify the stored artifact, including its immutable manifest/theme and every
+// pinned resource. The storage digest alone cannot prove the snapshot binding.
+func (s *projectSession) activationCandidate(site, id string) (publicationRow, map[string]any, *projectResponse, error) {
+	var zero publicationRow
+	if !idPattern.MatchString(id) {
+		return zero, nil, invalid("/buildId"), nil
+	}
+	v, err := s.buildDetail(id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return zero, nil, problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return zero, nil, nil, err
+	}
+	if v["siteId"] != site {
+		return zero, nil, problem("NOT_FOUND"), nil
+	}
+	if v["state"] != "succeeded" {
+		return zero, nil, problem("BUILD_NOT_READY"), nil
+	}
+	row, err := s.loadPublication(site, v["publicationId"].(string))
+	if err != nil {
+		return zero, nil, nil, err
+	}
+	if row.project != v["projectId"] {
+		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+	}
+	var key, sha, media string
+	var size int64
+	err = s.tx.QueryRow(s.ctx, `SELECT object_key,sha256,byte_size,media_type FROM publication_build_artifacts WHERE build_id=$1`, id).Scan(&key, &sha, &size, &media)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+	}
+	if err != nil {
+		return zero, nil, nil, err
+	}
+	if s.storage == nil || size < 1 || size > 128<<20 || media != "application/zip" {
+		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+	}
+	body, err := s.storage.Get(s.ctx, key)
+	if err != nil || int64(len(body)) != size || digest(string(body)) != sha {
+		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+	}
+	z, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
+	if err != nil {
+		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+	}
+	files := map[string][]byte{}
+	total := 0
+	for _, f := range z.File {
+		if f.UncompressedSize64 > 128<<20 || files[f.Name] != nil {
+			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+		}
+		r, e := f.Open()
+		if e != nil {
+			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+		}
+		b, e := io.ReadAll(io.LimitReader(r, (128<<20)+1))
+		_ = r.Close()
+		total += len(b)
+		if e != nil || total > 128<<20 {
+			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+		}
+		files[f.Name] = b
+	}
+	if !jsonEqual(files["manifest.json"], row.manifest) || !jsonEqual(files["effective-theme.json"], row.theme) {
+		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+	}
+	var m struct {
+		Assets []struct {
+			Resource struct {
+				Path string `json:"path"`
+				SHA  string `json:"sha256"`
+			} `json:"resource"`
+		} `json:"assets"`
+	}
+	if json.Unmarshal(row.manifest, &m) != nil || len(files) != len(m.Assets)+2 {
+		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+	}
+	for _, a := range m.Assets {
+		b, ok := files[a.Resource.Path]
+		if !ok || digest(string(b)) != a.Resource.SHA {
+			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+		}
+	}
+	return row, v, nil, nil
+}
+func activationDetail(row publicationRow) map[string]any {
+	return map[string]any{"publicationId": row.id, "siteId": row.site, "projectId": row.project, "createdByUserId": row.createdBy, "createdAt": row.createdAt, "summary": json.RawMessage(row.summary), "effectiveTheme": json.RawMessage(row.theme), "manifest": json.RawMessage(row.manifest)}
+}
+func (s *projectSession) compareActivation(site, build string) (*projectResponse, error) {
+	_, reject, err := s.activationScope(site, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	target, tb, reject, err := s.activationCandidate(site, build)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	h, err := s.activationHead(site)
+	if err != nil {
+		return nil, err
+	}
+	var current, cb any
+	if h.publication != "" {
+		if h.build == "" {
+			return problem("STORAGE_UNAVAILABLE"), nil
+		}
+		r, b, reject, e := s.activationCandidate(site, h.build)
+		if reject != nil || e != nil {
+			return reject, e
+		}
+		if r.id != h.publication {
+			return problem("STORAGE_UNAVAILABLE"), nil
+		}
+		current = activationDetail(r)
+		cb = b
+	} else if h.build != "" {
+		return problem("STORAGE_UNAVAILABLE"), nil
+	}
+	auto, status := false, "not_requested"
+	err = s.tx.QueryRow(s.ctx, `SELECT auto_activate,status FROM publication_build_intents WHERE id=$1`, build).Scan(&auto, &status)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	return &projectResponse{status: 200, body: map[string]any{"siteId": site, "projectId": target.project, "comparisonToken": s.activationToken(site, build, h), "current": current, "currentBuild": cb, "target": activationDetail(target), "targetBuild": tb, "autoActivate": auto, "autoActivationStatus": status}}, nil
+}
+func (s *projectSession) switchActivation(site, build, mode string, h activationHead, row publicationRow) (map[string]any, error) {
+	op := "publication-activate"
+	if mode == "automatic" {
+		op = "publication-auto-activate"
+	}
+	if _, err := s.tx.Exec(s.ctx, `SELECT set_config('docfabric.actor_id',$1,true),set_config('docfabric.operation',$2,true),set_config('docfabric.mutation_id',$3,true)`, s.principal, op, randomToken()); err != nil {
+		return nil, err
+	}
+	// Preserve draft metadata: a pointer switch must not fabricate a draft edit.
+	if _, err := s.tx.Exec(s.ctx, `UPDATE sites SET current_publication_id=$2 WHERE id=$1`, site, row.id); err != nil {
+		return nil, err
+	}
+	if _, err := s.tx.Exec(s.ctx, `INSERT INTO site_activation_heads(site_id,build_id,metadata_version) VALUES($1,$2,$3) ON CONFLICT(site_id) DO UPDATE SET build_id=excluded.build_id,metadata_version=excluded.metadata_version`, site, build, randomToken()); err != nil {
+		return nil, err
+	}
+	id := "act_" + randomToken()
+	var raw []byte
+	err := s.tx.QueryRow(s.ctx, `INSERT INTO publication_activations(id,site_id,project_id,publication_id,build_id,previous_publication_id,previous_build_id,mode,activated_by,metadata_version)
+ VALUES($1,$2,$3,$4,$5,nullif($6,''),nullif($7,''),$8,$9,$10) RETURNING jsonb_build_object('activationId',id,'siteId',site_id,'projectId',project_id,'publicationId',publication_id,'buildId',build_id,'previousPublicationId',previous_publication_id,'previousBuildId',previous_build_id,'mode',mode,'activatedByUserId',activated_by,'activatedAt',activated_at)`, id, site, row.project, row.id, build, h.publication, h.build, mode, s.principal, randomToken()).Scan(&raw)
+	if err != nil {
+		return nil, err
+	}
+	var out map[string]any
+	err = json.Unmarshal(raw, &out)
+	return out, err
+}
+func (s *projectSession) activatePublication(site, build string) (*projectResponse, error) {
+	_, reject, err := s.activationScope(site, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if !idPattern.MatchString(build) {
+		return invalid("/buildId"), nil
+	}
+	// Scope first, before consulting a replay; never disclose another Site's build.
+	var belongs bool
+	err = s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM publication_builds WHERE id=$1 AND site_id=$2)`, build, site).Scan(&belongs)
+	if err != nil {
+		return nil, err
+	}
+	if !belongs {
+		return problem("NOT_FOUND"), nil
+	}
+	var confirmed bool
+	if len(s.wire.body) != 2 || json.Unmarshal(s.wire.body["confirmed"], &confirmed) != nil || !confirmed || field(s.wire.body, "comparisonToken") == "" {
+		return invalid("/confirmed"), nil
+	}
+	key, reject, err := s.idempotencyKey()
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	fingerprint := digest(build + canonicalFingerprint(s.wire.body))
+	var raw []byte
+	var old string
+	err = s.tx.QueryRow(s.ctx, `SELECT fingerprint,response_body FROM publication_activation_requests WHERE principal_id=$1 AND site_id=$2 AND request_key=$3 AND completed_at>clock_timestamp()-interval '24 hours'`, s.principal, site, key).Scan(&old, &raw)
+	if err == nil {
+		if old != fingerprint {
+			return problem("IDEMPOTENCY_KEY_REUSED"), nil
+		}
+		var v map[string]any
+		err = json.Unmarshal(raw, &v)
+		return &projectResponse{status: 201, body: v}, err
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	h, err := s.activationHead(site)
+	if err != nil {
+		return nil, err
+	}
+	if field(s.wire.body, "comparisonToken") != s.activationToken(site, build, h) {
+		return problem("ACTIVATION_CONFLICT"), nil
+	}
+	row, _, reject, err := s.activationCandidate(site, build)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if h.publication != "" {
+		if h.build == "" {
+			return problem("STORAGE_UNAVAILABLE"), nil
+		}
+		r, _, rej, e := s.activationCandidate(site, h.build)
+		if rej != nil || e != nil {
+			return rej, e
+		}
+		if r.id != h.publication {
+			return problem("STORAGE_UNAVAILABLE"), nil
+		}
+	}
+	v, err := s.switchActivation(site, build, "explicit", h, row)
+	if err != nil {
+		return nil, err
+	}
+	raw, _ = json.Marshal(v)
+	_, err = s.tx.Exec(s.ctx, `INSERT INTO publication_activation_requests(principal_id,site_id,request_key,fingerprint,response_body) VALUES($1,$2,$3,$4,$5) ON CONFLICT(principal_id,site_id,request_key) DO UPDATE SET fingerprint=excluded.fingerprint,response_body=excluded.response_body,completed_at=clock_timestamp()`, s.principal, site, key, fingerprint, raw)
+	return &projectResponse{status: 201, body: v}, err
+}
+
+// Versioned queue: no legacy or preview POST can acquire auto intent by accident.
+func (s *projectSession) createActivationBuild(site, publication string) (*projectResponse, error) {
+	_, reject, err := s.buildScope(site, publication, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	var auto bool
+	if len(s.wire.body) != 2 || json.Unmarshal(s.wire.body["autoActivate"], &auto) != nil || string(s.wire.body["autoActivate"]) == "null" || s.wire.body["retryOf"] == nil {
+		return invalid("/autoActivate"), nil
+	}
+	key, reject, err := s.idempotencyKey()
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	fp := canonicalFingerprint(s.wire.body)
+	var old string
+	var raw []byte
+	err = s.tx.QueryRow(s.ctx, `SELECT fingerprint,response_body FROM publication_build_intents WHERE principal_id=$1 AND publication_id=$2 AND request_key=$3 AND completed_at>clock_timestamp()-interval '24 hours'`, s.principal, publication, key).Scan(&old, &raw)
+	if err == nil {
+		if old != fp {
+			return problem("IDEMPOTENCY_KEY_REUSED"), nil
+		}
+		var v map[string]any
+		err = json.Unmarshal(raw, &v)
+		return &projectResponse{status: 201, body: v}, err
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	h, err := s.activationHead(site)
+	if err != nil {
+		return nil, err
+	}
+	savedBody := s.wire.body
+	savedKey := s.wire.request.Header.Get("Idempotency-Key")
+	defer func() { s.wire.body = savedBody; s.wire.request.Header.Set("Idempotency-Key", savedKey) }()
+	s.wire.body = map[string]json.RawMessage{"retryOf": savedBody["retryOf"]}
+	s.wire.request.Header.Set("Idempotency-Key", randomToken())
+	if _, err = s.tx.Exec(s.ctx, `SELECT set_config('docfabric.operation','publication-build-create',true)`); err != nil {
+		return nil, err
+	}
+	response, err := s.createBuild(site, publication)
+	if err != nil || response.status >= 400 {
+		return response, err
+	}
+	v := response.body.(map[string]any)
+	id := v["buildId"].(string)
+	raw, _ = json.Marshal(v)
+	status := "not_requested"
+	if auto {
+		status = "pending"
+	}
+	_, err = s.tx.Exec(s.ctx, `SELECT set_config('docfabric.operation','publication-build-intent',true)`)
+	if err != nil {
+		return nil, err
+	}
+	_, err = s.tx.Exec(s.ctx, `INSERT INTO publication_build_intents(id,project_id,site_id,publication_id,principal_id,request_key,fingerprint,auto_activate,comparison_basis,status,response_body,metadata_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, id, v["projectId"], site, publication, s.principal, key, fp, auto, activationBasis(h), status, raw, randomToken())
+	return response, err
+}
+
+// Runs in the Worker's success/inbox transaction. SQL failures roll everything
+// back; business ineligibility keeps the successful build and records why skipped.
+func CompleteBuildActivation(ctx context.Context, tx pgx.Tx, store ObjectStore, actor, site, build string, succeeded bool) error {
+	s := &projectSession{ctx: ctx, tx: tx, storage: store, principal: actor}
+	var auto bool
+	var basis, status string
+	err := tx.QueryRow(ctx, `SELECT auto_activate,comparison_basis,status FROM publication_build_intents WHERE id=$1`, build).Scan(&auto, &basis, &status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !auto || status != "pending" {
+		return nil
+	}
+	outcome := "build_failed"
+	if succeeded {
+		_, reject, e := s.activationScope(site, true)
+		if e != nil {
+			return e
+		}
+		outcome = "unavailable"
+		if reject == nil {
+			h, e := s.activationHead(site)
+			if e != nil {
+				return e
+			}
+			outcome = "superseded"
+			if activationBasis(h) == basis {
+				row, b, reject, e := s.activationCandidate(site, build)
+				if e != nil {
+					return e
+				}
+				outcome = "unavailable"
+				if reject == nil {
+					var summary map[string]int
+					if e = json.Unmarshal(row.summary, &summary); e != nil {
+						return e
+					}
+					warn := false
+					for _, k := range []string{"hidden", "fallback", "archivedSpaces", "navDroppedPages"} {
+						warn = warn || summary[k] > 0
+					}
+					warnings, _ := b["warnings"].([]any)
+					warn = warn || len(warnings) > 0
+					outcome = "warnings"
+					if !warn {
+						if h.publication != "" {
+							cur, _, rej, e := s.activationCandidate(site, h.build)
+							if e != nil {
+								return e
+							}
+							if rej != nil || cur.id != h.publication {
+								outcome = "unavailable"
+								goto recordOutcome
+							}
+						}
+						if _, e = s.switchActivation(site, build, "automatic", h, row); e != nil {
+							return e
+						}
+						outcome = "activated"
+					}
+				}
+			}
+		}
+	}
+recordOutcome:
+	_, err = tx.Exec(ctx, `UPDATE publication_build_intents SET status=$2 WHERE id=$1`, build, outcome)
+	return err
+}
+func (s *projectSession) siteThemeResolutionV2(site string) (*projectResponse, error) {
+	response, err := s.siteThemeResolution(site)
+	if err != nil || response.status >= 400 {
+		return response, err
+	}
+	b, _ := json.Marshal(response.body)
+	var v map[string]any
+	if err = json.Unmarshal(b, &v); err != nil {
+		return nil, err
+	}
+	h, err := s.activationHead(site)
+	if err != nil {
+		return nil, err
+	}
+	v["version"] = 2
+	v["activeBuildId"] = nil
+	if h.publication != "" {
+		if h.build == "" {
+			return problem("STORAGE_UNAVAILABLE"), nil
+		}
+		row, err := s.loadPublication(site, h.publication)
+		if err != nil {
+			return nil, err
+		}
+		v["activeTokens"] = json.RawMessage(row.theme)
+		v["activeBuildId"] = h.build
+	}
+	response.body = v
+	return response, nil
+}

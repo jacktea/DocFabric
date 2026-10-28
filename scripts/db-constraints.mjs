@@ -44,6 +44,11 @@ const guards = [
   "publication_build_artifacts_immutable",
   "site_audience_confirmation_scope",
   "site_audience_confirmation_shape",
+  "publication_activations_immutable",
+  "publication_build_intent_scope",
+  "site_activation_head_scope",
+  "publication_activation_scope",
+  "site_activation_pointer_guard",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -430,6 +435,77 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
       false,
     ),
     /Retry must reference failed build/,
+  );
+
+  // P3-T008 exact head, immutable record, deferred pointer and queue-time choice.
+  assert.match(
+    query(
+      db,
+      `INSERT INTO site_activation_heads(site_id,build_id,metadata_version) VALUES('site_a','build_a','h0')`,
+      false,
+    ),
+    /exact same-Site successful artifact/,
+  );
+  query(
+    db,
+    `UPDATE sites SET current_publication_id='pub_a' WHERE id='site_a';INSERT INTO site_activation_heads(site_id,build_id,metadata_version) VALUES('site_a','build_a','h0');
+    INSERT INTO publication_activations(id,site_id,project_id,publication_id,build_id,mode,activated_by,metadata_version) VALUES('act_a','site_a','project','pub_a','build_a','explicit','user','a0')`,
+  );
+  for (const sql of [
+    `UPDATE publication_activations SET mode='automatic' WHERE id='act_a'`,
+    `DELETE FROM publication_activations WHERE id='act_a'`,
+  ])
+    assert.match(query(db, sql, false), /immutable/);
+  assert.match(
+    query(
+      db,
+      `INSERT INTO publication_activations(id,site_id,project_id,publication_id,build_id,mode,activated_by,metadata_version) VALUES('act_bad','site_a','project','pub_a','build_a','automatic','user','a1')`,
+      false,
+    ),
+    /queue-time intent and zero warnings/,
+  );
+  assert.match(
+    query(
+      db,
+      `INSERT INTO site_activation_heads(site_id,build_id,metadata_version) VALUES('site_b','build_a','h1')`,
+      false,
+    ),
+    /exact same-Site successful artifact/,
+  );
+  assert.match(
+    query(
+      db,
+      `BEGIN;SELECT set_config('docfabric.actor_id','user',true),set_config('docfabric.operation','publication-activate',true),set_config('docfabric.mutation_id','late-check',true);UPDATE sites SET current_publication_id='unknown' WHERE id='site_a';COMMIT`,
+      false,
+    ),
+    /Publication pointer needs exact build head/,
+  );
+  assert.equal(
+    query(db, `SELECT current_publication_id FROM sites WHERE id='site_a'`),
+    "pub_a",
+  );
+  query(
+    db,
+    `INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,metadata_version) VALUES('intent_build','pub_a','site_a','project','user','b1');
+    INSERT INTO publication_build_intents(id,project_id,site_id,publication_id,principal_id,request_key,fingerprint,auto_activate,comparison_basis,status,response_body,metadata_version) VALUES('intent_build','project','site_a','pub_a','user','intent-key','fp',true,'basis','pending','{}','i0')`,
+  );
+  for (const sql of [
+    `UPDATE publication_build_intents SET auto_activate=false WHERE id='intent_build'`,
+    `DELETE FROM publication_build_intents WHERE id='intent_build'`,
+    `DELETE FROM site_activation_heads WHERE site_id='site_a'`,
+  ])
+    assert.match(query(db, sql, false), /immutable|retained/);
+  query(
+    db,
+    `UPDATE publication_build_intents SET status='warnings' WHERE id='intent_build'`,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE publication_build_intents SET status='activated' WHERE id='intent_build'`,
+      false,
+    ),
+    /one terminal outcome/,
   );
   // P3-T011 audience confirmation guards: same-Project binding and a closed
   // {documentId, audience} coverage shape — trusted direct SQL included.
@@ -1002,14 +1078,14 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b62\b/, // Includes 0023 audience risk confirmation storage.
+      /\b66\b/, // Includes 0023 audience risk confirmation storage.
     );
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "27",
+      "29",
     );
     suite(db);
     console.log(

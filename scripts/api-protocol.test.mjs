@@ -49,7 +49,7 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
     m = matrix(),
     before = structuredClone(m);
   const report = checkProtocolCases(api, m);
-  assert.equal(report.cases, 609);
+  assert.equal(report.cases, 641);
   assert.equal(report.sequences, 41);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);
@@ -200,4 +200,27 @@ test("one write version, case-insensitive header fields, strict conditions and c
   );
   delete masked404.request.headers;
   assert.equal(validateExchange(api, masked404).valid, true);
+});
+
+test("activation comparisons reject mixed or unsuccessful candidates and missing active theme", async () => {
+  const api = await loadOpenAPI();
+  const entry = structuredClone(
+    matrix().entries.find(
+      (/** @type {any} */ e) => e.id === "getSiteActivationComparison-success",
+    ),
+  );
+  assert.equal(validateExchange(api, entry).valid, true);
+  entry.response.input.body.targetBuild.publicationId = "foreign";
+  assert.equal(validateExchange(api, entry).valid, false);
+  entry.response.input.body.targetBuild.publicationId =
+    entry.response.input.body.target.publicationId;
+  entry.response.input.body.targetBuild.state = "queued";
+  assert.equal(validateExchange(api, entry).valid, false);
+  const theme = structuredClone(
+    matrix().entries.find(
+      (/** @type {any} */ e) => e.id === "resolveSiteThemeV2-success",
+    ),
+  );
+  theme.response.input.body.activePublicationId = "published";
+  assert.equal(validateExchange(api, theme).valid, false);
 });

@@ -1,0 +1,13 @@
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+command=pnpm codegen && gofmt -w backend/internal/core/publication_activation.go backend/internal/core/core.go backend/internal/core/projects.go backend/internal/core/projects_http.go backend/internal/worker/publication_builds.go && cd backend && go test ./internal/core ./internal/worker ./internal/server
+startedAt=2026-10-28T14:19:06.331233+00:00
+
+> @docfabric/workspace@ codegen /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/api-codegen.mjs write
+
+Codegen write: 0.20.0, 82 operations, Go interface / TS paths / manifest reproducible
+ok  	github.com/jacktea/DocFabric/backend/internal/core	1.456s
+ok  	github.com/jacktea/DocFabric/backend/internal/worker	1.451s
+ok  	github.com/jacktea/DocFabric/backend/internal/server	0.927s
+
+EXIT=0

@@ -85,6 +85,37 @@ export function checkResponseSemantics(operation, status, input) {
           "preview snapshot identity mismatch",
         );
     }
+    if (operation === "getSiteActivationComparison") {
+      fail(
+        body.targetBuild.state === "succeeded",
+        "activation requires successful build",
+      );
+      for (const k of ["siteId", "projectId", "publicationId"])
+        fail(
+          body.target[k] === body.targetBuild[k],
+          "activation candidate scope mismatch",
+        );
+      fail(
+        (body.current === null) === (body.currentBuild === null),
+        "active snapshot/build must pair",
+      );
+      if (body.current)
+        for (const k of ["siteId", "projectId", "publicationId"])
+          fail(
+            body.current[k] === body.currentBuild[k],
+            "active candidate scope mismatch",
+          );
+      fail(
+        body.autoActivate || body.autoActivationStatus === "not_requested",
+        "automatic outcome without queue-time intent",
+      );
+    }
+    if (operation === "resolveSiteThemeV2")
+      fail(
+        (body.activePublicationId === null) === (body.activeTokens === null) &&
+          (body.activePublicationId === null) === (body.activeBuildId === null),
+        "active theme/build must pair with pointer",
+      );
     return errors;
   }
   if (body.code === "PREVIEW_STALE")
@@ -103,7 +134,8 @@ export function checkResponseSemantics(operation, status, input) {
         operation === "applyEditorialAction" ||
         operation === "replaceAsset" ||
         operation === "approveSnippetRevision" ||
-        operation === "confirmSiteAudienceRisk",
+        operation === "confirmSiteAudienceRisk" ||
+        operation === "activateSitePublication",
       "idempotency error on non-POST",
     );
   if (body.code === "STORAGE_UNAVAILABLE")
@@ -114,6 +146,10 @@ export function checkResponseSemantics(operation, status, input) {
         "getAssetVersionContent",
         "getPublicationBuildContent",
         "getSitePreviewAssetContent",
+        "getSiteActivationComparison",
+        "activateSitePublication",
+        "resolveSiteThemeV2",
+        "createSiteActivationBuild",
       ].includes(operation),
       "storage error on an operation that never touches object storage",
     );

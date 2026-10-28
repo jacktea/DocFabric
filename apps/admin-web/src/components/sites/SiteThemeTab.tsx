@@ -45,7 +45,7 @@ const levelText: Record<string, string> = {
 /** Draft presentation theme (P3-T004): closed color-token overrides with
  * preset defaults, advisory contrast hints and fixed-width desktop/mobile
  * previews. Saving never touches the current Publication; the unpublished
- * diff stays an explicit placeholder until activation exists (P3-T005+). */
+ * diff uses the immutable full active theme exposed by resolution-v2. */
 export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
   const { connection } = useCoreConnection();
   const client: SiteService = useMemo(
@@ -126,6 +126,10 @@ export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
         onRetry={() => void load()}
       />
     );
+  const activeTokens = resolution.activeTokens;
+  const unpublished = activeTokens
+    ? THEME_TOKEN_KEYS.filter((k) => localTokens[k] !== activeTokens[k])
+    : [];
   const save = () =>
     (async () => {
       setBusy(true);
@@ -400,23 +404,43 @@ export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
           <div>
             <h2 className="text-lg font-semibold text-slate-800">未发布差异</h2>
             <p className="mt-1 text-sm text-slate-600">
-              {site.value.currentPublicationId === null
-                ? "尚无已激活 Publication，主题暂无已发布基线可比对（构建与激活在后续任务开放）。"
-                : "主题快照对比将在发布构建任务（P3-T005+）提供主题基线后开放。"}
+              {activeTokens
+                ? `与线上 Publication ${resolution.activePublicationId} 相比，有 ${unpublished.length} 项颜色差异。`
+                : "尚无已激活 Publication，主题暂无已发布基线可比对。"}
             </p>
           </div>
           <button
             className={buttonClass}
-            disabled
+            disabled={busy || !activeTokens || unpublished.length === 0}
             title={
-              site.value.currentPublicationId === null
-                ? "需要已激活 Publication 的主题快照"
-                : "需要 P3-T005+ 的主题快照基线"
+              activeTokens
+                ? "将线上完整主题填入本地表单，仍需保存草稿；不会切换 Publication"
+                : "需要已激活 Publication 的主题快照"
             }
+            onClick={() => {
+              if (activeTokens) {
+                setDraft({ ...activeTokens });
+                setMessage(
+                  "已将线上主题填入表单，保存草稿后用于后续快照；当前线上 Publication 保持不变。",
+                );
+              }
+            }}
           >
-            撤销未发布更改
+            {activeTokens ? "采用线上主题到表单" : "撤销未发布更改"}
           </button>
         </div>
+        {activeTokens && unpublished.length > 0 ? (
+          <dl className="mt-4 grid gap-2 text-xs sm:grid-cols-2">
+            {unpublished.map((k) => (
+              <div key={k} className="rounded-lg bg-slate-50 p-3">
+                <dt className="font-medium">{THEME_TOKEN_LABELS[k]}</dt>
+                <dd className="mt-1 font-mono">
+                  线上 {activeTokens[k]} → 草稿 {localTokens[k]}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
       </section>
     </div>
   );

@@ -26,6 +26,19 @@ export const openapiFiles = [
 // P1-T003 Collection structure operations, the P1-T009 product versions and
 // the P1-T007 Project-owned Asset library with immutable versions.
 export const routes = {
+  createSiteActivationBuild: [
+    "/sites/{siteId}/publications/{publicationId}/builds-with-activation",
+    "post",
+  ],
+  getSiteActivationComparison: [
+    "/sites/{siteId}/builds/{buildId}/activation",
+    "get",
+  ],
+  activateSitePublication: [
+    "/sites/{siteId}/builds/{buildId}/activation",
+    "post",
+  ],
+  resolveSiteThemeV2: ["/sites/{siteId}/theme/resolution-v2", "get"],
   getSiteAudienceRisk: ["/sites/{siteId}/audience-risk", "get"],
   confirmSiteAudienceRisk: ["/sites/{siteId}/audience-risk", "post"],
   createSitePreview: ["/sites/{siteId}/previews", "post"],

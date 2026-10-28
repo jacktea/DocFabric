@@ -1,4 +1,64 @@
 export interface paths {
+  "/sites/{siteId}/publications/{publicationId}/builds-with-activation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        publicationId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** createSiteActivationBuild (P3-T008) */
+    post: operations["createSiteActivationBuild"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/builds/{buildId}/activation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        buildId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** getSiteActivationComparison (P3-T008) */
+    get: operations["getSiteActivationComparison"];
+    put?: never;
+    /** activateSitePublication (P3-T008) */
+    post: operations["activateSitePublication"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/theme/resolution-v2": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** resolveSiteThemeV2 (P3-T008) */
+    get: operations["resolveSiteThemeV2"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/sites": {
     parameters: {
       query?: never;
@@ -1115,6 +1175,73 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    ActivationConflictProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:activation-conflict";
+      /** @constant */
+      title: "Active candidate changed";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ACTIVATION_CONFLICT";
+      traceId: components["schemas"]["Id"];
+    };
+    CreateActivationBuild: {
+      retryOf: components["schemas"]["Id"] | null;
+      autoActivate: boolean;
+    };
+    /** @enum {string} */
+    ActivationAutoStatus:
+      | "not_requested"
+      | "pending"
+      | "activated"
+      | "warnings"
+      | "superseded"
+      | "build_failed"
+      | "unavailable";
+    ActivationComparison: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      comparisonToken: string;
+      current: components["schemas"]["PublicationSnapshotDetail"] | null;
+      currentBuild: components["schemas"]["PublicationBuild"] | null;
+      target: components["schemas"]["PublicationSnapshotDetail"];
+      targetBuild: components["schemas"]["PublicationBuild"];
+      autoActivate: boolean;
+      autoActivationStatus: components["schemas"]["ActivationAutoStatus"];
+    };
+    ConfirmActivation: {
+      comparisonToken: string;
+      /** @constant */
+      confirmed: true;
+    };
+    PublicationActivation: {
+      activationId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      publicationId: components["schemas"]["Id"];
+      buildId: components["schemas"]["Id"];
+      previousPublicationId: components["schemas"]["NullableId"];
+      previousBuildId: components["schemas"]["NullableId"];
+      /** @enum {string} */
+      mode: "explicit" | "automatic";
+      activatedByUserId: components["schemas"]["Id"];
+      /** Format: date-time */
+      activatedAt: string;
+    };
+    SiteThemeResolutionV2: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      preset: components["schemas"]["ThemePreset"];
+      overrides: components["schemas"]["ThemeTokenOverrides"];
+      effectiveTokens: components["schemas"]["ThemeTokenSet"];
+      contrast: components["schemas"]["ThemeContrastCheck"][];
+      activePublicationId: components["schemas"]["NullableId"];
+      activeTokens: components["schemas"]["ThemeTokenSet"] | null;
+      /** @constant */
+      version: 2;
+      activeBuildId: components["schemas"]["NullableId"];
+    };
     CreateSitePreview: Record<string, never>;
     PreviewStaleProblem: {
       /** @constant */
@@ -2673,6 +2800,191 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  createSiteActivationBuild: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+        publicationId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateActivationBuild"];
+      };
+    };
+    responses: {
+      /** @description createSiteActivationBuild */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationBuild"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Activation admission rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["CreationProblem"]
+            | components["schemas"]["BuildNotReadyProblem"]
+            | components["schemas"]["ActivationConflictProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  getSiteActivationComparison: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        buildId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description getSiteActivationComparison */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ActivationComparison"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Activation admission rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["CreationProblem"]
+            | components["schemas"]["BuildNotReadyProblem"]
+            | components["schemas"]["ActivationConflictProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  activateSitePublication: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+        buildId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmActivation"];
+      };
+    };
+    responses: {
+      /** @description activateSitePublication */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationActivation"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Activation admission rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["CreationProblem"]
+            | components["schemas"]["BuildNotReadyProblem"]
+            | components["schemas"]["ActivationConflictProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  resolveSiteThemeV2: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description resolveSiteThemeV2 */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteThemeResolutionV2"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Activation admission rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["CreationProblem"]
+            | components["schemas"]["BuildNotReadyProblem"]
+            | components["schemas"]["ActivationConflictProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
   listSites: {
     parameters: {
       query?: {

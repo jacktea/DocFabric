@@ -6839,6 +6839,433 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "createSiteActivationBuild-request",
+      "operationId": "createSiteActivationBuild",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        },
+        "headers": {
+          "idempotency-key": "fixture-activation-build-01"
+        },
+        "body": {
+          "retryOf": null,
+          "autoActivate": false
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSiteActivationBuild-response",
+      "operationId": "createSiteActivationBuild",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "buildId": "bld-1",
+          "publicationId": "pub-1",
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "createdByUserId": "admin-1",
+          "createdAt": "2026-10-27T02:00:00Z",
+          "updatedAt": "2026-10-27T02:00:00Z",
+          "retryOf": null,
+          "state": "queued",
+          "history": [
+            {
+              "state": "queued",
+              "at": "2026-10-27T02:00:00Z"
+            }
+          ],
+          "warnings": [],
+          "error": null,
+          "artifact": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteActivationComparison-request",
+      "operationId": "getSiteActivationComparison",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "buildId": "bld-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteActivationComparison-response",
+      "operationId": "getSiteActivationComparison",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "comparisonToken": "fixed-comparison-token",
+          "current": null,
+          "currentBuild": null,
+          "target": {
+            "publicationId": "pub-1",
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "createdByUserId": "user-1",
+            "createdAt": "2026-10-24T00:00:00Z",
+            "summary": {
+              "rawReferences": 7,
+              "dedupedCandidates": 5,
+              "visible": 4,
+              "fallback": 0,
+              "hidden": 6,
+              "hiddenMissingLocale": 4,
+              "hiddenNoApprovedRevision": 1,
+              "excludedVersionMismatch": 1,
+              "excludedArchivedVariant": 0,
+              "archivedSpaces": 1,
+              "navDroppedPages": 3,
+              "navigationTrees": 2,
+              "snippets": 1,
+              "assets": 1
+            },
+            "effectiveTheme": {
+              "brandPrimary": "#4338CA",
+              "pageBackground": "#FFFFFF",
+              "bodyText": "#1E293B",
+              "bodyLink": "#4338CA",
+              "sidebarBackground": "#F8FAFC",
+              "mutedText": "#64748B",
+              "borderDivider": "#E2E8F0",
+              "containerBackground": "#F1F5F9"
+            },
+            "manifest": {
+              "schema": "publication",
+              "version": 1,
+              "publicationId": "pub-1",
+              "site": {
+                "siteId": "site-1",
+                "projectId": "project-1",
+                "name": "Help Center",
+                "access": {
+                  "mode": "public"
+                }
+              },
+              "theme": {
+                "name": "help-center",
+                "tokens": {
+                  "primaryColor": "#4338CA",
+                  "backgroundColor": "#FFFFFF",
+                  "textColor": "#1E293B",
+                  "fontFamily": "system-sans"
+                }
+              },
+              "locales": {
+                "default": "en",
+                "targets": ["en"],
+                "missingTranslation": "hide"
+              },
+              "productVersion": null,
+              "navigation": [
+                {
+                  "targetLocale": "en",
+                  "items": []
+                }
+              ],
+              "documents": [],
+              "snippets": [],
+              "faqs": [],
+              "apis": [],
+              "assets": [],
+              "resolution": {
+                "hidden": [],
+                "archivedSpaces": []
+              }
+            }
+          },
+          "targetBuild": {
+            "buildId": "bld-1",
+            "publicationId": "pub-1",
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "createdByUserId": "admin-1",
+            "createdAt": "2026-10-27T02:00:00Z",
+            "updatedAt": "2026-10-27T02:00:00Z",
+            "retryOf": null,
+            "state": "succeeded",
+            "history": [
+              {
+                "state": "queued",
+                "at": "2026-10-27T02:00:00Z"
+              },
+              {
+                "state": "resolving",
+                "at": "2026-10-27T02:00:00Z"
+              },
+              {
+                "state": "validating",
+                "at": "2026-10-27T02:00:00Z"
+              },
+              {
+                "state": "building",
+                "at": "2026-10-27T02:00:00Z"
+              },
+              {
+                "state": "succeeded",
+                "at": "2026-10-27T02:00:00Z"
+              }
+            ],
+            "warnings": [],
+            "error": null,
+            "artifact": {
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "byteSize": 100,
+              "mediaType": "application/zip"
+            }
+          },
+          "autoActivate": false,
+          "autoActivationStatus": "not_requested"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "activateSitePublication-request",
+      "operationId": "activateSitePublication",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "buildId": "bld-1"
+        },
+        "headers": {
+          "idempotency-key": "fixture-activation-post-01"
+        },
+        "body": {
+          "comparisonToken": "fixed-comparison-token",
+          "confirmed": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "activateSitePublication-response",
+      "operationId": "activateSitePublication",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "activationId": "activation-1",
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "publicationId": "pub-1",
+          "buildId": "bld-1",
+          "previousPublicationId": null,
+          "previousBuildId": null,
+          "mode": "explicit",
+          "activatedByUserId": "user-1",
+          "activatedAt": "2026-10-28T00:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteThemeV2-request",
+      "operationId": "resolveSiteThemeV2",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteThemeV2-response",
+      "operationId": "resolveSiteThemeV2",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "preset": {
+            "key": "help-center",
+            "label": "Help Center",
+            "recognized": true,
+            "tokens": {
+              "brandPrimary": "#4338CA",
+              "pageBackground": "#FFFFFF",
+              "bodyText": "#1E293B",
+              "bodyLink": "#4338CA",
+              "sidebarBackground": "#F8FAFC",
+              "mutedText": "#64748B",
+              "borderDivider": "#E2E8F0",
+              "containerBackground": "#F1F5F9"
+            }
+          },
+          "overrides": {
+            "brandPrimary": "#7C3AED",
+            "pageBackground": null,
+            "bodyText": null,
+            "bodyLink": null,
+            "sidebarBackground": "#F8FAFC",
+            "mutedText": null,
+            "borderDivider": null,
+            "containerBackground": null
+          },
+          "effectiveTokens": {
+            "brandPrimary": "#7C3AED",
+            "pageBackground": "#FFFFFF",
+            "bodyText": "#1E293B",
+            "bodyLink": "#7C3AED",
+            "sidebarBackground": "#F8FAFC",
+            "mutedText": "#64748B",
+            "borderDivider": "#E2E8F0",
+            "containerBackground": "#F1F5F9"
+          },
+          "contrast": [
+            {
+              "foreground": "bodyText",
+              "background": "pageBackground",
+              "ratio": 14.63,
+              "level": "ok"
+            },
+            {
+              "foreground": "bodyLink",
+              "background": "pageBackground",
+              "ratio": 5.7,
+              "level": "ok"
+            },
+            {
+              "foreground": "mutedText",
+              "background": "pageBackground",
+              "ratio": 4.76,
+              "level": "ok"
+            },
+            {
+              "foreground": "brandPrimary",
+              "background": "pageBackground",
+              "ratio": 5.7,
+              "level": "ok"
+            },
+            {
+              "foreground": "bodyText",
+              "background": "sidebarBackground",
+              "ratio": 13.98,
+              "level": "ok"
+            },
+            {
+              "foreground": "mutedText",
+              "background": "sidebarBackground",
+              "ratio": 4.55,
+              "level": "ok"
+            }
+          ],
+          "activePublicationId": null,
+          "activeTokens": null,
+          "version": 2,
+          "activeBuildId": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSiteActivationBuild-invalid-autoActivate-null",
+      "operationId": "createSiteActivationBuild",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        },
+        "headers": {
+          "idempotency-key": "fixture-activation-build-01"
+        },
+        "body": {
+          "retryOf": null,
+          "autoActivate": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createSiteActivationBuild-invalid-autoActivate-yes",
+      "operationId": "createSiteActivationBuild",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        },
+        "headers": {
+          "idempotency-key": "fixture-activation-build-01"
+        },
+        "body": {
+          "retryOf": null,
+          "autoActivate": "yes"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "activateSitePublication-invalid-confirmed-false",
+      "operationId": "activateSitePublication",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "buildId": "bld-1"
+        },
+        "headers": {
+          "idempotency-key": "fixture-activation-post-01"
+        },
+        "body": {
+          "comparisonToken": "fixed-comparison-token",
+          "confirmed": false
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "activateSitePublication-invalid-comparisonToken-",
+      "operationId": "activateSitePublication",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "buildId": "bld-1"
+        },
+        "headers": {
+          "idempotency-key": "fixture-activation-post-01"
+        },
+        "body": {
+          "comparisonToken": "",
+          "confirmed": true
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

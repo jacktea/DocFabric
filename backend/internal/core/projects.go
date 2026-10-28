@@ -168,6 +168,14 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	switch operation {
 	case "site-preview-create":
 		response, err = s.createPreview(id)
+	case "publication-activation-compare":
+		response, err = s.compareActivation(id, request.(string))
+	case "publication-activate":
+		response, err = s.activatePublication(id, request.(string))
+	case "publication-activation-build":
+		response, err = s.createActivationBuild(id, request.(string))
+	case "site-theme-resolve-v2":
+		response, err = s.siteThemeResolutionV2(id)
 	case "site-preview-get", "site-preview-build":
 		response, err = s.getPreview(id, request.(string), operation == "site-preview-build")
 	case "site-preview-asset":

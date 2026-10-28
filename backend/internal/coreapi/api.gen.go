@@ -18,6 +18,99 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for ActivationAutoStatus.
+const (
+	Activated    ActivationAutoStatus = "activated"
+	BuildFailed  ActivationAutoStatus = "build_failed"
+	NotRequested ActivationAutoStatus = "not_requested"
+	Pending      ActivationAutoStatus = "pending"
+	Superseded   ActivationAutoStatus = "superseded"
+	Unavailable  ActivationAutoStatus = "unavailable"
+	Warnings     ActivationAutoStatus = "warnings"
+)
+
+// Valid indicates whether the value is a known member of the ActivationAutoStatus enum.
+func (e ActivationAutoStatus) Valid() bool {
+	switch e {
+	case Activated:
+		return true
+	case BuildFailed:
+		return true
+	case NotRequested:
+		return true
+	case Pending:
+		return true
+	case Superseded:
+		return true
+	case Unavailable:
+		return true
+	case Warnings:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ActivationConflictProblemCode.
+const (
+	ACTIVATIONCONFLICT ActivationConflictProblemCode = "ACTIVATION_CONFLICT"
+)
+
+// Valid indicates whether the value is a known member of the ActivationConflictProblemCode enum.
+func (e ActivationConflictProblemCode) Valid() bool {
+	switch e {
+	case ACTIVATIONCONFLICT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ActivationConflictProblemStatus.
+const (
+	ActivationConflictProblemStatusN409 ActivationConflictProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the ActivationConflictProblemStatus enum.
+func (e ActivationConflictProblemStatus) Valid() bool {
+	switch e {
+	case ActivationConflictProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ActivationConflictProblemTitle.
+const (
+	ActiveCandidateChanged ActivationConflictProblemTitle = "Active candidate changed"
+)
+
+// Valid indicates whether the value is a known member of the ActivationConflictProblemTitle enum.
+func (e ActivationConflictProblemTitle) Valid() bool {
+	switch e {
+	case ActiveCandidateChanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ActivationConflictProblemType.
+const (
+	UrnDocfabricProblemActivationConflict ActivationConflictProblemType = "urn:docfabric:problem:activation-conflict"
+)
+
+// Valid indicates whether the value is a known member of the ActivationConflictProblemType enum.
+func (e ActivationConflictProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemActivationConflict:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ArchivedProblemCode.
 const (
 	ARCHIVED ArchivedProblemCode = "ARCHIVED"
@@ -183,6 +276,21 @@ const (
 func (e BuildNotReadyProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemBuildNotReady:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConfirmActivationConfirmed.
+const (
+	True ConfirmActivationConfirmed = true
+)
+
+// Valid indicates whether the value is a known member of the ConfirmActivationConfirmed enum.
+func (e ConfirmActivationConfirmed) Valid() bool {
+	switch e {
+	case True:
 		return true
 	default:
 		return false
@@ -1281,6 +1389,24 @@ func (e PreviewStaleProblemTitle) Valid() bool {
 	}
 }
 
+// Defines values for PublicationActivationMode.
+const (
+	Automatic PublicationActivationMode = "automatic"
+	Explicit  PublicationActivationMode = "explicit"
+)
+
+// Valid indicates whether the value is a known member of the PublicationActivationMode enum.
+func (e PublicationActivationMode) Valid() bool {
+	switch e {
+	case Automatic:
+		return true
+	case Explicit:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PublicationBuildError.
 const (
 	ARTIFACTSTORAGE      PublicationBuildError = "ARTIFACT_STORAGE"
@@ -1704,6 +1830,21 @@ func (e SiteSourceResolutionEntryKind) Valid() bool {
 	}
 }
 
+// Defines values for SiteThemeResolutionV2Version.
+const (
+	N2 SiteThemeResolutionV2Version = 2
+)
+
+// Valid indicates whether the value is a known member of the SiteThemeResolutionV2Version enum.
+func (e SiteThemeResolutionV2Version) Valid() bool {
+	switch e {
+	case N2:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SnippetReferenceSource.
 const (
 	SnippetReferenceSourceRevision    SnippetReferenceSource = "revision"
@@ -2004,6 +2145,43 @@ func (e VersionStatus) Valid() bool {
 	}
 }
 
+// ActivationAutoStatus defines model for ActivationAutoStatus.
+type ActivationAutoStatus string
+
+// ActivationComparison defines model for ActivationComparison.
+type ActivationComparison struct {
+	AutoActivate         bool                                         `json:"autoActivate"`
+	AutoActivationStatus ActivationAutoStatus                         `json:"autoActivationStatus"`
+	ComparisonToken      string                                       `json:"comparisonToken"`
+	Current              nullable.Nullable[PublicationSnapshotDetail] `json:"current"`
+	CurrentBuild         nullable.Nullable[PublicationBuild]          `json:"currentBuild"`
+	ProjectId            Id                                           `json:"projectId"`
+	SiteId               Id                                           `json:"siteId"`
+	Target               PublicationSnapshotDetail                    `json:"target"`
+	TargetBuild          PublicationBuild                             `json:"targetBuild"`
+}
+
+// ActivationConflictProblem defines model for ActivationConflictProblem.
+type ActivationConflictProblem struct {
+	Code    ActivationConflictProblemCode   `json:"code"`
+	Status  ActivationConflictProblemStatus `json:"status"`
+	Title   ActivationConflictProblemTitle  `json:"title"`
+	TraceId Id                              `json:"traceId"`
+	Type    ActivationConflictProblemType   `json:"type"`
+}
+
+// ActivationConflictProblemCode defines model for ActivationConflictProblem.Code.
+type ActivationConflictProblemCode string
+
+// ActivationConflictProblemStatus defines model for ActivationConflictProblem.Status.
+type ActivationConflictProblemStatus int
+
+// ActivationConflictProblemTitle defines model for ActivationConflictProblem.Title.
+type ActivationConflictProblemTitle string
+
+// ActivationConflictProblemType defines model for ActivationConflictProblem.Type.
+type ActivationConflictProblemType string
+
 // AltText Library default AltText; empty means no default. A Document image node may override it per reference.
 type AltText = string
 
@@ -2164,6 +2342,15 @@ type CollectionList struct {
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 }
 
+// ConfirmActivation defines model for ConfirmActivation.
+type ConfirmActivation struct {
+	ComparisonToken string                     `json:"comparisonToken"`
+	Confirmed       ConfirmActivationConfirmed `json:"confirmed"`
+}
+
+// ConfirmActivationConfirmed defines model for ConfirmActivation.Confirmed.
+type ConfirmActivationConfirmed bool
+
 // ConfirmSiteAudienceRisk The administrator attests exactly the flagged (documentId, audience) pairs they saw; the server requires set equality with the recomputed exposure under the Site lock, so a stale view is rejected instead of silently authorizing more content.
 type ConfirmSiteAudienceRisk struct {
 	Covered []SiteAudienceCoverage `json:"covered"`
@@ -2184,6 +2371,12 @@ type ConflictContext struct {
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale Locale `json:"locale"`
+}
+
+// CreateActivationBuild defines model for CreateActivationBuild.
+type CreateActivationBuild struct {
+	AutoActivate bool                  `json:"autoActivate"`
+	RetryOf      nullable.Nullable[Id] `json:"retryOf"`
 }
 
 // CreateAsset New Asset in the path Project with its complete first version. Omitted defaultAltText is an empty library default. byteSize and sha256 are server-derived from the decoded content, never caller-supplied.
@@ -3219,6 +3412,23 @@ type ProjectVersionList struct {
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 }
 
+// PublicationActivation defines model for PublicationActivation.
+type PublicationActivation struct {
+	ActivatedAt           time.Time                     `json:"activatedAt"`
+	ActivatedByUserId     Id                            `json:"activatedByUserId"`
+	ActivationId          Id                            `json:"activationId"`
+	BuildId               Id                            `json:"buildId"`
+	Mode                  PublicationActivationMode     `json:"mode"`
+	PreviousBuildId       nullable.Nullable[NullableId] `json:"previousBuildId"`
+	PreviousPublicationId nullable.Nullable[NullableId] `json:"previousPublicationId"`
+	ProjectId             Id                            `json:"projectId"`
+	PublicationId         Id                            `json:"publicationId"`
+	SiteId                Id                            `json:"siteId"`
+}
+
+// PublicationActivationMode defines model for PublicationActivation.Mode.
+type PublicationActivationMode string
+
 // PublicationBuild defines model for PublicationBuild.
 type PublicationBuild struct {
 	Artifact        nullable.Nullable[PublicationBuildArtifact] `json:"artifact"`
@@ -3679,6 +3889,23 @@ type SiteThemeResolution struct {
 	ProjectId           Id                               `json:"projectId"`
 	SiteId              Id                               `json:"siteId"`
 }
+
+// SiteThemeResolutionV2 defines model for SiteThemeResolutionV2.
+type SiteThemeResolutionV2 struct {
+	ActiveBuildId       nullable.Nullable[NullableId]    `json:"activeBuildId"`
+	ActivePublicationId nullable.Nullable[NullableId]    `json:"activePublicationId"`
+	ActiveTokens        nullable.Nullable[ThemeTokenSet] `json:"activeTokens"`
+	Contrast            []ThemeContrastCheck             `json:"contrast"`
+	EffectiveTokens     ThemeTokenSet                    `json:"effectiveTokens"`
+	Overrides           ThemeTokenOverrides              `json:"overrides"`
+	Preset              ThemePreset                      `json:"preset"`
+	ProjectId           Id                               `json:"projectId"`
+	SiteId              Id                               `json:"siteId"`
+	Version             SiteThemeResolutionV2Version     `json:"version"`
+}
+
+// SiteThemeResolutionV2Version defines model for SiteThemeResolutionV2.Version.
+type SiteThemeResolutionV2Version int
 
 // Snippet defines model for Snippet.
 type Snippet struct {
@@ -4305,6 +4532,22 @@ type ConfirmSiteAudienceRiskParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody defines parameters for GetSiteActivationComparison.
+type GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// ActivateSitePublicationParams defines parameters for ActivateSitePublication.
+type ActivateSitePublicationParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ActivateSitePublication409ApplicationProblemPlusJSONResponseBody defines parameters for ActivateSitePublication.
+type ActivateSitePublication409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
 // SaveSiteDraftParams defines parameters for SaveSiteDraft.
 type SaveSiteDraftParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -4360,6 +4603,17 @@ type CreatePublicationBuildParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// CreateSiteActivationBuildParams defines parameters for CreateSiteActivationBuild.
+type CreateSiteActivationBuildParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody defines parameters for CreateSiteActivationBuild.
+type CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
 // ReplaceSiteSourcesParams defines parameters for ReplaceSiteSources.
 type ReplaceSiteSourcesParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -4370,6 +4624,11 @@ type ReplaceSiteSourcesParams struct {
 type ReplaceSiteThemeParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
+}
+
+// ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody defines parameters for ResolveSiteThemeV2.
+type ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
 }
 
 // ArchiveSnippetParams defines parameters for ArchiveSnippet.
@@ -4541,6 +4800,9 @@ type UpdateSiteJSONRequestBody = UpdateSite
 // ConfirmSiteAudienceRiskJSONRequestBody defines body for ConfirmSiteAudienceRisk for application/json ContentType.
 type ConfirmSiteAudienceRiskJSONRequestBody = ConfirmSiteAudienceRisk
 
+// ActivateSitePublicationJSONRequestBody defines body for ActivateSitePublication for application/json ContentType.
+type ActivateSitePublicationJSONRequestBody = ConfirmActivation
+
 // SaveSiteDraftJSONRequestBody defines body for SaveSiteDraft for application/json ContentType.
 type SaveSiteDraftJSONRequestBody = SiteDraft
 
@@ -4558,6 +4820,9 @@ type CreateSitePublicationJSONRequestBody = CreateSitePublication
 
 // CreatePublicationBuildJSONRequestBody defines body for CreatePublicationBuild for application/json ContentType.
 type CreatePublicationBuildJSONRequestBody = CreatePublicationBuild
+
+// CreateSiteActivationBuildJSONRequestBody defines body for CreateSiteActivationBuild for application/json ContentType.
+type CreateSiteActivationBuildJSONRequestBody = CreateActivationBuild
 
 // ReplaceSiteSourcesJSONRequestBody defines body for ReplaceSiteSources for application/json ContentType.
 type ReplaceSiteSourcesJSONRequestBody = ReplaceSiteSources
@@ -6198,6 +6463,182 @@ func (t *UpdatePermissions409ApplicationProblemPlusJSONResponseBody) UnmarshalJS
 	return err
 }
 
+// AsCreationProblem returns the union data inside the GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody as a CreationProblem
+func (t GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody) AsCreationProblem() (CreationProblem, error) {
+	var body CreationProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreationProblem overwrites any union data inside the GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody as the provided CreationProblem
+func (t *GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody) FromCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCreationProblem performs a merge with any union data inside the GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody, using the provided CreationProblem
+func (t *GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody) MergeCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBuildNotReadyProblem returns the union data inside the GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody as a BuildNotReadyProblem
+func (t GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody) AsBuildNotReadyProblem() (BuildNotReadyProblem, error) {
+	var body BuildNotReadyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBuildNotReadyProblem overwrites any union data inside the GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody as the provided BuildNotReadyProblem
+func (t *GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody) FromBuildNotReadyProblem(v BuildNotReadyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBuildNotReadyProblem performs a merge with any union data inside the GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody, using the provided BuildNotReadyProblem
+func (t *GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody) MergeBuildNotReadyProblem(v BuildNotReadyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsActivationConflictProblem returns the union data inside the GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody as a ActivationConflictProblem
+func (t GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody) AsActivationConflictProblem() (ActivationConflictProblem, error) {
+	var body ActivationConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromActivationConflictProblem overwrites any union data inside the GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody as the provided ActivationConflictProblem
+func (t *GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody) FromActivationConflictProblem(v ActivationConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeActivationConflictProblem performs a merge with any union data inside the GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody, using the provided ActivationConflictProblem
+func (t *GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody) MergeActivationConflictProblem(v ActivationConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsCreationProblem returns the union data inside the ActivateSitePublication409ApplicationProblemPlusJSONResponseBody as a CreationProblem
+func (t ActivateSitePublication409ApplicationProblemPlusJSONResponseBody) AsCreationProblem() (CreationProblem, error) {
+	var body CreationProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreationProblem overwrites any union data inside the ActivateSitePublication409ApplicationProblemPlusJSONResponseBody as the provided CreationProblem
+func (t *ActivateSitePublication409ApplicationProblemPlusJSONResponseBody) FromCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCreationProblem performs a merge with any union data inside the ActivateSitePublication409ApplicationProblemPlusJSONResponseBody, using the provided CreationProblem
+func (t *ActivateSitePublication409ApplicationProblemPlusJSONResponseBody) MergeCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBuildNotReadyProblem returns the union data inside the ActivateSitePublication409ApplicationProblemPlusJSONResponseBody as a BuildNotReadyProblem
+func (t ActivateSitePublication409ApplicationProblemPlusJSONResponseBody) AsBuildNotReadyProblem() (BuildNotReadyProblem, error) {
+	var body BuildNotReadyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBuildNotReadyProblem overwrites any union data inside the ActivateSitePublication409ApplicationProblemPlusJSONResponseBody as the provided BuildNotReadyProblem
+func (t *ActivateSitePublication409ApplicationProblemPlusJSONResponseBody) FromBuildNotReadyProblem(v BuildNotReadyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBuildNotReadyProblem performs a merge with any union data inside the ActivateSitePublication409ApplicationProblemPlusJSONResponseBody, using the provided BuildNotReadyProblem
+func (t *ActivateSitePublication409ApplicationProblemPlusJSONResponseBody) MergeBuildNotReadyProblem(v BuildNotReadyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsActivationConflictProblem returns the union data inside the ActivateSitePublication409ApplicationProblemPlusJSONResponseBody as a ActivationConflictProblem
+func (t ActivateSitePublication409ApplicationProblemPlusJSONResponseBody) AsActivationConflictProblem() (ActivationConflictProblem, error) {
+	var body ActivationConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromActivationConflictProblem overwrites any union data inside the ActivateSitePublication409ApplicationProblemPlusJSONResponseBody as the provided ActivationConflictProblem
+func (t *ActivateSitePublication409ApplicationProblemPlusJSONResponseBody) FromActivationConflictProblem(v ActivationConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeActivationConflictProblem performs a merge with any union data inside the ActivateSitePublication409ApplicationProblemPlusJSONResponseBody, using the provided ActivationConflictProblem
+func (t *ActivateSitePublication409ApplicationProblemPlusJSONResponseBody) MergeActivationConflictProblem(v ActivationConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ActivateSitePublication409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ActivateSitePublication409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsCreationProblem returns the union data inside the CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody as a CreationProblem
 func (t CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody) AsCreationProblem() (CreationProblem, error) {
 	var body CreationProblem
@@ -6256,6 +6697,182 @@ func (t CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody) Marshal
 }
 
 func (t *CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsCreationProblem returns the union data inside the CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody as a CreationProblem
+func (t CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody) AsCreationProblem() (CreationProblem, error) {
+	var body CreationProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreationProblem overwrites any union data inside the CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody as the provided CreationProblem
+func (t *CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody) FromCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCreationProblem performs a merge with any union data inside the CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody, using the provided CreationProblem
+func (t *CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody) MergeCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBuildNotReadyProblem returns the union data inside the CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody as a BuildNotReadyProblem
+func (t CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody) AsBuildNotReadyProblem() (BuildNotReadyProblem, error) {
+	var body BuildNotReadyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBuildNotReadyProblem overwrites any union data inside the CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody as the provided BuildNotReadyProblem
+func (t *CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody) FromBuildNotReadyProblem(v BuildNotReadyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBuildNotReadyProblem performs a merge with any union data inside the CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody, using the provided BuildNotReadyProblem
+func (t *CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody) MergeBuildNotReadyProblem(v BuildNotReadyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsActivationConflictProblem returns the union data inside the CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody as a ActivationConflictProblem
+func (t CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody) AsActivationConflictProblem() (ActivationConflictProblem, error) {
+	var body ActivationConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromActivationConflictProblem overwrites any union data inside the CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody as the provided ActivationConflictProblem
+func (t *CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody) FromActivationConflictProblem(v ActivationConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeActivationConflictProblem performs a merge with any union data inside the CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody, using the provided ActivationConflictProblem
+func (t *CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody) MergeActivationConflictProblem(v ActivationConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsCreationProblem returns the union data inside the ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody as a CreationProblem
+func (t ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody) AsCreationProblem() (CreationProblem, error) {
+	var body CreationProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreationProblem overwrites any union data inside the ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody as the provided CreationProblem
+func (t *ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody) FromCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCreationProblem performs a merge with any union data inside the ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody, using the provided CreationProblem
+func (t *ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody) MergeCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBuildNotReadyProblem returns the union data inside the ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody as a BuildNotReadyProblem
+func (t ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody) AsBuildNotReadyProblem() (BuildNotReadyProblem, error) {
+	var body BuildNotReadyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBuildNotReadyProblem overwrites any union data inside the ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody as the provided BuildNotReadyProblem
+func (t *ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody) FromBuildNotReadyProblem(v BuildNotReadyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBuildNotReadyProblem performs a merge with any union data inside the ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody, using the provided BuildNotReadyProblem
+func (t *ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody) MergeBuildNotReadyProblem(v BuildNotReadyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsActivationConflictProblem returns the union data inside the ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody as a ActivationConflictProblem
+func (t ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody) AsActivationConflictProblem() (ActivationConflictProblem, error) {
+	var body ActivationConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromActivationConflictProblem overwrites any union data inside the ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody as the provided ActivationConflictProblem
+func (t *ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody) FromActivationConflictProblem(v ActivationConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeActivationConflictProblem performs a merge with any union data inside the ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody, using the provided ActivationConflictProblem
+func (t *ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody) MergeActivationConflictProblem(v ActivationConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -6473,6 +7090,12 @@ type ServerInterface interface {
 	// GetPublicationBuild getPublicationBuild (P3-T006)
 	// (GET /sites/{siteId}/builds/{buildId})
 	GetPublicationBuild(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id)
+	// GetSiteActivationComparison getSiteActivationComparison (P3-T008)
+	// (GET /sites/{siteId}/builds/{buildId}/activation)
+	GetSiteActivationComparison(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id)
+	// ActivateSitePublication activateSitePublication (P3-T008)
+	// (POST /sites/{siteId}/builds/{buildId}/activation)
+	ActivateSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id, params ActivateSitePublicationParams)
 	// GetPublicationBuildContent getPublicationBuildContent (P3-T006)
 	// (GET /sites/{siteId}/builds/{buildId}/content)
 	GetPublicationBuildContent(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id)
@@ -6515,6 +7138,9 @@ type ServerInterface interface {
 	// CreatePublicationBuild createPublicationBuild (P3-T006)
 	// (POST /sites/{siteId}/publications/{publicationId}/builds)
 	CreatePublicationBuild(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id, params CreatePublicationBuildParams)
+	// CreateSiteActivationBuild createSiteActivationBuild (P3-T008)
+	// (POST /sites/{siteId}/publications/{publicationId}/builds-with-activation)
+	CreateSiteActivationBuild(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id, params CreateSiteActivationBuildParams)
 	// GetSiteSources getSiteSources (P3-T002)
 	// (GET /sites/{siteId}/sources)
 	GetSiteSources(w http.ResponseWriter, r *http.Request, siteId Id)
@@ -6533,6 +7159,9 @@ type ServerInterface interface {
 	// ResolveSiteTheme resolveSiteTheme (P3-T004)
 	// (GET /sites/{siteId}/theme/resolution)
 	ResolveSiteTheme(w http.ResponseWriter, r *http.Request, siteId Id)
+	// ResolveSiteThemeV2 resolveSiteThemeV2 (P3-T008)
+	// (GET /sites/{siteId}/theme/resolution-v2)
+	ResolveSiteThemeV2(w http.ResponseWriter, r *http.Request, siteId Id)
 	// GetSnippet getSnippet
 	// (GET /snippets/{snippetId})
 	GetSnippet(w http.ResponseWriter, r *http.Request, snippetId SnippetId)
@@ -8690,6 +9319,104 @@ func (siw *ServerInterfaceWrapper) GetPublicationBuild(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// GetSiteActivationComparison operation middleware
+func (siw *ServerInterfaceWrapper) GetSiteActivationComparison(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "buildId" -------------
+	var buildId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "buildId", r.PathValue("buildId"), &buildId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "buildId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSiteActivationComparison(w, r, siteId, buildId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ActivateSitePublication operation middleware
+func (siw *ServerInterfaceWrapper) ActivateSitePublication(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "buildId" -------------
+	var buildId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "buildId", r.PathValue("buildId"), &buildId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "buildId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ActivateSitePublicationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ActivateSitePublication(w, r, siteId, buildId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetPublicationBuildContent operation middleware
 func (siw *ServerInterfaceWrapper) GetPublicationBuildContent(w http.ResponseWriter, r *http.Request) {
 
@@ -9352,6 +10079,69 @@ func (siw *ServerInterfaceWrapper) CreatePublicationBuild(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// CreateSiteActivationBuild operation middleware
+func (siw *ServerInterfaceWrapper) CreateSiteActivationBuild(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "publicationId" -------------
+	var publicationId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "publicationId", r.PathValue("publicationId"), &publicationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "publicationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateSiteActivationBuildParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSiteActivationBuild(w, r, siteId, publicationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSiteSources operation middleware
 func (siw *ServerInterfaceWrapper) GetSiteSources(w http.ResponseWriter, r *http.Request) {
 
@@ -9555,6 +10345,32 @@ func (siw *ServerInterfaceWrapper) ResolveSiteTheme(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ResolveSiteTheme(w, r, siteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResolveSiteThemeV2 operation middleware
+func (siw *ServerInterfaceWrapper) ResolveSiteThemeV2(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResolveSiteThemeV2(w, r, siteId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10684,6 +11500,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/audience-risk", wrapper.GetSiteAudienceRisk)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/audience-risk", wrapper.ConfirmSiteAudienceRisk)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}", wrapper.GetPublicationBuild)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/activation", wrapper.GetSiteActivationComparison)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/activation", wrapper.ActivateSitePublication)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/content", wrapper.GetPublicationBuildContent)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/draft", wrapper.SaveSiteDraft)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/navigation", wrapper.GetSiteNavigation)
@@ -10698,12 +11516,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}", wrapper.GetSitePublication)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds", wrapper.ListPublicationBuilds)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds", wrapper.CreatePublicationBuild)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds-with-activation", wrapper.CreateSiteActivationBuild)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.GetSiteSources)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.ReplaceSiteSources)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources/resolution", wrapper.ResolveSiteSources)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/theme", wrapper.GetSiteTheme)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/theme", wrapper.ReplaceSiteTheme)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/theme/resolution", wrapper.ResolveSiteTheme)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/theme/resolution-v2", wrapper.ResolveSiteThemeV2)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/snippets/{snippetId}", wrapper.GetSnippet)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/snippets/{snippetId}/archive", wrapper.ArchiveSnippet)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/snippets/{snippetId}/draft", wrapper.GetSnippetDraft)
@@ -16394,6 +17214,320 @@ func (response GetPublicationBuild422ApplicationProblemPlusJSONResponse) VisitGe
 	return err
 }
 
+type GetSiteActivationComparisonRequestObject struct {
+	SiteId  Id `json:"siteId"`
+	BuildId Id `json:"buildId"`
+}
+
+type GetSiteActivationComparisonResponseObject interface {
+	VisitGetSiteActivationComparisonResponse(w http.ResponseWriter) error
+}
+
+type GetSiteActivationComparison200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetSiteActivationComparison200JSONResponse struct {
+	Body    ActivationComparison
+	Headers GetSiteActivationComparison200ResponseHeaders
+}
+
+func (response GetSiteActivationComparison200JSONResponse) VisitGetSiteActivationComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteActivationComparison400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteActivationComparison400ApplicationProblemPlusJSONResponse) VisitGetSiteActivationComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteActivationComparison401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteActivationComparison401ApplicationProblemPlusJSONResponse) VisitGetSiteActivationComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteActivationComparison403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteActivationComparison403ApplicationProblemPlusJSONResponse) VisitGetSiteActivationComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteActivationComparison404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteActivationComparison404ApplicationProblemPlusJSONResponse) VisitGetSiteActivationComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteActivationComparison409ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetSiteActivationComparison409ApplicationProblemPlusJSONResponse struct {
+	Body    GetSiteActivationComparison409ApplicationProblemPlusJSONResponseBody
+	Headers GetSiteActivationComparison409ResponseHeaders
+}
+
+func (response GetSiteActivationComparison409ApplicationProblemPlusJSONResponse) VisitGetSiteActivationComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteActivationComparison422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteActivationComparison422ApplicationProblemPlusJSONResponse) VisitGetSiteActivationComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteActivationComparison503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteActivationComparison503ApplicationProblemPlusJSONResponse) VisitGetSiteActivationComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActivateSitePublicationRequestObject struct {
+	SiteId  Id `json:"siteId"`
+	BuildId Id `json:"buildId"`
+	Params  ActivateSitePublicationParams
+	Body    *ActivateSitePublicationJSONRequestBody
+}
+
+type ActivateSitePublicationResponseObject interface {
+	VisitActivateSitePublicationResponse(w http.ResponseWriter) error
+}
+
+type ActivateSitePublication201ResponseHeaders struct {
+	CacheControl string
+}
+
+type ActivateSitePublication201JSONResponse struct {
+	Body    PublicationActivation
+	Headers ActivateSitePublication201ResponseHeaders
+}
+
+func (response ActivateSitePublication201JSONResponse) VisitActivateSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActivateSitePublication400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ActivateSitePublication400ApplicationProblemPlusJSONResponse) VisitActivateSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActivateSitePublication401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ActivateSitePublication401ApplicationProblemPlusJSONResponse) VisitActivateSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActivateSitePublication403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ActivateSitePublication403ApplicationProblemPlusJSONResponse) VisitActivateSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActivateSitePublication404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ActivateSitePublication404ApplicationProblemPlusJSONResponse) VisitActivateSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActivateSitePublication409ResponseHeaders struct {
+	CacheControl string
+}
+
+type ActivateSitePublication409ApplicationProblemPlusJSONResponse struct {
+	Body    ActivateSitePublication409ApplicationProblemPlusJSONResponseBody
+	Headers ActivateSitePublication409ResponseHeaders
+}
+
+func (response ActivateSitePublication409ApplicationProblemPlusJSONResponse) VisitActivateSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActivateSitePublication422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ActivateSitePublication422ApplicationProblemPlusJSONResponse) VisitActivateSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActivateSitePublication503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response ActivateSitePublication503ApplicationProblemPlusJSONResponse) VisitActivateSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPublicationBuildContentRequestObject struct {
 	SiteId  Id `json:"siteId"`
 	BuildId Id `json:"buildId"`
@@ -18281,6 +19415,164 @@ func (response CreatePublicationBuild422ApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
+type CreateSiteActivationBuildRequestObject struct {
+	SiteId        Id `json:"siteId"`
+	PublicationId Id `json:"publicationId"`
+	Params        CreateSiteActivationBuildParams
+	Body          *CreateSiteActivationBuildJSONRequestBody
+}
+
+type CreateSiteActivationBuildResponseObject interface {
+	VisitCreateSiteActivationBuildResponse(w http.ResponseWriter) error
+}
+
+type CreateSiteActivationBuild201ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateSiteActivationBuild201JSONResponse struct {
+	Body    PublicationBuild
+	Headers CreateSiteActivationBuild201ResponseHeaders
+}
+
+func (response CreateSiteActivationBuild201JSONResponse) VisitCreateSiteActivationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteActivationBuild400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteActivationBuild400ApplicationProblemPlusJSONResponse) VisitCreateSiteActivationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteActivationBuild401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteActivationBuild401ApplicationProblemPlusJSONResponse) VisitCreateSiteActivationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteActivationBuild403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteActivationBuild403ApplicationProblemPlusJSONResponse) VisitCreateSiteActivationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteActivationBuild404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteActivationBuild404ApplicationProblemPlusJSONResponse) VisitCreateSiteActivationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteActivationBuild409ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateSiteActivationBuild409ApplicationProblemPlusJSONResponse struct {
+	Body    CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody
+	Headers CreateSiteActivationBuild409ResponseHeaders
+}
+
+func (response CreateSiteActivationBuild409ApplicationProblemPlusJSONResponse) VisitCreateSiteActivationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteActivationBuild422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteActivationBuild422ApplicationProblemPlusJSONResponse) VisitCreateSiteActivationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteActivationBuild503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteActivationBuild503ApplicationProblemPlusJSONResponse) VisitCreateSiteActivationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSiteSourcesRequestObject struct {
 	SiteId Id `json:"siteId"`
 }
@@ -19087,6 +20379,161 @@ func (response ResolveSiteTheme422ApplicationProblemPlusJSONResponse) VisitResol
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteThemeV2RequestObject struct {
+	SiteId Id `json:"siteId"`
+}
+
+type ResolveSiteThemeV2ResponseObject interface {
+	VisitResolveSiteThemeV2Response(w http.ResponseWriter) error
+}
+
+type ResolveSiteThemeV2200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ResolveSiteThemeV2200JSONResponse struct {
+	Body    SiteThemeResolutionV2
+	Headers ResolveSiteThemeV2200ResponseHeaders
+}
+
+func (response ResolveSiteThemeV2200JSONResponse) VisitResolveSiteThemeV2Response(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteThemeV2400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteThemeV2400ApplicationProblemPlusJSONResponse) VisitResolveSiteThemeV2Response(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteThemeV2401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteThemeV2401ApplicationProblemPlusJSONResponse) VisitResolveSiteThemeV2Response(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteThemeV2403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteThemeV2403ApplicationProblemPlusJSONResponse) VisitResolveSiteThemeV2Response(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteThemeV2404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteThemeV2404ApplicationProblemPlusJSONResponse) VisitResolveSiteThemeV2Response(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteThemeV2409ResponseHeaders struct {
+	CacheControl string
+}
+
+type ResolveSiteThemeV2409ApplicationProblemPlusJSONResponse struct {
+	Body    ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody
+	Headers ResolveSiteThemeV2409ResponseHeaders
+}
+
+func (response ResolveSiteThemeV2409ApplicationProblemPlusJSONResponse) VisitResolveSiteThemeV2Response(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteThemeV2422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteThemeV2422ApplicationProblemPlusJSONResponse) VisitResolveSiteThemeV2Response(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveSiteThemeV2503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveSiteThemeV2503ApplicationProblemPlusJSONResponse) VisitResolveSiteThemeV2Response(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -21560,6 +23007,12 @@ type StrictServerInterface interface {
 	// GetPublicationBuild getPublicationBuild (P3-T006)
 	// (GET /sites/{siteId}/builds/{buildId})
 	GetPublicationBuild(ctx context.Context, request GetPublicationBuildRequestObject) (GetPublicationBuildResponseObject, error)
+	// GetSiteActivationComparison getSiteActivationComparison (P3-T008)
+	// (GET /sites/{siteId}/builds/{buildId}/activation)
+	GetSiteActivationComparison(ctx context.Context, request GetSiteActivationComparisonRequestObject) (GetSiteActivationComparisonResponseObject, error)
+	// ActivateSitePublication activateSitePublication (P3-T008)
+	// (POST /sites/{siteId}/builds/{buildId}/activation)
+	ActivateSitePublication(ctx context.Context, request ActivateSitePublicationRequestObject) (ActivateSitePublicationResponseObject, error)
 	// GetPublicationBuildContent getPublicationBuildContent (P3-T006)
 	// (GET /sites/{siteId}/builds/{buildId}/content)
 	GetPublicationBuildContent(ctx context.Context, request GetPublicationBuildContentRequestObject) (GetPublicationBuildContentResponseObject, error)
@@ -21602,6 +23055,9 @@ type StrictServerInterface interface {
 	// CreatePublicationBuild createPublicationBuild (P3-T006)
 	// (POST /sites/{siteId}/publications/{publicationId}/builds)
 	CreatePublicationBuild(ctx context.Context, request CreatePublicationBuildRequestObject) (CreatePublicationBuildResponseObject, error)
+	// CreateSiteActivationBuild createSiteActivationBuild (P3-T008)
+	// (POST /sites/{siteId}/publications/{publicationId}/builds-with-activation)
+	CreateSiteActivationBuild(ctx context.Context, request CreateSiteActivationBuildRequestObject) (CreateSiteActivationBuildResponseObject, error)
 	// GetSiteSources getSiteSources (P3-T002)
 	// (GET /sites/{siteId}/sources)
 	GetSiteSources(ctx context.Context, request GetSiteSourcesRequestObject) (GetSiteSourcesResponseObject, error)
@@ -21620,6 +23076,9 @@ type StrictServerInterface interface {
 	// ResolveSiteTheme resolveSiteTheme (P3-T004)
 	// (GET /sites/{siteId}/theme/resolution)
 	ResolveSiteTheme(ctx context.Context, request ResolveSiteThemeRequestObject) (ResolveSiteThemeResponseObject, error)
+	// ResolveSiteThemeV2 resolveSiteThemeV2 (P3-T008)
+	// (GET /sites/{siteId}/theme/resolution-v2)
+	ResolveSiteThemeV2(ctx context.Context, request ResolveSiteThemeV2RequestObject) (ResolveSiteThemeV2ResponseObject, error)
 	// GetSnippet getSnippet
 	// (GET /snippets/{snippetId})
 	GetSnippet(ctx context.Context, request GetSnippetRequestObject) (GetSnippetResponseObject, error)
@@ -22936,6 +24395,68 @@ func (sh *strictHandler) GetPublicationBuild(w http.ResponseWriter, r *http.Requ
 	}
 }
 
+// GetSiteActivationComparison operation middleware
+func (sh *strictHandler) GetSiteActivationComparison(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id) {
+	var request GetSiteActivationComparisonRequestObject
+
+	request.SiteId = siteId
+	request.BuildId = buildId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSiteActivationComparison(ctx, request.(GetSiteActivationComparisonRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSiteActivationComparison")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSiteActivationComparisonResponseObject); ok {
+		if err := validResponse.VisitGetSiteActivationComparisonResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ActivateSitePublication operation middleware
+func (sh *strictHandler) ActivateSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id, params ActivateSitePublicationParams) {
+	var request ActivateSitePublicationRequestObject
+
+	request.SiteId = siteId
+	request.BuildId = buildId
+	request.Params = params
+
+	var body ActivateSitePublicationJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ActivateSitePublication(ctx, request.(ActivateSitePublicationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ActivateSitePublication")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ActivateSitePublicationResponseObject); ok {
+		if err := validResponse.VisitActivateSitePublicationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetPublicationBuildContent operation middleware
 func (sh *strictHandler) GetPublicationBuildContent(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id) {
 	var request GetPublicationBuildContentRequestObject
@@ -23358,6 +24879,41 @@ func (sh *strictHandler) CreatePublicationBuild(w http.ResponseWriter, r *http.R
 	}
 }
 
+// CreateSiteActivationBuild operation middleware
+func (sh *strictHandler) CreateSiteActivationBuild(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id, params CreateSiteActivationBuildParams) {
+	var request CreateSiteActivationBuildRequestObject
+
+	request.SiteId = siteId
+	request.PublicationId = publicationId
+	request.Params = params
+
+	var body CreateSiteActivationBuildJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateSiteActivationBuild(ctx, request.(CreateSiteActivationBuildRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSiteActivationBuild")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSiteActivationBuildResponseObject); ok {
+		if err := validResponse.VisitCreateSiteActivationBuildResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetSiteSources operation middleware
 func (sh *strictHandler) GetSiteSources(w http.ResponseWriter, r *http.Request, siteId Id) {
 	var request GetSiteSourcesRequestObject
@@ -23523,6 +25079,32 @@ func (sh *strictHandler) ResolveSiteTheme(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ResolveSiteThemeResponseObject); ok {
 		if err := validResponse.VisitResolveSiteThemeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResolveSiteThemeV2 operation middleware
+func (sh *strictHandler) ResolveSiteThemeV2(w http.ResponseWriter, r *http.Request, siteId Id) {
+	var request ResolveSiteThemeV2RequestObject
+
+	request.SiteId = siteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResolveSiteThemeV2(ctx, request.(ResolveSiteThemeV2RequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResolveSiteThemeV2")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResolveSiteThemeV2ResponseObject); ok {
+		if err := validResponse.VisitResolveSiteThemeV2Response(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

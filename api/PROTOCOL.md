@@ -1,5 +1,11 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T008 — exact candidate activation (0.20.0)
+
+See [ADR-026](../docs/adr/ADR-026-publication-activation.md). Four additive operations compare/activate one exact succeeded build, queue with explicit `autoActivate` intent, and read the V2 full active theme. GET comparison returns current/target immutable snapshots, build warnings and a principal/current-head-bound comparisonToken. POST requires `confirmed: true`, that token and Idempotency-Key. Current authorization and archive admission precede 24h replay; mismatched body/build is IDEMPOTENCY_KEY_REUSED, changed head is 409 ACTIVATION_CONFLICT. Missing/corrupt target or current storage returns 503 with no pointer change. Pointer, exact head, record, events/audits and replay result commit atomically. No If-Match is repurposed from another resource.
+
+Only the versioned `builds-with-activation` POST can record a queue-time true choice. Zero warning counts and an unchanged active-head generation are required at completion, with permission/archive rechecks. Legacy/preview queues stay opt-out. Worker late failure rolls back success/artifact/head/inbox together. Theme `resolution-v2` returns version=2, activeBuildId and immutable full eight-token activeTokens; the historical operation's baseline stays null. All responses are authenticated and no-store. Activation never reruns editorial resolution or alters frozen snapshots.
+
 ## P3-T011 Public-access Audience risk confirmation
 
 OpenAPI 0.19.0 adds getSiteAudienceRisk and confirmSiteAudienceRisk on

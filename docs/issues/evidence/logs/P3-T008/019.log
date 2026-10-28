@@ -1,0 +1,1341 @@
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+command=pnpm exec prettier --write scripts/db-smoke.mjs scripts/db-constraints.mjs scripts/admin-sites-core.mjs && pnpm db:smoke && pnpm db:constraints && pnpm server:smoke && pnpm worker:smoke && pnpm core:integration
+startedAt=2026-10-28T14:37:26.837068+00:00
+scripts/db-smoke.mjs 23ms
+scripts/db-constraints.mjs 15ms
+scripts/admin-sites-core.mjs 78ms
+
+> @docfabric/workspace@ db:smoke /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/db-smoke.mjs
+
+Database preparation: container=docfabric-p0-t012-53330; database=docfabric_migration_smoke; network=none; no host ports/mounts; cwd=/Users/xiaogang/github/jacktea/DocFabric
+PostgreSQL psql (PostgreSQL) 17.2 (Debian 17.2-1.pgdg120+1) image postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3
+Initial migration history:
+BEGIN
+SET
+
+CREATE TABLE
+CREATE TABLE
+INSERT 0 24
+DO
+CREATE DOMAIN
+CREATE DOMAIN
+CREATE DOMAIN
+CREATE DOMAIN
+CREATE TYPE
+CREATE TYPE
+CREATE TYPE
+CREATE TYPE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 1
+ALTER TABLE
+ALTER TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+ALTER TABLE
+INSERT 0 1
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+ALTER TABLE
+ALTER TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+INSERT 0 1
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+UPDATE 0
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+CREATE TYPE
+ALTER TABLE
+UPDATE 0
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+ALTER TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+INSERT 0 1
+ALTER TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE INDEX
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TRIGGER
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TABLE
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TABLE
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+COMMIT
+1|0001_core.sql|1e7d7e129081dd5086bbd1fe689a20d5dd8d00e28035b273fab10f3cecb69107
+2|0002_role_relations.sql|552e14d40bb32c49d4deff9167c8c06ade32489dba90877f30f7273b73614ce5
+3|0003_data_constraints.sql|661afd0cb5800d000bbb335fd5b56ac002d6d95746a916d59888f52def95810c
+4|0004_outbox_worker.sql|b2e4a6b03789840cee0df770a6573f3c7e939610780c235fec9ea09ee2eec52d
+5|0005_identity_projects.sql|3debe901cfec0bef1e765286449029a88815c6f4bc04e76eb192a7a7f856fe93
+6|0006_effective_permissions.sql|67dccc13c602c018c9a9f930230520790399f878ebd53317b49ce86705b1e89f
+7|0007_space_lifecycle.sql|fa4fd51196c5135e7356385b3fc28c13f025f0874b7da40dfcb82dfb3250b054
+8|0008_collection_structure.sql|c94fa8dcffd03cf7e65a018fb38b7dedc78e83520c435c39d3952970196069a9
+9|0009_project_versions.sql|fa2d410e8b1d327b08139f7418c5a0daa6b048c27183838f95b9f9111334206b
+10|0010_document_protocol.sql|f6e7c61cfb87a440d089653c200245398be78a70e683e19b17b5a0a93c05cba9
+11|0011_working_copy_context.sql|d3e5b47a0e155945e46bc6e90a498dd35fdb8330b13e92a895d60a58c1e83a44
+12|0012_revision_editorial.sql|4d7df8b6938d07a6fbf750dc7599735a0380be7c738faa5b14b6080252123681
+13|0013_asset_versions.sql|6a3e400bbe952c81ec2f9f2aee952a2594f58a8922991fea893b90949ae9333a
+14|0014_snippet_references.sql|c0a8ae1c1eace4568bf96c805cd21b0d671a9076eb4d8126509128f9254e638f
+15|0015_core_change_audit.sql|36d762c5a4c673de91a4df35e58cba2b6f600ae059b549dc3ea6828df1fad36b
+16|0016_sites.sql|b94b575b7ec34bef00c9b557871e958bdf7337e5591957850a0fedfa50829c89
+17|0017_site_sources.sql|7aef98b3bbe2ed7772825ded455759baab338fd42e8559e453267426ece224a3
+18|0018_site_navigation.sql|92ea07b9d5146e50e6d59d3d4fad31a24b26d81d2a6f34cb9eb8c449bf8c68ce
+19|0019_site_theme.sql|d4fbbaacb9506fbccfba582044604fc48e61b73fe24d0708dae3b15584d4fdcf
+20|0020_publication_snapshots.sql|1548205e6e4808421e47f3c3f3d561ab3ffd29325e3f59628582b47b911e81ee
+21|0021_publication_builds.sql|aa2f20860c58e1c606e11dc9be895f83a600476ce62cd7ec53185f9ee4227047
+22|0022_site_previews.sql|7be61f381609a16e57938c9686b4b7bd5e9b65e468d6605ff414c067b015a423
+23|0023_site_audience_confirmations.sql|67d7bbdd182f7f0caa68a712f9efee159a17c120e6582901b0503e130d4d32a4
+24|0024_publication_activation.sql|d35cdafea0f11a1c35c51515fd89cf1d8913a40e55b12b293be138fe9dbdfa6c
+PASS: empty database, 24 ordered versions, 66 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.
+LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.
+Disposable PostgreSQL container/anonymous volume removed.
+
+> @docfabric/workspace@ db:constraints /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/db-constraints.mjs
+
+Database preparation: container=docfabric-p0-t013-54370; databases=docfabric_migration_smoke(fresh full set) + docfabric_upgrade_probe(T012 delivered prefix first); network=none; no host ports/mounts; cwd=/Users/xiaogang/github/jacktea/DocFabric
+PostgreSQL psql (PostgreSQL) 17.2 (Debian 17.2-1.pgdg120+1) image postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3
+Fresh path history:
+BEGIN
+SET
+
+CREATE TABLE
+CREATE TABLE
+INSERT 0 24
+DO
+CREATE DOMAIN
+CREATE DOMAIN
+CREATE DOMAIN
+CREATE DOMAIN
+CREATE TYPE
+CREATE TYPE
+CREATE TYPE
+CREATE TYPE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 1
+ALTER TABLE
+ALTER TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+ALTER TABLE
+INSERT 0 1
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+ALTER TABLE
+ALTER TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+INSERT 0 1
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+UPDATE 0
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+CREATE TYPE
+ALTER TABLE
+UPDATE 0
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+ALTER TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+INSERT 0 1
+ALTER TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE INDEX
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TRIGGER
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TABLE
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TABLE
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+COMMIT
+1|0001_core.sql|1e7d7e129081dd5086bbd1fe689a20d5dd8d00e28035b273fab10f3cecb69107
+2|0002_role_relations.sql|552e14d40bb32c49d4deff9167c8c06ade32489dba90877f30f7273b73614ce5
+3|0003_data_constraints.sql|661afd0cb5800d000bbb335fd5b56ac002d6d95746a916d59888f52def95810c
+4|0004_outbox_worker.sql|b2e4a6b03789840cee0df770a6573f3c7e939610780c235fec9ea09ee2eec52d
+5|0005_identity_projects.sql|3debe901cfec0bef1e765286449029a88815c6f4bc04e76eb192a7a7f856fe93
+6|0006_effective_permissions.sql|67dccc13c602c018c9a9f930230520790399f878ebd53317b49ce86705b1e89f
+7|0007_space_lifecycle.sql|fa4fd51196c5135e7356385b3fc28c13f025f0874b7da40dfcb82dfb3250b054
+8|0008_collection_structure.sql|c94fa8dcffd03cf7e65a018fb38b7dedc78e83520c435c39d3952970196069a9
+9|0009_project_versions.sql|fa2d410e8b1d327b08139f7418c5a0daa6b048c27183838f95b9f9111334206b
+10|0010_document_protocol.sql|f6e7c61cfb87a440d089653c200245398be78a70e683e19b17b5a0a93c05cba9
+11|0011_working_copy_context.sql|d3e5b47a0e155945e46bc6e90a498dd35fdb8330b13e92a895d60a58c1e83a44
+12|0012_revision_editorial.sql|4d7df8b6938d07a6fbf750dc7599735a0380be7c738faa5b14b6080252123681
+13|0013_asset_versions.sql|6a3e400bbe952c81ec2f9f2aee952a2594f58a8922991fea893b90949ae9333a
+14|0014_snippet_references.sql|c0a8ae1c1eace4568bf96c805cd21b0d671a9076eb4d8126509128f9254e638f
+15|0015_core_change_audit.sql|36d762c5a4c673de91a4df35e58cba2b6f600ae059b549dc3ea6828df1fad36b
+16|0016_sites.sql|b94b575b7ec34bef00c9b557871e958bdf7337e5591957850a0fedfa50829c89
+17|0017_site_sources.sql|7aef98b3bbe2ed7772825ded455759baab338fd42e8559e453267426ece224a3
+18|0018_site_navigation.sql|92ea07b9d5146e50e6d59d3d4fad31a24b26d81d2a6f34cb9eb8c449bf8c68ce
+19|0019_site_theme.sql|d4fbbaacb9506fbccfba582044604fc48e61b73fe24d0708dae3b15584d4fdcf
+20|0020_publication_snapshots.sql|1548205e6e4808421e47f3c3f3d561ab3ffd29325e3f59628582b47b911e81ee
+21|0021_publication_builds.sql|aa2f20860c58e1c606e11dc9be895f83a600476ce62cd7ec53185f9ee4227047
+22|0022_site_previews.sql|7be61f381609a16e57938c9686b4b7bd5e9b65e468d6605ff414c067b015a423
+23|0023_site_audience_confirmations.sql|67d7bbdd182f7f0caa68a712f9efee159a17c120e6582901b0503e130d4d32a4
+24|0024_publication_activation.sql|d35cdafea0f11a1c35c51515fd89cf1d8913a40e55b12b293be138fe9dbdfa6c
+T012 prefix history:
+BEGIN
+SET
+
+CREATE TABLE
+CREATE TABLE
+INSERT 0 2
+DO
+CREATE DOMAIN
+CREATE DOMAIN
+CREATE DOMAIN
+CREATE DOMAIN
+CREATE TYPE
+CREATE TYPE
+CREATE TYPE
+CREATE TYPE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 1
+COMMIT
+1|0001_core.sql|1e7d7e129081dd5086bbd1fe689a20d5dd8d00e28035b273fab10f3cecb69107
+2|0002_role_relations.sql|552e14d40bb32c49d4deff9167c8c06ade32489dba90877f30f7273b73614ce5
+Upgrade history:
+BEGIN
+SET
+
+CREATE TABLE
+CREATE TABLE
+INSERT 0 24
+DO
+ALTER TABLE
+ALTER TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+ALTER TABLE
+INSERT 0 1
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+ALTER TABLE
+ALTER TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+INSERT 0 1
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+UPDATE 0
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+CREATE TYPE
+ALTER TABLE
+UPDATE 0
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+ALTER TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+INSERT 0 1
+ALTER TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE INDEX
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TRIGGER
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TABLE
+INSERT 0 1
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TABLE
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+COMMIT
+1|0001_core.sql|1e7d7e129081dd5086bbd1fe689a20d5dd8d00e28035b273fab10f3cecb69107
+2|0002_role_relations.sql|552e14d40bb32c49d4deff9167c8c06ade32489dba90877f30f7273b73614ce5
+3|0003_data_constraints.sql|661afd0cb5800d000bbb335fd5b56ac002d6d95746a916d59888f52def95810c
+4|0004_outbox_worker.sql|b2e4a6b03789840cee0df770a6573f3c7e939610780c235fec9ea09ee2eec52d
+5|0005_identity_projects.sql|3debe901cfec0bef1e765286449029a88815c6f4bc04e76eb192a7a7f856fe93
+6|0006_effective_permissions.sql|67dccc13c602c018c9a9f930230520790399f878ebd53317b49ce86705b1e89f
+7|0007_space_lifecycle.sql|fa4fd51196c5135e7356385b3fc28c13f025f0874b7da40dfcb82dfb3250b054
+8|0008_collection_structure.sql|c94fa8dcffd03cf7e65a018fb38b7dedc78e83520c435c39d3952970196069a9
+9|0009_project_versions.sql|fa2d410e8b1d327b08139f7418c5a0daa6b048c27183838f95b9f9111334206b
+10|0010_document_protocol.sql|f6e7c61cfb87a440d089653c200245398be78a70e683e19b17b5a0a93c05cba9
+11|0011_working_copy_context.sql|d3e5b47a0e155945e46bc6e90a498dd35fdb8330b13e92a895d60a58c1e83a44
+12|0012_revision_editorial.sql|4d7df8b6938d07a6fbf750dc7599735a0380be7c738faa5b14b6080252123681
+13|0013_asset_versions.sql|6a3e400bbe952c81ec2f9f2aee952a2594f58a8922991fea893b90949ae9333a
+14|0014_snippet_references.sql|c0a8ae1c1eace4568bf96c805cd21b0d671a9076eb4d8126509128f9254e638f
+15|0015_core_change_audit.sql|36d762c5a4c673de91a4df35e58cba2b6f600ae059b549dc3ea6828df1fad36b
+16|0016_sites.sql|b94b575b7ec34bef00c9b557871e958bdf7337e5591957850a0fedfa50829c89
+17|0017_site_sources.sql|7aef98b3bbe2ed7772825ded455759baab338fd42e8559e453267426ece224a3
+18|0018_site_navigation.sql|92ea07b9d5146e50e6d59d3d4fad31a24b26d81d2a6f34cb9eb8c449bf8c68ce
+19|0019_site_theme.sql|d4fbbaacb9506fbccfba582044604fc48e61b73fe24d0708dae3b15584d4fdcf
+20|0020_publication_snapshots.sql|1548205e6e4808421e47f3c3f3d561ab3ffd29325e3f59628582b47b911e81ee
+21|0021_publication_builds.sql|aa2f20860c58e1c606e11dc9be895f83a600476ce62cd7ec53185f9ee4227047
+22|0022_site_previews.sql|7be61f381609a16e57938c9686b4b7bd5e9b65e468d6605ff414c067b015a423
+23|0023_site_audience_confirmations.sql|67d7bbdd182f7f0caa68a712f9efee159a17c120e6582901b0503e130d4d32a4
+24|0024_publication_activation.sql|d35cdafea0f11a1c35c51515fd89cf1d8913a40e55b12b293be138fe9dbdfa6c
+PASS (docfabric_migration_smoke): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency.
+PASS (docfabric_upgrade_probe): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency.
+LIMIT: effective ACL/inheritance, archive write rejection, runtime transaction concurrency, durable idempotency and publication atomicity remain service/Phase 1+ obligations.
+Disposable PostgreSQL container/anonymous volume removed.
+
+> @docfabric/workspace@ server:smoke /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/server-smoke.mjs
+
+Server smoke: container=docfabric-p0-t014-64141; database=docfabric_server_smoke; loopback-only published port; cwd=/Users/xiaogang/github/jacktea/DocFabric
+Server binary built: /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-server-smoke-EDQXXk/docfabric-server
+PASS: unset database variables rejected with exit 1 and a named-variable diagnostic
+PASS: unset object storage variables rejected with exit 1 and a named-variable diagnostic
+PASS: unreachable database rejected with exit 1 naming the target host:port/database
+PostgreSQL 17.2 ready on 127.0.0.1:33726 (postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3)
+Migrations applied through 24 ordered versions
+PASS: unreachable object storage rejected with exit 1 naming endpoint and bucket
+RustFS (pinned digest) healthy at http://127.0.0.1:33727; bucket docfabric-server-smoke is created on demand by the server
+Server listening on 127.0.0.1:63697
+PASS: /healthz 200 ok; /readyz 200 ready with database and object storage up; secret never logged
+PASS: implemented Project routes require identity (401); Document and Asset boundaries also require identity (401)
+PASS: server holds real PostgreSQL connections (1)
+PASS: SIGTERM drained the HTTP server, closed the pool and exited 0
+PASS: no server connections remain in pg_stat_activity after exit
+PASS: configuration diagnostics (database and object storage), startup ping and bucket readiness, health/readiness, unauthenticated business routes rejected, graceful SIGTERM exit 0 and zero leaked connections.
+LIMIT: startup/identity smoke only — effective permission combinations, Asset byte round trips and transaction behavior are verified separately by core:integration; no publication behavior is claimed.
+Disposable PostgreSQL/RustFS containers and server build directory removed.
+
+> @docfabric/workspace@ worker:smoke /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/worker-smoke.mjs
+
+Worker smoke: container=docfabric-p0-t015-64742; database=docfabric_worker_smoke; loopback-only published port; cwd=/Users/xiaogang/github/jacktea/DocFabric
+Worker binary built: /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-worker-smoke-ynKETL/docfabric-worker
+PASS: unset database variables rejected with exit 1 and a named-variable diagnostic
+PostgreSQL 17.2 ready on 127.0.0.1:33728 (postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3)
+Migrations applied through 24 ordered versions
+PASS: unreachable database rejected with exit 1 naming the target
+PASS: real-database Go worker tests (claim/success, retry+backoff, dead letter, concurrent exactly-once claim)
+PASS: FOR UPDATE SKIP LOCKED boundary — second session skips the locked row; rollback releases it for redelivery
+PASS: worker started, claimed and recorded both probe successes (attempts 0, no last_error)
+PASS: unknown event type recorded failures with last_error, retried with backoff and stayed dead at the cap
+PASS: two concurrent workers processed 8 events, each exactly once
+PASS: SIGTERM after a claim exited 0, the claimed event completed and no worker connections remain
+PASS: configuration diagnostics, migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim boundary, graceful shutdown.
+LIMIT: claim-loop smoke only — Core producer/actor/transaction acceptance is in core:integration; no business consumer, search indexer, site builder or exactly-once delivery is claimed; delivery is at-least-once.
+Disposable PostgreSQL container and worker build directory removed.
+
+> @docfabric/workspace@ core:integration /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/core-integration.mjs
+
+PASS: P0 prefix 1..4 → all 24 delivered versions upgrade preserves pre-existing identities, explicit grants and default inheritance; migration replay passes.
+PASS: disposable RustFS (pinned digest) healthy at http://127.0.0.1:33730; isolated bucket docfabric-core-integration, prefix core-integration/.
+PASS: actual identity-bootstrap CLI commits user, organization, explicit membership and hashed random credential; token omitted from logs.
+=== RUN   TestAssetsIntegration
+=== RUN   TestAssetsIntegration/visibility_and_input_shape
+=== NAME  TestAssetsIntegration
+=== RUN   TestAssetsIntegration/create_permissions_and_validation
+=== NAME  TestAssetsIntegration
+=== RUN   TestAssetsIntegration/create_read_replace_and_exact_version_bytes
+=== NAME  TestAssetsIntegration
+=== RUN   TestAssetsIntegration/default_alt_text_independent_of_reference_overrides
+=== NAME  TestAssetsIntegration
+=== RUN   TestAssetsIntegration/idempotent_replay_and_concurrency
+=== NAME  TestAssetsIntegration
+=== RUN   TestAssetsIntegration/listing_cursor_pagination
+=== NAME  TestAssetsIntegration
+=== RUN   TestAssetsIntegration/archive_freezes_writes_and_keeps_reads
+=== NAME  TestAssetsIntegration
+=== RUN   TestAssetsIntegration/storage_and_database_failure_recovery
+2026/10/28 22:38:12 WARN asset object write failed; no metadata committed operation=put error="object storage: not found"
+=== NAME  TestAssetsIntegration
+2026/10/28 22:38:12 WARN asset object write failed; no metadata committed operation=put error="object storage: not found"
+2026/10/28 22:38:12 WARN asset object read failed operation=get error="object storage: not found"
+2026/10/28 22:38:12 WARN asset object read failed operation=get error="object storage: not found"
+--- PASS: TestAssetsIntegration (0.85s)
+    --- PASS: TestAssetsIntegration/visibility_and_input_shape (0.02s)
+    --- PASS: TestAssetsIntegration/create_permissions_and_validation (0.23s)
+    --- PASS: TestAssetsIntegration/create_read_replace_and_exact_version_bytes (0.09s)
+    --- PASS: TestAssetsIntegration/default_alt_text_independent_of_reference_overrides (0.03s)
+    --- PASS: TestAssetsIntegration/idempotent_replay_and_concurrency (0.04s)
+    --- PASS: TestAssetsIntegration/listing_cursor_pagination (0.02s)
+    --- PASS: TestAssetsIntegration/archive_freezes_writes_and_keeps_reads (0.02s)
+    --- PASS: TestAssetsIntegration/storage_and_database_failure_recovery (0.07s)
+=== RUN   TestCollectionsIntegration
+=== RUN   TestCollectionsIntegration/visibility_masking_and_role_labels
+=== NAME  TestCollectionsIntegration
+=== RUN   TestCollectionsIntegration/listing_pagination_and_snapshots
+=== NAME  TestCollectionsIntegration
+=== RUN   TestCollectionsIntegration/create_collection_governance_and_replay
+=== NAME  TestCollectionsIntegration
+=== RUN   TestCollectionsIntegration/update_collection_rename_move_sort
+=== NAME  TestCollectionsIntegration
+=== RUN   TestCollectionsIntegration/archive_freezes_structure_and_membership
+=== NAME  TestCollectionsIntegration
+=== RUN   TestCollectionsIntegration/document_read_visibility_and_representation
+=== NAME  TestCollectionsIntegration
+=== RUN   TestCollectionsIntegration/membership_replacement_semantics
+=== NAME  TestCollectionsIntegration
+=== RUN   TestCollectionsIntegration/membership_concurrent_replacement_exactly_once
+=== NAME  TestCollectionsIntegration
+--- PASS: TestCollectionsIntegration (0.19s)
+    --- PASS: TestCollectionsIntegration/visibility_masking_and_role_labels (0.02s)
+    --- PASS: TestCollectionsIntegration/listing_pagination_and_snapshots (0.03s)
+    --- PASS: TestCollectionsIntegration/create_collection_governance_and_replay (0.02s)
+    --- PASS: TestCollectionsIntegration/update_collection_rename_move_sort (0.03s)
+    --- PASS: TestCollectionsIntegration/archive_freezes_structure_and_membership (0.01s)
+    --- PASS: TestCollectionsIntegration/document_read_visibility_and_representation (0.01s)
+    --- PASS: TestCollectionsIntegration/membership_replacement_semantics (0.04s)
+    --- PASS: TestCollectionsIntegration/membership_concurrent_replacement_exactly_once (0.01s)
+=== RUN   TestDocumentsIntegration
+=== RUN   TestDocumentsIntegration/creation_metadata_defaults_and_durable_replay
+=== NAME  TestDocumentsIntegration
+=== RUN   TestDocumentsIntegration/validation_atomicity_and_masking
+=== NAME  TestDocumentsIntegration
+=== RUN   TestDocumentsIntegration/aggregation_filtering_permission_chain_and_cursors
+=== NAME  TestDocumentsIntegration
+=== RUN   TestDocumentsIntegration/concurrent_exactly_once_replay_expiry_and_archive
+=== NAME  TestDocumentsIntegration
+--- PASS: TestDocumentsIntegration (0.18s)
+    --- PASS: TestDocumentsIntegration/creation_metadata_defaults_and_durable_replay (0.03s)
+    --- PASS: TestDocumentsIntegration/validation_atomicity_and_masking (0.05s)
+    --- PASS: TestDocumentsIntegration/aggregation_filtering_permission_chain_and_cursors (0.06s)
+    --- PASS: TestDocumentsIntegration/concurrent_exactly_once_replay_expiry_and_archive (0.03s)
+=== RUN   TestEventsIntegration
+    events_integration_test.go:353: Core events: commit/producer/audit/protocol/deferred failure, retry/replay, actors, ACL/archive, context reset, unregistered retry/dead-letter and independently committed deduplicated redelivery verified
+--- PASS: TestEventsIntegration (0.09s)
+=== RUN   TestKnowledgeCoreIntegration
+=== RUN   TestKnowledgeCoreIntegration/listProjects_ASCII
+=== NAME  TestKnowledgeCoreIntegration
+=== RUN   TestKnowledgeCoreIntegration/listSpaces_ASCII
+=== NAME  TestKnowledgeCoreIntegration
+=== RUN   TestKnowledgeCoreIntegration/listCollections_ASCII
+=== NAME  TestKnowledgeCoreIntegration
+=== RUN   TestKnowledgeCoreIntegration/listProjectVersions_ASCII
+=== NAME  TestKnowledgeCoreIntegration
+    knowledge_core_integration_test.go:449: Joint API acceptance: real creation, four roles/custom grants, conditional race, exact review/return, library independence/explicit upgrade, defaults, archive, paired rollback/retry/replay and ASCII pagination verified
+--- PASS: TestKnowledgeCoreIntegration (0.27s)
+    --- PASS: TestKnowledgeCoreIntegration/listProjects_ASCII (0.00s)
+    --- PASS: TestKnowledgeCoreIntegration/listSpaces_ASCII (0.00s)
+    --- PASS: TestKnowledgeCoreIntegration/listCollections_ASCII (0.00s)
+    --- PASS: TestKnowledgeCoreIntegration/listProjectVersions_ASCII (0.00s)
+=== RUN   TestPermissionsIntegration
+=== RUN   TestPermissionsIntegration/four_roles_and_real_route_denials
+=== NAME  TestPermissionsIntegration
+=== RUN   TestPermissionsIntegration/restricted_space_supplement_and_custom_document
+=== NAME  TestPermissionsIntegration
+=== RUN   TestPermissionsIntegration/masking_input_archive_and_conditional_write
+=== NAME  TestPermissionsIntegration
+=== RUN   TestPermissionsIntegration/last_administrator_and_concurrent_mutations
+=== NAME  TestPermissionsIntegration
+=== RUN   TestPermissionsIntegration/database_guard_serializes_two_admin_demotions
+=== RUN   TestPermissionsIntegration/generation_and_non_acl_labels
+=== NAME  TestPermissionsIntegration
+--- PASS: TestPermissionsIntegration (0.16s)
+    --- PASS: TestPermissionsIntegration/four_roles_and_real_route_denials (0.03s)
+    --- PASS: TestPermissionsIntegration/restricted_space_supplement_and_custom_document (0.05s)
+    --- PASS: TestPermissionsIntegration/masking_input_archive_and_conditional_write (0.02s)
+    --- PASS: TestPermissionsIntegration/last_administrator_and_concurrent_mutations (0.02s)
+    --- PASS: TestPermissionsIntegration/database_guard_serializes_two_admin_demotions (0.00s)
+    --- PASS: TestPermissionsIntegration/generation_and_non_acl_labels (0.04s)
+=== RUN   TestProjectsIntegration
+=== RUN   TestProjectsIntegration/identity_scope_and_masking
+=== NAME  TestProjectsIntegration
+=== RUN   TestProjectsIntegration/create_blank_template_and_durable_idempotency
+=== NAME  TestProjectsIntegration
+=== RUN   TestProjectsIntegration/conditional_updates_and_failure_atomicity
+=== NAME  TestProjectsIntegration
+=== RUN   TestProjectsIntegration/invalid_inputs_and_no_key_consumption
+=== NAME  TestProjectsIntegration
+=== RUN   TestProjectsIntegration/snapshot_order_stability_binding_expiry_and_revocation
+=== NAME  TestProjectsIntegration
+=== RUN   TestProjectsIntegration/concurrent_writes_pending_and_create_deduplication
+=== NAME  TestProjectsIntegration
+=== RUN   TestProjectsIntegration/replay_refreshes_downgraded_authorization
+=== NAME  TestProjectsIntegration
+=== RUN   TestProjectsIntegration/credential_revocation_expiry_and_generation_etag
+=== NAME  TestProjectsIntegration
+--- PASS: TestProjectsIntegration (0.12s)
+    --- PASS: TestProjectsIntegration/identity_scope_and_masking (0.02s)
+    --- PASS: TestProjectsIntegration/create_blank_template_and_durable_idempotency (0.02s)
+    --- PASS: TestProjectsIntegration/conditional_updates_and_failure_atomicity (0.02s)
+    --- PASS: TestProjectsIntegration/invalid_inputs_and_no_key_consumption (0.01s)
+    --- PASS: TestProjectsIntegration/snapshot_order_stability_binding_expiry_and_revocation (0.02s)
+    --- PASS: TestProjectsIntegration/concurrent_writes_pending_and_create_deduplication (0.02s)
+    --- PASS: TestProjectsIntegration/replay_refreshes_downgraded_authorization (0.00s)
+    --- PASS: TestProjectsIntegration/credential_revocation_expiry_and_generation_etag (0.01s)
+=== RUN   TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/exact_snapshot_replay_and_failures
+=== NAME  TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/concurrent_monotonic_and_idempotent
+=== NAME  TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/history_snapshot_exact_filter_and_reauthorization
+=== NAME  TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/exact_review_return_approval_and_stale_context
+=== NAME  TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/concurrent_decisions_token_isolation_and_pending_replay
+=== NAME  TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/late_failure_atomicity_and_immutable_history
+=== NAME  TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/permission_exception_masking_revocation_and_archive
+=== NAME  TestRevisionsIntegration
+=== RUN   TestRevisionsIntegration/archive_from_draft_and_approved
+=== NAME  TestRevisionsIntegration
+--- PASS: TestRevisionsIntegration (0.32s)
+    --- PASS: TestRevisionsIntegration/exact_snapshot_replay_and_failures (0.03s)
+    --- PASS: TestRevisionsIntegration/concurrent_monotonic_and_idempotent (0.03s)
+    --- PASS: TestRevisionsIntegration/history_snapshot_exact_filter_and_reauthorization (0.03s)
+    --- PASS: TestRevisionsIntegration/exact_review_return_approval_and_stale_context (0.07s)
+    --- PASS: TestRevisionsIntegration/concurrent_decisions_token_isolation_and_pending_replay (0.03s)
+    --- PASS: TestRevisionsIntegration/late_failure_atomicity_and_immutable_history (0.03s)
+    --- PASS: TestRevisionsIntegration/permission_exception_masking_revocation_and_archive (0.06s)
+    --- PASS: TestRevisionsIntegration/archive_from_draft_and_approved (0.03s)
+=== RUN   TestSiteNavigationIntegration
+=== RUN   TestSiteNavigationIntegration/admission_and_conditional_replacement
+=== NAME  TestSiteNavigationIntegration
+=== RUN   TestSiteNavigationIntegration/resolution_generated_children_funnel_and_conflicts
+=== NAME  TestSiteNavigationIntegration
+=== RUN   TestSiteNavigationIntegration/lost_sources_and_convert_to_manual
+=== NAME  TestSiteNavigationIntegration
+=== RUN   TestSiteNavigationIntegration/navigation_is_draft_only_and_survives_project_archive_reads
+=== NAME  TestSiteNavigationIntegration
+--- PASS: TestSiteNavigationIntegration (0.08s)
+    --- PASS: TestSiteNavigationIntegration/admission_and_conditional_replacement (0.02s)
+    --- PASS: TestSiteNavigationIntegration/resolution_generated_children_funnel_and_conflicts (0.01s)
+    --- PASS: TestSiteNavigationIntegration/lost_sources_and_convert_to_manual (0.02s)
+    --- PASS: TestSiteNavigationIntegration/navigation_is_draft_only_and_survives_project_archive_reads (0.01s)
+=== RUN   TestSitePublicationsIntegration
+=== RUN   TestSitePublicationsIntegration/admission_and_gates
+=== NAME  TestSitePublicationsIntegration
+=== RUN   TestSitePublicationsIntegration/generation_materializes_funnel
+=== NAME  TestSitePublicationsIntegration
+=== RUN   TestSitePublicationsIntegration/reference_and_audience_rejections
+=== NAME  TestSitePublicationsIntegration
+=== RUN   TestSitePublicationsIntegration/fallback_site_materializes_default_locale
+=== NAME  TestSitePublicationsIntegration
+=== RUN   TestSitePublicationsIntegration/archived_freezes_new_snapshots_only
+=== NAME  TestSitePublicationsIntegration
+--- PASS: TestSitePublicationsIntegration (0.10s)
+    --- PASS: TestSitePublicationsIntegration/admission_and_gates (0.01s)
+    --- PASS: TestSitePublicationsIntegration/generation_materializes_funnel (0.02s)
+    --- PASS: TestSitePublicationsIntegration/reference_and_audience_rejections (0.03s)
+    --- PASS: TestSitePublicationsIntegration/fallback_site_materializes_default_locale (0.01s)
+    --- PASS: TestSitePublicationsIntegration/archived_freezes_new_snapshots_only (0.00s)
+=== RUN   TestSiteSourcesIntegration
+=== RUN   TestSiteSourcesIntegration/admission_and_conditional_replacement
+=== NAME  TestSiteSourcesIntegration
+=== RUN   TestSiteSourcesIntegration/resolution_dedup_archived_space_and_locale_funnel
+=== NAME  TestSiteSourcesIntegration
+=== RUN   TestSiteSourcesIntegration/sources_are_draft_only_and_survive_project_archive_reads
+=== NAME  TestSiteSourcesIntegration
+--- PASS: TestSiteSourcesIntegration (0.05s)
+    --- PASS: TestSiteSourcesIntegration/admission_and_conditional_replacement (0.02s)
+    --- PASS: TestSiteSourcesIntegration/resolution_dedup_archived_space_and_locale_funnel (0.01s)
+    --- PASS: TestSiteSourcesIntegration/sources_are_draft_only_and_survive_project_archive_reads (0.01s)
+=== RUN   TestSiteThemeIntegration
+=== RUN   TestSiteThemeIntegration/admission_and_conditional_replacement
+=== NAME  TestSiteThemeIntegration
+=== RUN   TestSiteThemeIntegration/resolution_preset_tokens_and_contrast
+=== NAME  TestSiteThemeIntegration
+=== RUN   TestSiteThemeIntegration/theme_is_draft_only_and_survives_project_archive_reads
+=== NAME  TestSiteThemeIntegration
+--- PASS: TestSiteThemeIntegration (0.05s)
+    --- PASS: TestSiteThemeIntegration/admission_and_conditional_replacement (0.02s)
+    --- PASS: TestSiteThemeIntegration/resolution_preset_tokens_and_contrast (0.01s)
+    --- PASS: TestSiteThemeIntegration/theme_is_draft_only_and_survives_project_archive_reads (0.01s)
+=== RUN   TestSitesIntegration
+=== RUN   TestSitesIntegration/creation_defaults_replay_and_template_are_not_types
+=== NAME  TestSitesIntegration
+=== RUN   TestSitesIntegration/read_visibility_owner_and_conditional_draft_isolation
+=== NAME  TestSitesIntegration
+=== RUN   TestSitesIntegration/concurrent_saves_pins_and_atomic_rollback
+=== NAME  TestSitesIntegration
+=== RUN   TestSitesIntegration/snapshot_ascii_scope_expiry_and_archived_freeze
+=== NAME  TestSitesIntegration
+--- PASS: TestSitesIntegration (0.13s)
+    --- PASS: TestSitesIntegration/creation_defaults_replay_and_template_are_not_types (0.02s)
+    --- PASS: TestSitesIntegration/read_visibility_owner_and_conditional_draft_isolation (0.03s)
+    --- PASS: TestSitesIntegration/concurrent_saves_pins_and_atomic_rollback (0.03s)
+    --- PASS: TestSitesIntegration/snapshot_ascii_scope_expiry_and_archived_freeze (0.05s)
+=== RUN   TestSnippetsIntegration
+    snippets_integration_test.go:484: Snippet real HTTP: drafts, exact approvals, no consumer propagation, explicit upgrade/re-review, ACL-filtered locations, concurrency, durable replay, archive and late rollback verified
+--- PASS: TestSnippetsIntegration (0.24s)
+=== RUN   TestSpacesIntegration
+=== RUN   TestSpacesIntegration/visibility_masking_and_role_labels
+=== NAME  TestSpacesIntegration
+=== RUN   TestSpacesIntegration/permission_filtered_listing_and_cursors
+=== NAME  TestSpacesIntegration
+=== RUN   TestSpacesIntegration/create_deduplication_and_atomicity
+=== NAME  TestSpacesIntegration
+=== RUN   TestSpacesIntegration/conditional_rename_and_concurrency
+=== NAME  TestSpacesIntegration
+=== RUN   TestSpacesIntegration/space_archive_freeze_and_preservation
+=== NAME  TestSpacesIntegration
+=== RUN   TestSpacesIntegration/project_archive_freeze_and_boundary
+=== NAME  TestSpacesIntegration
+=== RUN   TestSpacesIntegration/cross_project_and_revocation
+=== NAME  TestSpacesIntegration
+--- PASS: TestSpacesIntegration (0.14s)
+    --- PASS: TestSpacesIntegration/visibility_masking_and_role_labels (0.01s)
+    --- PASS: TestSpacesIntegration/permission_filtered_listing_and_cursors (0.02s)
+    --- PASS: TestSpacesIntegration/create_deduplication_and_atomicity (0.04s)
+    --- PASS: TestSpacesIntegration/conditional_rename_and_concurrency (0.02s)
+    --- PASS: TestSpacesIntegration/space_archive_freeze_and_preservation (0.01s)
+    --- PASS: TestSpacesIntegration/project_archive_freeze_and_boundary (0.02s)
+    --- PASS: TestSpacesIntegration/cross_project_and_revocation (0.01s)
+=== RUN   TestVersionsIntegration
+=== RUN   TestVersionsIntegration/visibility_and_registry_read
+=== NAME  TestVersionsIntegration
+=== RUN   TestVersionsIntegration/listing_cursor_pagination
+=== NAME  TestVersionsIntegration
+=== RUN   TestVersionsIntegration/create_governance_duplicate_keys_and_replay
+=== NAME  TestVersionsIntegration
+=== RUN   TestVersionsIntegration/rename_status_matrix_and_conditionals
+=== NAME  TestVersionsIntegration
+=== RUN   TestVersionsIntegration/archived_project_freezes_writes_reads_stay
+=== NAME  TestVersionsIntegration
+=== RUN   TestVersionsIntegration/default_rule_and_existing_rows_unchanged
+=== NAME  TestVersionsIntegration
+=== RUN   TestVersionsIntegration/concurrent_writes_settle_exactly_once
+=== NAME  TestVersionsIntegration
+--- PASS: TestVersionsIntegration (0.10s)
+    --- PASS: TestVersionsIntegration/visibility_and_registry_read (0.01s)
+    --- PASS: TestVersionsIntegration/listing_cursor_pagination (0.01s)
+    --- PASS: TestVersionsIntegration/create_governance_duplicate_keys_and_replay (0.02s)
+    --- PASS: TestVersionsIntegration/rename_status_matrix_and_conditionals (0.03s)
+    --- PASS: TestVersionsIntegration/archived_project_freezes_writes_reads_stay (0.00s)
+    --- PASS: TestVersionsIntegration/default_rule_and_existing_rows_unchanged (0.01s)
+    --- PASS: TestVersionsIntegration/concurrent_writes_settle_exactly_once (0.01s)
+=== RUN   TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/initial_full_replacement_metadata_and_persistence
+=== NAME  TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/transport_validation_and_failure_atomicity
+=== NAME  TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/tokens_bind_actor_document_locale_and_representation
+=== NAME  TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/double_client_single_winner_and_deliberate_retry
+=== NAME  TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/exact_approval_bases_null_same_changed_and_ABA
+=== NAME  TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/late_persistence_failure_rollback_and_retry
+=== NAME  TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/metadata_list_snapshot_stability
+=== NAME  TestWorkingCopiesIntegration
+=== RUN   TestWorkingCopiesIntegration/permission_masking_revocation_archive_and_revision_boundary
+=== NAME  TestWorkingCopiesIntegration
+--- PASS: TestWorkingCopiesIntegration (0.19s)
+    --- PASS: TestWorkingCopiesIntegration/initial_full_replacement_metadata_and_persistence (0.02s)
+    --- PASS: TestWorkingCopiesIntegration/transport_validation_and_failure_atomicity (0.03s)
+    --- PASS: TestWorkingCopiesIntegration/tokens_bind_actor_document_locale_and_representation (0.01s)
+    --- PASS: TestWorkingCopiesIntegration/double_client_single_winner_and_deliberate_retry (0.02s)
+    --- PASS: TestWorkingCopiesIntegration/exact_approval_bases_null_same_changed_and_ABA (0.03s)
+    --- PASS: TestWorkingCopiesIntegration/late_persistence_failure_rollback_and_retry (0.01s)
+    --- PASS: TestWorkingCopiesIntegration/metadata_list_snapshot_stability (0.01s)
+    --- PASS: TestWorkingCopiesIntegration/permission_masking_revocation_archive_and_revision_boundary (0.03s)
+=== RUN   TestPublicationBuildsIntegration
+=== RUN   TestPublicationBuildsIntegration/admission_replay_and_scope
+=== NAME  TestPublicationBuildsIntegration
+=== RUN   TestPublicationBuildsIntegration/failure_explicit_retry_and_missing_bytes
+=== NAME  TestPublicationBuildsIntegration
+=== RUN   TestPublicationBuildsIntegration/rollback_after_upload_resume_and_pagination
+=== NAME  TestPublicationBuildsIntegration
+=== RUN   TestPublicationBuildsIntegration/concurrent_queue_and_completion_admission
+=== NAME  TestPublicationBuildsIntegration
+=== RUN   TestPublicationBuildsIntegration/dead_letter_finishes_failed_candidate
+=== NAME  TestPublicationBuildsIntegration
+=== RUN   TestPublicationBuildsIntegration/archive_and_permission_changes
+=== NAME  TestPublicationBuildsIntegration
+    z_publication_builds_integration_test.go:407: builds keep exact snapshot, old resource bytes, draft and retained-active pointer; per-event inbox, visible stages, safe failures, retries, revocation and archive verified
+--- PASS: TestPublicationBuildsIntegration (0.26s)
+    --- PASS: TestPublicationBuildsIntegration/admission_replay_and_scope (0.04s)
+    --- PASS: TestPublicationBuildsIntegration/failure_explicit_retry_and_missing_bytes (0.08s)
+    --- PASS: TestPublicationBuildsIntegration/rollback_after_upload_resume_and_pagination (0.03s)
+    --- PASS: TestPublicationBuildsIntegration/concurrent_queue_and_completion_admission (0.03s)
+    --- PASS: TestPublicationBuildsIntegration/dead_letter_finishes_failed_candidate (0.03s)
+    --- PASS: TestPublicationBuildsIntegration/archive_and_permission_changes (0.03s)
+=== RUN   TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/admission
+=== NAME  TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/flagged_computation
+=== NAME  TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/confirmation_exact_set_and_persistence
+=== NAME  TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/gate_relaxation_and_preview
+=== NAME  TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/staleness_after_scope_grows
+=== NAME  TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/concurrent_confirmation_serialized
+=== NAME  TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/late_failure_rollback
+=== NAME  TestSiteAudienceRiskIntegration
+=== RUN   TestSiteAudienceRiskIntegration/restricted_site_has_no_anonymous_exposure
+=== NAME  TestSiteAudienceRiskIntegration
+--- PASS: TestSiteAudienceRiskIntegration (0.11s)
+    --- PASS: TestSiteAudienceRiskIntegration/admission (0.01s)
+    --- PASS: TestSiteAudienceRiskIntegration/flagged_computation (0.00s)
+    --- PASS: TestSiteAudienceRiskIntegration/confirmation_exact_set_and_persistence (0.01s)
+    --- PASS: TestSiteAudienceRiskIntegration/gate_relaxation_and_preview (0.01s)
+    --- PASS: TestSiteAudienceRiskIntegration/staleness_after_scope_grows (0.02s)
+    --- PASS: TestSiteAudienceRiskIntegration/concurrent_confirmation_serialized (0.01s)
+    --- PASS: TestSiteAudienceRiskIntegration/late_failure_rollback (0.01s)
+    --- PASS: TestSiteAudienceRiskIntegration/restricted_site_has_no_anonymous_exposure (0.01s)
+=== RUN   TestSitePreviewsIntegration
+=== RUN   TestSitePreviewsIntegration/replay_restart_concurrency_and_separate_snapshot_keys
+=== NAME  TestSitePreviewsIntegration
+=== RUN   TestSitePreviewsIntegration/fixed_resources_and_successful_candidate_do_not_adopt_latest
+=== NAME  TestSitePreviewsIntegration
+=== RUN   TestSitePreviewsIntegration/site_config_and_project_defaults
+=== NAME  TestSitePreviewsIntegration
+=== RUN   TestSitePreviewsIntegration/working_copy_approval_membership_and_permission_expiry
+=== NAME  TestSitePreviewsIntegration
+=== RUN   TestSitePreviewsIntegration/late_failure_rolls_back_snapshot_context_requests_and_events
+=== RUN   TestSitePreviewsIntegration/concurrent_edit_serializes_before_guarded_queue
+=== NAME  TestSitePreviewsIntegration
+=== RUN   TestSitePreviewsIntegration/archive_and_blocking_resolution
+=== NAME  TestSitePreviewsIntegration
+    z_site_previews_integration_test.go:440: authenticated preview: replay/restart/concurrency, fixed RustFS resources, real build, all configuration and content invalidation, stale queue refusal, rollback, archive and retained immutable snapshot passed
+--- PASS: TestSitePreviewsIntegration (0.34s)
+    --- PASS: TestSitePreviewsIntegration/replay_restart_concurrency_and_separate_snapshot_keys (0.02s)
+    --- PASS: TestSitePreviewsIntegration/fixed_resources_and_successful_candidate_do_not_adopt_latest (0.05s)
+    --- PASS: TestSitePreviewsIntegration/site_config_and_project_defaults (0.06s)
+    --- PASS: TestSitePreviewsIntegration/working_copy_approval_membership_and_permission_expiry (0.07s)
+    --- PASS: TestSitePreviewsIntegration/late_failure_rolls_back_snapshot_context_requests_and_events (0.01s)
+    --- PASS: TestSitePreviewsIntegration/concurrent_edit_serializes_before_guarded_queue (0.06s)
+    --- PASS: TestSitePreviewsIntegration/archive_and_blocking_resolution (0.03s)
+=== RUN   TestPublicationActivationIntegration
+--- PASS: TestPublicationActivationIntegration (0.39s)
+PASS
+ok  	github.com/jacktea/DocFabric/backend/internal/server	4.770s
+
+PASS: 42 live Publication manifests validate against the frozen Publication V1 schema and snapshot-integrity checks.
+PASS: 1720 actual HTTP responses (1600 predecessor + 120 joint) validated against formal OpenAPI schemas and headers; all 82 operations covered.
+PASS: 671 live Core events and paired audits validate against formal V1 schemas; all 29 source kinds and 38 mutation operations covered; envelope columns and exact immutable Revision/Asset/Snippet sources match.
+
+EXIT=0

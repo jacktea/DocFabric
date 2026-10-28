@@ -1,0 +1,10 @@
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+command=pnpm codegen
+startedAt=2026-10-28T14:16:27.630349+00:00
+
+> @docfabric/workspace@ codegen /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/api-codegen.mjs write
+
+Codegen write: 0.20.0, 82 operations, Go interface / TS paths / manifest reproducible
+
+EXIT=0

@@ -1,0 +1,36 @@
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+command=pnpm core:integration
+startedAt=2026-10-28T14:21:47.885038+00:00
+
+> @docfabric/workspace@ core:integration /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/core-integration.mjs
+
+PASS: P0 prefix 1..4 → all 24 delivered versions upgrade preserves pre-existing identities, explicit grants and default inheritance; migration replay passes.
+PASS: disposable RustFS (pinned digest) healthy at http://127.0.0.1:33715; isolated bucket docfabric-core-integration, prefix core-integration/.
+PASS: actual identity-bootstrap CLI commits user, organization, explicit membership and hashed random credential; token omitted from logs.
+FAIL	github.com/jacktea/DocFabric/backend/internal/server [build failed]
+FAIL
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: # github.com/jacktea/DocFabric/backend/internal/server [github.com/jacktea/DocFabric/backend/internal/server.test]
+internal/server/zz_publication_activation_integration_test.go:17:2: "time" imported and not used
+
+
+1 !== 0
+
+    at file:///Users/xiaogang/github/jacktea/DocFabric/scripts/core-integration.mjs:231:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.12.0
+ ELIFECYCLE  Command failed with exit code 1.
+
+EXIT=1

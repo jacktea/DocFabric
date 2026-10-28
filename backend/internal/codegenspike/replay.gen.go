@@ -9,6 +9,138 @@ import (
 
 var _ coreapi.StrictServerInterface = (*Server)(nil)
 
+func (s *Server) CreateSiteActivationBuild(ctx context.Context, request coreapi.CreateSiteActivationBuildRequestObject) (coreapi.CreateSiteActivationBuildResponseObject, error) {
+	e, err := prepare(ctx, "createSiteActivationBuild", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateSiteActivationBuild201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateSiteActivationBuild400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateSiteActivationBuild401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateSiteActivationBuild403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateSiteActivationBuild404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateSiteActivationBuild409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateSiteActivationBuild422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.CreateSiteActivationBuild503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetSiteActivationComparison(ctx context.Context, request coreapi.GetSiteActivationComparisonRequestObject) (coreapi.GetSiteActivationComparisonResponseObject, error) {
+	e, err := prepare(ctx, "getSiteActivationComparison", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetSiteActivationComparison200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetSiteActivationComparison400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetSiteActivationComparison401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetSiteActivationComparison403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetSiteActivationComparison404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.GetSiteActivationComparison409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetSiteActivationComparison422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.GetSiteActivationComparison503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ActivateSitePublication(ctx context.Context, request coreapi.ActivateSitePublicationRequestObject) (coreapi.ActivateSitePublicationResponseObject, error) {
+	e, err := prepare(ctx, "activateSitePublication", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.ActivateSitePublication201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ActivateSitePublication400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ActivateSitePublication401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ActivateSitePublication403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ActivateSitePublication404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ActivateSitePublication409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ActivateSitePublication422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.ActivateSitePublication503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ResolveSiteThemeV2(ctx context.Context, request coreapi.ResolveSiteThemeV2RequestObject) (coreapi.ResolveSiteThemeV2ResponseObject, error) {
+	e, err := prepare(ctx, "resolveSiteThemeV2", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ResolveSiteThemeV2200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ResolveSiteThemeV2400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ResolveSiteThemeV2401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ResolveSiteThemeV2403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ResolveSiteThemeV2404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ResolveSiteThemeV2409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ResolveSiteThemeV2422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.ResolveSiteThemeV2503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
 func (s *Server) ListSites(ctx context.Context, request coreapi.ListSitesRequestObject) (coreapi.ListSitesResponseObject, error) {
 	e, err := prepare(ctx, "listSites", request)
 	if err != nil {

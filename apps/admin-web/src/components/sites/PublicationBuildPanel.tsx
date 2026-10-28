@@ -4,12 +4,14 @@ import type {
   SiteService,
 } from "../../services/siteService.ts";
 
+import { PublicationActivationPanel } from "./PublicationActivationPanel.tsx";
+
 const labels: Record<PublicationBuild["state"], string> = {
   queued: "排队中",
   resolving: "解析固定快照",
   validating: "验证固定资源",
   building: "构建候选制品",
-  succeeded: "构建成功 · 待激活",
+  succeeded: "构建成功 · 请核对激活状态",
   failed: "构建失败",
 };
 const warnings: Record<string, string> = {
@@ -41,20 +43,27 @@ export function PublicationBuildPanel({
   publicationId,
   client,
   archived,
+  onActivated,
 }: {
   siteId: string;
   publicationId: string;
   client: SiteService;
   archived: boolean;
+  onActivated: () => void;
 }) {
   const [items, setItems] = useState<PublicationBuild[]>([]),
     [selected, setSelected] = useState<string | null>(null),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<Error | null>(null);
+  const [autoActivate, setAutoActivate] = useState(false);
   const alive = useRef(true),
     generation = useRef(0),
-    requestKey = useRef<{ retryOf: string | null; key: string } | null>(null),
+    requestKey = useRef<{
+      retryOf: string | null;
+      autoActivate: boolean;
+      key: string;
+    } | null>(null),
     refresh = useRef<HTMLButtonElement>(null);
   const load = useCallback(async () => {
     const n = ++generation.current;
@@ -63,6 +72,7 @@ export function PublicationBuildPanel({
       if (alive.current && n === generation.current) {
         setItems(next);
         setError(null);
+        if (next.some((x) => x.state === "succeeded")) onActivated();
       }
     } catch (e) {
       if (alive.current && n === generation.current)
@@ -88,14 +98,23 @@ export function PublicationBuildPanel({
   const queue = async (retryOf: string | null) => {
     setBusy(true);
     setError(null);
-    if (!requestKey.current || requestKey.current.retryOf !== retryOf)
-      requestKey.current = { retryOf, key: `build-${crypto.randomUUID()}` };
+    if (
+      !requestKey.current ||
+      requestKey.current.retryOf !== retryOf ||
+      requestKey.current.autoActivate !== autoActivate
+    )
+      requestKey.current = {
+        retryOf,
+        autoActivate,
+        key: `build-${crypto.randomUUID()}`,
+      };
     try {
-      const result = await client.createBuild(
+      const result = await client.createActivationBuild(
         siteId,
         publicationId,
         requestKey.current.key,
         retryOf,
+        autoActivate,
       );
       if (!alive.current) return;
       requestKey.current = null;
@@ -165,6 +184,17 @@ export function PublicationBuildPanel({
           </button>
         </div>
       </div>
+      <label className="flex items-start gap-2 text-sm text-slate-700">
+        <input
+          type="checkbox"
+          checked={autoActivate}
+          disabled={busy || archived}
+          onChange={(e) => setAutoActivate(e.target.checked)}
+        />
+        <span>
+          本次构建成功且无告警时自动激活（须在排队前选择；含告警保留候选等待确认）
+        </span>
+      </label>
       {error ? (
         <div
           role="alert"
@@ -262,6 +292,16 @@ export function PublicationBuildPanel({
                   </button>
                 </div>
               ) : null}
+              {current.state === "succeeded" ? (
+                <PublicationActivationPanel
+                  key={current.buildId}
+                  siteId={siteId}
+                  build={current}
+                  client={client}
+                  disabled={archived}
+                  onActivated={onActivated}
+                />
+              ) : null}
               {current.artifact ? (
                 <div className="space-y-2 rounded-lg bg-emerald-50 p-3">
                   <p className="text-sm text-emerald-800">
@@ -279,7 +319,7 @@ export function PublicationBuildPanel({
                     下载候选制品
                   </button>
                   <p className="text-xs text-slate-500">
-                    制品包含固定快照与依赖资源；预览与激活将在后续流程开放。
+                    制品包含固定快照与依赖资源；可在下方比较后显式激活。
                   </p>
                 </div>
               ) : null}

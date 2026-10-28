@@ -4,6 +4,8 @@ Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此�
 
 ## 当前入口
 
+2026-10-28：按 T008 专用交接执行 P3-T008，直接依赖 P2-EXIT/T006/T007/T011 的 Done 证据已核对。规格完成执行细化；实时状态以 registry 为准。P3-T009/P3-T010 仅作为后续候选，不自动执行。
+
 2026-10-27：P3-T011 已认领执行（Owner ZCode (GLM-5.3-Flash)，基线 `b1c6b78`）——公开访问与 Audience 风险确认，OpenAPI 0.19.0 / 78 操作，迁移 0023（23 份 / 62 表）。完成后 T008 的全部依赖（T006、T007、T011）即满足。以下初始 Ready 说明为任务包创建时的历史背景，实时状态以注册表为准。
 
 2026-10-27：P3-T007 已 Done / self_review_passed；下一候选为 P3-T011（依赖 P2-EXIT/T001/T002 已完成，仍须逐项授权与 execution 细化）。P3-T008 尚依赖 Planned 的 T011，不能提前开工。以下初始 Ready 说明为任务包创建时的历史背景，实时状态以注册表为准。
@@ -97,7 +99,7 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 | [P3-T005](phase-3/P3-T005.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T002](phase-3/P3-T002.md), [P3-T003](phase-3/P3-T003.md), [P3-T004](phase-3/P3-T004.md) |
 | [P3-T006](phase-3/P3-T006.md) | 3 | execution | [P2-EXIT](GATES.md#p2-exit), [P3-T005](phase-3/P3-T005.md) |
 | [P3-T007](phase-3/P3-T007.md) | 3 | execution | [P2-EXIT](GATES.md#p2-exit), [P3-T005](phase-3/P3-T005.md) |
-| [P3-T008](phase-3/P3-T008.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T006](phase-3/P3-T006.md), [P3-T007](phase-3/P3-T007.md), [P3-T011](phase-3/P3-T011.md) |
+| [P3-T008](phase-3/P3-T008.md) | 3 | execution | [P2-EXIT](GATES.md#p2-exit), [P3-T006](phase-3/P3-T006.md), [P3-T007](phase-3/P3-T007.md), [P3-T011](phase-3/P3-T011.md) |
 | [P3-T009](phase-3/P3-T009.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T008](phase-3/P3-T008.md) |
 | [P3-T010](phase-3/P3-T010.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T004](phase-3/P3-T004.md), [P3-T005](phase-3/P3-T005.md) |
 | [P3-T011](phase-3/P3-T011.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md), [P3-T002](phase-3/P3-T002.md) |

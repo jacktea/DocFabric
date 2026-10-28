@@ -113,3 +113,5 @@ Follow-ups
 - [ADR-023 — Outbox Publication build candidates](ADR-023-publication-build-candidates.md)（P3-T006）
 
 - [ADR-024 — Authenticated Site draft previews and expiry](ADR-024-site-draft-preview.md)
+
+- [ADR-026 — Exact Publication activation and queue-time automatic intent](ADR-026-publication-activation.md)（P3-T008）

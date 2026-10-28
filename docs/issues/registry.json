@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-10-27",
+  "updated_at": "2026-10-29",
   "scope": "Phase 2 fast-forward merged and main pushed to f38fa437e92bf12bde30180accd355ad0681c6c8 with user authorization on 2026-10-23. Shared codex/phase-3-publishing: P3-T001 Done / self_review_passed (self-review, not independent review), remaining Phase 3 Issues untouched; P3-EXIT not executed. P3-T001 changes remain local; no deployment. 2026-10-23: user field report registered as post-gate remediation batch P2-E05 / P2-T016..P2-T021 (Planned, execution specs with verified root causes); P3-T002 now depends on the batch, so no Phase 3 task starts before it is Done. 2026-10-24: second user field report registered as post-gate remediation batch P2-E06 / P2-T022..P2-T023 (Planned, execution specs with verified root causes: revision full-text read-only view missing, review back button double arrow); this batch does not gate Phase 3.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
@@ -1069,11 +1069,11 @@
       "phase": 3,
       "epic": "P3-E02",
       "title": "显式激活与无告警自动激活",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Review",
+      "specification": "execution",
       "depends_on": ["P2-EXIT", "P3-T006", "P3-T007", "P3-T011"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex (GPT-6)",
+      "review": "self_review_pending",
       "path": "phase-3/P3-T008.md"
     },
     {

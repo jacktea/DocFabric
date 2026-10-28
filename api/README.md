@@ -1,5 +1,7 @@
 # API Contracts
 
+P3-T008 current delivery: **OpenAPI 0.20.0 / 52 paths / 82 operations**, **254 cases / 641 exchanges / 41 sequences**. Four additive operations provide exact successful-candidate comparison/confirmed activation, immutable queue-time auto intent and versioned full active theme. Historical paths/schemas/fixture prefixes remain unchanged; the predecessor actually has 49 paths (the handoff reported 47). See [ADR-026](../docs/adr/ADR-026-publication-activation.md), [protocol](PROTOCOL.md) and [evidence](../docs/issues/evidence/P3-T008.md). Historical notes below describe their own versions.
+
 P3-T002 current HTTP delivery: **OpenAPI 0.13.0, 34 paths / 59 operations**; **185 cases / 479 exchanges / 39 sequences**. Three Site source operations add draft Space/Collection content sources with identity-deduplicated, archived-Space-excluded, exact-approval Locale resolution previews. Seven Site operations implement unified identity, one-time template initialization, independent draft settings, owner governance and at most three atomic Project overview pins. All predecessor fixture entries/sequences are structurally preserved. Publication construction/activation is outside this change. See [ADR-020](../docs/adr/ADR-020-site-draft-governance.md) and [Site protocol](PROTOCOL.md#p3-t001-site-drafts-and-overview-pins). Historical delivery notes below describe their original versions.
 
 P1-T011 adds the separate private [Core Events V1](events/README.md) JSON Schema

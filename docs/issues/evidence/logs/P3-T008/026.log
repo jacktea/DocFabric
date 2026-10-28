@@ -1,0 +1,9 @@
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+command=pnpm exec prettier --write README.md api/README.md docs/issues/registry.json && node docs/issues/evidence/P3-T008-audit.mjs && git diff --check
+startedAt=2026-10-28T23:50:30.510576+00:00
+README.md 54ms (unchanged)
+api/README.md 22ms (unchanged)
+docs/issues/registry.json 35ms (unchanged)
+{"cwd":"/Users/xiaogang/github/jacktea/DocFabric","baseline":"9df9e5a2fa822fe484e6764f55c5d37ae84d4bce","status":"Review","review":"self_review_pending","changedFiles":63,"protectedFiles":1440,"otherIssuesPreserved":101,"gatesPreserved":9,"historicalMigrationsPreserved":23,"totalMigrations":24,"operations":82,"paths":52}
+
+EXIT=0

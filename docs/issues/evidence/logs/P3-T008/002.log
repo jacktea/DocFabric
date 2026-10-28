@@ -1,0 +1,19 @@
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+command=pnpm codegen && gofmt -w backend/internal/core/publication_activation.go backend/internal/core/core.go backend/internal/core/projects.go backend/internal/core/projects_http.go backend/internal/worker/publication_builds.go && cd backend && go test ./internal/core ./internal/worker ./internal/server
+startedAt=2026-10-28T14:18:41.361286+00:00
+
+> @docfabric/workspace@ codegen /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/api-codegen.mjs write
+
+Codegen write: 0.20.0, 82 operations, Go interface / TS paths / manifest reproducible
+# github.com/jacktea/DocFabric/backend/internal/core
+internal/core/core.go:329:9: cannot use a.projectOperation(ctx, "publication-activation-compare", r.SiteId, r.BuildId) (value of type *projectResponse) as coreapi.GetSiteActivationComparisonResponseObject value in return statement: *projectResponse does not implement coreapi.GetSiteActivationComparisonResponseObject (missing method VisitGetSiteActivationComparisonResponse)
+internal/core/core.go:332:9: cannot use a.projectOperation(ctx, "publication-activate", r.SiteId, r.BuildId) (value of type *projectResponse) as coreapi.ActivateSitePublicationResponseObject value in return statement: *projectResponse does not implement coreapi.ActivateSitePublicationResponseObject (missing method VisitActivateSitePublicationResponse)
+internal/core/core.go:335:9: cannot use a.projectOperation(ctx, "publication-activation-build", r.SiteId, r.PublicationId) (value of type *projectResponse) as coreapi.CreateSiteActivationBuildResponseObject value in return statement: *projectResponse does not implement coreapi.CreateSiteActivationBuildResponseObject (missing method VisitCreateSiteActivationBuildResponse)
+internal/core/core.go:338:9: cannot use a.projectOperation(ctx, "site-theme-resolve-v2", r.SiteId, r) (value of type *projectResponse) as coreapi.ResolveSiteThemeV2ResponseObject value in return statement: *projectResponse does not implement coreapi.ResolveSiteThemeV2ResponseObject (missing method VisitResolveSiteThemeV2Response)
+FAIL	github.com/jacktea/DocFabric/backend/internal/core [build failed]
+FAIL	github.com/jacktea/DocFabric/backend/internal/worker [build failed]
+FAIL	github.com/jacktea/DocFabric/backend/internal/server [build failed]
+FAIL
+
+EXIT=1

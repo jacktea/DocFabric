@@ -1,0 +1,74 @@
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+command=pnpm codegen && pnpm --filter @docfabric/core-client build && pnpm --dir apps/admin-web build && gofmt -w backend/internal/server/zz_publication_activation_integration_test.go && pnpm core:integration
+startedAt=2026-10-28T14:21:23.463979+00:00
+
+> @docfabric/workspace@ codegen /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/api-codegen.mjs write
+
+Codegen write: 0.20.0, 82 operations, Go interface / TS paths / manifest reproducible
+
+> @docfabric/core-client@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/packages/core-client
+> tsc
+
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+vite v6.2.0 building for production...
+transforming...
+✓ 159 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                   0.98 kB │ gzip:   0.52 kB
+dist/assets/editor-C5Xu78xF.css                   9.46 kB │ gzip:   2.89 kB
+dist/assets/index-CdFIWqUm.css                   53.90 kB │ gzip:   9.59 kB
+dist/assets/EditorDialog-CCrDxjUh.js              0.74 kB │ gzip:   0.50 kB
+dist/assets/siteService-BM2M7656.js               5.41 kB │ gzip:   1.96 kB
+dist/assets/projectAdminService-CysWJhqd.js       8.73 kB │ gzip:   3.28 kB
+dist/assets/ProjectSettingsView-FkI_fFL7.js      13.83 kB │ gzip:   4.80 kB
+dist/assets/VersionManagementView-CzgPoRia.js    16.46 kB │ gzip:   5.80 kB
+dist/assets/ProjectOverviewView-D4OiCESr.js      16.67 kB │ gzip:   5.90 kB
+dist/assets/MembersPermissionsView-BV9i_dfb.js   17.40 kB │ gzip:   6.29 kB
+dist/assets/SnippetEditorView-DqOYTkdN.js        18.46 kB │ gzip:   6.43 kB
+dist/assets/SnippetManagementView-DD2CvTO0.js    22.62 kB │ gzip:   7.39 kB
+dist/assets/SiteManagementView-1MdI2lTT.js      102.72 kB │ gzip:  31.65 kB
+dist/assets/DocumentEditor-Gi7BqNWG.js          126.37 kB │ gzip:  38.27 kB
+dist/assets/editor-DvRH9d6Q.js                  472.47 kB │ gzip: 116.32 kB
+dist/assets/index-BuQwhpSV.js                   535.69 kB │ gzip: 149.76 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.58s
+
+> @docfabric/workspace@ core:integration /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/core-integration.mjs
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: NOTICE:  relation "schema_migrations" already exists, skipping
+ERROR:  syntax error at end of input
+LINE 9: ...queued' OR NEW.status<>CASE WHEN NEW.auto_activate THEN 'pen...
+                                                             ^
+
+
+3 !== 0
+
+    at docker (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/core-integration.mjs:23:10)
+    at query (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/core-integration.mjs:28:10)
+    at file:///Users/xiaogang/github/jacktea/DocFabric/scripts/core-integration.mjs:100:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 3,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.12.0
+ ELIFECYCLE  Command failed with exit code 1.
+
+EXIT=1

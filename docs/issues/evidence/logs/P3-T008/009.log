@@ -1,0 +1,171 @@
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+command=pnpm toolchain:check && pnpm test && pnpm validate-contracts
+startedAt=2026-10-28T14:24:23.923425+00:00
+
+> @docfabric/workspace@ toolchain:check /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/toolchain.mjs versions
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+
+> @docfabric/workspace@ test /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/toolchain.mjs test
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN node --test /Users/xiaogang/github/jacktea/DocFabric/scripts/api-codegen.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/api-protocol.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/contract-compatibility.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/core-events-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/db-migrate.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-migration.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-validator.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/openapi-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-fixture.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/toolchain.test.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Codegen check: 0.20.0, 82 operations, Go interface / TS paths / manifest reproducible
+✔ KDoc relocation retains every definition/assertion; stale generation and missing input fail (1676.981416ms)
+✖ TS fetch client and generated Go strict HTTP binding preserve complete shared exchanges (3.271292ms)
+✔ Document filters cannot certify a success outside the selected Space or Collection (920.33975ms)
+✖ complete protocol exchanges and sequences preserve inputs and reject unsafe output (1249.537709ms)
+✖ protocol unknown expectations, missing failures, duplicate IDs and extra input cannot bypass validation (873.438042ms)
+✔ one write version, case-insensitive header fields, strict conditions and cursor limits (319.405375ms)
+Publication KDoc: 69 TS/Go validation + migration comparisons
+✔ Publication KDoc bodies and corrupted versions agree in TS/Go validation and migration (1523.962625ms)
+✔ Renderer consumes the complete Publication oracle and selects exact dependencies despite newer decoys (99.374417ms)
+Cross-contract HTTP: 21 complete exchanges (Publication bodies + four conflict contexts); fixture-only
+✔ Publication bodies survive generated TS client / Go strict binding; conflict recovery context survives the wire (5544.981125ms)
+✔ private event/audit contract rejects secrets, incomplete identities and unsupported versions (75.408208ms)
+✔ migration inputs reject missing/unowned/empty/transaction-control SQL (2.289041ms)
+✔ migration plan discovers exact files and uses version/checksum transaction guards (10.262625ms)
+KDoc valid.json: expected valid, confirmed
+KDoc invalid.json: expected invalid, confirmed
+KDoc V1: strict 2020-12 schema compiled; minimal examples checked.
+✔ strict schema compiles and committed positive/negative examples are checked (88.743917ms)
+✔ all 30 planned node kinds work in their actual parent contexts (26.286916ms)
+✔ all seven marks accept explicit text; unsupported marks/attrs/unsafe links fail (1.61025ms)
+✔ root/body metadata, unknown properties, raw HTML and illegal parents fail closed (2.398583ms)
+✔ every block definition requires an ID and a closed property set (0.8935ms)
+✔ image AltText omission, empty override and exact override remain distinct; storage URLs/versions are rejected (0.392959ms)
+✔ references require IDs, snippet exact integer revision and no caller approval claim (0.606917ms)
+✔ embeds accept only enumerated providers and resource IDs, never arbitrary URLs/HTML (0.342333ms)
+KDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.
+✔ migration constant matches formal schema and configuration drift fails closed (75.302416ms)
+✔ shared migration fixture pins exact status, output, issues and input purity on both ends (802.9545ms)
+✔ all 49 validator fixtures keep diagnostics or preserve every current JSON value (4942.18ms)
+✔ current output has no mutable aliases to source even deep inside marks/attrs (136.872ms)
+✔ missing, empty or duplicate migration fixtures cannot become green evidence (29.110584ms)
+✔ shared fixture matrix matches cases.json on the TS side (3259.568209ms)
+✔ baseline fixtures keep their planned verdicts (297.663875ms)
+✔ duplicate block IDs locate every repeat occurrence (15.774708ms)
+✔ structure failures suppress the semantic layer and locate problems (101.676375ms)
+✔ oneOf noise reduction keeps the discriminated branch's errors (92.659959ms)
+✔ unknown fixture files cannot silently join the matrix (15.662042ms)
+✔ paths sort by numeric segments then content order (0.170542ms)
+✔ Go validator reproduces every TS verdict and issue exactly (2301.997ms)
+✖ real OpenAPI validator, local KDoc reference and all 254 request/response cases (839.684458ms)
+✔ real validator rejects malformed OAS metadata and unresolved formal refs (223.459083ms)
+✔ route, auth failure and strict schema drift fail closed (362.587417ms)
+✔ fixture expectations, coverage and identities cannot silently drift (810.732333ms)
+✔ API embeds the complete existing KDoc acceptance language without a private copy (4311.301875ms)
+Publication valid: valid
+Publication fallback: valid
+Publication invalid: invalid
+Publication invalid-reference: invalid
+✔ Publication strict 2020-12 plus fixed examples and KDoc external ref compile offline (124.620625ms)
+✔ Manifest rejects mutable lifecycle state, unsafe theme/resource and floating dependencies (101.557333ms)
+✔ Locale outputs and hidden warnings cannot silently represent a translation (10.735291ms)
+✔ Project FAQ/API independence, single-Space identities, archive exclusion and Audience/access boundary (15.207792ms)
+✔ Snapshot identities, routes, navigation, resource metadata and nested KDoc are checked (14.021583ms)
+✔ Every body reference has one matching exact binding and preserves effective AltText (27.395166ms)
+✔ Publication diagnostic pointers retain KDoc escaping and numeric/UTF-8 ordering (0.670625ms)
+✔ AirPLM three complete offline packages reproduce exact expected inputs and warnings (522.217792ms)
+✔ all AirPLM embedded KDoc bodies retain exact TS/Go validator agreement (361.022541ms)
+✔ fixture validation fails for missing inputs, altered bytes, wrong expectations and orphan content (832.764542ms)
+✔ empty/duplicate indexes, traversal and symlinks cannot bypass fixture ownership (236.492625ms)
+RUN /Users/xiaogang/.nvm/versions/node/v24.12.0/bin/node -e process.exit(7) (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-lNoUe2)
+RUN /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-lNoUe2/missing-executable  (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-lNoUe2)
+✔ metadata-only workspace reports build and contracts as not applicable (2.856833ms)
+✔ new contract content cannot silently retain the bootstrap skip (5.511916ms)
+✔ KDoc checks dispatch only with every real input; new contracts cannot piggyback (80.578166ms)
+✔ workspace source without manifest and packages missing checks fail closed (2.587ms)
+✔ CI workflow stays inside the root lint/format scope (0.417ms)
+✔ Go source activates actual formatter, vet, test and build commands (1.554334ms)
+✔ command failures propagate and prevent subsequent commands (37.267917ms)
+✔ runtime version drift is rejected (1.006542ms)
+✔ missing toolchain tests and unknown actions cannot succeed (0.391166ms)
+ℹ tests 58
+ℹ suites 0
+ℹ pass 54
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7457.307125
+
+✖ failing tests:
+
+test at scripts/api-codegen.test.mjs:108:1
+✖ TS fetch client and generated Go strict HTTP binding preserve complete shared exchanges (3.271292ms)
+  AssertionError [ERR_ASSERTION]: createSiteActivationBuild
+      at TestContext.<anonymous> (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/api-codegen.test.mjs:141:7)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/api-protocol.test.mjs:47:1
+✖ complete protocol exchanges and sequences preserve inputs and reject unsafe output (1249.537709ms)
+  AssertionError [ERR_ASSERTION]: Missing protocol error fixture createSiteActivationBuild:400
+      at checkProtocolCases (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/api-protocol.mjs:807:7)
+      at TestContext.<anonymous> (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/api-protocol.test.mjs:51:18)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/api-protocol.test.mjs:101:1
+✖ protocol unknown expectations, missing failures, duplicate IDs and extra input cannot bypass validation (873.438042ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Missing protocol error fixture updateDocument:412/. Input:
+  
+  'AssertionError [ERR_ASSERTION]: Missing protocol error fixture createSiteActivationBuild:400'
+  
+      at TestContext.<anonymous> (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/api-protocol.test.mjs:113:10)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: AssertionError [ERR_ASSERTION]: Missing protocol error fixture createSiteActivationBuild:400
+        at checkProtocolCases (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/api-protocol.mjs:807:7)
+        at file:///Users/xiaogang/github/jacktea/DocFabric/scripts/api-protocol.test.mjs:114:11
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/api-protocol.test.mjs:113:10)
+        at async Test.run (node:internal/test_runner/test:1113:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:788:7),
+    expected: /Missing protocol error fixture updateDocument:412/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at scripts/openapi-contract.test.mjs:19:1
+✖ real OpenAPI validator, local KDoc reference and all 254 request/response cases (839.684458ms)
+  AssertionError [ERR_ASSERTION]: Missing success fixture createSiteActivationBuild:request
+      at checkCases (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/openapi-contract.mjs:457:7)
+      at checkOpenAPI (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/openapi-contract.mjs:479:18)
+      at async TestContext.<anonymous> (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/openapi-contract.test.mjs:20:18)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+EXIT=1

@@ -74,7 +74,10 @@
         "publication-snapshot-create",
         "publication-build-create",
         "site-preview-create",
-        "site-audience-confirm"
+        "site-audience-confirm",
+        "publication-activate",
+        "publication-auto-activate",
+        "publication-build-intent"
       ]
     },
     "occurredAt": {
@@ -116,7 +119,9 @@
             "publication_snapshot",
             "publication_build",
             "site_preview",
-            "site_audience_confirmation"
+            "site_audience_confirmation",
+            "publication_activation",
+            "publication_build_intent"
           ]
         },
         "id": {

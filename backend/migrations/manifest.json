@@ -24,6 +24,7 @@
     "0020_publication_snapshots.sql",
     "0021_publication_builds.sql",
     "0022_site_previews.sql",
-    "0023_site_audience_confirmations.sql"
+    "0023_site_audience_confirmations.sql",
+    "0024_publication_activation.sql"
   ]
 }

@@ -16,6 +16,8 @@ export type SiteNavigationResolution = Schemas["SiteNavigationResolution"];
 export type SiteTheme = Schemas["SiteTheme"];
 export type ThemeTokenOverrides = Schemas["ThemeTokenOverrides"];
 export type SiteThemeResolution = Schemas["SiteThemeResolution"];
+export type ActivationComparison = Schemas["ActivationComparison"];
+export type PublicationActivation = Schemas["PublicationActivation"];
 export type PublicationBuild = Schemas["PublicationBuild"];
 export type PublicationBuildContent = Schemas["PublicationBuildContent"];
 export type PublicationSnapshot = Schemas["PublicationSnapshot"];
@@ -109,6 +111,23 @@ export interface SiteService {
     key: string,
     retryOf: string | null,
   ): Promise<Tagged<PublicationBuild>>;
+  activationComparison(
+    siteId: string,
+    buildId: string,
+  ): Promise<Tagged<ActivationComparison>>;
+  activate(
+    siteId: string,
+    buildId: string,
+    comparisonToken: string,
+    key: string,
+  ): Promise<Tagged<PublicationActivation>>;
+  createActivationBuild(
+    siteId: string,
+    publicationId: string,
+    key: string,
+    retryOf: string | null,
+    autoActivate: boolean,
+  ): Promise<Tagged<PublicationBuild>>;
   build(siteId: string, buildId: string): Promise<Tagged<PublicationBuild>>;
   buildContent(
     siteId: string,
@@ -174,6 +193,10 @@ export class HttpSiteService implements SiteService {
           errors?: { pointer: string; code: string }[];
         };
         if (problem.code) Object.assign(error, { code: problem.code });
+        if (problem.code === "ACTIVATION_CONFLICT")
+          error.message = "线上候选已变化，请重新比较后确认激活。";
+        if (problem.code === "BUILD_NOT_READY")
+          error.message = "构建尚未成功，不能激活此候选。";
         if (problem.code === "PREVIEW_STALE")
           error.message = "预览已过期，请重新解析并预览。";
         if (problem.errors?.length)
@@ -312,7 +335,7 @@ export class HttpSiteService implements SiteService {
   }
   themeResolution(id: string) {
     return this.request<SiteThemeResolution>(
-      `/sites/${encodeURIComponent(id)}/theme/resolution`,
+      `/sites/${encodeURIComponent(id)}/theme/resolution-v2`,
     );
   }
   publications(id: string) {
@@ -348,6 +371,33 @@ export class HttpSiteService implements SiteService {
       `/sites/${encodeURIComponent(site)}/publications/${encodeURIComponent(publication)}/builds`,
       "POST",
       { retryOf },
+      { "Idempotency-Key": key },
+    );
+  }
+  activationComparison(site: string, build: string) {
+    return this.request<ActivationComparison>(
+      `/sites/${encodeURIComponent(site)}/builds/${encodeURIComponent(build)}/activation`,
+    );
+  }
+  activate(site: string, build: string, comparisonToken: string, key: string) {
+    return this.request<PublicationActivation>(
+      `/sites/${encodeURIComponent(site)}/builds/${encodeURIComponent(build)}/activation`,
+      "POST",
+      { comparisonToken, confirmed: true },
+      { "Idempotency-Key": key },
+    );
+  }
+  createActivationBuild(
+    site: string,
+    publication: string,
+    key: string,
+    retryOf: string | null,
+    autoActivate: boolean,
+  ) {
+    return this.request<PublicationBuild>(
+      `/sites/${encodeURIComponent(site)}/publications/${encodeURIComponent(publication)}/builds-with-activation`,
+      "POST",
+      { retryOf, autoActivate },
       { "Idempotency-Key": key },
     );
   }
