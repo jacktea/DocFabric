@@ -271,5 +271,40 @@
     "startedAt": "2026-10-27T23:49:34+00:00",
     "exitCode": 1,
     "log": "docs/issues/evidence/logs/P3-T011/039.log"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-28T08:00:26+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T011/040.log"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-28T08:00:47+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T011/041.log"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-28T08:00:58+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T011/042.log"
+  },
+  {
+    "command": "node docs/issues/evidence/P3-T011-audit.mjs && git diff --check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-28T08:00:59+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T011/043.log"
+  },
+  {
+    "command": "node docs/issues/evidence/P3-T011-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-28T08:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T011/044.log"
   }
 ]
