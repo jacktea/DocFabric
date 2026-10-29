@@ -1,3 +1,5 @@
+2026-10-29：P3-T012 归档影响、站点停用与读者访问 **Done / self_review_passed（自审，非独立审查）**（Owner ZCode (GLM-5.3)，基线 `6ef4b61`，候选 `713204e`）。OpenAPI 0.23.0 / 88 操作 / 57 路径：`deactivateSite` 显式停用（管理员/负责人、Project 归档不阻止、24h 重放、no-op 不加行）+ `Site.servingState`；迁移 0026（26 份 / 71 表）；事件 31 来源 / 40 写操作。停用并入公开读取同形 404（先于存储访问，含删制品实测）；停用不冻结编校/构建/激活/回滚；Space 归档排除+告警、归档项目保站且仍可显式停站全部真实复验。core:integration 1860 响应 / 88 操作 / 738 事件，读者脚本 110 交换、admin 浏览器旅程（含 768px）全绿。见 [ADR-029](../../adr/ADR-029-site-deactivation-archive-reader.md) 与 [证据](../evidence/P3-T012.md)。Phase 3 **12/14 Done**；仅准备 T013 交接，未启动。
+
 2026-10-29：P3-T010 公开 Help Center 与文档阅读 **Done / self_review_passed（自审，非独立审查）**（Owner ZCode (GLM-5.3)，基线 `50beb73`，候选 `0440395`）。OpenAPI 0.22.0 / 87 操作 / 56 路径新增两个显式匿名（`security: []`）公开读取操作——精确激活 head + 逐请求完整验制品，缺制品 503、未知/无 head/restricted 同形 404（Phase 7 前守卫）；Astro 真实模式渲染激活 Manifest：首页/文档/递归导航/TOC/PreviousNext/代码复制/表格/显式回退徽标/三档响应式/键盘路径与搜索·FAQ·API·反馈诚实未开放态，内部 ID 零泄露。验证：根六项、四 smoke、core:integration（1821 真实响应 / 87 操作全覆盖 / 61 Manifest 冻结校验 valid / 712 事件配对）、`site-reader-core.mjs`（73 组契约校验交换、9 张截图、激活/回滚一致性与旧制品字节不变）。无新迁移、无新事件。见 [ADR-028](../../adr/ADR-028-public-reader-serving.md) 与 [证据](../evidence/P3-T010.md)。Phase 3 **11/14 Done**；下一候选仅准备 T012 交接，未启动。
 
 2026-10-29：P3-T009 发布历史与历史制品回滚 **Done / self_review_passed（自审，非独立审查）**。候选 `77571b6` 后单独自审修正并复验；85操作/54路径、0025/69表，1794真实响应/700事件、412最终浏览器交换与根检查通过。见 [证据](../evidence/P3-T009.md) 与 [自审](../evidence/P3-T009-review.md)。T010仅准备交接，P3-EXIT未放行。
@@ -6,7 +8,7 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001～P3-T009、P3-T010 及 P3-T011 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**11/14**）；其余任务仍为 outline / Planned，按各次授权逐项执行。状态始终以注册表为准。
+本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001～P3-T012 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**12/14**）；其余任务仍为 outline / Planned，按各次授权逐项执行。状态始终以注册表为准。
 
 2026-10-29：P3-T008 显式/无告警自动激活 **Done / self_review_passed（自审，非独立审查）**。实现 `6e31602`、自审修正 `4d983b9`，提交仅本地。OpenAPI 0.20.0 / 82操作 / 52路径、0024 / 66表、29来源/38写操作；根六项、211前端测试、四smoke、1731真实响应/677事件、358浏览器交换与固定历史保护审计通过。见 [证据](../evidence/P3-T008.md)；仅准备T009交接，不启动下一任务。
 

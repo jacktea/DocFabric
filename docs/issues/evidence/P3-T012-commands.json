@@ -166,5 +166,29 @@
     "exitCode": 0,
     "log": "docs/issues/evidence/logs/P3-T012/016.log",
     "finishedAt": "2026-10-29T22:51:55.621730+08:00"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:57:56.671944+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/022.log",
+    "finishedAt": "2026-10-29T22:57:56.671944+08:00"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:59:03.502023+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/023.log",
+    "finishedAt": "2026-10-29T22:59:03.502023+08:00"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T23:06:05.337897+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/024.log",
+    "finishedAt": "2026-10-29T23:06:05.337897+08:00"
   }
 ]

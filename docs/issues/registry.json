@@ -1117,11 +1117,11 @@
       "phase": 3,
       "epic": "P3-E03",
       "title": "归档影响、站点停用与读者访问",
-      "status": "Review",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-EXIT", "P3-T001", "P3-T006", "P3-T010"],
       "owner": "ZCode (GLM-5.3)",
-      "review": "in_review",
+      "review": "self_review_passed",
       "path": "phase-3/P3-T012.md"
     },
     {

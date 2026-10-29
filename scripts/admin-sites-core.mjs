@@ -2655,6 +2655,12 @@ try {
       await page.getByRole("button", { name: "停用线上服务…" }).isDisabled(),
     );
     await shot12("settings-deactivated");
+    await page.setViewportSize({ width: 768, height: 1000 });
+    await page
+      .getByRole("region", { name: "站点生命周期与在线状态" })
+      .waitFor();
+    await shot12("settings-deactivated-768");
+    await page.setViewportSize({ width: 1440, height: 900 });
     assert.equal(
       query(`SELECT serving_state FROM sites WHERE id='${site.siteId}'`),
       "deactivated",

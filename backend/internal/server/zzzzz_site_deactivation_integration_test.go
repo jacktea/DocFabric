@@ -155,6 +155,16 @@ func TestSiteDeactivationIntegration(t *testing.T) {
 		if e = json.Unmarshal(raw, &decoded); e != nil {
 			t.Fatal(e, string(raw))
 		}
+		operation := ""
+		if strings.HasSuffix(strings.Split(path, "?")[0], "/publication/resources") {
+			operation = "getPublicSitePublicationResource"
+		} else if strings.Contains(path, "/publication") {
+			operation = "getPublicSitePublication"
+		}
+		if operation != "" {
+			capture, _ := json.Marshal(map[string]any{"operationId": operation, "status": response.StatusCode, "input": map[string]any{"headers": map[string]string{"content-type": response.Header.Get("Content-Type"), "cache-control": response.Header.Get("Cache-Control")}, "body": decoded}})
+			t.Logf("LIVE_CONTRACT %s", capture)
+		}
 		return response.StatusCode, decoded
 	}
 	want := func(status int, body map[string]any, wantStatus int, code string) {
@@ -324,6 +334,24 @@ func TestSiteDeactivationIntegration(t *testing.T) {
 	}
 	status, body = publicRequest("/public/sites/" + site + "/publication")
 	want(status, body, 404, "NOT_FOUND")
+
+	// The deactivation gate sits ahead of any storage work: even a missing
+	// artifact answers 404 here instead of disclosing a 503 gap.
+	deactivatedKey := scalar(`SELECT object_key FROM publication_build_artifacts WHERE build_id=$1`, build1)
+	deactivatedOriginal, err := store.Get(ctx, deactivatedKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = store.Delete(ctx, deactivatedKey); err != nil {
+		t.Fatal(err)
+	}
+	status, body = publicRequest("/public/sites/" + site + "/publication")
+	want(status, body, 404, "NOT_FOUND")
+	status, body = publicRequest("/public/sites/" + site + "/publication/resources?path=" + resourcePath)
+	want(status, body, 404, "NOT_FOUND")
+	if err = store.Put(ctx, deactivatedKey, deactivatedOriginal, "application/zip"); err != nil {
+		t.Fatal(err)
+	}
 
 	// ---- Site two: Project archive keeps serving; take-down stays explicit -
 	site2, _ := newSite("Second")
