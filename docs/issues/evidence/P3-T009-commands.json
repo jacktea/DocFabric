@@ -270,5 +270,109 @@
     "exitCode": 0,
     "log": "docs/issues/evidence/logs/P3-T009/034.log",
     "finishedAt": "2026-10-29T02:23:12.583114+00:00"
+  },
+  {
+    "command": "pnpm exec prettier --write apps/admin-web/src/components/sites/SitePublicationTab.tsx apps/admin-web/src/components/sites/PublicationHistoryPanel.tsx scripts/admin-sites-core.mjs scripts/api-protocol.test.mjs && pnpm --dir apps/admin-web build && python3 docs/issues/evidence/P3-T009-browser.py",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:24:45.445190+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/035.log",
+    "finishedAt": "2026-10-29T02:25:59.368765+00:00"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:24:46.497602+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/036.log",
+    "finishedAt": "2026-10-29T02:24:58.761559+00:00"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:24:59.055474+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/037.log",
+    "finishedAt": "2026-10-29T02:25:19.701160+00:00"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:25:20.017844+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/038.log",
+    "finishedAt": "2026-10-29T02:25:28.957063+00:00"
+  },
+  {
+    "command": "python3 docs/issues/evidence/P3-T009-browser.py",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:26:14.969667+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/039.log",
+    "finishedAt": "2026-10-29T02:27:25.057538+00:00"
+  },
+  {
+    "command": "pnpm exec prettier --write apps/admin-web/src/components/sites/SitePublicationTab.tsx scripts/admin-sites-core.mjs && pnpm --dir apps/admin-web build && python3 docs/issues/evidence/P3-T009-browser.py",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:28:29.717572+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/040.log",
+    "finishedAt": "2026-10-29T02:29:44.513787+00:00"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:28:30.764243+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/041.log",
+    "finishedAt": "2026-10-29T02:28:43.106500+00:00"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:28:43.391617+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/042.log",
+    "finishedAt": "2026-10-29T02:29:03.418196+00:00"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:29:03.727474+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/043.log",
+    "finishedAt": "2026-10-29T02:29:12.724036+00:00"
+  },
+  {
+    "command": "pnpm exec prettier --write docs/issues/registry.json && node docs/issues/evidence/P3-T009-audit.mjs && git diff --check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:30:28.032558+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/044.log",
+    "finishedAt": "2026-10-29T02:30:28.709387+00:00"
+  },
+  {
+    "command": "pnpm lint && node docs/issues/evidence/P3-T009-audit.mjs && git diff --check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:31:02.649259+00:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T009/045.log",
+    "finishedAt": "2026-10-29T02:31:14.309654+00:00"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:31:45.827347+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/046.log",
+    "finishedAt": "2026-10-29T02:31:57.145327+00:00"
+  },
+  {
+    "command": "node docs/issues/evidence/P3-T009-audit.mjs && git diff --check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:31:57.418307+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/047.log",
+    "finishedAt": "2026-10-29T02:31:57.754621+00:00"
   }
 ]

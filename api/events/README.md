@@ -1,4 +1,4 @@
-2026-10-29：P3-T009 新增精确发布历史与复用制品回滚（OpenAPI 0.21.0 / 85 操作 / 54 路径；25 迁移 / 69 表；30 事件来源 / 39 写操作），当前验证中。见 [ADR-027](../../docs/adr/ADR-027-publication-history-rollback.md)。未推送、合并或部署，P3-EXIT 未放行。
+2026-10-29：P3-T009 新增精确发布历史与复用制品回滚（OpenAPI 0.21.0 / 85 操作 / 54 路径；25 迁移 / 69 表；30 事件来源 / 39 写操作），**Done / self_review_passed（自审，非独立审查）**。见 [ADR-027](../../docs/adr/ADR-027-publication-history-rollback.md)。未推送、合并或部署，P3-EXIT 未放行。
 
 # Core Events V1 — P1-T011
 

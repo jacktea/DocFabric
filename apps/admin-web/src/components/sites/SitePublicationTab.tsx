@@ -74,8 +74,12 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
     setLoading(true);
     setError(null);
     try {
-      const items = await client.publications(siteId);
+      const [items, current] = await Promise.all([
+        client.publications(siteId),
+        client.get(siteId),
+      ]);
       if (n !== seq.current) return;
+      setActivePublication(current.value.currentPublicationId);
       setSnapshots(items);
       if (items.length > 0) {
         const detail = await client.publication(siteId, items[0].publicationId);
@@ -150,9 +154,21 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
           site.value.lifecycle === "archived"
         }
         onChanged={() => {
+          const n = seq.current;
           void client
             .get(siteId)
-            .then((r) => setActivePublication(r.value.currentPublicationId));
+            .then((r) => {
+              if (n === seq.current && r.value.siteId === siteId)
+                setActivePublication(r.value.currentPublicationId);
+            })
+            .catch(() => {
+              if (n === seq.current)
+                setError(
+                  new Error(
+                    "回滚已完成，但无法刷新快照区的线上指针；请重新加载。",
+                  ),
+                );
+            });
         }}
       />
       <div className="flex flex-wrap items-start justify-between gap-3">

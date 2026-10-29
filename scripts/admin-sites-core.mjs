@@ -2454,9 +2454,20 @@ try {
   await screenshot("rollback-uncertain-response");
   await rollbackTrigger.click();
   assert(await rollbackDialog.getByRole("textbox").isDisabled());
+  // A post-commit Site refresh failure must be handled separately from the
+  // successful rollback, with no unhandled rejection or second transaction.
+  await page.route(`**/api/v1/sites/${site.siteId}`, (route) => route.abort(), {
+    times: 1,
+  });
   await rollbackDialog
     .getByRole("button", { name: "确认回滚", exact: true })
     .click();
+  await page
+    .getByText("回滚已完成，但无法刷新快照区的线上指针；请重新加载。", {
+      exact: true,
+    })
+    .waitFor();
+  await screenshot("rollback-refresh-failure");
   await historyPanel
     .getByText("回滚成功，已复用历史制品并追加切换记录。", { exact: true })
     .waitFor();
@@ -2473,6 +2484,23 @@ try {
     "1",
   );
   await screenshot("rollback-success");
+  await page.getByRole("button", { name: "重试", exact: true }).click();
+  await historyPanel.waitFor();
+  await page.waitForFunction(
+    (expected) =>
+      Array.from(document.querySelectorAll("p")).some(
+        (el) =>
+          el.textContent?.includes("生成不激活") &&
+          el.textContent.includes(expected),
+      ),
+    retainedRiskSnapshot.publicationId,
+  );
+  await page
+    .getByText("回滚已完成，但无法刷新快照区的线上指针；请重新加载。", {
+      exact: true,
+    })
+    .waitFor({ state: "hidden" });
+  await screenshot("rollback-refresh-recovered");
   // Network error UI uses a transport failure; authorization and missing physical
   // artifacts are separately proven against live Core/storage in integration.
   await page.route("**/api/v1/sites/*/history", (route) => route.abort(), {

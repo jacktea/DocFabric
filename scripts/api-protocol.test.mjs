@@ -224,3 +224,29 @@ test("activation comparisons reject mixed or unsuccessful candidates and missing
   theme.response.input.body.activePublicationId = "published";
   assert.equal(validateExchange(api, theme).valid, false);
 });
+
+test("rollback protocol rejects a rebound target, hidden policy delta and unavailable history eligibility", async () => {
+  const api = await loadOpenAPI(),
+    m = matrix();
+  const target = structuredClone(
+    m.entries.find(
+      (/** @type {any} */ e) => e.id === "getSiteRollbackComparison-success",
+    ),
+  );
+  target.response.input.body.targetBuild.buildId = "different-build";
+  assert.equal(validateExchange(api, target).valid, false);
+  const policy = structuredClone(
+    m.entries.find(
+      (/** @type {any} */ e) => e.id === "getSiteRollbackComparison-success",
+    ),
+  );
+  policy.response.input.body.targetPolicy.audiences = ["Customer"];
+  assert.equal(validateExchange(api, policy).valid, false);
+  const history = structuredClone(
+    m.entries.find(
+      (/** @type {any} */ e) => e.id === "listSitePublicationHistory-success",
+    ),
+  );
+  history.response.input.body.items[0].artifactStatus = "unavailable";
+  assert.equal(validateExchange(api, history).valid, false);
+});

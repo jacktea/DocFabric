@@ -1,3 +1,5 @@
+2026-10-29：P3-T009 **Done / self_review_passed（自审，非独立审查）**。候选 `77571b6` → 单独自审修正/最终验收；OpenAPI0.21.0（85操作/54路径）、0025（69表），1794真实HTTP响应/700事件、412最终浏览器交换、根六项与四smoke通过。Phase3 **10/14 Done**；证据/自审/台账见 `docs/issues/evidence/P3-T009*`。下一项仅准备 `docs/issues/handoffs/P3-T010-next-session.md`。提交仅本地，未push/merge/deploy，P3-EXIT未放行。
+
 2026-10-29：P3-T009 实现及真实验证完成，进入Review待候选提交后单独自审。OpenAPI 0.21.0/85操作/54路径、0025/69表，精确历史与复用制品回滚；证据 `docs/issues/evidence/P3-T009.md`。只本地，P3-EXIT未放行。
 
 2026-10-29：P3-T009 发布历史与历史制品回滚已完成开工细化，Ready → In Progress，Owner Codex (GPT-6)，基线 `952a376`；仅本地执行，未放行 P3-EXIT。

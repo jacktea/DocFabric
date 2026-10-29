@@ -1,10 +1,10 @@
-2026-10-29：P3-T009 发布历史与历史制品回滚进入Review；实现/验证见 [证据](../evidence/P3-T009.md)，候选提交后单独自审。T010仅准备交接。
+2026-10-29：P3-T009 发布历史与历史制品回滚 **Done / self_review_passed（自审，非独立审查）**。候选 `77571b6` 后单独自审修正并复验；85操作/54路径、0025/69表，1794真实响应/700事件、412最终浏览器交换与根检查通过。见 [证据](../evidence/P3-T009.md) 与 [自审](../evidence/P3-T009-review.md)。T010仅准备交接，P3-EXIT未放行。
 
 # Phase 3 — Publishing
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001～P3-T008 及 P3-T011 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**9/14**）；其余任务仍为 outline / Planned，按各次授权逐项执行。状态始终以注册表为准。
+本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001～P3-T009 及 P3-T011 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**10/14**）；其余任务仍为 outline / Planned，按各次授权逐项执行。状态始终以注册表为准。
 
 2026-10-29：P3-T008 显式/无告警自动激活 **Done / self_review_passed（自审，非独立审查）**。实现 `6e31602`、自审修正 `4d983b9`，提交仅本地。OpenAPI 0.20.0 / 82操作 / 52路径、0024 / 66表、29来源/38写操作；根六项、211前端测试、四smoke、1731真实响应/677事件、358浏览器交换与固定历史保护审计通过。见 [证据](../evidence/P3-T008.md)；仅准备T009交接，不启动下一任务。
 

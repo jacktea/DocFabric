@@ -79,6 +79,7 @@ export function PublicationHistoryPanel({
   useEffect(() => {
     setHistory(null);
     setBusy(false);
+    setComparing(false);
     setSuccess(false);
     void load();
     return () => {
@@ -129,8 +130,9 @@ export function PublicationHistoryPanel({
       if (!alive.current || n !== generation.current) return;
       setConfirm(false);
       setSuccess(true);
+      setBusy(false);
       await load();
-      onChanged();
+      if (alive.current && generation.current === n + 1) onChanged();
     } catch (e) {
       if (!alive.current || n !== generation.current) return;
       setConfirm(false);
@@ -142,7 +144,7 @@ export function PublicationHistoryPanel({
         pendingBody.current = null;
       }
     } finally {
-      if (alive.current) setBusy(false);
+      if (alive.current && n === generation.current) setBusy(false);
     }
   };
   return (
@@ -170,7 +172,7 @@ export function PublicationHistoryPanel({
           role="alert"
           className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800"
         >
-          {error}。回滚未确认成功；请重新加载比较，核对当前激活制品。
+          {error}。请重新加载比较，核对当前激活制品。
         </p>
       ) : null}
       {success ? (
