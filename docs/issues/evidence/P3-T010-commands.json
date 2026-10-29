@@ -206,5 +206,13 @@
     "exitCode": 0,
     "log": "docs/issues/evidence/logs/P3-T010/026.log",
     "finishedAt": "2026-10-29T07:46:21.309902+00:00"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T10:42:53.158165+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T010/027.log",
+    "finishedAt": "2026-10-29T10:43:06.191390+00:00"
   }
 ]

@@ -22,6 +22,7 @@ const old = (f) =>
 const json = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 const allowed = new Set([
   "README.md",
+  "STATUS.md",
   "api/PROTOCOL.md",
   "api/README.md",
   "api/fixtures/cases.json",
@@ -57,6 +58,7 @@ const allowed = new Set([
   "docs/issues/evidence/P3-T010-run.py",
   "docs/issues/evidence/P3-T010.md",
   "docs/issues/evidence/P3-T010-review.md",
+  "docs/issues/handoffs/P3-T012-next-session.md",
   "docs/issues/phase-3/P3-T010.md",
   "docs/issues/phase-3/README.md",
   "docs/issues/registry.json",
