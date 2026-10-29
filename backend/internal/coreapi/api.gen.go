@@ -20,31 +20,31 @@ import (
 
 // Defines values for ActivationAutoStatus.
 const (
-	Activated    ActivationAutoStatus = "activated"
-	BuildFailed  ActivationAutoStatus = "build_failed"
-	NotRequested ActivationAutoStatus = "not_requested"
-	Pending      ActivationAutoStatus = "pending"
-	Superseded   ActivationAutoStatus = "superseded"
-	Unavailable  ActivationAutoStatus = "unavailable"
-	Warnings     ActivationAutoStatus = "warnings"
+	ActivationAutoStatusActivated    ActivationAutoStatus = "activated"
+	ActivationAutoStatusBuildFailed  ActivationAutoStatus = "build_failed"
+	ActivationAutoStatusNotRequested ActivationAutoStatus = "not_requested"
+	ActivationAutoStatusPending      ActivationAutoStatus = "pending"
+	ActivationAutoStatusSuperseded   ActivationAutoStatus = "superseded"
+	ActivationAutoStatusUnavailable  ActivationAutoStatus = "unavailable"
+	ActivationAutoStatusWarnings     ActivationAutoStatus = "warnings"
 )
 
 // Valid indicates whether the value is a known member of the ActivationAutoStatus enum.
 func (e ActivationAutoStatus) Valid() bool {
 	switch e {
-	case Activated:
+	case ActivationAutoStatusActivated:
 		return true
-	case BuildFailed:
+	case ActivationAutoStatusBuildFailed:
 		return true
-	case NotRequested:
+	case ActivationAutoStatusNotRequested:
 		return true
-	case Pending:
+	case ActivationAutoStatusPending:
 		return true
-	case Superseded:
+	case ActivationAutoStatusSuperseded:
 		return true
-	case Unavailable:
+	case ActivationAutoStatusUnavailable:
 		return true
-	case Warnings:
+	case ActivationAutoStatusWarnings:
 		return true
 	default:
 		return false
@@ -284,13 +284,28 @@ func (e BuildNotReadyProblemType) Valid() bool {
 
 // Defines values for ConfirmActivationConfirmed.
 const (
-	True ConfirmActivationConfirmed = true
+	ConfirmActivationConfirmedTrue ConfirmActivationConfirmed = true
 )
 
 // Valid indicates whether the value is a known member of the ConfirmActivationConfirmed enum.
 func (e ConfirmActivationConfirmed) Valid() bool {
 	switch e {
-	case True:
+	case ConfirmActivationConfirmedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConfirmRollbackConfirmed.
+const (
+	ConfirmRollbackConfirmedTrue ConfirmRollbackConfirmed = true
+)
+
+// Valid indicates whether the value is a known member of the ConfirmRollbackConfirmed enum.
+func (e ConfirmRollbackConfirmed) Valid() bool {
+	switch e {
+	case ConfirmRollbackConfirmedTrue:
 		return true
 	default:
 		return false
@@ -1554,6 +1569,54 @@ func (e PublicationBuildContentMediaType) Valid() bool {
 	}
 }
 
+// Defines values for PublicationHistoryEntryArtifactStatus.
+const (
+	PublicationHistoryEntryArtifactStatusAvailable   PublicationHistoryEntryArtifactStatus = "available"
+	PublicationHistoryEntryArtifactStatusNotBuilt    PublicationHistoryEntryArtifactStatus = "not_built"
+	PublicationHistoryEntryArtifactStatusUnavailable PublicationHistoryEntryArtifactStatus = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the PublicationHistoryEntryArtifactStatus enum.
+func (e PublicationHistoryEntryArtifactStatus) Valid() bool {
+	switch e {
+	case PublicationHistoryEntryArtifactStatusAvailable:
+		return true
+	case PublicationHistoryEntryArtifactStatusNotBuilt:
+		return true
+	case PublicationHistoryEntryArtifactStatusUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationHistoryEntryDisabledReason.
+const (
+	ArtifactUnavailable PublicationHistoryEntryDisabledReason = "artifact_unavailable"
+	Current             PublicationHistoryEntryDisabledReason = "current"
+	LessThannil         PublicationHistoryEntryDisabledReason = "<nil>"
+	NoCurrent           PublicationHistoryEntryDisabledReason = "no_current"
+	NotSucceeded        PublicationHistoryEntryDisabledReason = "not_succeeded"
+)
+
+// Valid indicates whether the value is a known member of the PublicationHistoryEntryDisabledReason enum.
+func (e PublicationHistoryEntryDisabledReason) Valid() bool {
+	switch e {
+	case ArtifactUnavailable:
+		return true
+	case Current:
+		return true
+	case LessThannil:
+		return true
+	case NoCurrent:
+		return true
+	case NotSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ResolvedNavigationNodeKind.
 const (
 	ResolvedNavigationNodeKindCollection ResolvedNavigationNodeKind = "collection"
@@ -1653,6 +1716,48 @@ const (
 func (e ResourcePreconditionProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemResourceConflict:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RollbackPolicyAccessMode.
+const (
+	RollbackPolicyAccessModePublic RollbackPolicyAccessMode = "public"
+)
+
+// Valid indicates whether the value is a known member of the RollbackPolicyAccessMode enum.
+func (e RollbackPolicyAccessMode) Valid() bool {
+	switch e {
+	case RollbackPolicyAccessModePublic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RollbackPolicyAudiences.
+const (
+	RollbackPolicyAudiencesCustomer RollbackPolicyAudiences = "Customer"
+	RollbackPolicyAudiencesInternal RollbackPolicyAudiences = "Internal"
+	RollbackPolicyAudiencesPartner  RollbackPolicyAudiences = "Partner"
+	RollbackPolicyAudiencesPrivate  RollbackPolicyAudiences = "Private"
+	RollbackPolicyAudiencesPublic   RollbackPolicyAudiences = "Public"
+)
+
+// Valid indicates whether the value is a known member of the RollbackPolicyAudiences enum.
+func (e RollbackPolicyAudiences) Valid() bool {
+	switch e {
+	case RollbackPolicyAudiencesCustomer:
+		return true
+	case RollbackPolicyAudiencesInternal:
+		return true
+	case RollbackPolicyAudiencesPartner:
+		return true
+	case RollbackPolicyAudiencesPrivate:
+		return true
+	case RollbackPolicyAudiencesPublic:
 		return true
 	default:
 		return false
@@ -2350,6 +2455,17 @@ type ConfirmActivation struct {
 
 // ConfirmActivationConfirmed defines model for ConfirmActivation.Confirmed.
 type ConfirmActivationConfirmed bool
+
+// ConfirmRollback defines model for ConfirmRollback.
+type ConfirmRollback struct {
+	ComparisonToken string                   `json:"comparisonToken"`
+	Confirmed       ConfirmRollbackConfirmed `json:"confirmed"`
+	PolicyConfirmed bool                     `json:"policyConfirmed"`
+	Reason          string                   `json:"reason"`
+}
+
+// ConfirmRollbackConfirmed defines model for ConfirmRollback.Confirmed.
+type ConfirmRollbackConfirmed bool
 
 // ConfirmSiteAudienceRisk The administrator attests exactly the flagged (documentId, audience) pairs they saw; the server requires set equality with the recomputed exposure under the Site lock, so a stale view is rejected instead of silently authorizing more content.
 type ConfirmSiteAudienceRisk struct {
@@ -3489,10 +3605,54 @@ type PublicationBuildList struct {
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
 }
 
+// PublicationHistory defines model for PublicationHistory.
+type PublicationHistory struct {
+	CurrentBuildId       nullable.Nullable[NullableId] `json:"currentBuildId"`
+	CurrentPublicationId nullable.Nullable[NullableId] `json:"currentPublicationId"`
+	Items                []PublicationHistoryEntry     `json:"items"`
+	NextCursor           nullable.Nullable[string]     `json:"nextCursor"`
+	ProjectId            Id                            `json:"projectId"`
+	SiteId               Id                            `json:"siteId"`
+}
+
+// PublicationHistoryEntry defines model for PublicationHistoryEntry.
+type PublicationHistoryEntry struct {
+	Activations      []PublicationActivation                                  `json:"activations"`
+	ArtifactStatus   PublicationHistoryEntryArtifactStatus                    `json:"artifactStatus"`
+	Build            PublicationBuild                                         `json:"build"`
+	DisabledReason   nullable.Nullable[PublicationHistoryEntryDisabledReason] `json:"disabledReason"`
+	IsCurrent        bool                                                     `json:"isCurrent"`
+	RollbackEligible bool                                                     `json:"rollbackEligible"`
+	Rollbacks        []PublicationRollback                                    `json:"rollbacks"`
+	Snapshot         PublicationSnapshot                                      `json:"snapshot"`
+}
+
+// PublicationHistoryEntryArtifactStatus defines model for PublicationHistoryEntry.ArtifactStatus.
+type PublicationHistoryEntryArtifactStatus string
+
+// PublicationHistoryEntryDisabledReason defines model for PublicationHistoryEntry.DisabledReason.
+type PublicationHistoryEntryDisabledReason string
+
 // PublicationList defines model for PublicationList.
 type PublicationList struct {
 	Items      []PublicationSnapshot     `json:"items"`
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
+}
+
+// PublicationRollback defines model for PublicationRollback.
+type PublicationRollback struct {
+	BuildId               Id        `json:"buildId"`
+	PolicyChanged         bool      `json:"policyChanged"`
+	PolicyConfirmed       bool      `json:"policyConfirmed"`
+	PreviousBuildId       Id        `json:"previousBuildId"`
+	PreviousPublicationId Id        `json:"previousPublicationId"`
+	ProjectId             Id        `json:"projectId"`
+	PublicationId         Id        `json:"publicationId"`
+	Reason                string    `json:"reason"`
+	RollbackId            Id        `json:"rollbackId"`
+	RolledBackAt          time.Time `json:"rolledBackAt"`
+	RolledBackByUserId    Id        `json:"rolledBackByUserId"`
+	SiteId                Id        `json:"siteId"`
 }
 
 // PublicationSnapshot defines model for PublicationSnapshot.
@@ -3643,6 +3803,34 @@ type RevisionNumber = int
 type RevisionProblem struct {
 	union json.RawMessage
 }
+
+// RollbackComparison defines model for RollbackComparison.
+type RollbackComparison struct {
+	ComparisonToken string                    `json:"comparisonToken"`
+	Current         PublicationSnapshotDetail `json:"current"`
+	CurrentBuild    PublicationBuild          `json:"currentBuild"`
+	CurrentPolicy   RollbackPolicy            `json:"currentPolicy"`
+	PolicyChanged   bool                      `json:"policyChanged"`
+	ProjectId       Id                        `json:"projectId"`
+	SiteId          Id                        `json:"siteId"`
+	Target          PublicationSnapshotDetail `json:"target"`
+	TargetBuild     PublicationBuild          `json:"targetBuild"`
+	TargetPolicy    RollbackPolicy            `json:"targetPolicy"`
+}
+
+// RollbackPolicy defines model for RollbackPolicy.
+type RollbackPolicy struct {
+	Access struct {
+		Mode RollbackPolicyAccessMode `json:"mode"`
+	} `json:"access"`
+	Audiences []RollbackPolicyAudiences `json:"audiences"`
+}
+
+// RollbackPolicyAccessMode defines model for RollbackPolicy.Access.Mode.
+type RollbackPolicyAccessMode string
+
+// RollbackPolicyAudiences defines model for RollbackPolicy.Audiences.
+type RollbackPolicyAudiences string
 
 // SaveSnippetDraft defines model for SaveSnippetDraft.
 type SaveSnippetDraft struct {
@@ -4548,10 +4736,38 @@ type ActivateSitePublication409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
 
+// GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody defines parameters for GetSiteRollbackComparison.
+type GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// RollbackSitePublicationParams defines parameters for RollbackSitePublication.
+type RollbackSitePublicationParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// RollbackSitePublication409ApplicationProblemPlusJSONResponseBody defines parameters for RollbackSitePublication.
+type RollbackSitePublication409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
 // SaveSiteDraftParams defines parameters for SaveSiteDraft.
 type SaveSiteDraftParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
+}
+
+// ListSitePublicationHistoryParams defines parameters for ListSitePublicationHistory.
+type ListSitePublicationHistoryParams struct {
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody defines parameters for ListSitePublicationHistory.
+type ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
 }
 
 // ReplaceSiteNavigationParams defines parameters for ReplaceSiteNavigation.
@@ -4802,6 +5018,9 @@ type ConfirmSiteAudienceRiskJSONRequestBody = ConfirmSiteAudienceRisk
 
 // ActivateSitePublicationJSONRequestBody defines body for ActivateSitePublication for application/json ContentType.
 type ActivateSitePublicationJSONRequestBody = ConfirmActivation
+
+// RollbackSitePublicationJSONRequestBody defines body for RollbackSitePublication for application/json ContentType.
+type RollbackSitePublicationJSONRequestBody = ConfirmRollback
 
 // SaveSiteDraftJSONRequestBody defines body for SaveSiteDraft for application/json ContentType.
 type SaveSiteDraftJSONRequestBody = SiteDraft
@@ -6639,6 +6858,270 @@ func (t *ActivateSitePublication409ApplicationProblemPlusJSONResponseBody) Unmar
 	return err
 }
 
+// AsCreationProblem returns the union data inside the GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody as a CreationProblem
+func (t GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody) AsCreationProblem() (CreationProblem, error) {
+	var body CreationProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreationProblem overwrites any union data inside the GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody as the provided CreationProblem
+func (t *GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody) FromCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCreationProblem performs a merge with any union data inside the GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody, using the provided CreationProblem
+func (t *GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody) MergeCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBuildNotReadyProblem returns the union data inside the GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody as a BuildNotReadyProblem
+func (t GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody) AsBuildNotReadyProblem() (BuildNotReadyProblem, error) {
+	var body BuildNotReadyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBuildNotReadyProblem overwrites any union data inside the GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody as the provided BuildNotReadyProblem
+func (t *GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody) FromBuildNotReadyProblem(v BuildNotReadyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBuildNotReadyProblem performs a merge with any union data inside the GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody, using the provided BuildNotReadyProblem
+func (t *GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody) MergeBuildNotReadyProblem(v BuildNotReadyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsActivationConflictProblem returns the union data inside the GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody as a ActivationConflictProblem
+func (t GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody) AsActivationConflictProblem() (ActivationConflictProblem, error) {
+	var body ActivationConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromActivationConflictProblem overwrites any union data inside the GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody as the provided ActivationConflictProblem
+func (t *GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody) FromActivationConflictProblem(v ActivationConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeActivationConflictProblem performs a merge with any union data inside the GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody, using the provided ActivationConflictProblem
+func (t *GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody) MergeActivationConflictProblem(v ActivationConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsCreationProblem returns the union data inside the RollbackSitePublication409ApplicationProblemPlusJSONResponseBody as a CreationProblem
+func (t RollbackSitePublication409ApplicationProblemPlusJSONResponseBody) AsCreationProblem() (CreationProblem, error) {
+	var body CreationProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreationProblem overwrites any union data inside the RollbackSitePublication409ApplicationProblemPlusJSONResponseBody as the provided CreationProblem
+func (t *RollbackSitePublication409ApplicationProblemPlusJSONResponseBody) FromCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCreationProblem performs a merge with any union data inside the RollbackSitePublication409ApplicationProblemPlusJSONResponseBody, using the provided CreationProblem
+func (t *RollbackSitePublication409ApplicationProblemPlusJSONResponseBody) MergeCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBuildNotReadyProblem returns the union data inside the RollbackSitePublication409ApplicationProblemPlusJSONResponseBody as a BuildNotReadyProblem
+func (t RollbackSitePublication409ApplicationProblemPlusJSONResponseBody) AsBuildNotReadyProblem() (BuildNotReadyProblem, error) {
+	var body BuildNotReadyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBuildNotReadyProblem overwrites any union data inside the RollbackSitePublication409ApplicationProblemPlusJSONResponseBody as the provided BuildNotReadyProblem
+func (t *RollbackSitePublication409ApplicationProblemPlusJSONResponseBody) FromBuildNotReadyProblem(v BuildNotReadyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBuildNotReadyProblem performs a merge with any union data inside the RollbackSitePublication409ApplicationProblemPlusJSONResponseBody, using the provided BuildNotReadyProblem
+func (t *RollbackSitePublication409ApplicationProblemPlusJSONResponseBody) MergeBuildNotReadyProblem(v BuildNotReadyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsActivationConflictProblem returns the union data inside the RollbackSitePublication409ApplicationProblemPlusJSONResponseBody as a ActivationConflictProblem
+func (t RollbackSitePublication409ApplicationProblemPlusJSONResponseBody) AsActivationConflictProblem() (ActivationConflictProblem, error) {
+	var body ActivationConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromActivationConflictProblem overwrites any union data inside the RollbackSitePublication409ApplicationProblemPlusJSONResponseBody as the provided ActivationConflictProblem
+func (t *RollbackSitePublication409ApplicationProblemPlusJSONResponseBody) FromActivationConflictProblem(v ActivationConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeActivationConflictProblem performs a merge with any union data inside the RollbackSitePublication409ApplicationProblemPlusJSONResponseBody, using the provided ActivationConflictProblem
+func (t *RollbackSitePublication409ApplicationProblemPlusJSONResponseBody) MergeActivationConflictProblem(v ActivationConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t RollbackSitePublication409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *RollbackSitePublication409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsCreationProblem returns the union data inside the ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody as a CreationProblem
+func (t ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody) AsCreationProblem() (CreationProblem, error) {
+	var body CreationProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreationProblem overwrites any union data inside the ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody as the provided CreationProblem
+func (t *ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody) FromCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCreationProblem performs a merge with any union data inside the ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody, using the provided CreationProblem
+func (t *ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody) MergeCreationProblem(v CreationProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBuildNotReadyProblem returns the union data inside the ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody as a BuildNotReadyProblem
+func (t ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody) AsBuildNotReadyProblem() (BuildNotReadyProblem, error) {
+	var body BuildNotReadyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBuildNotReadyProblem overwrites any union data inside the ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody as the provided BuildNotReadyProblem
+func (t *ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody) FromBuildNotReadyProblem(v BuildNotReadyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBuildNotReadyProblem performs a merge with any union data inside the ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody, using the provided BuildNotReadyProblem
+func (t *ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody) MergeBuildNotReadyProblem(v BuildNotReadyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsActivationConflictProblem returns the union data inside the ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody as a ActivationConflictProblem
+func (t ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody) AsActivationConflictProblem() (ActivationConflictProblem, error) {
+	var body ActivationConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromActivationConflictProblem overwrites any union data inside the ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody as the provided ActivationConflictProblem
+func (t *ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody) FromActivationConflictProblem(v ActivationConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeActivationConflictProblem performs a merge with any union data inside the ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody, using the provided ActivationConflictProblem
+func (t *ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody) MergeActivationConflictProblem(v ActivationConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsCreationProblem returns the union data inside the CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody as a CreationProblem
 func (t CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody) AsCreationProblem() (CreationProblem, error) {
 	var body CreationProblem
@@ -7099,9 +7582,18 @@ type ServerInterface interface {
 	// GetPublicationBuildContent getPublicationBuildContent (P3-T006)
 	// (GET /sites/{siteId}/builds/{buildId}/content)
 	GetPublicationBuildContent(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id)
+	// GetSiteRollbackComparison Compare a retained successful artifact with current head (P3-T009)
+	// (GET /sites/{siteId}/builds/{buildId}/rollback)
+	GetSiteRollbackComparison(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id)
+	// RollbackSitePublication Reuse an exact retained successful artifact (P3-T009)
+	// (POST /sites/{siteId}/builds/{buildId}/rollback)
+	RollbackSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id, params RollbackSitePublicationParams)
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(w http.ResponseWriter, r *http.Request, siteId Id, params SaveSiteDraftParams)
+	// ListSitePublicationHistory Exact build history and live artifact availability (P3-T009)
+	// (GET /sites/{siteId}/history)
+	ListSitePublicationHistory(w http.ResponseWriter, r *http.Request, siteId Id, params ListSitePublicationHistoryParams)
 	// GetSiteNavigation getSiteNavigation (P3-T003)
 	// (GET /sites/{siteId}/navigation)
 	GetSiteNavigation(w http.ResponseWriter, r *http.Request, siteId Id)
@@ -9452,6 +9944,104 @@ func (siw *ServerInterfaceWrapper) GetPublicationBuildContent(w http.ResponseWri
 	handler.ServeHTTP(w, r)
 }
 
+// GetSiteRollbackComparison operation middleware
+func (siw *ServerInterfaceWrapper) GetSiteRollbackComparison(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "buildId" -------------
+	var buildId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "buildId", r.PathValue("buildId"), &buildId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "buildId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSiteRollbackComparison(w, r, siteId, buildId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RollbackSitePublication operation middleware
+func (siw *ServerInterfaceWrapper) RollbackSitePublication(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "buildId" -------------
+	var buildId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "buildId", r.PathValue("buildId"), &buildId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "buildId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RollbackSitePublicationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RollbackSitePublication(w, r, siteId, buildId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SaveSiteDraft operation middleware
 func (siw *ServerInterfaceWrapper) SaveSiteDraft(w http.ResponseWriter, r *http.Request) {
 
@@ -9497,6 +10087,61 @@ func (siw *ServerInterfaceWrapper) SaveSiteDraft(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SaveSiteDraft(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSitePublicationHistory operation middleware
+func (siw *ServerInterfaceWrapper) ListSitePublicationHistory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSitePublicationHistoryParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSitePublicationHistory(w, r, siteId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11503,7 +12148,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/activation", wrapper.GetSiteActivationComparison)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/activation", wrapper.ActivateSitePublication)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/content", wrapper.GetPublicationBuildContent)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/rollback", wrapper.GetSiteRollbackComparison)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/rollback", wrapper.RollbackSitePublication)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/draft", wrapper.SaveSiteDraft)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/history", wrapper.ListSitePublicationHistory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/navigation", wrapper.GetSiteNavigation)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/navigation", wrapper.ReplaceSiteNavigation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/navigation/resolution", wrapper.ResolveSiteNavigation)
@@ -17684,6 +18332,320 @@ func (response GetPublicationBuildContent503ApplicationProblemPlusJSONResponse) 
 	return err
 }
 
+type GetSiteRollbackComparisonRequestObject struct {
+	SiteId  Id `json:"siteId"`
+	BuildId Id `json:"buildId"`
+}
+
+type GetSiteRollbackComparisonResponseObject interface {
+	VisitGetSiteRollbackComparisonResponse(w http.ResponseWriter) error
+}
+
+type GetSiteRollbackComparison200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetSiteRollbackComparison200JSONResponse struct {
+	Body    RollbackComparison
+	Headers GetSiteRollbackComparison200ResponseHeaders
+}
+
+func (response GetSiteRollbackComparison200JSONResponse) VisitGetSiteRollbackComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteRollbackComparison400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteRollbackComparison400ApplicationProblemPlusJSONResponse) VisitGetSiteRollbackComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteRollbackComparison401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteRollbackComparison401ApplicationProblemPlusJSONResponse) VisitGetSiteRollbackComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteRollbackComparison403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteRollbackComparison403ApplicationProblemPlusJSONResponse) VisitGetSiteRollbackComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteRollbackComparison404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteRollbackComparison404ApplicationProblemPlusJSONResponse) VisitGetSiteRollbackComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteRollbackComparison409ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetSiteRollbackComparison409ApplicationProblemPlusJSONResponse struct {
+	Body    GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody
+	Headers GetSiteRollbackComparison409ResponseHeaders
+}
+
+func (response GetSiteRollbackComparison409ApplicationProblemPlusJSONResponse) VisitGetSiteRollbackComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteRollbackComparison422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteRollbackComparison422ApplicationProblemPlusJSONResponse) VisitGetSiteRollbackComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteRollbackComparison503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteRollbackComparison503ApplicationProblemPlusJSONResponse) VisitGetSiteRollbackComparisonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RollbackSitePublicationRequestObject struct {
+	SiteId  Id `json:"siteId"`
+	BuildId Id `json:"buildId"`
+	Params  RollbackSitePublicationParams
+	Body    *RollbackSitePublicationJSONRequestBody
+}
+
+type RollbackSitePublicationResponseObject interface {
+	VisitRollbackSitePublicationResponse(w http.ResponseWriter) error
+}
+
+type RollbackSitePublication201ResponseHeaders struct {
+	CacheControl string
+}
+
+type RollbackSitePublication201JSONResponse struct {
+	Body    PublicationRollback
+	Headers RollbackSitePublication201ResponseHeaders
+}
+
+func (response RollbackSitePublication201JSONResponse) VisitRollbackSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RollbackSitePublication400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RollbackSitePublication400ApplicationProblemPlusJSONResponse) VisitRollbackSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RollbackSitePublication401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RollbackSitePublication401ApplicationProblemPlusJSONResponse) VisitRollbackSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RollbackSitePublication403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RollbackSitePublication403ApplicationProblemPlusJSONResponse) VisitRollbackSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RollbackSitePublication404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RollbackSitePublication404ApplicationProblemPlusJSONResponse) VisitRollbackSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RollbackSitePublication409ResponseHeaders struct {
+	CacheControl string
+}
+
+type RollbackSitePublication409ApplicationProblemPlusJSONResponse struct {
+	Body    RollbackSitePublication409ApplicationProblemPlusJSONResponseBody
+	Headers RollbackSitePublication409ResponseHeaders
+}
+
+func (response RollbackSitePublication409ApplicationProblemPlusJSONResponse) VisitRollbackSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RollbackSitePublication422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RollbackSitePublication422ApplicationProblemPlusJSONResponse) VisitRollbackSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RollbackSitePublication503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response RollbackSitePublication503ApplicationProblemPlusJSONResponse) VisitRollbackSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SaveSiteDraftRequestObject struct {
 	SiteId Id `json:"siteId"`
 	Params SaveSiteDraftParams
@@ -17851,6 +18813,162 @@ func (response SaveSiteDraft428ApplicationProblemPlusJSONResponse) VisitSaveSite
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSitePublicationHistoryRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params ListSitePublicationHistoryParams
+}
+
+type ListSitePublicationHistoryResponseObject interface {
+	VisitListSitePublicationHistoryResponse(w http.ResponseWriter) error
+}
+
+type ListSitePublicationHistory200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListSitePublicationHistory200JSONResponse struct {
+	Body    PublicationHistory
+	Headers ListSitePublicationHistory200ResponseHeaders
+}
+
+func (response ListSitePublicationHistory200JSONResponse) VisitListSitePublicationHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSitePublicationHistory400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListSitePublicationHistory400ApplicationProblemPlusJSONResponse) VisitListSitePublicationHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSitePublicationHistory401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListSitePublicationHistory401ApplicationProblemPlusJSONResponse) VisitListSitePublicationHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSitePublicationHistory403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListSitePublicationHistory403ApplicationProblemPlusJSONResponse) VisitListSitePublicationHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSitePublicationHistory404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListSitePublicationHistory404ApplicationProblemPlusJSONResponse) VisitListSitePublicationHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSitePublicationHistory409ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListSitePublicationHistory409ApplicationProblemPlusJSONResponse struct {
+	Body    ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody
+	Headers ListSitePublicationHistory409ResponseHeaders
+}
+
+func (response ListSitePublicationHistory409ApplicationProblemPlusJSONResponse) VisitListSitePublicationHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSitePublicationHistory422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListSitePublicationHistory422ApplicationProblemPlusJSONResponse) VisitListSitePublicationHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSitePublicationHistory503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response ListSitePublicationHistory503ApplicationProblemPlusJSONResponse) VisitListSitePublicationHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -23016,9 +24134,18 @@ type StrictServerInterface interface {
 	// GetPublicationBuildContent getPublicationBuildContent (P3-T006)
 	// (GET /sites/{siteId}/builds/{buildId}/content)
 	GetPublicationBuildContent(ctx context.Context, request GetPublicationBuildContentRequestObject) (GetPublicationBuildContentResponseObject, error)
+	// GetSiteRollbackComparison Compare a retained successful artifact with current head (P3-T009)
+	// (GET /sites/{siteId}/builds/{buildId}/rollback)
+	GetSiteRollbackComparison(ctx context.Context, request GetSiteRollbackComparisonRequestObject) (GetSiteRollbackComparisonResponseObject, error)
+	// RollbackSitePublication Reuse an exact retained successful artifact (P3-T009)
+	// (POST /sites/{siteId}/builds/{buildId}/rollback)
+	RollbackSitePublication(ctx context.Context, request RollbackSitePublicationRequestObject) (RollbackSitePublicationResponseObject, error)
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(ctx context.Context, request SaveSiteDraftRequestObject) (SaveSiteDraftResponseObject, error)
+	// ListSitePublicationHistory Exact build history and live artifact availability (P3-T009)
+	// (GET /sites/{siteId}/history)
+	ListSitePublicationHistory(ctx context.Context, request ListSitePublicationHistoryRequestObject) (ListSitePublicationHistoryResponseObject, error)
 	// GetSiteNavigation getSiteNavigation (P3-T003)
 	// (GET /sites/{siteId}/navigation)
 	GetSiteNavigation(ctx context.Context, request GetSiteNavigationRequestObject) (GetSiteNavigationResponseObject, error)
@@ -24484,6 +25611,68 @@ func (sh *strictHandler) GetPublicationBuildContent(w http.ResponseWriter, r *ht
 	}
 }
 
+// GetSiteRollbackComparison operation middleware
+func (sh *strictHandler) GetSiteRollbackComparison(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id) {
+	var request GetSiteRollbackComparisonRequestObject
+
+	request.SiteId = siteId
+	request.BuildId = buildId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSiteRollbackComparison(ctx, request.(GetSiteRollbackComparisonRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSiteRollbackComparison")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSiteRollbackComparisonResponseObject); ok {
+		if err := validResponse.VisitGetSiteRollbackComparisonResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RollbackSitePublication operation middleware
+func (sh *strictHandler) RollbackSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id, params RollbackSitePublicationParams) {
+	var request RollbackSitePublicationRequestObject
+
+	request.SiteId = siteId
+	request.BuildId = buildId
+	request.Params = params
+
+	var body RollbackSitePublicationJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RollbackSitePublication(ctx, request.(RollbackSitePublicationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RollbackSitePublication")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RollbackSitePublicationResponseObject); ok {
+		if err := validResponse.VisitRollbackSitePublicationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // SaveSiteDraft operation middleware
 func (sh *strictHandler) SaveSiteDraft(w http.ResponseWriter, r *http.Request, siteId Id, params SaveSiteDraftParams) {
 	var request SaveSiteDraftRequestObject
@@ -24511,6 +25700,33 @@ func (sh *strictHandler) SaveSiteDraft(w http.ResponseWriter, r *http.Request, s
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SaveSiteDraftResponseObject); ok {
 		if err := validResponse.VisitSaveSiteDraftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSitePublicationHistory operation middleware
+func (sh *strictHandler) ListSitePublicationHistory(w http.ResponseWriter, r *http.Request, siteId Id, params ListSitePublicationHistoryParams) {
+	var request ListSitePublicationHistoryRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListSitePublicationHistory(ctx, request.(ListSitePublicationHistoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSitePublicationHistory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSitePublicationHistoryResponseObject); ok {
+		if err := validResponse.VisitListSitePublicationHistoryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

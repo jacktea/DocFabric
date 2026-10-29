@@ -1,3 +1,5 @@
+2026-10-29：P3-T009 发布历史与历史制品回滚进入Review；实现/验证见 [证据](../evidence/P3-T009.md)，候选提交后单独自审。T010仅准备交接。
+
 # Phase 3 — Publishing
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)

@@ -1081,11 +1081,11 @@
       "phase": 3,
       "epic": "P3-E02",
       "title": "发布历史与历史制品回滚",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Review",
+      "specification": "execution",
       "depends_on": ["P2-EXIT", "P3-T008"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex (GPT-6)",
+      "review": "pending",
       "path": "phase-3/P3-T009.md"
     },
     {

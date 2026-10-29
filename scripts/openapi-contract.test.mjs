@@ -16,14 +16,14 @@ const matrix = () =>
     readFileSync(resolve(repoRoot, "api/fixtures/cases.json"), "utf8"),
   );
 
-test("real OpenAPI validator, local KDoc reference and all 254 request/response cases", async () => {
+test("real OpenAPI validator, local KDoc reference and all 264 request/response cases", async () => {
   const report = await checkOpenAPI();
-  assert.equal(report.operations, 82);
-  assert.equal(report.cases, 254);
+  assert.equal(report.operations, 85);
+  assert.equal(report.cases, 264);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    83,
+    87,
   );
 });
 

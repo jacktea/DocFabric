@@ -1,5 +1,13 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T009 — history and retained artifact rollback (0.21.0)
+
+See [ADR-027](../docs/adr/ADR-027-publication-history-rollback.md). `GET /sites/{siteId}/history` lists exact builds across Publications with frozen summaries, retained activation/rollback records, current identity and live artifact availability. Opaque 15-minute pagination binds principal/Site/limit/permission generation; identity traversal is stable, status/availability are refreshed. Unsuccessful/missing/current targets are visibly disabled.
+
+`GET/POST /sites/{siteId}/builds/{buildId}/rollback` compares and reuses a successful non-current artifact with a non-null exact current head. GET verifies both full ZIPs and returns immutable snapshots/themes plus access/Audience comparison. POST requires Idempotency-Key and `{comparisonToken, confirmed:true, policyConfirmed:boolean, reason:string}` (empty or up to 500 characters). Any frozen access/classification difference requires the additional policy acknowledgment. Public V1 has no restricted runtime policy; Audience remains classification and historical risk confirmation remains frozen.
+
+Authorization/archive are rechecked before 24h replay. Tokens bind rollback/principal/Site/target/head generation; changed head is ACTIVATION_CONFLICT, changed replay body/target is IDEMPOTENCY_KEY_REUSED. Replay returns its original rollback record without re-switching. Missing/corrupt current or target bytes are STORAGE_UNAVAILABLE. Pointer, exact head, immutable rollback, metadata-only event/audit and replay response commit atomically; failures preserve the current pointer. Rollback never rebuilds, re-resolves sources, changes drafts or rewrites activation history. All responses are authenticated/no-store. Public Reader/deployment and deactivation remain later Issues.
+
 ## P3-T008 — exact candidate activation (0.20.0)
 
 See [ADR-026](../docs/adr/ADR-026-publication-activation.md). Four additive operations compare/activate one exact succeeded build, queue with explicit `autoActivate` intent, and read the V2 full active theme. GET comparison returns current/target immutable snapshots, build warnings and a principal/current-head-bound comparisonToken. POST requires `confirmed: true`, that token and Idempotency-Key. Current authorization and archive admission precede 24h replay; mismatched body/build is IDEMPOTENCY_KEY_REUSED, changed head is 409 ACTIVATION_CONFLICT. Missing/corrupt target or current storage returns 503 with no pointer change. Pointer, exact head, record, events/audits and replay result commit atomically. No If-Match is repurposed from another resource.

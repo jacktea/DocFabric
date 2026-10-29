@@ -1,0 +1,12 @@
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+src/components/sites/PublicationHistoryPanel.tsx(37,90): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/components/sites/SitePublicationTab.tsx(143,107): error TS2339: Property 'canManage' does not exist on type '{ principalId: string; organizationId: string; projectId: string; spaceId: string | null; role: "editor" | "reviewer" | "viewer" | "administrator"; }'.
+src/services/siteService.ts(19,42): error TS2339: Property 'PublicationHistory' does not exist on type '{ ActivationConflictProblem: { type: "urn:docfabric:problem:activation-conflict"; title: "Active candidate changed"; status: 409; code: "ACTIVATION_CONFLICT"; traceId: string; }; CreateActivationBuild: { ...; }; ... 197 more ...; KDoc_link: { ...; }; }'.
+src/services/siteService.ts(20,42): error TS2339: Property 'RollbackComparison' does not exist on type '{ ActivationConflictProblem: { type: "urn:docfabric:problem:activation-conflict"; title: "Active candidate changed"; status: 409; code: "ACTIVATION_CONFLICT"; traceId: string; }; CreateActivationBuild: { ...; }; ... 197 more ...; KDoc_link: { ...; }; }'.
+src/services/siteService.ts(21,43): error TS2339: Property 'PublicationRollback' does not exist on type '{ ActivationConflictProblem: { type: "urn:docfabric:problem:activation-conflict"; title: "Active candidate changed"; status: 409; code: "ACTIVATION_CONFLICT"; traceId: string; }; CreateActivationBuild: { ...; }; ... 197 more ...; KDoc_link: { ...; }; }'.
+/Users/xiaogang/github/jacktea/DocFabric/apps/admin-web:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @docfabric/admin-web@0.0.0 build: `tsc && vite build`
+Exit status 2

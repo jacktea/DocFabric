@@ -1,3 +1,4 @@
+import { PublicationHistoryPanel } from "./PublicationHistoryPanel.tsx";
 import { PublicationBuildPanel } from "./PublicationBuildPanel.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Tagged } from "../../services/editorService.ts";
@@ -139,6 +140,21 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
     );
   return (
     <section className="space-y-5" aria-labelledby="publication-heading">
+      <PublicationHistoryPanel
+        key={siteId}
+        siteId={siteId}
+        client={client}
+        disabled={
+          (site.value.authorization.role !== "administrator" &&
+            site.value.ownerUserId !== site.value.authorization.principalId) ||
+          site.value.lifecycle === "archived"
+        }
+        onChanged={() => {
+          void client
+            .get(siteId)
+            .then((r) => setActivePublication(r.value.currentPublicationId));
+        }}
+      />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2

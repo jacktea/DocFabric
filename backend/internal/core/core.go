@@ -337,3 +337,13 @@ func (a *API) CreateSiteActivationBuild(ctx context.Context, r coreapi.CreateSit
 func (a *API) ResolveSiteThemeV2(ctx context.Context, r coreapi.ResolveSiteThemeV2RequestObject) (coreapi.ResolveSiteThemeV2ResponseObject, error) {
 	return a.projectOperation(ctx, "site-theme-resolve-v2", r.SiteId, r)
 }
+
+func (a *API) ListSitePublicationHistory(ctx context.Context, r coreapi.ListSitePublicationHistoryRequestObject) (coreapi.ListSitePublicationHistoryResponseObject, error) {
+	return a.projectOperation(ctx, "publication-history", r.SiteId, r.Params)
+}
+func (a *API) GetSiteRollbackComparison(ctx context.Context, r coreapi.GetSiteRollbackComparisonRequestObject) (coreapi.GetSiteRollbackComparisonResponseObject, error) {
+	return a.projectOperation(ctx, "publication-rollback-compare", r.SiteId, r.BuildId)
+}
+func (a *API) RollbackSitePublication(ctx context.Context, r coreapi.RollbackSitePublicationRequestObject) (coreapi.RollbackSitePublicationResponseObject, error) {
+	return a.projectOperation(ctx, "publication-rollback", r.SiteId, r.BuildId)
+}

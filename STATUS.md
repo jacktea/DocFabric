@@ -1,3 +1,7 @@
+2026-10-29：P3-T009 实现及真实验证完成，进入Review待候选提交后单独自审。OpenAPI 0.21.0/85操作/54路径、0025/69表，精确历史与复用制品回滚；证据 `docs/issues/evidence/P3-T009.md`。只本地，P3-EXIT未放行。
+
+2026-10-29：P3-T009 发布历史与历史制品回滚已完成开工细化，Ready → In Progress，Owner Codex (GPT-6)，基线 `952a376`；仅本地执行，未放行 P3-EXIT。
+
 # DocFabric Status
 
 2026-10-29：P3-T008 显式激活与无告警自动激活**Done / self_review_passed（自审，非独立审查）**。共享分支 `codex/phase-3-publishing`，基线 `9df9e5a`；OpenAPI **0.20.0 / 82 操作 / 52 路径**，migration **0024 / 24迁移 / 66表**。精确成功build比较/确认与原子指针+head切换、24h幂等/并发保护、不可变排队意图及零告警自动激活、V2完整8令牌主题基线、真实管理端流程已交付。根六项、Admin **211/211**、四smoke、真实集成 **1731响应/82操作/677事件配对/42 manifest Ajv**、浏览器 **358组交换/15张新截图**通过，旧截图字节恢复；固定审计保护1440历史文件/101其他Issue/9Gate/23旧迁移。完整证据与失败保留见 [P3-T008](docs/issues/evidence/P3-T008.md)。实现 `6e31602` / 自审修正 `4d983b9`，关闭提交仅本地；自审补测A→B→A和24h过期准入，修正主题旧提示，最终复验通过。Phase 3 **9/14** Done；下一候选只准备 [P3-T009交接](docs/issues/handoffs/P3-T009-next-session.md)，P3-EXIT未放行。

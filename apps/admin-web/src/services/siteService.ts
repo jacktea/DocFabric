@@ -16,6 +16,9 @@ export type SiteNavigationResolution = Schemas["SiteNavigationResolution"];
 export type SiteTheme = Schemas["SiteTheme"];
 export type ThemeTokenOverrides = Schemas["ThemeTokenOverrides"];
 export type SiteThemeResolution = Schemas["SiteThemeResolution"];
+export type PublicationHistory = Schemas["PublicationHistory"];
+export type RollbackComparison = Schemas["RollbackComparison"];
+export type PublicationRollback = Schemas["PublicationRollback"];
 export type ActivationComparison = Schemas["ActivationComparison"];
 export type PublicationActivation = Schemas["PublicationActivation"];
 export type PublicationBuild = Schemas["PublicationBuild"];
@@ -111,6 +114,19 @@ export interface SiteService {
     key: string,
     retryOf: string | null,
   ): Promise<Tagged<PublicationBuild>>;
+  history(siteId: string, cursor?: string): Promise<Tagged<PublicationHistory>>;
+  rollbackComparison(
+    siteId: string,
+    buildId: string,
+  ): Promise<Tagged<RollbackComparison>>;
+  rollback(
+    siteId: string,
+    buildId: string,
+    comparisonToken: string,
+    policyConfirmed: boolean,
+    reason: string,
+    key: string,
+  ): Promise<Tagged<PublicationRollback>>;
   activationComparison(
     siteId: string,
     buildId: string,
@@ -371,6 +387,31 @@ export class HttpSiteService implements SiteService {
       `/sites/${encodeURIComponent(site)}/publications/${encodeURIComponent(publication)}/builds`,
       "POST",
       { retryOf },
+      { "Idempotency-Key": key },
+    );
+  }
+  history(site: string, cursor?: string) {
+    return this.request<PublicationHistory>(
+      `/sites/${encodeURIComponent(site)}/history${cursor ? "?cursor=" + encodeURIComponent(cursor) : ""}`,
+    );
+  }
+  rollbackComparison(site: string, build: string) {
+    return this.request<RollbackComparison>(
+      `/sites/${encodeURIComponent(site)}/builds/${encodeURIComponent(build)}/rollback`,
+    );
+  }
+  rollback(
+    site: string,
+    build: string,
+    comparisonToken: string,
+    policyConfirmed: boolean,
+    reason: string,
+    key: string,
+  ) {
+    return this.request<PublicationRollback>(
+      `/sites/${encodeURIComponent(site)}/builds/${encodeURIComponent(build)}/rollback`,
+      "POST",
+      { comparisonToken, confirmed: true, policyConfirmed, reason },
       { "Idempotency-Key": key },
     );
   }

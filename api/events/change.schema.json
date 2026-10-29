@@ -77,7 +77,8 @@
         "site-audience-confirm",
         "publication-activate",
         "publication-auto-activate",
-        "publication-build-intent"
+        "publication-build-intent",
+        "publication-rollback"
       ]
     },
     "occurredAt": {
@@ -121,7 +122,8 @@
             "site_preview",
             "site_audience_confirmation",
             "publication_activation",
-            "publication_build_intent"
+            "publication_build_intent",
+            "publication_rollback"
           ]
         },
         "id": {

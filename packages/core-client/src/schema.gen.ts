@@ -1,4 +1,44 @@
 export interface paths {
+  "/sites/{siteId}/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** Exact build history and live artifact availability (P3-T009) */
+    get: operations["listSitePublicationHistory"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/builds/{buildId}/rollback": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        buildId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /** Compare a retained successful artifact with current head (P3-T009) */
+    get: operations["getSiteRollbackComparison"];
+    put?: never;
+    /** Reuse an exact retained successful artifact (P3-T009) */
+    post: operations["rollbackSitePublication"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/sites/{siteId}/publications/{publicationId}/builds-with-activation": {
     parameters: {
       query?: never;
@@ -1175,6 +1215,72 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    PublicationRollback: {
+      rollbackId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      publicationId: components["schemas"]["Id"];
+      buildId: components["schemas"]["Id"];
+      previousPublicationId: components["schemas"]["Id"];
+      previousBuildId: components["schemas"]["Id"];
+      rolledBackByUserId: components["schemas"]["Id"];
+      /** Format: date-time */
+      rolledBackAt: string;
+      policyChanged: boolean;
+      policyConfirmed: boolean;
+      reason: string;
+    };
+    PublicationHistoryEntry: {
+      build: components["schemas"]["PublicationBuild"];
+      snapshot: components["schemas"]["PublicationSnapshot"];
+      isCurrent: boolean;
+      /** @enum {string} */
+      artifactStatus: "available" | "unavailable" | "not_built";
+      rollbackEligible: boolean;
+      /** @enum {string|null} */
+      disabledReason:
+        | "current"
+        | "no_current"
+        | "not_succeeded"
+        | "artifact_unavailable"
+        | null;
+      activations: components["schemas"]["PublicationActivation"][];
+      rollbacks: components["schemas"]["PublicationRollback"][];
+    };
+    PublicationHistory: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      currentPublicationId: components["schemas"]["NullableId"];
+      currentBuildId: components["schemas"]["NullableId"];
+      items: components["schemas"]["PublicationHistoryEntry"][];
+      nextCursor: string | null;
+    };
+    RollbackPolicy: {
+      access: {
+        /** @constant */
+        mode: "public";
+      };
+      audiences: ("Public" | "Customer" | "Partner" | "Internal" | "Private")[];
+    };
+    RollbackComparison: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      comparisonToken: string;
+      current: components["schemas"]["PublicationSnapshotDetail"];
+      currentBuild: components["schemas"]["PublicationBuild"];
+      target: components["schemas"]["PublicationSnapshotDetail"];
+      targetBuild: components["schemas"]["PublicationBuild"];
+      currentPolicy: components["schemas"]["RollbackPolicy"];
+      targetPolicy: components["schemas"]["RollbackPolicy"];
+      policyChanged: boolean;
+    };
+    ConfirmRollback: {
+      comparisonToken: string;
+      /** @constant */
+      confirmed: true;
+      policyConfirmed: boolean;
+      reason: string;
+    };
     ActivationConflictProblem: {
       /** @constant */
       type: "urn:docfabric:problem:activation-conflict";
@@ -2800,6 +2906,145 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  listSitePublicationHistory: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description PublicationHistory */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationHistory"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Rollback admission or baseline conflict */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["CreationProblem"]
+            | components["schemas"]["BuildNotReadyProblem"]
+            | components["schemas"]["ActivationConflictProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  getSiteRollbackComparison: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        buildId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description RollbackComparison */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RollbackComparison"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Rollback admission or baseline conflict */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["CreationProblem"]
+            | components["schemas"]["BuildNotReadyProblem"]
+            | components["schemas"]["ActivationConflictProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  rollbackSitePublication: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+        buildId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmRollback"];
+      };
+    };
+    responses: {
+      /** @description PublicationRollback */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationRollback"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Rollback admission or baseline conflict */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["CreationProblem"]
+            | components["schemas"]["BuildNotReadyProblem"]
+            | components["schemas"]["ActivationConflictProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
   createSiteActivationBuild: {
     parameters: {
       query?: never;

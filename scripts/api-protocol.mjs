@@ -10,6 +10,7 @@ function listIdentity(item) {
   if (item.source && item.pointer)
     return `${item.documentId}|${item.locale}|${item.source}|${String(item.revision ?? 0).padStart(16, "0")}|${item.pointer}`;
   return (
+    item.build?.buildId ??
     item.buildId ??
     item.publicationId ??
     item.revision ??
@@ -85,6 +86,66 @@ export function checkResponseSemantics(operation, status, input) {
           "preview snapshot identity mismatch",
         );
     }
+    if (operation === "getSiteRollbackComparison") {
+      for (const side of ["current", "target"]) {
+        for (const k of ["siteId", "projectId", "publicationId"])
+          fail(
+            body[side][k] === body[side + "Build"][k],
+            "rollback snapshot/build scope mismatch",
+          );
+        fail(
+          body[side + "Build"].state === "succeeded",
+          "rollback requires successful artifacts",
+        );
+      }
+      fail(
+        body.currentBuild.buildId !== body.targetBuild.buildId,
+        "rollback target is already current",
+      );
+      fail(
+        body.policyChanged ===
+          (canonical(body.currentPolicy) !== canonical(body.targetPolicy)),
+        "rollback policy difference hidden",
+      );
+    }
+    if (operation === "rollbackSitePublication") {
+      fail(
+        body.buildId !== body.previousBuildId,
+        "rollback switched to current build",
+      );
+      fail(
+        !body.policyChanged || body.policyConfirmed,
+        "rollback policy change unacknowledged",
+      );
+    }
+    if (operation === "listSitePublicationHistory") {
+      for (const item of body.items) {
+        fail(
+          item.build.siteId === body.siteId &&
+            item.snapshot.siteId === body.siteId &&
+            item.build.projectId === body.projectId &&
+            item.snapshot.projectId === body.projectId &&
+            item.build.publicationId === item.snapshot.publicationId,
+          "history scope mismatch",
+        );
+        fail(
+          item.isCurrent === (item.build.buildId === body.currentBuildId),
+          "history current marker mismatch",
+        );
+        fail(
+          item.rollbackEligible === (item.disabledReason === null),
+          "history eligibility reason mismatch",
+        );
+        fail(
+          !item.rollbackEligible ||
+            (!item.isCurrent &&
+              item.build.state === "succeeded" &&
+              item.artifactStatus === "available" &&
+              body.currentBuildId !== null),
+          "unavailable history can roll back",
+        );
+      }
+    }
     if (operation === "getSiteActivationComparison") {
       fail(
         body.targetBuild.state === "succeeded",
@@ -135,7 +196,8 @@ export function checkResponseSemantics(operation, status, input) {
         operation === "replaceAsset" ||
         operation === "approveSnippetRevision" ||
         operation === "confirmSiteAudienceRisk" ||
-        operation === "activateSitePublication",
+        operation === "activateSitePublication" ||
+        operation === "rollbackSitePublication",
       "idempotency error on non-POST",
     );
   if (body.code === "STORAGE_UNAVAILABLE")
@@ -147,6 +209,9 @@ export function checkResponseSemantics(operation, status, input) {
         "getPublicationBuildContent",
         "getSitePreviewAssetContent",
         "getSiteActivationComparison",
+        "getSiteRollbackComparison",
+        "rollbackSitePublication",
+        "listSitePublicationHistory",
         "activateSitePublication",
         "resolveSiteThemeV2",
         "createSiteActivationBuild",
@@ -272,6 +337,29 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
       body.assetId !== request.path?.assetId
     )
       errors.push("preview Asset mismatch");
+  }
+  if (
+    response.status < 400 &&
+    [
+      "getSiteRollbackComparison",
+      "rollbackSitePublication",
+      "listSitePublicationHistory",
+    ].includes(operationId)
+  ) {
+    if (body.siteId !== request.path?.siteId)
+      errors.push("rollback/history Site mismatch");
+    if (
+      operationId === "getSiteRollbackComparison" &&
+      body.targetBuild.buildId !== request.path?.buildId
+    )
+      errors.push("rollback target mismatch");
+    if (
+      operationId === "rollbackSitePublication" &&
+      (body.buildId !== request.path?.buildId ||
+        body.reason !== request.body?.reason ||
+        body.policyConfirmed !== request.body?.policyConfirmed)
+    )
+      errors.push("rollback intent mismatch");
   }
   const c = body.conflict;
   if (c) {
@@ -743,7 +831,8 @@ export function validateSequence(api, sequence, validator = compileAPI(api)) {
           first.operationId.startsWith("create") ||
           first.operationId.startsWith("archive") ||
           first.operationId === "replaceAsset" ||
-          first.operationId === "approveSnippetRevision"
+          first.operationId === "approveSnippetRevision" ||
+          first.operationId === "rollbackSitePublication"
         ) ||
         current.operationId !== first.operationId ||
         canonical(current.request.path) !== canonical(first.request.path) ||

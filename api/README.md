@@ -1,3 +1,5 @@
+2026-10-29：P3-T009 新增精确发布历史与复用制品回滚（OpenAPI 0.21.0 / 85 操作 / 54 路径；25 迁移 / 69 表；30 事件来源 / 39 写操作），当前验证中。见 [ADR-027](../docs/adr/ADR-027-publication-history-rollback.md)。未推送、合并或部署，P3-EXIT 未放行。
+
 # API Contracts
 
 P3-T008 current delivery: **OpenAPI 0.20.0 / 52 paths / 82 operations**, **254 cases / 641 exchanges / 41 sequences**. Four additive operations provide exact successful-candidate comparison/confirmed activation, immutable queue-time auto intent and versioned full active theme. Historical paths/schemas/fixture prefixes remain unchanged; the predecessor actually has 49 paths (the handoff reported 47). See [ADR-026](../docs/adr/ADR-026-publication-activation.md), [protocol](PROTOCOL.md) and [evidence](../docs/issues/evidence/P3-T008.md). Historical notes below describe their own versions.

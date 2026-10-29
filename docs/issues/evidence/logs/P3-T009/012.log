@@ -1,0 +1,303 @@
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+vite v6.2.0 building for production...
+transforming...
+✓ 161 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                   0.98 kB │ gzip:   0.52 kB
+dist/assets/editor-C5Xu78xF.css                   9.46 kB │ gzip:   2.89 kB
+dist/assets/index-BbcXHMLy.css                   53.93 kB │ gzip:   9.59 kB
+dist/assets/EditorDialog-DoIM5ttG.js              0.74 kB │ gzip:   0.51 kB
+dist/assets/siteService-D-78I4aP.js               5.98 kB │ gzip:   2.15 kB
+dist/assets/projectAdminService-CysWJhqd.js       8.73 kB │ gzip:   3.28 kB
+dist/assets/ProjectSettingsView-osaH3iT-.js      13.83 kB │ gzip:   4.80 kB
+dist/assets/VersionManagementView-D88F-K-e.js    16.46 kB │ gzip:   5.80 kB
+dist/assets/ProjectOverviewView-C8f1KC7B.js      16.67 kB │ gzip:   5.90 kB
+dist/assets/MembersPermissionsView-WNOei9tF.js   17.40 kB │ gzip:   6.29 kB
+dist/assets/SnippetEditorView-B2x9zQjC.js        18.46 kB │ gzip:   6.43 kB
+dist/assets/SnippetManagementView-BK3LMXlV.js    22.62 kB │ gzip:   7.39 kB
+dist/assets/SiteManagementView-sunktagq.js      112.36 kB │ gzip:  34.46 kB
+dist/assets/DocumentEditor-DUo7dZMw.js          126.37 kB │ gzip:  38.27 kB
+dist/assets/editor-sWGD3mwg.js                  472.47 kB │ gzip: 116.32 kB
+dist/assets/index-COSBEXE9.js                   535.69 kB │ gzip: 149.76 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.49s
+PASS: P3-T006 actual Worker binary + browser queue, visible stages, success pending activation, failed storage, explicit retry, download, keyboard focus and 3 responsive widths; exact snapshot and active pointer preserved.
+PASS: P3-T007 real preview reader, fixed Snippet/PNG and AltText, escaped text, empty/loading/blocking/error/expiry/reparse, guarded exact build, language/keyboard/mobile and 3 widths; current pointer unchanged.
+PASS: P3-T011 exposure report with titles and classifications, explicit acknowledgment dialog, administrator-only confirmation, live gate relaxation (201) and staleness re-422, derived re-confirmation with one row/two events, non-admin owner read-only and viewer 403; screenshots cannot prove admission or transaction atomicity.
+PASS: P3-T008 actual Core/Worker/browser candidate comparison, loading/empty, keyboard modal focus, stale confirmation refusal, explicit switch, auto opt-in, warning block, zero-warning auto success and responsive 1024/768/375.
+PAGE URL http://127.0.0.1:50996/#/project/airplm/sites?siteId=site_tEojnW9I1YytEtWJNYl3VpHbXPAhpa1dFU3rLpzjzhQ
+PAGE TEXT DF
+智汇科技
+/
+AirPLM
+/
+发布站点
+⌘K
+LW
+李文华
+AP
+AirPLM
+v3.0
+智汇科技有限公司
+总览
+内容
+文档
+324
+FAQ
+48
+API 文档
+复用内容
+素材库
+知识与发布
+知识空间
+发布站点
+版本管理
+运营
+搜索
+访问分析
+管理
+成员与权限
+18
+项目设置
+帮助与文档
+李
+李文华 (WenHua)
+知识架构主管 · Admin
+P3 真实帮助中心
+
+独立发布渠道 · 草稿配置与当前 Publication 分离
+
+连接 Core API
+← 返回发布站点列表
+概览
+内容来源
+导航
+主题
+预览与解析
+发布
+访问与鉴权
+设置
+发布历史与回滚
+刷新发布历史
+
+复用保留的完整历史制品，切换当前激活 Publication；草稿、编校状态与历史记录保持独立。
+
+当前激活 Publication：pub_7krOzjpepjasZnCq8Yilo5Fnc_Fcc1u7wUkHYoDM7vc；精确构建：bld_LUWuDKXooXgvqST-R3pXep-4eJ0fTjmBgx3n2auGUjM
+
+bld_8Ina3UwQWlpz5SdiwXndakZhkhJ15-hKJQl9awAahN4
+
+pub_7krOzjpepjasZnCq8Yilo5Fnc_Fcc1u7wUkHYoDM7vc
+
+历史成功候选
+
+来源引用（去重前） 1 · 候选文档（去重后） 1 · 可见文档 2 · 其中显式回退 1 · 隐藏记录 0 · 缺失目标语言 0 · 无已批准修订 0 · 产品版本不符 0 · 归档语言变体 0 · 归档空间排除 0 · 导航丢弃页面 4 · 导航树 2 · 固定 Snippet 0 · 固定素材版本 0
+
+发起人：editor-user · 2026/10/29 10:13:20 · 制品保留完整
+
+激活记录 1 · 回滚记录 0
+
+比较并回滚此制品
+查看精确制品与切换历史
+
+bld_G_Gjq3MDNE2x03mga0d1Bcct5xtoduZvJLsLwQsCA5s
+
+pub_7krOzjpepjasZnCq8Yilo5Fnc_Fcc1u7wUkHYoDM7vc
+
+历史成功候选
+
+来源引用（去重前） 1 · 候选文档（去重后） 1 · 可见文档 2 · 其中显式回退 1 · 隐藏记录 0 · 缺失目标语言 0 · 无已批准修订 0 · 产品版本不符 0 · 归档语言变体 0 · 归档空间排除 0 · 导航丢弃页面 4 · 导航树 2 · 固定 Snippet 0 · 固定素材版本 0
+
+发起人：editor-user · 2026/10/29 10:13:34 · 制品保留完整
+
+激活记录 0 · 回滚记录 0
+
+比较并回滚此制品
+查看精确制品与切换历史
+
+bld_Go2pcBTEGide8V0r_zKHV4SEtzu85q60muid_e-Ft5Q
+
+pub_7krOzjpepjasZnCq8Yilo5Fnc_Fcc1u7wUkHYoDM7vc
+
+构建未成功
+
+来源引用（去重前） 1 · 候选文档（去重后） 1 · 可见文档 2 · 其中显式回退 1 · 隐藏记录 0 · 缺失目标语言 0 · 无已批准修订 0 · 产品版本不符 0 · 归档语言变体 0 · 归档空间排除 0 · 导航丢弃页面 4 · 导航树 2 · 固定 Snippet 0 · 固定素材版本 0
+
+发起人：editor-user · 2026/10/29 10:13:18 · 制品未生成
+
+激活记录 0 · 回滚记录 0
+
+比较并回滚此制品
+
+构建未成功，无可回滚制品
+
+查看精确制品与切换历史
+
+bld_LUWuDKXooXgvqST-R3pXep-4eJ0fTjmBgx3n2auGUjM
+
+pub_7krOzjpepjasZnCq8Yilo5Fnc_Fcc1u7wUkHYoDM7vc
+
+当前激活
+
+来源引用（去重前） 1 · 候选文档（去重后） 1 · 可见文档 2 · 其中显式回退 1 · 隐藏记录 0 · 缺失目标语言 0 · 无已批准修订 0 · 产品版本不符 0 · 归档语言变体 0 · 归档空间排除 0 · 导航丢弃页面 4 · 导航树 2 · 固定 Snippet 0 · 固定素材版本 0
+
+发起人：editor-user · 2026/10/29 10:13:15 · 制品保留完整
+
+激活记录 1 · 回滚记录 0
+
+比较并回滚此制品
+
+当前激活制品
+
+查看精确制品与切换历史
+
+bld_OMy2AyzG2jWorfmNflibqAjIkMuW5dAC1ma_8vVKw74
+
+pub_GArLXxA-y3d6inlWdX7YnJWkqxIY1stEbJOV9zICUsY
+
+历史成功候选
+
+来源引用（去重前） 1 · 候选文档（去重后） 1 · 可见文档 2 · 其中显式回退 0 · 隐藏记录 0 · 缺失目标语言 0 · 无已批准修订 0 · 产品版本不符 0 · 归档语言变体 0 · 归档空间排除 0 · 导航丢弃页面 4 · 导航树 2 · 固定 Snippet 1 · 固定素材版本 1
+
+发起人：editor-user · 2026/10/29 10:13:23 · 制品保留完整
+
+激活记录 0 · 回滚记录 0
+
+比较并回滚此制品
+查看精确制品与切换历史
+回滚快照差异审查
+当前线上
+
+pub_7krOzjpepjasZnCq8Yilo5Fnc_Fcc1u7wUkHYoDM7vc
+
+bld_LUWuDKXooXgvqST-R3pXep-4eJ0fTjmBgx3n2auGUjM
+
+SHA-256: 1afe9aed626154ea1811bee4b216cb12ccbf64d0714e16de2b91c9c5387fce31
+
+来源引用（去重前） 1 · 候选文档（去重后） 1 · 可见文档 2 · 其中显式回退 1 · 隐藏记录 0 · 缺失目标语言 0 · 无已批准修订 0 · 产品版本不符 0 · 归档语言变体 0 · 归档空间排除 0 · 导航丢弃页面 4 · 导航树 2 · 固定 Snippet 0 · 固定素材版本 0
+
+查看完整冻结快照与主题
+历史回滚目标
+
+pub_7krOzjpepjasZnCq8Yilo5Fnc_Fcc1u7wUkHYoDM7vc
+
+bld_G_Gjq3MDNE2x03mga0d1Bcct5xtoduZvJLsLwQsCA5s
+
+SHA-256: 1afe9aed626154ea1811bee4b216cb12ccbf64d0714e16de2b91c9c5387fce31
+
+来源引用（去重前） 1 · 候选文档（去重后） 1 · 可见文档 2 · 其中显式回退 1 · 隐藏记录 0 · 缺失目标语言 0 · 无已批准修订 0 · 产品版本不符 0 · 归档语言变体 0 · 归档空间排除 0 · 导航丢弃页面 4 · 导航树 2 · 固定 Snippet 0 · 固定素材版本 0
+
+查看完整冻结快照与主题
+
+内容、导航和完整主题差异：一致，仅切换精确制品
+
+访问配置与 Audience 分类
+
+当前：{"access":{"mode":"public"},"audiences":["Public"]}；目标：{"access":{"mode":"public"},"audiences":["Public"]}
+
+访问配置与内容分类一致。 Audience 是分类标签；历史风险确认固定于快照。
+
+重新激活历史制品
+发布快照
+
+从当前草稿配置与精确已批准修订生成不可变 Publication 快照。 生成不激活：当前 Publication 指针保持 pub_7krOzjpepjasZnCq8Yilo5Fnc_Fcc1u7wUkHYoDM7vc； 选择快照后可构建候选制品，核对结果后显式激活，或在排队前选择无告警自动激活。
+
+生成快照
+快照列表
+pub_6pFmT80Y5W3oixmCz-IK34zWz5XHCjz9VDcQ5xl5kyI
+2026/10/29 10:13:23 · 可见 2 · 隐藏 0
+pub_7krOzjpepjasZnCq8Yilo5Fnc_Fcc1u7wUkHYoDM7vc
+2026/10/29 10:13:15 · 可见 2 · 隐藏 0
+pub_GArLXxA-y3d6inlWdX7YnJWkqxIY1stEbJOV9zICUsY
+2026/10/29 10:13:22 · 可见 2 · 隐藏 0
+pub_VITt9pSgIkvmwAyXDGmeZjDdfw0TgbLg3MCV0sVnafY
+2026/10/29 10:13:23 · 可见 2 · 隐藏 0
+pub_lag2J7qzmK_mu9X1vhqg1I2HfJFte4jCPKXlTPjuu0Y
+2026/10/29 10:13:26 · 可见 6 · 隐藏 0
+候选构建
+
+构建固定快照与资源；成功后等待激活，当前线上内容保持不变。
+
+刷新构建
+构建此快照
+本次构建成功且无告警时自动激活（须在排队前选择；含告警保留候选等待确认）
+
+尚无构建。选择“构建此快照”生成候选制品。
+
+快照摘要（不可变）
+来源引用（去重前）
+1
+候选文档（去重后）
+1
+可见文档
+2
+其中显式回退
+0
+隐藏记录
+0
+缺失目标语言
+0
+无已批准修订
+0
+产品版本不符
+0
+归档语言变体
+0
+归档空间排除
+0
+导航丢弃页面
+4
+导航树
+2
+固定 Snippet
+1
+固定素材版本
+1
+冻结的有效主题令牌（激活基线数据源）
+正文链接
+#7C3AED
+正文文字
+#1E293B
+分割线
+#E2E8F0
+品牌主色
+#7C3AED
+容器背景
+#F1F5F9
+弱化文字
+#7C8CA0
+页面背景
+#FFFFFF
+侧栏背景
+#F8FAFC
+Manifest（Publication V1）
+展开只读 JSON
+
+2 篇文档 · 2 棵导航树 · 语言 zh-CN、en
+
+/en/collection-4/q2 /zh-CN/collection-4/q2
+
+快照写后不可变：新的批准、素材替换或草稿修改不会改写本记录。 候选制品保存本快照与固定版本资源。
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('region', { name: '发布历史与回滚', exact: true }).getByText('访问配置或内容分类有变化，回滚前必须额外确认。') to be visible[22m
+
+    at /Users/xiaogang/github/jacktea/DocFabric/scripts/admin-sites-core.mjs:2318:6 {
+  log: [
+    "  - waiting for getByRole('region', { name: '发布历史与回滚', exact: true }).getByText('访问配置或内容分类有变化，回滚前必须额外确认。') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.12.0

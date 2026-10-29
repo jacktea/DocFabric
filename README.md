@@ -1,3 +1,5 @@
+2026-10-29：P3-T009 新增精确发布历史与复用制品回滚（OpenAPI 0.21.0 / 85 操作 / 54 路径；25 迁移 / 69 表；30 事件来源 / 39 写操作），当前验证中。见 [ADR-027](docs/adr/ADR-027-publication-history-rollback.md)。未推送、合并或部署，P3-EXIT 未放行。
+
 # DocFabric
 
 2026-10-29：P3-T008 精确成功候选激活及事前勾选的无告警自动激活**Done / self_review_passed（自审，非独立审查）**。OpenAPI 0.20.0 / 82操作 / 52路径，24迁移 / 66表。授权比较/确认、事务指针与精确build、并发/幂等/失败保护、完整主题V2及管理端已验证；当前Publication不再恒null。实现 `6e31602` / 自审修正 `4d983b9` 均仅本地；未推送或部署。详见 [P3-T008证据](docs/issues/evidence/P3-T008.md)。回滚历史/公开Reader等仍按后续Issue逐项授权，下方为历史交付记录。

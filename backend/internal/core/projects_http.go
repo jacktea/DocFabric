@@ -31,6 +31,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := strings.TrimPrefix(r.URL.Path, "/api/v1")
 		segment := strings.Split(strings.Trim(path, "/"), "/")
+		history := len(segment) == 3 && segment[0] == "sites" && segment[2] == "history" && r.Method == "GET"
+		rollback := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "rollback" && (r.Method == "GET" || r.Method == "POST")
 		activation := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "activation" && (r.Method == "GET" || r.Method == "POST")
 		activationBuild := len(segment) == 5 && segment[0] == "sites" && segment[2] == "publications" && segment[4] == "builds-with-activation" && r.Method == "POST"
 		themeV2 := len(segment) == 4 && segment[0] == "sites" && segment[2] == "theme" && segment[3] == "resolution-v2" && r.Method == "GET"
@@ -83,7 +85,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetVersions := len(segment) == 3 && segment[0] == "assets" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
 		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
-		if !(activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
+		if !(history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
@@ -145,12 +147,20 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
 		var err error
 		switch {
-		case activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk ||
+		case history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk ||
 			siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution ||
 			sitePublications || sitePublicationSingle:
 			op := "site-get"
 			var extra any
 			switch {
+			case history:
+				op = "publication-history"
+			case rollback:
+				op = "publication-rollback-compare"
+				if r.Method == "POST" {
+					op = "publication-rollback"
+				}
+				extra = segment[3]
 			case activation:
 				op = "publication-activation-compare"
 				if r.Method == "POST" {
@@ -767,4 +777,14 @@ func (r *projectResponse) VisitCreateSiteActivationBuildResponse(w http.Response
 }
 func (r *projectResponse) VisitResolveSiteThemeV2Response(w http.ResponseWriter) error {
 	return r.write(w)
+}
+
+func (p *projectResponse) VisitListSitePublicationHistoryResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetSiteRollbackComparisonResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitRollbackSitePublicationResponse(w http.ResponseWriter) error {
+	return p.write(w)
 }

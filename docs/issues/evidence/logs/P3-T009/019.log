@@ -1,0 +1,10 @@
+api/openapi.yaml 190ms
+apps/admin-web/src/components/sites/PublicationHistoryPanel.tsx 37ms
+apps/admin-web/src/components/sites/siteRollback.ts 3ms
+apps/admin-web/src/tests/publication-rollback.test.ts 4ms
+scripts/admin-sites-core.mjs 71ms
+
+> @docfabric/workspace@ codegen /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/api-codegen.mjs write
+
+Codegen write: 0.21.0, 85 operations, Go interface / TS paths / manifest reproducible

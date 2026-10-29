@@ -1,0 +1,7 @@
+# github.com/jacktea/DocFabric/backend/internal/core
+internal/core/core.go:342:9: cannot use a.projectOperation(ctx, "publication-history", r.SiteId, r.Params) (value of type *projectResponse) as coreapi.ListSitePublicationHistoryResponseObject value in return statement: *projectResponse does not implement coreapi.ListSitePublicationHistoryResponseObject (missing method VisitListSitePublicationHistoryResponse)
+internal/core/core.go:345:9: cannot use a.projectOperation(ctx, "publication-rollback-compare", r.SiteId, r.BuildId) (value of type *projectResponse) as coreapi.GetSiteRollbackComparisonResponseObject value in return statement: *projectResponse does not implement coreapi.GetSiteRollbackComparisonResponseObject (missing method VisitGetSiteRollbackComparisonResponse)
+internal/core/core.go:348:9: cannot use a.projectOperation(ctx, "publication-rollback", r.SiteId, r.BuildId) (value of type *projectResponse) as coreapi.RollbackSitePublicationResponseObject value in return statement: *projectResponse does not implement coreapi.RollbackSitePublicationResponseObject (missing method VisitRollbackSitePublicationResponse)
+FAIL	github.com/jacktea/DocFabric/backend/internal/core [build failed]
+FAIL	github.com/jacktea/DocFabric/backend/internal/server [build failed]
+FAIL

@@ -9,6 +9,105 @@ import (
 
 var _ coreapi.StrictServerInterface = (*Server)(nil)
 
+func (s *Server) ListSitePublicationHistory(ctx context.Context, request coreapi.ListSitePublicationHistoryRequestObject) (coreapi.ListSitePublicationHistoryResponseObject, error) {
+	e, err := prepare(ctx, "listSitePublicationHistory", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListSitePublicationHistory200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListSitePublicationHistory400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListSitePublicationHistory401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListSitePublicationHistory403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListSitePublicationHistory404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ListSitePublicationHistory409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListSitePublicationHistory422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.ListSitePublicationHistory503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) GetSiteRollbackComparison(ctx context.Context, request coreapi.GetSiteRollbackComparisonRequestObject) (coreapi.GetSiteRollbackComparisonResponseObject, error) {
+	e, err := prepare(ctx, "getSiteRollbackComparison", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetSiteRollbackComparison200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetSiteRollbackComparison400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetSiteRollbackComparison401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetSiteRollbackComparison403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetSiteRollbackComparison404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.GetSiteRollbackComparison409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetSiteRollbackComparison422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.GetSiteRollbackComparison503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) RollbackSitePublication(ctx context.Context, request coreapi.RollbackSitePublicationRequestObject) (coreapi.RollbackSitePublicationResponseObject, error) {
+	e, err := prepare(ctx, "rollbackSitePublication", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.RollbackSitePublication201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RollbackSitePublication400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RollbackSitePublication401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RollbackSitePublication403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RollbackSitePublication404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.RollbackSitePublication409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RollbackSitePublication422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.RollbackSitePublication503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) CreateSiteActivationBuild(ctx context.Context, request coreapi.CreateSiteActivationBuildRequestObject) (coreapi.CreateSiteActivationBuildResponseObject, error) {
 	e, err := prepare(ctx, "createSiteActivationBuild", request)
 	if err != nil {

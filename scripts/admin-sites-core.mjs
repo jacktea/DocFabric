@@ -339,7 +339,7 @@ try {
     await page.screenshot({
       path: path.join(
         output,
-        `${name.startsWith("activate-") ? "P3-T008" : name.startsWith("preview-") ? "P3-T007" : name.startsWith("build-") ? "P3-T006" : name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : name.startsWith("access-") ? "P3-T011" : "P3-T001"}-${name}.png`,
+        `${name.startsWith("rollback-") ? "P3-T009" : name.startsWith("activate-") ? "P3-T008" : name.startsWith("preview-") ? "P3-T007" : name.startsWith("build-") ? "P3-T006" : name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : name.startsWith("access-") ? "P3-T011" : "P3-T001"}-${name}.png`,
       ),
       fullPage: true,
     });
@@ -2265,6 +2265,232 @@ try {
     "PASS: P3-T008 actual Core/Worker/browser candidate comparison, loading/empty, keyboard modal focus, stale confirmation refusal, explicit switch, auto opt-in, warning block, zero-warning auto success and responsive 1024/768/375.",
   );
 
+  // P3-T009: history is a separate workflow over exact retained artifacts.
+  const retainedRiskSnapshot = await relaxed.json();
+  const retainedBuildResponse = await contractFetch(
+    base +
+      `/sites/${site.siteId}/publications/${retainedRiskSnapshot.publicationId}/builds`,
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({ retryOf: null }),
+    },
+  );
+  assert.equal(retainedBuildResponse.status, 201);
+  const rollbackBuild = (await retainedBuildResponse.json()).buildId;
+  for (let i = 0; i < 100; i++) {
+    if (
+      query(
+        `SELECT state FROM publication_builds WHERE id='${rollbackBuild}'`,
+      ) === "succeeded"
+    )
+      break;
+    await page.waitForTimeout(100);
+  }
+  assert.equal(
+    query(`SELECT state FROM publication_builds WHERE id='${rollbackBuild}'`),
+    "succeeded",
+  );
+  await openAs("sites?siteId=" + accessSiteId);
+  await page
+    .getByRole("heading", { name: "访问确认站点", exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "发布", exact: true }).click();
+  const historyPanel = page.getByRole("region", {
+    name: "发布历史与回滚",
+    exact: true,
+  });
+  await historyPanel.getByText("尚无构建发布历史。", { exact: true }).waitFor();
+  await screenshot("rollback-empty");
+  await openAs("sites?siteId=" + site.siteId);
+  await page
+    .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
+    .waitFor();
+  let releaseHistory = () => {};
+  const historyGate = new Promise((resolve) => {
+    releaseHistory = () => resolve(undefined);
+  });
+  await page.route(
+    "**/api/v1/sites/*/history",
+    async (route) => {
+      await historyGate;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await page.getByRole("button", { name: "发布", exact: true }).click();
+  await historyPanel.getByText("正在加载发布历史…", { exact: true }).waitFor();
+  await screenshot("rollback-loading");
+  releaseHistory();
+  const historyTarget = historyPanel.getByRole("article", {
+    name: `历史制品 ${rollbackBuild}`,
+    exact: true,
+  });
+  await historyTarget.waitFor();
+  await screenshot("rollback-history");
+  const rollbackCompareTrigger = historyTarget.getByRole("button", {
+    name: "比较并回滚此制品",
+    exact: true,
+  });
+  await rollbackCompareTrigger.click();
+  await historyPanel
+    .getByRole("heading", { name: "回滚快照差异审查", exact: true })
+    .waitFor();
+  await historyPanel
+    .getByText("访问配置或内容分类有变化，回滚前必须额外确认。", {
+      exact: false,
+    })
+    .waitFor();
+  await screenshot("rollback-comparison");
+  const rollbackTrigger = historyPanel.getByRole("button", {
+    name: "重新激活历史制品",
+    exact: true,
+  });
+  await rollbackTrigger.focus();
+  await page.keyboard.press("Enter");
+  const rollbackDialog = page.getByRole("dialog", {
+    name: "确认回滚历史制品",
+    exact: true,
+  });
+  await rollbackDialog.waitFor();
+  assert(
+    await rollbackDialog
+      .getByRole("button", { name: "确认回滚", exact: true })
+      .isDisabled(),
+  );
+  await page.keyboard.press("Shift+Tab");
+  assert(
+    await rollbackDialog.evaluate((el) => el.contains(document.activeElement)),
+  );
+  await screenshot("rollback-confirm-policy");
+  await page.keyboard.press("Escape");
+  await rollbackDialog.waitFor({ state: "hidden" });
+  assert(await rollbackTrigger.evaluate((el) => el === document.activeElement));
+  // Actual competing activation invalidates the exact displayed rollback token.
+  const competitorComparison = await contractFetch(
+    base + `/sites/${site.siteId}/builds/${otherBuild}/activation`,
+    { headers: auth },
+  );
+  assert.equal(competitorComparison.status, 200);
+  const competitorBody = await competitorComparison.json();
+  const competitor = await contractFetch(
+    base + `/sites/${site.siteId}/builds/${otherBuild}/activation`,
+    {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({
+        comparisonToken: competitorBody.comparisonToken,
+        confirmed: true,
+      }),
+    },
+  );
+  assert.equal(competitor.status, 201);
+  await rollbackTrigger.click();
+  await rollbackDialog.getByRole("checkbox").check();
+  await rollbackDialog
+    .getByRole("button", { name: "确认回滚", exact: true })
+    .click();
+  await historyPanel.getByRole("alert").waitFor();
+  await screenshot("rollback-conflict");
+  assert.equal(
+    query(
+      `SELECT build_id FROM site_activation_heads WHERE site_id='${site.siteId}'`,
+    ),
+    otherBuild,
+  );
+  await rollbackCompareTrigger.click();
+  await rollbackTrigger.waitFor();
+  for (const width of [1440, 900, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await historyPanel.scrollIntoViewIfNeeded();
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    );
+    await screenshot(`rollback-${width}`);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await rollbackTrigger.click();
+  await rollbackDialog.getByRole("checkbox").check();
+  await rollbackDialog
+    .getByLabel("回滚原因（选填，最多 500 字）")
+    .fill("浏览器历史回滚验收");
+  // Lose the HTTP success after the real transaction commits; retry must replay
+  // the same key/body, freeze optional input and append no duplicate history.
+  await page.route(
+    "**/api/v1/sites/*/builds/*/rollback",
+    async (route) => {
+      if (route.request().method() !== "POST") {
+        await route.continue();
+        return;
+      }
+      const response = await route.fetch();
+      assert.equal(response.status(), 201);
+      await route.fulfill({
+        status: 503,
+        contentType: "application/problem+json",
+        body: JSON.stringify({
+          type: "urn:docfabric:problem:storage-unavailable",
+          title: "Object storage unavailable",
+          status: 503,
+          code: "STORAGE_UNAVAILABLE",
+          traceId: "lost-response-test",
+        }),
+      });
+    },
+    { times: 1 },
+  );
+  await rollbackDialog
+    .getByRole("button", { name: "确认回滚", exact: true })
+    .click();
+  await historyPanel.getByRole("alert").waitFor();
+  assert.equal(
+    query(
+      `SELECT count(*) FROM publication_rollbacks WHERE site_id='${site.siteId}'`,
+    ),
+    "1",
+  );
+  await screenshot("rollback-uncertain-response");
+  await rollbackTrigger.click();
+  assert(await rollbackDialog.getByRole("textbox").isDisabled());
+  await rollbackDialog
+    .getByRole("button", { name: "确认回滚", exact: true })
+    .click();
+  await historyPanel
+    .getByText("回滚成功，已复用历史制品并追加切换记录。", { exact: true })
+    .waitFor();
+  assert.equal(
+    query(
+      `SELECT build_id FROM site_activation_heads WHERE site_id='${site.siteId}'`,
+    ),
+    rollbackBuild,
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM publication_rollbacks WHERE site_id='${site.siteId}'`,
+    ),
+    "1",
+  );
+  await screenshot("rollback-success");
+  // Network error UI uses a transport failure; authorization and missing physical
+  // artifacts are separately proven against live Core/storage in integration.
+  await page.route("**/api/v1/sites/*/history", (route) => route.abort(), {
+    times: 1,
+  });
+  await historyPanel
+    .getByRole("button", { name: "刷新发布历史", exact: true })
+    .click();
+  await historyPanel.getByRole("alert").waitFor();
+  await screenshot("rollback-network-error");
+  await historyPanel
+    .getByRole("button", { name: "刷新发布历史", exact: true })
+    .click();
+  await historyTarget.waitFor();
+  console.log(
+    "PASS: P3-T009 live history empty/loading, exact comparison, Audience secondary confirmation, keyboard focus trap/restore, actual stale-head refusal, rollback success/append-only record, transport error recovery and 1440/900/390 widths.",
+  );
+
   // Viewer admission matches the sources read: the whole tab is refused.
   await openAs("sites?siteId=" + site.siteId, viewer.bearerToken);
   await page
@@ -2281,6 +2507,7 @@ try {
   await screenshot("snap-forbidden");
   await screenshot("build-forbidden");
   await screenshot("activate-forbidden");
+  await screenshot("rollback-forbidden");
   await page.getByRole("button", { name: "预览与解析", exact: true }).click();
   await page.getByText("当前账号无权执行此操作。", { exact: true }).waitFor();
   assert.equal(

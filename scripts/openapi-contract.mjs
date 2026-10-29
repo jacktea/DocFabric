@@ -26,6 +26,15 @@ export const openapiFiles = [
 // P1-T003 Collection structure operations, the P1-T009 product versions and
 // the P1-T007 Project-owned Asset library with immutable versions.
 export const routes = {
+  listSitePublicationHistory: ["/sites/{siteId}/history", "get"],
+  getSiteRollbackComparison: [
+    "/sites/{siteId}/builds/{buildId}/rollback",
+    "get",
+  ],
+  rollbackSitePublication: [
+    "/sites/{siteId}/builds/{buildId}/rollback",
+    "post",
+  ],
   createSiteActivationBuild: [
     "/sites/{siteId}/publications/{publicationId}/builds-with-activation",
     "post",

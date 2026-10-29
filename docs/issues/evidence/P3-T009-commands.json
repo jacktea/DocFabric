@@ -1,0 +1,274 @@
+[
+  {
+    "command": "pnpm codegen",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:06:13.869121+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/001.log",
+    "finishedAt": "2026-10-29T02:06:15.090786+00:00"
+  },
+  {
+    "command": "pnpm --filter @docfabric/admin-web build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:07:42.927192+00:00",
+    "exitCode": 2,
+    "log": "docs/issues/evidence/logs/P3-T009/002.log",
+    "finishedAt": "2026-10-29T02:07:46.623359+00:00"
+  },
+  {
+    "command": "cd backend && gofmt -w internal/core/publication_history.go internal/core/core.go internal/core/projects.go internal/core/projects_http.go && go test ./internal/core ./internal/server",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:07:44.250993+00:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T009/003.log",
+    "finishedAt": "2026-10-29T02:07:45.346657+00:00"
+  },
+  {
+    "command": "cd backend && gofmt -w internal/core/publication_history.go internal/server/zzz_publication_history_integration_test.go && go test ./internal/core ./internal/server",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:08:58.665472+00:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T009/004.log",
+    "finishedAt": "2026-10-29T02:08:58.868374+00:00"
+  },
+  {
+    "command": "pnpm --filter @docfabric/core-client build && pnpm --filter @docfabric/admin-web build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:09:10.704677+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/005.log",
+    "finishedAt": "2026-10-29T02:09:17.199262+00:00"
+  },
+  {
+    "command": "cd backend && gofmt -w internal/core/projects_http.go && go test ./internal/core ./internal/server",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:09:11.975601+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/006.log",
+    "finishedAt": "2026-10-29T02:09:14.816573+00:00"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:09:26.570019+00:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T009/007.log",
+    "finishedAt": "2026-10-29T02:09:36.419386+00:00"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:10:22.249576+00:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T009/008.log",
+    "finishedAt": "2026-10-29T02:10:33.766381+00:00"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:11:06.962629+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/009.log",
+    "finishedAt": "2026-10-29T02:11:17.239215+00:00"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:11:20.646525+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/010.log",
+    "finishedAt": "2026-10-29T02:11:32.243533+00:00"
+  },
+  {
+    "command": "pnpm exec prettier --write api/openapi.yaml api/events/change.schema.json api/fixtures/cases.json api/fixtures/protocol.json apps/admin-web/src/components/sites/PublicationHistoryPanel.tsx apps/admin-web/src/components/sites/SitePublicationTab.tsx apps/admin-web/src/services/siteService.ts scripts/api-protocol.mjs scripts/openapi-contract.mjs scripts/openapi-contract.test.mjs scripts/api-protocol.test.mjs scripts/db-smoke.mjs scripts/db-constraints.mjs scripts/db-migrate.test.mjs scripts/core-integration.mjs scripts/admin-sites-core.mjs && cd backend && gofmt -w internal/server/zzz_publication_history_integration_test.go",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:12:26.125124+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/011.log",
+    "finishedAt": "2026-10-29T02:12:26.849793+00:00"
+  },
+  {
+    "command": "pnpm --filter @docfabric/admin-web build && python3 .scratch/P3-T009/browser.py",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:12:40.494021+00:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T009/012.log",
+    "finishedAt": "2026-10-29T02:14:12.772517+00:00"
+  },
+  {
+    "command": "pnpm db:smoke && pnpm db:constraints && pnpm server:smoke && pnpm worker:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:12:42.344691+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/013.log",
+    "finishedAt": "2026-10-29T02:13:21.058967+00:00"
+  },
+  {
+    "command": "pnpm toolchain:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:13:45.300068+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/014.log",
+    "finishedAt": "2026-10-29T02:13:45.874933+00:00"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:13:46.196013+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/015.log",
+    "finishedAt": "2026-10-29T02:13:58.158858+00:00"
+  },
+  {
+    "command": "pnpm codegen && pnpm --filter @docfabric/core-client build && pnpm --filter @docfabric/admin-web build && python3 docs/issues/evidence/P3-T009-browser.py",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:14:45.870634+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/016.log",
+    "finishedAt": "2026-10-29T02:16:01.334249+00:00"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:14:46.904278+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/017.log",
+    "finishedAt": "2026-10-29T02:15:09.520427+00:00"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:15:59.568629+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/018.log",
+    "finishedAt": "2026-10-29T02:16:08.068698+00:00"
+  },
+  {
+    "command": "pnpm exec prettier --write api/openapi.yaml apps/admin-web/src/components/sites/PublicationHistoryPanel.tsx apps/admin-web/src/components/sites/siteRollback.ts apps/admin-web/src/tests/publication-rollback.test.ts scripts/admin-sites-core.mjs && pnpm codegen",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:16:37.524172+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/019.log",
+    "finishedAt": "2026-10-29T02:16:38.868371+00:00"
+  },
+  {
+    "command": "cd backend && gofmt -w internal/server/zzz_publication_history_integration_test.go",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:17:36.116785+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/020.log",
+    "finishedAt": "2026-10-29T02:17:36.123888+00:00"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:17:36.398545+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/021.log",
+    "finishedAt": "2026-10-29T02:17:47.837423+00:00"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:17:48.131938+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/022.log",
+    "finishedAt": "2026-10-29T02:18:03.431237+00:00"
+  },
+  {
+    "command": "pnpm exec prettier --write scripts/admin-sites-core.mjs scripts/db-constraints.mjs && pnpm --filter @docfabric/admin-web build && python3 docs/issues/evidence/P3-T009-browser.py",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:18:04.411204+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/023.log",
+    "finishedAt": "2026-10-29T02:19:28.147545+00:00"
+  },
+  {
+    "command": "pnpm exec prettier --write docs/issues/registry.json docs/issues/evidence/P3-T009-audit.mjs && pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:19:29.744385+00:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T009/024.log",
+    "finishedAt": "2026-10-29T02:19:31.895410+00:00"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:19:36.409615+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/025.log",
+    "finishedAt": "2026-10-29T02:19:36.932510+00:00"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:19:37.210660+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/026.log",
+    "finishedAt": "2026-10-29T02:19:42.027889+00:00"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:19:42.303441+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/027.log",
+    "finishedAt": "2026-10-29T02:19:43.271134+00:00"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:19:43.557111+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/028.log",
+    "finishedAt": "2026-10-29T02:19:54.221868+00:00"
+  },
+  {
+    "command": "pnpm exec prettier --write api/PROTOCOL.md && pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:19:47.258095+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/029.log",
+    "finishedAt": "2026-10-29T02:19:59.614096+00:00"
+  },
+  {
+    "command": "node docs/issues/evidence/P3-T009-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:19:59.895508+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/030.log",
+    "finishedAt": "2026-10-29T02:20:00.476537+00:00"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:20:00.751129+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/031.log",
+    "finishedAt": "2026-10-29T02:20:22.206696+00:00"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:20:22.486459+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/032.log",
+    "finishedAt": "2026-10-29T02:20:31.077633+00:00"
+  },
+  {
+    "command": "git diff --check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:20:34.016971+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/033.log",
+    "finishedAt": "2026-10-29T02:20:34.058281+00:00"
+  },
+  {
+    "command": "pnpm exec prettier --write docs/issues/registry.json && node docs/issues/evidence/P3-T009-audit.mjs && git diff --check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T02:23:12.051631+00:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T009/034.log",
+    "finishedAt": "2026-10-29T02:23:12.583114+00:00"
+  }
+]

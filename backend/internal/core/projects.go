@@ -125,7 +125,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "site-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
-	if operation == "publication-list" || operation == "publication-build-list" {
+	if operation == "publication-history" || operation == "publication-list" || operation == "publication-build-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
 	if operation == "version-list" {
@@ -168,6 +168,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	switch operation {
 	case "site-preview-create":
 		response, err = s.createPreview(id)
+	case "publication-history":
+		response, err = s.publicationHistory(id, query)
+	case "publication-rollback-compare":
+		response, err = s.rollbackComparison(id, request.(string))
+	case "publication-rollback":
+		response, err = s.rollbackPublication(id, request.(string))
 	case "publication-activation-compare":
 		response, err = s.compareActivation(id, request.(string))
 	case "publication-activate":

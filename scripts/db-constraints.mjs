@@ -15,6 +15,9 @@ const container = `docfabric-p0-t013-${process.pid}`;
 const FRESH = "docfabric_migration_smoke";
 const UPGRADE = "docfabric_upgrade_probe";
 const guards = [
+  "publication_rollbacks_immutable",
+  "publication_rollback_scope",
+  "site_rollback_pointer_guard",
   "document_revisions_immutable",
   "document_revisions_monotonic_insert",
   "asset_versions_immutable",
@@ -1078,16 +1081,59 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b66\b/, // Includes 0023 audience risk confirmation storage.
+      /\b69\b/, // Includes 0023 audience risk confirmation storage.
     );
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "29",
+      "30",
     );
     suite(db);
+    // P3-T009: run after every predecessor assertion; no old fixture is weakened.
+    query(
+      db,
+      `INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,metadata_version) VALUES('rollback_constraint_build','pub_a','site_a','project','user','rb0');
+      UPDATE publication_builds SET state='resolving' WHERE id='rollback_constraint_build';
+      UPDATE publication_builds SET state='validating' WHERE id='rollback_constraint_build';
+      UPDATE publication_builds SET state='building' WHERE id='rollback_constraint_build';
+      INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type) VALUES('rollback_constraint_build','rollback-artifact',repeat('a',64),1,'application/zip');
+      UPDATE publication_builds SET state='succeeded' WHERE id='rollback_constraint_build';
+      UPDATE sites SET current_publication_id='pub_a' WHERE id='site_a';
+      UPDATE site_activation_heads SET build_id='rollback_constraint_build',metadata_version='rbh0' WHERE site_id='site_a';
+      INSERT INTO publication_rollbacks(id,site_id,project_id,publication_id,build_id,previous_publication_id,previous_build_id,rolled_back_by,policy_changed,policy_confirmed,reason,metadata_version) VALUES('rb_guard','site_a','project','pub_a','rollback_constraint_build','pub_a','build_a','user',false,false,'maintenance','rb1')`,
+    );
+    for (const sql of [
+      "UPDATE publication_rollbacks SET reason='changed' WHERE id='rb_guard'",
+      "DELETE FROM publication_rollbacks WHERE id='rb_guard'",
+    ])
+      assert.match(query(db, sql, false), /immutable/);
+    assert.match(
+      query(
+        db,
+        `INSERT INTO publication_rollbacks(id,site_id,project_id,publication_id,build_id,previous_publication_id,previous_build_id,rolled_back_by,policy_changed,policy_confirmed,reason,metadata_version) VALUES('rb_bad_scope','site_b','project','pub_a','rollback_constraint_build','pub_a','build_a','user',false,false,'','rb2')`,
+        false,
+      ),
+      /Rollback needs exact same-Site/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO publication_rollbacks(id,site_id,project_id,publication_id,build_id,previous_publication_id,previous_build_id,rolled_back_by,policy_changed,policy_confirmed,reason,metadata_version) VALUES('rb_bad_policy','site_a','project','pub_a','rollback_constraint_build','pub_a','build_a','user',true,false,'','rb2')`,
+        false,
+      ),
+      /check constraint/,
+    );
+    assert.match(
+      query(
+        db,
+        `BEGIN;SELECT set_config('docfabric.actor_id','user',true),set_config('docfabric.operation','publication-rollback',true),set_config('docfabric.mutation_id','rb-late',true);UPDATE sites SET current_publication_id='unknown' WHERE id='site_a';COMMIT`,
+        false,
+      ),
+      /Rollback pointer needs exact build head/,
+    );
+
     console.log(
       `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency.`,
     );

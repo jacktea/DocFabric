@@ -168,7 +168,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|Events|KnowledgeCore)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|Events|KnowledgeCore)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -223,6 +223,16 @@ try {
         }),
       );
       validatedManifests++;
+    }
+    if (
+      capture.operationId === "getSiteRollbackComparison" &&
+      capture.status === 200
+    ) {
+      for (const side of ["current", "target"]) {
+        const result = publication.validate(capture.input.body[side].manifest);
+        assert.equal(result.verdict, "valid", JSON.stringify(result.issues));
+        validatedManifests++;
+      }
     }
     captures++;
     if (capture.suite === "knowledge-core") jointCaptures++;

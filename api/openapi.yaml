@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.20.0
+  version: 0.21.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -35,6 +35,246 @@ tags:
   - name: Versions
   - name: Assets
 paths:
+  /sites/{siteId}/history:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "listSitePublicationHistory",
+          "summary": "Exact build history and live artifact availability (P3-T009)",
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/Cursor" },
+              { "$ref": "#/components/parameters/Limit" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "PublicationHistory",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/PublicationHistory",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "Rollback admission or baseline conflict",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "oneOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/CreationProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/BuildNotReadyProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ActivationConflictProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "503": { "$ref": "#/components/responses/StorageUnavailable" },
+            },
+        },
+    }
+  /sites/{siteId}/builds/{buildId}/rollback:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+          {
+            "name": "buildId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getSiteRollbackComparison",
+          "summary": "Compare a retained successful artifact with current head (P3-T009)",
+          "responses":
+            {
+              "200":
+                {
+                  "description": "RollbackComparison",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/RollbackComparison",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "Rollback admission or baseline conflict",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "oneOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/CreationProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/BuildNotReadyProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ActivationConflictProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "503": { "$ref": "#/components/responses/StorageUnavailable" },
+            },
+        },
+      "post":
+        {
+          "tags": ["Sites"],
+          "operationId": "rollbackSitePublication",
+          "summary": "Reuse an exact retained successful artifact (P3-T009)",
+          "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/ConfirmRollback" },
+                    },
+                },
+            },
+          "responses":
+            {
+              "201":
+                {
+                  "description": "PublicationRollback",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/PublicationRollback",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "Rollback admission or baseline conflict",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "oneOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/CreationProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/BuildNotReadyProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ActivationConflictProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "503": { "$ref": "#/components/responses/StorageUnavailable" },
+            },
+        },
+    }
   /sites/{siteId}/publications/{publicationId}/builds-with-activation:
     {
       "parameters":
@@ -3742,6 +3982,196 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/StorageUnavailableProblem" }
   schemas:
+    PublicationRollback:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "rollbackId",
+            "siteId",
+            "projectId",
+            "publicationId",
+            "buildId",
+            "previousPublicationId",
+            "previousBuildId",
+            "rolledBackByUserId",
+            "rolledBackAt",
+            "policyChanged",
+            "policyConfirmed",
+            "reason",
+          ],
+        "properties":
+          {
+            "rollbackId": { "$ref": "#/components/schemas/Id" },
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "publicationId": { "$ref": "#/components/schemas/Id" },
+            "buildId": { "$ref": "#/components/schemas/Id" },
+            "previousPublicationId": { "$ref": "#/components/schemas/Id" },
+            "previousBuildId": { "$ref": "#/components/schemas/Id" },
+            "rolledBackByUserId": { "$ref": "#/components/schemas/Id" },
+            "rolledBackAt": { "type": "string", "format": "date-time" },
+            "policyChanged": { "type": "boolean" },
+            "policyConfirmed": { "type": "boolean" },
+            "reason": { "type": "string", "maxLength": 500 },
+          },
+      }
+    PublicationHistoryEntry:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "build",
+            "snapshot",
+            "isCurrent",
+            "artifactStatus",
+            "rollbackEligible",
+            "disabledReason",
+            "activations",
+            "rollbacks",
+          ],
+        "properties":
+          {
+            "build": { "$ref": "#/components/schemas/PublicationBuild" },
+            "snapshot": { "$ref": "#/components/schemas/PublicationSnapshot" },
+            "isCurrent": { "type": "boolean" },
+            "artifactStatus":
+              {
+                "type": "string",
+                "enum": ["available", "unavailable", "not_built"],
+              },
+            "rollbackEligible": { "type": "boolean" },
+            "disabledReason":
+              {
+                "type": ["string", "null"],
+                "enum":
+                  [
+                    "current",
+                    "no_current",
+                    "not_succeeded",
+                    "artifact_unavailable",
+                    null,
+                  ],
+              },
+            "activations":
+              {
+                "type": "array",
+                "items":
+                  { "$ref": "#/components/schemas/PublicationActivation" },
+              },
+            "rollbacks":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/PublicationRollback" },
+              },
+          },
+      }
+    PublicationHistory:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "siteId",
+            "projectId",
+            "currentPublicationId",
+            "currentBuildId",
+            "items",
+            "nextCursor",
+          ],
+        "properties":
+          {
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "currentPublicationId":
+              { "$ref": "#/components/schemas/NullableId" },
+            "currentBuildId": { "$ref": "#/components/schemas/NullableId" },
+            "items":
+              {
+                "type": "array",
+                "items":
+                  { "$ref": "#/components/schemas/PublicationHistoryEntry" },
+              },
+            "nextCursor": { "type": ["string", "null"] },
+          },
+      }
+    RollbackPolicy:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["access", "audiences"],
+        "properties":
+          {
+            "access":
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["mode"],
+                "properties":
+                  { "mode": { "type": "string", "const": "public" } },
+              },
+            "audiences":
+              {
+                "type": "array",
+                "uniqueItems": true,
+                "items":
+                  {
+                    "type": "string",
+                    "enum":
+                      ["Public", "Customer", "Partner", "Internal", "Private"],
+                  },
+              },
+          },
+      }
+    RollbackComparison:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "siteId",
+            "projectId",
+            "comparisonToken",
+            "current",
+            "currentBuild",
+            "target",
+            "targetBuild",
+            "currentPolicy",
+            "targetPolicy",
+            "policyChanged",
+          ],
+        "properties":
+          {
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "comparisonToken": { "type": "string", "minLength": 1 },
+            "current":
+              { "$ref": "#/components/schemas/PublicationSnapshotDetail" },
+            "currentBuild": { "$ref": "#/components/schemas/PublicationBuild" },
+            "target":
+              { "$ref": "#/components/schemas/PublicationSnapshotDetail" },
+            "targetBuild": { "$ref": "#/components/schemas/PublicationBuild" },
+            "currentPolicy": { "$ref": "#/components/schemas/RollbackPolicy" },
+            "targetPolicy": { "$ref": "#/components/schemas/RollbackPolicy" },
+            "policyChanged": { "type": "boolean" },
+          },
+      }
+    ConfirmRollback:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          ["comparisonToken", "confirmed", "policyConfirmed", "reason"],
+        "properties":
+          {
+            "comparisonToken": { "type": "string", "minLength": 1 },
+            "confirmed": { "type": "boolean", "const": true },
+            "policyConfirmed": { "type": "boolean" },
+            "reason": { "type": "string", "maxLength": 500 },
+          },
+      }
     ActivationConflictProblem:
       {
         "type": "object",

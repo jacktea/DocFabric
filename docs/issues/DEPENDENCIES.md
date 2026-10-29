@@ -1,3 +1,5 @@
+2026-10-29：P3-T009 依赖证据与冻结规格已复核，仅执行本项；P3-T010 为下一候选，未启动。
+
 # Dependency Index
 
 Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此索引与任务正文同步维护。图中 Epic 仅分组，不是隐含依赖，不能用阶段编号猜测开工资格。
@@ -100,7 +102,7 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 | [P3-T006](phase-3/P3-T006.md) | 3 | execution | [P2-EXIT](GATES.md#p2-exit), [P3-T005](phase-3/P3-T005.md) |
 | [P3-T007](phase-3/P3-T007.md) | 3 | execution | [P2-EXIT](GATES.md#p2-exit), [P3-T005](phase-3/P3-T005.md) |
 | [P3-T008](phase-3/P3-T008.md) | 3 | execution | [P2-EXIT](GATES.md#p2-exit), [P3-T006](phase-3/P3-T006.md), [P3-T007](phase-3/P3-T007.md), [P3-T011](phase-3/P3-T011.md) |
-| [P3-T009](phase-3/P3-T009.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T008](phase-3/P3-T008.md) |
+| [P3-T009](phase-3/P3-T009.md) | 3 | execution | [P2-EXIT](GATES.md#p2-exit), [P3-T008](phase-3/P3-T008.md) |
 | [P3-T010](phase-3/P3-T010.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T004](phase-3/P3-T004.md), [P3-T005](phase-3/P3-T005.md) |
 | [P3-T011](phase-3/P3-T011.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md), [P3-T002](phase-3/P3-T002.md) |
 | [P3-T012](phase-3/P3-T012.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md), [P3-T006](phase-3/P3-T006.md), [P3-T010](phase-3/P3-T010.md) |
