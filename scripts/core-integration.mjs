@@ -168,7 +168,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|Events|KnowledgeCore)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|Events|KnowledgeCore)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),

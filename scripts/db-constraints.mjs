@@ -1081,14 +1081,14 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b69\b/, // Includes 0023 audience risk confirmation storage.
+      /\b71\b/, // Includes 0023 audience risk and 0026 deactivation storage.
     );
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "30",
+      "31",
     );
     suite(db);
     // P3-T009: run after every predecessor assertion; no old fixture is weakened.

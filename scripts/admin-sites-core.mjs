@@ -344,6 +344,14 @@ try {
       fullPage: true,
     });
   };
+  /** P3-T012 deactivation journeys keep their own evidence prefix.
+   * @param {string} name */
+  const shot12 = async (name) => {
+    await page.screenshot({
+      path: path.join(output, `P3-T012-${name}.png`),
+      fullPage: true,
+    });
+  };
   /** @param {string} route @param {string} [token] */
   const openAs = async (route, token = credential.bearerToken) => {
     await page.goto(frontendBase + "/#/project/airplm/" + route);
@@ -2570,6 +2578,100 @@ try {
   await page.getByRole("button", { name: "连接并加载", exact: true }).click();
   await page.getByText("无法打开发布站点", { exact: true }).waitFor();
   await screenshot("network-error");
+  // P3-T012: only explicit deactivation changes accessibility. The settings
+  // tab presents the lifecycle card, the danger-zone dialog demands an exact
+  // acknowledgment, and the state flips without touching any other row.
+  {
+    await openAs("sites?siteId=" + site.siteId);
+    await page
+      .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
+      .waitFor();
+    await page.getByRole("button", { name: "设置", exact: true }).click();
+    await page
+      .getByRole("region", { name: "站点生命周期与在线状态" })
+      .waitFor();
+    await page.getByText("正常 (Active)", { exact: true }).waitFor();
+    await page.getByText("● 已启用 (Serving)", { exact: true }).waitFor();
+    await page
+      .getByText("边界说明：停用线上服务仅暂停线上访问", { exact: false })
+      .waitFor();
+    const deactivateEntry = page.getByRole("button", {
+      name: "停用线上服务…",
+    });
+    assert(await deactivateEntry.isEnabled());
+    await shot12("settings-serving");
+    // The dialog contains focus and Esc leaves everything unchanged.
+    await deactivateEntry.click();
+    const deactivationDialog = page.getByRole("dialog", {
+      name: "停用线上服务",
+    });
+    await deactivationDialog.waitFor();
+    await shot12("deactivate-dialog");
+    await page.keyboard.press("Escape");
+    await deactivationDialog.waitFor({ state: "hidden" });
+    await page.getByText("● 已启用 (Serving)", { exact: true }).waitFor();
+    assert.equal(
+      query(`SELECT serving_state FROM sites WHERE id='${site.siteId}'`),
+      "serving",
+    );
+    // A viewer without admission never sees an enabled entry.
+    await openAs("sites?siteId=" + site.siteId, viewer.bearerToken);
+    await page
+      .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
+      .waitFor();
+    await page.getByRole("button", { name: "设置", exact: true }).click();
+    await page
+      .getByRole("region", { name: "站点生命周期与在线状态" })
+      .waitFor();
+    assert(
+      await page.getByRole("button", { name: "停用线上服务…" }).isDisabled(),
+    );
+    await shot12("settings-viewer-disabled");
+    // The administrator confirms with an optional reason; the record is the
+    // only state change and the entry collapses after one deactivation.
+    await openAs("sites?siteId=" + site.siteId);
+    await page
+      .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
+      .waitFor();
+    await page.getByRole("button", { name: "设置", exact: true }).click();
+    await page
+      .getByRole("region", { name: "站点生命周期与在线状态" })
+      .waitFor();
+    await page.getByRole("button", { name: "停用线上服务…" }).click();
+    await deactivationDialog.waitFor();
+    await deactivationDialog.getByRole("checkbox").check();
+    await deactivationDialog.getByLabel(/停用原因/).fill("浏览器验收显式停用");
+    await deactivationDialog
+      .getByRole("button", { name: "确认停用", exact: true })
+      .click();
+    await page.getByText("● 已停用 (Deactivated)", { exact: true }).waitFor();
+    await page
+      .getByText(
+        "线上访问服务已停用；历史 Publication 记录与编校数据保持不变。",
+      )
+      .waitFor();
+    await page.getByText("原因：浏览器验收显式停用").waitFor();
+    assert(
+      await page.getByRole("button", { name: "停用线上服务…" }).isDisabled(),
+    );
+    await shot12("settings-deactivated");
+    assert.equal(
+      query(`SELECT serving_state FROM sites WHERE id='${site.siteId}'`),
+      "deactivated",
+    );
+    assert.equal(
+      query(
+        `SELECT count(*) FROM site_deactivations WHERE site_id='${site.siteId}'`,
+      ),
+      "1",
+    );
+    assert.equal(
+      query(
+        `SELECT count(*) FROM outbox_events WHERE payload->>'operation'='site-deactivate' AND payload->>'projectId'='project-airplm'`,
+      ),
+      "2",
+    );
+  }
   await openAs("sites");
   await page.getByTestId("site-row").first().waitFor();
   const archive = await contractFetch(

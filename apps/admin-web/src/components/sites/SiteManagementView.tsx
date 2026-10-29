@@ -7,6 +7,7 @@ import {
   type SiteContext,
   type Site,
   type SiteDraft,
+  type SiteDeactivation,
 } from "../../services/siteService.ts";
 import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
 import { SiteNavigationTab } from "./SiteNavigationTab.tsx";
@@ -15,6 +16,10 @@ import { SitePreviewTab } from "./SitePreviewTab.tsx";
 import { SitePublicationTab } from "./SitePublicationTab.tsx";
 import { SiteSourcesTab } from "./SiteSourcesTab.tsx";
 import { SiteAccessTab } from "./SiteAccessTab.tsx";
+import {
+  deactivationRequestEnabled,
+  servingBadge,
+} from "./siteDeactivation.ts";
 import {
   coreBaseUrl,
   coreHeaders,
@@ -69,6 +74,10 @@ export function SiteManagementView({
     [draft, setDraft] = useState<SiteDraft | null>(null);
   const [owner, setOwner] = useState(""),
     [tab, setTab] = useState("overview");
+  const [deactivateOpen, setDeactivateOpen] = useState(false),
+    [deactivateAck, setDeactivateAck] = useState(false),
+    [deactivateReason, setDeactivateReason] = useState(""),
+    [deactivation, setDeactivation] = useState<SiteDeactivation | null>(null);
   const seq = useRef(0),
     intent = useRef(crypto.randomUUID());
   const heading = useRef<HTMLHeadingElement>(null),
@@ -113,6 +122,7 @@ export function SiteManagementView({
       setSelected(result);
       setDraft(structuredClone(result.value.draft));
       setOwner(result.value.ownerUserId);
+      setDeactivation(null);
       setTab("overview");
       requestAnimationFrame(() => heading.current?.focus());
     } catch (e) {
@@ -824,6 +834,79 @@ export function SiteManagementView({
                     </form>
                   </section>
                   <aside className="space-y-5">
+                    <section
+                      className="rounded-xl border border-slate-200 bg-white p-5"
+                      aria-label="站点生命周期与在线状态"
+                    >
+                      <h2 className="font-semibold text-slate-800">
+                        站点生命周期与在线状态
+                      </h2>
+                      <dl className="mt-4 space-y-3 text-sm">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                          <dt className="text-slate-500">站点生命周期</dt>
+                          <dd className="font-semibold text-slate-800">
+                            {selected.value.lifecycle === "active"
+                              ? "正常 (Active)"
+                              : "已归档 (Archived)"}
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                          <dt className="text-slate-500">线上访问服务</dt>
+                          <dd
+                            className={
+                              servingBadge(selected.value).tone === "serving"
+                                ? "font-semibold text-emerald-700"
+                                : "font-semibold text-red-700"
+                            }
+                          >
+                            {servingBadge(selected.value).label}
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <dt className="text-slate-500">归属 Publication</dt>
+                          <dd className="font-mono text-xs text-slate-600 break-all">
+                            {selected.value.currentPublicationId ??
+                              "尚无当前 Publication"}
+                          </dd>
+                        </div>
+                      </dl>
+                      <p className="mt-3 rounded-lg bg-slate-50 p-2.5 text-xs leading-relaxed text-slate-500">
+                        边界说明：停用线上服务仅暂停线上访问，不删除历史
+                        Publication 记录；归档站点将冻结后续编辑与发布。
+                      </p>
+                      {deactivation && (
+                        <p
+                          role="status"
+                          className="mt-3 rounded-lg border border-red-100 bg-red-50 p-2.5 text-xs text-red-700"
+                        >
+                          已于 {deactivation.deactivatedAt} 由{" "}
+                          {deactivation.deactivatedByUserId} 显式停用。
+                          {deactivation.reason
+                            ? `原因：${deactivation.reason}`
+                            : ""}
+                          编校、构建与激活记录不受影响；恢复服务需后续合同扩展。
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        className="mt-4 w-full rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                        disabled={
+                          !deactivationRequestEnabled(
+                            selected.value,
+                            canEdit,
+                            busy,
+                          )
+                        }
+                        onClick={() => {
+                          setDeactivateAck(false);
+                          setDeactivateReason("");
+                          setError(null);
+                          setDeactivateOpen(true);
+                        }}
+                      >
+                        停用线上服务…
+                      </button>
+                    </section>
                     <section className="rounded-xl border border-slate-200 bg-white p-5">
                       <h2 className="font-semibold text-slate-800">
                         负责人设置
@@ -897,6 +980,96 @@ export function SiteManagementView({
           )
         )}
       </div>
+      {deactivateOpen && selected && (
+        <OverlayDialog
+          label="停用线上服务"
+          onClose={() => {
+            if (!busy) setDeactivateOpen(false);
+          }}
+        >
+          <form
+            className="p-6 space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void mutate(async () => {
+                const record = await client.deactivate(
+                  selected.value.siteId,
+                  deactivateReason,
+                  crypto.randomUUID(),
+                );
+                const refreshed = await client.get(selected.value.siteId);
+                setSelected(refreshed);
+                setDraft(structuredClone(refreshed.value.draft));
+                setOwner(refreshed.value.ownerUserId);
+                setContext((c) =>
+                  c
+                    ? {
+                        ...c,
+                        sites: c.sites.map((s) =>
+                          s.siteId === refreshed.value.siteId
+                            ? refreshed.value
+                            : s,
+                        ),
+                      }
+                    : c,
+                );
+                setDeactivation(record.value);
+                setDeactivateOpen(false);
+                setMessage(
+                  "线上访问服务已停用；历史 Publication 记录与编校数据保持不变。",
+                );
+              });
+            }}
+          >
+            <h2 className="text-lg font-semibold">停用线上服务</h2>
+            <p className="text-xs leading-relaxed text-slate-500">
+              停用后公开读取立即返回不可用，匿名访客无法再访问本站；历史
+              Publication、候选制品与编校数据不会被删除，构建与激活能力不受影响。该操作不可撤销，恢复服务需后续合同扩展。
+            </p>
+            {error && (
+              <p role="alert" className="text-sm text-red-600">
+                {error.message}
+              </p>
+            )}
+            <label className="flex items-start gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                className="mt-1"
+                disabled={busy}
+                checked={deactivateAck}
+                onChange={(e) => setDeactivateAck(e.target.checked)}
+              />
+              我确认要立即停用该站点的线上访问服务
+            </label>
+            <label className="block text-sm">
+              停用原因（可选）
+              <input
+                className={fieldClass}
+                disabled={busy}
+                maxLength={500}
+                value={deactivateReason}
+                onChange={(e) => setDeactivateReason(e.target.value)}
+              />
+            </label>
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                className={buttonClass}
+                disabled={busy}
+                onClick={() => setDeactivateOpen(false)}
+              >
+                取消
+              </button>
+              <button
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                disabled={busy || !deactivateAck}
+              >
+                确认停用
+              </button>
+            </div>
+          </form>
+        </OverlayDialog>
+      )}
       {createOpen && (
         <OverlayDialog
           label="新建站点"

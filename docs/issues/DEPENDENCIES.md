@@ -107,7 +107,7 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 | [P3-T009](phase-3/P3-T009.md) | 3 | execution | [P2-EXIT](GATES.md#p2-exit), [P3-T008](phase-3/P3-T008.md) |
 | [P3-T010](phase-3/P3-T010.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T004](phase-3/P3-T004.md), [P3-T005](phase-3/P3-T005.md) |
 | [P3-T011](phase-3/P3-T011.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md), [P3-T002](phase-3/P3-T002.md) |
-| [P3-T012](phase-3/P3-T012.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md), [P3-T006](phase-3/P3-T006.md), [P3-T010](phase-3/P3-T010.md) |
+| [P3-T012](phase-3/P3-T012.md) | 3 | execution | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md), [P3-T006](phase-3/P3-T006.md), [P3-T010](phase-3/P3-T010.md) |
 | [P3-T013](phase-3/P3-T013.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T008](phase-3/P3-T008.md), [P3-T010](phase-3/P3-T010.md) |
 | [P3-T014](phase-3/P3-T014.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md), [P3-T002](phase-3/P3-T002.md), [P3-T003](phase-3/P3-T003.md), [P3-T004](phase-3/P3-T004.md), [P3-T005](phase-3/P3-T005.md), [P3-T006](phase-3/P3-T006.md), [P3-T007](phase-3/P3-T007.md), [P3-T008](phase-3/P3-T008.md), [P3-T009](phase-3/P3-T009.md), [P3-T010](phase-3/P3-T010.md), [P3-T011](phase-3/P3-T011.md), [P3-T012](phase-3/P3-T012.md), [P3-T013](phase-3/P3-T013.md) |
 | [P4-T001](phase-4/P4-T001.md) | 4 | outline | [P1-EXIT](GATES.md#p1-exit) |

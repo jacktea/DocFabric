@@ -74,8 +74,10 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.match(tableCount, /\b69\b/); // Includes P3-T007 preview and P3-T011 audience confirmation tables.
+  assert.match(tableCount, /\b71\b/); // Includes P3-T007 preview, P3-T011 audience confirmation and P3-T012 deactivation tables.
   const expectedTables = [
+    "site_deactivations",
+    "site_deactivate_requests",
     "publication_rollbacks",
     "publication_rollback_requests",
     "publication_history_list_snapshots",

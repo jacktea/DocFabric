@@ -18,6 +18,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/sites/{siteId}/deactivate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Explicitly pause public serving of a Site (P3-T012)
+     * @description One-way explicit serving deactivation. Requires the current project administrator or Site owner; Project archive does not block it because archive keeps live Sites serving. Drafts, builds, activation and rollback keep their exact semantics; only the two anonymous public reads pause (same-shaped 404). No restore operation exists in this contract.
+     */
+    post: operations["deactivateSite"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/sites/{siteId}/builds/{buildId}/rollback": {
     parameters: {
       query?: never;
@@ -1318,6 +1340,22 @@ export interface components {
       targetPolicy: components["schemas"]["RollbackPolicy"];
       policyChanged: boolean;
     };
+    ConfirmDeactivation: {
+      /** @constant */
+      confirmed: true;
+      reason: string;
+    };
+    SiteDeactivation: {
+      deactivationId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      publicationId: components["schemas"]["NullableId"];
+      buildId: components["schemas"]["NullableId"];
+      deactivatedByUserId: components["schemas"]["Id"];
+      /** Format: date-time */
+      deactivatedAt: string;
+      reason: string;
+    };
     ConfirmRollback: {
       comparisonToken: string;
       /** @constant */
@@ -1598,6 +1636,11 @@ export interface components {
     };
     /** @enum {string} */
     Lifecycle: "active" | "archived";
+    /**
+     * @description Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
+     * @enum {string}
+     */
+    ServingState: "serving" | "deactivated";
     /** @description Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1. */
     AuthorizationContext: {
       principalId: components["schemas"]["Id"];
@@ -2168,6 +2211,7 @@ export interface components {
       projectId: components["schemas"]["Id"];
       ownerUserId: components["schemas"]["Id"];
       lifecycle: components["schemas"]["Lifecycle"];
+      servingState: components["schemas"]["ServingState"];
       currentPublicationId: components["schemas"]["NullableId"];
       draft: components["schemas"]["SiteDraft"];
       authorization: components["schemas"]["AuthorizationContext"];
@@ -3014,6 +3058,61 @@ export interface operations {
       };
       422: components["responses"]["Invalid"];
       503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  deactivateSite: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmDeactivation"];
+      };
+    };
+    responses: {
+      /** @description Already deactivated: the authorized no-op returns the existing record without a new row or event. */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteDeactivation"];
+        };
+      };
+      /** @description SiteDeactivation */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteDeactivation"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Idempotency conflict */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["CreationProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
     };
   };
   getSiteRollbackComparison: {

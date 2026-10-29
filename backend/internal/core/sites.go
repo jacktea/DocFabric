@@ -24,7 +24,7 @@ type siteRow struct {
 	version string
 }
 
-const selectSite = `SELECT id,project_id,owner_user_id,lifecycle,current_publication_id,draft,metadata_version FROM sites`
+const selectSite = `SELECT id,project_id,owner_user_id,lifecycle,serving_state,current_publication_id,draft,metadata_version FROM sites`
 
 var sitePathPattern = regexp.MustCompile(`^/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*$`)
 var siteThemePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
@@ -33,10 +33,12 @@ func scanSite(row pgx.Row, p coreapi.Project) (siteRow, error) {
 	var r siteRow
 	var publication *string
 	var draft []byte
-	err := row.Scan(&r.site.SiteId, &r.site.ProjectId, &r.site.OwnerUserId, &r.site.Lifecycle, &publication, &draft, &r.version)
+	var serving string
+	err := row.Scan(&r.site.SiteId, &r.site.ProjectId, &r.site.OwnerUserId, &r.site.Lifecycle, &serving, &publication, &draft, &r.version)
 	if err != nil {
 		return r, err
 	}
+	r.site.ServingState = coreapi.ServingState(serving)
 	if err = json.Unmarshal(draft, &r.site.Draft); err != nil {
 		return r, err
 	}

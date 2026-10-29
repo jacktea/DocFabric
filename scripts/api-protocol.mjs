@@ -197,7 +197,8 @@ export function checkResponseSemantics(operation, status, input) {
         operation === "approveSnippetRevision" ||
         operation === "confirmSiteAudienceRisk" ||
         operation === "activateSitePublication" ||
-        operation === "rollbackSitePublication",
+        operation === "rollbackSitePublication" ||
+        operation === "deactivateSite",
       "idempotency error on non-POST",
     );
   if (body.code === "STORAGE_UNAVAILABLE")
@@ -362,6 +363,12 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
         body.policyConfirmed !== request.body?.policyConfirmed)
     )
       errors.push("rollback intent mismatch");
+    if (
+      operationId === "deactivateSite" &&
+      (body.siteId !== request.path?.siteId ||
+        body.reason !== request.body?.reason)
+    )
+      errors.push("deactivation intent mismatch");
   }
   const c = body.conflict;
   if (c) {
@@ -834,7 +841,8 @@ export function validateSequence(api, sequence, validator = compileAPI(api)) {
           first.operationId.startsWith("archive") ||
           first.operationId === "replaceAsset" ||
           first.operationId === "approveSnippetRevision" ||
-          first.operationId === "rollbackSitePublication"
+          first.operationId === "rollbackSitePublication" ||
+          first.operationId === "deactivateSite"
         ) ||
         current.operationId !== first.operationId ||
         canonical(current.request.path) !== canonical(first.request.path) ||

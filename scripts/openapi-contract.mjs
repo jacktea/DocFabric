@@ -40,6 +40,7 @@ export const routes = {
     "/sites/{siteId}/builds/{buildId}/rollback",
     "post",
   ],
+  deactivateSite: ["/sites/{siteId}/deactivate", "post"],
   createSiteActivationBuild: [
     "/sites/{siteId}/publications/{publicationId}/builds-with-activation",
     "post",

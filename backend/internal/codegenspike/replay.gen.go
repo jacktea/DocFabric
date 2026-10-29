@@ -42,6 +42,39 @@ func (s *Server) ListSitePublicationHistory(ctx context.Context, request coreapi
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) DeactivateSite(ctx context.Context, request coreapi.DeactivateSiteRequestObject) (coreapi.DeactivateSiteResponseObject, error) {
+	e, err := prepare(ctx, "deactivateSite", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.DeactivateSite200JSONResponse
+		return response, populate(&response, e)
+	case 201:
+		var response coreapi.DeactivateSite201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeactivateSite400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeactivateSite401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeactivateSite403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeactivateSite404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeactivateSite409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeactivateSite422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) GetSiteRollbackComparison(ctx context.Context, request coreapi.GetSiteRollbackComparisonRequestObject) (coreapi.GetSiteRollbackComparisonResponseObject, error) {
 	e, err := prepare(ctx, "getSiteRollbackComparison", request)
 	if err != nil {

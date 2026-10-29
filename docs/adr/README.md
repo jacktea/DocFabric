@@ -118,3 +118,4 @@ Follow-ups
 
 - [ADR-027 — Publication history and retained artifact rollback](ADR-027-publication-history-rollback.md) — P3-T009 / OpenAPI 0.21.0 / forward 0025.
 - [ADR-028 — 公开 Reader 读取接口与静态渲染边界](ADR-028-public-reader-serving.md) — P3-T010 / OpenAPI 0.22.0 / 无新迁移。
+- [ADR-029 — 站点显式停用与归档读者边界](ADR-029-site-deactivation-archive-reader.md) — P3-T012 / OpenAPI 0.23.0 / forward 0026。

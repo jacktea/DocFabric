@@ -297,6 +297,21 @@ func (e ConfirmActivationConfirmed) Valid() bool {
 	}
 }
 
+// Defines values for ConfirmDeactivationConfirmed.
+const (
+	ConfirmDeactivationConfirmedTrue ConfirmDeactivationConfirmed = true
+)
+
+// Valid indicates whether the value is a known member of the ConfirmDeactivationConfirmed enum.
+func (e ConfirmDeactivationConfirmed) Valid() bool {
+	switch e {
+	case ConfirmDeactivationConfirmedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConfirmRollbackConfirmed.
 const (
 	ConfirmRollbackConfirmedTrue ConfirmRollbackConfirmed = true
@@ -1764,6 +1779,24 @@ func (e RollbackPolicyAudiences) Valid() bool {
 	}
 }
 
+// Defines values for ServingState.
+const (
+	Deactivated ServingState = "deactivated"
+	Serving     ServingState = "serving"
+)
+
+// Valid indicates whether the value is a known member of the ServingState enum.
+func (e ServingState) Valid() bool {
+	switch e {
+	case Deactivated:
+		return true
+	case Serving:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SiteAudienceRiskAccessMode.
 const (
 	SiteAudienceRiskAccessModePublic     SiteAudienceRiskAccessMode = "public"
@@ -2455,6 +2488,15 @@ type ConfirmActivation struct {
 
 // ConfirmActivationConfirmed defines model for ConfirmActivation.Confirmed.
 type ConfirmActivationConfirmed bool
+
+// ConfirmDeactivation defines model for ConfirmDeactivation.
+type ConfirmDeactivation struct {
+	Confirmed ConfirmDeactivationConfirmed `json:"confirmed"`
+	Reason    string                       `json:"reason"`
+}
+
+// ConfirmDeactivationConfirmed defines model for ConfirmDeactivation.Confirmed.
+type ConfirmDeactivationConfirmed bool
 
 // ConfirmRollback defines model for ConfirmRollback.
 type ConfirmRollback struct {
@@ -3886,6 +3928,9 @@ type SaveWorkingCopy struct {
 	Title                    Name                                      `json:"title"`
 }
 
+// ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
+type ServingState string
+
 // Sha256 Lowercase hex SHA-256 of the exact stored bytes
 type Sha256 = string
 
@@ -3898,7 +3943,10 @@ type Site struct {
 	Lifecycle            Lifecycle                     `json:"lifecycle"`
 	OwnerUserId          Id                            `json:"ownerUserId"`
 	ProjectId            Id                            `json:"projectId"`
-	SiteId               Id                            `json:"siteId"`
+
+	// ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
+	ServingState ServingState `json:"servingState"`
+	SiteId       Id           `json:"siteId"`
 }
 
 // SiteAudienceConfirmation defines model for SiteAudienceConfirmation.
@@ -3943,6 +3991,18 @@ type SiteAudienceRisk struct {
 
 // SiteAudienceRiskAccessMode defines model for SiteAudienceRisk.AccessMode.
 type SiteAudienceRiskAccessMode string
+
+// SiteDeactivation defines model for SiteDeactivation.
+type SiteDeactivation struct {
+	BuildId             nullable.Nullable[NullableId] `json:"buildId"`
+	DeactivatedAt       time.Time                     `json:"deactivatedAt"`
+	DeactivatedByUserId Id                            `json:"deactivatedByUserId"`
+	DeactivationId      Id                            `json:"deactivationId"`
+	ProjectId           Id                            `json:"projectId"`
+	PublicationId       nullable.Nullable[NullableId] `json:"publicationId"`
+	Reason              string                        `json:"reason"`
+	SiteId              Id                            `json:"siteId"`
+}
 
 // SiteDraft defines model for SiteDraft.
 type SiteDraft struct {
@@ -4787,6 +4847,12 @@ type RollbackSitePublication409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
 
+// DeactivateSiteParams defines parameters for DeactivateSite.
+type DeactivateSiteParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // SaveSiteDraftParams defines parameters for SaveSiteDraft.
 type SaveSiteDraftParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -5056,6 +5122,9 @@ type ActivateSitePublicationJSONRequestBody = ConfirmActivation
 
 // RollbackSitePublicationJSONRequestBody defines body for RollbackSitePublication for application/json ContentType.
 type RollbackSitePublicationJSONRequestBody = ConfirmRollback
+
+// DeactivateSiteJSONRequestBody defines body for DeactivateSite for application/json ContentType.
+type DeactivateSiteJSONRequestBody = ConfirmDeactivation
 
 // SaveSiteDraftJSONRequestBody defines body for SaveSiteDraft for application/json ContentType.
 type SaveSiteDraftJSONRequestBody = SiteDraft
@@ -7629,6 +7698,9 @@ type ServerInterface interface {
 	// RollbackSitePublication Reuse an exact retained successful artifact (P3-T009)
 	// (POST /sites/{siteId}/builds/{buildId}/rollback)
 	RollbackSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id, params RollbackSitePublicationParams)
+	// DeactivateSite Explicitly pause public serving of a Site (P3-T012)
+	// (POST /sites/{siteId}/deactivate)
+	DeactivateSite(w http.ResponseWriter, r *http.Request, siteId Id, params DeactivateSiteParams)
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(w http.ResponseWriter, r *http.Request, siteId Id, params SaveSiteDraftParams)
@@ -10151,6 +10223,60 @@ func (siw *ServerInterfaceWrapper) RollbackSitePublication(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// DeactivateSite operation middleware
+func (siw *ServerInterfaceWrapper) DeactivateSite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeactivateSiteParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeactivateSite(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SaveSiteDraft operation middleware
 func (siw *ServerInterfaceWrapper) SaveSiteDraft(w http.ResponseWriter, r *http.Request) {
 
@@ -12261,6 +12387,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/content", wrapper.GetPublicationBuildContent)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/rollback", wrapper.GetSiteRollbackComparison)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/rollback", wrapper.RollbackSitePublication)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/deactivate", wrapper.DeactivateSite)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/draft", wrapper.SaveSiteDraft)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/history", wrapper.ListSitePublicationHistory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/navigation", wrapper.GetSiteNavigation)
@@ -18903,6 +19030,168 @@ func (response RollbackSitePublication503ApplicationProblemPlusJSONResponse) Vis
 	return err
 }
 
+type DeactivateSiteRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params DeactivateSiteParams
+	Body   *DeactivateSiteJSONRequestBody
+}
+
+type DeactivateSiteResponseObject interface {
+	VisitDeactivateSiteResponse(w http.ResponseWriter) error
+}
+
+type DeactivateSite200ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeactivateSite200JSONResponse struct {
+	Body    SiteDeactivation
+	Headers DeactivateSite200ResponseHeaders
+}
+
+func (response DeactivateSite200JSONResponse) VisitDeactivateSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeactivateSite201ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeactivateSite201JSONResponse struct {
+	Body    SiteDeactivation
+	Headers DeactivateSite201ResponseHeaders
+}
+
+func (response DeactivateSite201JSONResponse) VisitDeactivateSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeactivateSite400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeactivateSite400ApplicationProblemPlusJSONResponse) VisitDeactivateSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeactivateSite401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeactivateSite401ApplicationProblemPlusJSONResponse) VisitDeactivateSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeactivateSite403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeactivateSite403ApplicationProblemPlusJSONResponse) VisitDeactivateSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeactivateSite404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeactivateSite404ApplicationProblemPlusJSONResponse) VisitDeactivateSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeactivateSite409ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeactivateSite409ApplicationProblemPlusJSONResponse struct {
+	Body    CreationProblem
+	Headers DeactivateSite409ResponseHeaders
+}
+
+func (response DeactivateSite409ApplicationProblemPlusJSONResponse) VisitDeactivateSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeactivateSite422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeactivateSite422ApplicationProblemPlusJSONResponse) VisitDeactivateSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SaveSiteDraftRequestObject struct {
 	SiteId Id `json:"siteId"`
 	Params SaveSiteDraftParams
@@ -24403,6 +24692,9 @@ type StrictServerInterface interface {
 	// RollbackSitePublication Reuse an exact retained successful artifact (P3-T009)
 	// (POST /sites/{siteId}/builds/{buildId}/rollback)
 	RollbackSitePublication(ctx context.Context, request RollbackSitePublicationRequestObject) (RollbackSitePublicationResponseObject, error)
+	// DeactivateSite Explicitly pause public serving of a Site (P3-T012)
+	// (POST /sites/{siteId}/deactivate)
+	DeactivateSite(ctx context.Context, request DeactivateSiteRequestObject) (DeactivateSiteResponseObject, error)
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(ctx context.Context, request SaveSiteDraftRequestObject) (SaveSiteDraftResponseObject, error)
@@ -25982,6 +26274,40 @@ func (sh *strictHandler) RollbackSitePublication(w http.ResponseWriter, r *http.
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RollbackSitePublicationResponseObject); ok {
 		if err := validResponse.VisitRollbackSitePublicationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeactivateSite operation middleware
+func (sh *strictHandler) DeactivateSite(w http.ResponseWriter, r *http.Request, siteId Id, params DeactivateSiteParams) {
+	var request DeactivateSiteRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	var body DeactivateSiteJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeactivateSite(ctx, request.(DeactivateSiteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeactivateSite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeactivateSiteResponseObject); ok {
+		if err := validResponse.VisitDeactivateSiteResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -46,6 +46,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		sitePins := len(segment) == 3 && segment[0] == "projects" && segment[2] == "site-pins" && (r.Method == "GET" || r.Method == "PUT")
 		siteSources := len(segment) == 3 && segment[0] == "sites" && segment[2] == "sources" && (r.Method == "GET" || r.Method == "PUT")
 		siteAudienceRisk := len(segment) == 3 && segment[0] == "sites" && segment[2] == "audience-risk" && (r.Method == "GET" || r.Method == "POST")
+		siteDeactivate := len(segment) == 3 && segment[0] == "sites" && segment[2] == "deactivate" && r.Method == "POST"
 		siteSourcesResolution := len(segment) == 4 && segment[0] == "sites" && segment[2] == "sources" && segment[3] == "resolution" && r.Method == "GET"
 		siteNavigation := len(segment) == 3 && segment[0] == "sites" && segment[2] == "navigation" && (r.Method == "GET" || r.Method == "PUT")
 		siteNavigationResolution := len(segment) == 4 && segment[0] == "sites" && segment[2] == "navigation" && segment[3] == "resolution" && r.Method == "GET"
@@ -85,7 +86,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetVersions := len(segment) == 3 && segment[0] == "assets" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
 		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
-		if !(history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
+		if !(history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
@@ -147,7 +148,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
 		var err error
 		switch {
-		case history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk ||
+		case history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate ||
 			siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution ||
 			sitePublications || sitePublicationSingle:
 			op := "site-get"
@@ -243,6 +244,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				if r.Method == "POST" {
 					op = "site-audience-confirm"
 				}
+			case siteDeactivate:
+				op = "site-deactivate"
 			}
 			var response *projectResponse
 			response, err = a.projectOperation(ctx, op, segment[1], extra)
@@ -786,5 +789,8 @@ func (p *projectResponse) VisitGetSiteRollbackComparisonResponse(w http.Response
 	return p.write(w)
 }
 func (p *projectResponse) VisitRollbackSitePublicationResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitDeactivateSiteResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }

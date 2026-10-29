@@ -31,6 +31,7 @@ export type SiteAudienceExposure = Schemas["SiteAudienceExposure"];
 export type SiteAudienceCoverage = Schemas["SiteAudienceCoverage"];
 export type SiteAudienceConfirmationRecord =
   Schemas["SiteAudienceConfirmationRecord"];
+export type SiteDeactivation = Schemas["SiteDeactivation"];
 export type SiteContext = {
   project: Schemas["Project"];
   sites: Site[];
@@ -82,6 +83,11 @@ export interface SiteService {
     covered: SiteAudienceCoverage[],
     key: string,
   ): Promise<Tagged<SiteAudienceConfirmationRecord>>;
+  deactivate(
+    siteId: string,
+    reason: string,
+    key: string,
+  ): Promise<Tagged<SiteDeactivation>>;
   navigation(siteId: string): Promise<Tagged<SiteNavigation>>;
   replaceNavigation(
     siteId: string,
@@ -317,6 +323,14 @@ export class HttpSiteService implements SiteService {
       `/sites/${encodeURIComponent(id)}/audience-risk`,
       "POST",
       { covered },
+      { "Idempotency-Key": key },
+    );
+  }
+  deactivate(id: string, reason: string, key: string) {
+    return this.request<SiteDeactivation>(
+      `/sites/${encodeURIComponent(id)}/deactivate`,
+      "POST",
+      { confirmed: true, reason },
       { "Idempotency-Key": key },
     );
   }

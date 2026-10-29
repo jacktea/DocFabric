@@ -78,7 +78,8 @@
         "publication-activate",
         "publication-auto-activate",
         "publication-build-intent",
-        "publication-rollback"
+        "publication-rollback",
+        "site-deactivate"
       ]
     },
     "occurredAt": {
@@ -123,7 +124,8 @@
             "site_audience_confirmation",
             "publication_activation",
             "publication_build_intent",
-            "publication_rollback"
+            "publication_rollback",
+            "site_deactivation"
           ]
         },
         "id": {

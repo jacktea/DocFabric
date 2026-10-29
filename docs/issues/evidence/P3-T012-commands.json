@@ -1,0 +1,170 @@
+[
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:40:44.395394+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T012/001.log",
+    "finishedAt": "2026-10-29T22:40:44.395394+08:00"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:40:44.401025+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/002.log",
+    "finishedAt": "2026-10-29T22:40:44.401025+08:00"
+  },
+  {
+    "command": "node scripts/site-reader-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:40:44.405781+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T012/003.log",
+    "finishedAt": "2026-10-29T22:40:44.405781+08:00"
+  },
+  {
+    "command": "node scripts/site-reader-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:40:44.410154+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/004.log",
+    "finishedAt": "2026-10-29T22:40:44.410154+08:00"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:40:44.414554+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T012/005.log",
+    "finishedAt": "2026-10-29T22:40:44.414554+08:00"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:40:44.418364+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T012/006.log",
+    "finishedAt": "2026-10-29T22:40:44.418364+08:00"
+  },
+  {
+    "command": "pnpm server:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:43:54.290568+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/008.log",
+    "finishedAt": "2026-10-29T22:43:54.290568+08:00"
+  },
+  {
+    "command": "pnpm worker:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:44:04.148632+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/009.log",
+    "finishedAt": "2026-10-29T22:44:04.148632+08:00"
+  },
+  {
+    "command": "pnpm toolchain:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:44:17.221350+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/010.log",
+    "finishedAt": "2026-10-29T22:44:17.221350+08:00"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:45:37.237734+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/011.log",
+    "finishedAt": "2026-10-29T22:45:37.237734+08:00"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:46:04.046900+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/012.log",
+    "finishedAt": "2026-10-29T22:46:04.046900+08:00"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:44:34.458010+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/013.log",
+    "finishedAt": "2026-10-29T22:44:34.458010+08:00"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:44:53.710978+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/014.log",
+    "finishedAt": "2026-10-29T22:44:53.710978+08:00"
+  },
+  {
+    "command": "pnpm codegen",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:45:36.285342+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/015.log",
+    "finishedAt": "2026-10-29T22:45:36.285342+08:00"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:51:55.621730+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T012/016.log",
+    "finishedAt": "2026-10-29T22:51:55.621730+08:00"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:52:36.664625+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/017.log",
+    "finishedAt": "2026-10-29T22:52:36.664625+08:00"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:53:08.014331+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/018.log",
+    "finishedAt": "2026-10-29T22:53:08.014331+08:00"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:53:08.366455+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T012/020.log",
+    "finishedAt": "2026-10-29T22:53:08.366455+08:00"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:53:08.368584+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T012/021.log",
+    "finishedAt": "2026-10-29T22:53:08.368584+08:00"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:53:08.364310+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/019.log",
+    "finishedAt": "2026-10-29T22:53:08.364310+08:00"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-29T22:51:55.621730+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T012/016.log",
+    "finishedAt": "2026-10-29T22:51:55.621730+08:00"
+  }
+]

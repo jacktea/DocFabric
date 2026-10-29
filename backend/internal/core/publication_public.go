@@ -65,12 +65,18 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	var publication, build *string
-	err = tx.QueryRow(ctx, `SELECT s.current_publication_id,h.build_id FROM sites s LEFT JOIN site_activation_heads h ON h.site_id=s.id WHERE s.id=$1`, site).Scan(&publication, &build)
+	var serving string
+	err = tx.QueryRow(ctx, `SELECT s.current_publication_id,h.build_id,s.serving_state FROM sites s LEFT JOIN site_activation_heads h ON h.site_id=s.id WHERE s.id=$1`, site).Scan(&publication, &build, &serving)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
+	}
+	// Explicit deactivation (ADR-029) pauses serving ahead of any storage work:
+	// the paused Site joins the anonymous 404 set without existence disclosure.
+	if serving == "deactivated" {
+		return nil, nil
 	}
 	if publication == nil && build == nil {
 		return nil, nil

@@ -1,3 +1,5 @@
+2026-10-29：P3-T012 新增站点显式停用（OpenAPI 0.23.0 / 88 操作 / 57 路径；26 迁移 / 71 表；31 事件来源 / 40 写操作），见 [ADR-029](../../docs/adr/ADR-029-site-deactivation-archive-reader.md)。未推送、合并或部署，P3-EXIT 未放行。
+
 2026-10-29：P3-T009 新增精确发布历史与复用制品回滚（OpenAPI 0.21.0 / 85 操作 / 54 路径；25 迁移 / 69 表；30 事件来源 / 39 写操作），**Done / self_review_passed（自审，非独立审查）**。见 [ADR-027](../../docs/adr/ADR-027-publication-history-rollback.md)。未推送、合并或部署，P3-EXIT 未放行。
 
 # Core Events V1 — P1-T011
@@ -51,6 +53,7 @@ No new public audit listing endpoint or audit retention policy is introduced.
 | space_role_grants            | space_grant           | Space / subjectId=user                 | none                                               |
 | document_role_grants         | document_grant        | Document / subjectId=user              | none                                               |
 | publication_builds           | publication_build     | Build candidate                        | metadataVersion                                    |
+| site_deactivations           | site_deactivation     | Site                                   | metadataVersion                                    |
 | publications                 | publication_snapshot  | Site snapshot                          | metadataVersion                                    |
 
 `versions` contains only applicable fields. Nullable approved/review/revision
@@ -96,3 +99,5 @@ P3-T007 adds operation `site-preview-create` / target kind `site_preview`. A con
 P3-T011 adds operation `site-audience-confirm` / target kind `site_audience_confirmation`. An administrator risk confirmation emits one metadata-only event (site/confirmation identity, actor, metadata token — never the covered classification list, titles or content) with its paired audit in the same transaction; a re-confirmation is an UPDATE with a fresh token and a new event. The advisory risk read emits no events, and the confirmation never publishes, builds or activates anything; the Worker keeps consuming only publication-build-create.
 
 P3-T008 / ADR-026 adds metadata-only `publication_build_intent` and `publication_activation` sources (29 total), with `publication-build-intent`, `publication-activate`, `publication-auto-activate` operations (38 total). Site pointer and activation record events share one transaction/mutation and paired immutable audit. Worker stages and skipped-outcome bookkeeping do not invent content events.
+
+P3-T012 / ADR-029 adds the metadata-only `site_deactivation` source and the `site-deactivate` operation (31 sources / 40 write operations). One command commits the immutable record plus the `sites.serving_state` update in one transaction; both rows emit under the same operation and mutation with paired audit. The authorized no-op repeat and idempotent replay emit nothing.

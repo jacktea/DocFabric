@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.22.0
+  version: 0.23.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -116,6 +116,97 @@ paths:
                 },
               "422": { "$ref": "#/components/responses/Invalid" },
               "503": { "$ref": "#/components/responses/StorageUnavailable" },
+            },
+        },
+    }
+  /sites/{siteId}/deactivate:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "post":
+        {
+          "tags": ["Sites"],
+          "operationId": "deactivateSite",
+          "summary": "Explicitly pause public serving of a Site (P3-T012)",
+          "description": "One-way explicit serving deactivation. Requires the current project administrator or Site owner; Project archive does not block it because archive keeps live Sites serving. Drafts, builds, activation and rollback keep their exact semantics; only the two anonymous public reads pause (same-shaped 404). No restore operation exists in this contract.",
+          "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/ConfirmDeactivation" },
+                    },
+                },
+            },
+          "responses":
+            {
+              "201":
+                {
+                  "description": "SiteDeactivation",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/SiteDeactivation" },
+                        },
+                    },
+                },
+              "200":
+                {
+                  "description": "Already deactivated: the authorized no-op returns the existing record without a new row or event.",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/SiteDeactivation" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "Idempotency conflict",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/CreationProblem" },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
             },
         },
     }
@@ -4266,6 +4357,44 @@ components:
             "policyChanged": { "type": "boolean" },
           },
       }
+    ConfirmDeactivation:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["confirmed", "reason"],
+        "properties":
+          {
+            "confirmed": { "type": "boolean", "const": true },
+            "reason": { "type": "string", "maxLength": 500 },
+          },
+      }
+    SiteDeactivation:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "deactivationId",
+            "siteId",
+            "projectId",
+            "publicationId",
+            "buildId",
+            "deactivatedByUserId",
+            "deactivatedAt",
+            "reason",
+          ],
+        "properties":
+          {
+            "deactivationId": { "$ref": "#/components/schemas/Id" },
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "publicationId": { "$ref": "#/components/schemas/NullableId" },
+            "buildId": { "$ref": "#/components/schemas/NullableId" },
+            "deactivatedByUserId": { "$ref": "#/components/schemas/Id" },
+            "deactivatedAt": { "type": "string", "format": "date-time" },
+            "reason": { "type": "string", "maxLength": 500 },
+          },
+      }
     ConfirmRollback:
       {
         "type": "object",
@@ -4903,6 +5032,13 @@ components:
     Lifecycle:
       type: string
       enum: [active, archived]
+    ServingState:
+      type: string
+      enum: [serving, deactivated]
+      description: >-
+        Public-serving gate, independent of lifecycle archive. Only the
+        explicit deactivateSite command moves it to deactivated; the anonymous
+        public reads answer the same 404 as an unknown Site while deactivated.
     AuthorizationContext:
       type: object
       additionalProperties: false
@@ -6156,6 +6292,7 @@ components:
             "projectId",
             "ownerUserId",
             "lifecycle",
+            "servingState",
             "currentPublicationId",
             "draft",
             "authorization",
@@ -6166,6 +6303,7 @@ components:
             "projectId": { "$ref": "#/components/schemas/Id" },
             "ownerUserId": { "$ref": "#/components/schemas/Id" },
             "lifecycle": { "$ref": "#/components/schemas/Lifecycle" },
+            "servingState": { "$ref": "#/components/schemas/ServingState" },
             "currentPublicationId":
               { "$ref": "#/components/schemas/NullableId" },
             "draft": { "$ref": "#/components/schemas/SiteDraft" },

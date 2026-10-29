@@ -1439,6 +1439,274 @@ try {
   );
   console.log("PASS: rollback reuses the historical artifact for readers.");
 
+  // ---- P3-T012: archive keeps serving; only deactivation pauses readers --
+  {
+    // A second Space plus one approved document feed a boundary Site whose
+    // only job is to prove the archive/deactivation reader semantics.
+    const space2 = json(
+      await contractFetch(base + "/projects/reader-project/spaces", {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({ name: "归档边界空间" }),
+      }),
+    ).spaceId;
+    const boundaryDoc = json(
+      await contractFetch(base + `/spaces/${space2}/documents`, {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({
+          locale: "en",
+          title: "归档边界文档",
+          audience: "Public",
+          body: kdoc([
+            {
+              type: "paragraph",
+              id: "p-arch-boundary",
+              content: [
+                {
+                  type: "text",
+                  text: "Boundary document in a later-archived Space.",
+                },
+              ],
+            },
+          ]),
+          membership: { collectionIds: [], primaryCollectionId: null },
+        }),
+      }),
+    ).documentId;
+    await submitAndApprove(boundaryDoc, "en");
+    const site2 = json(
+      await contractFetch(base + "/projects/reader-project/sites", {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({
+          name: "归档与停用边界站",
+          template: "help-center",
+          ownerUserId: "reader-user",
+        }),
+      }),
+    ).siteId;
+    const s2 = `/sites/${site2}`;
+    const s2sources = await contractFetch(base + s2 + "/sources", {
+      headers: auth,
+    });
+    await contractFetch(base + s2 + "/sources", {
+      method: "PUT",
+      headers: idempotent({ "If-Match": s2sources.headers.get("etag") ?? "" }),
+      body: JSON.stringify({
+        sources: [
+          {
+            kind: "space",
+            label: "主空间",
+            spaceId: space,
+            collectionId: null,
+          },
+          {
+            kind: "space",
+            label: "边界空间",
+            spaceId: space2,
+            collectionId: null,
+          },
+        ],
+      }),
+    });
+    /** @returns {Promise<{publicationId: string, buildId: string, detail: any}>} */
+    const publish2 = async () => {
+      const snapshot = json(
+        await contractFetch(base + s2 + "/publications", {
+          method: "POST",
+          headers: idempotent(),
+          body: JSON.stringify({}),
+        }),
+      );
+      const build = json(
+        await contractFetch(
+          base + s2 + `/publications/${snapshot.publicationId}/builds`,
+          {
+            method: "POST",
+            headers: idempotent(),
+            body: JSON.stringify({ retryOf: null }),
+          },
+        ),
+      );
+      for (let i = 0; i < 150; i++) {
+        const detail = json(
+          await contractFetch(base + s2 + `/builds/${build.buildId}`, {
+            headers: auth,
+          }),
+        );
+        if (detail.state === "succeeded" || detail.state === "failed") {
+          assert.equal(detail.state, "succeeded", JSON.stringify(detail));
+          return {
+            publicationId: snapshot.publicationId,
+            buildId: build.buildId,
+            detail,
+          };
+        }
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      throw new Error("boundary build did not finish");
+    };
+    const cycleA = await publish2();
+    {
+      const comparison = json(
+        await contractFetch(
+          base + s2 + `/builds/${cycleA.buildId}/activation`,
+          {
+            headers: auth,
+          },
+        ),
+      );
+      await contractFetch(base + s2 + `/builds/${cycleA.buildId}/activation`, {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({
+          confirmed: true,
+          comparisonToken: comparison.comparisonToken,
+        }),
+      });
+    }
+    const headA = json(
+      await contractFetch(base + `/public/sites/${site2}/publication`, {
+        headers: { accept: "application/json" },
+      }),
+    );
+    assert.equal(headA.publicationId, cycleA.publicationId);
+
+    // Archiving the boundary Space never touches the live head.
+    await contractFetch(base + `/spaces/${space2}/archive`, {
+      method: "POST",
+      headers: idempotent(),
+    });
+    const headB = json(
+      await contractFetch(base + `/public/sites/${site2}/publication`, {
+        headers: { accept: "application/json" },
+      }),
+    );
+    assert.equal(headB.publicationId, cycleA.publicationId);
+    assert.equal(headB.buildId, cycleA.buildId);
+    // New snapshots exclude the archived Space and warn about it; a build
+    // pinned to the pre-archive snapshot is refused outright.
+    const cycleB = await publish2();
+    assert(
+      cycleB.detail.warnings.includes("archived_sources"),
+      JSON.stringify(cycleB.detail.warnings),
+    );
+    assert.equal(
+      query(
+        `SELECT (summary->>'archivedSpaces')::int FROM publications WHERE id='${cycleB.publicationId}'`,
+      ),
+      "1",
+    );
+    const refused = await contractFetch(
+      base + s2 + `/publications/${cycleA.publicationId}/builds`,
+      {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({ retryOf: null }),
+      },
+    );
+    assert.equal(refused.status, 409);
+    assert.equal(refused.body.code, "ARCHIVED");
+
+    // Only the explicit command changes accessibility: same-key replay and a
+    // fresh-key no-op return the one immutable record, readers get the same
+    // anonymous 404 as an unknown Site, and export hard-fails.
+    const deactKey = `reader-deactivate-${crypto.randomUUID()}`;
+    const deactivate = {
+      method: "POST",
+      body: JSON.stringify({
+        confirmed: true,
+        reason: "P3-T012 reader acceptance",
+      }),
+    };
+    const d1 = await contractFetch(base + s2 + "/deactivate", {
+      ...deactivate,
+      headers: { ...auth, "Idempotency-Key": deactKey },
+    });
+    assert.equal(d1.status, 201);
+    assert.equal(d1.body.publicationId, cycleA.publicationId);
+    assert.equal(d1.body.buildId, cycleA.buildId);
+    const d2 = await contractFetch(base + s2 + "/deactivate", {
+      ...deactivate,
+      headers: { ...auth, "Idempotency-Key": deactKey },
+    });
+    assert.equal(d2.status, 201);
+    assert.equal(d2.body.deactivationId, d1.body.deactivationId);
+    const d3 = await contractFetch(base + s2 + "/deactivate", {
+      ...deactivate,
+      headers: idempotent(),
+    });
+    assert.equal(d3.status, 200);
+    assert.equal(d3.body.deactivationId, d1.body.deactivationId);
+    const paused = await contractFetch(
+      base + `/public/sites/${site2}/publication`,
+      { headers: { accept: "application/json" } },
+    );
+    assert.equal(paused.status, 404);
+    const unknown2 = await contractFetch(
+      base + "/public/sites/never-existed/publication",
+      { headers: { accept: "application/json" } },
+    );
+    for (const field of ["code", "title", "type", "status"]) {
+      assert.deepEqual(paused.body[field], unknown2.body[field]);
+    }
+    fs.rmSync(dist, { recursive: true, force: true });
+    const astroPaused = spawnSync("pnpm", ["exec", "astro", "build"], {
+      cwd: path.join(root, "apps/site-renderer"),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        DOCFABRIC_SITE_ID: site2,
+        DOCFABRIC_CORE_URL: base,
+      },
+    });
+    assert.notEqual(astroPaused.status, 0, "deactivated Site must not export");
+
+    // Project archive keeps every already-serving Site readable; the export
+    // chain still reads the public head and the reader page renders from it.
+    await contractFetch(base + "/projects/reader-project/archive", {
+      method: "POST",
+      headers: idempotent(),
+    });
+    const stillServing = json(
+      await contractFetch(base + `/public/sites/${site}/publication`, {
+        headers: { accept: "application/json" },
+      }),
+    );
+    assert.equal(stillServing.publicationId, cycle1.publicationId);
+    const astroAfterArchive = spawnSync("pnpm", ["exec", "astro", "build"], {
+      cwd: path.join(root, "apps/site-renderer"),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        DOCFABRIC_SITE_ID: site,
+        DOCFABRIC_CORE_URL: base,
+      },
+    });
+    assert.equal(
+      astroAfterArchive.status,
+      0,
+      astroAfterArchive.stdout + astroAfterArchive.stderr,
+    );
+    await newPage({ width: 1440, height: 900 }).then(
+      async ({ context, page }) => {
+        await page.goto(siteUrl + head2.route);
+        await page.getByText(quickStartV1Text).waitFor();
+        await page.screenshot({
+          path: path.join(
+            screenshots,
+            "P3-T012-reader-archive-still-serving.png",
+          ),
+        });
+        await context.close();
+      },
+    );
+    console.log(
+      "PASS: archive keeps the live reader; only explicit deactivation pauses it.",
+    );
+  }
+
   assert.equal(
     consoleErrors.length,
     0,

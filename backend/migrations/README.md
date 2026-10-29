@@ -261,3 +261,7 @@ immutable publications, Site draft and activation pointer are preserved. See
 ## 0022 — Site preview contexts (P3-T007)
 
 Forward 0022 adds immutable same-Site/same-Project `site_previews` and 24-hour `site_preview_requests` (22 migrations / 60 tables). Context captures configuration, permission and committed content audit basis without duplicating KDoc/Manifest or mutating drafts. The metadata-only preview producer brings the total to 26 source kinds. Existing 0001–0021 SQL remains byte-for-byte unchanged.
+
+## 0026 — Site serving deactivation (P3-T012)
+
+Forward 0026 (26 migrations / 71 tables) adds `sites.serving_state` (`serving` default, one-way to `deactivated`), the per-Site unique immutable `site_deactivations` record (capturing the exact live head pair at pause time) and 24-hour `site_deactivate_requests` replay storage. Scope triggers bind record/Site/Project/head; the serving-state guard only allows the explicit `site-deactivate` command, requires the record first and admits no restore path. Existing 0001–0025 SQL remains byte-for-byte unchanged. See [ADR-029](../../docs/adr/ADR-029-site-deactivation-archive-reader.md).
