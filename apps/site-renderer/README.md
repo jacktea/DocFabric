@@ -25,6 +25,30 @@ Astro 读者端静态站点渲染应用（[P0-T017](../../docs/issues/phase-0/P0
 5. **原型与布局对齐**：
    - 对齐读者端选定原型 `556b55bfc8d04c4eb12c7f54b39b5832`：三栏布局（左侧导航树、中央正文画布、右侧本页目录 TOC）、离线矢量品牌标识与面包屑。支持链接为外部配置链接，无后台编校入口或编辑 CTA 泄露。
 
+## P3-T010 真实发布模式（远程 Loader）
+
+默认模式仍为上述离线 AirPLM fixture 演示。设置环境变量后进入真实模式：
+
+- `DOCFABRIC_SITE_ID`：目标站点 ID；
+- `DOCFABRIC_CORE_URL`：Core 根地址（如 `http://127.0.0.1:8080/api/v1`）。
+
+真实模式在构建期经匿名公开读取契约（`getPublicSitePublication` /
+`getPublicSitePublicationResource`，OpenAPI 0.22.0）拉取当前激活 head 的
+Manifest 与完整 8 令牌主题，逐资源 SHA-256 校验后写入 `public/publication/`
+同步目录，再由 Astro 渲染静态 HTML：
+
+- 只消费精确激活 head；任何校验失败（含资源摘要不符、access 非 public、
+  FAQ/API 来源出现于 Manifest）都会使构建硬失败，不产出伪站点。
+- 封套在构建内缓存复用（`os.tmpdir()/docfabric-reader-<siteId>.json`，
+  即 API 响应原样字节），杜绝构建中途激活/回滚切换造成混合 head。
+- 读者界面不出现 documentId/spaceId/revision 号等内部标识；搜索、FAQ、
+  API 阅读、反馈均为显式"未开放"状态（Phase 4/5/6/8），不伪造交互。
+- 主题令牌映射为一组固定 CSS 自定义属性；不注入任意 CSS/JS。
+
+端到端验证见 `scripts/site-reader-core.mjs`（一次性 PostgreSQL/RustFS +
+真实 Core/Worker + 远程 astro build + headless Chrome 阅读旅程）与
+[P3-T010 证据](../../docs/issues/evidence/P3-T010.md)。
+
 ## 本地命令
 
 在子包目录运行：

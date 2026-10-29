@@ -1,63 +1,55 @@
 ---
-import type { PublicationManifest } from "../types";
+import type { PublicationManifest, NavNode } from "../types";
+import { navSections, type NavSection } from "../lib/site";
 
 interface Props {
   manifest: PublicationManifest;
   currentLocale: string;
-  currentRoute: string;
+  currentRoute: string | null;
+  navId?: string;
 }
 
-const { manifest, currentLocale, currentRoute } = Astro.props;
-const navTree =
-  manifest.navigation.find((n) => n.targetLocale === currentLocale) ||
-  manifest.navigation[0];
-
-function resolvePageRoute(docId: string): string | null {
-  const doc = manifest.documents.find(
-    (d) => d.documentId === docId && d.locale.target === currentLocale,
-  );
-  return doc?.route || null;
-}
+const { manifest, currentLocale, currentRoute, navId } = Astro.props;
+const sections = navSections(manifest, currentLocale);
+const UNAVAILABLE_TITLE: Record<string, string> = {
+  faq: "FAQ 阅读将在 Phase 5 开放",
+  api: "API 参考阅读将在 Phase 6 开放",
+};
 ---
 
-<aside class="sidebar-left">
+<aside class="sidebar-left" id={navId} aria-label="文档目录">
   <div class="sidebar-title">文档目录</div>
-
-  {navTree?.items.map((group) => (
+  {sections.map((section: NavSection) => (
     <div class="nav-group">
-      <div class="nav-group-label">
-        <span style="font-size: 0.75rem;">📁</span>
-        <span>{group.label}</span>
-      </div>
+      {section.id !== "root" && (
+        <div class="nav-group-label">{section.label}</div>
+      )}
       <ul class="nav-page-list">
-        {group.children.map((page) => {
-          const href = resolvePageRoute(page.target.documentId);
-          const isActive = href === currentRoute;
-          return (
-            <li class="nav-page-item">
-              {href ? (
-                <a href={href} class={isActive ? "active" : ""}>
-                  {page.label}
-                </a>
-              ) : (
-                <span style="color: var(--text-subtle); padding: 0.35rem 0.5rem; display: block; font-size: 0.8125rem;">
-                  {page.label}
-                </span>
-              )}
-            </li>
-          );
-        })}
+        {section.entries.map((entry) => (
+          <li class="nav-page-item">
+            {entry.kind === "document" && entry.route ? (
+              <a
+                href={entry.route}
+                class={entry.route === currentRoute ? "active" : ""}
+                aria-current={entry.route === currentRoute ? "page" : undefined}
+              >
+                {entry.label}
+              </a>
+            ) : (
+              <span
+                class="nav-page-unavailable"
+                title={
+                  entry.targetKind
+                    ? UNAVAILABLE_TITLE[entry.targetKind]
+                    : "内容未包含在当前发布中"
+                }
+              >
+                {entry.label}
+              </span>
+            )}
+          </li>
+        ))}
       </ul>
     </div>
   ))}
-
-  <div class="sidebar-support">
-    <div class="support-card">
-      <h4>需要帮助？</h4>
-      <p>查看支持文档与常见问题解答。</p>
-      <a href="https://example.com/support" target="_blank" rel="noopener">
-        访问支持中心 ↗
-      </a>
-    </div>
-  </div>
 </aside>

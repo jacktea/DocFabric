@@ -1,6 +1,6 @@
 # P0-T011 codegen spike
 
-The input is [Core OpenAPI 3.1, version 0.15.0](../../api/openapi.yaml), including all 65 operations. P3-T004 adds the Site theme draft, preset catalog and contrast resolution models; P3-T003 adds the Site navigation draft and resolution models; P3-T002 adds the Site source configuration and resolution models and the external [KDoc V1 Schema](../../packages/kdoc-schema/schema.json). Neither formal input is changed by generation. P1-T008 adds generated Snippet identity/draft/exact revision/reference models, ten strict methods and numeric revision approval targets; ADR-018 owns runtime semantics. P1-T007 adds generated Asset/AssetVersion/AssetVersionContent models, the integer `version` path parameter and the 503 storage problem; the fixture replay adapter renders numeric path values as decimal text. P1-T006 adds generated editorial context/action models and transports; fixture replay remains separate from real HTTP/PostgreSQL acceptance.
+The input is [Core OpenAPI 3.1, version 0.22.0](../../api/openapi.yaml), including all 87 operations. P3-T004 adds the Site theme draft, preset catalog and contrast resolution models; P3-T003 adds the Site navigation draft and resolution models; P3-T002 adds the Site source configuration and resolution models and the external [KDoc V1 Schema](../../packages/kdoc-schema/schema.json). Neither formal input is changed by generation. P1-T008 adds generated Snippet identity/draft/exact revision/reference models, ten strict methods and numeric revision approval targets; ADR-018 owns runtime semantics. P1-T007 adds generated Asset/AssetVersion/AssetVersionContent models, the integer `version` path parameter and the 503 storage problem; the fixture replay adapter renders numeric path values as decimal text. P1-T006 adds generated editorial context/action models and transports; fixture replay remains separate from real HTTP/PostgreSQL acceptance.
 
 P1-T004 additionally generates `backend/internal/kdoc/schema.gen.go` from the exact
 formal Schema for runtime validation. It preserves all Unicode and definitions;
@@ -49,6 +49,8 @@ This is a generator/transport spike. The adapter only returns named expected fix
 Official references: [oapi-codegen configuration and Go 3.1 support](https://github.com/oapi-codegen/oapi-codegen/tree/v2.8.0), [TypeScript generation API](https://openapi-ts.dev/node), [typed fetch client](https://openapi-ts.dev/openapi-fetch/).
 
 P3-T001 adds generated Site/SiteDraft/SitePins models and seven strict operations. Template enums are creation input only; owner/draft conditional writes and Project pins follow ADR-020. Generator outputs are regenerated from the formal input, including provenance.
+
+P3-T010 extends generated contracts to OpenAPI 0.22.0 / 87 operations: the two anonymous public reader reads (`getPublicSitePublication`, `getPublicSitePublicationResource`) with explicit empty security in the formal input. Generation adds their strict methods; the server implements anonymous exact-head serving per ADR-028.
 
 P3-T006 extends generated contracts to OpenAPI 0.17.0 / 72 operations: exact-Publication build create/list, candidate detail and authenticated content. Binding generation does not prove Worker or artifact persistence; see P3-T006 integration evidence.
 

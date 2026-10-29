@@ -158,7 +158,7 @@ pnpm validate-contracts
 
 由 [P0-T019](./docs/issues/phase-0/P0-T019.md) 整合交付。目标是新开发者克隆仓库后，只依赖仓库内文档即可完成从环境准备到全部入口启动、健康检查与退出；无需阅读任何聊天记录。除注明 cwd 外，全部命令在仓库根目录执行。
 
-当前四个入口的边界：Core Server 已实现正式 OpenAPI 0.13.0 的 59 个操作及事务变更 producer；Outbox Worker 只注册 `outbox.probe` handler，业务事件真实失败/重试/死信；Admin Web 已交付模块默认读取真实 Core（离线演示显式开启），Site Renderer 只消费离线 AirPLM fixture。本工作流验证入口启动、健康与退出，业务验证另见各 Issue 的真实集成证据。
+当前四个入口的边界：Core Server 已实现正式 OpenAPI 0.22.0 的 87 个操作及事务变更 producer（含两个匿名公开 Reader 读取操作）；Outbox Worker 选择性消费发布构建事件，业务事件真实失败/重试/死信；Admin Web 已交付模块默认读取真实 Core（离线演示显式开启），Site Renderer 默认渲染离线 AirPLM fixture，设置 `DOCFABRIC_SITE_ID` + `DOCFABRIC_CORE_URL` 时经公开读取接口对当前激活发布做静态导出（见 [ADR-028](./docs/adr/ADR-028-public-reader-serving.md) 与 `scripts/site-reader-core.mjs`）。本工作流验证入口启动、健康与退出，业务验证另见各 Issue 的真实集成证据。
 
 ### 1. 前置工具
 
@@ -222,7 +222,7 @@ cd ..
 | Core Server   | `backend/` | `./bin/docfabric-server`            | `127.0.0.1:8080`        | `/healthz` 200（存活）；`/readyz` 实测数据库 ping；`/api/v1` Project/权限已实现；其余业务授权后 501 |
 | Outbox Worker | `backend/` | `./bin/docfabric-worker`            | 无 HTTP 端口            | JSON 日志显示数据库连接与领取循环启动；当前仅 `outbox.probe` 类型                                   |
 | Admin Web     | 仓库根     | `pnpm --dir apps/admin-web dev`     | `http://127.0.0.1:5173` | Vite dev server；离线 fixture，不连接数据库                                                         |
-| Site Renderer | 仓库根     | `pnpm --dir apps/site-renderer dev` | `http://localhost:4321` | Astro dev server；渲染 AirPLM 离线 fixture，不连接数据库                                            |
+| Site Renderer | 仓库根     | `pnpm --dir apps/site-renderer dev` | `http://localhost:4321` | Astro dev server；默认渲染 AirPLM 离线 fixture；`DOCFABRIC_SITE_ID`+`DOCFABRIC_CORE_URL` 下构建期消费真实激活发布                                        |
 
 健康与页面检查：
 

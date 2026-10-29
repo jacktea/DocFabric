@@ -18,13 +18,21 @@ before(() => {
 });
 
 test("Static Site Generation (SSG) Output Verification", () => {
-  // 1. Verify index.html exists
+  // 1. The home page is a real Help Center landing page linking the docs.
   const indexPath = path.join(distDir, "index.html");
   assert.ok(fs.existsSync(indexPath), "dist/index.html must exist");
   const indexHtml = fs.readFileSync(indexPath, "utf8");
   assert.ok(
     indexHtml.includes("/en/v1/getting-started"),
-    "index.html should redirect to default route",
+    "home page must link the first document",
+  );
+  assert.ok(
+    indexHtml.includes("文档分类导航"),
+    "home page must render the category card section",
+  );
+  assert.ok(
+    indexHtml.includes("Phase 4"),
+    "home page must mark search as an explicit later-phase capability",
   );
 
   // 2. Verify all 6 documents and 1 API page exist in normal build
@@ -100,10 +108,10 @@ test("Reader Layout, Branding & Navigation Invariants", () => {
     "Must mark active page in navigation",
   );
 
-  // Search box placeholder
+  // Search box stays an honest, explicit unopened state (Phase 4).
   assert.ok(
-    gsHtml.includes("搜索文档、API 术语"),
-    "Must include search placeholder",
+    gsHtml.includes("暂未开放"),
+    "Must include explicit search-unavailable state",
   );
 
   // Locale switcher
@@ -112,6 +120,19 @@ test("Reader Layout, Branding & Navigation Invariants", () => {
     gsHtml.includes("/zh-CN/v1/getting-started"),
     "Locale switcher must point to target locale equivalent route",
   );
+
+  // Reader isolation: no admin shell, no internal identity leakage.
+  for (const banned of [
+    "documentId",
+    "data-document-id",
+    "data-snippet-id",
+    "data-snippet-revision",
+    "data-asset-version",
+    "accessMode",
+    "siteId",
+  ]) {
+    assert.ok(!gsHtml.includes(banned), `reader page must not leak ${banned}`);
+  }
 });
 
 test("Content Rendering: Headings, Callout, Steps and References", () => {
@@ -134,15 +155,9 @@ test("Content Rendering: Headings, Callout, Steps and References", () => {
   assert.ok(gsHtml.includes("kdoc-steps"), "Must render steps container");
   assert.ok(gsHtml.includes('id="open-guide"'), "Must render step items");
 
-  // Snippet pinned note r2
-  assert.ok(
-    gsHtml.includes('data-snippet-id="airplm-sample-data"'),
-    "Must render snippet card",
-  );
-  assert.ok(
-    gsHtml.includes('data-snippet-revision="2"'),
-    "Must render snippet with exact pinned revision r2",
-  );
+  // Snippet expansion renders the exact pinned revision body without exposing
+  // internal snippet identity or revision numbers.
+  assert.ok(gsHtml.includes("kdoc-snippet"), "Must render snippet block");
   assert.ok(
     gsHtml.includes("AirPLM sample names and email addresses are fictional."),
     "Must render snippet body",
@@ -170,8 +185,8 @@ test("Image AltText Override and Exact Asset Versioning", () => {
     "User guide must render defaultAltText when altText is omitted in binding",
   );
   assert.ok(
-    ugHtml.includes('data-asset-version="2"'),
-    "Must bind asset version 2",
+    ugHtml.includes("assets/airplm-users-v2.svg"),
+    "User guide must reference the pinned v2 asset bytes",
   );
 
   // Case 2: create-user en uses overridden altText
@@ -207,17 +222,14 @@ test("API Reference Page & Payload Rendering", () => {
     apiHtml.includes("Users API placeholder"),
     "API page must render title",
   );
-  assert.ok(
-    apiHtml.includes("API 版本: 2026-01"),
-    "API page must render apiVersion",
-  );
-  assert.ok(
-    apiHtml.includes("修订: r9"),
-    "API page must render definitionRevision r9",
-  );
+  assert.ok(apiHtml.includes("2026-01"), "API page must render apiVersion");
   assert.ok(
     apiHtml.includes("AirPLM Users API — Definition Revision 9"),
     "API page must display payload text",
+  );
+  assert.ok(
+    apiHtml.includes("Developer Portal 阶段开放"),
+    "API page must mark the full Phase 6 reading surface as unopened",
   );
 });
 

@@ -168,7 +168,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|Events|KnowledgeCore)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|Events|KnowledgeCore)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -207,9 +207,12 @@ try {
       JSON.stringify({ capture, errors: validation.errors }),
     );
     if (
-      ["getSitePublication", "getSitePreview", "createSitePreview"].includes(
-        capture.operationId,
-      ) &&
+      [
+        "getSitePublication",
+        "getSitePreview",
+        "createSitePreview",
+        "getPublicSitePublication",
+      ].includes(capture.operationId) &&
       [200, 201].includes(capture.status)
     ) {
       const snapshot = publication.validate(

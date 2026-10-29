@@ -215,6 +215,8 @@ export function checkResponseSemantics(operation, status, input) {
         "activateSitePublication",
         "resolveSiteThemeV2",
         "createSiteActivationBuild",
+        "getPublicSitePublication",
+        "getPublicSitePublicationResource",
       ].includes(operation),
       "storage error on an operation that never touches object storage",
     );

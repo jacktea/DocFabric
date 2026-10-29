@@ -1,23 +1,100 @@
 ---
-import { loadPublicationFixture, syncVerifiedAssets } from "../lib/loader";
+import type { PublicationManifest } from "../types";
+import { loadReaderSource } from "../lib/loader";
+import { homeGroups, orderedPages } from "../lib/site";
+import ReaderLayout from "../layouts/ReaderLayout.astro";
 
-const manifest = loadPublicationFixture();
-syncVerifiedAssets();
-
-const firstDoc = manifest.documents[0];
-const targetUrl = firstDoc ? firstDoc.route : "/en/v1/getting-started";
+const source = loadReaderSource();
+const manifest: PublicationManifest = source.manifest;
+const targetLocale = manifest.locales.default;
+const sections = homeGroups(manifest, targetLocale);
+const pages = orderedPages(manifest, targetLocale);
+const siteName = manifest.site.name;
+const versionLabel = manifest.productVersion?.label ?? null;
 ---
 
-<!doctype html>
-<html lang={manifest.locales.default}>
-  <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="refresh" content={`0;url=${targetUrl}`} />
-    <title>Redirecting to Help Center...</title>
-  </head>
-  <body>
-    <p>
-      Redirecting to <a href={targetUrl}>{targetUrl}</a>...
-    </p>
-  </body>
-</html>
+<ReaderLayout
+  title={`${siteName} 帮助中心`}
+  manifest={manifest}
+  source={source}
+  currentLocale={targetLocale}
+  currentRoute={null}
+>
+  <section class="reader-hero">
+    <h1 class="hero-title">需要了解什么内容？</h1>
+    <p class="hero-sub">浏览 {siteName} 的产品文档与使用指南。</p>
+    <button
+      type="button"
+      class="hero-search"
+      data-search-open
+      aria-haspopup="dialog"
+      aria-controls="search-note"
+    >
+      <span aria-hidden="true">🔍</span>
+      <span>搜索文档…（暂未开放，Phase 4 开放）</span>
+    </button>
+    {versionLabel && (
+      <p class="hero-version">
+        当前发布适用版本：<strong>{versionLabel}</strong>
+      </p>
+    )}
+  </section>
+
+  {pages.length === 0 ? (
+    <section class="reader-empty-state">
+      <h2>当前发布暂无可读文档</h2>
+      <p>本次发布未包含任何可呈现的文档内容。</p>
+    </section>
+  ) : (
+    <section class="home-section" aria-labelledby="home-doc-title">
+      <div class="home-section-head">
+        <h2 id="home-doc-title">文档分类导航</h2>
+        <span class="home-section-count">共 {pages.length} 篇文档</span>
+      </div>
+      <div class="home-cards">
+        {sections.map((section) => (
+          <article class="home-card">
+            <h3 class="home-card-title">{section.label}</h3>
+            <ul class="home-card-list">
+              {section.entries.slice(0, 4).map((entry) => (
+                <li>
+                  {entry.kind === "document" && entry.route ? (
+                    <a href={entry.route}>{entry.label}</a>
+                  ) : (
+                    <span
+                      class="home-card-unavailable"
+                      title="内容未包含在当前发布中"
+                    >
+                      {entry.label}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {section.entries.length > 4 && (
+              <p class="home-card-more">
+                还有 {section.entries.length - 4} 篇，见左侧目录
+              </p>
+            )}
+          </article>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section
+    class="home-section home-placeholder-row"
+    aria-label="即将开放的能力"
+  >
+    <div class="home-placeholder">
+      <h2>站内搜索</h2>
+      <p>读者端搜索只索引当前站点激活发布的内容，将在 Phase 4 开放。</p>
+      <span class="home-placeholder-badge">Phase 4 · 未开放</span>
+    </div>
+    <div class="home-placeholder">
+      <h2>常见问题 FAQ</h2>
+      <p>FAQ 是 Project 级独立内容类型，其发布与检索将在 Phase 5 开放。</p>
+      <span class="home-placeholder-badge">Phase 5 · 未开放</span>
+    </div>
+  </section>
+</ReaderLayout>

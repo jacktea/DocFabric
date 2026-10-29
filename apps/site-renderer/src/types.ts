@@ -111,7 +111,9 @@ export interface NavigationPage {
   label: string;
   target: {
     kind: string;
-    documentId: string;
+    documentId?: string;
+    faqId?: string;
+    apiDefinitionId?: string;
   };
 }
 
@@ -119,12 +121,27 @@ export interface NavigationGroup {
   kind: "group";
   id: string;
   label: string;
-  children: NavigationPage[];
+  children: NavNode[];
 }
+
+export type NavNode = NavigationGroup | NavigationPage;
 
 export interface NavigationTree {
   targetLocale: string;
-  items: NavigationGroup[];
+  items: NavNode[];
+}
+
+/** Full eight-token theme carried by the publication row (remote mode). */
+export interface ThemeTokens {
+  brandPrimary: string;
+  pageBackground: string;
+  bodyText: string;
+  bodyLink: string;
+  sidebarBackground: string;
+  mutedText: string;
+  borderDivider: string;
+  containerBackground: string;
+  fontFamily?: string;
 }
 
 export interface PublicationManifest {
@@ -145,6 +162,7 @@ export interface PublicationManifest {
     name: string;
     tokens: Record<string, string>;
   };
+  fontFamily?: string;
   locales: {
     default: string;
     targets: string[];

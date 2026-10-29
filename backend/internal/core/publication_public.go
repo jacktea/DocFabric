@@ -1,0 +1,242 @@
+package core
+
+// P3-T010 public reader serving (ADR-028). These operations are anonymous by
+// contract: the only consumer is the static site renderer plus any public HTTP
+// path to an already-activated publication. They never re-resolve sources,
+// never read editorial state and never fall back to a latest Asset version.
+// Every request re-verifies the whole activation-head artifact, so a missing
+// or corrupted object answers 503 instead of a degraded success.
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"io"
+	"regexp"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+)
+
+var publicResourcePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\.[A-Za-z0-9]+$`)
+
+type publicHead struct {
+	site, publication, build string
+	manifest, theme          []byte
+	files                    map[string][]byte
+}
+
+func publicNotFoundProblem() *coreapi.NotFoundProblem {
+	return &coreapi.NotFoundProblem{Code: "NOT_FOUND", Status: 404, Title: "Resource unavailable", TraceId: "t_" + randomToken(), Type: coreapi.UrnDocfabricProblemNotFound}
+}
+
+func publicStorageProblem() *publicUnavailable {
+	return &publicUnavailable{Body: coreapi.StorageUnavailableProblem{Code: "STORAGE_UNAVAILABLE", Status: 503, Title: "Object storage unavailable", TraceId: "t_" + randomToken(), Type: coreapi.UrnDocfabricProblemStorageUnavailable}}
+}
+
+// publicUnavailable carries the contract's 503 problem shape through helper
+// returns; the generated problem structs do not implement error themselves.
+type publicUnavailable struct {
+	Body coreapi.StorageUnavailableProblem
+}
+
+func (e *publicUnavailable) Error() string { return "public reader artifact unavailable" }
+
+func publicMalformedProblem() coreapi.BadRequestProblem {
+	var union coreapi.BadRequestProblem
+	_ = union.FromMalformedProblem(coreapi.MalformedProblem{Code: "MALFORMED_REQUEST", Status: 400, Title: "Malformed request", TraceId: "t_" + randomToken(), Type: coreapi.UrnDocfabricProblemMalformedRequest})
+	return union
+}
+
+// loadPublicHead resolves the exact head in one statement (publication and
+// build must exist together), then verifies the whole stored artifact the same
+// way activation does. Unknown Site, missing head and restricted mode are the
+// same 404; every integrity gap is 503. A nil head with nil error is "not
+// found"; a *StorageUnavailableProblem error is the 503 shape.
+func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, error) {
+	if !idPattern.MatchString(site) {
+		return nil, nil
+	}
+	tx, err := a.db.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var publication, build *string
+	err = tx.QueryRow(ctx, `SELECT s.current_publication_id,h.build_id FROM sites s LEFT JOIN site_activation_heads h ON h.site_id=s.id WHERE s.id=$1`, site).Scan(&publication, &build)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if publication == nil && build == nil {
+		return nil, nil
+	}
+	if publication == nil || build == nil {
+		return nil, publicStorageProblem()
+	}
+	var manifest, theme []byte
+	err = tx.QueryRow(ctx, `SELECT manifest,effective_theme FROM publications WHERE id=$1 AND site_id=$2`, *publication, site).Scan(&manifest, &theme)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, publicStorageProblem()
+	}
+	if err != nil {
+		return nil, err
+	}
+	var m struct {
+		Site struct {
+			Access struct {
+				Mode string `json:"mode"`
+			} `json:"access"`
+		} `json:"site"`
+		Assets []struct {
+			Resource struct {
+				Path string `json:"path"`
+				SHA  string `json:"sha256"`
+			} `json:"resource"`
+		} `json:"assets"`
+	}
+	// Restricted runtime authorization does not exist until Phase 7, so a
+	// restricted-mode publication is exactly as invisible as an unknown one.
+	if json.Unmarshal(manifest, &m) != nil || m.Site.Access.Mode != "public" {
+		return nil, nil
+	}
+	var key, sha, media string
+	var size int64
+	err = tx.QueryRow(ctx, `SELECT object_key,sha256,byte_size,media_type FROM publication_build_artifacts WHERE build_id=$1`, *build).Scan(&key, &sha, &size, &media)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, publicStorageProblem()
+	}
+	if err != nil {
+		return nil, err
+	}
+	if a.storage == nil || size < 1 || size > 128<<20 || media != "application/zip" {
+		return nil, publicStorageProblem()
+	}
+	body, err := a.storage.Get(ctx, key)
+	if err != nil || int64(len(body)) != size || digest(string(body)) != sha {
+		return nil, publicStorageProblem()
+	}
+	z, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
+	if err != nil {
+		return nil, publicStorageProblem()
+	}
+	files := map[string][]byte{}
+	total := 0
+	for _, f := range z.File {
+		if f.UncompressedSize64 > 128<<20 || files[f.Name] != nil {
+			return nil, publicStorageProblem()
+		}
+		r, e := f.Open()
+		if e != nil {
+			return nil, publicStorageProblem()
+		}
+		b, e := io.ReadAll(io.LimitReader(r, (128<<20)+1))
+		_ = r.Close()
+		total += len(b)
+		if e != nil || total > 128<<20 {
+			return nil, publicStorageProblem()
+		}
+		files[f.Name] = b
+	}
+	if !jsonEqual(files["manifest.json"], manifest) || !jsonEqual(files["effective-theme.json"], theme) || len(files) != len(m.Assets)+2 {
+		return nil, publicStorageProblem()
+	}
+	for _, pin := range m.Assets {
+		b, ok := files[pin.Resource.Path]
+		if !ok || digest(string(b)) != pin.Resource.SHA {
+			return nil, publicStorageProblem()
+		}
+	}
+	return &publicHead{site: site, publication: *publication, build: *build, manifest: manifest, theme: theme, files: files}, nil
+}
+
+func (a *API) GetPublicSitePublication(ctx context.Context, r coreapi.GetPublicSitePublicationRequestObject) (coreapi.GetPublicSitePublicationResponseObject, error) {
+	if a.db == nil {
+		return nil, ErrNotImplemented
+	}
+	head, err := a.loadPublicHead(ctx, r.SiteId)
+	if err != nil {
+		var unavailable *publicUnavailable
+		if errors.As(err, &unavailable) {
+			return coreapi.GetPublicSitePublication503ApplicationProblemPlusJSONResponse{StorageUnavailableApplicationProblemPlusJSONResponse: coreapi.StorageUnavailableApplicationProblemPlusJSONResponse{Body: unavailable.Body, Headers: coreapi.StorageUnavailableResponseHeaders{CacheControl: "no-store"}}}, nil
+		}
+		return nil, err
+	}
+	if head == nil {
+		return coreapi.GetPublicSitePublication404ApplicationProblemPlusJSONResponse{NotFoundApplicationProblemPlusJSONResponse: coreapi.NotFoundApplicationProblemPlusJSONResponse{Body: *publicNotFoundProblem(), Headers: coreapi.NotFoundResponseHeaders{CacheControl: "no-store"}}}, nil
+	}
+	var manifest map[string]any
+	if json.Unmarshal(head.manifest, &manifest) != nil {
+		return nil, errors.New("publication manifest is not a JSON object")
+	}
+	var theme coreapi.ThemeTokenSet
+	if json.Unmarshal(head.theme, &theme) != nil {
+		return nil, errors.New("publication theme is not a ThemeTokenSet")
+	}
+	return coreapi.GetPublicSitePublication200JSONResponse{
+		Headers: coreapi.GetPublicSitePublication200ResponseHeaders{CacheControl: "no-store"},
+		Body: coreapi.PublicSitePublication{
+			SiteId:         head.site,
+			PublicationId:  head.publication,
+			BuildId:        head.build,
+			Manifest:       manifest,
+			EffectiveTheme: theme,
+		},
+	}, nil
+}
+
+func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.GetPublicSitePublicationResourceRequestObject) (coreapi.GetPublicSitePublicationResourceResponseObject, error) {
+	if a.db == nil {
+		return nil, ErrNotImplemented
+	}
+	if len(r.Params.Path) > 512 || !publicResourcePattern.MatchString(r.Params.Path) {
+		return coreapi.GetPublicSitePublicationResource400ApplicationProblemPlusJSONResponse{BadRequestApplicationProblemPlusJSONResponse: coreapi.BadRequestApplicationProblemPlusJSONResponse{Body: publicMalformedProblem(), Headers: coreapi.BadRequestResponseHeaders{CacheControl: "no-store"}}}, nil
+	}
+	head, err := a.loadPublicHead(ctx, r.SiteId)
+	if err != nil {
+		var unavailable *publicUnavailable
+		if errors.As(err, &unavailable) {
+			return coreapi.GetPublicSitePublicationResource503ApplicationProblemPlusJSONResponse{StorageUnavailableApplicationProblemPlusJSONResponse: coreapi.StorageUnavailableApplicationProblemPlusJSONResponse{Body: unavailable.Body, Headers: coreapi.StorageUnavailableResponseHeaders{CacheControl: "no-store"}}}, nil
+		}
+		return nil, err
+	}
+	if head == nil {
+		return coreapi.GetPublicSitePublicationResource404ApplicationProblemPlusJSONResponse{NotFoundApplicationProblemPlusJSONResponse: coreapi.NotFoundApplicationProblemPlusJSONResponse{Body: *publicNotFoundProblem(), Headers: coreapi.NotFoundResponseHeaders{CacheControl: "no-store"}}}, nil
+	}
+	var pins struct {
+		Assets []struct {
+			Resource struct {
+				Path      string `json:"path"`
+				SHA       string `json:"sha256"`
+				MediaType string `json:"mediaType"`
+			} `json:"resource"`
+		} `json:"assets"`
+	}
+	if json.Unmarshal(head.manifest, &pins) != nil {
+		return nil, errors.New("publication manifest is not a JSON object")
+	}
+	for _, pin := range pins.Assets {
+		if pin.Resource.Path != r.Params.Path {
+			continue
+		}
+		body := head.files[pin.Resource.Path]
+		return coreapi.GetPublicSitePublicationResource200JSONResponse{
+			Headers: coreapi.GetPublicSitePublicationResource200ResponseHeaders{CacheControl: "no-store"},
+			Body: coreapi.PublicationResourceContent{
+				SiteId:        head.site,
+				PublicationId: head.publication,
+				BuildId:       head.build,
+				Path:          pin.Resource.Path,
+				MediaType:     pin.Resource.MediaType,
+				ByteSize:      len(body),
+				Sha256:        pin.Resource.SHA,
+				Content:       base64.StdEncoding.EncodeToString(body),
+			},
+		}, nil
+	}
+	return coreapi.GetPublicSitePublicationResource404ApplicationProblemPlusJSONResponse{NotFoundApplicationProblemPlusJSONResponse: coreapi.NotFoundApplicationProblemPlusJSONResponse{Body: *publicNotFoundProblem(), Headers: coreapi.NotFoundResponseHeaders{CacheControl: "no-store"}}}, nil
+}

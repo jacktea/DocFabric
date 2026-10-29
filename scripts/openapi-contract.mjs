@@ -26,6 +26,11 @@ export const openapiFiles = [
 // P1-T003 Collection structure operations, the P1-T009 product versions and
 // the P1-T007 Project-owned Asset library with immutable versions.
 export const routes = {
+  getPublicSitePublication: ["/public/sites/{siteId}/publication", "get"],
+  getPublicSitePublicationResource: [
+    "/public/sites/{siteId}/publication/resources",
+    "get",
+  ],
   listSitePublicationHistory: ["/sites/{siteId}/history", "get"],
   getSiteRollbackComparison: [
     "/sites/{siteId}/builds/{buildId}/rollback",
@@ -193,7 +198,21 @@ export async function loadOpenAPI(
       assert.equal(typeof op.operationId, "string");
       assert(!actual[op.operationId], "duplicate operationId");
       actual[op.operationId] = [pathName, method];
-      assert.equal(op.security, undefined, "No anonymous operation override");
+      // The only anonymous operations are the P3-T010 public reader reads:
+      // an explicit empty security array on a getPublicSite-prefixed GET is a
+      // deliberate contract boundary (ADR-028), any other override is a mistake.
+      const publicReader = op.operationId.startsWith("getPublicSite");
+      if (publicReader) {
+        // Anonymity must be contract-visible: exactly an empty security array.
+        assert(
+          method === "get" &&
+            Array.isArray(op.security) &&
+            op.security.length === 0,
+          `${op.operationId} must declare explicit anonymous security`,
+        );
+      } else if (op.security !== undefined) {
+        assert(false, "No anonymous operation override");
+      }
       const parameters = [
         ...(item.parameters ?? []),
         ...(op.parameters ?? []),
@@ -218,8 +237,8 @@ export async function loadOpenAPI(
         );
       }
       for (const status of [
-        "401",
-        "403",
+        // Public reader reads are anonymous by contract; 401/403 never occur.
+        ...(publicReader ? [] : ["401", "403"]),
         ...(pathName.includes("{") ? ["404"] : []),
         ...(method !== "get" ? ["422"] : []),
         ...(["put", "patch"].includes(method) ||

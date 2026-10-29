@@ -1211,6 +1211,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/public/sites/{siteId}/publication": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Anonymous public reader manifest of the current active publication (P3-T010)
+     * @description No bearer token. Serves the exact activation head only: sites.current_publication_id and site_activation_heads.build_id must name the same succeeded build, whose artifact is fully re-verified (immutable manifest/effective-theme JSON and every pinned resource digest) on every request. Public access mode only; a restricted-mode publication is the same 404 until Phase 7 runtime authorization. Unknown Site, no active publication and restricted mode share one 404 body without existence disclosure. Any artifact gap or corruption is 503, never a degraded success.
+     */
+    get: operations["getPublicSitePublication"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/sites/{siteId}/publication/resources": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Anonymous public reader fixed resource of the current active publication (P3-T010)
+     * @description No bearer token. path is the artifact-relative resource path pinned by the manifest (assets/{assetId}/v{version}.{ext}); anything else is 404 with the same body as an unknown Site. Bytes come from the activation head's verified artifact, never from a latest Asset version.
+     */
+    get: operations["getPublicSitePublicationResource"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2230,6 +2274,26 @@ export interface components {
     PublicationList: {
       items: components["schemas"]["PublicationSnapshot"][];
       nextCursor: string | null;
+    };
+    /** @description Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contract remains its only formal shape. effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it). */
+    PublicSitePublication: {
+      siteId: components["schemas"]["Id"];
+      publicationId: components["schemas"]["Id"];
+      buildId: components["schemas"]["Id"];
+      /** @description Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. */
+      manifest: Record<string, never>;
+      effectiveTheme: components["schemas"]["ThemeTokenSet"];
+    };
+    /** @description One manifest-pinned resource of the activation head artifact, served anonymously with its verified digest; readers decode content and re-check sha256 before use. */
+    PublicationResourceContent: {
+      siteId: components["schemas"]["Id"];
+      publicationId: components["schemas"]["Id"];
+      buildId: components["schemas"]["Id"];
+      path: string;
+      mediaType: components["schemas"]["MediaType"];
+      byteSize: number;
+      sha256: components["schemas"]["Sha256"];
+      content: components["schemas"]["Base64Content"];
     };
     SiteSource: {
       /** @enum {string} */
@@ -5954,6 +6018,60 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  getPublicSitePublication: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description PublicSitePublication */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicSitePublication"];
+        };
+      };
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  getPublicSitePublicationResource: {
+    parameters: {
+      query: {
+        /** @description Artifact-relative manifest resource path */
+        path: string;
+      };
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description PublicationResourceContent */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationResourceContent"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      404: components["responses"]["NotFound"];
       503: components["responses"]["StorageUnavailable"];
     };
   };

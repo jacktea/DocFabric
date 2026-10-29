@@ -1093,11 +1093,11 @@
       "phase": 3,
       "epic": "P3-E03",
       "title": "公开 Help Center 与文档阅读",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Review",
+      "specification": "execution",
       "depends_on": ["P2-EXIT", "P3-T004", "P3-T005"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (GLM-5.3)",
+      "review": "self_review_pending",
       "path": "phase-3/P3-T010.md"
     },
     {

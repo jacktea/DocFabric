@@ -1,62 +1,60 @@
 ---
-import type { PublicationManifest } from "../types";
+import type { PublicationManifest, PublicationDocument } from "../types";
+import type { ReaderHeading } from "../lib/site";
+import { themeStyle } from "../lib/site";
 import Header from "../components/Header.astro";
 import NavTree from "../components/NavTree.astro";
 import TOC from "../components/TOC.astro";
 import Footer from "../components/Footer.astro";
 import "../styles/reader.css";
 
-interface HeadingItem {
-  id: string;
-  text: string;
-  level: number;
-}
-
-interface BreadcrumbItem {
-  label: string;
-  href?: string;
-}
-
 interface Props {
   title: string;
   manifest: PublicationManifest;
+  source: import("../lib/loader").ReaderSource;
   currentLocale: string;
-  currentRoute: string;
-  headings?: HeadingItem[];
-  breadcrumbs?: BreadcrumbItem[];
+  currentRoute: string | null;
+  headings?: ReaderHeading[];
+  breadcrumbGroup?: string | null;
   isFallback?: boolean;
-  targetLocale?: string;
-  actualLocale?: string;
+  currentDocument?: PublicationDocument;
 }
 
 const {
   title,
   manifest,
+  source,
   currentLocale,
   currentRoute,
   headings = [],
-  breadcrumbs = [],
+  breadcrumbGroup = null,
   isFallback = false,
-  targetLocale = currentLocale,
-  actualLocale = currentLocale,
+  currentDocument,
 } = Astro.props;
 
-const siteName = manifest.site.name || "AirPLM";
-const pageTitle = `${title} - ${siteName}`;
+const siteName = manifest.site.name;
+const pageTitle = currentRoute
+  ? `${title} - ${siteName}`
+  : `${siteName} 帮助中心`;
 ---
 
 <!doctype html>
-<html lang={actualLocale}>
+<html lang={currentDocument?.locale.actual ?? manifest.locales.default}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{pageTitle}</title>
   </head>
-  <body>
+  <body style={themeStyle(source.effectiveTheme)}>
+    <a class="skip-link" href="#reader-main">
+      跳转到正文
+    </a>
     <Header
       manifest={manifest}
+      source={source}
       currentLocale={currentLocale}
       currentRoute={currentRoute}
+      currentDocument={currentDocument}
     />
 
     <div class="layout-container">
@@ -64,48 +62,212 @@ const pageTitle = `${title} - ${siteName}`;
         manifest={manifest}
         currentLocale={currentLocale}
         currentRoute={currentRoute}
+        navId="reader-nav"
       />
 
-      <main class="main-content">
+      <div class="nav-drawer-backdrop" data-drawer-backdrop hidden></div>
+      <div
+        class="nav-drawer"
+        id="nav-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label="文档目录抽屉"
+        hidden
+      >
+        <div class="nav-drawer-bar">
+          <span>文档目录</span>
+          <button type="button" data-drawer-close aria-label="关闭文档目录">
+            ✕
+          </button>
+        </div>
+        <NavTree
+          manifest={manifest}
+          currentLocale={currentLocale}
+          currentRoute={currentRoute}
+        />
+      </div>
+
+      <main class="main-content" id="reader-main" tabindex="-1">
         <div class="article-container">
-          {breadcrumbs.length > 0 && (
-            <nav aria-label="Breadcrumbs" class="breadcrumbs">
-              <a href={manifest.documents[0]?.route || "/"}>帮助中心</a>
-              {breadcrumbs.map((crumb, idx) => (
+          {currentRoute && (
+            <nav aria-label="面包屑" class="breadcrumbs">
+              <a href="/">帮助中心</a>
+              {breadcrumbGroup && (
                 <>
                   <span class="separator">/</span>
-                  {crumb.href && idx < breadcrumbs.length - 1 ? (
-                    <a href={crumb.href}>{crumb.label}</a>
-                  ) : (
-                    <span class="current">{crumb.label}</span>
-                  )}
+                  <span class="current">{breadcrumbGroup}</span>
                 </>
-              ))}
+              )}
+              <span class="separator">/</span>
+              <span class="current">{title}</span>
             </nav>
           )}
 
           {isFallback && (
             <div class="fallback-alert" data-test="fallback-alert">
               <div class="fallback-alert-title">
-                <span>⚠️</span>
+                <span aria-hidden="true">⚠️</span>
                 <span>未翻译内容（显式回退）</span>
               </div>
               <div class="fallback-alert-desc">
-                当前文档在目标语言（<strong>{targetLocale}</strong>
-                ）下暂无已批准修订，已显式回退至默认语言（
-                <strong>{actualLocale}</strong>
-                ）版本呈现。该标记表达未翻译状态，不代表已完成多语言翻译。
+                当前文档在目标语言下暂无已批准修订，已按站点语言策略显式回退至默认语言呈现。该标记表达未翻译状态，不代表已完成多语言翻译。
               </div>
             </div>
           )}
 
           <slot />
+
+          {currentRoute && (
+            <div class="reader-feedback" data-test="reader-feedback">
+              <span class="feedback-question">这篇文章对您有帮助吗？</span>
+              <span class="feedback-state">反馈收集将在 Phase 8 开放</span>
+            </div>
+          )}
         </div>
       </main>
 
-      <TOC headings={headings} />
+      {headings.length > 0 && <TOC headings={headings} />}
+      {headings.length > 0 && (
+        <button
+          type="button"
+          class="toc-drawer-toggle"
+          data-toc-open
+          aria-haspopup="dialog"
+          aria-controls="toc-drawer"
+          aria-label="打开本页目录"
+        >
+          目录
+        </button>
+      )}
+      <div class="toc-drawer-backdrop" data-toc-backdrop hidden></div>
+      <div
+        class="toc-drawer"
+        id="toc-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label="本页目录抽屉"
+        hidden
+      >
+        <div class="nav-drawer-bar">
+          <span>本页内容</span>
+          <button type="button" data-toc-close aria-label="关闭本页目录">
+            ✕
+          </button>
+        </div>
+        <TOC headings={headings} variant="drawer" />
+      </div>
     </div>
 
     <Footer manifest={manifest} />
+    <script>
+      // First-party reader interactions: honest search note, nav/TOC drawers
+      // with focus return, Escape handling and code copy. No arbitrary content
+      // is ever interpreted; published text stays server-rendered HTML.
+      function closeLayer(layer: Element | null, opener: HTMLElement | null) {
+        if (!layer || layer.getAttribute("hidden") !== null) return;
+        layer.setAttribute("hidden", "");
+        const backdrop = layer.parentElement?.querySelector(
+          "[data-drawer-backdrop],[data-toc-backdrop]",
+        );
+        if (backdrop) backdrop.setAttribute("hidden", "");
+        opener?.focus();
+      }
+      function openLayer(layer: Element | null, backdrop: Element | null) {
+        if (!layer) return;
+        layer.removeAttribute("hidden");
+        backdrop?.removeAttribute("hidden");
+        const focusable = layer.querySelector<HTMLElement>(
+          "button, a, [tabindex]",
+        );
+        focusable?.focus();
+      }
+      document.addEventListener("click", (event) => {
+        const target = event.target as HTMLElement;
+        const searchOpen = target.closest("[data-search-open]");
+        if (searchOpen) {
+          const note = document.getElementById("search-note");
+          if (note) {
+            note.hidden = !note.hidden;
+            if (!note.hidden) note.querySelector("button")?.focus();
+          }
+          return;
+        }
+        if (target.closest("[data-search-close]")) {
+          const note = document.getElementById("search-note");
+          if (note) note.hidden = true;
+          document.querySelector<HTMLElement>("[data-search-open]")?.focus();
+          return;
+        }
+        const drawerOpen = target.closest("[data-drawer-open]");
+        if (drawerOpen) {
+          openLayer(
+            document.getElementById("nav-drawer"),
+            document.querySelector("[data-drawer-backdrop]"),
+          );
+          return;
+        }
+        const tocOpen = target.closest("[data-toc-open]");
+        if (tocOpen) {
+          openLayer(
+            document.getElementById("toc-drawer"),
+            document.querySelector("[data-toc-backdrop]"),
+          );
+          return;
+        }
+        if (target.closest("[data-drawer-close], [data-drawer-backdrop]")) {
+          closeLayer(
+            document.getElementById("nav-drawer"),
+            document.querySelector<HTMLElement>("[data-drawer-open]"),
+          );
+          return;
+        }
+        if (target.closest("[data-toc-close], [data-toc-backdrop]")) {
+          closeLayer(
+            document.getElementById("toc-drawer"),
+            document.querySelector<HTMLElement>("[data-toc-open]"),
+          );
+          return;
+        }
+        const copy = target.closest<HTMLElement>("[data-copy-code]");
+        if (copy) {
+          const code = copy.closest(".kdoc-code")?.querySelector("code");
+          if (code) {
+            // Headless/permission-denied environments reject the write; the
+            // button feedback is the visible contract and must stay calm.
+            navigator.clipboard
+              ?.writeText(code.textContent ?? "")
+              .catch(() => {});
+            copy.classList.add("copied");
+            copy.textContent = "已复制";
+            window.setTimeout(() => {
+              copy.classList.remove("copied");
+              copy.textContent = "复制";
+            }, 1600);
+          }
+        }
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        const drawer = document.getElementById("nav-drawer");
+        const toc = document.getElementById("toc-drawer");
+        if (drawer && drawer.getAttribute("hidden") === null) {
+          closeLayer(
+            drawer,
+            document.querySelector<HTMLElement>("[data-drawer-open]"),
+          );
+        } else if (toc && toc.getAttribute("hidden") === null) {
+          closeLayer(
+            toc,
+            document.querySelector<HTMLElement>("[data-toc-open]"),
+          );
+        } else {
+          const note = document.getElementById("search-note");
+          if (note && !note.hidden) {
+            note.hidden = true;
+            document.querySelector<HTMLElement>("[data-search-open]")?.focus();
+          }
+        }
+      });
+    </script>
   </body>
 </html>

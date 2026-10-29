@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.21.0
+  version: 0.22.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -20,8 +20,11 @@ info:
     has its own lifecycle and is not a Document Revision. Product versions are
     classification metadata, never Git branches or content revisions. Replacing
     an Asset appends a new version and never rewrites bytes an existing
-    Publication pins. T010 defines problem+json, conditional writes, cursor pagination and POST
-    idempotency. See api/PROTOCOL.md and ADR-009/010/011/012/013/017 for implemented scope and initial bearer identity.
+    Publication pins. T010 defines problem+json, conditional writes, cursor
+    pagination and POST idempotency, and P3-T010 adds the two anonymous
+    /public/sites reader operations that serve the exact activation head's
+    verified manifest, full theme and pinned resources. See api/PROTOCOL.md and
+    ADR-009/010/011/012/013/017/028 for implemented scope and initial bearer identity.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
@@ -3768,6 +3771,111 @@ paths:
             },
         },
     }
+  /public/sites/{siteId}/publication:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getPublicSitePublication",
+          "security": [],
+          "summary": "Anonymous public reader manifest of the current active publication (P3-T010)",
+          "description": "No bearer token. Serves the exact activation head only: sites.current_publication_id and site_activation_heads.build_id must name the same succeeded build, whose artifact is fully re-verified (immutable manifest/effective-theme JSON and every pinned resource digest) on every request. Public access mode only; a restricted-mode publication is the same 404 until Phase 7 runtime authorization. Unknown Site, no active publication and restricted mode share one 404 body without existence disclosure. Any artifact gap or corruption is 503, never a degraded success.",
+          "responses":
+            {
+              "200":
+                {
+                  "description": "PublicSitePublication",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/PublicSitePublication",
+                            },
+                        },
+                    },
+                },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "503": { "$ref": "#/components/responses/StorageUnavailable" },
+            },
+        },
+    }
+  /public/sites/{siteId}/publication/resources:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getPublicSitePublicationResource",
+          "security": [],
+          "summary": "Anonymous public reader fixed resource of the current active publication (P3-T010)",
+          "description": "No bearer token. path is the artifact-relative resource path pinned by the manifest (assets/{assetId}/v{version}.{ext}); anything else is 404 with the same body as an unknown Site. Bytes come from the activation head's verified artifact, never from a latest Asset version.",
+          "parameters":
+            [
+              {
+                "name": "path",
+                "in": "query",
+                "required": true,
+                "description": "Artifact-relative manifest resource path",
+                "schema":
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.[A-Za-z0-9]+$",
+                  },
+              },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "PublicationResourceContent",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/PublicationResourceContent",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "503": { "$ref": "#/components/responses/StorageUnavailable" },
+            },
+        },
+    }
 components:
   securitySchemes:
     bearerAuth:
@@ -6379,6 +6487,54 @@ components:
                 "anyOf":
                   [{ "type": "string", "minLength": 1 }, { "type": "null" }],
               },
+          },
+      }
+    PublicSitePublication:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          ["siteId", "publicationId", "buildId", "manifest", "effectiveTheme"],
+        "description": "Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contract remains its only formal shape. effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it).",
+        "properties":
+          {
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "publicationId": { "$ref": "#/components/schemas/Id" },
+            "buildId": { "$ref": "#/components/schemas/Id" },
+            "manifest":
+              {
+                "type": "object",
+                "description": "Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema.",
+              },
+            "effectiveTheme": { "$ref": "#/components/schemas/ThemeTokenSet" },
+          },
+      }
+    PublicationResourceContent:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "siteId",
+            "publicationId",
+            "buildId",
+            "path",
+            "mediaType",
+            "byteSize",
+            "sha256",
+            "content",
+          ],
+        "description": "One manifest-pinned resource of the activation head artifact, served anonymously with its verified digest; readers decode content and re-check sha256 before use.",
+        "properties":
+          {
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "publicationId": { "$ref": "#/components/schemas/Id" },
+            "buildId": { "$ref": "#/components/schemas/Id" },
+            "path": { "type": "string", "minLength": 1, "maxLength": 512 },
+            "mediaType": { "$ref": "#/components/schemas/MediaType" },
+            "byteSize": { "type": "integer", "minimum": 1, "maximum": 8388608 },
+            "sha256": { "$ref": "#/components/schemas/Sha256" },
+            "content": { "$ref": "#/components/schemas/Base64Content" },
           },
       }
     SiteSource:

@@ -2577,3 +2577,42 @@ func (s *Server) GetSitePreviewAssetContent(ctx context.Context, request coreapi
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) GetPublicSitePublication(ctx context.Context, request coreapi.GetPublicSitePublicationRequestObject) (coreapi.GetPublicSitePublicationResponseObject, error) {
+	e, err := prepare(ctx, "getPublicSitePublication", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetPublicSitePublication200JSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetPublicSitePublication404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.GetPublicSitePublication503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) GetPublicSitePublicationResource(ctx context.Context, request coreapi.GetPublicSitePublicationResourceRequestObject) (coreapi.GetPublicSitePublicationResourceResponseObject, error) {
+	e, err := prepare(ctx, "getPublicSitePublicationResource", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetPublicSitePublicationResource200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetPublicSitePublicationResource400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetPublicSitePublicationResource404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.GetPublicSitePublicationResource503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}

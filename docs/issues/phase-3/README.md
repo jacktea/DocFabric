@@ -1,3 +1,5 @@
+2026-10-29：P3-T010 公开 Help Center 与文档阅读执行中（Owner ZCode (GLM-5.3)，基线 `50beb73`）——OpenAPI 0.22.0 / 87 操作 / 56 路径新增两个匿名公开读取操作（`security: []` 受控豁免），Astro 渲染真实激活 Manifest 并交付首页/文档/目录/PreviousNext/代码复制/窄屏与诚实未开放态；`TestPublicReaderIntegration` 与 `scripts/site-reader-core.mjs` 覆盖精确 head、缺制品 503、restricted 404、激活/回滚一致性与真实浏览器阅读。完成后 Phase 3 11/14。见 [ADR-028](../../adr/ADR-028-public-reader-serving.md)。
+
 2026-10-29：P3-T009 发布历史与历史制品回滚 **Done / self_review_passed（自审，非独立审查）**。候选 `77571b6` 后单独自审修正并复验；85操作/54路径、0025/69表，1794真实响应/700事件、412最终浏览器交换与根检查通过。见 [证据](../evidence/P3-T009.md) 与 [自审](../evidence/P3-T009-review.md)。T010仅准备交接，P3-EXIT未放行。
 
 # Phase 3 — Publishing

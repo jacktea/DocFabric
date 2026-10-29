@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -10,6 +11,7 @@ import type {
   ApiBinding,
   PublicationSnippet,
   PublicationAsset,
+  ThemeTokens,
 } from "../types";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -158,4 +160,180 @@ export function resolveApiRef(
   );
   if (!targetApi) return null;
   return { route: targetApi.route, title: targetApi.title };
+}
+
+// ---------------------------------------------------------------------------
+// P3-T010 real remote mode: the reader consumes exactly one activation head of
+// a real Site over the anonymous /public/sites contract. Nothing here queries
+// the Knowledge Core database or any draft/latest source; every pinned
+// resource byte is fetched once, digest-verified and written into a dedicated
+// sync directory before Astro renders static pages.
+export interface ReaderSource {
+  mode: "fixture" | "remote";
+  manifest: PublicationManifest;
+  /** Full publication theme; null only in offline fixture mode. */
+  effectiveTheme: ThemeTokens | null;
+  publicationId: string;
+  buildId: string | null;
+  /** URL prefix under which verified published assets are served. */
+  assetPrefix: string;
+}
+
+export interface RemoteReaderConfig {
+  siteId: string;
+  coreBaseUrl: string;
+}
+
+export function remoteReaderConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): RemoteReaderConfig | null {
+  const siteId = env.DOCFABRIC_SITE_ID ?? "";
+  const coreBaseUrl = env.DOCFABRIC_CORE_URL ?? "";
+  if (!siteId && !coreBaseUrl) return null;
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(siteId) || !coreBaseUrl) {
+    throw new Error(
+      "DOCFABRIC_SITE_ID/DOCFABRIC_CORE_URL set incompletely; both are required for the real reader mode",
+    );
+  }
+  return { siteId, coreBaseUrl };
+}
+
+/** Directory (under public/) receiving digest-verified published assets. */
+export const REMOTE_SYNC_DIR = "publication";
+
+interface PublicationEnvelope {
+  siteId: string;
+  publicationId: string;
+  buildId: string;
+  manifest: PublicationManifest;
+  effectiveTheme: ThemeTokens;
+}
+
+/** Build-internal cache of the fetched envelope (same bytes the API returned). */
+export function remoteCachePath(config: RemoteReaderConfig): string {
+  return path.join(os.tmpdir(), `docfabric-reader-${config.siteId}.json`);
+}
+
+/** Defensive structural checks before rendering; the frozen Publication V1
+ * schema + snapshot-integrity chain stays the formal authority and is applied
+ * to the same envelope by the verification harness. */
+function checkEnvelope(
+  config: RemoteReaderConfig,
+  envelope: PublicationEnvelope,
+): void {
+  const m = envelope.manifest;
+  const fail = (message: string): never => {
+    throw new Error(`Public publication rejected: ${message}`);
+  };
+  if (m.schema !== "publication" || m.version !== 1) fail("schema/version");
+  if (m.publicationId !== envelope.publicationId)
+    fail("publicationId mismatch");
+  if (m.site?.siteId !== config.siteId || envelope.siteId !== config.siteId) {
+    fail("site mismatch");
+  }
+  if (m.site?.access?.mode !== "public") fail("access mode is not public");
+  if (m.faqs?.length || m.apis?.length) {
+    fail("FAQ/API sources are not part of V1 builds");
+  }
+  if (!Array.isArray(m.documents) || !Array.isArray(m.assets)) {
+    fail("missing documents/assets arrays");
+  }
+}
+
+/**
+ * Fetch the activation head envelope and verify every pinned resource digest.
+ * The envelope is cached verbatim for the Astro build phase, which re-runs all
+ * checks on read; a mid-build activation therefore cannot mix heads.
+ */
+export async function syncRemoteReader(
+  publicDir: string,
+  config: RemoteReaderConfig,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  const base = config.coreBaseUrl.replace(/\/$/, "");
+  const response = await fetchImpl(
+    `${base}/public/sites/${config.siteId}/publication`,
+    { headers: { accept: "application/json" } },
+  );
+  if (!response.ok) {
+    throw new Error(
+      `public publication read failed: HTTP ${response.status} for site ${config.siteId}`,
+    );
+  }
+  const envelope = (await response.json()) as PublicationEnvelope;
+  checkEnvelope(config, envelope);
+  const syncRoot = path.join(publicDir, REMOTE_SYNC_DIR);
+  fs.rmSync(syncRoot, { recursive: true, force: true });
+  for (const asset of envelope.manifest.assets) {
+    const expected = asset.resource;
+    const resourceResponse = await fetchImpl(
+      `${base}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(expected.path)}`,
+      { headers: { accept: "application/json" } },
+    );
+    if (!resourceResponse.ok) {
+      throw new Error(
+        `public resource read failed: HTTP ${resourceResponse.status} for ${expected.path}`,
+      );
+    }
+    const content = (await resourceResponse.json()) as {
+      sha256: string;
+      content: string;
+    };
+    const bytes = Buffer.from(content.content, "base64");
+    const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+    if (actual !== expected.sha256 || actual !== content.sha256) {
+      throw new Error(`resource digest mismatch for ${expected.path}`);
+    }
+    const destination = path.join(syncRoot, expected.path);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.writeFileSync(destination, bytes);
+  }
+  fs.writeFileSync(remoteCachePath(config), JSON.stringify(envelope));
+}
+
+/**
+ * Reader input for the Astro build. Remote mode requires a prior
+ * syncRemoteReader run (astro.config.mjs performs it before rendering);
+ * fixture mode keeps the offline AirPLM demo fully self-contained.
+ */
+export function loadReaderSource(
+  config: RemoteReaderConfig | null = remoteReaderConfig(),
+): ReaderSource {
+  if (!config) {
+    const manifest = loadPublicationFixture();
+    return {
+      mode: "fixture",
+      manifest,
+      effectiveTheme: null,
+      publicationId: manifest.publicationId,
+      buildId: null,
+      assetPrefix: "/",
+    };
+  }
+  const cachePath = remoteCachePath(config);
+  if (!fs.existsSync(cachePath)) {
+    throw new Error(
+      `remote reader cache missing at ${cachePath}; run the astro build with DOCFABRIC_SITE_ID/DOCFABRIC_CORE_URL set`,
+    );
+  }
+  const envelope = JSON.parse(
+    fs.readFileSync(cachePath, "utf8"),
+  ) as PublicationEnvelope;
+  checkEnvelope(config, envelope);
+  return {
+    mode: "remote",
+    manifest: envelope.manifest,
+    effectiveTheme: envelope.effectiveTheme,
+    publicationId: envelope.publicationId,
+    buildId: envelope.buildId,
+    assetPrefix: `/${REMOTE_SYNC_DIR}/`,
+  };
+}
+
+/** Verified published asset URL for one manifest resource path. */
+export function readerAssetUrl(
+  source: ReaderSource,
+  resourcePath: string,
+): string {
+  return `${source.assetPrefix}${resourcePath}`;
 }

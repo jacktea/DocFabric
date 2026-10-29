@@ -117,3 +117,4 @@ Follow-ups
 - [ADR-026 — Exact Publication activation and queue-time automatic intent](ADR-026-publication-activation.md)（P3-T008）
 
 - [ADR-027 — Publication history and retained artifact rollback](ADR-027-publication-history-rollback.md) — P3-T009 / OpenAPI 0.21.0 / forward 0025.
+- [ADR-028 — 公开 Reader 读取接口与静态渲染边界](ADR-028-public-reader-serving.md) — P3-T010 / OpenAPI 0.22.0 / 无新迁移。

@@ -1,82 +1,127 @@
 ---
-import type { PublicationManifest } from "../types";
+import type { PublicationManifest, PublicationDocument } from "../types";
+import { localeAlternatives } from "../lib/site";
 
 interface Props {
   manifest: PublicationManifest;
+  source: import("../types").never | import("../lib/loader").ReaderSource;
   currentLocale: string;
-  currentRoute: string;
+  currentRoute: string | null;
+  currentDocument?: PublicationDocument;
 }
 
-const { manifest, currentLocale, currentRoute } = Astro.props;
-const siteName = manifest.site.name || "AirPLM";
-const versionLabel = manifest.productVersion?.label || "AirPLM 1.0";
-const locales = manifest.locales.targets || ["en"];
-
-// Find current document ID if possible to provide smart locale switching
-const currentDoc = manifest.documents.find((d) => d.route === currentRoute);
-const docId = currentDoc?.documentId;
-
-function getLocaleTargetUrl(targetLoc: string): string {
-  if (docId) {
-    const targetDoc = manifest.documents.find(
-      (d) => d.documentId === docId && d.locale.target === targetLoc,
-    );
-    if (targetDoc) return targetDoc.route;
-  }
-  // Fallback to first document in target locale
-  const firstDoc = manifest.documents.find(
-    (d) => d.locale.target === targetLoc,
-  );
-  return firstDoc?.route || `/${targetLoc}`;
-}
+const { manifest, source, currentLocale, currentRoute, currentDocument } =
+  Astro.props;
+const siteName = manifest.site.name;
+const versionLabel = manifest.productVersion?.label ?? null;
+const alternatives = currentDocument
+  ? localeAlternatives(manifest, currentDocument)
+  : [];
+const homeHref = manifest.documents[0]?.route ?? "/";
 ---
 
 <header class="site-header">
-  <div style="display: flex; align-items: center; gap: 1.5rem;">
-    <a href={manifest.documents[0]?.route || "/"} class="header-brand">
-      <div class="brand-icon">A</div>
-      <span>{siteName}</span>
+  <div class="header-inner">
+    <a href="/" class="header-brand" aria-label={`${siteName} 首页`}>
+      <span class="brand-icon" aria-hidden="true">
+        {siteName.slice(0, 1)}
+      </span>
+      <span class="brand-name">{siteName}</span>
+      <span class="brand-sub">帮助中心</span>
     </a>
-    <nav class="header-nav">
-      <a href="#" class="nav-link active">
+    <nav class="header-nav" aria-label="站点导航">
+      <a
+        href={currentRoute === homeHref ? "#" : "/"}
+        class="nav-link"
+        aria-current={currentRoute === homeHref ? "page" : undefined}
+      >
         帮助中心
       </a>
-      <a href="#" class="nav-link">
+      <span
+        class="nav-link nav-disabled"
+        title="站内搜索将在 Phase 4 开放，API 参考将在 Phase 6 开放"
+      >
         产品文档
-      </a>
-      <a href="#" class="nav-link">
-        API参考
-      </a>
-      <a href="#" class="nav-link">
+      </span>
+      <span class="nav-link nav-disabled" title="API 参考阅读将在 Phase 6 开放">
+        API 参考
+      </span>
+      <span class="nav-link nav-disabled" title="FAQ 将在 Phase 5 开放">
         FAQ
-      </a>
+      </span>
     </nav>
+    <div class="header-actions">
+      <button
+        type="button"
+        class="search-box"
+        data-search-open
+        aria-haspopup="dialog"
+        aria-controls="search-note"
+      >
+        <span aria-hidden="true">🔍</span>
+        <span class="search-label">搜索文档…（暂未开放）</span>
+      </button>
+      {versionLabel && (
+        <span class="version-badge" title="适用版本由当前发布固定">
+          {versionLabel}
+        </span>
+      )}
+      {manifest.locales.targets.length > 1 && (
+        <nav class="locale-switcher" aria-label="语言切换">
+          {manifest.locales.targets.map((locale) => {
+            const active = locale === currentLocale;
+            const alternative = alternatives.find((a) => a.locale === locale);
+            const href = active
+              ? "#"
+              : alternative?.route
+                ? alternative.route
+                : alternative
+                  ? "/"
+                  : "#";
+            const unavailable = !active && !alternative?.route;
+            return (
+              <a
+                href={href}
+                class={`locale-link${active ? " active" : ""}`}
+                aria-current={active ? "true" : undefined}
+                title={
+                  unavailable
+                    ? `该语言暂无此文档的已批准翻译（策略：${manifest.locales.missingTranslation === "hide" ? "隐藏" : "回退默认语言"}）`
+                    : undefined
+                }
+              >
+                {locale}
+                {alternative?.fallback && !active && (
+                  <span class="locale-fallback-chip">未翻译</span>
+                )}
+              </a>
+            );
+          })}
+        </nav>
+      )}
+      <button
+        type="button"
+        class="nav-drawer-toggle"
+        data-drawer-open
+        aria-haspopup="dialog"
+        aria-controls="nav-drawer"
+        aria-label="打开文档目录"
+      >
+        ☰
+      </button>
+    </div>
   </div>
-
-  <div class="header-actions">
-    <div class="search-box">
-      <span>🔍</span>
-      <span>搜索文档、API 术语...</span>
-      <kbd>⌘K</kbd>
-    </div>
-
-    {versionLabel && <span class="version-badge">{versionLabel}</span>}
-
-    <div class="locale-switcher">
-      <span style="font-size: 0.875rem;">🌐</span>
-      {locales.map((loc) => {
-        const isActive = loc === currentLocale;
-        const href = isActive ? "#" : getLocaleTargetUrl(loc);
-        return (
-          <a
-            href={href}
-            class={isActive ? "active" : ""}
-            title={`Switch to ${loc}`}
-          >
-            {loc === "zh-CN" ? "中文" : loc.toUpperCase()}
-          </a>
-        );
-      })}
-    </div>
+  <div
+    id="search-note"
+    class="search-note"
+    role="dialog"
+    aria-modal="false"
+    aria-label="站内搜索状态"
+    hidden
+  >
+    <p>站内搜索将在 Phase 4 开放。当前发布版本的内容可通过左侧目录浏览。</p>
+    <button type="button" data-search-close>
+      关闭
+    </button>
   </div>
 </header>
