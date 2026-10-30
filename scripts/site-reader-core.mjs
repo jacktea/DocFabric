@@ -1666,8 +1666,9 @@ try {
         }),
       },
     );
-    assert.ok(
-      [200, 201].includes(jointActivation.status),
+    assert.equal(
+      jointActivation.status,
+      201,
       JSON.stringify(jointActivation.body),
     );
     // The classified (non-Public) document is anonymously served because the
@@ -1904,8 +1905,9 @@ try {
         }),
       },
     );
-    assert.ok(
-      [200, 201].includes(jointActivation2.status),
+    assert.equal(
+      jointActivation2.status,
+      201,
       JSON.stringify(jointActivation2.body),
     );
     const jointHead2 = json(
@@ -1938,8 +1940,9 @@ try {
         }),
       },
     );
-    assert.ok(
-      [200, 201].includes(jointRollbackDone.status),
+    assert.equal(
+      jointRollbackDone.status,
+      201,
       JSON.stringify(jointRollbackDone.body),
     );
     const jointHead3 = json(

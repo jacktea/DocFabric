@@ -97,5 +97,23 @@
     "log": "docs/issues/evidence/logs/P3-T014/018.log",
     "finishedAt": "2026-10-30T17:13:00+08:00",
     "result": "读者旅程终轮（prettier/gofmt 格式化后提交态复跑）全绿：14 PASS 段与第 2 轮逐段一致，180 组契约校验交换（构建轮询次数随耗时 ±3 浮动，见证据偏差 5）；重摄历史 PNG 恢复 HEAD 字节"
+  },
+  {
+    "command": "node /tmp/pj-iterate.mjs（自审收紧断言后联合套件单独复跑，非仓库交付物）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T17:40:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T014/019a-selfreview-solo.log",
+    "finishedAt": "2026-10-30T17:45:00+08:00",
+    "result": "自审修复 F1/F2 后联合套件复跑 PASS（激活/回滚/停用精确 201、激活令牌回滚恰 409 ACTIVATION_CONFLICT 全部成立——原宽松只是断言弱化，行为与契约一致）"
+  },
+  {
+    "command": "node scripts/site-reader-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T17:48:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T014/019.log",
+    "finishedAt": "2026-10-30T18:00:00+08:00",
+    "result": "自审修复后读者旅程复跑全绿（JS 侧激活/回滚断言收紧为精确 201 后 14 PASS 段、182 组交换成立）；重摄历史 PNG 恢复 HEAD 字节"
   }
 ]

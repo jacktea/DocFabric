@@ -474,9 +474,7 @@ func TestPublishingJointIntegration(t *testing.T) {
 	status, _, activated := request("pjadmin", "POST", base+"/builds/"+build1+"/activation", map[string]any{
 		"confirmed": true, "comparisonToken": comparison["comparisonToken"],
 	}, nil)
-	if status != 200 && status != 201 {
-		t.Fatalf("activation failed: %d %v", status, activated)
-	}
+	want(status, activated, 201, "")
 	if pub, build := head(); pub != publication || build != build1 {
 		t.Fatalf("head not switched exactly: %s %s", pub, build)
 	}
@@ -649,9 +647,7 @@ func TestPublishingJointIntegration(t *testing.T) {
 	status, _, activated2 := request("pjadmin", "POST", base+"/builds/"+build3+"/activation", map[string]any{
 		"confirmed": true, "comparisonToken": comparison2["comparisonToken"],
 	}, nil)
-	if status != 200 && status != 201 {
-		t.Fatalf("second activation failed: %d %v", status, activated2)
-	}
+	want(status, activated2, 201, "")
 	if pub, build := head(); pub != publication2 || build != build3 {
 		t.Fatalf("head not switched to cycle two: %s %s", pub, build)
 	}
@@ -670,9 +666,7 @@ func TestPublishingJointIntegration(t *testing.T) {
 		"comparisonToken": comparison2["comparisonToken"], "confirmed": true,
 		"policyConfirmed": true, "reason": "activation token must not roll back",
 	}, nil)
-	if status != 409 && status != 422 {
-		t.Fatalf("activation token authorized rollback: %d %v", status, wrongToken)
-	}
+	want(status, wrongToken, 409, "ACTIVATION_CONFLICT")
 	status, _, rollbackDenied := request("pjviewer", "POST", base+"/builds/"+build1+"/rollback", map[string]any{
 		"comparisonToken": rollbackCompare["comparisonToken"], "confirmed": true,
 		"policyConfirmed": true, "reason": "viewer must not roll back",
@@ -682,9 +676,7 @@ func TestPublishingJointIntegration(t *testing.T) {
 		"comparisonToken": rollbackCompare["comparisonToken"], "confirmed": true,
 		"policyConfirmed": true, "reason": "joint acceptance rollback",
 	}, nil)
-	if status != 200 && status != 201 {
-		t.Fatalf("rollback failed: %d %v", status, rolled)
-	}
+	want(status, rolled, 201, "")
 	if pub, build := head(); pub != publication || build != build1 {
 		t.Fatal("rollback did not restore the exact first head")
 	}
@@ -793,9 +785,7 @@ func TestPublishingJointIntegration(t *testing.T) {
 	status, _, deactivated := request("pjadmin", "POST", base+"/deactivate", map[string]any{
 		"confirmed": true, "reason": "joint acceptance shutdown",
 	}, nil)
-	if status != 200 && status != 201 {
-		t.Fatalf("deactivation on archived project failed: %d %v", status, deactivated)
-	}
+	want(status, deactivated, 201, "")
 	status, paused := publicRequest("/public/sites/" + site + "/publication")
 	want(status, paused, 404, "NOT_FOUND")
 	if paused["type"] != unknownSite["type"] || paused["code"] != unknownSite["code"] || paused["title"] != unknownSite["title"] {
