@@ -48,10 +48,15 @@ export function SiteManagementView({
   currentProject,
   service,
   initialSiteId,
+  initialCreateOpen = false,
+  initialSiteTab = null,
 }: {
   currentProject: Project;
   service?: SiteService;
   initialSiteId?: string | null;
+  /** P3-T013 引导串联深链：首开新建对话；仅首次站点打开消费一次。 */
+  initialCreateOpen?: boolean;
+  initialSiteTab?: string | null;
 }) {
   const { connection, connect } = useCoreConnection();
   const initial = useMemo(
@@ -67,7 +72,8 @@ export function SiteManagementView({
   const [error, setError] = useState<Error | null>(null),
     [message, setMessage] = useState("");
   const [connectOpen, setConnectOpen] = useState(false),
-    [createOpen, setCreateOpen] = useState(false);
+    [createOpen, setCreateOpen] = useState(initialCreateOpen);
+  const initialSiteTabRef = useRef<string | null>(initialSiteTab);
   const [search, setSearch] = useState(""),
     [access, setAccess] = useState("all");
   const [selected, setSelected] = useState<Tagged<Site> | null>(null),
@@ -123,7 +129,9 @@ export function SiteManagementView({
       setDraft(structuredClone(result.value.draft));
       setOwner(result.value.ownerUserId);
       setDeactivation(null);
-      setTab("overview");
+      const deepTab = initialSiteTabRef.current;
+      initialSiteTabRef.current = null;
+      setTab(deepTab ?? "overview");
       requestAnimationFrame(() => heading.current?.focus());
     } catch (e) {
       if (n === seq.current)

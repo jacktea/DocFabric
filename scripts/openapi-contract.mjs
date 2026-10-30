@@ -57,6 +57,7 @@ export const routes = {
   getSiteAudienceRisk: ["/sites/{siteId}/audience-risk", "get"],
   confirmSiteAudienceRisk: ["/sites/{siteId}/audience-risk", "post"],
   createSitePreview: ["/sites/{siteId}/previews", "post"],
+  getSitePreviews: ["/sites/{siteId}/previews", "get"],
   getSitePreview: ["/sites/{siteId}/previews/{previewId}", "get"],
   createSitePreviewBuild: [
     "/sites/{siteId}/previews/{previewId}/builds",

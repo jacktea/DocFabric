@@ -7978,6 +7978,54 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "getSitePreviews-request",
+      "operationId": "getSitePreviews",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSitePreviews-response",
+      "operationId": "getSitePreviews",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "previewId": "preview-1",
+              "siteId": "site-1",
+              "projectId": "project-1",
+              "publicationId": "pub-1",
+              "createdAt": "2026-10-24T00:00:00Z",
+              "createdByUserId": "user-1",
+              "stale": false,
+              "staleReasons": []
+            },
+            {
+              "previewId": "preview-2",
+              "siteId": "site-1",
+              "projectId": "project-1",
+              "publicationId": "pub-1",
+              "createdAt": "2026-10-24T00:00:00Z",
+              "createdByUserId": "user-1",
+              "stale": true,
+              "staleReasons": ["content_changed"]
+            }
+          ]
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

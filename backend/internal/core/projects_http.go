@@ -36,7 +36,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		activation := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "activation" && (r.Method == "GET" || r.Method == "POST")
 		activationBuild := len(segment) == 5 && segment[0] == "sites" && segment[2] == "publications" && segment[4] == "builds-with-activation" && r.Method == "POST"
 		themeV2 := len(segment) == 4 && segment[0] == "sites" && segment[2] == "theme" && segment[3] == "resolution-v2" && r.Method == "GET"
-		previews := len(segment) == 3 && segment[0] == "sites" && segment[2] == "previews" && r.Method == "POST"
+		previews := len(segment) == 3 && segment[0] == "sites" && segment[2] == "previews" && (r.Method == "GET" || r.Method == "POST")
 		previewSingle := len(segment) == 4 && segment[0] == "sites" && segment[2] == "previews" && r.Method == "GET"
 		previewBuild := len(segment) == 5 && segment[0] == "sites" && segment[2] == "previews" && segment[4] == "builds" && r.Method == "POST"
 		previewAsset := len(segment) == 7 && segment[0] == "sites" && segment[2] == "previews" && segment[4] == "assets" && segment[6] == "content" && r.Method == "GET"
@@ -174,7 +174,10 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			case themeV2:
 				op = "site-theme-resolve-v2"
 			case previews:
-				op = "site-preview-create"
+				op = "site-preview-list"
+				if r.Method == "POST" {
+					op = "site-preview-create"
+				}
 			case previewSingle || previewBuild:
 				op = "site-preview-get"
 				if previewBuild {
@@ -748,6 +751,10 @@ func (p *projectResponse) VisitGetPublicationBuildContentResponse(w http.Respons
 }
 
 func (p *projectResponse) VisitCreateSitePreviewResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitGetSitePreviewsResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 

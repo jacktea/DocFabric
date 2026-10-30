@@ -158,6 +158,52 @@ func (s *projectSession) previewResponse(site, id string, status int) (*projectR
 	return &projectResponse{status: status, body: map[string]any{"previewId": id, "siteId": site, "projectId": project, "publicationId": publication, "createdByUserId": creator, "createdAt": at, "stale": len(reasons) > 0, "staleReasons": reasons, "snapshot": detail.body}}, nil
 }
 
+// listPreviews returns the Site's immutable preview records with per-read
+// derived staleness as identity summaries. The frozen snapshot bodies stay on
+// the single-preview read; this list never resolves drafts or activates.
+func (s *projectSession) listPreviews(site string) (*projectResponse, error) {
+	_, reject, err := s.previewScope(site, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	current, err := s.previewBasis(site)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.tx.Query(s.ctx, `SELECT id,publication_id,project_id,created_by,created_at,configuration_digest,content_generation,permission_generation,lifecycle_context FROM site_previews WHERE site_id=$1 ORDER BY id COLLATE "C"`, site)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []coreapi.SitePreviewSummary{}
+	for rows.Next() {
+		var id, publication, project, creator string
+		var at time.Time
+		var stored previewBasis
+		if err = rows.Scan(&id, &publication, &project, &creator, &at, &stored.configuration, &stored.content, &stored.permission, &stored.lifecycle); err != nil {
+			return nil, err
+		}
+		reasons := []coreapi.SitePreviewSummaryStaleReasons{}
+		if current.configuration != stored.configuration {
+			reasons = append(reasons, coreapi.SitePreviewSummaryStaleReasonsSiteChanged)
+		}
+		if current.content != stored.content {
+			reasons = append(reasons, coreapi.SitePreviewSummaryStaleReasonsContentChanged)
+		}
+		if current.permission != stored.permission {
+			reasons = append(reasons, coreapi.SitePreviewSummaryStaleReasonsAuthorizationChanged)
+		}
+		if current.lifecycle != stored.lifecycle {
+			reasons = append(reasons, coreapi.SitePreviewSummaryStaleReasonsArchived)
+		}
+		items = append(items, coreapi.SitePreviewSummary{PreviewId: coreapi.Id(id), SiteId: coreapi.Id(site), ProjectId: coreapi.Id(project), PublicationId: coreapi.Id(publication), CreatedAt: at, CreatedByUserId: coreapi.Id(creator), Stale: len(reasons) > 0, StaleReasons: reasons})
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	return &projectResponse{status: 200, body: coreapi.SitePreviewSummaryList{Items: items}}, nil
+}
+
 func (s *projectSession) getPreview(site, id string, build bool) (*projectResponse, error) {
 	_, reject, err := s.previewScope(site, build)
 	if reject != nil || err != nil {
@@ -250,6 +296,9 @@ func (s *projectSession) previewAsset(site, preview, asset string) (*projectResp
 
 func (a *API) CreateSitePreview(ctx context.Context, r coreapi.CreateSitePreviewRequestObject) (coreapi.CreateSitePreviewResponseObject, error) {
 	return a.projectOperation(ctx, "site-preview-create", r.SiteId, nil)
+}
+func (a *API) GetSitePreviews(ctx context.Context, r coreapi.GetSitePreviewsRequestObject) (coreapi.GetSitePreviewsResponseObject, error) {
+	return a.projectOperation(ctx, "site-preview-list", r.SiteId, nil)
 }
 func (a *API) GetSitePreview(ctx context.Context, r coreapi.GetSitePreviewRequestObject) (coreapi.GetSitePreviewResponseObject, error) {
 	return a.projectOperation(ctx, "site-preview-get", r.SiteId, r.PreviewId)

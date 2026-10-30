@@ -168,6 +168,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	switch operation {
 	case "site-preview-create":
 		response, err = s.createPreview(id)
+	case "site-preview-list":
+		response, err = s.listPreviews(id)
 	case "publication-history":
 		response, err = s.publicationHistory(id, query)
 	case "publication-rollback-compare":

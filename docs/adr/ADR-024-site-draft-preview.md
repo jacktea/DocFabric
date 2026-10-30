@@ -1,6 +1,6 @@
 # ADR-024 — Authenticated Site draft previews and expiry
 
-- Status: Accepted for P3-T007 implementation
+- Status: Accepted for P3-T007 implementation; amended 2026-10-30 for the P3-T013 additive summary list
 - Date: 2026-10-27
 - Basis: ADR-003/007/019/020/021/022/023, frozen preview design and state matrix
 
@@ -64,3 +64,20 @@ reader/Inspector layout, including Locale, exact revision, warnings and expiry.
 It is a restricted draft reader, not the static public Reader delivered in T010.
 FAQ/API sources, activation, auto-activation, rollback, search and retention tooling
 remain their owning Issues. Self-review is explicitly not independent review.
+
+## Amendment (2026-10-30, P3-T013)
+
+`getSitePreviews` (OpenAPI 0.24.0) adds one read-only `GET` on the existing
+`/sites/{siteId}/previews` path, admitted exactly like every other preview
+read (current Project administrator or current Site owner, rechecked per
+request). It returns identity summaries (`SitePreviewSummary`: ids, creator,
+`createdAt`, `stale`, `staleReasons`) in ascending identity order, with
+staleness derived per read from the same stored digests as the single read;
+the frozen snapshot bodies stay exclusive to `getSitePreview`. The list is a
+plain full read without cursor: preview records are immutable, never deleted
+by this read, and per-Site volumes are bounded by explicit user action. The
+motivation is derivation, not a second write path: the first-use onboarding
+must decide "has this Site ever previewed" from real Core state instead of
+inventing a parallel progress store, and no historical operation enumerated
+preview records. No new events, migrations or writes; the summaries cannot
+activate a Site or replace the exact single-preview semantics above.

@@ -117,6 +117,9 @@ func TestSitePreviewsIntegration(t *testing.T) {
 			op = "createSitePreviewBuild"
 		case strings.HasSuffix(path, "/previews"):
 			op = "createSitePreview"
+			if method == "GET" {
+				op = "getSitePreviews"
+			}
 		case strings.Contains(path, "/previews/"):
 			op = "getSitePreview"
 		case strings.HasSuffix(strings.Split(path, "?")[0], "/builds"):
@@ -203,11 +206,28 @@ func TestSitePreviewsIntegration(t *testing.T) {
 	want(request("GET", base+"/previews/unknown", "pvadmin", nil, nil), 404, "NOT_FOUND")
 	want(request("GET", firstPath+"/assets/not-pinned/content", "pvadmin", nil, nil), 404, "NOT_FOUND")
 	want(get(first, "pvowner"), 200, "")
+	// P3-T013 summary list: identity records with per-read derived staleness,
+	// admitted like every other preview read and bound to the exact Site.
+	listPath := base + "/previews"
+	want(request("GET", listPath, "", nil, nil), 401, "UNAUTHENTICATED")
+	want(request("GET", listPath, "pvviewer", nil, nil), 403, "FORBIDDEN")
 	other := request("POST", "/projects/pvp/sites", "pvadmin", map[string]any{"name": "Other", "template": "help-center", "ownerUserId": "pvowner"}, headers("other-site"))
 	want(other, 201, "")
 	want(request("GET", "/sites/"+other.body["siteId"].(string)+"/previews/"+firstID, "pvadmin", nil, nil), 404, "NOT_FOUND")
 	if get(first, "pvadmin").body["stale"] != false {
 		t.Fatal("unrelated Site creation expired preview")
+	}
+	// The summary list is Site-scoped and reports derived staleness per read.
+	otherList := request("GET", "/sites/"+other.body["siteId"].(string)+"/previews", "pvadmin", nil, nil)
+	want(otherList, 200, "")
+	if len(otherList.body["items"].([]any)) != 0 {
+		t.Fatal(otherList.body)
+	}
+	adminList := request("GET", listPath, "pvadmin", nil, nil)
+	want(adminList, 200, "")
+	items := adminList.body["items"].([]any)
+	if len(items) != 1 || items[0].(map[string]any)["previewId"] != firstID || items[0].(map[string]any)["stale"] != false {
+		t.Fatal(adminList.body)
 	}
 
 	t.Run("replay_restart_concurrency_and_separate_snapshot_keys", func(t *testing.T) {
@@ -288,6 +308,20 @@ func TestSitePreviewsIntegration(t *testing.T) {
 		replacement := request("POST", "/assets/pvasset/versions", "pvadmin", map[string]any{"mediaType": "image/png", "content": base64.StdEncoding.EncodeToString([]byte("new version bytes"))}, headers("replacement"))
 		want(replacement, 201, "")
 		stale(first, "content_changed")
+		// The list reflects derived staleness without touching the records;
+		// every record created by the flow so far reads stale after the
+		// content invalidation.
+		afterStale := request("GET", listPath, "pvadmin", nil, nil)
+		want(afterStale, 200, "")
+		staleItems := afterStale.body["items"].([]any)
+		if len(staleItems) == 0 {
+			t.Fatal(afterStale.body)
+		}
+		for _, item := range staleItems {
+			if item.(map[string]any)["stale"] != true {
+				t.Fatal(afterStale.body)
+			}
+		}
 		// Even an already accepted key cannot queue from an expired context again.
 		want(build(first, "first-queue"), 409, "PREVIEW_STALE")
 		old := request("GET", assetPath, "pvadmin", nil, nil)

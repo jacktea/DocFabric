@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.23.0
+  version: 0.24.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -3616,6 +3616,40 @@ paths:
             "schema": { "$ref": "#/components/schemas/Id" },
           },
         ],
+      "get":
+        {
+          "tags": ["Sites"],
+          "operationId": "getSitePreviews",
+          "summary": "getSitePreviews (P3-T013)",
+          "description": "Current Project administrator or current Site owner only. Lists the Site's immutable preview records in ascending identity order with their per-read derived staleness; full snapshot bodies stay on the single-preview read and this summary list never activates a Site.",
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Immutable draft preview summaries of one Site; never activates a Site",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/SitePreviewSummaryList",
+                            },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
       "post":
         {
           "tags": ["Sites"],
@@ -4603,6 +4637,63 @@ components:
             "status": { "type": "integer", "const": 409 },
             "code": { "const": "PREVIEW_STALE" },
             "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    SitePreviewSummary:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "previewId",
+            "siteId",
+            "projectId",
+            "publicationId",
+            "createdAt",
+            "createdByUserId",
+            "stale",
+            "staleReasons",
+          ],
+        "description": "Identity and derived staleness of one immutable draft preview record; the full frozen snapshot body is only on the single-preview read.",
+        "properties":
+          {
+            "previewId": { "$ref": "#/components/schemas/Id" },
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "publicationId": { "$ref": "#/components/schemas/Id" },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "createdByUserId": { "$ref": "#/components/schemas/Id" },
+            "stale": { "type": "boolean" },
+            "staleReasons":
+              {
+                "type": "array",
+                "uniqueItems": true,
+                "items":
+                  {
+                    "type": "string",
+                    "enum":
+                      [
+                        "site_changed",
+                        "content_changed",
+                        "authorization_changed",
+                        "archived",
+                      ],
+                  },
+              },
+          },
+      }
+    SitePreviewSummaryList:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items"],
+        "properties":
+          {
+            "items":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/SitePreviewSummary" },
+              },
           },
       }
     SitePreview:

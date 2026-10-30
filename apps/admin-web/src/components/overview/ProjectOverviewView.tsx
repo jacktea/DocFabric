@@ -24,6 +24,17 @@ import {
   FixtureOverviewService,
   HttpOverviewService,
 } from "../../services/overviewService.ts";
+import { OnboardingPanel } from "../onboarding/OnboardingPanel.tsx";
+import type { OnboardingStepId } from "../../services/onboardingService.ts";
+import {
+  deriveOnboardingSteps,
+  FixtureOnboardingService,
+  HttpOnboardingService,
+  localStoragePreferences,
+  onboardingProgress,
+  type OnboardingAggregate,
+  type OnboardingService,
+} from "../../services/onboardingService.ts";
 
 interface ProjectOverviewViewProps {
   currentProject: Project;
@@ -180,6 +191,48 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   // 乱序响应守卫：重试或服务切换并发时，迟到的旧响应不得覆盖新状态。
   const loadSeq = React.useRef(0);
 
+  // P3-T013 首次使用引导：十步状态按真实资源推导；暂停/跳过为浏览器本地
+  // UI 偏好（非业务状态），推导失败只影响入口文案，不影响总览本身。
+  const onboardingBaseService = useMemo<OnboardingService>(
+    () =>
+      demoMode
+        ? new FixtureOnboardingService()
+        : new HttpOnboardingService(
+            coreBaseUrl(connection),
+            coreHeaders(connection),
+          ),
+    [demoMode, connection],
+  );
+  const prefs = useMemo(
+    () => localStoragePreferences(currentProject.id),
+    [currentProject.id],
+  );
+  const [onboarding, setOnboarding] = useState<OnboardingAggregate | null>(
+    null,
+  );
+  const [onboardingFailed, setOnboardingFailed] = useState(false);
+  const [paused, setPaused] = useState(() => prefs.paused());
+  const [skipped, setSkipped] = useState<OnboardingStepId[]>(() =>
+    prefs.skipped(),
+  );
+  const [fixturePanelOpen, setFixturePanelOpen] = useState(false);
+  // 非全新项目经由总览入口卡片显式打开面板（自动接管仅限全新项目）。
+  const [panelOpenRequested, setPanelOpenRequested] = useState(false);
+  const onboardingSeq = React.useRef(0);
+
+  const loadOnboarding = useCallback(async () => {
+    const seq = ++onboardingSeq.current;
+    try {
+      const next = await onboardingBaseService.compute(currentProject.id);
+      if (seq !== onboardingSeq.current) return;
+      setOnboarding(next);
+      setOnboardingFailed(false);
+      setSkipped(prefs.skipped());
+    } catch {
+      if (seq === onboardingSeq.current) setOnboardingFailed(true);
+    }
+  }, [onboardingBaseService, currentProject.id, prefs]);
+
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
     setLoading(true);
@@ -200,6 +253,73 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (aggregate) void loadOnboarding();
+  }, [aggregate, loadOnboarding]);
+
+  // 跳过只改本地偏好并按同一线索重推导（纯函数，不重新读取）。
+  const steps = useMemo(
+    () =>
+      onboarding
+        ? deriveOnboardingSteps(
+            onboarding.base,
+            onboarding.content,
+            onboarding.signals,
+            skipped,
+          )
+        : [],
+    [onboarding, skipped],
+  );
+  const progress = useMemo(() => onboardingProgress(steps), [steps]);
+  const panelAggregate = onboarding ? { ...onboarding, steps, progress } : null;
+  // 尚未建站且未暂停的项目自动接管呈现引导（首次发布的引导语境）；既有
+  // 建站项目不劫持总览——只给入口卡片，点按后打开面板。
+  const noSitesYet = onboarding !== null && onboarding.base.sites.length === 0;
+  const showPanel =
+    panelAggregate !== null &&
+    !progress.complete &&
+    (demoMode
+      ? fixturePanelOpen
+      : !paused && (noSitesYet || panelOpenRequested));
+  const showEntry =
+    panelAggregate !== null ? demoMode || !progress.complete || paused : true; // 推导失败仍保留入口（不含计数）
+  const handlePause = useCallback(() => {
+    prefs.pause();
+    setPaused(true);
+    setPanelOpenRequested(false);
+    setFixturePanelOpen(false);
+  }, [prefs]);
+  const handleResume = useCallback(() => {
+    if (demoMode) {
+      setFixturePanelOpen(true);
+      return;
+    }
+    prefs.resume();
+    setPaused(false);
+    setPanelOpenRequested(true);
+    if (onboardingFailed) void loadOnboarding();
+  }, [demoMode, prefs, onboardingFailed, loadOnboarding]);
+  const handleSkip = useCallback(
+    (id: OnboardingStepId) => {
+      prefs.skip(id);
+      setSkipped(prefs.skipped());
+    },
+    [prefs],
+  );
+  const handleUnskip = useCallback(
+    (id: OnboardingStepId) => {
+      prefs.unskip(id);
+      setSkipped(prefs.skipped());
+    },
+    [prefs],
+  );
+  const handleNavigate = useCallback(
+    (route: string) => {
+      window.location.hash = `/project/${currentProject.id}/${route}`;
+    },
+    [currentProject.id],
+  );
 
   const navigate = useCallback(
     (route: string) => {
@@ -240,6 +360,20 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
 
   if (!aggregate) return null;
 
+  if (showPanel && panelAggregate) {
+    return (
+      <OnboardingPanel
+        aggregate={panelAggregate}
+        onSkip={handleSkip}
+        onUnskip={handleUnskip}
+        onPause={handlePause}
+        onNavigate={handleNavigate}
+        archived={aggregate.project.lifecycle === "archived"}
+        demo={overview.demo}
+      />
+    );
+  }
+
   const { project, counts, pendingReviews } = aggregate;
   const openReview = (item: PendingReviewItem) =>
     navigate(
@@ -249,6 +383,10 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   return (
     <main className="flex-1 flex flex-col min-w-0 bg-slate-50 overflow-y-auto">
       <div className="p-6 max-w-7xl w-full mx-auto space-y-5">
+        {/* 引导推导完成标记（无论入口是否可见）：供旅程/测试等待状态稳定 */}
+        {panelAggregate !== null && (
+          <span data-testid="onboarding-settled" aria-hidden="true" hidden />
+        )}
         {/* 页头：项目名 + 真实上下文徽标 */}
         <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <div className="min-w-0">
@@ -290,6 +428,37 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
               项目已归档：新建、编辑与新发布构建已冻结；以下为只读聚合，读取保持有效。
             </span>
           </div>
+        )}
+
+        {/* 首次使用引导入口（P3-T013）：存在未完成步骤或推导失败时可见；全部真实完成则消失 */}
+        {showEntry && (
+          <section
+            aria-label="首次使用引导入口"
+            data-testid="onboarding-entry"
+            className="bg-white border border-brand-200 rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 shadow-2xs"
+          >
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <Icon name="help_center" size={16} className="text-brand-600" />
+                首次使用引导
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {panelAggregate
+                  ? `已完成 ${progress.doneCount} / ${progress.total} 步；跳过与无法核验不计入完成。`
+                  : "步骤状态按真实资源推导；当前无法读取引导状态，可重试。"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleResume}
+              data-testid="onboarding-resume"
+              className="self-start sm:self-auto rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-100 cursor-pointer shrink-0"
+            >
+              {panelAggregate && !progress.complete && !paused && !demoMode
+                ? "查看引导"
+                : "继续引导"}
+            </button>
+          </section>
         )}
 
         {/* 内容统计四卡（文档 / FAQ / API 定义 / 复用内容） */}

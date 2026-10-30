@@ -1150,7 +1150,11 @@ export interface paths {
       };
       cookie?: never;
     };
-    get?: never;
+    /**
+     * getSitePreviews (P3-T013)
+     * @description Current Project administrator or current Site owner only. Lists the Site's immutable preview records in ascending identity order with their per-read derived staleness; full snapshot bodies stay on the single-preview read and this summary list never activates a Site.
+     */
+    get: operations["getSitePreviews"];
     put?: never;
     /**
      * createSitePreview (P3-T007)
@@ -1441,6 +1445,26 @@ export interface components {
       /** @constant */
       code: "PREVIEW_STALE";
       traceId: components["schemas"]["Id"];
+    };
+    /** @description Identity and derived staleness of one immutable draft preview record; the full frozen snapshot body is only on the single-preview read. */
+    SitePreviewSummary: {
+      previewId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      publicationId: components["schemas"]["Id"];
+      /** Format: date-time */
+      createdAt: string;
+      createdByUserId: components["schemas"]["Id"];
+      stale: boolean;
+      staleReasons: (
+        | "site_changed"
+        | "content_changed"
+        | "authorization_changed"
+        | "archived"
+      )[];
+    };
+    SitePreviewSummaryList: {
+      items: components["schemas"]["SitePreviewSummary"][];
     };
     /** @description Immutable snapshot plus live expiry. Replay preserves identity but recomputes expiry. Any Project editorial content change conservatively expires the preview; Project defaults and new builds do not. */
     SitePreview: {
@@ -5974,6 +5998,34 @@ export interface operations {
       };
       422: components["responses"]["Invalid"];
       503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  getSitePreviews: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Immutable draft preview summaries of one Site; never activates a Site */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SitePreviewSummaryList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
     };
   };
   createSitePreview: {

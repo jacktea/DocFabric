@@ -109,6 +109,9 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           key={currentProject.id}
           currentProject={currentProject}
           initialSiteId={editorParams.get("siteId")}
+          // P3-T013 引导串联深链：?create=open 直开新建对话，?siteTab= 一步到达目标 tab。
+          initialCreateOpen={editorParams.get("create") === "open"}
+          initialSiteTab={editorParams.get("siteTab")}
         />
       </React.Suspense>
     );

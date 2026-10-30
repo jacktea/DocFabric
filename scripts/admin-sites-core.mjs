@@ -339,7 +339,7 @@ try {
     await page.screenshot({
       path: path.join(
         output,
-        `${name.startsWith("rollback-") ? "P3-T009" : name.startsWith("activate-") ? "P3-T008" : name.startsWith("preview-") ? "P3-T007" : name.startsWith("build-") ? "P3-T006" : name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : name.startsWith("access-") ? "P3-T011" : "P3-T001"}-${name}.png`,
+        `${name.startsWith("onboard-") ? "P3-T013" : name.startsWith("rollback-") ? "P3-T009" : name.startsWith("activate-") ? "P3-T008" : name.startsWith("preview-") ? "P3-T007" : name.startsWith("build-") ? "P3-T006" : name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : name.startsWith("access-") ? "P3-T011" : "P3-T001"}-${name}.png`,
       ),
       fullPage: true,
     });
@@ -2678,6 +2678,374 @@ try {
       "2",
     );
   }
+  // P3-T013: the first-use onboarding derives every step from real Core
+  // resources. On the established project the script independently mirrors the
+  // frozen derivation from the same contract reads and asserts the UI matches
+  // whatever Core actually reports; a fresh project then drives the takeover,
+  // skip persistence, pause/resume, deep links and the deactivated-site and
+  // partial-activation honest states.
+  {
+    // Bootstrap repair (necessary associated change, reason recorded in the
+    // T013 evidence): the SQL seeds at :678/:1445/:1835/:1892 created document
+    // variants without WorkingCopy rows, so listProjectDocuments (whose
+    // representation joins working copies) answered variants:[] and violated
+    // the Document schema minItems on every full-list read. No earlier segment
+    // reads that list after seeding; the onboarding derivation is the first
+    // legitimate reader. Seeding API-equivalent WorkingCopy rows (title equal
+    // to the document id, Public audience, empty KDoc body) restores contract
+    // validity without changing any frozen assertion: navigation labels fall
+    // back to WorkingCopy titles that equal the identity, and the pinned
+    // funnel reads revisions only.
+    query(
+      `INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body)
+       SELECT v.document_id,v.locale,'onboard-wc-'||v.document_id||'-'||v.locale,v.document_id,'Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb
+       FROM document_variants v
+       ON CONFLICT (document_id,locale) DO NOTHING`,
+    );
+    /** @param {unknown} node @returns {boolean} */
+    const hasAssetRef = (node) => {
+      if (Array.isArray(node)) return node.some((n) => hasAssetRef(n));
+      if (node && typeof node === "object") {
+        const shape =
+          /** @type {{type?: string; attrs?: {assetId?: unknown}; content?: unknown}} */ (
+            node
+          );
+        if (
+          (shape.type === "image" || shape.type === "attachment") &&
+          shape.attrs &&
+          typeof shape.attrs.assetId === "string" &&
+          shape.attrs.assetId !== ""
+        )
+          return true;
+        return hasAssetRef(shape.content);
+      }
+      return false;
+    };
+    const listAll = async (/** @type {string} */ p) => {
+      const res = await contractFetch(base + p, { headers: auth });
+      assert.equal(res.status, 200, p);
+      return (await res.json()).items;
+    };
+    const spaces = await listAll("/projects/project-airplm/spaces?limit=100");
+    const docs = await listAll("/projects/project-airplm/documents?limit=100");
+    const sites = await listAll("/projects/project-airplm/sites?limit=100");
+    let assetFound = false;
+    for (const d of docs.slice(0, 10)) {
+      const draft = await contractFetch(
+        base +
+          `/documents/${d.documentId}/draft?locale=${encodeURIComponent("zh-CN")}`,
+        { headers: auth },
+      );
+      if (!draft.ok) continue;
+      if (hasAssetRef((await draft.json()).body)) {
+        assetFound = true;
+        break;
+      }
+    }
+    const approved = docs.some((/** @type {any} */ d) =>
+      d.variants.some((/** @type {any} */ v) => v.approvedRevision !== null),
+    );
+    const mainSite = sites[0];
+    const config = await Promise.all([
+      contractFetch(base + `/sites/${mainSite.siteId}/sources`, {
+        headers: auth,
+      }),
+      contractFetch(base + `/sites/${mainSite.siteId}/navigation`, {
+        headers: auth,
+      }),
+      contractFetch(base + `/sites/${mainSite.siteId}/theme`, {
+        headers: auth,
+      }),
+      contractFetch(base + `/sites/${mainSite.siteId}/previews`, {
+        headers: auth,
+      }),
+      listAll(`/sites/${mainSite.siteId}/publications?limit=100`),
+    ]);
+    const themeTokens = config[2].ok
+      ? Object.values((await config[2].json()).overrides).filter(
+          (v) => v !== null,
+        ).length
+      : 0;
+    const sourceCount = config[0].ok
+      ? (await config[0].json()).sources.length
+      : 0;
+    const navCount = config[1].ok ? (await config[1].json()).nodes.length : 0;
+    const previewCount = config[3].ok
+      ? (await config[3].json()).items.length
+      : 0;
+    const expectedDone =
+      1 +
+      (spaces.length > 0 ? 1 : 0) +
+      (docs.length > 0 ? 1 : 0) +
+      (assetFound ? 1 : 0) +
+      (approved ? 1 : 0) +
+      (sites.length > 0 ? 1 : 0) +
+      (sourceCount > 0 && navCount > 0 ? 1 : 0) +
+      (themeTokens > 0 ? 1 : 0) +
+      (previewCount > 0 ? 1 : 0) +
+      (mainSite.currentPublicationId !== null ? 1 : 0);
+    await openAs("overview");
+    await page.getByTestId("overview-stat-documents").waitFor();
+    // The derivation settles the entry decision; the hidden settled marker
+    // only renders once the aggregate has been computed from real reads.
+    await page.getByTestId("onboarding-settled").waitFor({ state: "attached" });
+    const entry = page.getByTestId("onboarding-entry");
+    if (expectedDone === 10) {
+      assert.equal(
+        await entry.count(),
+        0,
+        "a fully derived onboarding must hide the overview entry",
+      );
+      await screenshot("onboard-main-complete");
+    } else {
+      await entry.waitFor();
+      assert(
+        (await entry.innerText()).includes(`已完成 ${expectedDone} / 10 步`),
+        "overview entry must report exactly the derived done count",
+      );
+      await screenshot("onboard-main-incomplete");
+    }
+    // Fresh project: deterministic brand-new state drives the takeover.
+    const createProject = await contractFetch(base + "/projects", {
+      method: "POST",
+      headers: { ...auth, "Idempotency-Key": "onboard-project-0001" },
+      body: JSON.stringify({
+        organizationId: "editor-org",
+        name: "OnboardDemo",
+        defaultLocale: "zh-CN",
+      }),
+    });
+    assert.equal(createProject.status, 201);
+    const freshProject = (await createProject.json()).projectId;
+    const createSpace = await contractFetch(
+      base + `/projects/${freshProject}/spaces`,
+      {
+        method: "POST",
+        headers: { ...auth, "Idempotency-Key": "onboard-space-000001" },
+        body: JSON.stringify({ name: "引导空间" }),
+      },
+    );
+    assert.equal(createSpace.status, 201);
+    const freshSpace = (await createSpace.json()).spaceId;
+    const createDoc = await contractFetch(
+      base + `/spaces/${freshSpace}/documents`,
+      {
+        method: "POST",
+        headers: { ...auth, "Idempotency-Key": "onboard-doc-00000001" },
+        body: JSON.stringify({
+          locale: "zh-CN",
+          title: "引导文档",
+          audience: "Public",
+          body: { schema: "kdoc", version: 1, type: "document", content: [] },
+          membership: { collectionIds: [], primaryCollectionId: null },
+        }),
+      },
+    );
+    assert.equal(createDoc.status, 201);
+    /** @param {string} route */
+    const openProject = async (route) => {
+      // The real shell matches the current project from the explicit
+      // organization list; without the org param the fixture default stays.
+      await page.goto(
+        frontendBase +
+          "/#/project/OnboardDemo/" +
+          route +
+          "?organizationId=editor-org",
+      );
+      await page.reload();
+      await page
+        .getByRole("button", { name: "连接 Core API", exact: true })
+        .first()
+        .click();
+      await page.getByLabel("Bearer 凭证").fill(credential.bearerToken);
+      await page
+        .getByRole("button", { name: "连接并加载", exact: true })
+        .click();
+    };
+    await openProject("overview");
+    await page.getByTestId("onboarding-progress").waitFor();
+    assert.equal(
+      await page.getByTestId("onboarding-progress").innerText(),
+      "3 / 10 步（30%）",
+    );
+    const statusOf = async (/** @type {string} */ id) =>
+      (
+        await page
+          .locator(`[data-testid="onboarding-step-${id}"]`)
+          .locator("..")
+          .innerText()
+      ).replace(/\n/g, " ");
+    assert.match(await statusOf("project"), /已完成/);
+    assert.match(await statusOf("space"), /已完成/);
+    assert.match(await statusOf("document"), /已完成/);
+    assert.match(await statusOf("asset-content"), /未开始/);
+    assert.match(await statusOf("review"), /未开始/);
+    assert.match(await statusOf("site"), /未开始/);
+    // The current step is the first incomplete one and its CTA links out.
+    assert.equal(
+      await page
+        .locator('[data-testid="onboarding-step-asset-content"]')
+        .getAttribute("aria-current"),
+      "step",
+    );
+    assert.match(
+      await page.getByTestId("onboarding-current-status").innerText(),
+      /未开始/,
+    );
+    assert.match(
+      await page.getByTestId("onboarding-cta").innerText(),
+      /打开编辑器编写内容/,
+    );
+    // No Git or deployment vocabulary anywhere in the guided surface.
+    const panelText = await page.locator("main").innerText();
+    assert.doesNotMatch(panelText, /\bgit\b|deploy|部署|commit|push/i);
+    await page.setViewportSize({ width: 768, height: 1100 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await screenshot("onboard-takeover-768");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await screenshot("onboard-takeover");
+    // Skip is honest: marked, not counted, and says so.
+    await page.getByTestId("onboarding-skip-asset-content").click();
+    assert.match(await statusOf("asset-content"), /已跳过/);
+    assert.equal(
+      await page.getByTestId("onboarding-progress").innerText(),
+      "3 / 10 步（30%）",
+    );
+    assert(
+      (await page.locator("main").innerText()).includes(
+        "跳过不代表该步骤已完成",
+      ),
+    );
+    await screenshot("onboard-skipped");
+    // The skip survives a full reload as a local UI preference.
+    await openProject("overview");
+    await page.getByTestId("onboarding-progress").waitFor();
+    assert.match(await statusOf("asset-content"), /已跳过/);
+    await page.getByTestId("onboarding-unskip-asset-content").click();
+    assert.match(await statusOf("asset-content"), /未开始/);
+    // Pause returns to the overview with the resume entry; resuming reopens.
+    await page.getByTestId("onboarding-pause").click();
+    await page.getByTestId("onboarding-entry").waitFor();
+    assert(
+      (await page.getByTestId("onboarding-entry").innerText()).includes(
+        "已完成 3 / 10 步",
+      ),
+    );
+    await screenshot("onboard-paused-entry");
+    await page.getByTestId("onboarding-resume").click();
+    await page.getByTestId("onboarding-progress").waitFor();
+    // Keyboard: focusing a step button and pressing Enter selects it.
+    await page.getByTestId("onboarding-step-site").focus();
+    await page.keyboard.press("Enter");
+    assert.equal(
+      await page
+        .locator('[data-testid="onboarding-step-site"]')
+        .getAttribute("aria-current"),
+      "step",
+    );
+    assert.match(
+      await page.getByTestId("onboarding-cta").innerText(),
+      /前往发布站点/,
+    );
+    // The site CTA deep-links straight into the create dialog.
+    await page.getByTestId("onboarding-cta").click();
+    await page.getByRole("dialog", { name: "新建站点" }).waitFor();
+    await page.keyboard.press("Escape");
+    // A deactivated site must be reflected verbatim, including the absence of
+    // any recovery entry (ADR-029).
+    const createSite = await contractFetch(
+      base + `/projects/${freshProject}/sites`,
+      {
+        method: "POST",
+        headers: { ...auth, "Idempotency-Key": "onboard-site-000001" },
+        body: JSON.stringify({
+          name: "引导演示站",
+          template: "help-center",
+          ownerUserId: credential.principalId,
+        }),
+      },
+    );
+    assert.equal(createSite.status, 201);
+    const freshSite = (await createSite.json()).siteId;
+    const deactivate = await contractFetch(
+      base + `/sites/${freshSite}/deactivate`,
+      {
+        method: "POST",
+        headers: { ...auth, "Idempotency-Key": "onboard-deactivate-01" },
+        body: JSON.stringify({ confirmed: true, reason: "引导停用核验" }),
+      },
+    );
+    assert.equal(deactivate.status, 201);
+    await openProject("overview");
+    await page.getByTestId("onboarding-settled").waitFor({ state: "attached" });
+    await page.getByTestId("onboarding-entry").waitFor();
+    assert(
+      (await page.getByTestId("onboarding-entry").innerText()).includes(
+        "已完成 4 / 10 步",
+      ),
+    );
+    // Established (no longer brand-new) projects open the panel from the card.
+    await page.getByTestId("onboarding-resume").click();
+    await page.getByTestId("onboarding-progress").waitFor();
+    // The deactivation note lives in the step detail (right panel), while the
+    // list row only shows the derived status badge.
+    await page.getByTestId("onboarding-step-site").click();
+    const siteDetail = await page
+      .locator("section[aria-label='当前步骤详情']")
+      .innerText();
+    assert.match(siteDetail, /已完成/);
+    assert.match(siteDetail, /已停用/);
+    await page.getByTestId("onboarding-step-activate").click();
+    assert.match(
+      await page.getByTestId("onboarding-current-status").innerText(),
+      /未开始/,
+    );
+    const detail = await page
+      .locator("section[aria-label='当前步骤详情']")
+      .innerText();
+    assert.match(detail, /尚未生成 Publication 快照/);
+    assert.match(detail, /已停用/);
+    assert.match(detail, /无恢复入口/);
+    await screenshot("onboard-deactivated");
+    // One generated snapshot without a build derives the in-progress wording.
+    const createPub = await contractFetch(
+      base + `/sites/${freshSite}/publications`,
+      {
+        method: "POST",
+        headers: { ...auth, "Idempotency-Key": "onboard-pub-00000001" },
+        body: JSON.stringify({}),
+      },
+    );
+    assert.equal(createPub.status, 201);
+    await openProject("overview");
+    await page.getByTestId("onboarding-settled").waitFor({ state: "attached" });
+    await page.getByTestId("onboarding-entry").waitFor();
+    await page.getByTestId("onboarding-resume").click();
+    await page.getByTestId("onboarding-progress").waitFor();
+    await page.getByTestId("onboarding-step-activate").click();
+    assert.match(
+      await page.getByTestId("onboarding-current-status").innerText(),
+      /进行中/,
+    );
+    const partialDetail = await page
+      .locator("section[aria-label='当前步骤详情']")
+      .innerText();
+    assert.match(partialDetail, /尚无成功构建/);
+    assert.match(partialDetail, /显式激活/);
+    await screenshot("onboard-partial-activation");
+    // Activation stays explicitly visible: the CTA lands on the publication
+    // tab of the exact site, where explicit activation lives.
+    await page.getByTestId("onboarding-cta").click();
+    await page
+      .getByRole("heading", { name: "引导演示站", exact: true })
+      .waitFor();
+    await screenshot("onboard-publications-tab");
+    await openAs("overview");
+  }
   await openAs("sites");
   await page.getByTestId("site-row").first().waitFor();
   const archive = await contractFetch(
@@ -2702,7 +3070,7 @@ try {
   await screenshot("archived");
   assert.deepEqual(errors, []);
   console.log(
-    `PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; P3-T003 navigation build/save, dynamic read-only children, convert-to-manual, draft route-conflict blocking, 412 retention, lost-source state on uncovered references, viewer 403 and zero Space-structure mutation; P3-T004 theme token overrides with follow-brand link resolution, advisory contrast hints, desktop/mobile previews, saved with zero Site-draft/Publication mutation, 412 retention, unpublished null baseline before activation and viewer 403; P3-T005 snapshot generation with restricted-draft rejection, immutable storage (Ajv-validated manifest), zero Site-draft/pointer mutation, byte-stable under later approvals and viewer 403; P3-T011 audience risk confirmation with exposure report, exact acknowledgment dialog, administrator-only confirm, live gate relaxation and staleness re-422, non-admin owner read-only and viewer 403; ${captures} formal request/response exchanges; credentials omitted.`,
+    `PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; P3-T003 navigation build/save, dynamic read-only children, convert-to-manual, draft route-conflict blocking, 412 retention, lost-source state on uncovered references, viewer 403 and zero Space-structure mutation; P3-T004 theme token overrides with follow-brand link resolution, advisory contrast hints, desktop/mobile previews, saved with zero Site-draft/Publication mutation, 412 retention, unpublished null baseline before activation and viewer 403; P3-T005 snapshot generation with restricted-draft rejection, immutable storage (Ajv-validated manifest), zero Site-draft/pointer mutation, byte-stable under later approvals and viewer 403; P3-T011 audience risk confirmation with exposure report, exact acknowledgment dialog, administrator-only confirm, live gate relaxation and staleness re-422, non-admin owner read-only and viewer 403; P3-T013 onboarding derived step statuses cross-checked against an independent same-contract re-derivation on the established project (entry hidden exactly when ten real steps are done), fresh-project takeover with 3/10 derived progress, honest skip (marked, not counted, survives reload, unskippable back), pause to the overview entry and resume, keyboard step selection, git/deploy-free copy scan, 768 responsive, deactivated-site reflection without any recovery entry, partial activation wording after one snapshot, and the exact publication-tab deep link; ${captures} formal request/response exchanges; credentials omitted.`,
   );
 } catch (error) {
   const failedPage = browser?.contexts()[0]?.pages()[0];

@@ -1,0 +1,191 @@
+[
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T10:52:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T013/010.log",
+    "finishedAt": "2026-10-30T11:00:00+08:00",
+    "result": "旅程第 1 轮：T013 段 listProjectDocuments 响应 7 项 variants 违反 minItems 1（SQL 种子缺 WorkingCopy，contractFetch 如实拦截）；随后在 T013 段补 API 等价 WorkingCopy 修复种子（title=文档 id，导航 label 回退不变）"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T11:31:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T013/021.log",
+    "finishedAt": "2026-10-30T11:39:00+08:00",
+    "result": "旅程第 2 轮：GET /sites/{id}/previews 返回 unknown API path——暴露冻结契约无预览枚举读取；按交接 additive 规则新增 getSitePreviews（OpenAPI 0.24.0/89 操作，ADR-024 修订）"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T11:50:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T013/031.log",
+    "finishedAt": "2026-10-30T11:56:00+08:00",
+    "result": "旅程第 3 轮：既有段落 openAs reload 一次静态 404（ERR_HTTP_RESPONSE_CODE_FAILURE）；同段第 2/4/5/6/9 轮均通过，判为环境瞬时抖动"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T11:58:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T013/022.log",
+    "finishedAt": "2026-10-30T12:04:00+08:00",
+    "result": "旅程第 4 轮：新文档创建误用 /projects/{id}/documents（该路径仅 GET）→ 改用 createDocument 正确路径 /spaces/{id}/documents"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:05:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T013/032.log",
+    "finishedAt": "2026-10-30T12:11:00+08:00",
+    "result": "旅程第 5 轮：入口计数断言早于推导稳定（测试缺陷）→ 总览渲染隐藏 onboarding-settled 标记，旅程改为等待其挂载"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:12:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T013/033.log",
+    "finishedAt": "2026-10-30T12:18:00+08:00",
+    "result": "旅程第 6 轮：settled 标记带 hidden 属性对 Playwright 不可见 → waitFor 改 state:'attached'"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:19:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T013/035.log",
+    "finishedAt": "2026-10-30T12:24:00+08:00",
+    "result": "旅程第 7 轮：OnboardDemo 项目名匹配失败（真实 shell 需显式 organizationId 加载项目列表，否则保持 fixture 默认项目）→ openProject 导航追加 ?organizationId=editor-org"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:25:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T013/034.log",
+    "finishedAt": "2026-10-30T12:30:00+08:00",
+    "result": "旅程第 8 轮：已停用注记断言读步骤清单行（不含 detail）→ 改为选中步骤后断言右栏详情区"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:30:30+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T013/013.log",
+    "finishedAt": "2026-10-30T12:36:30+08:00",
+    "result": "旅程第 9 轮全绿（修正前文案；第 10 轮为最终）：既有段落 + T013 段全过（步骤状态与脚本侧同口径独立重推导互证、跳过诚实态/reload 持久/可撤销、暂停→入口卡片→恢复、键盘选中、无 Git/部署术语负断言、768 响应式、停用站点如实呈现无恢复入口、部分激活文案、发布 tab 深链）；633 组契约校验交换；历史 PNG 恢复基线字节后仅保留 8 张 onboard-* 新截图"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:25:02+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T013/011.log",
+    "finishedAt": "2026-10-30T12:26:30+08:00",
+    "result": "真实集成第 1 轮：listPreviews 在 previewScope reject 非 nil 时误返回 (nil, nil) 致 projectOperation 空指针 panic → 修正返回 reject 响应"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:27:21+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T013/012.log",
+    "finishedAt": "2026-10-30T12:28:40+08:00",
+    "result": "真实集成第 2 轮：afterStale 断言假设列表恰 1 条记录；并发预览对合法产生第 2 条记录（两个 key 各一条）→ 改为「全部记录均如实过期」性质断言"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:29:38+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T013/007.log",
+    "finishedAt": "2026-10-30T12:33:42+08:00",
+    "result": "真实集成第 3 轮全绿：1865 真实 HTTP 响应（1745 前序 + 120 联合）全部按正式契约校验、89 操作全覆盖、65 份真实 manifest 经冻结 Publication V1 校验 valid、738 事件与配对审计（31 来源 / 40 写操作）"
+  },
+  {
+    "command": "pnpm toolchain:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:33:45+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T013/001.log",
+    "finishedAt": "2026-10-30T12:33:52+08:00",
+    "result": "最终验收轮（Go 1.25.5 pinned）"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:33:52+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T013/002.log",
+    "finishedAt": "2026-10-30T12:34:04+08:00",
+    "result": "最终验收轮"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:34:04+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T013/003.log",
+    "finishedAt": "2026-10-30T12:34:26+08:00",
+    "result": "最终验收轮：Node 契约测试 + Go 单测全过（含 openapi-contract 89 操作 / cases 274 / protocol 684 计数）"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:34:26+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T013/004.log",
+    "finishedAt": "2026-10-30T12:34:27+08:00",
+    "result": "最终验收轮"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:34:27+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T013/005.log",
+    "finishedAt": "2026-10-30T12:34:35+08:00",
+    "result": "最终验收轮"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:34:35+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T013/006.log",
+    "finishedAt": "2026-10-30T12:33:52+08:00",
+    "result": "最终验收轮：0.24.0 / 89 operations 可复现"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:34:40+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T013/008.log",
+    "finishedAt": "2026-10-30T12:35:03+08:00",
+    "result": "最终验收轮：227/227（+13 引导推导单测）"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:35:03+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T013/009.log",
+    "finishedAt": "2026-10-30T12:35:08+08:00",
+    "result": "最终验收轮"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T12:41:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T013/014.log",
+    "finishedAt": "2026-10-30T12:47:30+08:00",
+    "result": "旅程第 10 轮（最终）：自审修复双标点文案后重拍；既有段落 + T013 段全绿，历史 PNG 恢复基线字节，保留 8 张 onboard-* 最终截图"
+  }
+]
