@@ -1,3 +1,5 @@
+2026-10-30：P3-T013 首次使用引导闭环 **Done / self_review_passed（自审，非独立审查）**。共享分支 `codex/phase-3-publishing`，基线 `6794ffa`，实现候选 `7ee0bd1`，自审修复 detail 双标点文案后关闭提交仅本地。OpenAPI **0.24.0 / 89 操作 / 57 路径**：additive `getSitePreviews`（`GET /sites/{siteId}/previews` 摘要列表、staleness 逐读推导、完整快照正文仍归单条读取独有；无迁移 26/71、无事件 31/40；ADR-024 修订记录动机）。十步引导全部按真实 Core 资源推导：项目/空间/文档/草稿素材扫描（前 10 篇窗口如实标注）/批准修订/建站/来源导航/主题覆写（模板 preset 不计）/预览记录/精确激活指针；**跳过不伪造完成**（skipped 不计 done、可撤销、明示语义），暂停/跳过为浏览器本地 UI 偏好；尚未建站项目总览自动接管、已建站项目入口卡片 + 显式打开；停用站点如实呈现且无恢复入口；无 Git/部署术语，激活显示精确 publicationId。验证：根六项 exit 0、admin **227/227** + build、真实集成 **1865 响应 / 89 操作全覆盖 / 65 manifest valid / 738 事件（31 来源 / 40 写操作）**、旅程第 10 轮全绿（633 组交换、8 张 `onboard-*` 截图，既有项目脚本侧独立重推导互证、跳过 reload 持久、键盘、768 响应式）；固定审计 [P3-T013-audit.mjs](docs/issues/evidence/P3-T013-audit.mjs) exit 0（38 owned / 1632 protected / 89 操作 / 57 路径）。9 轮旅程 + 2 轮集成失败如实保留于 [台账](docs/issues/evidence/P3-T013-commands.json)（含旅程种子 WorkingCopy 修复的必要关联修改，理由与零断言影响见证据偏差 3）；自审 1 项文案缺陷发现与修复见 [自审](docs/issues/evidence/P3-T013-review.md)。Phase 3 **13/14 Done**；下一候选仅准备 [P3-T014 提示词](docs/issues/handoffs/P3-T014-next-session.md)（发布联合验收，Planned/outline/owner null），未启动；提交仅本地，未 push/merge/deploy，P3-EXIT 未放行。
+
 2026-10-30：P3-T013 首次使用引导闭环实现及真实验证完成，进入 Review 待候选提交后单独自审。OpenAPI **0.24.0 / 89 操作 / 57 路径**（additive `getSitePreviews` 摘要列表，无迁移/无事件）、十步引导全部按真实资源推导（尚未建站项目总览接管、已建站项目入口卡片）、admin 227/227、真实集成 **1865 响应 / 89 操作 / 738 事件**、旅程全绿含跳过诚实态/停用呈现/激活可见；证据 `docs/issues/evidence/P3-T013.md`。仅本地，P3-EXIT 未放行。
 
 2026-10-30：P3-T013 首次使用引导闭环已完成开工细化（execution），Planned → In Progress，Owner ZCode (GLM-5.3)，基线 `6794ffa`（T012 固定审计 exit 0）。十步引导状态全部按真实资源推导；执行中按 additive 规则补一条只读契约 `getSitePreviews`（OpenAPI 0.24.0 / 89 操作，摘要列表、无迁移无事件，ADR-024 修订）；暂停与跳过为浏览器本地 UI 偏好，跳过不计完成；管理端总览内嵌引导面板 + 恢复卡片，站点深链透传。仅本地执行，未放行 P3-EXIT。
@@ -22,7 +24,7 @@
 
 2026-10-27：P3-T007 草稿预览与过期检测 Done / self_review_passed（自审，非独立审查）。共享分支 `codex/phase-3-publishing`，基线 `a0010e210caf51d7888a76a18230a61160ee76ec`；OpenAPI 0.18.0 / 76 操作 / 46 路径，forward 0022（22 迁移 / 60 表）。受限预览独立绑定不可变 Publication，读取重检权限/过期，旧预览不改 Draft/Active，过期构建返回 PREVIEW_STALE。实现 cfd3b98 / 自审修正 4341572 均仅本地提交；根检查、204 项前端测试、真实集成（1616 响应 / 607 事件）与浏览器复验通过，详见 [证据](docs/issues/evidence/P3-T007.md) 和注册表；下一候选为 P3-T011（仅交接）；T008 等待 T011，P3-EXIT 未启动。
 
-Last updated: 2026-10-29
+Last updated: 2026-10-30
 
 ## Current Stage
 
