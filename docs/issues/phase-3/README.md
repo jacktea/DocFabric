@@ -1,3 +1,5 @@
+2026-10-30：**P3-EXIT 联合门禁判定 Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass（Owner ZCode (GLM-5.3)，干净基线 `28d59fb`，零业务代码改动）。现场 HEAD 复跑：根六项、admin 227/227 + build、四 smoke、`core:integration` 1975 响应 / 89 操作 / 110 联合条目 / 78 manifest / 831 事件、读者旅程 14 PASS 段 / 183 交换、admin-sites 全段 PASS（PNG 恢复 HEAD 字节）；台账加锁串行、独立日志、无超时判过（toolchain:check 首跑环境 PATH 失败如实双录）。见 [判定证据](../evidence/P3-EXIT.md) 与 [台账](../evidence/P3-EXIT-commands.json)。**Phase 3（14 Issue + P3-EXIT）全部 Done**；仅准备 [P4-T001 交接](../handoffs/P4-T001-next-session.md)，不自动启动 Phase 4。
+
 2026-10-30：P3-T014 发布联合验收 **Done / self_review_passed（自审，非独立审查）**（Owner ZCode (GLM-5.3)，基线 `1b9c9d3`，候选 `2e19e61` + 自审收紧断言 `a122358`）。**契约/迁移/事件零变更**（0.24.0 / 89 操作 / 57 路径、26 迁移 / 71 表、31 来源 / 40 写操作，固定审计逐字节强制）。交付 Go 联合套件 `TestPublishingJointIntegration`（publishing-joint，110 条 LIVE_CONTRACT 一条链走完编校批准→解析→Audience 门禁 422→确认→快照→预览→Worker 构建→显式激活→匿名读取→精确修订冻结→默认版本 future-only→升级失效→故障注入零 head 变化→重试→二激活→制品回滚→历史→Space 归档排除→Project 归档保站→停用 404 先于存储；viewer 403/负责人准入/管理员独占确认/跨组织掩蔽/令牌主体绑定全运行证据）+ site-reader 联合段（预览门禁→确认→真实 Astro Renderer 匿名服务 Customer 分类、同分类二次修订免重确认+stale 派生、回滚复位、升级再 422）+ runner 白名单（断言追加在旧计数断言后）。验证：根六项、admin 227/227、四 smoke、core:integration **1975 响应 / 89 操作 / 78 manifest / 831 事件**、读者旅程终轮 182 组、admin-sites 现场 HEAD 复跑全绿（119 张历史 PNG 恢复字节）；固定审计 exit 0。见 [证据](../evidence/P3-T014.md) 与 [自审](../evidence/P3-T014-review.md)。**Phase 3 14/14 Done**；仅准备 [P3-EXIT 交接](../handoffs/P3-EXIT-next-session.md)，未启动。
 
 2026-10-30：P3-T014 发布联合验收实现及真实验证完成，进入 Review 待候选提交后单独自审。**契约/迁移/事件零变更**（OpenAPI 0.24.0 / 89 操作 / 57 路径、26 迁移 / 71 表、31 来源 / 40 写操作）。交付 Go 联合套件 `TestPublishingJointIntegration`（publishing-joint，110 条 LIVE_CONTRACT：编校批准→解析→Audience 门禁→快照→预览→Worker 构建→显式激活→匿名读取→精确冻结→默认版本→升级失效→故障重试→回滚→归档→停用 404 先于存储）+ site-reader 联合段（预览门禁→确认→真实 Renderer 匿名服务确认分类、viewer 403、默认版本 future-only、同分类免重确认、回滚复位、升级再 422）；core:integration **1975 真实响应 / 89 操作 / 78 manifest valid / 831 事件**、根六项、admin 227/227、四 smoke、admin-sites 旅程现场复跑全绿。证据 `docs/issues/evidence/P3-T014.md`。仅本地，P3-EXIT 未放行。
@@ -14,7 +16,7 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001～P3-T014 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 门禁判定未启动。状态始终以注册表为准。
+本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001～P3-T014 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。状态始终以注册表为准。
 
 2026-10-29：P3-T008 显式/无告警自动激活 **Done / self_review_passed（自审，非独立审查）**。实现 `6e31602`、自审修正 `4d983b9`，提交仅本地。OpenAPI 0.20.0 / 82操作 / 52路径、0024 / 66表、29来源/38写操作；根六项、211前端测试、四smoke、1731真实响应/677事件、358浏览器交换与固定历史保护审计通过。见 [证据](../evidence/P3-T008.md)；仅准备T009交接，不启动下一任务。
 

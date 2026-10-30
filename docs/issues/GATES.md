@@ -63,17 +63,17 @@ Phase 3 — Publishing
 
 ### Exit Criteria
 
-- [ ] 真实公开 Help Center 从精确已批准内容构建、预览、激活与历史制品回滚。
-- [ ] 来源去重、Locale 缺失/回退、Audience 风险确认、站点负责人授权、归档/停用均验证。
-- [ ] 固定依赖与原子激活在失败/重试/并发下保持，旧 Publication 不被编辑/批准/替换素材追写。
+- [x] 真实公开 Help Center 从精确已批准内容构建、预览、激活与历史制品回滚。**Pass（2026-10-30）**：`TestPublishingJointIntegration` 现场复跑（编校批准→解析→Audience 门禁→快照→预览→Worker 构建→显式激活→匿名读取→精确修订冻结→故障重试→二激活→制品回滚）+ `site-reader-core.mjs` 14 PASS 段（Astro 真实远程导出 + 无头浏览器 + 旧制品字节不变 + 回滚复用历史制品）。
+- [x] 来源去重、Locale 缺失/回退、Audience 风险确认、站点负责人授权、归档/停用均验证。**Pass（2026-10-30）**：去重 raw vs deduped 双套件计数断言；逐语言六桶/回退徽标；风险确认门禁 422→201（仅管理员、集合完全相等、失效派生）；viewer 403 全链 12 处/负责人准入/跨组织掩蔽/令牌主体绑定；Space 排除+告警、Project 保站+新构建 409、停用同形 404 先于存储（删制品实测）。
+- [x] 固定依赖与原子激活在失败/重试/并发下保持，旧 Publication 不被编辑/批准/替换素材追写。**Pass（2026-10-30)**：`publications_immutable` 触发器拒绝可信 SQL；失败构建零 head/制品变化、显式重试、耗尽原子 BUILD_INTERRUPTED；并发单胜/A→B→A generation/令牌跨主体 409；批准/替换后旧 manifest 与制品字节不变；回滚复用历史 ZIP 不重建。
 
 ### Evidence Record
 
-- Owner / environment / baseline: 未开始
-- Completed dependencies and review: 未验证
-- Actual commands / cwd / exit codes: 未执行
-- Evidence paths / limitations: 未记录
-- Gate review: 未审查；复核通过后更新注册表，不自动部署/发布。
+- Owner / environment / baseline: ZCode (GLM-5.3)，2026-10-30；cwd `/Users/xiaogang/github/jacktea/DocFabric`；干净基线 `codex/phase-3-publishing@28d59fb35e7de31575b971977a9379043172f8c0`（P3-T014 关闭提交）；Docker 一次性 PostgreSQL/RustFS 由脚本自含。
+- Completed dependencies and review: `P1-EXIT`/`P2-EXIT` 与 `P3-T001`～`P3-T014` 全部 14 项依赖 Done / self_review_passed（registry + 证据文件复核）；开工基线 `P3-T014-audit.mjs` exit 0（13 changed / 1665 protected / 89 操作 / 26 迁移）。更早 P3 固定审计被后续合法交付取代，失败属预期不作阻塞。
+- Actual commands / cwd / exit codes: 现场 HEAD 复跑全部通过——根六项（Go PATH `$HOME/.go/go1.25.5/bin`；toolchain:check 首跑 exit 1 为环境 PATH 失败，`bash -c` 重跑 exit 0，如实双录）、admin-web test **227/227** + build、四 smoke、`core:integration` **1975 真实响应 / 89 操作 / 110 联合条目 / 78 manifest valid / 831 事件**、`site-reader-core.mjs` 14 PASS 段 / 183 交换、`admin-sites-core.mjs` 全段 PASS / 629+ 交换；独立日志 `logs/P3-EXIT/`、台账分配/回写加锁、无超时判过。完整账目见 [P3-EXIT-commands.json](evidence/P3-EXIT-commands.json)。
+- Evidence paths / limitations: [逐项判定证据](evidence/P3-EXIT.md)、[命令台账](evidence/P3-EXIT-commands.json)、[固定基线审计](evidence/P3-EXIT-audit.mjs)（8 changed / 1674 protected / 26 迁移 / 89 操作）。如实登记限制：Phase 4～8 能力保持未开放态不在本 Gate 范围；`db-smoke.mjs` PASS 文案滞后 "66 tables"（真实断言验 71 通过）为观感项留待后续任务；截图不证明权限/原子性；自审为同模型单独自审非独立审查。
+- Gate review: **Done / self_review_passed（自审，非独立审查）**；退出标准 1/2/3 均 Pass。不自动启动 Phase 4，不 push/merge/deploy；下一候选仅准备 [P4-T001](handoffs/P4-T001-next-session.md)。
 
 ## P4-EXIT
 

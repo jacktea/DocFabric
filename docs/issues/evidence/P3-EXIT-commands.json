@@ -1,0 +1,155 @@
+[
+ {
+  "command": "node docs/issues/evidence/P3-T014-audit.mjs",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:13:44.974Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/000-docsissuesevidenceP3-T014-audit.mjs.log",
+  "finishedAt": "2026-10-30T10:13:45.306Z",
+  "result": "交付基线核验：T014 固定审计 exit 0（13 changed / 1665 protected / 101 Issue / 9 Gate / 26 迁移 / 89 操作 / 57 路径）；工作区干净 @ 28d59fb"
+ },
+ {
+  "command": "pnpm toolchain:check",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:13:45.308Z",
+  "exitCode": 1,
+  "log": "docs/issues/evidence/logs/P3-EXIT/001-toolchaincheck.log",
+  "finishedAt": "2026-10-30T10:13:45.909Z",
+  "result": "环境失败（非产品）：login shell profile 重新前置 ~/.go/current/bin（go1.26.10）覆盖注入的 go1.25.5 PATH，toolchain 期望 go1.25.5 → exit 1；如实保留，改 bash -c 继承注入 PATH 后重跑"
+ },
+ {
+  "command": "pnpm toolchain:check",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:15:02.552Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/001-toolchaincheck.r2.log",
+  "finishedAt": "2026-10-30T10:15:03.069Z",
+  "result": "重跑通过：Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3（bash -c + PATH=$HOME/.go/go1.25.5/bin 前置）"
+ },
+ {
+  "command": "pnpm lint",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:15:03.071Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/002-lint.log",
+  "finishedAt": "2026-10-30T10:15:21.609Z",
+  "result": "根 lint 通过：prettier/tsc(checkJs)/kdoc-tiptap-codegen check + gofmt -l（零输出）+ go vet ./... exit 0"
+ },
+ {
+  "command": "pnpm test",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:15:21.610Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/003-test.log",
+  "finishedAt": "2026-10-30T10:15:46.431Z",
+  "result": "根 test 通过：Node 61/61（packages）+ backend go test ./... 全 ok（core/coreapi/kdoc/server/storage/worker）"
+ },
+ {
+  "command": "pnpm build",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:15:46.432Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/004-build.log",
+  "finishedAt": "2026-10-30T10:15:56.008Z",
+  "result": "根 build 通过"
+ },
+ {
+  "command": "pnpm validate-contracts",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:15:56.009Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/005-validate-contracts.log",
+  "finishedAt": "2026-10-30T10:16:07.543Z",
+  "result": "validate-contracts 通过（0.24.0 / 89 操作 / 57 路径）"
+ },
+ {
+  "command": "pnpm codegen:check",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:16:07.544Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/006-codegencheck.log",
+  "finishedAt": "2026-10-30T10:16:08.423Z",
+  "result": "codegen:check 通过（生成物与契约一致）"
+ },
+ {
+  "command": "pnpm --dir apps/admin-web test",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:16:08.424Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/007-test.log",
+  "finishedAt": "2026-10-30T10:16:09.032Z",
+  "result": "admin-web 单测 227/227 exit 0"
+ },
+ {
+  "command": "pnpm --dir apps/admin-web build",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:16:09.033Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/008-build.log",
+  "finishedAt": "2026-10-30T10:16:14.229Z",
+  "result": "admin-web build exit 0"
+ },
+ {
+  "command": "pnpm db:smoke",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:16:14.230Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/009-dbsmoke.log",
+  "finishedAt": "2026-10-30T10:16:17.881Z",
+  "result": "db:smoke exit 0：26 有序版本、空库/升级路径、replay、drift 拒绝、事务性 DDL 回滚；public schema 表数断言恰 71 通过——注意脚本 PASS 文案硬编码 \"66 tables\" 为 T008 期滞后文案（断言与期望表清单已验 71），非验证缺口，如实登记"
+ },
+ {
+  "command": "pnpm db:constraints",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:16:17.882Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/010-dbconstraints.log",
+  "finishedAt": "2026-10-30T10:16:33.840Z",
+  "result": "db:constraints exit 0：迁移冒烟与升级探针双通道所有权/membership/primary、变体唯一、单调分配、不可变历史、资产基线轮换、单向审批、精确状态目标、WorkingCopy 乐观并发"
+ },
+ {
+  "command": "pnpm server:smoke",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:16:33.841Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/011-serversmoke.log",
+  "finishedAt": "2026-10-30T10:16:39.695Z",
+  "result": "server:smoke exit 0：配置诊断、启动 ping、bucket 就绪、health/readiness、未认证拒绝、SIGTERM 优雅退出零泄漏连接"
+ },
+ {
+  "command": "pnpm worker:smoke",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:16:39.696Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/012-workersmoke.log",
+  "finishedAt": "2026-10-30T10:16:53.803Z",
+  "result": "worker:smoke exit 0：配置诊断、已迁移库启动、claim/success/failure/retry/dead-letter、并发 claim 边界、优雅停机"
+ },
+ {
+  "command": "pnpm core:integration",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:16:53.804Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/013-coreintegration.log",
+  "finishedAt": "2026-10-30T10:17:08.000Z",
+  "result": "core:integration exit 0：1975 真实 HTTP 响应（1855 前序 + 120 joint）/ 89 操作全覆盖 / 110 条来自 publishing-joint 联合套件 / 78 份真实 manifest 冻结 Ajv 校验 valid / 831 事件配对审计（31 来源 / 40 写操作）——与 T014 交付基线计数一致"
+ },
+ {
+  "command": "node scripts/site-reader-core.mjs",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:17:08.001Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/014-scriptssite-reader-core.mjs.log",
+  "finishedAt": "2026-10-30T10:17:28.084Z",
+  "result": "site-reader-core 读者旅程 exit 0：14 PASS 段 / 183 组契约校验交换（一次性 PostgreSQL+RustFS+真实 Core+真实 Worker+Astro 真实远程导出+无头浏览器），含 P3-T014 联合段（预览门禁 422→确认→匿名服务 Customer 分类→默认版本 future-only→同分类免重确认+stale 派生→回滚复位→升级再 422）、二发布后旧制品字节不变、回滚复用历史制品、归档保站/显式停用；重摄历史 PNG 已恢复 HEAD 字节"
+ },
+ {
+  "command": "node scripts/admin-sites-core.mjs",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "startedAt": "2026-10-30T10:17:28.085Z",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P3-EXIT/015-scriptsadmin-sites-core.mjs.log",
+  "finishedAt": "2026-10-30T10:18:51.246Z",
+  "result": "admin-sites-core 管理端旅程 exit 0：T001～T013 全部段落 PASS（6 条 PASS 行，合计 629+ 组正式契约校验交换：建站/来源去重 5→4 与归档 4→3/zh 隐藏 en 回退 2/导航/主题/快照不可变/Audience 确认/构建队列/预览/激活比较/历史回滚/引导/停用呈现）；重摄 119+ 张历史 PNG 已恢复 HEAD 字节"
+ }
+]
