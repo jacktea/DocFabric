@@ -1,0 +1,101 @@
+[
+  {
+    "command": "node docs/issues/evidence/P3-T013-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T13:40:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T014/000-baseline.log",
+    "finishedAt": "2026-10-30T13:41:00+08:00",
+    "result": "开工基线核验：T013 固定审计 exit 0（38 owned / 1632 protected / 89 操作 / 57 路径 / 26 迁移）；工作区干净 @ 1b9c9d3"
+  },
+  {
+    "command": "node scripts/core-integration.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T13:58:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T014/001.log",
+    "finishedAt": "2026-10-30T14:05:00+08:00",
+    "result": "联合套件第 1 轮：激活比较令牌绑定主体（pjowner 取的令牌被 pjadmin 消费 → 409 ACTIVATION_CONFLICT）——正是 ADR-026 令牌绑定语义；修正测试为同主体取令牌与激活"
+  },
+  {
+    "command": "node /tmp/pj-iterate.mjs（联合套件单独迭代，一次性 PostgreSQL+RustFS+HTTP，非仓库交付物）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T14:10:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T014/001a-solo-iterations.log",
+    "finishedAt": "2026-10-30T14:22:00+08:00",
+    "result": "联合套件第 2-4 轮单独迭代：history 条目 buildId 嵌套在 entry.build（首次类型断言 panic）与失败构建计数 3；逐轮修正后 PASS（全链路 0.52s）"
+  },
+  {
+    "command": "node scripts/site-reader-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T14:40:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P3-T014/002.log",
+    "finishedAt": "2026-10-30T14:52:00+08:00",
+    "result": "旅程第 1 轮：T014 段默认版本断言过严——funnel 诚实把新建未批准文档计入 hiddenNoApprovedRevision（usable 不变）；收紧断言为 usable/版本排除不变（第 1769 行）"
+  },
+  {
+    "command": "node scripts/site-reader-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T15:05:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T014/003.log",
+    "finishedAt": "2026-10-30T15:18:00+08:00",
+    "result": "旅程第 2 轮全绿：既有段落 + 新 P3-T014 联合段，183 组契约校验交换、14 个 PASS 段、1 张 P3-T014-reader-confirmed-audience.png 新截图"
+  },
+  {
+    "command": "pnpm toolchain:check && pnpm lint && pnpm test && pnpm build && pnpm validate-contracts && pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T15:25:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T014/004.log",
+    "finishedAt": "2026-10-30T15:52:00+08:00",
+    "result": "根六项逐条独立日志（004 toolchain / 005 lint / 006 test / 007 build / 008 validate-contracts / 009 codegen:check）。lint 首次 exit 1：site-reader 新段 prettier + 新 Go 文件 gofmt → 格式化后复跑 exit 0（失败轮已被 005 覆盖，如实记于证据失败 4）；其余首轮 exit 0"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web test && pnpm --dir apps/admin-web build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T15:55:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T014/010.log",
+    "finishedAt": "2026-10-30T16:02:00+08:00",
+    "result": "admin-web 测试 227/227（010.log）、build exit 0（011.log），本项未改 admin 代码，计数与 T013 一致"
+  },
+  {
+    "command": "pnpm db:smoke && pnpm db:constraints && pnpm server:smoke && pnpm worker:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T16:03:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T014/012.log",
+    "finishedAt": "2026-10-30T16:15:00+08:00",
+    "result": "四 smoke 逐条独立日志（012 db:smoke / 013 db:constraints / 014 server:smoke / 015 worker:smoke）全部 exit 0；本项无迁移变更，按联合验收要求全部复跑"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T16:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T014/016.log",
+    "finishedAt": "2026-10-30T16:31:00+08:00",
+    "result": "最终轮全绿（gofmt/prettier 修正后）：1975 真实 HTTP 响应（1855 前序 + 120 joint）/ 89 操作全覆盖 / 110 条 publishing-joint；78 manifest 冻结校验 valid；831 事件与配对审计（31 来源 / 40 写操作）；TestPublishingJointIntegration PASS 0.31s"
+  },
+  {
+    "command": "node scripts/admin-sites-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T16:35:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T014/017.log",
+    "finishedAt": "2026-10-30T16:52:00+08:00",
+    "result": "管理端旅程现场 HEAD 复跑全绿（本项未改脚本；T001~T013 全部段落 PASS，含发布/预览/激活/回滚/风险确认/引导）；重摄的 119 张历史 PNG 恢复 HEAD 字节"
+  },
+  {
+    "command": "node scripts/site-reader-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-30T17:00:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T014/018.log",
+    "finishedAt": "2026-10-30T17:13:00+08:00",
+    "result": "读者旅程终轮（prettier/gofmt 格式化后提交态复跑）全绿：14 PASS 段与第 2 轮逐段一致，180 组契约校验交换（构建轮询次数随耗时 ±3 浮动，见证据偏差 5）；重摄历史 PNG 恢复 HEAD 字节"
+  }
+]

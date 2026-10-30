@@ -168,7 +168,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|Events|KnowledgeCore)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|Events|KnowledgeCore)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -188,6 +188,7 @@ try {
   let validatedManifests = 0;
   let captures = 0;
   let jointCaptures = 0;
+  let publishingJointCaptures = 0;
   const coveredOperations = new Set();
   for (const line of tests.stdout.split("\n")) {
     const marker = line.indexOf("LIVE_CONTRACT ");
@@ -239,6 +240,7 @@ try {
     }
     captures++;
     if (capture.suite === "knowledge-core") jointCaptures++;
+    if (capture.suite === "publishing-joint") publishingJointCaptures++;
     coveredOperations.add(capture.operationId);
   }
   assert.equal(tests.status, 0, tests.stderr);
@@ -247,6 +249,12 @@ try {
     "predecessor live response coverage lost",
   );
   assert(jointCaptures > 0, "joint API journey was not executed");
+  // P3-T014: the publishing joint-acceptance suite must actually have run;
+  // appended strictly after the frozen predecessor assertions above.
+  assert(
+    publishingJointCaptures > 0,
+    "publishing joint acceptance journey was not executed",
+  );
   assert(
     validatedManifests > 0,
     "no real Publication manifest was validated by the frozen schema",
@@ -266,7 +274,7 @@ try {
     "missing live HTTP operation coverage",
   );
   console.log(
-    `PASS: ${captures} actual HTTP responses (${captures - jointCaptures} predecessor + ${jointCaptures} joint) validated against formal OpenAPI schemas and headers; all ${coveredOperations.size} operations covered.`,
+    `PASS: ${captures} actual HTTP responses (${captures - jointCaptures} predecessor + ${jointCaptures} joint) validated against formal OpenAPI schemas and headers; all ${coveredOperations.size} operations covered; ${publishingJointCaptures} from the P3-T014 publishing joint acceptance suite.`,
   );
   const events = compileCoreEvents();
   const payloads = query(

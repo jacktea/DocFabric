@@ -1439,6 +1439,563 @@ try {
   );
   console.log("PASS: rollback reuses the historical artifact for readers.");
 
+  // ---- P3-T014 joint acceptance: preview, audience gate, default version --
+  {
+    // A dedicated Space keeps the joint acceptance documents out of the main
+    // and boundary Sites' sources, so every earlier and later section is
+    // unaffected. One Customer-classified approved document drives the whole
+    // gate -> confirm -> preview -> build -> activation -> reader chain.
+    const jointSpace = json(
+      await contractFetch(base + "/projects/reader-project/spaces", {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({ name: "联合验收空间" }),
+      }),
+    ).spaceId;
+    const classifiedText =
+      "Classified content becomes publicly readable only after the administrator confirms the exposure.";
+    const classifiedBody = kdoc([
+      {
+        type: "paragraph",
+        id: "p-t014-classified",
+        content: [{ type: "text", text: classifiedText }],
+      },
+    ]);
+    const classifiedDoc = json(
+      await contractFetch(base + `/spaces/${jointSpace}/documents`, {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({
+          locale: "en",
+          title: "Customer classified guide",
+          audience: "Customer",
+          body: classifiedBody,
+          membership: { collectionIds: [], primaryCollectionId: null },
+        }),
+      }),
+    ).documentId;
+    await submitAndApprove(classifiedDoc, "en");
+    // A plain Project viewer for runtime permission probes. Trusted bootstrap
+    // SQL stays outside the product mutation boundary, as in the Core suites.
+    const viewerToken = `reader-joint-viewer-${crypto.randomUUID()}`;
+    const viewerHash = crypto
+      .createHash("sha256")
+      .update(viewerToken)
+      .digest("hex");
+    query(`INSERT INTO users(id,display_name) VALUES('reader-joint-viewer','Viewer');
+ INSERT INTO organization_memberships VALUES('reader-org','reader-joint-viewer','viewer');
+ INSERT INTO project_memberships VALUES('reader-project','reader-joint-viewer','viewer');
+ INSERT INTO identity_credentials(token_hash,user_id,expires_at) VALUES('${viewerHash}','reader-joint-viewer',clock_timestamp()+interval '1 day')`);
+    const viewerAuth = {
+      Authorization: `Bearer ${viewerToken}`,
+      "Content-Type": "application/json",
+    };
+    const site3 = json(
+      await contractFetch(base + "/projects/reader-project/sites", {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({
+          name: "联合验收帮助中心",
+          template: "help-center",
+          ownerUserId: credential.principalId,
+        }),
+      }),
+    ).siteId;
+    const s3 = `/sites/${site3}`;
+    const s3sources = await contractFetch(base + s3 + "/sources", {
+      headers: auth,
+    });
+    await contractFetch(base + s3 + "/sources", {
+      method: "PUT",
+      headers: idempotent({ "If-Match": s3sources.headers.get("etag") ?? "" }),
+      body: JSON.stringify({
+        sources: [
+          {
+            kind: "space",
+            label: "联合验收",
+            spaceId: jointSpace,
+            collectionId: null,
+          },
+        ],
+      }),
+    });
+    // Permissions are runtime facts: the viewer is refused along the chain.
+    assert.equal(
+      (await contractFetch(base + s3 + "/sources", { headers: viewerAuth }))
+        .status,
+      403,
+    );
+    assert.equal(
+      (
+        await contractFetch(base + s3 + "/sources/resolution", {
+          headers: viewerAuth,
+        })
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await contractFetch(base + s3 + "/audience-risk", {
+          headers: viewerAuth,
+        })
+      ).status,
+      403,
+    );
+    // The audience gate blocks the preview generator first: nothing is
+    // materialized before the administrator confirms the exposure.
+    const previewDenied = await contractFetch(base + s3 + "/previews", {
+      method: "POST",
+      headers: idempotent(),
+      body: "{}",
+    });
+    assert.equal(previewDenied.status, 422);
+    const risk = json(
+      await contractFetch(base + s3 + "/audience-risk", { headers: auth }),
+    );
+    assert.deepEqual(risk.flagged, [
+      {
+        documentId: classifiedDoc,
+        title: "Customer classified guide",
+        audience: "Customer",
+      },
+    ]);
+    const wrongConfirm = await contractFetch(base + s3 + "/audience-risk", {
+      method: "POST",
+      headers: idempotent(),
+      body: JSON.stringify({
+        covered: [{ documentId: classifiedDoc, audience: "Internal" }],
+      }),
+    });
+    assert.equal(wrongConfirm.status, 422);
+    const confirmedRisk = await contractFetch(base + s3 + "/audience-risk", {
+      method: "POST",
+      headers: idempotent(),
+      body: JSON.stringify({
+        covered: [{ documentId: classifiedDoc, audience: "Customer" }],
+      }),
+    });
+    assert.equal(confirmedRisk.status, 201);
+    // The preview now materializes and carries the confirmed document.
+    const preview = json(
+      await contractFetch(base + s3 + "/previews", {
+        method: "POST",
+        headers: idempotent(),
+        body: "{}",
+      }),
+    );
+    assert(preview.previewId && preview.publicationId);
+    assert.equal(preview.stale, false);
+    assert(
+      preview.snapshot.manifest.documents.some(
+        (/** @type {any} */ d) => d.documentId === classifiedDoc,
+      ),
+      "preview lost the classified document",
+    );
+    // Snapshot -> real Worker build (viewer refused) -> explicit activation.
+    const jointSnapshot = json(
+      await contractFetch(base + s3 + "/publications", {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({}),
+      }),
+    );
+    const viewerBuild = await contractFetch(
+      base + s3 + `/publications/${jointSnapshot.publicationId}/builds`,
+      {
+        method: "POST",
+        headers: {
+          ...viewerAuth,
+          "Idempotency-Key": `t014-${crypto.randomUUID()}`,
+        },
+        body: JSON.stringify({ retryOf: null }),
+      },
+    );
+    assert.equal(viewerBuild.status, 403);
+    const jointBuild = json(
+      await contractFetch(
+        base + s3 + `/publications/${jointSnapshot.publicationId}/builds`,
+        {
+          method: "POST",
+          headers: idempotent(),
+          body: JSON.stringify({ retryOf: null }),
+        },
+      ),
+    );
+    for (let i = 0; i < 150; i++) {
+      const detail = json(
+        await contractFetch(base + s3 + `/builds/${jointBuild.buildId}`, {
+          headers: auth,
+        }),
+      );
+      if (detail.state === "succeeded" || detail.state === "failed") {
+        assert.equal(detail.state, "succeeded", JSON.stringify(detail));
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    const jointArtifactSha = query(
+      `SELECT sha256 FROM publication_build_artifacts WHERE build_id='${jointBuild.buildId}'`,
+    );
+    assert.equal(
+      (
+        await contractFetch(
+          base + s3 + `/builds/${jointBuild.buildId}/activation`,
+          {
+            headers: viewerAuth,
+          },
+        )
+      ).status,
+      403,
+    );
+    const jointComparison = json(
+      await contractFetch(
+        base + s3 + `/builds/${jointBuild.buildId}/activation`,
+        {
+          headers: auth,
+        },
+      ),
+    );
+    const jointActivation = await contractFetch(
+      base + s3 + `/builds/${jointBuild.buildId}/activation`,
+      {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({
+          confirmed: true,
+          comparisonToken: jointComparison.comparisonToken,
+        }),
+      },
+    );
+    assert.ok(
+      [200, 201].includes(jointActivation.status),
+      JSON.stringify(jointActivation.body),
+    );
+    // The classified (non-Public) document is anonymously served because the
+    // administrator confirmed the exposure; Audience stays a classification.
+    const jointHead = json(
+      await contractFetch(base + `/public/sites/${site3}/publication`, {
+        headers: { accept: "application/json" },
+      }),
+    );
+    assert.equal(jointHead.publicationId, jointSnapshot.publicationId);
+    assert(
+      jointHead.manifest.documents.some(
+        (/** @type {any} */ d) => d.documentId === classifiedDoc,
+      ),
+      "public head lost the confirmed classified document",
+    );
+    const classifiedEntry = jointHead.manifest.documents.find(
+      (/** @type {any} */ d) => d.documentId === classifiedDoc,
+    );
+    assert.equal(classifiedEntry.revision, 1);
+    // The real Renderer serves it: static export, no internal identity leaks.
+    fs.rmSync(dist, { recursive: true, force: true });
+    const astroJoint = spawnSync("pnpm", ["exec", "astro", "build"], {
+      cwd: path.join(root, "apps/site-renderer"),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        DOCFABRIC_SITE_ID: site3,
+        DOCFABRIC_CORE_URL: base,
+      },
+    });
+    assert.equal(astroJoint.status, 0, astroJoint.stdout + astroJoint.stderr);
+    const classifiedHtml = fs.readFileSync(
+      path.join(dist, classifiedEntry.route.replace(/^\//, ""), "index.html"),
+      "utf8",
+    );
+    assert.ok(classifiedHtml.includes(classifiedText));
+    assert.ok(!classifiedHtml.includes(classifiedDoc));
+    await newPage({ width: 1440, height: 900 }).then(
+      async ({ context, page }) => {
+        await page.goto(siteUrl + classifiedEntry.route);
+        await page.getByText(classifiedText).waitFor();
+        await page.screenshot({
+          path: path.join(screenshots, "P3-T014-reader-confirmed-audience.png"),
+        });
+        await context.close();
+      },
+    );
+    // Default product version: future documents only. Existing resolution,
+    // snapshot bytes, the artifact and the public head stay untouched.
+    const t014Version = json(
+      await contractFetch(base + "/projects/reader-project/versions", {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({ key: "t014-default", name: "T014 default" }),
+      }),
+    );
+    const projectRead = await contractFetch(base + "/projects/reader-project", {
+      headers: auth,
+    });
+    const patchedProject = await contractFetch(
+      base + "/projects/reader-project",
+      {
+        method: "PATCH",
+        headers: idempotent({
+          "If-Match": projectRead.headers.get("etag") ?? "",
+        }),
+        body: JSON.stringify({
+          defaultProductVersionId: t014Version.versionId,
+        }),
+      },
+    );
+    assert.equal(patchedProject.status, 200);
+    const resolutionBefore = json(
+      await contractFetch(base + s3 + "/sources/resolution", { headers: auth }),
+    );
+    const futureDoc = json(
+      await contractFetch(base + `/spaces/${jointSpace}/documents`, {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({
+          locale: "en",
+          title: "Future default guide",
+          audience: "Public",
+          body: kdoc([
+            {
+              type: "paragraph",
+              id: "p-t014-future",
+              content: [
+                {
+                  type: "text",
+                  text: "Future documents inherit the new default.",
+                },
+              ],
+            },
+          ]),
+          membership: { collectionIds: [], primaryCollectionId: null },
+        }),
+      }),
+    ).documentId;
+    const futureDraft = json(
+      await contractFetch(base + `/documents/${futureDoc}/draft?locale=en`, {
+        headers: auth,
+      }),
+    );
+    assert.deepEqual(futureDraft.applicableProductVersionIds, [
+      t014Version.versionId,
+    ]);
+    const resolutionAfter = json(
+      await contractFetch(base + s3 + "/sources/resolution", { headers: auth }),
+    );
+    // The default switch never disturbs the frozen approval consumption: the
+    // same identity stays usable and nothing falls into a version-mismatch
+    // exclusion. The newly created (still unapproved) document honestly shows
+    // up as hiddenNoApprovedRevision instead — conservative funnel behavior.
+    assert.equal(
+      resolutionAfter.locales[0].usable,
+      resolutionBefore.locales[0].usable,
+    );
+    assert.equal(resolutionAfter.locales[0].excludedVersionMismatch, 0);
+    assert.equal(
+      query(
+        `SELECT sha256 FROM publication_build_artifacts WHERE build_id='${jointBuild.buildId}'`,
+      ),
+      jointArtifactSha,
+    );
+    // Restore the project default to null: the boundary Site below is created
+    // after this section and its draft inherits the project default at
+    // creation, so the earlier sections' semantics stay untouched.
+    const restoredProject = await contractFetch(
+      base + "/projects/reader-project",
+      {
+        method: "PATCH",
+        headers: idempotent({
+          "If-Match": patchedProject.headers.get("etag") ?? "",
+        }),
+        body: JSON.stringify({ defaultProductVersionId: null }),
+      },
+    );
+    assert.equal(restoredProject.status, 200);
+    // Revision two under the SAME classification needs no re-confirmation;
+    // the stored preview honestly turns stale (derived, per read).
+    const classifiedDraft = json(
+      await contractFetch(
+        base + `/documents/${classifiedDoc}/draft?locale=en`,
+        {
+          headers: auth,
+        },
+      ),
+    );
+    const classifiedText2 =
+      "Second revision stays classified Customer and republishes without re-confirmation.";
+    const classifiedSaved = await contractFetch(
+      base + `/documents/${classifiedDoc}/draft?locale=en`,
+      {
+        method: "PUT",
+        headers: idempotent({
+          "If-Match": `"${classifiedDraft.workingCopyVersion}"`,
+        }),
+        body: JSON.stringify({
+          expectedApprovedRevision: classifiedDraft.approvedRevision,
+          title: "Customer classified guide",
+          audience: "Customer",
+          applicableProductVersionIds:
+            classifiedDraft.applicableProductVersionIds,
+          body: kdoc([
+            {
+              type: "paragraph",
+              id: "p-t014-classified-2",
+              content: [{ type: "text", text: classifiedText2 }],
+            },
+          ]),
+        }),
+      },
+    );
+    assert.equal(
+      classifiedSaved.status,
+      200,
+      JSON.stringify(classifiedSaved.body),
+    );
+    await submitAndApprove(classifiedDoc, "en");
+    const summaries = json(
+      await contractFetch(base + s3 + "/previews", { headers: auth }),
+    );
+    const oldSummary = summaries.items.find(
+      (/** @type {any} */ s) => s.previewId === preview.previewId,
+    );
+    assert.equal(oldSummary.stale, true);
+    const jointSnapshot2 = json(
+      await contractFetch(base + s3 + "/publications", {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({}),
+      }),
+    );
+    const jointBuild2 = json(
+      await contractFetch(
+        base + s3 + `/publications/${jointSnapshot2.publicationId}/builds`,
+        {
+          method: "POST",
+          headers: idempotent(),
+          body: JSON.stringify({ retryOf: null }),
+        },
+      ),
+    );
+    for (let i = 0; i < 150; i++) {
+      const detail = json(
+        await contractFetch(base + s3 + `/builds/${jointBuild2.buildId}`, {
+          headers: auth,
+        }),
+      );
+      if (detail.state === "succeeded" || detail.state === "failed") {
+        assert.equal(detail.state, "succeeded", JSON.stringify(detail));
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    const jointComparison2 = json(
+      await contractFetch(
+        base + s3 + `/builds/${jointBuild2.buildId}/activation`,
+        {
+          headers: auth,
+        },
+      ),
+    );
+    const jointActivation2 = await contractFetch(
+      base + s3 + `/builds/${jointBuild2.buildId}/activation`,
+      {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({
+          confirmed: true,
+          comparisonToken: jointComparison2.comparisonToken,
+        }),
+      },
+    );
+    assert.ok(
+      [200, 201].includes(jointActivation2.status),
+      JSON.stringify(jointActivation2.body),
+    );
+    const jointHead2 = json(
+      await contractFetch(base + `/public/sites/${site3}/publication`, {
+        headers: { accept: "application/json" },
+      }),
+    );
+    assert.equal(jointHead2.publicationId, jointSnapshot2.publicationId);
+    const classifiedEntry2 = jointHead2.manifest.documents.find(
+      (/** @type {any} */ d) => d.documentId === classifiedDoc,
+    );
+    assert.equal(classifiedEntry2.revision, 2);
+    // Rollback reuses the first artifact; both artifact digests are frozen.
+    const jointRollback = json(
+      await contractFetch(
+        base + s3 + `/builds/${jointBuild.buildId}/rollback`,
+        { headers: auth },
+      ),
+    );
+    const jointRollbackDone = await contractFetch(
+      base + s3 + `/builds/${jointBuild.buildId}/rollback`,
+      {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({
+          comparisonToken: jointRollback.comparisonToken,
+          confirmed: true,
+          policyConfirmed: jointRollback.policyChanged,
+          reason: "P3-T014 joint acceptance rollback",
+        }),
+      },
+    );
+    assert.ok(
+      [200, 201].includes(jointRollbackDone.status),
+      JSON.stringify(jointRollbackDone.body),
+    );
+    const jointHead3 = json(
+      await contractFetch(base + `/public/sites/${site3}/publication`, {
+        headers: { accept: "application/json" },
+      }),
+    );
+    assert.equal(jointHead3.publicationId, jointSnapshot.publicationId);
+    const classifiedEntry3 = jointHead3.manifest.documents.find(
+      (/** @type {any} */ d) => d.documentId === classifiedDoc,
+    );
+    assert.equal(classifiedEntry3.revision, 1);
+    assert.equal(
+      query(
+        `SELECT sha256 FROM publication_build_artifacts WHERE build_id='${jointBuild.buildId}'`,
+      ),
+      jointArtifactSha,
+    );
+    // Escalation: a newly approved Internal classification invalidates the
+    // stored confirmation at the next generation attempt.
+    const internalDoc = json(
+      await contractFetch(base + `/spaces/${jointSpace}/documents`, {
+        method: "POST",
+        headers: idempotent(),
+        body: JSON.stringify({
+          locale: "en",
+          title: "Internal escalation guide",
+          audience: "Internal",
+          body: kdoc([
+            {
+              type: "paragraph",
+              id: "p-t014-internal",
+              content: [
+                {
+                  type: "text",
+                  text: "Internal content must re-open the gate.",
+                },
+              ],
+            },
+          ]),
+          membership: { collectionIds: [], primaryCollectionId: null },
+        }),
+      }),
+    ).documentId;
+    await submitAndApprove(internalDoc, "en");
+    const escalationDenied = await contractFetch(base + s3 + "/publications", {
+      method: "POST",
+      headers: idempotent(),
+      body: JSON.stringify({}),
+    });
+    assert.equal(escalationDenied.status, 422);
+    console.log(
+      "PASS: P3-T014 joint chain — preview gate 422 -> admin-confirmed Customer classification publicly served by the real Renderer, viewer 403 along the chain, default version switch future-only, classification-scoped re-confirmation with a stale derived preview, rollback re-freezing revision one and escalation re-422.",
+    );
+  }
+
   // ---- P3-T012: archive keeps serving; only deactivation pauses readers --
   {
     // A second Space plus one approved document feed a boundary Site whose
