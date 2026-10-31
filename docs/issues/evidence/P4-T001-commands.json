@@ -205,5 +205,59 @@
     "log": "docs/issues/evidence/logs/P4-T001/230-audit-final.log",
     "finishedAt": "2026-10-31T14:59:00+08:00",
     "result": "收尾固定审计 exit 0：32 changed / 1674 protected / 101 其他 Issue / 9 Gate / 26 迁移 / 89 操作 / 57 路径 / 21 台账条目"
+  },
+  {
+    "command": "pnpm toolchain:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:00:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/240-head-toolchain-check.log",
+    "finishedAt": "2026-10-31T15:06:00+08:00",
+    "result": "提交后（HEAD 436239a，工作区干净）最终确认轮：Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:00:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/241-head-lint.log",
+    "finishedAt": "2026-10-31T15:06:00+08:00",
+    "result": "提交后（HEAD 436239a，工作区干净）最终确认轮：prettier --check 全绿 + tsc strict + gofmt -l 无输出 + go vet exit 0"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:00:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/242-head-test.log",
+    "finishedAt": "2026-10-31T15:06:00+08:00",
+    "result": "提交后（HEAD 436239a，工作区干净）最终确认轮：scripts 77/77（含新契约 17 条）、admin-web 227/227、site-renderer 22/22、core-client tsc、kdoc-tiptap、go test ./... 全通过"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:00:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/243-head-build.log",
+    "finishedAt": "2026-10-31T15:06:00+08:00",
+    "result": "提交后（HEAD 436239a，工作区干净）最终确认轮：tsc 无输出 + go build ./... exit 0"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:00:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/244-head-validate.log",
+    "finishedAt": "2026-10-31T15:06:00+08:00",
+    "result": "提交后（HEAD 436239a，工作区干净）最终确认轮：真实执行 search-projection-contract.mjs（coreKinds:31 / coreOperations:40 / violations:0 / matrix:13）及既有全部契约校验器"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:00:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/245-head-codegen.log",
+    "finishedAt": "2026-10-31T15:06:00+08:00",
+    "result": "提交后（HEAD 436239a，工作区干净）最终确认轮：Codegen check: 0.24.0, 89 operations, reproducible"
   }
 ]
