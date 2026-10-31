@@ -100,7 +100,7 @@ target kind，且每个 kind 恰好一个归属：
 
 根 `pnpm validate-contracts` 真实执行该检查器；`pnpm test` 覆盖 17 条契约单测与共享用例矩阵，
 包括未注册 fixture 必须失败、边界值（revision 0 / `9007199254740992` / 非整数）、空标题与
-空正文的差异、以及输入不可变。fixture 数量与内容由显式清单拥有，不能被目录豁免绕过。
+空正文的差异、以及输入不可变。fixture 清单由 `searchProjectionFixtureFiles` 导出并被根 toolchain 的未认领内容检查使用：目录中多出一个未登记到 `cases.json` 的文件会直接失败，不存在目录豁免。
 
 本包不承诺与尚不存在的 Go 搜索投影 validator 等价；未来新增第二端须以同一共享用例
 比较完整输出（沿用 KDoc 双端矩阵的做法）。
