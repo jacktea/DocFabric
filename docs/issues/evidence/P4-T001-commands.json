@@ -259,5 +259,104 @@
     "log": "docs/issues/evidence/logs/P4-T001/245-head-codegen.log",
     "finishedAt": "2026-10-31T15:06:00+08:00",
     "result": "提交后（HEAD 436239a，工作区干净）最终确认轮：Codegen check: 0.24.0, 89 operations, reproducible"
+  },
+  {
+    "command": "pnpm toolchain:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/300-toolchain-check.log",
+    "finishedAt": "2026-10-31T15:40:00+08:00",
+    "result": "收官确认轮（HEAD a8018f7，工作区干净；全量重跑根六项 + 四 smoke + 真实集成）：Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/301-lint.log",
+    "finishedAt": "2026-10-31T15:40:00+08:00",
+    "result": "收官确认轮（HEAD a8018f7，工作区干净；全量重跑根六项 + 四 smoke + 真实集成）：prettier --check 全绿 + tsc strict + gofmt -l 无输出 + go vet exit 0"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/302-test.log",
+    "finishedAt": "2026-10-31T15:40:00+08:00",
+    "result": "收官确认轮（HEAD a8018f7，工作区干净；全量重跑根六项 + 四 smoke + 真实集成）：scripts 77/77（含新契约 17 条）、admin-web 227/227、site-renderer 22/22、go test ./... 全通过"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/303-build.log",
+    "finishedAt": "2026-10-31T15:40:00+08:00",
+    "result": "收官确认轮（HEAD a8018f7，工作区干净；全量重跑根六项 + 四 smoke + 真实集成）：tsc 无输出 + go build ./... exit 0"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/304-validate-contracts.log",
+    "finishedAt": "2026-10-31T15:40:00+08:00",
+    "result": "收官确认轮（HEAD a8018f7，工作区干净；全量重跑根六项 + 四 smoke + 真实集成）：真实执行 search-projection-contract.mjs（coreKinds:31 / coreOperations:40 / violations:0 / matrix:13）"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/305-codegen-check.log",
+    "finishedAt": "2026-10-31T15:40:00+08:00",
+    "result": "收官确认轮（HEAD a8018f7，工作区干净；全量重跑根六项 + 四 smoke + 真实集成）：Codegen check: 0.24.0, 89 operations, reproducible"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/310-db-smoke.log",
+    "finishedAt": "2026-10-31T15:40:00+08:00",
+    "result": "收官确认轮（HEAD a8018f7，工作区干净；全量重跑根六项 + 四 smoke + 真实集成）：一次性 PostgreSQL 迁移 26 份 + 冒烟断言通过，容器与匿名卷已清理"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/311-db-constraints.log",
+    "finishedAt": "2026-10-31T15:40:00+08:00",
+    "result": "收官确认轮（HEAD a8018f7，工作区干净；全量重跑根六项 + 四 smoke + 真实集成）：系统性约束验收通过（26 迁移 / 71 表）"
+  },
+  {
+    "command": "pnpm server:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/312-server-smoke.log",
+    "finishedAt": "2026-10-31T15:40:00+08:00",
+    "result": "收官确认轮（HEAD a8018f7，工作区干净；全量重跑根六项 + 四 smoke + 真实集成）：真实 server 二进制 + 一次性 PostgreSQL 通过，仅回环端口，清理完成"
+  },
+  {
+    "command": "pnpm worker:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/313-worker-smoke.log",
+    "finishedAt": "2026-10-31T15:40:00+08:00",
+    "result": "收官确认轮（HEAD a8018f7，工作区干净；全量重跑根六项 + 四 smoke + 真实集成）：Worker claim-loop smoke 通过（仅 claim 循环，无业务消费者，不声明 exactly-once）"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T15:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/314-core-integration.log",
+    "finishedAt": "2026-10-31T15:40:00+08:00",
+    "result": "收官确认轮（HEAD a8018f7，工作区干净；全量重跑根六项 + 四 smoke + 真实集成）：1975 真实响应 / 89 操作全覆盖 / 78 manifest valid / 831 事件（31 来源 40 写操作）——证明既有业务未回归"
   }
 ]
