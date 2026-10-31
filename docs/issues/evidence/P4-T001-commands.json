@@ -1,0 +1,209 @@
+[
+  {
+    "command": "node docs/issues/evidence/P3-EXIT-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T13:42:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/000-baseline.log",
+    "finishedAt": "2026-10-31T13:42:30+08:00",
+    "result": "开工基线核验：P3-EXIT 固定审计 exit 0（26 迁移 / 89 操作 / 57 路径 / 102 其他 Issue / 8 其他 Gate）；分支 codex/phase-4-search @ ff59180，工作区干净"
+  },
+  {
+    "command": "node docs/issues/evidence/P3-EXIT-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:34:30+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T001/150-p3-exit-audit-after-delivery.log",
+    "finishedAt": "2026-10-31T14:34:40+08:00",
+    "result": "交付后重跑同一 Gate 审计：预期失败——P4-T001 由 Planned 变 Done 且依赖补 P3-EXIT，属正常注册表推进；P3-EXIT 判定本身未改变。本项自身的冻结基线审计是 P4-T001-audit.mjs"
+  },
+  {
+    "command": "pnpm toolchain:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:12:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/020-toolchain-check.log",
+    "finishedAt": "2026-10-31T14:12:10+08:00",
+    "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3（Go 用 $HOME/.go/go1.25.5/bin 前置；本项未出现 PATH 重排失败）"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:13:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T001/030-lint.log",
+    "finishedAt": "2026-10-31T14:15:30+08:00",
+    "result": "失败保留：prettier --check 报 packages/search-projection-schema/README.md 表格列宽不合格式（新包已纳入 format 范围）。用 pnpm exec prettier --write 修正后复跑"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:31:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/030-lint.log",
+    "finishedAt": "2026-10-31T14:33:00+08:00",
+    "result": "最终轮通过：prettier --check 全绿 + tsc --project tsconfig.json strict（含 scripts/search-projection-contract{,.test}.mjs）+ gofmt -l 无输出 + go vet ./... exit 0。注：首轮 tsc 曾报 10 项 checkJs 错误（隐式 any 7 处、未使用变量 2 处、可能 undefined 1 处），已通过 @typedef 精确模型与参数类型修正"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:13:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/040-test.log",
+    "finishedAt": "2026-10-31T14:16:00+08:00",
+    "result": "全部通过：scripts 单测 77/77（含新增 search-projection-contract.test.mjs 17 条）、admin-web 227/227、site-renderer 22/22、core-client tsc 无错、kdoc-tiptap 通过、go test ./... 全 ok"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:16:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/050-build.log",
+    "finishedAt": "2026-10-31T14:18:00+08:00",
+    "result": "tsc 无输出 + go build ./... exit 0（backend 全部包）"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:18:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/060-validate-contracts.log",
+    "finishedAt": "2026-10-31T14:19:00+08:00",
+    "result": "真实执行 node scripts/search-projection-contract.mjs：Search projection isolation {\"projections\":[\"admin\",\"reader\"],\"indexes\":[\"docfabric_admin_v1\",\"docfabric_reader_v1\"],\"coreKinds\":31,\"coreOperations\":40,\"adminTables\":9,\"readerTables\":5,\"browser\":{\"scannedRoots\":[\"apps\",\"packages\"],\"violations\":0},\"matrix\":{\"entries\":13,\"admin\":7,\"reader\":6}}；KDoc/Publication/Core Events/OpenAPI/codegen 各校验器均通过"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:19:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/070-codegen-check.log",
+    "finishedAt": "2026-10-31T14:19:30+08:00",
+    "result": "Codegen check: 0.24.0, 89 operations, Go interface / TS paths / manifest reproducible（本项无 OpenAPI 变更）"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:22:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/080-db-smoke.log",
+    "finishedAt": "2026-10-31T14:23:00+08:00",
+    "result": "一次性 PostgreSQL 容器迁移 26 份并通过冒烟断言，容器与匿名卷已删除；LIMIT：有效 ACL/归档强制/运行时并发与发布原子性不在本 smoke 证明范围"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:23:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/090-db-constraints.log",
+    "finishedAt": "2026-10-31T14:24:00+08:00",
+    "result": "系统性约束验收通过（26 迁移 / 71 表）；LIMIT：有效 ACL/继承、归档写入拒绝、运行时事务并发、持久幂等与发布原子性仍为服务层义务"
+  },
+  {
+    "command": "pnpm server:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:24:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/100-server-smoke.log",
+    "finishedAt": "2026-10-31T14:25:30+08:00",
+    "result": "Server smoke 通过：一次性 PostgreSQL + 真实 server 二进制、仅回环端口、容器与构建目录已清理"
+  },
+  {
+    "command": "pnpm worker:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:25:30+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/110-worker-smoke.log",
+    "finishedAt": "2026-10-31T14:27:00+08:00",
+    "result": "Worker claim-loop smoke 通过；LIMIT：仅 claim 循环，无业务消费者、无搜索索引器、不声明 exactly-once（投递为 at-least-once）"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:28:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/120-core-integration.log",
+    "finishedAt": "2026-10-31T14:34:00+08:00",
+    "result": "真实集成通过：1975 真实 HTTP 响应（1855 前序 + 120 联合）全部按正式 OpenAPI 校验、89 操作全覆盖；78 份 Publication manifest 经冻结 V1 + 快照完整性校验 valid；831 事件与配对审计（31 来源 / 40 写操作）覆盖。本项无契约改动，此处证明的是既有业务未回归，不证明任何搜索能力"
+  },
+  {
+    "command": "node scripts/search-projection-contract.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:34:35+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/130-contract-script.log",
+    "finishedAt": "2026-10-31T14:34:40+08:00",
+    "result": "新增契约专项校验（根 validate-contracts 亦执行同一脚本）：两投影/两索引/31 事件 kind/40 操作/9 管理重建表/5 读者重建表/浏览器扫描 0 违规/13 条用例矩阵（7 admin + 6 reader）"
+  },
+  {
+    "command": "node --test scripts/search-projection-contract.test.mjs scripts/toolchain.test.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:34:40+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/140-contract-tests.log",
+    "finishedAt": "2026-10-31T14:35:00+08:00",
+    "result": "26 项通过（新契约 17 + toolchain 9），0 失败"
+  },
+  {
+    "command": "node docs/issues/evidence/P4-T001-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:40:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/160-fixed-audit.log",
+    "finishedAt": "2026-10-31T14:41:00+08:00",
+    "result": "本项冻结审计通过：契约文件（OpenAPI/fixtures/events/migration manifest/KDoc/Publication Schema）逐字节等于基线 ff59180；89 操作 / 57 路径 / 26 迁移不变；其他 101 Issue 与 9 Gate 逐字段不变；历史文件受保护；台账 cwd 与退出码齐全"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:47:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/170-lint-final.log",
+    "finishedAt": "2026-10-31T14:49:00+08:00",
+    "result": "交付文档格式化后的最终轮 lint 通过（prettier --check 含 ADR-030/证据/交接/phase-4 文档与契约包；tsc strict；gofmt/go vet）"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:47:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/180-test-final.log",
+    "finishedAt": "2026-10-31T14:50:00+08:00",
+    "result": "最终轮 test 通过（scripts 77/77 含新契约 17 条、admin-web 227/227、site-renderer 22/22、go test ./... 全 ok）"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:47:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/190-validate-final.log",
+    "finishedAt": "2026-10-31T14:50:00+08:00",
+    "result": "最终轮 validate-contracts 通过，真实执行 search-projection-contract.mjs（coreKinds:31 / coreOperations:40 / violations:0 / matrix:13）及各既有校验器"
+  },
+  {
+    "command": "node docs/issues/evidence/P4-T001-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:51:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/200-fixed-audit-final.log",
+    "finishedAt": "2026-10-31T14:51:30+08:00",
+    "result": "最终轮固定审计 exit 0：32 changed / 1674 protected / 101 其他 Issue / 9 Gate / 26 迁移 / 89 操作 / 57 路径 / 17 台账条目"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:56:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/220-lint-after-linkfix.log",
+    "finishedAt": "2026-10-31T14:58:00+08:00",
+    "result": "文档相对链接修正后复跑 lint 通过（prettier --check + tsc strict + gofmt + go vet）"
+  },
+  {
+    "command": "node docs/issues/evidence/P4-T001-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-10-31T14:58:30+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T001/230-audit-final.log",
+    "finishedAt": "2026-10-31T14:59:00+08:00",
+    "result": "收尾固定审计 exit 0：32 changed / 1674 protected / 101 其他 Issue / 9 Gate / 26 迁移 / 89 操作 / 57 路径 / 21 台账条目"
+  }
+]

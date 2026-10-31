@@ -2,7 +2,11 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 8 个 Issue，归为 2 个 Epic。当前为 outline Backlog；进入阶段前细化，不按此目录自动批量执行。状态始终以注册表为准。
+本阶段 8 个 Issue，归为 2 个 Epic。进入阶段前逐个细化，不按此目录自动批量执行。状态始终以注册表为准。
+
+## 执行记录
+
+2026-10-31：P4-T001 管理/读者搜索隔离契约 **Done / self_review_passed（自审，非独立审查）**，共享分支 `codex/phase-4-search`（自 `ff59180` 开工），Owner Lead (deepseek-v4.1-flash)。合同先行交付：新 ADR-030 与 `packages/search-projection-schema/`（`manifest.json` 隔离元数据 + `admin-document.schema.json` + `reader-document.schema.json` + 13 条共享用例），校验器 `scripts/search-projection-contract.mjs` 接入根 `validate-contracts`/`test`/lint/format。三类隔离不变量成为可执行断言：跨投影文档互拒（`projection` 精确判别）、Core 31 个事件 kind 全量分类且两侧触发集互斥（读者仅激活/回滚/停用，候选快照/构建/预览永不进入检索）、重建表清单与冻结迁移比对且两侧 `neverReads` 交叉互斥。权限只在查询期解析（授权事件归 `permission` 而非 `trigger`，陈旧索引永不授权），浏览器禁直连由扫描 `apps/`、`packages/` 保证。OpenAPI **0.24.0 / 89 操作 / 57 路径**、迁移 **26 份 / 71 表**、事件 **31 来源 / 40 写操作** 全部不变；本项不交付索引写入、查询 API/页面、指标或重建矩阵，这些仍属 P4-T002～T008。证据 [P4-T001](../evidence/P4-T001.md)、[台账](../evidence/P4-T001-commands.json)、[自审](../evidence/P4-T001-review.md)；下一候选仅准备 [P4-T002 提示词](../handoffs/P4-T002-next-session.md)，未启动。Phase 4 **1/8 Done**。提交仅本地，未 push/merge/deploy，P4-EXIT 未放行。
 
 ## P4-E01
 

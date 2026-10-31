@@ -6,6 +6,8 @@ Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此�
 
 ## 当前入口
 
+2026-10-31：P4-T001 已 Done / self_review_passed（自审，非独立审查；Owner Lead (deepseek-v4.1-flash)，基线 `ff59180`）——管理/读者搜索隔离契约，合同先行交付：ADR-030 + `packages/search-projection-schema`（两份封闭文档 Schema、隔离 manifest、13 条共享用例）+ `scripts/search-projection-contract.mjs` 接入根 `validate-contracts`/`test`/lint。OpenAPI 0.24.0 / 89 操作 / 57 路径、迁移 26 份 / 71 表、事件 31 来源 / 40 写操作均不变；本项不交付索引、查询 API/页面、指标或重建矩阵。P4-T001 依赖按实际范围登记为 P1-EXIT + P3-EXIT（读者侧 Active Publication 语义来自 P3-EXIT）。下一候选 P4-T002 仅准备交接，未启动。以下说明为历史背景，实时状态以注册表为准。
+
 2026-10-29：P3-T010 已 Done / self_review_passed（自审，非独立审查；Owner ZCode (GLM-5.3)，基线 `50beb73`，候选 `0440395`）——公开 Help Center 与文档阅读，OpenAPI 0.22.0 / 87 操作 / 56 路径。T012/T013 的 T010 依赖即满足；下一候选 T012 仅交接，未启动。以下说明为历史背景，实时状态以注册表为准。
 
 2026-10-28：按 T008 专用交接执行 P3-T008，直接依赖 P2-EXIT/T006/T007/T011 的 Done 证据已核对。规格完成执行细化；实时状态以 registry 为准。P3-T009/P3-T010 仅作为后续候选，不自动执行。
@@ -18,7 +20,7 @@ Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此�
 - Phase 0：21 项 execution 规格；完成依赖并复核后逐项开放，不能整批标 Ready。
 - Phase 1：12 项较详细规格，全部等待 [P0-EXIT](GATES.md#p0-exit) 及各自直接依赖。
 - Phase 2～8：outline 必须先细化再开放。P2-T001 可在 P0-EXIT 后使用 fixture 开发 Adapter；其余 Phase 2 项等待对应 Core 交付/门禁。
-- 管理搜索契约/投影/页面（P4-T001～003）依赖 P1-EXIT，可先于公开发布推进；读者搜索依赖 P3-EXIT。
+- 管理搜索契约/投影/页面（P4-T001～003）依赖 P1-EXIT，可先于公开发布推进；读者搜索依赖 P3-EXIT。P4-T001 同时承载两侧隔离契约，故按其实际范围登记 P1-EXIT + P3-EXIT。
 - Phase 5、6、7 均依赖 P4-EXIT，不强制 FAQ 成为 API Portal 或 Private Site 的前置。
 - Phase 8 治理/统计可在 P4-EXIT 后推进，但完整 V1 证据汇总必须等待 Phase 5、6、7 的退出与本阶段全部验收。
 
@@ -110,7 +112,7 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 | [P3-T012](phase-3/P3-T012.md) | 3 | execution | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md), [P3-T006](phase-3/P3-T006.md), [P3-T010](phase-3/P3-T010.md) |
 | [P3-T013](phase-3/P3-T013.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T008](phase-3/P3-T008.md), [P3-T010](phase-3/P3-T010.md) |
 | [P3-T014](phase-3/P3-T014.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md), [P3-T002](phase-3/P3-T002.md), [P3-T003](phase-3/P3-T003.md), [P3-T004](phase-3/P3-T004.md), [P3-T005](phase-3/P3-T005.md), [P3-T006](phase-3/P3-T006.md), [P3-T007](phase-3/P3-T007.md), [P3-T008](phase-3/P3-T008.md), [P3-T009](phase-3/P3-T009.md), [P3-T010](phase-3/P3-T010.md), [P3-T011](phase-3/P3-T011.md), [P3-T012](phase-3/P3-T012.md), [P3-T013](phase-3/P3-T013.md) |
-| [P4-T001](phase-4/P4-T001.md) | 4 | outline | [P1-EXIT](GATES.md#p1-exit) |
+| [P4-T001](phase-4/P4-T001.md) | 4 | execution | [P1-EXIT](GATES.md#p1-exit), [P3-EXIT](GATES.md#p3-exit) |
 | [P4-T002](phase-4/P4-T002.md) | 4 | outline | [P1-EXIT](GATES.md#p1-exit), [P4-T001](phase-4/P4-T001.md) |
 | [P4-T003](phase-4/P4-T003.md) | 4 | outline | [P1-EXIT](GATES.md#p1-exit), [P4-T002](phase-4/P4-T002.md) |
 | [P4-T004](phase-4/P4-T004.md) | 4 | outline | [P3-EXIT](GATES.md#p3-exit), [P4-T001](phase-4/P4-T001.md) |

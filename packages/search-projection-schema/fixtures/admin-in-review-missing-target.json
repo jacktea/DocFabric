@@ -1,0 +1,21 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "admin",
+  "documentKey": "adm:airplm:create-user:zh-CN",
+  "kind": "document",
+  "projectId": "airplm",
+  "spaceId": "airplm-help",
+  "documentId": "create-user",
+  "locale": "zh-CN",
+  "editorialState": "in_review",
+  "workingCopyVersion": "wc_29ba83de41",
+  "approvedRevision": 2,
+  "reviewRevision": null,
+  "title": "创建用户",
+  "bodyText": "在管理控制台创建新用户并分配角色。",
+  "audience": "Customer",
+  "applicableProductVersionIds": [],
+  "ownerUserId": "u_airplm_writer",
+  "updatedAt": "2026-10-31T05:30:00.000001Z"
+}

@@ -1,0 +1,119 @@
+{
+  "description": "Shared isolation matrix for the two search projections. Each entry pins an exact verdict and the complete normalized issue list, sorted by JSON-pointer path, then code, then message. Cross-projection cases prove a document from one projection is rejected by the other. Validation never mutates the input.",
+  "entries": [
+    {
+      "file": "admin-draft.json",
+      "projection": "admin",
+      "expect": "valid"
+    },
+    {
+      "file": "admin-in-review.json",
+      "projection": "admin",
+      "expect": "valid"
+    },
+    {
+      "file": "admin-approved.json",
+      "projection": "admin",
+      "expect": "valid"
+    },
+    {
+      "file": "admin-archived.json",
+      "projection": "admin",
+      "expect": "valid"
+    },
+    {
+      "file": "reader-published.json",
+      "projection": "reader",
+      "expect": "valid"
+    },
+    {
+      "file": "reader-fallback.json",
+      "projection": "reader",
+      "expect": "valid"
+    },
+    {
+      "file": "admin-draft.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/projection",
+          "code": "isolation",
+          "message": "document declares projection 'admin' but is validated as 'reader'"
+        }
+      ]
+    },
+    {
+      "file": "reader-published.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/projection",
+          "code": "isolation",
+          "message": "document declares projection 'reader' but is validated as 'admin'"
+        }
+      ]
+    },
+    {
+      "file": "admin-key-mismatch.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/documentKey/projectId",
+          "code": "isolation",
+          "message": "key projectId differs from the body"
+        }
+      ]
+    },
+    {
+      "file": "admin-in-review-missing-target.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/reviewRevision",
+          "code": "isolation",
+          "message": "in_review requires an exact review target revision"
+        }
+      ]
+    },
+    {
+      "file": "reader-key-mismatch.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/documentKey/publicationId",
+          "code": "isolation",
+          "message": "key publicationId differs from the body"
+        }
+      ]
+    },
+    {
+      "file": "reader-locale-fallback-mismatch.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/localeFallback",
+          "code": "isolation",
+          "message": "localeFallback must match whether the actual locale differs"
+        }
+      ]
+    },
+    {
+      "file": "reader-with-editorial-state.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/editorialState",
+          "code": "schema",
+          "message": "must NOT have additional properties"
+        }
+      ]
+    }
+  ]
+}

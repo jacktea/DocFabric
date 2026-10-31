@@ -5,6 +5,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { plan, execute, versions } from "./toolchain.mjs";
 import { publicationFixtureFiles } from "./publication-fixture.mjs";
+import {
+  searchProjectionFiles,
+  searchProjectionFixtureFiles,
+} from "./search-projection-contract.mjs";
 import { openapiFiles } from "./openapi-contract.mjs";
 import {
   inputs as codegenInputs,
@@ -38,6 +42,8 @@ test("new contract content cannot silently retain the bootstrap skip", (t) => {
     "packages/kdoc-schema/unowned-schema.json",
     "packages/kdoc-schema/migration/unowned.json",
     "packages/publication-schema/fixtures/example.json",
+    "packages/search-projection-schema/unowned-schema.json",
+    "packages/search-projection-schema/fixtures/unowned.json",
   ]) {
     const { root, put } = fixture(t);
     put(path, "intentionally invalid contract");
@@ -146,6 +152,29 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     );
     put(path, "dispatch fixture only");
   }
+  for (const path of [
+    ...searchProjectionFiles,
+    ...searchProjectionFixtureFiles,
+  ]) {
+    put(path, "dispatch fixture only");
+    if (
+      path !==
+      [...searchProjectionFiles, ...searchProjectionFixtureFiles].at(-1)
+    )
+      assert.throws(
+        () => plan(root, "validate-contracts"),
+        /Missing search projection validation input/,
+      );
+  }
+  assert(
+    plan(root, "validate-contracts").steps.some(
+      (step) =>
+        step.cmd === "node" &&
+        step.args[0] === join(root, "scripts/search-projection-contract.mjs") &&
+        step.cwd === root,
+    ),
+    "search projection validator must be dispatched",
+  );
   put("api/fixtures/unowned.json", "{}");
   assert.throws(
     () => plan(root, "validate-contracts"),

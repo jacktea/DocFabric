@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-10-30",
-  "scope": "Phase 2 fast-forward merged and main pushed to f38fa437e92bf12bde30180accd355ad0681c6c8 with user authorization on 2026-10-23. Shared codex/phase-3-publishing: Phase 3 complete — P3-T001..P3-T014 all Done / self_review_passed (self-review, not independent review) and P3-EXIT judged Done / self_review_passed on 2026-10-30 at 28d59fb (three exit criteria Pass with live re-runs; evidence docs/issues/evidence/P3-EXIT.md). All Phase 3 changes remain local; no push/merge/deploy. Phase 4 not started; only the P4-T001 handoff prompt was prepared.",
+  "updated_at": "2026-10-31",
+  "scope": "Phase 2 fast-forward merged and main pushed to f38fa437e92bf12bde30180accd355ad0681c6c8 with user authorization on 2026-10-23. Shared codex/phase-3-publishing: Phase 3 complete — P3-T001..P3-T014 all Done / self_review_passed (self-review, not independent review) and P3-EXIT judged Done / self_review_passed on 2026-10-30 at 28d59fb (three exit criteria Pass with live re-runs; evidence docs/issues/evidence/P3-EXIT.md). Phase 4 started on codex/phase-4-search (branched from ff59180): P4-T001 管理/读者搜索隔离契约 Done / self_review_passed (self-review, not independent review) as a contract-only delivery — ADR-030, packages/search-projection-schema (admin/reader document schemas, isolation manifest, 13 shared cases) and scripts/search-projection-contract.mjs wired into validate-contracts/test/lint; OpenAPI stays 0.24.0 / 89 operations / 57 paths, migrations 26 / 71 tables and events 31 sources / 40 operations unchanged. No index write, query API, consumer or page is delivered by P4-T001; those remain P4-T002..P4-T008. All Phase 3 and Phase 4 changes remain local; no push/merge/deploy.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",
@@ -1168,11 +1168,11 @@
       "phase": 4,
       "epic": "P4-E01",
       "title": "管理/读者搜索隔离契约",
-      "status": "Planned",
-      "specification": "outline",
-      "depends_on": ["P1-EXIT"],
-      "owner": null,
-      "review": "not_started",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": ["P1-EXIT", "P3-EXIT"],
+      "owner": "Lead (deepseek-v4.1-flash)",
+      "review": "self_review_passed",
       "path": "phase-4/P4-T001.md"
     },
     {

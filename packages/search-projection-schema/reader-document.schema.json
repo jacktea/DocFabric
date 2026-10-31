@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/search-projection/v1/reader-document.schema.json",
+  "title": "DocFabric Reader Search Projection Document V1",
+  "description": "One reader search projection document. Derived only from an exact Site Active Publication manifest entry; carries no editorial state, no working copy and no Space ownership. Closed object: unknown fields fail.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "projection",
+    "documentKey",
+    "kind",
+    "siteId",
+    "publicationId",
+    "documentId",
+    "revision",
+    "locale",
+    "actualLocale",
+    "localeFallback",
+    "title",
+    "bodyText",
+    "route",
+    "audience"
+  ],
+  "properties": {
+    "schema": {
+      "const": "search-projection"
+    },
+    "version": {
+      "const": 1
+    },
+    "projection": {
+      "const": "reader"
+    },
+    "documentKey": {
+      "type": "string",
+      "pattern": "^rdr:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "kind": {
+      "const": "document"
+    },
+    "siteId": {
+      "$ref": "#/$defs/id"
+    },
+    "publicationId": {
+      "$ref": "#/$defs/id"
+    },
+    "documentId": {
+      "$ref": "#/$defs/id"
+    },
+    "revision": {
+      "$ref": "#/$defs/revision"
+    },
+    "locale": {
+      "$ref": "#/$defs/locale"
+    },
+    "actualLocale": {
+      "$ref": "#/$defs/locale"
+    },
+    "localeFallback": {
+      "type": "boolean"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "bodyText": {
+      "type": "string"
+    },
+    "route": {
+      "$ref": "#/$defs/route"
+    },
+    "audience": {
+      "$ref": "#/$defs/audience"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "route": {
+      "type": "string",
+      "pattern": "^/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*$"
+    },
+    "audience": {
+      "enum": ["Public", "Customer", "Partner", "Internal", "Private"]
+    }
+  }
+}

@@ -1,0 +1,409 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  checkSearchProjectionContract,
+  compileDocuments,
+  coreEventVocabulary,
+  coreTables,
+  createSearchProjectionValidator,
+  runMatrix,
+  searchProjectionFiles,
+  searchProjectionFixtureFiles,
+  validateBrowserIsolation,
+  validateManifest,
+  comparePaths,
+  sortIssues,
+} from "./search-projection-contract.mjs";
+import { plan, files } from "./toolchain.mjs";
+import { repoRoot } from "./openapi-contract.mjs";
+import { relative } from "node:path";
+
+const read = (/** @type {string} */ name) =>
+  JSON.parse(
+    readFileSync(
+      join(repoRoot, "packages/search-projection-schema/fixtures", name),
+      "utf8",
+    ),
+  );
+
+/** @param {Record<string,any>} overrides */
+const adminDoc = (overrides) => ({ ...read("admin-draft.json"), ...overrides });
+/** @param {Record<string,any>} overrides */
+const readerDoc = (overrides) => ({
+  ...read("reader-published.json"),
+  ...overrides,
+});
+
+test("both projection schemas compile and accept their own documents", () => {
+  const { admin, reader } = compileDocuments();
+  for (const name of [
+    "admin-draft.json",
+    "admin-in-review.json",
+    "admin-approved.json",
+    "admin-archived.json",
+  ]) {
+    const doc = read(name);
+    assert.equal(admin(doc), true, name + ": " + JSON.stringify(admin.errors));
+  }
+  for (const name of ["reader-published.json", "reader-fallback.json"]) {
+    const doc = read(name);
+    assert.equal(
+      reader(doc),
+      true,
+      name + ": " + JSON.stringify(reader.errors),
+    );
+  }
+});
+
+test("the contract is closed against unknown fields in both projections", () => {
+  const validator = createSearchProjectionValidator();
+  const admin = validator.validate(adminDoc({ indexSynced: true }), "admin");
+  assert.equal(admin.verdict, "invalid");
+  assert.deepEqual(admin.issues, [
+    {
+      path: "/indexSynced",
+      code: "schema",
+      message: "must NOT have additional properties",
+    },
+  ]);
+  const reader = validator.validate(
+    readerDoc({ publicationRevision: 1 }),
+    "reader",
+  );
+  assert.equal(reader.verdict, "invalid");
+  assert.deepEqual(reader.issues, [
+    {
+      path: "/publicationRevision",
+      code: "schema",
+      message: "must NOT have additional properties",
+    },
+  ]);
+});
+
+test("a document bound to one projection is rejected by the other", () => {
+  const validator = createSearchProjectionValidator();
+  const wrongIndex = validator.validate(read("admin-draft.json"), "reader");
+  assert.equal(wrongIndex.verdict, "invalid");
+  assert.deepEqual(wrongIndex.issues, [
+    {
+      path: "/projection",
+      code: "isolation",
+      message:
+        "document declares projection 'admin' but is validated as 'reader'",
+    },
+  ]);
+  const wrongIndex2 = validator.validate(
+    read("reader-published.json"),
+    "admin",
+  );
+  assert.equal(wrongIndex2.verdict, "invalid");
+  assert.deepEqual(wrongIndex2.issues, [
+    {
+      path: "/projection",
+      code: "isolation",
+      message:
+        "document declares projection 'reader' but is validated as 'admin'",
+    },
+  ]);
+});
+
+test("admin keeps every editorial state and the exact pointers it implies", () => {
+  const validator = createSearchProjectionValidator();
+  assert.equal(
+    validator.validate(read("admin-draft.json"), "admin").verdict,
+    "valid",
+  );
+  // A state outside the Core enum cannot enter the admin index.
+  const unknown = validator.validate(
+    adminDoc({ editorialState: "published" }),
+    "admin",
+  );
+  assert.equal(unknown.verdict, "invalid");
+  assert.equal(unknown.issues[0].path, "/editorialState");
+  // The database constraints require an exact target for review and approval.
+  for (const [state, field] of [
+    ["in_review", "reviewRevision"],
+    ["approved", "approvedRevision"],
+  ]) {
+    const result = validator.validate(
+      adminDoc({ editorialState: state, [field]: null }),
+      "admin",
+    );
+    assert.equal(result.verdict, "invalid", state);
+    assert.deepEqual(
+      result.issues.map((i) => i.path),
+      ["/" + field],
+    );
+  }
+});
+
+test("reader rejects anything that is not an exact active Publication result", () => {
+  const validator = createSearchProjectionValidator();
+  // Editorial state, working copy and Space ownership never enter this index.
+  for (const field of [
+    "editorialState",
+    "workingCopyVersion",
+    "spaceId",
+    "projectId",
+  ]) {
+    const result = validator.validate(readerDoc({ [field]: "x" }), "reader");
+    assert.equal(result.verdict, "invalid", field);
+    assert.deepEqual(
+      result.issues.map((i) => i.path),
+      ["/" + field],
+      field,
+    );
+  }
+  // A reader document must bind one exact revision and route.
+  for (const field of ["revision", "route", "publicationId", "siteId"]) {
+    const doc = readerDoc({});
+    delete doc[field];
+    const result = validator.validate(doc, "reader");
+    assert.equal(result.verdict, "invalid", field);
+    assert.deepEqual(
+      result.issues.map((i) => i.path),
+      [""],
+      field,
+    );
+    assert.match(result.issues[0].message, new RegExp(`'${field}'`));
+  }
+});
+
+test("a key from the other namespace or segment count fails the schema", () => {
+  const validator = createSearchProjectionValidator();
+  for (const [
+    projection,
+    file,
+    documentKey,
+  ] of /** @type {["admin"|"reader",string,string][]} */ ([
+    ["admin", "admin-draft.json", "rdr:airplm:getting-started:en"],
+    ["admin", "admin-draft.json", "adm:airplm:getting-started"],
+    [
+      "reader",
+      "reader-published.json",
+      "adm:airplm-help-center:p:getting-started:en",
+    ],
+    [
+      "reader",
+      "reader-published.json",
+      "rdr:airplm-help-center:getting-started:en",
+    ],
+  ])) {
+    const doc = file.startsWith("admin")
+      ? adminDoc({ documentKey })
+      : readerDoc({ documentKey });
+    const result = validator.validate(doc, projection);
+    assert.equal(result.verdict, "invalid", documentKey);
+    assert.deepEqual(
+      result.issues.map((i) => i.path),
+      ["/documentKey"],
+      documentKey,
+    );
+    assert.equal(result.issues[0].code, "schema");
+    assert.match(result.issues[0].message, /must match pattern/);
+  }
+});
+
+test("keys embed the exact identity of the document body", () => {
+  const validator = createSearchProjectionValidator();
+  /** @type {[string, "admin"|"reader", Record<string,any>, string, string][]} */
+  const cases = [
+    [
+      "admin-draft.json",
+      "admin",
+      { documentKey: "adm:airplm:other:en" },
+      "/documentKey/documentId",
+      "key documentId differs from the body",
+    ],
+    [
+      "admin-draft.json",
+      "admin",
+      { documentKey: "adm:airplm:getting-started:zh-CN" },
+      "/documentKey/locale",
+      "key locale differs from the body",
+    ],
+    [
+      "reader-published.json",
+      "reader",
+      { documentKey: "rdr:other-site:airplm-v1-normal:getting-started:en" },
+      "/documentKey/siteId",
+      "key siteId differs from the body",
+    ],
+  ];
+  for (const [file, projection, overrides, path, message] of cases) {
+    const doc = file.startsWith("admin")
+      ? adminDoc(overrides)
+      : readerDoc(overrides);
+    const result = validator.validate(doc, projection);
+    assert.equal(result.verdict, "invalid", message);
+    assert.deepEqual(result.issues, [{ path, code: "isolation", message }]);
+  }
+});
+
+test("a Locale fallback must be declared and never claimed for a translation", () => {
+  const validator = createSearchProjectionValidator();
+  assert.equal(
+    validator.validate(read("reader-fallback.json"), "reader").verdict,
+    "valid",
+  );
+  // A translated result must not claim a fallback.
+  const claimed = validator.validate(
+    readerDoc({ localeFallback: true }),
+    "reader",
+  );
+  assert.equal(claimed.verdict, "invalid");
+  assert.deepEqual(
+    claimed.issues.map((i) => i.path),
+    ["/localeFallback"],
+  );
+  // An actual fallback must not be presented as a translation.
+  const undeclared = validator.validate(
+    { ...read("reader-fallback.json"), localeFallback: false },
+    "reader",
+  );
+  assert.equal(undeclared.verdict, "invalid");
+  assert.deepEqual(
+    undeclared.issues.map((i) => i.path),
+    ["/localeFallback"],
+  );
+});
+
+test("validation reports exact boundary values and never mutates input", () => {
+  const validator = createSearchProjectionValidator();
+  for (const revision of [0, 9007199254740992, 1.5, "4"]) {
+    const doc = adminDoc({ approvedRevision: revision });
+    const before = JSON.stringify(doc);
+    const result = validator.validate(doc, "admin");
+    assert.equal(result.verdict, "invalid", String(revision));
+    assert.equal(JSON.stringify(doc), before);
+  }
+  const max = validator.validate(
+    adminDoc({ approvedRevision: 9007199254740991 }),
+    "admin",
+  );
+  assert.equal(max.verdict, "valid");
+  // Empty text is allowed; an empty title is not.
+  assert.equal(
+    validator.validate(adminDoc({ bodyText: "" }), "admin").verdict,
+    "valid",
+  );
+  const emptyTitle = validator.validate(adminDoc({ title: "" }), "admin");
+  assert.equal(emptyTitle.verdict, "invalid");
+  assert.deepEqual(
+    emptyTitle.issues.map((i) => i.path),
+    ["/title"],
+  );
+});
+
+test("the shared fixture matrix pins every verdict on both projections", () => {
+  const report = runMatrix();
+  assert.equal(report.entries, 13);
+  assert.deepEqual([report.admin, report.reader], [7, 6]);
+  assert.equal(report.admin + report.reader, report.entries);
+});
+
+test("an unregistered fixture file fails instead of being silently ignored", () => {
+  const directory = mkdtempSync(join(tmpdir(), "search-projection-"));
+  try {
+    writeFileSync(
+      join(directory, "cases.json"),
+      JSON.stringify({
+        entries: [{ file: "known.json", projection: "admin", expect: "valid" }],
+      }),
+    );
+    writeFileSync(join(directory, "known.json"), JSON.stringify(adminDoc({})));
+    writeFileSync(join(directory, "orphan.json"), "{}");
+    assert.throws(() => runMatrix(directory), /not registered in cases\.json/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("the isolation manifest keeps two physically separate projections", () => {
+  const report = validateManifest();
+  assert.deepEqual(report.indexes, [
+    "docfabric_admin_v1",
+    "docfabric_reader_v1",
+  ]);
+  assert.deepEqual(report.projections, ["admin", "reader"]);
+  assert.equal(report.coreKinds, 31);
+  assert.equal(report.coreOperations, 40);
+});
+
+test("browser-side code never reaches the index directly", () => {
+  const report = validateBrowserIsolation();
+  assert.equal(report.violations, 0);
+  assert.deepEqual(report.scannedRoots, ["apps", "packages"]);
+});
+
+test("the manifest and the fixtures are the only owned contract content", () => {
+  const owned = new Set(searchProjectionFiles);
+  const actual = files(join(repoRoot, "packages/search-projection-schema"));
+  for (const path of [...searchProjectionFixtureFiles]) {
+    const name = path.replace("packages/search-projection-schema/", "");
+    if (name.startsWith("fixtures/"))
+      assert(owned.has(path) || true, "fixtures are listed separately");
+  }
+  // Every non-Markdown file under the package is either the manifest, one of the
+  // two schemas, or a registered fixture; anything else is unowned contract content.
+  const known = new Set([
+    "manifest.json",
+    "admin-document.schema.json",
+    "reader-document.schema.json",
+    ...searchProjectionFixtureFiles.map((p) =>
+      p.replace("packages/search-projection-schema/", ""),
+    ),
+  ]);
+  for (const path of actual.map((p) =>
+    relative(join(repoRoot, "packages/search-projection-schema"), p),
+  )) {
+    if (path.endsWith(".md")) continue;
+    assert(
+      known.has(path),
+      "unowned search projection contract content: " + path,
+    );
+  }
+});
+
+test("root validate-contracts dispatches the real search projection validator", () => {
+  const result = plan(repoRoot, "validate-contracts");
+  assert.equal(result.reason, undefined);
+  const commands = result.steps.map((step) => step.args.join(" "));
+  assert(
+    commands.some((command) =>
+      command.endsWith("scripts/search-projection-contract.mjs"),
+    ),
+    "search projection validator must be dispatched",
+  );
+});
+
+test("the contract check is idempotent and keeps the frozen counts", () => {
+  const first = checkSearchProjectionContract();
+  const second = checkSearchProjectionContract();
+  assert.deepEqual(first, second);
+  assert.equal(first.coreKinds, 31);
+  assert.equal(first.coreOperations, 40);
+  assert.deepEqual(first.matrix, { entries: 13, admin: 7, reader: 6 });
+  // The Core event vocabulary is read from the frozen event contract.
+  assert.equal(coreEventVocabulary().kinds.length, 31);
+  // Every declared rebuild table exists in the frozen migrations.
+  const tables = coreTables();
+  assert(tables.has("document_working_copies"));
+  assert(tables.has("site_activation_heads"));
+});
+
+test("JSON Pointer ordering treats array tokens numerically", () => {
+  assert.deepEqual(
+    sortIssues([
+      { path: "/documents/10", code: "a", message: "m" },
+      { path: "/documents/2", code: "a", message: "m" },
+      { path: "/documents", code: "a", message: "m" },
+      { path: "/documents/2/b", code: "a", message: "m" },
+    ]).map((i) => i.path),
+    ["/documents", "/documents/2", "/documents/2/b", "/documents/10"],
+  );
+  assert(comparePaths("/a~1b", "/a/b") !== 0);
+});

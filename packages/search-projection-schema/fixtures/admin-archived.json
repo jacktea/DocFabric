@@ -1,0 +1,21 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "admin",
+  "documentKey": "adm:airplm:legacy-setup:en",
+  "kind": "document",
+  "projectId": "airplm",
+  "spaceId": "airplm-help",
+  "documentId": "legacy-setup",
+  "locale": "en",
+  "editorialState": "archived",
+  "workingCopyVersion": "wc_11c4f7b032",
+  "approvedRevision": 1,
+  "reviewRevision": null,
+  "title": "Legacy setup",
+  "bodyText": "Superseded installation steps kept for audit.",
+  "audience": "Internal",
+  "applicableProductVersionIds": [],
+  "ownerUserId": "u_airplm_writer",
+  "updatedAt": "2026-10-28T01:02:03.000000Z"
+}

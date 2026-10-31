@@ -7,6 +7,10 @@ import { loadMigrations } from "./db-migrate.mjs";
 import { openapiFiles } from "./openapi-contract.mjs";
 import { coreEventFiles } from "./core-events-contract.mjs";
 import {
+  searchProjectionFiles,
+  searchProjectionFixtureFiles,
+} from "./search-projection-contract.mjs";
+import {
   inputs as codegenInputs,
   outputs as codegenOutputs,
 } from "./api-codegen.mjs";
@@ -61,6 +65,7 @@ export function plan(root, action) {
     "api",
     "packages/kdoc-schema",
     "packages/publication-schema",
+    "packages/search-projection-schema",
   ]
     .flatMap((p) => files(join(root, p)))
     .filter(
@@ -107,6 +112,9 @@ export function plan(root, action) {
     const hasPublication = contractFiles.some((p) =>
       relative(root, p).startsWith("packages/publication-schema/"),
     );
+    const hasSearchProjection = contractFiles.some((p) =>
+      relative(root, p).startsWith("packages/search-projection-schema/"),
+    );
     const hasOpenAPI =
       contractFiles.some((p) => relative(root, p).startsWith("api/")) ||
       existsSync(join(root, "scripts/openapi-contract.mjs"));
@@ -115,6 +123,8 @@ export function plan(root, action) {
         ![
           ...kdocFiles,
           ...publicationFiles,
+          ...searchProjectionFiles,
+          ...searchProjectionFixtureFiles,
           ...openapiFiles,
           ...coreEventFiles,
         ].includes(relative(root, p)),
@@ -149,6 +159,17 @@ export function plan(root, action) {
             throw new Error(`Missing Publication validation input: ${path}`);
         add("node", [join(root, "scripts/publication-contract.mjs")]);
         add("node", [join(root, "scripts/publication-fixture.mjs")]);
+      }
+      if (hasSearchProjection) {
+        for (const path of [
+          ...searchProjectionFiles,
+          ...searchProjectionFixtureFiles,
+        ])
+          if (!existsSync(join(root, path)))
+            throw new Error(
+              `Missing search projection validation input: ${path}`,
+            );
+        add("node", [join(root, "scripts/search-projection-contract.mjs")]);
       }
       if (hasOpenAPI) {
         for (const path of openapiFiles)
@@ -202,6 +223,9 @@ export function plan(root, action) {
       ...files(join(root, "packages/publication-schema"))
         .map((p) => relative(root, p))
         .filter((p) => !/\.(svg|txt)$/.test(p)), // Immutable resource bytes are digest-checked, not formatted.
+      ...files(join(root, "packages/search-projection-schema")).map((p) =>
+        relative(root, p),
+      ),
       ...files(join(root, "scripts")).map((p) => relative(root, p)),
     ];
     add("pnpm", [

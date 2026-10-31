@@ -1,0 +1,604 @@
+// P4-T001: contract-only isolation of the admin and reader search projections.
+// No index is written, no query is served and no Core/Meilisearch consumer exists.
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Ajv2020 } from "ajv/dist/2020.js";
+
+export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+export const schemaRoot = join(repoRoot, "packages/search-projection-schema");
+export const fixtureRoot = join(schemaRoot, "fixtures");
+// Explicit ownership: adding data requires real validation, not a directory exemption.
+export const searchProjectionFiles = [
+  "packages/search-projection-schema/manifest.json",
+  "packages/search-projection-schema/admin-document.schema.json",
+  "packages/search-projection-schema/reader-document.schema.json",
+  "scripts/search-projection-contract.mjs",
+];
+
+/** @param {string} directory @param {string} [prefix] @returns {string[]} */
+function inventory(directory, prefix = "") {
+  return readdirSync(directory, { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name, "en"))
+    .flatMap((entry) => {
+      const path = join(directory, entry.name);
+      const name = prefix ? prefix + "/" + entry.name : entry.name;
+      return entry.isDirectory() ? inventory(path, name) : [name];
+    });
+}
+
+/** Every fixture file must be registered; the matrix is not a directory exemption. */
+export const searchProjectionFixtureFiles = [
+  "cases.json",
+  ...readdirSync(fixtureRoot)
+    .filter((name) => name !== "cases.json" && name.endsWith(".json"))
+    .sort(),
+].map((name) => "packages/search-projection-schema/fixtures/" + name);
+
+const load = (/** @type {string} */ name) =>
+  JSON.parse(readFileSync(join(schemaRoot, name), "utf8"));
+
+/**
+ * @typedef {object} EventClassification
+ * @property {string} kind
+ * @property {"trigger"|"permission"|"irrelevant"|"candidate"} role
+ * @property {string[]} [operations]
+ * @property {string} reason
+ */
+/**
+ * @typedef {object} ProjectionContract
+ * @property {"admin"|"reader"} projection
+ * @property {{uid:string, primaryKey:string, documentSchema:string}} index
+ * @property {{entryPoint:string, browserDirect:boolean, httpContract:string, deferredTo:string[]}} queryEntry
+ * @property {string[]} [editorialStates]
+ * @property {{kind:string, unit:string, scopeFields:string[], tables:string[], activationGate?:string, neverReads:string[]}} sourceOfTruth
+ * @property {boolean} permissionReindex
+ * @property {EventClassification[]} eventClassification
+ * @property {{kind:string, resolvedAt:string, tables?:string[], filterFields?:string[], covers?:string[], denialLeaksCounts:boolean, staleIndexNeverAuthorizes:boolean, audienceAuthorizes:boolean, activationGate?:string, servingStateGate?:string, restrictedSites?:string}} accessContext
+ * @property {{unit:string, locator:string, tables:string[], requiresQueryTimePermission:boolean, neverReads:string[]}} rebuild
+ */
+/**
+ * @typedef {object} IsolationManifest
+ * @property {string} schema
+ * @property {number} version
+ * @property {string} description
+ * @property {{indexWrite:boolean, queryHandler:boolean, consumers:string[], deferredTo:Record<string,string[]>}} delivery
+ * @property {{sharedIndex:boolean, sharedDocumentSchema:boolean, sharedQueryEntry:boolean, crossIndexWrites:string, keyNamespaces:{admin:string, reader:string}}} isolation
+ * @property {{direct:boolean, gateway:string, credentials:string, scannedRoots:string[], scannedExtensions:string[], forbiddenPatterns:string[], exemptPrefixes:string[]}} browserAccess
+ * @property {ProjectionContract[]} projections
+ */
+/** @typedef {{path:string, code:string, message:string}} Issue */
+/** @typedef {{file:string, projection:"admin"|"reader", expect:"valid"|"invalid", issues?:Issue[]}} MatrixEntry */
+/** @returns {IsolationManifest} */
+const loadManifest = () =>
+  /** @type {IsolationManifest} */ (load("manifest.json"));
+
+export function compileDocuments() {
+  // `strict: true` fails closed on unknown keywords in the contract itself.
+  const ajv = new Ajv2020({
+    strict: true,
+    allErrors: true,
+    ownProperties: true,
+  });
+  const admin = load("admin-document.schema.json");
+  const reader = load("reader-document.schema.json");
+  return {
+    admin: ajv.compile(admin),
+    reader: ajv.compile(reader),
+    schemas: { admin, reader },
+  };
+}
+
+/** Core event contract enums this projection contract must stay consistent with. */
+export function coreEventVocabulary() {
+  const schema = JSON.parse(
+    readFileSync(join(repoRoot, "api/events/change.schema.json"), "utf8"),
+  );
+  return {
+    kinds: /** @type {string[]} */ (
+      schema.properties.target.properties.kind.enum
+    ),
+    operations: /** @type {string[]} */ (schema.properties.operation.enum),
+  };
+}
+
+/** @returns {Set<string>} tables created by the frozen migrations */
+export function coreTables() {
+  const directory = join(repoRoot, "backend/migrations");
+  const tables = new Set();
+  for (const name of readdirSync(directory).filter((n) => n.endsWith(".sql")))
+    for (const match of readFileSync(join(directory, name), "utf8").matchAll(
+      /CREATE TABLE (?:IF NOT EXISTS )?(?:public\.)?([a-z_]+)/g,
+    ))
+      tables.add(/** @type {string} */ (match[1]));
+  return tables;
+}
+
+/** JSON Pointer token escaping follows the existing KDoc diagnostic convention. */
+const escapeToken = (/** @type {string} */ token) =>
+  token.replace(/~/g, "~0").replace(/\//g, "~1");
+
+export function createSearchProjectionValidator() {
+  const { admin, reader } = compileDocuments();
+  const manifest = loadManifest();
+  // Admin covers every declared editorial state; the set is read from the
+  // manifest so a state that leaves the contract fails this check.
+  const adminStates = manifest.projections[0]?.editorialStates ?? [];
+  let count = { admin: 0, reader: 0 };
+
+  /** @param {unknown} input @param {"admin"|"reader"} projection */
+  function validate(input, projection) {
+    /** @type {{path:string, code:string, message:string}[]} */
+    const issues = [];
+    /** @param {string} path @param {string} message @param {string} [code] */
+    const issue = (path, message, code = "isolation") =>
+      issues.push({ path, code, message });
+    const schema = projection === "admin" ? admin : reader;
+    count[projection]++;
+    // The declared projection is an exact discriminator. A document bound to one
+    // index is a contract violation at the other index; one deterministic
+    // diagnostic beats a union of unrelated structural errors.
+    const declared =
+      typeof input === "object" && input !== null && !Array.isArray(input)
+        ? /** @type {any} */ (input).projection
+        : undefined;
+    if (typeof declared === "string" && declared !== projection) {
+      issue(
+        "/projection",
+        `document declares projection '${declared}' but is validated as '${projection}'`,
+      );
+      return { verdict: "invalid", issues: sortIssues(issues) };
+    }
+    if (!schema(input)) {
+      for (const error of schema.errors ?? []) {
+        const suffix =
+          error.keyword === "additionalProperties"
+            ? "/" + escapeToken(String(error.params.additionalProperty))
+            : "";
+        issue(
+          error.instancePath + suffix,
+          error.message ?? error.keyword,
+          "schema",
+        );
+      }
+      return { verdict: "invalid", issues: sortIssues(issues) };
+    }
+    // The closed schema has established structure before cross-field access.
+    const doc = /** @type {any} */ (input);
+    // The schema pattern has already fixed the namespace and segment count
+    // (adm:<projectId>:<documentId>:<locale>, rdr:<siteId>:<publicationId>:<documentId>:<locale>),
+    // so one projection's key can never be parsed as the other's. The remaining
+    // check is that the embedded identity equals the body identity.
+    const parts = String(doc.documentKey).split(":");
+    if (projection === "admin") {
+      if (parts[1] !== doc.projectId)
+        issue("/documentKey/projectId", "key projectId differs from the body");
+      if (parts[2] !== doc.documentId)
+        issue(
+          "/documentKey/documentId",
+          "key documentId differs from the body",
+        );
+      if (parts[3] !== doc.locale)
+        issue("/documentKey/locale", "key locale differs from the body");
+      if (!adminStates.includes(doc.editorialState))
+        issue(
+          "/editorialState",
+          "admin projection must cover every declared editorial state",
+        );
+      // Exactly the pointers the database constraints require at this state.
+      if (doc.editorialState === "in_review" && doc.reviewRevision === null)
+        issue(
+          "/reviewRevision",
+          "in_review requires an exact review target revision",
+        );
+      if (doc.editorialState === "approved" && doc.approvedRevision === null)
+        issue(
+          "/approvedRevision",
+          "approved requires an exact approved revision",
+        );
+    } else {
+      if (parts[1] !== doc.siteId)
+        issue("/documentKey/siteId", "key siteId differs from the body");
+      if (parts[2] !== doc.publicationId)
+        issue(
+          "/documentKey/publicationId",
+          "key publicationId differs from the body",
+        );
+      if (parts[3] !== doc.documentId)
+        issue(
+          "/documentKey/documentId",
+          "key documentId differs from the body",
+        );
+      if (parts[4] !== doc.locale)
+        issue("/documentKey/locale", "key locale differs from the body");
+      // Reader content is served from one exact Publication; a fallback result
+      // must say so and a translated result must not claim a fallback.
+      if (doc.localeFallback !== (doc.actualLocale !== doc.locale))
+        issue(
+          "/localeFallback",
+          "localeFallback must match whether the actual locale differs",
+        );
+    }
+    return {
+      verdict: issues.length ? "invalid" : "valid",
+      issues: sortIssues(issues),
+    };
+  }
+
+  return {
+    validate,
+    counts: () => ({ ...count }),
+    resetCounts: () => {
+      count = { admin: 0, reader: 0 };
+    },
+  };
+}
+
+/** @param {{path:string,code:string,message:string}[]} issues */
+export function sortIssues(issues) {
+  return issues.sort(
+    (a, b) =>
+      comparePaths(a.path, b.path) ||
+      compareUtf8(a.code, b.code) ||
+      compareUtf8(a.message, b.message),
+  );
+}
+
+/** @param {string} a @param {string} b */
+export function compareUtf8(a, b) {
+  const left = Buffer.from(a, "utf8");
+  const right = Buffer.from(b, "utf8");
+  return Buffer.compare(left, right);
+}
+
+/** JSON Pointer ordering: numeric array tokens compare numerically. @param {string} a @param {string} b */
+export function comparePaths(a, b) {
+  const left = tokens(a);
+  const right = tokens(b);
+  for (let i = 0; i < Math.min(left.length, right.length); i++) {
+    const [x, y] = [left[i], right[i]];
+    const [nx, ny] = [/^\d+$/.test(x), /^\d+$/.test(y)];
+    if (nx && ny) {
+      const d = Number(x) - Number(y);
+      if (d) return d;
+    } else {
+      const d = compareUtf8(x, y);
+      if (d) return d;
+    }
+  }
+  return left.length - right.length;
+}
+
+/** @param {string} path */
+const tokens = (path) =>
+  path
+    .split("/")
+    .slice(1)
+    .map((t) => t.replace(/~1/g, "/").replace(/~0/g, "~"));
+
+/** Semantic checks of the isolation manifest itself. */
+export function validateManifest() {
+  const manifest = loadManifest();
+  const vocabulary = coreEventVocabulary();
+  const tables = coreTables();
+  const projections = manifest.projections;
+  assert.equal(projections.length, 2, "exactly two projections are contracted");
+  const [admin, reader] = projections;
+  assert.equal(admin.projection, "admin");
+  assert.equal(reader.projection, "reader");
+  assert.equal(manifest.isolation.sharedIndex, false);
+  assert.equal(manifest.isolation.sharedDocumentSchema, false);
+  assert.equal(manifest.isolation.sharedQueryEntry, false);
+  assert.equal(manifest.isolation.crossIndexWrites, "forbidden");
+  assert.notEqual(
+    admin.index.uid,
+    reader.index.uid,
+    "indexes must be separate",
+  );
+  assert.notEqual(
+    admin.index.documentSchema,
+    reader.index.documentSchema,
+    "document schemas must be separate",
+  );
+  assert.notDeepEqual(
+    manifest.isolation.keyNamespaces.admin,
+    manifest.isolation.keyNamespaces.reader,
+    "key namespaces must be separate",
+  );
+  for (const projection of projections) {
+    assert.equal(projection.queryEntry.browserDirect, false);
+    assert.equal(projection.queryEntry.entryPoint, "core-server");
+    assert.equal(
+      projection.queryEntry.httpContract,
+      "not-delivered-in-p4-t001",
+    );
+    assert.deepEqual(projection.queryEntry.deferredTo.length > 0, true);
+    assert.equal(projection.accessContext.resolvedAt, "query-time");
+    assert.equal(projection.accessContext.staleIndexNeverAuthorizes, true);
+    assert.equal(projection.accessContext.denialLeaksCounts, false);
+    assert.equal(projection.accessContext.audienceAuthorizes, false);
+    assert.equal(projection.permissionReindex, false);
+    assert.equal(manifest.browserAccess.direct, false);
+    assert(projection.rebuild.locator.length > 0, "rebuild needs a locator");
+    assert(projection.rebuild.tables.length > 0, "rebuild needs a source");
+  }
+  // Admin covers every editorial state and never becomes a publication reader.
+  assert.deepEqual(admin.editorialStates, [
+    "draft",
+    "in_review",
+    "approved",
+    "archived",
+  ]);
+  for (const table of admin.rebuild.tables)
+    assert(tables.has(table), "unknown admin rebuild table: " + table);
+  for (const table of reader.rebuild.tables)
+    assert(tables.has(table), "unknown reader rebuild table: " + table);
+  for (const table of [
+    ...admin.rebuild.neverReads,
+    ...reader.rebuild.neverReads,
+  ])
+    assert(tables.has(table), "unknown never-reads table: " + table);
+  assert(
+    admin.rebuild.neverReads.includes("publications"),
+    "admin rebuild must not read publication snapshots",
+  );
+  for (const table of ["document_working_copies", "document_variants"])
+    assert(
+      reader.rebuild.neverReads.includes(table),
+      "reader rebuild must not read " + table,
+    );
+  // Rebuild sources are disjoint: each projection reads only its own truth.
+  const adminSources = new Set(admin.rebuild.tables);
+  for (const table of reader.rebuild.tables)
+    assert(
+      !adminSources.has(table),
+      "rebuild sources must stay disjoint: " + table,
+    );
+  // Event classification is total and mutually exclusive.
+  const roles = new Set(["trigger", "permission", "irrelevant", "candidate"]);
+  const adminKinds = new Map();
+  const readerKinds = new Map();
+  for (const entry of admin.eventClassification) {
+    assert(roles.has(entry.role), "unknown admin event role: " + entry.role);
+    assert(entry.reason.length > 0, "every classification needs a reason");
+    adminKinds.set(entry.kind, entry);
+  }
+  for (const entry of reader.eventClassification) {
+    assert(roles.has(entry.role), "unknown reader event role: " + entry.role);
+    assert(entry.reason.length > 0, "every classification needs a reason");
+    readerKinds.set(entry.kind, entry);
+  }
+  assert.deepEqual(
+    [...adminKinds.keys()].sort(),
+    [...vocabulary.kinds].sort(),
+    "admin classification must cover every Core event kind exactly once",
+  );
+  assert.deepEqual(
+    [...readerKinds.keys()].sort(),
+    [...vocabulary.kinds].sort(),
+    "reader classification must cover every Core event kind exactly once",
+  );
+  for (const entry of admin.eventClassification)
+    for (const operation of entry.operations ?? [])
+      assert(
+        vocabulary.operations.includes(operation),
+        "unknown admin operation: " + operation,
+      );
+  for (const entry of reader.eventClassification)
+    for (const operation of entry.operations ?? [])
+      assert(
+        vocabulary.operations.includes(operation),
+        "unknown reader operation: " + operation,
+      );
+  // Physical isolation of inputs: no kind may trigger both projections.
+  for (const [kind, entry] of adminKinds)
+    if (entry.role === "trigger")
+      assert.notEqual(
+        readerKinds.get(kind)?.role,
+        "trigger",
+        "one event kind cannot trigger both projections: " + kind,
+      );
+  // Readers are served only by an exact active Publication.
+  assert(adminKinds.get("publication_activation")?.role, "classified");
+  for (const kind of [
+    "publication_activation",
+    "publication_rollback",
+    "site_deactivation",
+  ])
+    assert.equal(
+      readerKinds.get(kind)?.role,
+      "trigger",
+      "reader trigger expected: " + kind,
+    );
+  for (const kind of [
+    "publication_snapshot",
+    "publication_build",
+    "publication_build_intent",
+    "site_preview",
+    "site_audience_confirmation",
+  ])
+    assert.equal(
+      readerKinds.get(kind)?.role,
+      "candidate",
+      "candidate must never be searchable: " + kind,
+    );
+  // Candidate and permission kinds are never triggers.
+  // The reader projection must never be driven by editable Core content.
+  for (const kind of [
+    "document",
+    "document_variant",
+    "document_working_copy",
+    "document_revision",
+    "editorial_decision",
+    "site_sources",
+    "site_navigation",
+  ])
+    assert.notEqual(
+      readerKinds.get(kind)?.role,
+      "trigger",
+      "reader must not be driven by " + kind,
+    );
+  // Triggers and permission events carry an explicit operation allowlist;
+  // every other kind is classified by kind alone, so no consumer can infer an
+  // unstated trigger from an operation that the contract never admitted.
+  for (const entries of [admin.eventClassification, reader.eventClassification])
+    for (const entry of entries ?? []) {
+      if (entry.role === "trigger") continue;
+      if (entry.role === "permission") {
+        assert.deepEqual(
+          entry.operations,
+          ["permissions-update"],
+          "permission events use only permissions-update: " + entry.kind,
+        );
+        continue;
+      }
+      assert.equal(
+        entry.operations,
+        undefined,
+        "non-trigger kinds cannot declare operations: " + entry.kind,
+      );
+    }
+  // Permission events never re-index; access is resolved per query.
+  for (const kind of ["project_membership", "space_grant", "document_grant"])
+    assert.equal(
+      adminKinds.get(kind)?.role,
+      "permission",
+      "permission event must stay outside the index: " + kind,
+    );
+  return {
+    projections: projections.map((projection) => projection.projection),
+    indexes: projections.map((projection) => projection.index.uid),
+    coreKinds: vocabulary.kinds.length,
+    coreOperations: vocabulary.operations.length,
+    adminTables: admin.rebuild.tables.length,
+    readerTables: reader.rebuild.tables.length,
+  };
+}
+
+/** Scan the browser-side roots for forbidden direct index access. */
+export function validateBrowserIsolation() {
+  const manifest = loadManifest();
+  const { scannedRoots, scannedExtensions, forbiddenPatterns, exemptPrefixes } =
+    manifest.browserAccess;
+  /** @type {string[]} */
+  const violations = [];
+  /** @param {string} directory */
+  const visit = (directory) => {
+    if (!existsSync(directory)) return;
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      if (
+        ["node_modules", "dist", ".astro", "coverage", "vendor"].includes(
+          entry.name,
+        )
+      )
+        continue;
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        visit(path);
+        continue;
+      }
+      const name = relative(repoRoot, path);
+      if (exemptPrefixes.some((prefix) => name.startsWith(prefix))) continue;
+      if (!scannedExtensions.some((extension) => name.endsWith(extension)))
+        continue;
+      const text = readFileSync(path, "utf8").toLowerCase();
+      for (const pattern of forbiddenPatterns)
+        if (text.includes(pattern)) violations.push(name + " :: " + pattern);
+    }
+  };
+  for (const root of scannedRoots) visit(join(repoRoot, root));
+  assert.deepEqual(
+    violations,
+    [],
+    "browser code must not reach the index directly",
+  );
+  return { scannedRoots, violations: violations.length };
+}
+
+/** Run the shared fixture matrix: every case pins an exact verdict. */
+export function runMatrix(directory = fixtureRoot) {
+  /** @type {{entries: MatrixEntry[]}} */
+  const matrix = JSON.parse(
+    readFileSync(join(directory, "cases.json"), "utf8"),
+  );
+  const validator = createSearchProjectionValidator();
+  const registered = new Set(matrix.entries.map((entry) => entry.file));
+  for (const name of inventory(directory))
+    if (name !== "cases.json" && !registered.has(name))
+      assert.fail("fixture " + name + " is not registered in cases.json");
+  /** @type {{file:string, projection:string, verdict:string}[]} */
+  const results = [];
+  for (const entry of matrix.entries) {
+    const doc = JSON.parse(readFileSync(join(directory, entry.file), "utf8"));
+    const before = JSON.stringify(doc);
+    const result = validator.validate(doc, entry.projection);
+    assert.equal(
+      JSON.stringify(doc),
+      before,
+      "validation must not mutate input",
+    );
+    assert.equal(
+      result.verdict,
+      entry.expect,
+      `${entry.file}: ${JSON.stringify(result.issues)}`,
+    );
+    assert.deepEqual(
+      result.issues,
+      entry.issues ?? [],
+      "wrong expected issues: " + entry.file,
+    );
+    results.push({
+      file: entry.file,
+      projection: entry.projection,
+      verdict: result.verdict,
+    });
+  }
+  const kinds = new Set(results.map((result) => result.projection));
+  assert.deepEqual([...kinds].sort(), ["admin", "reader"]);
+  assert.deepEqual(Object.values(validator.counts()), [
+    matrix.entries.filter((entry) => entry.projection === "admin").length,
+    matrix.entries.filter((entry) => entry.projection === "reader").length,
+  ]);
+  return {
+    entries: results.length,
+    admin: results.filter((result) => result.projection === "admin").length,
+    reader: results.filter((result) => result.projection === "reader").length,
+  };
+}
+
+/** Root `validate-contracts` entry point: compile, then check every invariant. */
+export function checkSearchProjectionContract() {
+  const { admin, reader } = compileDocuments();
+  const sample = JSON.parse(
+    readFileSync(join(fixtureRoot, "admin-draft.json"), "utf8"),
+  );
+  assert(admin(sample), JSON.stringify(admin.errors));
+  assert(
+    reader(
+      JSON.parse(
+        readFileSync(join(fixtureRoot, "reader-published.json"), "utf8"),
+      ),
+    ),
+  );
+  const manifest = validateManifest();
+  const browser = validateBrowserIsolation();
+  const matrix = runMatrix();
+  console.log(
+    "Search projection isolation: " +
+      JSON.stringify({ ...manifest, browser, matrix }),
+  );
+  return { ...manifest, browser, matrix };
+}
+
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  try {
+    checkSearchProjectionContract();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  }
+}

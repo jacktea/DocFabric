@@ -1,0 +1,511 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "description": "Formal isolation contract for the two DocFabric search projections. Data only; normative rules live in scripts/search-projection-contract.mjs and docs/adr/ADR-030-search-projection-isolation.md. P4-T001 delivers no index, no query handler and no consumer.",
+  "delivery": {
+    "indexWrite": false,
+    "queryHandler": false,
+    "consumers": [],
+    "deferredTo": {
+      "admin": ["P4-T002", "P4-T003"],
+      "reader": ["P4-T004", "P4-T005"]
+    }
+  },
+  "isolation": {
+    "sharedIndex": false,
+    "sharedDocumentSchema": false,
+    "sharedQueryEntry": false,
+    "crossIndexWrites": "forbidden",
+    "keyNamespaces": {
+      "admin": "adm",
+      "reader": "rdr"
+    }
+  },
+  "browserAccess": {
+    "direct": false,
+    "gateway": "core-server",
+    "credentials": "server-only",
+    "scannedRoots": ["apps", "packages"],
+    "scannedExtensions": [
+      ".ts",
+      ".tsx",
+      ".js",
+      ".jsx",
+      ".mjs",
+      ".cjs",
+      ".astro",
+      ".vue",
+      ".svelte"
+    ],
+    "forbiddenPatterns": ["meili", ":7700"],
+    "exemptPrefixes": ["packages/search-projection-schema/"]
+  },
+  "projections": [
+    {
+      "projection": "admin",
+      "index": {
+        "uid": "docfabric_admin_v1",
+        "primaryKey": "documentKey",
+        "documentSchema": "admin-document.schema.json"
+      },
+      "queryEntry": {
+        "entryPoint": "core-server",
+        "browserDirect": false,
+        "httpContract": "not-delivered-in-p4-t001",
+        "deferredTo": ["P4-T003"]
+      },
+      "editorialStates": ["draft", "in_review", "approved", "archived"],
+      "sourceOfTruth": {
+        "kind": "core-accessible-content",
+        "unit": "project",
+        "scopeFields": ["projectId"],
+        "tables": [
+          "documents",
+          "document_variants",
+          "document_working_copies",
+          "document_revisions",
+          "document_editorial_decisions",
+          "spaces",
+          "collections",
+          "collection_documents",
+          "project_versions"
+        ]
+      },
+      "permissionReindex": false,
+      "eventClassification": [
+        {
+          "kind": "document",
+          "role": "trigger",
+          "operations": ["document-create", "document-update"],
+          "reason": "身份与所属 Project/Space 变化改变检索范围与属性过滤。"
+        },
+        {
+          "kind": "document_variant",
+          "role": "trigger",
+          "operations": ["create", "update"],
+          "reason": "编校态、审批指针与 Locale 变体属于管理检索的必要字段。"
+        },
+        {
+          "kind": "document_working_copy",
+          "role": "trigger",
+          "operations": ["draft-save"],
+          "reason": "管理检索索引的是 WorkingCopy 正文（含未提审草稿），保存即改变可检索文本。"
+        },
+        {
+          "kind": "document_revision",
+          "role": "trigger",
+          "operations": ["revision-create"],
+          "reason": "精确修订号进入审批上下文字段，供管理端区分副本与修订。"
+        },
+        {
+          "kind": "editorial_decision",
+          "role": "trigger",
+          "operations": ["editorial-action"],
+          "reason": "提审/批准/退回/归档改变编校态，管理检索必须覆盖全部编校态。"
+        },
+        {
+          "kind": "collection_membership",
+          "role": "trigger",
+          "operations": ["document-update"],
+          "reason": "Collection membership 改变结构定位，但不构成 ACL。"
+        },
+        {
+          "kind": "collection",
+          "role": "trigger",
+          "operations": ["collection-create", "collection-update"],
+          "reason": "Collection 改名/重排改变管理端结构过滤标签。"
+        },
+        {
+          "kind": "space",
+          "role": "trigger",
+          "operations": ["space-create", "space-update", "space-archive"],
+          "reason": "Space 是管理检索的权限与过滤边界；归档改变可见性判定。"
+        },
+        {
+          "kind": "project_version",
+          "role": "trigger",
+          "operations": ["version-create", "version-update"],
+          "reason": "产品版本注册表改名或状态推进影响管理端的版本过滤标签。"
+        },
+        {
+          "kind": "project_membership",
+          "role": "permission",
+          "operations": ["permissions-update"],
+          "reason": "仅改变有效权限，索引不存 ACL，撤权在查询时立即生效，因此不重索引。"
+        },
+        {
+          "kind": "space_grant",
+          "role": "permission",
+          "operations": ["permissions-update"],
+          "reason": "仅改变有效权限；索引不成为授权来源。"
+        },
+        {
+          "kind": "document_grant",
+          "role": "permission",
+          "operations": ["permissions-update"],
+          "reason": "仅改变有效权限；Document 例外在查询时合成。"
+        },
+        {
+          "kind": "project",
+          "role": "irrelevant",
+          "reason": "Project 名称与默认值不进入管理检索字段；检索范围由 projectId 授权决定。"
+        },
+        {
+          "kind": "asset",
+          "role": "irrelevant",
+          "reason": "素材库身份不进管理检索文本；正文引用由 WorkingCopy 事件承载。"
+        },
+        {
+          "kind": "asset_version",
+          "role": "irrelevant",
+          "reason": "替换素材不改写任何文档正文。"
+        },
+        {
+          "kind": "snippet",
+          "role": "irrelevant",
+          "reason": "Snippet 以引用身份出现，其身份修改不直接改写消费者正文。"
+        },
+        {
+          "kind": "snippet_working_copy",
+          "role": "irrelevant",
+          "reason": "Snippet 草稿不影响文档正文文本。"
+        },
+        {
+          "kind": "snippet_revision",
+          "role": "irrelevant",
+          "reason": "Snippet 新修订只有被消费者显式升级并再次提审后才进入文档正文。"
+        },
+        {
+          "kind": "site",
+          "role": "irrelevant",
+          "reason": "Site 配置属于读者投影域，不改变管理可检索内容。"
+        },
+        {
+          "kind": "site_pins",
+          "role": "irrelevant",
+          "reason": "项目总览置顶是 UI 偏好，不是检索内容。"
+        },
+        {
+          "kind": "site_sources",
+          "role": "irrelevant",
+          "reason": "来源配置只影响后续快照，不改变管理端可检索的编校内容。"
+        },
+        {
+          "kind": "site_navigation",
+          "role": "irrelevant",
+          "reason": "导航属于读者快照，不参与管理检索。"
+        },
+        {
+          "kind": "site_theme",
+          "role": "irrelevant",
+          "reason": "主题不参与检索。"
+        },
+        {
+          "kind": "site_preview",
+          "role": "irrelevant",
+          "reason": "草稿预览不是管理检索内容来源。"
+        },
+        {
+          "kind": "site_audience_confirmation",
+          "role": "irrelevant",
+          "reason": "风险确认记录不改变文档可检索内容。"
+        },
+        {
+          "kind": "publication_snapshot",
+          "role": "irrelevant",
+          "reason": "发布快照属于读者投影，管理检索不因发布改变。"
+        },
+        {
+          "kind": "publication_build",
+          "role": "irrelevant",
+          "reason": "构建制品是读者投影输入，不是管理检索内容。"
+        },
+        {
+          "kind": "publication_build_intent",
+          "role": "irrelevant",
+          "reason": "自动激活意向只在读者侧生效。"
+        },
+        {
+          "kind": "publication_activation",
+          "role": "irrelevant",
+          "reason": "激活只改变读者服务 head。"
+        },
+        {
+          "kind": "publication_rollback",
+          "role": "irrelevant",
+          "reason": "回滚只改变读者服务 head。"
+        },
+        {
+          "kind": "site_deactivation",
+          "role": "irrelevant",
+          "reason": "停用只改变读者可访问性；管理检索仍按 Space 权限覆盖全部编校态。"
+        }
+      ],
+      "accessContext": {
+        "kind": "core-effective-permissions",
+        "resolvedAt": "query-time",
+        "tables": [
+          "project_memberships",
+          "space_role_grants",
+          "document_role_grants"
+        ],
+        "filterFields": ["projectId", "spaceId", "documentId"],
+        "covers": [
+          "title",
+          "snippet",
+          "highlight",
+          "pagination",
+          "facet",
+          "count"
+        ],
+        "denialLeaksCounts": false,
+        "staleIndexNeverAuthorizes": true,
+        "audienceAuthorizes": false
+      },
+      "rebuild": {
+        "unit": "project",
+        "locator": "projectId",
+        "tables": [
+          "documents",
+          "document_variants",
+          "document_working_copies",
+          "document_revisions",
+          "document_editorial_decisions",
+          "spaces",
+          "collections",
+          "collection_documents",
+          "project_versions"
+        ],
+        "requiresQueryTimePermission": true,
+        "neverReads": [
+          "publications",
+          "publication_builds",
+          "site_activation_heads"
+        ]
+      }
+    },
+    {
+      "projection": "reader",
+      "index": {
+        "uid": "docfabric_reader_v1",
+        "primaryKey": "documentKey",
+        "documentSchema": "reader-document.schema.json"
+      },
+      "queryEntry": {
+        "entryPoint": "core-server",
+        "browserDirect": false,
+        "httpContract": "not-delivered-in-p4-t001",
+        "deferredTo": ["P4-T005"]
+      },
+      "sourceOfTruth": {
+        "kind": "site-active-publication",
+        "unit": "site-publication",
+        "scopeFields": ["siteId", "publicationId"],
+        "tables": [
+          "sites",
+          "site_activation_heads",
+          "publications",
+          "publication_builds",
+          "publication_build_artifacts"
+        ],
+        "activationGate": "site_activation_heads.build_id 属于 sites.current_publication_id 的精确快照，且 sites.serving_state='active'",
+        "neverReads": [
+          "document_working_copies",
+          "document_variants",
+          "document_revisions",
+          "document_role_grants",
+          "space_role_grants",
+          "project_memberships"
+        ]
+      },
+      "permissionReindex": false,
+      "eventClassification": [
+        {
+          "kind": "publication_activation",
+          "role": "trigger",
+          "operations": ["publication-activate", "publication-auto-activate"],
+          "reason": "激活把精确 Publication 变成可服务 head，这是读者检索内容唯一的上线路径。"
+        },
+        {
+          "kind": "publication_rollback",
+          "role": "trigger",
+          "operations": ["publication-rollback"],
+          "reason": "回滚切换到历史成功制品，读者检索必须跟随新 head。"
+        },
+        {
+          "kind": "site_deactivation",
+          "role": "trigger",
+          "operations": ["site-deactivate"],
+          "reason": "停用站点必须从读者检索中移除，与公开读取同形 404 边界一致。"
+        },
+        {
+          "kind": "publication_snapshot",
+          "role": "candidate",
+          "reason": "快照只是候选，未被激活时永不使读者内容可检索。"
+        },
+        {
+          "kind": "publication_build",
+          "role": "candidate",
+          "reason": "构建成功不等于激活，失败或未激活构建不改变读者检索。"
+        },
+        {
+          "kind": "publication_build_intent",
+          "role": "candidate",
+          "reason": "自动激活意向在队列时固定，本身不改变可服务状态。"
+        },
+        {
+          "kind": "site_preview",
+          "role": "candidate",
+          "reason": "草稿预览是身份受限的临时视图，不能成为读者检索来源。"
+        },
+        {
+          "kind": "site_audience_confirmation",
+          "role": "candidate",
+          "reason": "风险确认不改变当前服务的 Publication。"
+        },
+        {
+          "kind": "document",
+          "role": "irrelevant",
+          "reason": "文档编辑不改变已激活 Publication。"
+        },
+        {
+          "kind": "document_variant",
+          "role": "irrelevant",
+          "reason": "编校态变化不影响正在服务的快照。"
+        },
+        {
+          "kind": "document_working_copy",
+          "role": "irrelevant",
+          "reason": "WorkingCopy 永不进入读者投影。"
+        },
+        {
+          "kind": "document_revision",
+          "role": "irrelevant",
+          "reason": "新修订需重新发布并激活后才可服务。"
+        },
+        {
+          "kind": "editorial_decision",
+          "role": "irrelevant",
+          "reason": "批准不发布，读者投影不因批准改变。"
+        },
+        {
+          "kind": "collection_membership",
+          "role": "irrelevant",
+          "reason": "Collection 结构只影响构建时的来源解析。"
+        },
+        {
+          "kind": "collection",
+          "role": "irrelevant",
+          "reason": "Collection 不在读者快照中形成路由或权限。"
+        },
+        {
+          "kind": "space",
+          "role": "irrelevant",
+          "reason": "Space 归档只影响后续快照解析，既有激活快照不受影响。"
+        },
+        {
+          "kind": "project",
+          "role": "irrelevant",
+          "reason": "Project 元数据不进入读者检索内容。"
+        },
+        {
+          "kind": "project_version",
+          "role": "irrelevant",
+          "reason": "产品版本注册表变更由下次快照固化。"
+        },
+        {
+          "kind": "asset",
+          "role": "irrelevant",
+          "reason": "素材身份不参与读者检索文本。"
+        },
+        {
+          "kind": "asset_version",
+          "role": "irrelevant",
+          "reason": "素材版本固定在快照中，替换不回写旧 Publication。"
+        },
+        {
+          "kind": "snippet",
+          "role": "irrelevant",
+          "reason": "Snippet 精确修订固定在快照中。"
+        },
+        {
+          "kind": "snippet_working_copy",
+          "role": "irrelevant",
+          "reason": "Snippet 草稿永不进入读者投影。"
+        },
+        {
+          "kind": "snippet_revision",
+          "role": "irrelevant",
+          "reason": "新 Snippet 修订需经构建与激活才可服务。"
+        },
+        {
+          "kind": "project_membership",
+          "role": "irrelevant",
+          "reason": "成员关系不构成读者检索范围。"
+        },
+        {
+          "kind": "space_grant",
+          "role": "irrelevant",
+          "reason": "Space 授权不构成读者检索范围；Audience 只是分类。"
+        },
+        {
+          "kind": "document_grant",
+          "role": "irrelevant",
+          "reason": "Document 例外不构成读者检索范围。"
+        },
+        {
+          "kind": "site",
+          "role": "irrelevant",
+          "reason": "Site 名称/访问模式变更由快照与 serving 状态承载，不改变已激活内容。"
+        },
+        {
+          "kind": "site_pins",
+          "role": "irrelevant",
+          "reason": "项目总览置顶与读者检索无关。"
+        },
+        {
+          "kind": "site_sources",
+          "role": "irrelevant",
+          "reason": "来源配置只在下次构建成快照并激活后才影响读者检索。"
+        },
+        {
+          "kind": "site_navigation",
+          "role": "irrelevant",
+          "reason": "导航属于快照内容，单独修改不影响正在服务的快照。"
+        },
+        {
+          "kind": "site_theme",
+          "role": "irrelevant",
+          "reason": "主题不影响检索内容。"
+        }
+      ],
+      "accessContext": {
+        "kind": "site-active-publication",
+        "resolvedAt": "query-time",
+        "activationGate": "site_activation_heads.build_id 属于 sites.current_publication_id 的精确快照，且 sites.serving_state='active'",
+        "servingStateGate": "sites.serving_state='active'",
+        "denialLeaksCounts": false,
+        "staleIndexNeverAuthorizes": true,
+        "audienceAuthorizes": false,
+        "restrictedSites": "phase-7-not-delivered"
+      },
+      "rebuild": {
+        "unit": "site-publication",
+        "locator": "siteId+publicationId",
+        "tables": [
+          "sites",
+          "site_activation_heads",
+          "publications",
+          "publication_builds",
+          "publication_build_artifacts"
+        ],
+        "requiresQueryTimePermission": false,
+        "neverReads": [
+          "document_working_copies",
+          "document_variants",
+          "document_revisions"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+# Search Projection Isolation V1
+
+管理端与读者端搜索投影的**隔离合同**。当前版本 `schema: "search-projection", version: 1`。
+本包只有 JSON 合同与用例，没有编译产物、没有运行时依赖、不建占位 package。
+
+- [manifest.json](manifest.json)：隔离元数据（索引身份、键命名空间、查询边界、事件分类、权限上下文、重建定位）
+- [admin-document.schema.json](admin-document.schema.json)：管理投影文档（`projection: "admin"`）
+- [reader-document.schema.json](reader-document.schema.json)：读者投影文档（`projection: "reader"`）
+- [fixtures/cases.json](fixtures/cases.json)：13 条共享用例（7 admin / 6 reader），每条钉住完整诊断
+
+契约背后的决策见 [ADR-030](../../docs/adr/ADR-030-search-projection-isolation.md)，
+上游冻结方向见 [ADR-005](../../docs/adr/ADR-005-search-projection.md) 与
+[最终设计决定](../../docs/design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)规则 9。
+
+## 交付边界
+
+本包**不**证明搜索已实现。以下内容全部未交付，由后续 Issue 承接：
+
+| 内容                   | 状态                     | 承接    |
+| ---------------------- | ------------------------ | ------- |
+| Meilisearch 索引写入   | 未交付（无消费者）       | P4-T002 |
+| 管理端搜索 HTTP 操作   | 未交付（合同未预置占位） | P4-T003 |
+| 读者端索引与激活切换   | 未交付                   | P4-T004 |
+| 读者端搜索 HTTP 与 UI  | 未交付                   | P4-T005 |
+| 指标口径与实现         | 未交付                   | P4-T006 |
+| 重建/重试/权限变更矩阵 | 未交付                   | P4-T007 |
+
+合同已冻结的运行时边界：`browserAccess.direct: false`（浏览器与静态渲染端只经
+Core 服务端入口，索引凭证 server-only）、两侧 `queryEntry.httpContract` 明确写为
+`not-delivered-in-p4-t001`。因此不能用本包或根 `validate-contracts` 通过来声称任何
+搜索行为可用。
+
+## 物理隔离
+
+| 维度        | 管理投影                                | 读者投影                                             |
+| ----------- | --------------------------------------- | ---------------------------------------------------- |
+| 索引 uid    | `docfabric_admin_v1`                    | `docfabric_reader_v1`                                |
+| 文档 Schema | `admin-document.schema.json`            | `reader-document.schema.json`                        |
+| 键命名空间  | `adm:`                                  | `rdr:`                                               |
+| 键内容      | `adm:<projectId>:<documentId>:<locale>` | `rdr:<siteId>:<publicationId>:<documentId>:<locale>` |
+| 真源        | Core 可访问业务内容                     | Site 的精确 Active Publication（Manifest V1）        |
+| 重建单元    | Project                                 | Site + Publication                                   |
+| 触发事件    | 内容/结构类 9 种 kind                   | 仅激活/回滚/停用 3 种 kind                           |
+
+两侧没有共享索引、共享文档形状或共享查询入口（`isolation.shared*` 全为 `false`，
+`crossIndexWrites: "forbidden"`）。`projection` 是精确判别器：把管理文档交给读者
+Schema 只会得到一条确定性诊断 `document declares projection 'admin' but is validated
+as 'reader'`，而不是一组互不相关的结构错误。
+
+## 管理投影
+
+`editorialState` 必须是四态之一：`draft`、`in_review`、`approved`、`archived`。
+正文文本代表编辑者当前正在编辑的内容（WorkingCopy，包括尚未提审的草稿），因此
+保存草稿即改变可检索文本。审批上下文精确且与数据库约束一致：
+
+- `in_review` 必须有 `reviewRevision`；
+- `approved` 必须有 `approvedRevision`；
+- `draft`/`archived` 两者可为 `null`（合同不额外发明状态机约束）。
+
+`documentKey` 内嵌 `projectId` 与 `documentId`，供查询期把命中行合成到 Core 有效权限
+（Space 授权 + Document 例外）。索引**不含** ACL、角色或权限快照：权限在查询期解析，
+撤权立即生效，陈旧索引永不授权。
+
+## 读者投影
+
+只接受来自精确 Active Publication 的 Manifest 条目：`publicationId`、`siteId`、
+`documentId`、精确 `revision`、`locale`/`actualLocale`/`localeFallback`、`title`、`route`、
+`audience` 与正文文本。不接受编校态、WorkingCopy 版本、Space 归属、Project 归属或
+任何权限字段——这些字段在读者文档里属未认领字段，直接失败。
+
+`localeFallback` 必须等于 `actualLocale !== locale`：回退结果不得呈现为已翻译，
+已翻译结果也不得声称回退（与 Publication Manifest 的告警语义一致）。
+
+## 事件分类（全量封闭）
+
+`manifest.json` 的 `eventClassification` 必须覆盖 Core Events V1 的**全部** 31 个
+target kind，且每个 kind 恰好一个归属：
+
+- `trigger`：触发该侧重索引（管理 9 种，读者 3 种，两侧不相交）；
+- `permission`：只改变查询期有效权限，**不**触发重索引（管理侧 3 种授权事件）；
+- `candidate`：候选态，永不使读者内容可检索（快照/构建/自动激活意向/预览/风险确认）；
+- `irrelevant`：与该投影无关。
+
+新增 Core 事件 kind 必须显式表态，否则校验失败。`permissions-update` 是 `permission`
+归属唯一允许的操作；其他非触发 kind 不得声明操作，防止消费方从未声明的操作反推触发。
+
+## 重建可定位性
+
+`rebuild.tables` 必须全部是冻结迁移中真实存在的表；表名漂移立即失败。两侧
+`neverReads` 交叉互斥：管理侧重建立不读 `publications`/`publication_builds`/
+`site_activation_heads`，读者侧重建不读 `document_working_copies`/`document_variants`/
+`document_revisions`。因此任何"重建顺手读错真源"的实现都会与合同冲突。
+
+## 校验
+
+[Node 检查](../../scripts/search-projection-contract.mjs) 用 Ajv strict/allErrors/ownProperties
+编译两份 Schema（关闭未知字段），再做跨字段补检：键内嵌身份等于正文、编校态与审批指针
+一致、Locale 回退自洽，以及三项合同级不变量（跨投影拒收、事件分类全量互斥、重建表真实存在）。
+校验不改输入，返回 verdict 与按 JSON Pointer 排序的 path/code/message。
+
+根 `pnpm validate-contracts` 真实执行该检查器；`pnpm test` 覆盖 17 条契约单测与共享用例矩阵，
+包括未注册 fixture 必须失败、边界值（revision 0 / `9007199254740992` / 非整数）、空标题与
+空正文的差异、以及输入不可变。fixture 数量与内容由显式清单拥有，不能被目录豁免绕过。
+
+本包不承诺与尚不存在的 Go 搜索投影 validator 等价；未来新增第二端须以同一共享用例
+比较完整输出（沿用 KDoc 双端矩阵的做法）。
+
+Schema 只证明结构与快照内部自洽。它不证明索引存在、不证明查询已实现、不证明权限已生效，
+也不证明任何计数不泄露——那些必须由 P4-T003/T005 的真实集成运行证明。
+
+V1 关闭未知字段。改变必需字段、键语义或接受集合须显式版本化并同步消费者与用例，
+不默默放宽验证。数据模型变更需要新增 Schema 版本，不允许就地修改 V1。

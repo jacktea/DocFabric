@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/search-projection/v1/admin-document.schema.json",
+  "title": "DocFabric Admin Search Projection Document V1",
+  "description": "One administrative search projection document. Projects Core accessible content in every editorial state; carries no publication binding, no reader route and no permission decision. Closed object: unknown fields fail.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "projection",
+    "documentKey",
+    "kind",
+    "projectId",
+    "spaceId",
+    "documentId",
+    "locale",
+    "editorialState",
+    "workingCopyVersion",
+    "approvedRevision",
+    "reviewRevision",
+    "title",
+    "bodyText",
+    "audience",
+    "applicableProductVersionIds",
+    "ownerUserId",
+    "updatedAt"
+  ],
+  "properties": {
+    "schema": {
+      "const": "search-projection"
+    },
+    "version": {
+      "const": 1
+    },
+    "projection": {
+      "const": "admin"
+    },
+    "documentKey": {
+      "type": "string",
+      "pattern": "^adm:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "kind": {
+      "const": "document"
+    },
+    "projectId": {
+      "$ref": "#/$defs/id"
+    },
+    "spaceId": {
+      "$ref": "#/$defs/id"
+    },
+    "documentId": {
+      "$ref": "#/$defs/id"
+    },
+    "locale": {
+      "$ref": "#/$defs/locale"
+    },
+    "editorialState": {
+      "enum": ["draft", "in_review", "approved", "archived"]
+    },
+    "workingCopyVersion": {
+      "$ref": "#/$defs/token"
+    },
+    "approvedRevision": {
+      "$ref": "#/$defs/nullableRevision"
+    },
+    "reviewRevision": {
+      "$ref": "#/$defs/nullableRevision"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "bodyText": {
+      "type": "string"
+    },
+    "audience": {
+      "$ref": "#/$defs/audience"
+    },
+    "applicableProductVersionIds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "ownerUserId": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "updatedAt": {
+      "$ref": "#/$defs/time"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "token": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "nullableRevision": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/revision"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "audience": {
+      "enum": ["Public", "Customer", "Partner", "Internal", "Private"]
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+    }
+  }
+}

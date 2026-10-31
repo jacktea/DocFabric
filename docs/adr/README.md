@@ -75,7 +75,7 @@ is Accepted for P1-T008; runtime acceptance and review remain in its Issue evide
 | 6 构建/激活分离；事前勾选且成功无告警才自动激活                                | [003](ADR-003-publication-manifest.md)、[007](ADR-007-renderer-isolation.md)                                                                      | Phase 3 实测原子激活与历史成功制品回滚；不重建历史          |
 | 7 Project / Space 归档冻结写入/新构建；线上保留；停站显式执行                  | [002](ADR-002-modular-monolith.md)、[003](ADR-003-publication-manifest.md)、[008](ADR-008-openapi-first.md)                                       | Phase 1 写入限制、Phase 3 排除归档 Space 并提示及独立停用   |
 | 8 默认产品版本仅初始化未来新建 Document / FAQ / Site                           | [003](ADR-003-publication-manifest.md)、[004](ADR-004-working-copy-revision.md)、[008](ADR-008-openapi-first.md)                                  | Phase 1 / 2 / 3；不改既有适用版本、Site 来源与快照          |
-| 9 管理全状态按权搜索；Reader 仅当前 Site Active Publication；索引/查询物理隔离 | [005](ADR-005-search-projection.md)、[007](ADR-007-renderer-isolation.md)、[008](ADR-008-openapi-first.md)                                        | Phase 4；权限过滤覆盖标题/摘要/计数，拒绝路径不得泄露       |
+| 9 管理全状态按权搜索；Reader 仅当前 Site Active Publication；索引/查询物理隔离 | [005](ADR-005-search-projection.md)、[030](ADR-030-search-projection-isolation.md)、[007](ADR-007-renderer-isolation.md)、[008](ADR-008-openapi-first.md) | Phase 4；权限过滤覆盖标题/摘要/计数，拒绝路径不得泄露       |
 | 10 PV / UV / 无结果率 / 有帮助率及 90 天明细、日聚合长期保留                   | [005](ADR-005-search-projection.md)                                                                                                               | Phase 4 基础搜索统计沿用口径；完整 Analytics 在 Phase 8     |
 
 父计划额外要求：[001](ADR-001-kdoc-stable-contract.md) / [003](ADR-003-publication-manifest.md)明确 FAQ / API 的 Project 独立来源；[004](ADR-004-working-copy-revision.md)明确保存不生成 Revision、精确提审、批准不发布；[006](ADR-006-optimistic-editing.md)明确同文档/同批准基准冲突、保留输入、重新加载前二次确认、不新增 Branch；[002](ADR-002-modular-monolith.md) / [008](ADR-008-openapi-first.md)明确 Project / Space / Document 基础授权、继承/例外和归档边界。
@@ -119,3 +119,4 @@ Follow-ups
 - [ADR-027 — Publication history and retained artifact rollback](ADR-027-publication-history-rollback.md) — P3-T009 / OpenAPI 0.21.0 / forward 0025.
 - [ADR-028 — 公开 Reader 读取接口与静态渲染边界](ADR-028-public-reader-serving.md) — P3-T010 / OpenAPI 0.22.0 / 无新迁移。
 - [ADR-029 — 站点显式停用与归档读者边界](ADR-029-site-deactivation-archive-reader.md) — P3-T012 / OpenAPI 0.23.0 / forward 0026。
+- [ADR-030 — 隔离的管理/读者搜索投影边界](ADR-030-search-projection-isolation.md) — P4-T001 / 无 OpenAPI、无迁移、无事件变更。

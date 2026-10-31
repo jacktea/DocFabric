@@ -1,0 +1,21 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "admin",
+  "documentKey": "adm:airplm:user-guide:en",
+  "kind": "document",
+  "projectId": "airplm",
+  "spaceId": "airplm-guides",
+  "documentId": "user-guide",
+  "locale": "en",
+  "editorialState": "approved",
+  "workingCopyVersion": "wc_7d0e55aa12",
+  "approvedRevision": 6,
+  "reviewRevision": null,
+  "title": "User Guide",
+  "bodyText": "Reference for every AirPLM screen and permission.",
+  "audience": "Partner",
+  "applicableProductVersionIds": ["airplm-v1", "airplm-v2"],
+  "ownerUserId": null,
+  "updatedAt": "2026-10-30T23:59:59.999999Z"
+}

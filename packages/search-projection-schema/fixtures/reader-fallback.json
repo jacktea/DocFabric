@@ -1,0 +1,18 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "reader",
+  "documentKey": "rdr:airplm-help-center:airplm-v1-fallback:create-user:zh-CN",
+  "kind": "document",
+  "siteId": "airplm-help-center",
+  "publicationId": "airplm-v1-fallback",
+  "documentId": "create-user",
+  "revision": 3,
+  "locale": "zh-CN",
+  "localeFallback": true,
+  "title": "Create a user",
+  "bodyText": "Create a user in the AirPLM administration console.",
+  "route": "/zh-CN/v1/create-user",
+  "audience": "Public",
+  "actualLocale": "en"
+}
