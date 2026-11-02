@@ -154,6 +154,13 @@
       "path": "phase-2/README.md#p2-e06"
     },
     {
+      "id": "P2-E07",
+      "phase": 2,
+      "title": "Editor capability absorption from air-editor — batch 1, zero contract change (2026-11-02 user request)",
+      "issue_ids": ["P2-T024", "P2-T025", "P2-T026", "P2-T027", "P2-T028"],
+      "path": "phase-2/README.md#p2-e07"
+    },
+    {
       "id": "P3-E01",
       "phase": 3,
       "title": "Site Configuration & Resolution",
@@ -970,6 +977,66 @@
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T023.md"
+    },
+    {
+      "id": "P2-T024",
+      "phase": 2,
+      "epic": "P2-E07",
+      "title": "表格编辑增强（行列操作/表头切换/CellSelection/表格气泡菜单）",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": ["P2-T005", "P2-T021"],
+      "owner": "ZCode (GLM-5.3-Flash)",
+      "review": "pending",
+      "path": "phase-2/P2-T024.md"
+    },
+    {
+      "id": "P2-T025",
+      "phase": 2,
+      "epic": "P2-E07",
+      "title": "图片处理优化（编辑器内直传/预览/懒加载/替换版本）",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": ["P2-T005", "P2-T009", "P2-T017"],
+      "owner": "ZCode (GLM-5.3-Flash)",
+      "review": "pending",
+      "path": "phase-2/P2-T025.md"
+    },
+    {
+      "id": "P2-T026",
+      "phase": 2,
+      "epic": "P2-E07",
+      "title": "附件块 UI（文件卡片/下载/插入入口）",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": ["P2-T005", "P2-T009"],
+      "owner": "ZCode (GLM-5.3-Flash)",
+      "review": "pending",
+      "path": "phase-2/P2-T026.md"
+    },
+    {
+      "id": "P2-T027",
+      "phase": 2,
+      "epic": "P2-E07",
+      "title": "块拖拽排序（手柄拖拽 + 内部 NodeRangeSelection 多块移动）",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": ["P2-T005", "P2-T021"],
+      "owner": "ZCode (GLM-5.3-Flash)",
+      "review": "pending",
+      "path": "phase-2/P2-T027.md"
+    },
+    {
+      "id": "P2-T028",
+      "phase": 2,
+      "epic": "P2-E07",
+      "title": "斜杠插入面板 + 上下文气泡菜单（text/link/table/image）",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": ["P2-T021", "P2-T024", "P2-T025", "P2-T026"],
+      "owner": "ZCode (GLM-5.3-Flash)",
+      "review": "pending",
+      "path": "phase-2/P2-T028.md"
     },
     {
       "id": "P3-T001",

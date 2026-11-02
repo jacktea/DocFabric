@@ -63,6 +63,20 @@ Post-gate UX Remediation II (2026-10-24 user field report)
 - [P2-T022 — 修订全文只读查看](P2-T022.md)
 - [P2-T023 — 审阅页返回按钮双箭头修复](P2-T023.md)
 
+## P2-E07
+
+Editor capability absorption from air-editor — batch 1, zero contract change (2026-11-02 user request)
+
+2026-11-02 用户要求分析 `/Users/xiaogang/gitea/air-editor`（基于 Tiptap 3 的独立编辑器库）并把其编辑器能力吸收进 DocFabric。分析结论：KDoc block 种类已比 air-editor 丰富，缺口主要在交互层。本批次只做**零契约变更**的纯编辑器 UI/交互层；涉及 KDoc Schema 扩展的能力（图片尺寸/对齐、文字颜色/字号/缩进、表格合并/列宽/单元格底色）留待 P2-E08 第二批，命名锚点/图片热区暂缓，画板因依赖私有库 `@drawing-board/designer` 舍弃，Word/Markdown 导入导出另立后续批次。
+
+**对冻结基线的显式扩展（2026-10-17 拍板基线之外，用户 2026-11-02 授权）**：编辑器支持图片直传（粘贴/拖入/按钮 → `createAsset` → 插入引用），素材库选取入口保留；`docs/design/screens/document-editor-v2.md` 的"插入图片走素材库选取"据此扩展。
+
+- [P2-T024 — 表格编辑增强](P2-T024.md)
+- [P2-T025 — 图片处理优化](P2-T025.md)
+- [P2-T026 — 附件块 UI](P2-T026.md)
+- [P2-T027 — 块拖拽排序](P2-T027.md)
+- [P2-T028 — 斜杠插入面板 + 上下文气泡菜单](P2-T028.md)
+
 ## Exit
 
 [P2-EXIT](../GATES.md#p2-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。
