@@ -10,6 +10,20 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { undo, redo } from "@tiptap/pm/history";
+import {
+  tableMetrics,
+  insertTableRowAbove,
+  insertTableRowBelow,
+  insertTableColumnBefore,
+  insertTableColumnAfter,
+  deleteTableRow,
+  deleteTableColumn,
+  removeTable,
+  toggleTableHeaderRow,
+  moveTableRowUp,
+  moveTableRowDown,
+  type EditorCommand,
+} from "../../editor/tableCommands.ts";
 import { EditorSession } from "../../editor/editorSession.ts";
 import {
   createEditorExtensions,
@@ -1807,37 +1821,97 @@ function EditorWorkspace({
                     </select>
                   </label>
                 )}
-                {editor.isActive("table") && (
-                  <button
-                    className={actionClass}
-                    onClick={() => {
-                      const { $from } = editor.state.selection;
-                      for (let depth = $from.depth; depth > 0; depth--) {
-                        const table = $from.node(depth);
-                        if (table.type.name !== "table") continue;
-                        const cols = table.lastChild!.childCount;
-                        const template = blockContent("table").content![0];
-                        template.content = Array.from({ length: cols }, () => ({
-                          type: "tableCell",
-                          attrs: { id: newBlockId() },
-                          content: [
-                            { type: "paragraph", attrs: { id: newBlockId() } },
-                          ],
-                        }));
-                        editor.view.dispatch(
-                          editor.state.tr.insert(
-                            $from.before(depth) + table.nodeSize - 1,
-                            editor.schema.nodeFromJSON(template),
-                          ),
-                        );
-                        editor.commands.focus();
-                        break;
-                      }
-                    }}
-                  >
-                    表格：添加行
-                  </button>
-                )}
+                {editor.isActive("table") &&
+                  (() => {
+                    // P2-T024: 表格结构工具栏（吸收 air-editor TableMenu 能力
+                    // 子集）。命令基座 @tiptap/pm/tables；行列数下限守护在
+                    // tableCommands 内（单行/单列删除返回 false → 按钮禁用）。
+                    const metrics = tableMetrics(editor.state);
+                    const run = (command: EditorCommand) => {
+                      if (command(editor)) editor.commands.focus();
+                    };
+                    return (
+                      <div
+                        className="flex items-center space-x-1.5"
+                        role="group"
+                        aria-label="表格操作"
+                        data-testid="table-toolbar"
+                      >
+                        <button
+                          className={actionClass}
+                          title="在上方插入行"
+                          onClick={() => run(insertTableRowAbove)}
+                        >
+                          ↑行
+                        </button>
+                        <button
+                          className={actionClass}
+                          title="在下方插入行"
+                          onClick={() => run(insertTableRowBelow)}
+                        >
+                          ↓行
+                        </button>
+                        <button
+                          className={actionClass}
+                          title="在左侧插入列"
+                          onClick={() => run(insertTableColumnBefore)}
+                        >
+                          ←列
+                        </button>
+                        <button
+                          className={actionClass}
+                          title="在右侧插入列"
+                          onClick={() => run(insertTableColumnAfter)}
+                        >
+                          →列
+                        </button>
+                        <button
+                          className={actionClass}
+                          title="上移当前行"
+                          onClick={() => run(moveTableRowUp)}
+                        >
+                          行上移
+                        </button>
+                        <button
+                          className={actionClass}
+                          title="下移当前行"
+                          onClick={() => run(moveTableRowDown)}
+                        >
+                          行下移
+                        </button>
+                        <button
+                          className={actionClass}
+                          title="删除当前行"
+                          disabled={!metrics || metrics.rows <= 1}
+                          onClick={() => run(deleteTableRow)}
+                        >
+                          删行
+                        </button>
+                        <button
+                          className={actionClass}
+                          title="删除当前列"
+                          disabled={!metrics || metrics.cols <= 1}
+                          onClick={() => run(deleteTableColumn)}
+                        >
+                          删列
+                        </button>
+                        <button
+                          className={actionClass}
+                          title="切换首行表头（tableCell ↔ tableHeader）"
+                          onClick={() => run(toggleTableHeaderRow)}
+                        >
+                          {metrics?.headerRow ? "取消表头行" : "设为表头行"}
+                        </button>
+                        <button
+                          className={`${actionClass} editor-danger`}
+                          title="删除整个表格"
+                          onClick={() => run(removeTable)}
+                        >
+                          删表
+                        </button>
+                      </div>
+                    );
+                  })()}
                 {editor.isActive("callout") && (
                   <label className="text-xs">
                     提示类型{" "}

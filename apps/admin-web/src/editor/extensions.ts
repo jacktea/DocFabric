@@ -16,6 +16,12 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { ImageNodeView } from "./imageNodeView.ts";
 import { TaskItemNodeView } from "./taskItem.ts";
 import { blockHighlightPlugin } from "./blockHighlight.ts";
+import {
+  tableEditingPlugin,
+  nextCell,
+  isInTableContext,
+  insertTableRowBelow,
+} from "./tableCommands.ts";
 import type { ImageDisplayRef } from "./imageDisplay.ts";
 
 export const newBlockId = () => `b-${crypto.randomUUID()}`;
@@ -31,6 +37,17 @@ export const leaves: Record<string, string[]> = {
   documentRef: ["documentId", "blockId"],
   apiRef: ["apiDefinitionId", "operationId"],
   embed: ["provider", "resourceId"],
+};
+// P2-T024: prosemirror-tables 1.8.5 的 computeMap/findWidth 直接读取
+// cellNode.attrs.colspan/rowspan（缺省时 TableMap 全零，所有命令失灵），故
+// 编辑器 schema 需给单元格携带这三个 display-only 属性。它们不属于 KDoc V1
+// 合同：editorJSON() 在保存边界把等于默认值的实例剥掉；一旦出现非默认值
+// （合并单元格等，属 P2-E08 契约扩展），JSON 原样进入适配器 → fail-closed
+// 报 unexpected_property，合同防线不破。
+const displayOnlyCellAttrs: Record<string, unknown> = {
+  colspan: 1,
+  rowspan: 1,
+  colwidth: null,
 };
 const containers: Record<
   string,
@@ -67,8 +84,18 @@ const containers: Record<
   },
   table: { content: "tableRow+", tag: "table" },
   tableRow: { content: "(tableCell | tableHeader)+", tag: "tr" },
-  tableCell: { content: "block+", tag: "td" },
-  tableHeader: { content: "block+", tag: "th" },
+  tableCell: {
+    content: "block+",
+    tag: "td",
+    attrs: ["colspan", "rowspan", "colwidth"],
+    defaults: displayOnlyCellAttrs,
+  },
+  tableHeader: {
+    content: "block+",
+    tag: "th",
+    attrs: ["colspan", "rowspan", "colwidth"],
+    defaults: displayOnlyCellAttrs,
+  },
   callout: {
     content: "block+",
     tag: "aside",
@@ -100,6 +127,18 @@ const internal = new Set([
   "step",
   "tab",
 ]);
+// P2-T024: prosemirror-tables（@tiptap/pm/tables）按 node.type.spec.tableRole
+// 识别表格节点。其 1.8.5 版的角色词汇是 table/row/cell/header_cell（见其
+// tableNodes 生成器与 cellWrapping/toggleHeader 的判定），与旧版的 "header"
+// 不同；getSchema 构建节点 spec 时只接受白名单字段，tableRole 必须经
+// extendNodeSchema 钩子注入（官方 extension-table 的同款机制）——缺了它全部
+// 表格命令静默失灵。
+const tableRoles: Record<string, string> = {
+  table: "table",
+  tableRow: "row",
+  tableCell: "cell",
+  tableHeader: "header_cell",
+};
 
 // Explicit KDoc names/attributes. No HTML importer or generic HTML node is registered.
 // image 可选携带显示期解析上下文（P2-T017 NodeView）；其余叶子保持文本卡。
@@ -109,6 +148,10 @@ const internal = new Set([
  */
 export const editorStatePlugins = () => [
   history(),
+  // P2-T024: prosemirror-tables 编辑插件 —— cell 选区（CellSelection）鼠标
+  // 行为、fixTables（结构操作后表格不变量自愈）。不含 columnResizing：KDoc
+  // 无 colwidth 属性，列宽持久化属 P2-E08 契约扩展。
+  tableEditingPlugin(),
   // P2-T021: the block-link flash is a node decoration in the editor state,
   // so ProseMirror redraws re-apply it instead of wiping a DOM class.
   blockHighlightPlugin(),
@@ -154,6 +197,15 @@ export const editorStatePlugins = () => [
 export const createEditorExtensions = (imageDisplay?: ImageDisplayRef) => [
   Node.create({ name: "doc", topNode: true, content: "block*" }),
   Node.create({ name: "text", group: "inline" }),
+  // P2-T024: prosemirror-tables 节点角色注入——getSchema 的白名单机制不认
+  // tableRole 字段，必须经 extendNodeSchema 钩子进 spec（见上方 tableRoles 注）。
+  Extension.create({
+    name: "tableNodeRoles",
+    extendNodeSchema: (extension) => {
+      const role = tableRoles[(extension as { name: string }).name];
+      return role ? { tableRole: role } : {};
+    },
+  }),
   Node.create({
     name: "hardBreak",
     group: "inline",
@@ -311,7 +363,14 @@ export const createEditorExtensions = (imageDisplay?: ImageDisplayRef) => [
           sinkListItem(this.editor.schema.nodes.taskItem)(
             this.editor.state,
             this.editor.view.dispatch,
-          ),
+          ) ||
+          // P2-T024: 列表 sink 之后的表格兜底——光标在单元格内时 Tab 跳到
+          // 下一单元格；末格时先追加一行（官方 extension-table 的同款 UX）
+          // 再跳入新行首格。列表优先级更高（单元格内可嵌列表）。
+          (isInTableContext(this.editor.state) &&
+            (nextCell(1)(this.editor.state, this.editor.view.dispatch) ||
+              (insertTableRowBelow(this.editor) &&
+                nextCell(1)(this.editor.state, this.editor.view.dispatch)))),
         "Shift-Tab": () =>
           liftListItem(this.editor.schema.nodes.listItem)(
             this.editor.state,
@@ -320,7 +379,9 @@ export const createEditorExtensions = (imageDisplay?: ImageDisplayRef) => [
           liftListItem(this.editor.schema.nodes.taskItem)(
             this.editor.state,
             this.editor.view.dispatch,
-          ),
+          ) ||
+          (isInTableContext(this.editor.state) &&
+            nextCell(-1)(this.editor.state, this.editor.view.dispatch)),
       };
     },
     addProseMirrorPlugins: () => editorStatePlugins(),
@@ -330,8 +391,32 @@ export const createEditorExtensions = (imageDisplay?: ImageDisplayRef) => [
 /** 无显示期上下文的扩展集（叶子保持文本卡；测试/离线路径使用）。 */
 export const editorExtensions = createEditorExtensions();
 
+/**
+ * 编辑器 JSON → KDoc 送检 JSON 的唯一保存边界（autosave/手动保存/提审都走
+ * 这里）。剥离单元格的 display-only 属性（prosemirror-tables 需要、KDoc V1
+ * 不允许）：等于默认值时移除，非默认值原样保留交给适配器 fail-closed——
+ * 编辑器 schema 永不单方面放宽合同。
+ */
+const stripDisplayOnlyAttrs = (value: JSONContent): JSONContent => {
+  if (Array.isArray(value.content))
+    value.content = value.content.map(stripDisplayOnlyAttrs);
+  if (
+    (value.type === "tableCell" || value.type === "tableHeader") &&
+    value.attrs
+  ) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.colspan === displayOnlyCellAttrs.colspan) delete attrs.colspan;
+    if (attrs.rowspan === displayOnlyCellAttrs.rowspan) delete attrs.rowspan;
+    if (attrs.colwidth === displayOnlyCellAttrs.colwidth) delete attrs.colwidth;
+    value.attrs = attrs;
+  }
+  return value;
+};
+/** 保存边界：任意编辑器形态 JSON（state.doc.toJSON() 等）→ KDoc 送检 JSON。 */
+export const toKdocInput = (json: JSONContent) =>
+  stripDisplayOnlyAttrs(JSON.parse(JSON.stringify(json)) as JSONContent);
 export const editorJSON = (editor: Editor) =>
-  JSON.parse(JSON.stringify(editor.getJSON()));
+  toKdocInput(editor.getJSON() as JSONContent);
 export function contentForEditor(content: JSONContent): JSONContent {
   return content.content?.length
     ? content
