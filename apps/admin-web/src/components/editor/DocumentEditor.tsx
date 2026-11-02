@@ -46,6 +46,11 @@ import {
 } from "../../editor/attachmentDisplay.ts";
 import type { AttachmentActions } from "../../editor/attachmentNodeView.ts";
 import {
+  beginBlockDrag,
+  dragBlockRange,
+  endBlockDrag,
+} from "../../editor/dragReorder.ts";
+import {
   convertBlock,
   isConvertibleBlock,
   type BlockConvertTarget,
@@ -1971,8 +1976,28 @@ function EditorWorkspace({
                 </button>
                 <button
                   type="button"
-                  aria-label="块菜单"
+                  aria-label="块菜单（拖拽移动块）"
                   aria-expanded={menu === "block"}
+                  // P2-T027: 手柄拖拽排序——点击仍弹块菜单（冻结交互不变），
+                  // 拖动进入原生 DnD：载荷经 dragReorder 挂到 view.dragging，
+                  // 由 PM 原生 drop 处理移动（单事务，块 ID 随节点保留）。
+                  // 菜单打开时 handleBlock 为 null（上方计算），拖拽天然互斥。
+                  draggable
+                  onDragStart={(e) => {
+                    const range = dragBlockRange(
+                      editor.state.doc,
+                      editor.state.selection.from,
+                      editor.state.selection.to,
+                      handleBlock.pos,
+                    );
+                    if (!range) {
+                      e.preventDefault();
+                      return;
+                    }
+                    if (!beginBlockDrag(editor, range, e.nativeEvent))
+                      e.preventDefault();
+                  }}
+                  onDragEnd={() => endBlockDrag(editor)}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() =>
                     menu === "block"

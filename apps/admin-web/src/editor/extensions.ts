@@ -209,9 +209,13 @@ export const editorStatePlugins = (hooks: EditorHostHooks = {}) => [
         return true;
       },
       handleDrop: (view, event) => {
+        // P2-T027: 内部块拖拽（view.dragging 仅由 dragReorder 的手柄拖拽
+        // 挂载）交还 PM 原生 drop 处理——同一事务 delete+insert，块 ID 随
+        // 节点对象保留。view.dragging 为空的任何来源（外部文件、外部元素、
+        // 外部文本）仍走下方规则，安全边界不变。
+        if (view.dragging) return false;
         // P2-T025: 外部图片文件拖入——光标锚到落点后直传（插入位置与拖放
-        // 手势一致）；其余拖放（内部来源/外部元素）保持一律阻断，块拖拽
-        // 排序在 T027 单独放行。
+        // 手势一致）；其余拖放（外部元素/文本）保持一律阻断。
         const files = event.dataTransfer?.files;
         if (files && files.length > 0 && imageFilesOf(files).length > 0) {
           event.preventDefault();
