@@ -6,6 +6,8 @@ import {
   type Editor,
 } from "@tiptap/core";
 import { Plugin, TextSelection } from "@tiptap/pm/state";
+import * as transformModule from "@tiptap/pm/transform";
+import type { BlockDragPayload } from "./dragReorder.ts";
 import { history, undo, redo } from "@tiptap/pm/history";
 import {
   splitListItem,
@@ -208,12 +210,35 @@ export const editorStatePlugins = (hooks: EditorHostHooks = {}) => [
         if (text) view.dispatch(view.state.tr.insertText(text));
         return true;
       },
-      handleDrop: (view, event) => {
+      handleDrop: (view, event, sliceFromPm, move) => {
         // P2-T027: 内部块拖拽（view.dragging 仅由 dragReorder 的手柄拖拽
-        // 挂载）交还 PM 原生 drop 处理——同一事务 delete+insert，块 ID 随
-        // 节点对象保留。view.dragging 为空的任何来源（外部文件、外部元素、
-        // 外部文本）仍走下方规则，安全边界不变。
-        if (view.dragging) return false;
+        // 挂载）由这里自行执行移动——PM 原生 move 分支是 deleteSelection()
+        // （面向"拖选区"语义），对自挂的块 slice 会删错范围。同一事务
+        // delete 源范围 + insert 载荷 slice，块 ID 随节点对象保留。
+        const dragging = view.dragging as BlockDragPayload | null;
+        if (dragging && dragging.from !== undefined) {
+          view.dragging = null;
+          const drop = view.posAtCoords({
+            left: event.clientX,
+            top: event.clientY,
+          });
+          if (!drop) return false;
+          const dropPoint = transformModule.dropPoint(
+            view.state.doc,
+            drop.pos,
+            dragging.slice,
+          );
+          // 落点不合法（拖回自身区间等）：取消本次移动，回到拖拽前状态。
+          if (dropPoint === null) return true;
+          const tr = view.state.tr;
+          tr.delete(dragging.from, dragging.to);
+          const mapped = tr.mapping.map(dropPoint);
+          tr.replace(mapped, mapped, dragging.slice);
+          view.dispatch(tr.scrollIntoView());
+          return true;
+        }
+        void sliceFromPm;
+        void move;
         // P2-T025: 外部图片文件拖入——光标锚到落点后直传（插入位置与拖放
         // 手势一致）；其余拖放（外部元素/文本）保持一律阻断。
         const files = event.dataTransfer?.files;

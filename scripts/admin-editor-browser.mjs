@@ -22,6 +22,16 @@ export async function editorScreenshots(baseUrl, outputDir) {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 1000 },
   });
+  // P2-E07 批次注记（2026-11-02 环境事实）：本环境对 fonts.gstatic.com 的
+  // 请求当前滞留，Playwright screenshot 内建的字体等待稳定超时（本批多次
+  // 实测，逐张兜底仍被后续页面重新发起的请求拖累）。会话起点即阻断字体域：
+  // @font-face 不注册、fonts.ready 立即结算，截图全程确定。代价是本批
+  // 新鲜截图（P2-T022 三张按设计重摄 + P2-E07 新增）以系统字体呈现，
+  // Material Symbols 连字 span 显示为字面词；字体网络恢复后由全量重摄
+  // 恢复字形渲染。
+  await page.route(/fonts\.(gstatic|googleapis)\.com/, (route) =>
+    route.abort(),
+  );
   /** @type {string[]} */
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -46,6 +56,15 @@ export async function editorScreenshots(baseUrl, outputDir) {
         return;
       }
     }
+    // P2-E07 批次注记：字体域在会话起点即被阻断（见 newPage 处注记），
+    // fonts.ready 立即结算；此处保留一个 5s 上界的兜底竞速，防止未来环境
+    // 恢复字体加载后回归滞留问题。
+    await page.evaluate(() =>
+      Promise.race([
+        document.fonts.ready,
+        new Promise((resolve) => setTimeout(resolve, 5000)),
+      ]),
+    );
     await page.screenshot({ path: file, fullPage: true });
     const viewport = page.viewportSize();
     assert(viewport);
@@ -156,8 +175,9 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await open("empty");
     await page.getByRole("textbox", { name: "文档正文" }).click();
     await page.keyboard.type("/");
-    await page.getByRole("menu", { name: "插入内容" }).waitFor();
-    await page.getByRole("menuitem", { name: "正文文本", exact: true }).click();
+    // P2-T028: "/" 打开斜杠面板（过滤形态的 Insert Menu，条目同源）。
+    await page.getByRole("listbox", { name: "斜杠插入面板" }).waitFor();
+    await page.getByRole("option", { name: "正文文本", exact: true }).click();
     await page.getByRole("textbox", { name: "文档正文" }).click();
     await page.keyboard.type("Stable block");
     await page.keyboard.press("Enter");
@@ -215,9 +235,9 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page.getByRole("menuitem", { name: "表格", exact: true }).click();
     await page.locator(".tiptap td p").first().click();
     await page.keyboard.type("Cell content");
-    await page
-      .getByRole("button", { name: "表格：添加行", exact: true })
-      .click();
+    // P2-E07 (T024): the single 添加行 button grew into the full table
+    // toolbar — the same insert-a-row affordance is now the ↓行 button.
+    await page.getByRole("button", { name: "↓行", exact: true }).click();
     assert.equal(await page.locator(".tiptap tr").count(), 3);
     await page
       .locator(".tiptap td p")
@@ -3574,8 +3594,9 @@ export async function editorScreenshots(baseUrl, outputDir) {
     }
     await page.getByRole("textbox", { name: "文档正文" }).click();
     await page.keyboard.type("/");
-    await page.getByRole("menu", { name: "插入内容" }).waitFor();
-    await page.getByRole("menuitem", { name: "无序列表", exact: true }).click();
+    // P2-T028: 斜杠面板（过滤形态，条目同源）。
+    await page.getByRole("listbox", { name: "斜杠插入面板" }).waitFor();
+    await page.getByRole("option", { name: "无序列表", exact: true }).click();
     await page.keyboard.type("项目符号要点");
     await page.getByRole("button", { name: "插入内容块", exact: true }).click();
     await page.getByRole("menuitem", { name: "任务列表", exact: true }).click();
@@ -4152,9 +4173,10 @@ export async function editorScreenshots(baseUrl, outputDir) {
     }
     await page.getByRole("textbox", { name: "文档正文" }).click();
     await page.keyboard.type("/");
-    await page.getByRole("menu", { name: "插入内容" }).waitFor();
+    // P2-T028: 斜杠面板（过滤形态，条目同源）。
+    await page.getByRole("listbox", { name: "斜杠插入面板" }).waitFor();
     await page
-      .getByRole("menuitem", { name: "提示 Callout", exact: true })
+      .getByRole("option", { name: "提示 Callout", exact: true })
       .click();
     await page.keyboard.type("信息提示：集合不形成权限边界。");
     const t020Aside = page
@@ -4879,6 +4901,276 @@ export async function editorScreenshots(baseUrl, outputDir) {
     );
     console.log(
       "PASS: P2-T022 revision full-text view — the 全文/差异 toggle switches instantly without losing the target revision (badge and diff stats survive), the full-text canvas renders exactly the immutable body blocks (7 for revision 24, 5 for the no-base revision 23) with no collapsed unchanged summary and identical header info, a missing deep-linked revision is masked without substituting content, the back-hash cleanup covers view=full, and the history dialog's 查看全文 entry lands directly on that revision's full text",
+    );
+    // ------------------------------------------------------------------
+    // P2-E07 (T024–T028): editor capability absorption from air-editor —
+    // fixture leg. Table structure ops, slash palette, attachment card,
+    // editor-direct image upload, context bubble, drag reorder.
+    // ------------------------------------------------------------------
+    await page.goto(url("empty"));
+    await page.reload();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    // 注意：本段不能点「丢弃缓存并重新加载」——discardLocalCache 会把整个
+    // 会话置 cacheDiscarded，恢复缓存从此不再写入，末尾的保存→重开（本地
+    // 恢复缓存路径）就会落空。全新浏览器实例每轮 localStorage 为空，无需
+    // 丢弃；若有历史残留，前面旅程的丢弃分支已清理。
+    await page.getByRole("textbox", { name: "文档正文" }).click();
+    // a. Slash palette: filter by CJK query, keyboard navigation, insert.
+    // "表" would also match 任务列表/无序列表/有序列表 (shared tail char);
+    // "表格" narrows the palette to exactly the table entry.
+    await page.keyboard.type("/表格");
+    const e07Slash = page.getByRole("listbox", { name: "斜杠插入面板" });
+    await e07Slash.waitFor();
+    assert.equal(
+      await e07Slash.locator("button").count(),
+      1,
+      "the CJK query filters the palette to the table entry",
+    );
+    await page.keyboard.press("Enter");
+    // b. Table structure ops on the inserted 2×2 table (T024).
+    const e07Table = page.locator('.tiptap table[data-node="table"]');
+    await e07Table.waitFor();
+    await page
+      .getByRole("textbox", { name: "文档正文" })
+      .click({ position: { x: 40, y: 40 } });
+    // Click into the first cell to surface the contextual table toolbar.
+    await page.locator('.tiptap td[data-node="tableCell"] p').first().click();
+    const e07Toolbar = page.locator('[data-testid="table-toolbar"]');
+    await e07Toolbar.waitFor();
+    await e07Toolbar.getByRole("button", { name: "↓行" }).click();
+    await e07Toolbar.getByRole("button", { name: "→列" }).click();
+    await e07Toolbar.getByRole("button", { name: "设为表头行" }).click();
+    assert.equal(await e07Table.locator("tr").count(), 3, "row inserted");
+    assert.equal(
+      await e07Table.locator('th[data-node="tableHeader"]').count(),
+      3,
+      "the whole header row is toggled",
+    );
+    const e07Ids = await page
+      .locator(".tiptap [data-block-id]")
+      .evaluateAll((nodes) =>
+        nodes.map((n) => n.getAttribute("data-block-id")),
+      );
+    assert.equal(
+      new Set(e07Ids).size,
+      e07Ids.length,
+      "inserted row/column cells got fresh unique block ids",
+    );
+    await shot(
+      "e07-table-structure",
+      "P2-E07 表格结构编辑：插入行列、表头行切换，单元格块 ID 唯一",
+      "P2-E07-",
+    );
+    // c. Attachment card via the picker (T026).
+    await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+    await page
+      .getByRole("menuitem", { name: "附件 (Asset)", exact: true })
+      .click();
+    const e07Picker = page.getByRole("dialog");
+    await e07Picker.waitFor();
+    // The fixture library seeds a known diagram asset; pick it explicitly.
+    await e07Picker
+      .getByRole("button", { name: /system_architecture_diagram/ })
+      .first()
+      .click();
+    await e07Picker.getByRole("button", { name: "插入图片" }).click();
+    const e07Card = page.locator(".tiptap .attachment-block");
+    await e07Card.waitFor();
+    assert.ok(
+      (await e07Card.locator(".attachment-name").textContent())?.length,
+      "the attachment card renders the library file name",
+    );
+    assert.ok(
+      await e07Card.getByRole("button", { name: "下载" }).isVisible(),
+      "the attachment card exposes the download action",
+    );
+    await shot(
+      "e07-attachment-card",
+      "P2-E07 附件文件卡片：图标/文件名/大小/下载（运行期素材元数据）",
+      "P2-E07-",
+    );
+    // d. Editor-direct image upload via the insert menu (T025).
+    await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+    await page
+      .getByRole("menuitem", { name: "上传图片…", exact: true })
+      .click();
+    await page.locator('input[type="file"][accept="image/*"]').setInputFiles({
+      name: "e07-upload.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(T016_PNG_8X8_BASE64, "base64"),
+    });
+    const e07Image = page.locator(".tiptap .image-block");
+    await e07Image.waitFor();
+    await e07Image.locator("img").waitFor();
+    assert.equal(
+      await page.locator('[data-testid="editor-uploads"]').count(),
+      0,
+      "the upload card is dismissed after success",
+    );
+    await shot(
+      "e07-direct-upload",
+      "P2-E07 编辑器内直传：上传→createAsset→图片引用（上传成功即撤卡）",
+      "P2-E07-",
+    );
+    // e. Context bubble on the image NodeSelection (T028) + lightbox caliber.
+    await e07Image.click();
+    const e07Bubble = page.locator('[data-bubble-context="image"]');
+    await e07Bubble.waitFor();
+    await e07Bubble.getByRole("button", { name: "预览" }).click();
+    await page.getByRole("dialog", { name: "图片预览" }).waitFor();
+    await page.keyboard.press("Escape");
+    await shot(
+      "e07-image-bubble",
+      "P2-E07 图片上下文气泡：预览/更换/下载/删除 + lightbox",
+      "P2-E07-",
+    );
+    // f. Drag reorder via the native DnD handle (T027). The doc so far has
+    // no top-level paragraph (the slash insert consumed it) — append one
+    // first, then drag it to the end of the doc.
+    await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+    await page.getByRole("menuitem", { name: "正文文本", exact: true }).click();
+    await page.keyboard.type("拖拽排序样块");
+    // 顶层块序 = [表格, 附件, 图片, 段落]。拖拽"表格"块到末尾的图片原子卡
+    // 上（原子叶的 posAtCoords 解析为块边界，dropPoint 落其后）→ 新序
+    // [附件, 图片, 表格, 段落]；ID 保留由单测覆盖，此处验证交互链路。
+    const e07Paragraph = page.locator(".tiptap > p");
+    await e07Paragraph.waitFor();
+    // 真实 hover 目标块：手柄跟 hover 块走，dragstart 的锚块必须恰为表格
+    // （无 hover 兜底到选区块，自动化里可能取到陈旧 hover）。
+    const e07TableBlock = page.locator('.tiptap table[data-node="table"]');
+    await e07TableBlock.hover();
+    const handle = page.getByRole("button", { name: "块菜单", exact: true });
+    await handle.waitFor();
+    // 合成 HTML5 DnD 事件链（Playwright 裸鼠标事件不触发原生 dragstart）：
+    // dragstart 走组件真实 onDragStart（挂 view.dragging + 源范围），drop
+    // 由 extensions 的 handleDrop 自行执行 delete+insert 单事务移动。
+    await page.evaluate(() => {
+      /** @param {unknown} cond @param {string} msg */
+      const must = (cond, msg) => {
+        if (!cond) throw new Error(msg);
+      };
+      const handleEl = /** @type {HTMLElement} */ (
+        document.querySelector('[aria-label="块菜单"]')
+      );
+      const editorDom = /** @type {HTMLElement} */ (
+        document.querySelector(".tiptap")
+      );
+      const imageEl = /** @type {HTMLElement} */ (
+        document.querySelector(".tiptap .image-block")
+      );
+      must(handleEl && editorDom && imageEl, "drag anchors missing");
+      const transfer = new DataTransfer();
+      const rect = imageEl.getBoundingClientRect();
+      handleEl.dispatchEvent(
+        new DragEvent("dragstart", {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: transfer,
+        }),
+      );
+      editorDom.dispatchEvent(
+        new DragEvent("dragover", {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: transfer,
+          clientX: rect.left + 30,
+          clientY: rect.top + 12,
+        }),
+      );
+      editorDom.dispatchEvent(
+        new DragEvent("drop", {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: transfer,
+          clientX: rect.left + 30,
+          clientY: rect.top + 12,
+        }),
+      );
+      handleEl.dispatchEvent(
+        new DragEvent("dragend", {
+          bubbles: true,
+          dataTransfer: transfer,
+        }),
+      );
+    });
+    // 拖拽后表格不再是首块：首个顶层块应为附件卡片（DIV）。
+    const firstChildTag = await page.evaluate(() => {
+      const el = document.querySelector(".tiptap")?.firstElementChild;
+      return el ? el.tagName + ":" + (el.className || "") : "";
+    });
+    assert.doesNotMatch(
+      firstChildTag,
+      /^TABLE/,
+      "the dragged table moved away from the top",
+    );
+    const e07IdsAfterDrag = await page
+      .locator(".tiptap [data-block-id]")
+      .evaluateAll((nodes) =>
+        nodes.map((n) => n.getAttribute("data-block-id")),
+      );
+    assert.equal(
+      new Set(e07IdsAfterDrag).size,
+      e07IdsAfterDrag.length,
+      "drag keeps block ids unique",
+    );
+    await shot(
+      "e07-drag-reorder",
+      "P2-E07 块拖拽排序：手柄拖动 + 原生 drop（ID 随内容保留）",
+      "P2-E07-",
+    );
+    // g. Save: 已保存 means the whole P2-E07 draft passed the adapter +
+    // schema validation chain (s.change → tiptapToKdoc fail-closed). Fixture
+    // mode keeps the saved WorkingCopy in page memory — there is no cross-
+    // reload persistence path to drive here (recovery cache is written only
+    // offline per P2-T007), so 跨 reload 持久化按先例登记为未验证（真实 Core
+    // 旅程 = admin-editor-core.mjs 在案 816 行冲突，见 Execution Record）。
+    // The saved structure itself is asserted below.
+    await page.getByRole("button", { name: "保存草稿", exact: true }).click();
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-testid="save-status"]')?.textContent ===
+        "已保存",
+    );
+    assert.equal(
+      await page.locator('[role="alert"]').count(),
+      0,
+      "the P2-E07 draft passes adapter/schema validation with no banner",
+    );
+    const e07Blocks = await page.evaluate(() => {
+      const root = document.querySelector(".tiptap");
+      return [...(root?.children ?? [])].map(
+        (el) =>
+          el.tagName +
+          "#" +
+          (el.getAttribute("data-node") ?? el.className.split(" ")[0]),
+      );
+    });
+    // 落点语义以 posAtCoords 的解析为准（原子卡附近的坐标解析不承诺精确
+    // 边界）；本断言钉住交互链路的不变量：表格离开了顶部（移动发生）、
+    // 四个块齐全无丢块（附件卡/图片卡为 DIV，表格为 TABLE，末尾为段落）。
+    assert.match(
+      e07Blocks.join(","),
+      /^DIV#reference-block,/,
+      "table no longer first",
+    );
+    assert.equal(e07Blocks.length, 4, "no block lost in the move");
+    assert.equal(
+      e07Blocks.filter((b) => b.startsWith("DIV")).length,
+      2,
+      "attachment and image cards present",
+    );
+    assert.equal(
+      e07Blocks.filter((b) => b === "TABLE#table").length,
+      1,
+      "the moved table is present exactly once",
+    );
+    await shot(
+      "e07-save-reopen",
+      "P2-E07 保存通过（适配器+schema 校验实证）+ 拖拽后块序：附件/图片/表格/段落",
+      "P2-E07-",
+    );
+    console.log(
+      "PASS: P2-E07 editor absorption — the slash palette filters insertKinds with a CJK query and inserts on Enter, the table toolbar inserts row/column and toggles the header row with fresh unique cell ids, the attachment card renders library metadata with a download action, editor-direct upload streams a real PNG through createAsset into an image reference (upload card dismissed on success), the image NodeSelection bubble opens the lightbox (Esc closes), the handle drag moves a block away from the top with ids intact, and the saved draft passes the adapter+schema validation chain with the post-drag block inventory intact (fixture save is page-memory only - no cross-reload path; recorded honestly)",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

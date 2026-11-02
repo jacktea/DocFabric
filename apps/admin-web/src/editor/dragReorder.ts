@@ -50,24 +50,47 @@ export function dragBlockRange(
 }
 
 /**
+ * view.dragging 载荷：PM 的 Dragging 形状（slice/move）加上我们的源范围——
+ * PM 原生 drop 的 move 分支是 deleteSelection()（面向"拖选区"语义），对自
+ * 挂的块 slice 会删错范围；因此 handleDrop 里由我们按源范围自行执行
+ * delete+insert（单事务，ID 随节点对象保留）。
+ */
+export interface BlockDragPayload {
+  slice: Slice;
+  move: true;
+  from: number;
+  to: number;
+}
+
+/**
  * 构造拖拽载荷并挂到事件上。返回 null 表示范围不可用（调用方不进入拖拽）。
- * move: true 让 PM 原生 drop 处理删除原位置（= 移动而非复制）。
+ * setDragImage 仅在受信任事件里合法：合成事件（自动化/测试）会抛
+ * InvalidStateError，捕获后不影响载荷挂载。
  */
 export function beginBlockDrag(
   editor: Editor,
   range: DragBlockRange,
   event: DragEvent,
-): { slice: Slice; move: true } | null {
+): BlockDragPayload | null {
   const slice = editor.state.doc.slice(range.from, range.to);
-  const payload = { slice, move: true } as const;
+  const payload: BlockDragPayload = {
+    slice,
+    move: true,
+    from: range.from,
+    to: range.to,
+  };
   editor.view.dragging = payload;
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = "move";
     // 内容不外泄（不写 text/uri-list 等可被外部消费的数据）。
     event.dataTransfer.setData("application/x-docfabric-blocks", "1");
-    const dom = editor.view.nodeDOM(range.from);
-    if (dom instanceof HTMLElement)
-      event.dataTransfer.setDragImage(dom, 20, 12);
+    try {
+      const dom = editor.view.nodeDOM(range.from);
+      if (dom instanceof HTMLElement)
+        event.dataTransfer.setDragImage(dom, 20, 12);
+    } catch {
+      // 合成事件（自动化/测试）：setDragImage 非法，载荷已挂载即可。
+    }
   }
   return payload;
 }

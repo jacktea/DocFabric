@@ -2206,8 +2206,9 @@ function EditorWorkspace({
                 </button>
                 <button
                   type="button"
-                  aria-label="块菜单（拖拽移动块）"
+                  aria-label="块菜单"
                   aria-expanded={menu === "block"}
+                  title="点击弹出块菜单；按住拖动可移动该块（P2-T027）"
                   // P2-T027: 手柄拖拽排序——点击仍弹块菜单（冻结交互不变），
                   // 拖动进入原生 DnD：载荷经 dragReorder 挂到 view.dragging，
                   // 由 PM 原生 drop 处理移动（单事务，块 ID 随节点保留）。
@@ -2228,7 +2229,10 @@ function EditorWorkspace({
                       e.preventDefault();
                   }}
                   onDragEnd={() => endBlockDrag(editor)}
-                  onMouseDown={(e) => e.preventDefault()}
+                  // 注意：此处不能 preventDefault mousedown——Chrome 里压制
+                  // mousedown 默认行为会连带抑制 draggable 的原生 dragstart
+                  // （T027 旅程实测）。点击后的焦点管理交给菜单打开时的
+                  // autoFocus 效果（menu effect 聚焦首个菜单项）。
                   onClick={() =>
                     menu === "block"
                       ? closeMenu()
