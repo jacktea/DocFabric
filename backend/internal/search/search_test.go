@@ -1,0 +1,307 @@
+package search
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"reflect"
+	"runtime"
+	"testing"
+	"time"
+)
+
+// repoRoot locates the repository from this file, like the KDoc dual-end
+// tests: the Go end reads the same shared contract inputs as the Node end.
+func repoRoot(t *testing.T) string {
+	t.Helper()
+	_, thisFile, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("cannot locate test file")
+	}
+	return filepath.Join(filepath.Dir(thisFile), "..", "..", "..")
+}
+
+// TestSharedFixtureMatrix pins the Go validator to the exact verdicts and
+// issue lists recorded in the shared isolation matrix; the Node validator
+// runs the same entries in scripts/search-projection-contract.mjs.
+func TestSharedFixtureMatrix(t *testing.T) {
+	root := repoRoot(t)
+	matrixBytes, err := os.ReadFile(filepath.Join(root, "packages", "search-projection-schema", "fixtures", "cases.json"))
+	if err != nil {
+		t.Fatalf("read cases.json: %v", err)
+	}
+	var matrix struct {
+		Entries []struct {
+			File       string  `json:"file"`
+			Projection string  `json:"projection"`
+			Expect     string  `json:"expect"`
+			Issues     []Issue `json:"issues"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal(matrixBytes, &matrix); err != nil {
+		t.Fatalf("parse cases.json: %v", err)
+	}
+	adminEntries := 0
+	for _, entry := range matrix.Entries {
+		if entry.Projection != "admin" {
+			continue
+		}
+		adminEntries++
+		documentBytes, err := os.ReadFile(filepath.Join(root, "packages", "search-projection-schema", "fixtures", entry.File))
+		if err != nil {
+			t.Fatalf("read fixture %s: %v", entry.File, err)
+		}
+		var document any
+		if err := json.Unmarshal(documentBytes, &document); err != nil {
+			t.Fatalf("parse fixture %s: %v", entry.File, err)
+		}
+		verdict, issues := ValidateAdmin(document)
+		if verdict != entry.Expect {
+			t.Fatalf("%s as admin: verdict %s, want %s (%v)", entry.File, verdict, entry.Expect, issues)
+		}
+		expected := entry.Issues
+		if expected == nil {
+			expected = []Issue{}
+		}
+		if issues == nil {
+			issues = []Issue{}
+		}
+		if !reflect.DeepEqual(issues, expected) {
+			t.Fatalf("%s as admin: issues\n got %v\nwant %v", entry.File, issues, expected)
+		}
+		// Validation never mutates the input.
+		after, _ := json.Marshal(document)
+		var before any
+		_ = json.Unmarshal(documentBytes, &before)
+		beforeJSON, _ := json.Marshal(before)
+		if string(after) != string(beforeJSON) {
+			t.Fatalf("%s: validation mutated the input", entry.File)
+		}
+	}
+	if adminEntries == 0 {
+		t.Fatal("no admin entries found in the shared matrix")
+	}
+}
+
+// TestClassificationMatchesManifest pins the embedded admin classification,
+// index identity and filterable attributes to the isolation manifest, so
+// neither side can drift without failing `go test`.
+func TestClassificationMatchesManifest(t *testing.T) {
+	root := repoRoot(t)
+	manifestBytes, err := os.ReadFile(filepath.Join(root, "packages", "search-projection-schema", "manifest.json"))
+	if err != nil {
+		t.Fatalf("read manifest.json: %v", err)
+	}
+	type manifestProjection struct {
+		Projection          string   `json:"projection"`
+		EditorialStates     []string `json:"editorialStates"`
+		EventClassification []struct {
+			Kind       string   `json:"kind"`
+			Role       string   `json:"role"`
+			Operations []string `json:"operations"`
+		} `json:"eventClassification"`
+		Index struct {
+			UID        string `json:"uid"`
+			PrimaryKey string `json:"primaryKey"`
+		} `json:"index"`
+	}
+	var manifest struct {
+		Projections []manifestProjection `json:"projections"`
+		Delivery    struct {
+			IndexWrite map[string]bool `json:"indexWrite"`
+			Consumers  []string        `json:"consumers"`
+		} `json:"delivery"`
+	}
+	if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
+		t.Fatalf("parse manifest.json: %v", err)
+	}
+	var adminProjection *manifestProjection
+	for i := range manifest.Projections {
+		if manifest.Projections[i].Projection == "admin" {
+			adminProjection = &manifest.Projections[i]
+		}
+	}
+	if adminProjection == nil {
+		t.Fatal("manifest carries no admin projection")
+	}
+	if len(adminProjection.EventClassification) != len(AdminClassification) {
+		t.Fatalf("classification size %d, manifest has %d", len(AdminClassification), len(adminProjection.EventClassification))
+	}
+	for _, entry := range adminProjection.EventClassification {
+		rule, ok := ClassifyAdmin(entry.Kind)
+		if !ok {
+			t.Fatalf("manifest kind %q missing from the Go classification", entry.Kind)
+		}
+		if string(rule.Role) != entry.Role {
+			t.Fatalf("kind %q role %q, manifest says %q", entry.Kind, rule.Role, entry.Role)
+		}
+		operations := entry.Operations
+		if operations == nil {
+			operations = []string{}
+		}
+		goOperations := rule.Operations
+		if goOperations == nil {
+			goOperations = []string{}
+		}
+		if !reflect.DeepEqual(goOperations, operations) {
+			t.Fatalf("kind %q operations %v, manifest says %v", entry.Kind, goOperations, operations)
+		}
+	}
+	if _, ok := ClassifyAdmin("definitely_not_a_kind"); ok {
+		t.Fatal("unknown kinds must not classify")
+	}
+	if !AdmittedTrigger("document_working_copy", "draft-save") {
+		t.Fatal("draft-save must be an admitted trigger")
+	}
+	if AdmittedTrigger("document_working_copy", "document-create") {
+		t.Fatal("a trigger kind with an operation outside its allowlist must not be admitted")
+	}
+	if AdmittedTrigger("space_grant", "permissions-update") {
+		t.Fatal("permission events must never re-index")
+	}
+	if !reflect.DeepEqual(adminProjection.EditorialStates, AdminDeclaredStates) {
+		t.Fatalf("declared states %v, manifest says %v", AdminDeclaredStates, adminProjection.EditorialStates)
+	}
+	if adminProjection.Index.UID != AdminIndexUID || adminProjection.Index.PrimaryKey != "indexId" {
+		t.Fatalf("index identity drift: %s / %s", adminProjection.Index.UID, adminProjection.Index.PrimaryKey)
+	}
+	// The engine key is the canonical bijective encoding of the logical key.
+	if got := IndexKeyFormat("airplm", "getting-started", "en"); got != "adm-6-airplm-15-getting-started-en" {
+		t.Fatalf("engine key derivation drift: %s", got)
+	}
+	if derived, ok := IndexKeyFromLogical("adm:airplm:getting-started:en"); !ok || derived != "adm-6-airplm-15-getting-started-en" {
+		t.Fatalf("logical→engine derivation drift: %s %v", derived, ok)
+	}
+	// The delivered consumer identity is pinned on both ends too.
+	if !manifest.Delivery.IndexWrite["admin"] || manifest.Delivery.IndexWrite["reader"] {
+		t.Fatalf("delivery indexWrite drift: %v", manifest.Delivery.IndexWrite)
+	}
+	consumerRegistered := false
+	for _, consumer := range manifest.Delivery.Consumers {
+		if consumer == AdminSearchConsumer {
+			consumerRegistered = true
+		}
+	}
+	if !consumerRegistered {
+		t.Fatalf("manifest consumers %v do not include %s", manifest.Delivery.Consumers, AdminSearchConsumer)
+	}
+}
+
+// TestPlainText pins the WorkingCopy body → searchable text extraction: the
+// contract fixes the source, this walker fixes the order and coverage.
+func TestPlainText(t *testing.T) {
+	body := map[string]any{
+		"schema": "kdoc", "version": 1, "type": "document",
+		"content": []any{
+			map[string]any{"type": "heading", "id": "h1", "attrs": map[string]any{"level": 2},
+				"content": []any{
+					map[string]any{"type": "text", "text": "Install "},
+					map[string]any{"type": "text", "text": "AirPLM", "marks": []any{map[string]any{"type": "bold"}}},
+				}},
+			map[string]any{"type": "paragraph", "id": "p1", "content": []any{
+				map[string]any{"type": "text", "text": "Sign in, "},
+				map[string]any{"type": "hardBreak"},
+				map[string]any{"type": "text", "text": "then pick a space."},
+				map[string]any{"type": "mention", "attrs": map[string]any{"userId": "u_1"}},
+			}},
+			map[string]any{"type": "codeBlock", "id": "c1", "attrs": map[string]any{"language": "sh"},
+				"content": []any{map[string]any{"type": "text", "text": "docfabric serve"}}},
+			map[string]any{"type": "bulletList", "id": "l1", "content": []any{
+				map[string]any{"type": "listItem", "id": "li1", "content": []any{
+					map[string]any{"type": "paragraph", "id": "p2", "content": []any{
+						map[string]any{"type": "text", "text": "First step"},
+					}},
+				}},
+			}},
+			map[string]any{"type": "table", "id": "t1", "content": []any{
+				map[string]any{"type": "tableRow", "id": "tr1", "content": []any{
+					map[string]any{"type": "tableCell", "id": "tc1", "content": []any{
+						map[string]any{"type": "paragraph", "id": "p3", "content": []any{
+							map[string]any{"type": "text", "text": "Cell text"},
+						}},
+					}},
+				}},
+			}},
+			map[string]any{"type": "image", "id": "i1", "attrs": map[string]any{"assetId": "a_1", "altText": "Architecture diagram"}},
+			map[string]any{"type": "tabs", "id": "tb1", "content": []any{
+				map[string]any{"type": "tab", "id": "tab1", "attrs": map[string]any{"label": "Cloud"},
+					"content": []any{map[string]any{"type": "paragraph", "id": "p4", "content": []any{
+						map[string]any{"type": "text", "text": "Hosted setup"},
+					}}},
+				},
+			}},
+			map[string]any{"type": "details", "id": "d1", "attrs": map[string]any{"summary": "Troubleshooting"},
+				"content": []any{map[string]any{"type": "paragraph", "id": "p5", "content": []any{
+					map[string]any{"type": "text", "text": "Check logs"},
+				}}},
+			},
+			map[string]any{"type": "snippetRef", "id": "s1", "attrs": map[string]any{"snippetId": "sn_1", "revision": 3}},
+			map[string]any{"type": "divider", "id": "dv1"},
+		},
+	}
+	want := "Install AirPLM\nSign in, \nthen pick a space.\ndocfabric serve\nFirst step\nCell text\nArchitecture diagram\nCloud\nHosted setup\nTroubleshooting\nCheck logs"
+	if got := PlainText(body); got != want {
+		t.Fatalf("PlainText mismatch:\n got %q\nwant %q", got, want)
+	}
+	if got := PlainText(map[string]any{"content": []any{}}); got != "" {
+		t.Fatalf("empty body must project empty text, got %q", got)
+	}
+	if got := PlainText(nil); got != "" {
+		t.Fatalf("nil body must project empty text, got %q", got)
+	}
+}
+
+// TestBuildAdminDocumentProjectsWorkingCopyTruth pins the projection field
+// mapping, including the nonce (not ETag) working-copy version and the exact
+// key shape.
+func TestBuildAdminDocumentProjectsWorkingCopyTruth(t *testing.T) {
+	owner := "u_writer"
+	approved := int64(4)
+	truth := TruthRow{
+		DocumentID: "getting-started", ProjectID: "airplm", SpaceID: "airplm-help",
+		OwnerUserID: &owner, Locale: "en", EditorialState: "draft",
+		Approved: &approved, WCVersion: "5f1c9a2b7d", Title: "Getting Started",
+		Audience:   "Public",
+		VersionIDs: []byte(`["airplm-v1"]`),
+		Body:       []byte(`{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[{"type":"text","text":"Install the service"}]}]}`),
+		UpdatedAt:  time.Date(2026, 11, 2, 5, 12, 44, 123456000, time.UTC),
+	}
+	document, err := BuildAdminDocument(truth)
+	if err != nil {
+		t.Fatalf("build: %v", err)
+	}
+	if document.DocumentKey != "adm:airplm:getting-started:en" {
+		t.Fatalf("key %q", document.DocumentKey)
+	}
+	if document.BodyText != "Install the service" {
+		t.Fatalf("bodyText %q", document.BodyText)
+	}
+	if document.WorkingCopyVersion != "5f1c9a2b7d" || document.UpdatedAt != "2026-11-02T05:12:44.123456Z" {
+		t.Fatalf("truth basis drifted: %+v", document)
+	}
+	verdict, issues, err := ValidateAdminDocument(document)
+	if err != nil || verdict != VerdictValid {
+		t.Fatalf("built document must validate: %v %v %v", verdict, issues, err)
+	}
+	// A draft whose pointer contract is broken must never reach the index.
+	broken := document
+	broken.EditorialState = "in_review"
+	broken.ReviewRevision = nil
+	verdict, issues, _ = ValidateAdminDocument(broken)
+	if verdict != VerdictInvalid || len(issues) != 1 || issues[0].Message != "in_review requires an exact review target revision" {
+		t.Fatalf("in_review without target must fail exactly once: %v %v", verdict, issues)
+	}
+	// No permission-shaped field exists on the projection: the closed schema
+	// property set is the allowlist.
+	encoded, _ := json.Marshal(document)
+	var fields map[string]any
+	_ = json.Unmarshal(encoded, &fields)
+	if len(fields) != len(adminSchemaFields) {
+		t.Fatalf("projection field set drifted: %v", fields)
+	}
+	for _, field := range adminSchemaFields {
+		if _, ok := fields[field]; !ok {
+			t.Fatalf("projection is missing schema field %q", field)
+		}
+	}
+}

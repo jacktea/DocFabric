@@ -19,11 +19,17 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/search"
 )
 
 // ErrNotImplemented marks an operation that no business implementation owns
 // yet. The HTTP layer maps it to 501; it is never a business response.
 var ErrNotImplemented = errors.New("core business operation not implemented")
+
+// SearchClient is the administrative search engine interface (P4-T003).
+type SearchClient interface {
+	SearchAdmin(ctx context.Context, params search.SearchQueryParams) (*search.AdminSearchResult, error)
+}
 
 // API adapts the generated Core strict server interface to the Knowledge
 // Core module. PostgreSQL owns identity, project and durable protocol state;
@@ -31,6 +37,7 @@ var ErrNotImplemented = errors.New("core business operation not implemented")
 type API struct {
 	db      *pgxpool.Pool
 	storage ObjectStore
+	search  SearchClient
 }
 
 // New uses the supplied real pool. With no pool it retains the P0 skeleton
@@ -48,6 +55,17 @@ func New(pools ...*pgxpool.Pool) *API {
 // configured S3-compatible object store.
 func NewWithStorage(pool *pgxpool.Pool, store ObjectStore) *API {
 	return &API{db: pool, storage: store}
+}
+
+// NewWithStorageAndSearch constructs the API with both storage and search engine clients.
+func NewWithStorageAndSearch(pool *pgxpool.Pool, store ObjectStore, searchClient SearchClient) *API {
+	return &API{db: pool, storage: store, search: searchClient}
+}
+
+// WithSearch attaches a search engine client to the API.
+func (a *API) WithSearch(searchClient SearchClient) *API {
+	a.search = searchClient
+	return a
 }
 
 // Alignment with the generated strict interface is a compile-time contract:
@@ -346,4 +364,8 @@ func (a *API) GetSiteRollbackComparison(ctx context.Context, r coreapi.GetSiteRo
 }
 func (a *API) RollbackSitePublication(ctx context.Context, r coreapi.RollbackSitePublicationRequestObject) (coreapi.RollbackSitePublicationResponseObject, error) {
 	return a.projectOperation(ctx, "publication-rollback", r.SiteId, r.BuildId)
+}
+
+func (a *API) SearchProject(ctx context.Context, r coreapi.SearchProjectRequestObject) (coreapi.SearchProjectResponseObject, error) {
+	return a.searchProject(ctx, r)
 }

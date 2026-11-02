@@ -79,7 +79,15 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       {/* Center: Global Search (Cmd+K) */}
       <div className="flex-1 max-w-md mx-6 hidden sm:block">
-        <div className="relative flex items-center w-full">
+        <div
+          role="search"
+          onClick={() => {
+            if (activeScope === "project" && currentProject) {
+              window.location.hash = `#/project/${currentProject.id}/search`;
+            }
+          }}
+          className="relative flex items-center w-full cursor-pointer"
+        >
           <Icon
             name="search"
             size={18}

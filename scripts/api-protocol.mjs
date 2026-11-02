@@ -177,6 +177,21 @@ export function checkResponseSemantics(operation, status, input) {
           (body.activePublicationId === null) === (body.activeBuildId === null),
         "active theme/build must pair with pointer",
       );
+    if (operation === "searchProject") {
+      fail(
+        body.total >= body.items.length,
+        "search total cannot be less than returned items count",
+      );
+      fail(body.offset >= 0, "search offset must be non-negative");
+      fail(body.limit >= 1, "search limit must be positive");
+      fail(Boolean(body.facets?.kinds), "search facets must include kinds");
+      fail(
+        Boolean(body.facets?.editorialStates),
+        "search facets must include editorialStates",
+      );
+      fail(Boolean(body.facets?.locales), "search facets must include locales");
+      fail(Boolean(body.facets?.spaces), "search facets must include spaces");
+    }
     return errors;
   }
   if (body.code === "PREVIEW_STALE")
@@ -220,6 +235,11 @@ export function checkResponseSemantics(operation, status, input) {
         "getPublicSitePublicationResource",
       ].includes(operation),
       "storage error on an operation that never touches object storage",
+    );
+  if (body.code === "SEARCH_UNAVAILABLE")
+    fail(
+      operation === "searchProject",
+      "search unavailable error on non-search operation",
     );
   if (body.code === "RESOURCE_CONFLICT")
     fail(

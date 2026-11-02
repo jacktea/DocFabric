@@ -61,6 +61,14 @@ as 'reader'`，而不是一组互不相关的结构错误。
 （Space 授权 + Document 例外）。索引**不含** ACL、角色或权限快照：权限在查询期解析，
 撤权立即生效，陈旧索引永不授权。
 
+**引擎键（P4-T002 additive 扩展）**：Meilisearch 的主键值只能包含
+`[A-Za-z0-9_-]`，冒号命名空间无法直接作为主键值。因此合同新增**可选**字段
+`indexId`，作为 `documentKey` 的双射长度前缀编码
+（`adm-<len(projectId)>-<projectId>-<len(documentId)>-<documentId>-<locale>`），
+索引写入一律携带它；`documentKey` 仍是合同逻辑身份（历史 V1 文档不携带
+`indexId` 依然合法）。校验器在 `indexId` 出现时强制其等于规范派生，Go 端
+（`backend/internal/search`）与 Node 端使用同一规则。
+
 ## 读者投影
 
 只接受来自精确 Active Publication 的 Manifest 条目：`publicationId`、`siteId`、

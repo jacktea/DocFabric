@@ -69,9 +69,11 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
                         ? "版本管理"
                         : activeRoute === "members"
                           ? "成员与权限"
-                          : activeRoute === "settings"
-                            ? "项目设置"
-                            : activeRoute
+                          : activeRoute === "search"
+                            ? "搜索"
+                            : activeRoute === "settings"
+                              ? "项目设置"
+                              : activeRoute
         }
         onNavigateToHub={onNavigateToHub}
       />

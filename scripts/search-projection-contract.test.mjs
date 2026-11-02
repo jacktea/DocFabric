@@ -300,8 +300,8 @@ test("validation reports exact boundary values and never mutates input", () => {
 
 test("the shared fixture matrix pins every verdict on both projections", () => {
   const report = runMatrix();
-  assert.equal(report.entries, 13);
-  assert.deepEqual([report.admin, report.reader], [7, 6]);
+  assert.equal(report.entries, 15);
+  assert.deepEqual([report.admin, report.reader], [9, 6]);
   assert.equal(report.admin + report.reader, report.entries);
 });
 
@@ -386,7 +386,9 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   assert.deepEqual(first, second);
   assert.equal(first.coreKinds, 31);
   assert.equal(first.coreOperations, 40);
-  assert.deepEqual(first.matrix, { entries: 13, admin: 7, reader: 6 });
+  // 15 entries since P4-T002: the two additive engine-key cases extend the
+  // 13 frozen ones (7 admin + 6 reader + 2 admin engine-key).
+  assert.deepEqual(first.matrix, { entries: 15, admin: 9, reader: 6 });
   // The Core event vocabulary is read from the frozen event contract.
   assert.equal(coreEventVocabulary().kinds.length, 31);
   // Every declared rebuild table exists in the frozen migrations.

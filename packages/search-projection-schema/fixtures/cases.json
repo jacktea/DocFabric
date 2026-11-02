@@ -114,6 +114,23 @@
           "message": "must NOT have additional properties"
         }
       ]
+    },
+    {
+      "file": "admin-with-engine-key.json",
+      "projection": "admin",
+      "expect": "valid"
+    },
+    {
+      "file": "admin-engine-key-mismatch.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/indexId",
+          "code": "isolation",
+          "message": "indexId must be the canonical engine key of documentKey"
+        }
+      ]
     }
   ]
 }

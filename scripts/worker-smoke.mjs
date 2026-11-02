@@ -288,14 +288,20 @@ try {
   )[0];
   assert.match(published, /^127\.0\.0\.1:\d+$/);
   const port = published.split(":")[1];
-  // Probe/claim smoke exercises no object operations. Real artifact bytes and
-  // the production business registry are verified by core:integration and
-  // admin-sites-core's real Worker binary against disposable RustFS.
+  // Probe/claim smoke exercises no object or search index operations. Real
+  // artifact bytes and the production business registry are verified by
+  // core:integration and admin-sites-core's real Worker binary against
+  // disposable RustFS; the admin search projection consumer is verified by
+  // admin-search-core against a disposable Meilisearch. Dummy loopback
+  // endpoints follow the object-store convention: configuration is required,
+  // connection happens lazily per business event.
   const dbEnv = {
     AWS_ENDPOINT_URL_S3: "http://127.0.0.1:1",
     AWS_ACCESS_KEY_ID: "probe-smoke",
     AWS_SECRET_ACCESS_KEY: "probe-smoke-unused-local",
     DOCFABRIC_S3_BUCKET: "probe-smoke",
+    DOCFABRIC_MEILISEARCH_URL: "http://127.0.0.1:1",
+    DOCFABRIC_MEILISEARCH_API_KEY: "probe-smoke-unused-local",
     PGHOST: "127.0.0.1",
     PGPORT: port,
     PGUSER: "postgres",

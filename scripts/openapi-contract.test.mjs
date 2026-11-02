@@ -18,12 +18,12 @@ const matrix = () =>
 
 test("real OpenAPI validator, local KDoc reference and all 268 request/response cases", async () => {
   const report = await checkOpenAPI();
-  assert.equal(report.operations, 89);
-  assert.equal(report.cases, 274);
+  assert.equal(report.operations, 90);
+  assert.equal(report.cases, 277);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    89,
+    90,
   );
 });
 

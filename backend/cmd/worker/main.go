@@ -1,8 +1,12 @@
-// Command worker runs the DocFabric outbox worker skeleton (P0-T015): it
-// claims outbox_events with FOR UPDATE SKIP LOCKED, records success and
-// failure, retries with a bounded exponential schedule and dead-letters
-// events that exhaust their attempts. P3-T006 registers the selective Publication
-// builder; unrelated business event kinds still fail their attempts honestly.
+// Command worker runs the DocFabric outbox worker (P0-T015 skeleton,
+// P3-T006 Publication builder, P4-T002 admin search projection): it claims
+// outbox_events with FOR UPDATE SKIP LOCKED, records success and failure,
+// retries with a bounded exponential schedule and dead-letters events that
+// exhaust their attempts. Core changes route to the selective consumers: the
+// Publication builder owns admitted build commands, the admin projection
+// consumer owns the manifest's admin triggers, and classified permission or
+// irrelevant kinds are acknowledged without index effect. Event kinds outside
+// the Core Events V1 vocabulary still fail their attempts honestly.
 //
 // Exit codes: 0 after a clean shutdown (the in-flight event finished); 1 for
 // a configuration, database or shutdown-timeout failure; 130/143 on a forced
@@ -17,6 +21,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jacktea/DocFabric/backend/internal/search"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/jacktea/DocFabric/backend/internal/worker"
 )
@@ -45,9 +50,20 @@ func main() {
 		os.Exit(1)
 	}
 	store := storage.New(storeConfig)
+	engine, err := search.NewMeili(search.MeiliConfig{
+		Endpoint: cfg.MeiliEndpoint,
+		APIKey:   cfg.MeiliAPIKey,
+	})
+	if err != nil {
+		logger.Error("worker search engine configuration error", "error", err.Error())
+		os.Exit(1)
+	}
 	theWorker := worker.New(pool, cfg, logger, map[string]worker.Handler{
-		worker.ProbeEventType:      worker.ProbeHandler(logger),
-		worker.CoreChangeEventType: worker.PublicationBuildHandler(pool, store),
+		worker.ProbeEventType: worker.ProbeHandler(logger),
+		worker.CoreChangeEventType: worker.RouteCoreChange(
+			worker.PublicationBuildHandler(pool, store),
+			worker.AdminSearchProjectionHandler(pool, engine, logger),
+		),
 	})
 	done := make(chan struct{})
 	go func() {

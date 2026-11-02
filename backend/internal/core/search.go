@@ -1,0 +1,393 @@
+package core
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/oapi-codegen/nullable"
+
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/search"
+)
+
+func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestObject) (coreapi.SearchProjectResponseObject, error) {
+	if a.db == nil {
+		return nil, ErrNotImplemented
+	}
+
+	// 1. Validate project ID shape
+	if !idPattern.MatchString(r.ProjectId) {
+		return problem("MALFORMED_REQUEST"), nil
+	}
+
+	// 2. Validate query parameters
+	offset := 0
+	if r.Params.Offset != nil {
+		offset = *r.Params.Offset
+		if offset < 0 {
+			return invalid("/offset"), nil
+		}
+	}
+
+	limit := 20
+	if r.Params.Limit != nil {
+		limit = *r.Params.Limit
+		if limit < 1 || limit > 100 {
+			return invalid("/limit"), nil
+		}
+	}
+
+	if r.Params.Kind != nil && !r.Params.Kind.Valid() {
+		return invalid("/kind"), nil
+	}
+
+	if r.Params.SpaceId != nil && !idPattern.MatchString(*r.Params.SpaceId) {
+		return invalid("/spaceId"), nil
+	}
+
+	if r.Params.Locale != nil && !localePattern.MatchString(*r.Params.Locale) {
+		return invalid("/locale"), nil
+	}
+
+	if r.Params.EditorialState != nil && !r.Params.EditorialState.Valid() {
+		return invalid("/editorialState"), nil
+	}
+
+	if r.Params.ProductVersionId != nil && !idPattern.MatchString(*r.Params.ProductVersionId) {
+		return invalid("/productVersionId"), nil
+	}
+
+	// 3. Extract transport context & verify authentication
+	wire, ok := ctx.Value(projectWireKey{}).(*projectWire)
+	if !ok || wire.request == nil {
+		return problem("UNAUTHENTICATED"), nil
+	}
+	auth := wire.request.Header.Values("Authorization")
+	if len(auth) != 1 {
+		return problem("UNAUTHENTICATED"), nil
+	}
+	parts := strings.Fields(auth[0])
+	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || len(parts[1]) < 32 {
+		return problem("UNAUTHENTICATED"), nil
+	}
+
+	tx, err := a.db.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var principal string
+	err = tx.QueryRow(ctx, `SELECT user_id FROM identity_credentials WHERE token_hash=$1
+  AND revoked_at IS NULL AND expires_at>clock_timestamp() FOR SHARE`, digest(parts[1])).Scan(&principal)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("UNAUTHENTICATED"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	s := &projectSession{ctx: ctx, tx: tx, principal: principal, wire: wire, storage: a.storage}
+	p, _, reject, err := s.loadProject(r.ProjectId, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+
+	// Check caller's project membership role
+	userRole := string(p.Authorization.Role)
+	if userRole == "" {
+		return problem("NOT_FOUND"), nil
+	}
+
+	// 4. Real-time permission trimming (ADR-030)
+	var allowedSpaces []string
+	var targetSingleSpace string
+	if r.Params.SpaceId != nil {
+		targetSingleSpace = *r.Params.SpaceId
+	}
+
+	if userRole == "administrator" {
+		if targetSingleSpace != "" {
+			var exists bool
+			err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM spaces WHERE id=$1 AND project_id=$2)`, targetSingleSpace, r.ProjectId).Scan(&exists)
+			if err != nil {
+				return nil, err
+			}
+			if !exists {
+				return problem("NOT_FOUND"), nil
+			}
+			allowedSpaces = []string{targetSingleSpace}
+		}
+	} else {
+		// Non-administrator: resolve accessible spaces
+		rows, err := tx.Query(ctx, `SELECT s.id FROM spaces s WHERE s.project_id=$1
+  AND (s.permission_mode = 'inherit' OR EXISTS(SELECT 1 FROM space_role_grants g WHERE g.space_id=s.id AND g.user_id=$2))`,
+			r.ProjectId, principal)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+
+		spaceSet := make(map[string]bool)
+		for rows.Next() {
+			var sid string
+			if err := rows.Scan(&sid); err != nil {
+				return nil, err
+			}
+			spaceSet[sid] = true
+			allowedSpaces = append(allowedSpaces, sid)
+		}
+		if rows.Err() != nil {
+			return nil, rows.Err()
+		}
+
+		if targetSingleSpace != "" {
+			if !spaceSet[targetSingleSpace] {
+				// Zero-leakage: unpermitted or non-existent space returns identical 404
+				return problem("NOT_FOUND"), nil
+			}
+			allowedSpaces = []string{targetSingleSpace}
+		} else if len(allowedSpaces) == 0 {
+			// Caller has no accessible space in this project -> zero results immediately
+			return &projectResponse{
+				status: 200,
+				body: coreapi.ProjectSearchResult{
+					Items:  []coreapi.ProjectSearchHit{},
+					Total:  0,
+					Offset: offset,
+					Limit:  limit,
+					Facets: coreapi.ProjectSearchFacets{
+						Kinds:           map[string]int{"api_contract": 0, "document": 0, "faq": 0, "snippet": 0},
+						EditorialStates: map[string]int{"draft": 0, "in_review": 0, "approved": 0, "archived": 0},
+						Locales:         map[string]int{},
+						Spaces:          map[string]int{},
+					},
+				},
+			}, nil
+		}
+	}
+
+	// Document-level exceptions: custom permission documents without explicit grant to this user
+	var forbiddenDocIDs []string
+	if userRole != "administrator" {
+		rows, err := tx.Query(ctx, `SELECT d.id FROM documents d WHERE d.project_id=$1 AND d.permission_mode='custom'
+  AND NOT EXISTS(SELECT 1 FROM document_role_grants g WHERE g.document_id=d.id AND g.user_id=$2)`,
+			r.ProjectId, principal)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var docID string
+			if err := rows.Scan(&docID); err != nil {
+				return nil, err
+			}
+			forbiddenDocIDs = append(forbiddenDocIDs, docID)
+		}
+		if rows.Err() != nil {
+			return nil, rows.Err()
+		}
+	}
+
+	// 5. Verify search engine availability
+	if a.search == nil {
+		return problem("SEARCH_UNAVAILABLE"), nil
+	}
+
+	// 6. Build Meilisearch filter clauses
+	filterClauses := []string{
+		fmt.Sprintf("projectId = %q", r.ProjectId),
+	}
+
+	if targetSingleSpace != "" {
+		filterClauses = append(filterClauses, fmt.Sprintf("spaceId = %q", targetSingleSpace))
+	} else if len(allowedSpaces) > 0 && userRole != "administrator" {
+		escaped := make([]string, len(allowedSpaces))
+		for i, id := range allowedSpaces {
+			escaped[i] = fmt.Sprintf("%q", id)
+		}
+		filterClauses = append(filterClauses, fmt.Sprintf("spaceId IN [%s]", strings.Join(escaped, ", ")))
+	}
+
+	if len(forbiddenDocIDs) > 0 {
+		escaped := make([]string, len(forbiddenDocIDs))
+		for i, id := range forbiddenDocIDs {
+			escaped[i] = fmt.Sprintf("%q", id)
+		}
+		filterClauses = append(filterClauses, fmt.Sprintf("documentId NOT IN [%s]", strings.Join(escaped, ", ")))
+	}
+
+	if r.Params.Kind != nil {
+		filterClauses = append(filterClauses, fmt.Sprintf("kind = %q", string(*r.Params.Kind)))
+	}
+	if r.Params.Locale != nil {
+		filterClauses = append(filterClauses, fmt.Sprintf("locale = %q", string(*r.Params.Locale)))
+	}
+	if r.Params.EditorialState != nil {
+		filterClauses = append(filterClauses, fmt.Sprintf("editorialState = %q", string(*r.Params.EditorialState)))
+	}
+	if r.Params.ProductVersionId != nil {
+		filterClauses = append(filterClauses, fmt.Sprintf("applicableProductVersionIds = %q", string(*r.Params.ProductVersionId)))
+	}
+
+	qStr := ""
+	if r.Params.Q != nil {
+		qStr = strings.TrimSpace(*r.Params.Q)
+	}
+
+	// 7. Query Meilisearch
+	queryParams := search.SearchQueryParams{
+		Q:                     qStr,
+		Filter:                strings.Join(filterClauses, " AND "),
+		Offset:                offset,
+		Limit:                 limit,
+		Facets:                []string{"kind", "editorialState", "locale", "spaceId"},
+		AttributesToHighlight: []string{"title", "bodyText"},
+		AttributesToCrop:      []string{"bodyText"},
+		CropLength:            160,
+	}
+
+	searchResult, err := a.search.SearchAdmin(ctx, queryParams)
+	if err != nil {
+		return problem("SEARCH_UNAVAILABLE"), nil
+	}
+
+	// 8. Transform hits and assemble response
+	items := make([]coreapi.ProjectSearchHit, 0, len(searchResult.Hits))
+	for _, hit := range searchResult.Hits {
+		highTitle := hit.Title
+		highBody := ""
+		bodySnippet := hit.BodyText
+		if len(bodySnippet) > 160 {
+			bodySnippet = bodySnippet[:160] + "..."
+		}
+
+		if hit.Formatted != nil {
+			if hit.Formatted.Title != "" {
+				highTitle = hit.Formatted.Title
+			}
+			if hit.Formatted.BodyText != "" {
+				highBody = hit.Formatted.BodyText
+				bodySnippet = hit.Formatted.BodyText
+			}
+		}
+
+		var approvedRev nullable.Nullable[coreapi.NullableRevisionNumber]
+		if hit.ApprovedRevision != nil {
+			approvedRev = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(int(*hit.ApprovedRevision)))
+		} else {
+			approvedRev = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
+		}
+
+		var reviewRev nullable.Nullable[coreapi.NullableRevisionNumber]
+		if hit.ReviewRevision != nil {
+			reviewRev = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(int(*hit.ReviewRevision)))
+		} else {
+			reviewRev = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
+		}
+
+		var ownerUser nullable.Nullable[coreapi.NullableId]
+		if hit.OwnerUserID != nil {
+			ownerUser = nullable.NewNullableWithValue(coreapi.NullableId(*hit.OwnerUserID))
+		} else {
+			ownerUser = nullable.NewNullNullable[coreapi.NullableId]()
+		}
+
+		var updatedAt time.Time
+		if hit.UpdatedAt != "" {
+			if parsed, e := time.Parse(time.RFC3339Nano, hit.UpdatedAt); e == nil {
+				updatedAt = parsed
+			} else if parsed, e := time.Parse("2006-01-02T15:04:05.000000Z", hit.UpdatedAt); e == nil {
+				updatedAt = parsed
+			}
+		}
+
+		appVersions := make([]coreapi.Id, len(hit.ApplicableProductVersion))
+		for i, v := range hit.ApplicableProductVersion {
+			appVersions[i] = coreapi.Id(v)
+		}
+
+		item := coreapi.ProjectSearchHit{
+			IndexId:                     hit.IndexID,
+			DocumentKey:                 hit.DocumentKey,
+			Kind:                        coreapi.ProjectSearchHitKind(hit.Kind),
+			ProjectId:                   coreapi.Id(hit.ProjectID),
+			SpaceId:                     coreapi.Id(hit.SpaceID),
+			DocumentId:                  coreapi.Id(hit.DocumentID),
+			Locale:                      coreapi.Locale(hit.Locale),
+			EditorialState:              coreapi.ProjectSearchHitEditorialState(hit.EditorialState),
+			WorkingCopyVersion:          hit.WorkingCopyVersion,
+			ApprovedRevision:            approvedRev,
+			ReviewRevision:              reviewRev,
+			Title:                       hit.Title,
+			BodySnippet:                 bodySnippet,
+			Audience:                    coreapi.Audience(hit.Audience),
+			ApplicableProductVersionIds: appVersions,
+			OwnerUserId:                 ownerUser,
+			UpdatedAt:                   updatedAt,
+			Highlights: coreapi.ProjectSearchHighlights{
+				Title:    highTitle,
+				BodyText: highBody,
+			},
+		}
+		items = append(items, item)
+	}
+
+	kindsMap := map[string]int{"api_contract": 0, "document": 0, "faq": 0, "snippet": 0}
+	if m, ok := searchResult.FacetDistribution["kind"]; ok {
+		for k, v := range m {
+			kindsMap[k] = v
+		}
+	}
+
+	editorialStatesMap := map[string]int{"draft": 0, "in_review": 0, "approved": 0, "archived": 0}
+	if m, ok := searchResult.FacetDistribution["editorialState"]; ok {
+		for k, v := range m {
+			editorialStatesMap[k] = v
+		}
+	}
+
+	localesMap := map[string]int{}
+	if m, ok := searchResult.FacetDistribution["locale"]; ok {
+		for k, v := range m {
+			localesMap[k] = v
+		}
+	}
+
+	spacesMap := map[string]int{}
+	if m, ok := searchResult.FacetDistribution["spaceId"]; ok {
+		for k, v := range m {
+			spacesMap[k] = v
+		}
+	}
+
+	total := searchResult.TotalHits
+	if total == 0 && searchResult.EstimatedTotalHits > 0 {
+		total = searchResult.EstimatedTotalHits
+	}
+	if total < len(items) {
+		total = len(items)
+	}
+
+	result := coreapi.ProjectSearchResult{
+		Items:  items,
+		Total:  total,
+		Offset: offset,
+		Limit:  limit,
+		Facets: coreapi.ProjectSearchFacets{
+			Kinds:           kindsMap,
+			EditorialStates: editorialStatesMap,
+			Locales:         localesMap,
+			Spaces:          spacesMap,
+		},
+	}
+
+	return &projectResponse{
+		status: 200,
+		body:   result,
+	}, nil
+}

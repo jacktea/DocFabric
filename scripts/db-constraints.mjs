@@ -1081,7 +1081,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b71\b/, // Includes 0023 audience risk and 0026 deactivation storage.
+      /\b72\b/, // Includes 0023 audience risk, 0026 deactivation and 0027 search projection inbox.
     );
     assert.equal(
       query(

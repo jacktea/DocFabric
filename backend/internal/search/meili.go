@@ -1,0 +1,359 @@
+package search
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+)
+
+// MeiliConfig addresses the search engine. Endpoint and API key come from
+// the environment like every other infrastructure dependency; the key is a
+// server-only credential (ADR-030: browsers never reach the index).
+type MeiliConfig struct {
+	Endpoint string
+	APIKey   string
+	Timeout  time.Duration
+}
+
+// DefaultMeiliTimeout bounds one HTTP round trip to the local engine.
+const DefaultMeiliTimeout = 10 * time.Second
+
+const (
+	meiliTaskPoll       = 25 * time.Millisecond
+	meiliTaskDeadline   = 30 * time.Second
+	meiliDocumentClause = 1000
+)
+
+// Meili is a minimal client for the admin index operations this projection
+// needs: ensure the index and its filterable attributes, add documents and
+// await the task, delete single documents or a document's whole key family.
+// Task completion is awaited because an acknowledged event must mean the
+// index change is durable, not merely queued.
+type Meili struct {
+	endpoint *url.URL
+	apiKey   string
+	http     *http.Client
+}
+
+// NewMeili validates the endpoint without contacting the engine; failures
+// surface on first use and retry through the Outbox schedule.
+func NewMeili(config MeiliConfig) (*Meili, error) {
+	endpoint, err := url.Parse(strings.TrimRight(config.Endpoint, "/"))
+	if err != nil || endpoint.Scheme == "" || endpoint.Host == "" {
+		return nil, fmt.Errorf("meilisearch endpoint %q is not an absolute URL", config.Endpoint)
+	}
+	timeout := config.Timeout
+	if timeout <= 0 {
+		timeout = DefaultMeiliTimeout
+	}
+	return &Meili{endpoint: endpoint, apiKey: config.APIKey, http: &http.Client{Timeout: timeout}}, nil
+}
+
+// MeiliError is a non-2xx answer. It carries the engine's code only; request
+// bodies and credentials never enter the message.
+type MeiliError struct {
+	Op     string
+	Status int
+	Code   string
+}
+
+func (e *MeiliError) Error() string {
+	if e.Code != "" {
+		return fmt.Sprintf("meilisearch %s: HTTP %d %s", e.Op, e.Status, e.Code)
+	}
+	return fmt.Sprintf("meilisearch %s: HTTP %d", e.Op, e.Status)
+}
+
+func (m *Meili) request(ctx context.Context, op, method, path string, query url.Values, body any, decoded any) error {
+	var reader io.Reader
+	if body != nil {
+		encoded, err := json.Marshal(body)
+		if err != nil {
+			return fmt.Errorf("meilisearch %s: encode request: %w", op, err)
+		}
+		reader = bytes.NewReader(encoded)
+	}
+	target := *m.endpoint
+	target.Path = strings.TrimRight(target.Path, "/") + path
+	if query != nil {
+		target.RawQuery = query.Encode()
+	}
+	request, err := http.NewRequestWithContext(ctx, method, target.String(), reader)
+	if err != nil {
+		return fmt.Errorf("meilisearch %s: build request: %w", op, err)
+	}
+	if body != nil {
+		request.Header.Set("Content-Type", "application/json")
+	}
+	if m.apiKey != "" {
+		request.Header.Set("Authorization", "Bearer "+m.apiKey)
+	}
+	response, err := m.http.Do(request)
+	if err != nil {
+		return fmt.Errorf("meilisearch %s: %w", op, err)
+	}
+	defer response.Body.Close()
+	payload, err := io.ReadAll(io.LimitReader(response.Body, 16<<20))
+	if err != nil {
+		return fmt.Errorf("meilisearch %s: read response: %w", op, err)
+	}
+	if response.StatusCode < 200 || response.StatusCode > 299 {
+		code := ""
+		var failure struct {
+			Code string `json:"code"`
+		}
+		if json.Unmarshal(payload, &failure) == nil {
+			code = failure.Code
+		}
+		return &MeiliError{Op: op, Status: response.StatusCode, Code: code}
+	}
+	if decoded == nil {
+		return nil
+	}
+	if err := json.Unmarshal(payload, decoded); err != nil {
+		return fmt.Errorf("meilisearch %s: decode response: %w", op, err)
+	}
+	return nil
+}
+
+type meiliTask struct {
+	TaskUID int64 `json:"taskUid"`
+	UID     int64 `json:"uid"`
+}
+
+func (m *Meili) awaitTask(ctx context.Context, task meiliTask) error {
+	uid := task.TaskUID
+	if uid == 0 {
+		uid = task.UID
+	}
+	if uid == 0 {
+		return fmt.Errorf("meilisearch task response carried no task uid")
+	}
+	deadline := time.Now().Add(meiliTaskDeadline)
+	for {
+		var status struct {
+			Status string `json:"status"`
+			Error  *struct {
+				Code string `json:"code"`
+			} `json:"error"`
+		}
+		if err := m.request(ctx, "await task", http.MethodGet, fmt.Sprintf("/tasks/%d", uid), nil, nil, &status); err != nil {
+			return err
+		}
+		switch status.Status {
+		case "succeeded":
+			return nil
+		case "failed", "canceled":
+			code := ""
+			if status.Error != nil {
+				code = status.Error.Code
+			}
+			return fmt.Errorf("meilisearch task %d %s: %s", uid, status.Status, code)
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("meilisearch task %d did not finish within %s", uid, meiliTaskDeadline)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(meiliTaskPoll):
+		}
+	}
+}
+
+// EnsureAdminIndex creates the admin index with its primary key when missing
+// and pins the filterable attributes. Re-running is a no-op, so worker starts
+// and rebuilds share one idempotent setup path; both settings and documents
+// tasks are awaited, not merely queued.
+func (m *Meili) EnsureAdminIndex(ctx context.Context) error {
+	var created struct {
+		UID string `json:"uid"`
+	}
+	err := m.request(ctx, "create index", http.MethodPost, "/indexes", nil, map[string]any{
+		"uid":        AdminIndexUID,
+		"primaryKey": "indexId",
+	}, &created)
+	if err != nil {
+		var api *MeiliError
+		if !errors.As(err, &api) || api.Code != "index_already_exists" {
+			return err
+		}
+	}
+	var settingsTask meiliTask
+	if err := m.request(ctx, "filterable attributes", http.MethodPut, "/indexes/"+AdminIndexUID+"/settings/filterable-attributes", nil, AdminFilterableAttributes, &settingsTask); err != nil {
+		return err
+	}
+	if err := m.awaitTask(ctx, settingsTask); err != nil {
+		return err
+	}
+	var searchableTask meiliTask
+	if err := m.request(ctx, "searchable attributes", http.MethodPut, "/indexes/"+AdminIndexUID+"/settings/searchable-attributes", nil, AdminSearchableAttributes, &searchableTask); err != nil {
+		return err
+	}
+	return m.awaitTask(ctx, searchableTask)
+}
+
+// AddAdminDocuments validates, writes and awaits one batch. Documents are
+// validated here so no schema-invalid projection can ever reach the index,
+// regardless of the caller.
+func (m *Meili) AddAdminDocuments(ctx context.Context, documents []AdminDocument) error {
+	if len(documents) == 0 {
+		return nil
+	}
+	for _, document := range documents {
+		verdict, issues, err := ValidateAdminDocument(document)
+		if err != nil {
+			return fmt.Errorf("admin projection %s: encode: %w", document.DocumentKey, err)
+		}
+		if verdict != VerdictValid {
+			return fmt.Errorf("admin projection %s: %s", document.DocumentKey, describeIssues(issues))
+		}
+	}
+	var task meiliTask
+	if err := m.request(ctx, "add documents", http.MethodPost, "/indexes/"+AdminIndexUID+"/documents", nil, documents, &task); err != nil {
+		return err
+	}
+	return m.awaitTask(ctx, task)
+}
+
+// DeleteAdminDocument removes one document by its engine primary key
+// (indexId — the engine key derived from the logical documentKey) and awaits
+// the task.
+func (m *Meili) DeleteAdminDocument(ctx context.Context, indexID string) error {
+	var task meiliTask
+	if err := m.request(ctx, "delete document", http.MethodDelete, "/indexes/"+AdminIndexUID+"/documents/"+url.PathEscape(indexID), nil, nil, &task); err != nil {
+		return err
+	}
+	return m.awaitTask(ctx, task)
+}
+
+// DeleteAdminDocumentFamily removes every index document of one documentId.
+// The current contract has no document deletion operation; this defensive
+// path keeps a stale key family from surviving if a truth row disappears
+// between resolve and load.
+func (m *Meili) DeleteAdminDocumentFamily(ctx context.Context, documentID string) error {
+	var task meiliTask
+	body := map[string]any{"filter": fmt.Sprintf("documentId = %q", documentID)}
+	if err := m.request(ctx, "delete document family", http.MethodDelete, "/indexes/"+AdminIndexUID+"/documents", nil, body, &task); err != nil {
+		return err
+	}
+	return m.awaitTask(ctx, task)
+}
+
+// AdminIndexDocument is one raw index document as read back for rebuild
+// reconciliation (field set asserted against the closed schema by callers).
+type AdminIndexDocument struct {
+	DocumentKey string `json:"documentKey"`
+}
+
+// ListAdminProjectKeys returns every indexed document key of one project.
+// It drives rebuild cleanup: keys present in the index but absent from the
+// truth tables are stale and must go.
+func (m *Meili) ListAdminProjectKeys(ctx context.Context, projectID string) (map[string]bool, error) {
+	keys := map[string]bool{}
+	offset := 0
+	for {
+		var page struct {
+			Results []AdminIndexDocument `json:"results"`
+			Total   int                  `json:"total"`
+		}
+		query := url.Values{
+			"filter": {fmt.Sprintf("projectId = %q", projectID)},
+			"limit":  {fmt.Sprintf("%d", meiliDocumentClause)},
+			"offset": {fmt.Sprintf("%d", offset)},
+			"fields": {"documentKey"},
+		}
+		if err := m.request(ctx, "list documents", http.MethodGet, "/indexes/"+AdminIndexUID+"/documents", query, nil, &page); err != nil {
+			return nil, err
+		}
+		for _, result := range page.Results {
+			keys[result.DocumentKey] = true
+		}
+		offset += len(page.Results)
+		if len(page.Results) == 0 || offset >= page.Total {
+			return keys, nil
+		}
+	}
+}
+
+// SearchQueryParams configures an admin search request.
+type SearchQueryParams struct {
+	Q                     string
+	Filter                string
+	Offset                int
+	Limit                 int
+	Facets                []string
+	AttributesToHighlight []string
+	AttributesToCrop      []string
+	CropLength            int
+}
+
+// AdminDocumentFormatted holds highlighted or cropped attributes returned by Meilisearch.
+type AdminDocumentFormatted struct {
+	Title    string `json:"title,omitempty"`
+	BodyText string `json:"bodyText,omitempty"`
+}
+
+// AdminSearchResultHit is one hit with optional formatted highlight snippets.
+type AdminSearchResultHit struct {
+	AdminDocument
+	Formatted *AdminDocumentFormatted `json:"_formatted,omitempty"`
+}
+
+// AdminSearchResult represents the raw search response from Meilisearch.
+type AdminSearchResult struct {
+	Hits               []AdminSearchResultHit    `json:"hits"`
+	Query              string                    `json:"query"`
+	Offset             int                       `json:"offset"`
+	Limit              int                       `json:"limit"`
+	EstimatedTotalHits int                       `json:"estimatedTotalHits"`
+	TotalHits          int                       `json:"totalHits"`
+	FacetDistribution  map[string]map[string]int `json:"facetDistribution"`
+}
+
+// SearchAdmin executes an administrative search against the isolated admin index.
+func (m *Meili) SearchAdmin(ctx context.Context, params SearchQueryParams) (*AdminSearchResult, error) {
+	body := map[string]any{
+		"q":      params.Q,
+		"offset": params.Offset,
+		"limit":  params.Limit,
+	}
+	if params.Filter != "" {
+		body["filter"] = params.Filter
+	}
+	if len(params.Facets) > 0 {
+		body["facets"] = params.Facets
+	}
+	if len(params.AttributesToHighlight) > 0 {
+		body["attributesToHighlight"] = params.AttributesToHighlight
+		body["highlightPreTag"] = "<mark>"
+		body["highlightPostTag"] = "</mark>"
+	}
+	if len(params.AttributesToCrop) > 0 {
+		body["attributesToCrop"] = params.AttributesToCrop
+		if params.CropLength > 0 {
+			body["cropLength"] = params.CropLength
+		}
+	}
+
+	var result AdminSearchResult
+	if err := m.request(ctx, "search admin documents", http.MethodPost, "/indexes/"+AdminIndexUID+"/search", nil, body, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+func describeIssues(issues []Issue) string {
+	parts := make([]string, 0, len(issues))
+	for _, issue := range issues {
+		parts = append(parts, issue.Path+": "+issue.Message)
+	}
+	return strings.Join(parts, "; ")
+}

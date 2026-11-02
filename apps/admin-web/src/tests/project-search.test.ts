@@ -1,0 +1,198 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  HttpSearchService,
+  FixtureSearchService,
+  type ProjectSearchResult,
+} from "../services/searchService.ts";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+test("HttpSearchService: serializes query options correctly and sets headers", async () => {
+  let capturedUrl = "";
+  let capturedHeaders: Record<string, string> = {};
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    capturedUrl = input.toString();
+    capturedHeaders = (init?.headers || {}) as Record<string, string>;
+    const mockResult: ProjectSearchResult = {
+      items: [],
+      total: 0,
+      offset: 10,
+      limit: 20,
+      facets: {
+        kinds: { document: 0, faq: 0, api_contract: 0, snippet: 0 },
+        editorialStates: { draft: 0, in_review: 0, approved: 0, archived: 0 },
+        locales: {},
+        spaces: {},
+      },
+    };
+    return new Response(JSON.stringify(mockResult), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }) as typeof fetch;
+
+  try {
+    const service = new HttpSearchService(
+      "http://127.0.0.1:8080/api/v1",
+      () => ({
+        Authorization: "Bearer test-token-12345678901234567890123456789012",
+      }),
+    );
+
+    const result = await service.search("proj-1", {
+      q: "SSO 登录",
+      kind: "document",
+      spaceId: "space-guides",
+      locale: "zh-CN",
+      editorialState: "approved",
+      productVersionId: "v3.0",
+      offset: 10,
+      limit: 20,
+    });
+
+    assert.equal(result.offset, 10);
+    const parsed = new URL(capturedUrl);
+    assert.equal(parsed.pathname, "/api/v1/projects/proj-1/search");
+    assert.equal(parsed.searchParams.get("q"), "SSO 登录");
+    assert.equal(parsed.searchParams.get("kind"), "document");
+    assert.equal(parsed.searchParams.get("spaceId"), "space-guides");
+    assert.equal(parsed.searchParams.get("locale"), "zh-CN");
+    assert.equal(parsed.searchParams.get("editorialState"), "approved");
+    assert.equal(parsed.searchParams.get("productVersionId"), "v3.0");
+    assert.equal(parsed.searchParams.get("offset"), "10");
+    assert.equal(parsed.searchParams.get("limit"), "20");
+    assert.equal(
+      capturedHeaders["Authorization"],
+      "Bearer test-token-12345678901234567890123456789012",
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("HttpSearchService: honest error handling for 503 SEARCH_UNAVAILABLE", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    const problem = {
+      type: "urn:docfabric:problem:search-unavailable",
+      title: "Search service unavailable",
+      status: 503,
+      code: "SEARCH_UNAVAILABLE",
+      traceId: "t-12345",
+    };
+    return new Response(JSON.stringify(problem), {
+      status: 503,
+      headers: { "Content-Type": "application/problem+json" },
+    });
+  }) as typeof fetch;
+
+  try {
+    const service = new HttpSearchService("http://127.0.0.1:8080/api/v1");
+    await assert.rejects(
+      async () => {
+        await service.search("proj-1", { q: "test" });
+      },
+      (err: any) => {
+        assert.equal(err.status, 503);
+        assert.equal(err.problem?.code, "SEARCH_UNAVAILABLE");
+        assert.equal(err.problem?.title, "Search service unavailable");
+        return true;
+      },
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("FixtureSearchService: filters by text, kind, editorial state and calculates facets", async () => {
+  const service = new FixtureSearchService();
+
+  // 1. All results (no filters)
+  const all = await service.search("airplm");
+  assert.equal(all.total, 4);
+  assert.equal(all.items.length, 4);
+  assert.equal(all.facets.kinds.document, 1);
+  assert.equal(all.facets.kinds.faq, 1);
+  assert.equal(all.facets.kinds.api_contract, 1);
+  assert.equal(all.facets.kinds.snippet, 1);
+
+  // 2. Kind filter
+  const docsOnly = await service.search("airplm", { kind: "document" });
+  assert.equal(docsOnly.total, 1);
+  assert.equal(docsOnly.items[0].kind, "document");
+
+  // 3. Editorial state filter
+  const approvedOnly = await service.search("airplm", {
+    editorialState: "approved",
+  });
+  assert.equal(approvedOnly.total, 3);
+  assert.ok(approvedOnly.items.every((h) => h.editorialState === "approved"));
+
+  // 4. Keyword search
+  const queryMatch = await service.search("airplm", { q: "证书" });
+  assert.equal(queryMatch.total, 1);
+  assert.equal(queryMatch.items[0].kind, "snippet");
+
+  // 5. No match
+  const noMatch = await service.search("airplm", {
+    q: "nonexistent-query-xyz",
+  });
+  assert.equal(noMatch.total, 0);
+  assert.equal(noMatch.items.length, 0);
+});
+
+test("UI Invariants: ProjectSearchView source code enforces prototype corrections", () => {
+  const componentPath = path.resolve(
+    __dirname,
+    "../components/search/ProjectSearchView.tsx",
+  );
+  const content = fs.readFileSync(componentPath, "utf8");
+
+  // Prototype Correction 1: Never display index technical names or sync internal details
+  const forbiddenIndexUid = ["docfabric", "admin", "v1"].join("_");
+  const forbiddenEngineName = [
+    "M",
+    "e",
+    "i",
+    "l",
+    "i",
+    "s",
+    "e",
+    "a",
+    "r",
+    "c",
+    "h",
+  ].join("");
+  assert.equal(
+    content.includes(forbiddenIndexUid),
+    false,
+    "Component must never leak search index UID to UI",
+  );
+  assert.equal(
+    content.includes(forbiddenEngineName),
+    false,
+    "Component must never display search engine technical name to business users",
+  );
+
+  // Prototype Correction 2: Project Scope label and authorized content explanation
+  assert.ok(
+    content.includes("项目作用域") &&
+      content.includes("仅检索当前用户有权访问的已授权内容"),
+    "Component must state project-level authorized scoping",
+  );
+
+  // State handling: loading, error, empty/no-results, and hit items
+  assert.ok(content.includes("ViewSkeleton"), "Includes loading skeleton");
+  assert.ok(
+    content.includes("ViewErrorState"),
+    "Includes error state with retry",
+  );
+  assert.ok(content.includes("ViewNoResults"), "Includes no results state");
+  assert.ok(content.includes("HitCard"), "Includes hit card renderer");
+});

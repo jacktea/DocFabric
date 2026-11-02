@@ -1,0 +1,122 @@
+// Package search is the Go side of the P4-T002 search projection delivery:
+// it builds admin projection documents from the frozen Core truth tables,
+// validates them against the closed admin-document contract and writes them
+// to the isolated Meilisearch index (ADR-030). Permissions are never
+// projected: they are resolved per query by Core, so no ACL state lives here.
+package search
+
+// Role is the admin-side classification of one Core event kind, mirroring
+// packages/search-projection-schema/manifest.json exactly. classification_test
+// pins this table to the manifest, so drift on either side fails `go test`.
+type Role string
+
+const (
+	// RoleTrigger marks kinds whose admitted operations re-project documents.
+	RoleTrigger Role = "trigger"
+	// RolePermission marks kinds that only change query-time permissions.
+	RolePermission Role = "permission"
+	// RoleIrrelevant marks kinds with no admin projection effect.
+	RoleIrrelevant Role = "irrelevant"
+	// RoleCandidate marks reader-side candidate kinds (never admin triggers).
+	RoleCandidate Role = "candidate"
+)
+
+// KindRule is one manifest eventClassification entry (kind, role and, for
+// triggers, the operations the consumer may admit).
+type KindRule struct {
+	Kind       string
+	Role       Role
+	Operations []string
+}
+
+// AdminSearchConsumer identifies this consumer in search_projection_inbox.
+const AdminSearchConsumer = "admin-search-projection-v1"
+
+// AdminIndexUID is the admin index identity fixed by the isolation manifest.
+const AdminIndexUID = "docfabric_admin_v1"
+
+// AdminFilterableAttributes are the exact filterable index attributes. The
+// query contract is P4-T003; these identity and state fields are the filter
+// axes the manifest and query contract fix (projectId/spaceId/documentId for
+// permission scoping, locale/editorialState/kind/applicableProductVersionIds
+// for filters) and rebuild needs projectId to enumerate a project's index documents.
+var AdminFilterableAttributes = []string{
+	"projectId", "spaceId", "documentId", "locale", "editorialState", "kind", "applicableProductVersionIds",
+}
+
+// AdminSearchableAttributes restricts search matching to title and body text.
+var AdminSearchableAttributes = []string{
+	"title", "bodyText",
+}
+
+// AdminClassification mirrors manifest.json projections[projection=admin].
+// eventClassification: every Core Events V1 kind exactly once (31 kinds). A
+// trigger with an operation outside its allowlist is acknowledged without
+// effect — the contract forbids consumers inferring unstated triggers.
+var AdminClassification = []KindRule{
+	{Kind: "document", Role: RoleTrigger, Operations: []string{"document-create", "document-update"}},
+	{Kind: "document_variant", Role: RoleTrigger, Operations: []string{"create", "update"}},
+	{Kind: "document_working_copy", Role: RoleTrigger, Operations: []string{"draft-save"}},
+	{Kind: "document_revision", Role: RoleTrigger, Operations: []string{"revision-create"}},
+	{Kind: "editorial_decision", Role: RoleTrigger, Operations: []string{"editorial-action"}},
+	{Kind: "collection_membership", Role: RoleTrigger, Operations: []string{"document-update"}},
+	{Kind: "collection", Role: RoleTrigger, Operations: []string{"collection-create", "collection-update"}},
+	{Kind: "space", Role: RoleTrigger, Operations: []string{"space-create", "space-update", "space-archive"}},
+	{Kind: "project_version", Role: RoleTrigger, Operations: []string{"version-create", "version-update"}},
+	{Kind: "project_membership", Role: RolePermission, Operations: []string{"permissions-update"}},
+	{Kind: "space_grant", Role: RolePermission, Operations: []string{"permissions-update"}},
+	{Kind: "document_grant", Role: RolePermission, Operations: []string{"permissions-update"}},
+	{Kind: "project", Role: RoleIrrelevant},
+	{Kind: "asset", Role: RoleIrrelevant},
+	{Kind: "asset_version", Role: RoleIrrelevant},
+	{Kind: "snippet", Role: RoleIrrelevant},
+	{Kind: "snippet_working_copy", Role: RoleIrrelevant},
+	{Kind: "snippet_revision", Role: RoleIrrelevant},
+	{Kind: "site", Role: RoleIrrelevant},
+	{Kind: "site_pins", Role: RoleIrrelevant},
+	{Kind: "site_sources", Role: RoleIrrelevant},
+	{Kind: "site_navigation", Role: RoleIrrelevant},
+	{Kind: "site_theme", Role: RoleIrrelevant},
+	{Kind: "site_preview", Role: RoleIrrelevant},
+	{Kind: "site_audience_confirmation", Role: RoleIrrelevant},
+	{Kind: "publication_snapshot", Role: RoleIrrelevant},
+	{Kind: "publication_build", Role: RoleIrrelevant},
+	{Kind: "publication_build_intent", Role: RoleIrrelevant},
+	{Kind: "publication_activation", Role: RoleIrrelevant},
+	{Kind: "publication_rollback", Role: RoleIrrelevant},
+	{Kind: "site_deactivation", Role: RoleIrrelevant},
+}
+
+// adminKindIndex is the lookup view over AdminClassification.
+var adminKindIndex = func() map[string]KindRule {
+	index := make(map[string]KindRule, len(AdminClassification))
+	for _, rule := range AdminClassification {
+		index[rule.Kind] = rule
+	}
+	return index
+}()
+
+// ClassifyAdmin returns the manifest rule for a Core event kind. ok is false
+// for kinds outside the Core Events V1 vocabulary: those fail honestly
+// instead of being dropped silently.
+func ClassifyAdmin(kind string) (KindRule, bool) {
+	rule, ok := adminKindIndex[kind]
+	return rule, ok
+}
+
+// AdmittedTrigger reports whether this kind+operation pair is an admitted
+// admin trigger. Classified non-triggers (permission/irrelevant/candidate)
+// and triggers outside their operation allowlist are acknowledged with no
+// index effect.
+func AdmittedTrigger(kind, operation string) bool {
+	rule, ok := ClassifyAdmin(kind)
+	if !ok || rule.Role != RoleTrigger {
+		return false
+	}
+	for _, admitted := range rule.Operations {
+		if admitted == operation {
+			return true
+		}
+	}
+	return false
+}

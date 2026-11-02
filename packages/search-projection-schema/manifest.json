@@ -1,13 +1,15 @@
 {
   "schema": "search-projection",
   "version": 1,
-  "description": "Formal isolation contract for the two DocFabric search projections. Data only; normative rules live in scripts/search-projection-contract.mjs and docs/adr/ADR-030-search-projection-isolation.md. P4-T001 delivers no index, no query handler and no consumer.",
+  "description": "Formal isolation contract for the two DocFabric search projections. Data only; normative rules live in scripts/search-projection-contract.mjs and docs/adr/ADR-030-search-projection-isolation.md. The contract was defined in P4-T001; P4-T002 delivers the admin index write and its consumer. No query handler and no reader-side delivery exist yet.",
   "delivery": {
-    "indexWrite": false,
-    "queryHandler": false,
-    "consumers": [],
+    "indexWrite": { "admin": true, "reader": false },
+    "queryHandler": { "admin": true, "reader": false },
+    "consumers": ["admin-search-projection-v1"],
+    "adminIndexWriteDeliveredIn": "P4-T002",
+    "adminQueryHandlerDeliveredIn": "P4-T003",
     "deferredTo": {
-      "admin": ["P4-T002", "P4-T003"],
+      "admin": [],
       "reader": ["P4-T004", "P4-T005"]
     }
   },
@@ -45,14 +47,16 @@
       "projection": "admin",
       "index": {
         "uid": "docfabric_admin_v1",
-        "primaryKey": "documentKey",
+        "primaryKey": "indexId",
+        "logicalKey": "documentKey",
+        "engineKeyDerivation": "indexId = adm-<len(projectId)>-<projectId>-<len(documentId)>-<documentId>-<locale>. Bijective encoding added in P4-T002: a Meilisearch primary-key value may only contain [A-Za-z0-9_-], so the colon-namespace documentKey is stored unchanged as the logical identity and indexId is the engine primary key. The validator enforces the canonical derivation whenever indexId is present.",
         "documentSchema": "admin-document.schema.json"
       },
       "queryEntry": {
         "entryPoint": "core-server",
         "browserDirect": false,
-        "httpContract": "not-delivered-in-p4-t001",
-        "deferredTo": ["P4-T003"]
+        "httpContract": "searchProject",
+        "deferredTo": []
       },
       "editorialStates": ["draft", "in_review", "approved", "archived"],
       "sourceOfTruth": {

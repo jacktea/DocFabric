@@ -106,12 +106,14 @@ func TestProjectsIntegration(t *testing.T) {
 		operation := "getProject"
 		if strings.HasPrefix(path, "/projects?") {
 			operation = "listProjects"
+		} else if strings.Contains(path, "/search") {
+			operation = "searchProject"
 		} else if path == "/projects" && method == "POST" {
 			operation = "createProject"
 		} else if method == "PATCH" {
 			operation = "updateProject"
 		}
-		if response.StatusCode < 500 {
+		if response.StatusCode < 500 || (operation == "searchProject" && response.StatusCode == 503) {
 			// The Node runner validates EVERY captured live response against formal
 			// OpenAPI, including closed errors and protocol headers. No bearer is logged.
 			h := map[string]string{"content-type": response.Header.Get("Content-Type"), "cache-control": response.Header.Get("Cache-Control")}
@@ -438,6 +440,13 @@ func TestProjectsIntegration(t *testing.T) {
 		var noRows string
 		if e := pool.QueryRow(ctx, "SELECT token_hash FROM identity_credentials WHERE token_hash=$1", tokens["alice"]).Scan(&noRows); e != pgx.ErrNoRows {
 			t.Fatal("raw credential stored")
+		}
+	})
+	t.Run("search_project_contract_and_boundary", func(t *testing.T) {
+		want(request("GET", "/projects/non-existent-proj/search?q=test", "alice", "", nil), 404, "NOT_FOUND")
+		resp := request("GET", "/projects/a1/search?q=test", "alice", "", nil)
+		if resp.status != 503 && resp.status != 200 {
+			t.Fatalf("unexpected search status %d: %s", resp.status, resp.raw)
 		}
 	})
 }

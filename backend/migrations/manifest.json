@@ -27,6 +27,7 @@
     "0023_site_audience_confirmations.sql",
     "0024_publication_activation.sql",
     "0025_publication_rollback.sql",
-    "0026_site_deactivation.sql"
+    "0026_site_deactivation.sql",
+    "0027_admin_search_projection.sql"
   ]
 }

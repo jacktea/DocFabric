@@ -928,6 +928,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Search project content in admin workspace (P4-T003)
+     * @description Project-scoped administrative search covering all editorial states with query-time Core permission trimming.
+     */
+    get: operations["searchProject"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/snippets": {
     parameters: {
       query?: never;
@@ -2557,6 +2577,65 @@ export interface components {
       contrast: components["schemas"]["ThemeContrastCheck"][];
       activePublicationId: components["schemas"]["NullableId"];
       activeTokens: components["schemas"]["ThemeTokenSet"] | null;
+    };
+    SearchUnavailableProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:search-unavailable";
+      /** @constant */
+      title: "Search service unavailable";
+      /** @constant */
+      status: 503;
+      /** @constant */
+      code: "SEARCH_UNAVAILABLE";
+      traceId: components["schemas"]["Id"];
+    };
+    ProjectSearchHighlights: {
+      title: string;
+      bodyText: string;
+    };
+    ProjectSearchHit: {
+      documentKey: string;
+      indexId: string;
+      /** @enum {string} */
+      kind: "document" | "faq" | "api_contract" | "snippet";
+      projectId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["Id"];
+      documentId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      /** @enum {string} */
+      editorialState: "draft" | "in_review" | "approved" | "archived";
+      title: string;
+      bodySnippet: string;
+      highlights: components["schemas"]["ProjectSearchHighlights"];
+      workingCopyVersion: string;
+      approvedRevision: components["schemas"]["NullableRevisionNumber"];
+      reviewRevision: components["schemas"]["NullableRevisionNumber"];
+      audience: components["schemas"]["Audience"];
+      applicableProductVersionIds: components["schemas"]["Id"][];
+      ownerUserId: components["schemas"]["NullableId"];
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    ProjectSearchFacets: {
+      kinds: {
+        [key: string]: number;
+      };
+      editorialStates: {
+        [key: string]: number;
+      };
+      locales: {
+        [key: string]: number;
+      };
+      spaces: {
+        [key: string]: number;
+      };
+    };
+    ProjectSearchResult: {
+      total: number;
+      offset: number;
+      limit: number;
+      items: components["schemas"]["ProjectSearchHit"][];
+      facets: components["schemas"]["ProjectSearchFacets"];
     };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
@@ -5500,6 +5579,53 @@ export interface operations {
         };
       };
       422: components["responses"]["Invalid"];
+    };
+  };
+  searchProject: {
+    parameters: {
+      query?: {
+        q?: string;
+        kind?: "document" | "faq" | "api_contract" | "snippet";
+        spaceId?: components["schemas"]["Id"];
+        locale?: components["schemas"]["Locale"];
+        editorialState?: "draft" | "in_review" | "approved" | "archived";
+        productVersionId?: components["schemas"]["Id"];
+        offset?: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Matching authorized project search results */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectSearchResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+      /** @description Search service unavailable */
+      503: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["SearchUnavailableProblem"];
+        };
+      };
     };
   };
   listSnippets: {

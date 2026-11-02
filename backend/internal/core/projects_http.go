@@ -9,6 +9,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -86,10 +87,12 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetVersions := len(segment) == 3 && segment[0] == "assets" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
 		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
+		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
 		if !(history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
+			projectSearch ||
 			collection && (r.Method == "GET" || r.Method == "POST") ||
 			single && (r.Method == "GET" || r.Method == "PATCH")) {
 			a.pendingHandler(w, r, fallback)
@@ -368,6 +371,15 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			err = e
 			if err == nil {
 				err = result.VisitListProjectDocumentsResponse(w)
+			}
+		case projectSearch:
+			result, e := a.SearchProject(ctx, coreapi.SearchProjectRequestObject{
+				ProjectId: segment[1],
+				Params:    parseSearchProjectParams(r.URL.Query()),
+			})
+			err = e
+			if err == nil {
+				err = result.VisitSearchProjectResponse(w)
 			}
 		case spaceDocuments && r.Method == "GET":
 			result, e := a.ListSpaceDocuments(ctx, coreapi.ListSpaceDocumentsRequestObject{SpaceId: segment[1]})
@@ -660,6 +672,7 @@ func problem(code string) *projectResponse {
 		"INTERNAL_ERROR":          {500, "Internal error", "internal-error"},
 		"EDITORIAL_CONFLICT":      {409, "Editorial context changed", "editorial-conflict"},
 		"STORAGE_UNAVAILABLE":     {503, "Object storage unavailable", "storage-unavailable"},
+		"SEARCH_UNAVAILABLE":      {503, "Search service unavailable", "search-unavailable"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": "t_" + randomToken()}}
@@ -708,6 +721,49 @@ func (p *projectResponse) VisitReplaceSiteNavigationResponse(w http.ResponseWrit
 
 func (p *projectResponse) VisitResolveSiteNavigationResponse(w http.ResponseWriter) error {
 	return p.write(w)
+}
+
+func (p *projectResponse) VisitSearchProjectResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func parseSearchProjectParams(q url.Values) coreapi.SearchProjectParams {
+	var params coreapi.SearchProjectParams
+	if q.Has("q") {
+		v := q.Get("q")
+		params.Q = &v
+	}
+	if q.Has("kind") {
+		v := coreapi.SearchProjectParamsKind(q.Get("kind"))
+		params.Kind = &v
+	}
+	if q.Has("spaceId") {
+		v := q.Get("spaceId")
+		params.SpaceId = &v
+	}
+	if q.Has("locale") {
+		v := q.Get("locale")
+		params.Locale = &v
+	}
+	if q.Has("editorialState") {
+		v := coreapi.SearchProjectParamsEditorialState(q.Get("editorialState"))
+		params.EditorialState = &v
+	}
+	if q.Has("productVersionId") {
+		v := q.Get("productVersionId")
+		params.ProductVersionId = &v
+	}
+	if q.Has("offset") {
+		if val, err := strconv.Atoi(q.Get("offset")); err == nil {
+			params.Offset = &val
+		}
+	}
+	if q.Has("limit") {
+		if val, err := strconv.Atoi(q.Get("limit")); err == nil {
+			params.Limit = &val
+		}
+	}
+	return params
 }
 
 func (p *projectResponse) VisitGetSiteThemeResponse(w http.ResponseWriter) error {

@@ -1419,6 +1419,54 @@ func (e PreviewStaleProblemTitle) Valid() bool {
 	}
 }
 
+// Defines values for ProjectSearchHitEditorialState.
+const (
+	ProjectSearchHitEditorialStateApproved ProjectSearchHitEditorialState = "approved"
+	ProjectSearchHitEditorialStateArchived ProjectSearchHitEditorialState = "archived"
+	ProjectSearchHitEditorialStateDraft    ProjectSearchHitEditorialState = "draft"
+	ProjectSearchHitEditorialStateInReview ProjectSearchHitEditorialState = "in_review"
+)
+
+// Valid indicates whether the value is a known member of the ProjectSearchHitEditorialState enum.
+func (e ProjectSearchHitEditorialState) Valid() bool {
+	switch e {
+	case ProjectSearchHitEditorialStateApproved:
+		return true
+	case ProjectSearchHitEditorialStateArchived:
+		return true
+	case ProjectSearchHitEditorialStateDraft:
+		return true
+	case ProjectSearchHitEditorialStateInReview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectSearchHitKind.
+const (
+	ProjectSearchHitKindApiContract ProjectSearchHitKind = "api_contract"
+	ProjectSearchHitKindDocument    ProjectSearchHitKind = "document"
+	ProjectSearchHitKindFaq         ProjectSearchHitKind = "faq"
+	ProjectSearchHitKindSnippet     ProjectSearchHitKind = "snippet"
+)
+
+// Valid indicates whether the value is a known member of the ProjectSearchHitKind enum.
+func (e ProjectSearchHitKind) Valid() bool {
+	switch e {
+	case ProjectSearchHitKindApiContract:
+		return true
+	case ProjectSearchHitKindDocument:
+		return true
+	case ProjectSearchHitKindFaq:
+		return true
+	case ProjectSearchHitKindSnippet:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PublicationActivationMode.
 const (
 	Automatic PublicationActivationMode = "automatic"
@@ -1779,6 +1827,66 @@ func (e RollbackPolicyAudiences) Valid() bool {
 	}
 }
 
+// Defines values for SearchUnavailableProblemCode.
+const (
+	SEARCHUNAVAILABLE SearchUnavailableProblemCode = "SEARCH_UNAVAILABLE"
+)
+
+// Valid indicates whether the value is a known member of the SearchUnavailableProblemCode enum.
+func (e SearchUnavailableProblemCode) Valid() bool {
+	switch e {
+	case SEARCHUNAVAILABLE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchUnavailableProblemStatus.
+const (
+	SearchUnavailableProblemStatusN503 SearchUnavailableProblemStatus = 503
+)
+
+// Valid indicates whether the value is a known member of the SearchUnavailableProblemStatus enum.
+func (e SearchUnavailableProblemStatus) Valid() bool {
+	switch e {
+	case SearchUnavailableProblemStatusN503:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchUnavailableProblemTitle.
+const (
+	SearchServiceUnavailable SearchUnavailableProblemTitle = "Search service unavailable"
+)
+
+// Valid indicates whether the value is a known member of the SearchUnavailableProblemTitle enum.
+func (e SearchUnavailableProblemTitle) Valid() bool {
+	switch e {
+	case SearchServiceUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchUnavailableProblemType.
+const (
+	UrnDocfabricProblemSearchUnavailable SearchUnavailableProblemType = "urn:docfabric:problem:search-unavailable"
+)
+
+// Valid indicates whether the value is a known member of the SearchUnavailableProblemType enum.
+func (e SearchUnavailableProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemSearchUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ServingState.
 const (
 	Deactivated ServingState = "deactivated"
@@ -2042,13 +2150,13 @@ func (e StorageUnavailableProblemCode) Valid() bool {
 
 // Defines values for StorageUnavailableProblemStatus.
 const (
-	N503 StorageUnavailableProblemStatus = 503
+	StorageUnavailableProblemStatusN503 StorageUnavailableProblemStatus = 503
 )
 
 // Valid indicates whether the value is a known member of the StorageUnavailableProblemStatus enum.
 func (e StorageUnavailableProblemStatus) Valid() bool {
 	switch e {
-	case N503:
+	case StorageUnavailableProblemStatusN503:
 		return true
 	default:
 		return false
@@ -2301,6 +2409,54 @@ func (e VersionStatus) Valid() bool {
 	case VersionStatusArchived:
 		return true
 	case VersionStatusMaintenance:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchProjectParamsKind.
+const (
+	SearchProjectParamsKindApiContract SearchProjectParamsKind = "api_contract"
+	SearchProjectParamsKindDocument    SearchProjectParamsKind = "document"
+	SearchProjectParamsKindFaq         SearchProjectParamsKind = "faq"
+	SearchProjectParamsKindSnippet     SearchProjectParamsKind = "snippet"
+)
+
+// Valid indicates whether the value is a known member of the SearchProjectParamsKind enum.
+func (e SearchProjectParamsKind) Valid() bool {
+	switch e {
+	case SearchProjectParamsKindApiContract:
+		return true
+	case SearchProjectParamsKindDocument:
+		return true
+	case SearchProjectParamsKindFaq:
+		return true
+	case SearchProjectParamsKindSnippet:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchProjectParamsEditorialState.
+const (
+	SearchProjectParamsEditorialStateApproved SearchProjectParamsEditorialState = "approved"
+	SearchProjectParamsEditorialStateArchived SearchProjectParamsEditorialState = "archived"
+	SearchProjectParamsEditorialStateDraft    SearchProjectParamsEditorialState = "draft"
+	SearchProjectParamsEditorialStateInReview SearchProjectParamsEditorialState = "in_review"
+)
+
+// Valid indicates whether the value is a known member of the SearchProjectParamsEditorialState enum.
+func (e SearchProjectParamsEditorialState) Valid() bool {
+	switch e {
+	case SearchProjectParamsEditorialStateApproved:
+		return true
+	case SearchProjectParamsEditorialStateArchived:
+		return true
+	case SearchProjectParamsEditorialStateDraft:
+		return true
+	case SearchProjectParamsEditorialStateInReview:
 		return true
 	default:
 		return false
@@ -3573,6 +3729,65 @@ type ProjectList struct {
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 }
 
+// ProjectSearchFacets defines model for ProjectSearchFacets.
+type ProjectSearchFacets struct {
+	EditorialStates map[string]int `json:"editorialStates"`
+	Kinds           map[string]int `json:"kinds"`
+	Locales         map[string]int `json:"locales"`
+	Spaces          map[string]int `json:"spaces"`
+}
+
+// ProjectSearchHighlights defines model for ProjectSearchHighlights.
+type ProjectSearchHighlights struct {
+	BodyText string `json:"bodyText"`
+	Title    string `json:"title"`
+}
+
+// ProjectSearchHit defines model for ProjectSearchHit.
+type ProjectSearchHit struct {
+	ApplicableProductVersionIds []Id `json:"applicableProductVersionIds"`
+
+	// ApprovedRevision Exact revision for this Document/Locale, or null when none
+	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience       Audience                       `json:"audience"`
+	BodySnippet    string                         `json:"bodySnippet"`
+	DocumentId     Id                             `json:"documentId"`
+	DocumentKey    string                         `json:"documentKey"`
+	EditorialState ProjectSearchHitEditorialState `json:"editorialState"`
+	Highlights     ProjectSearchHighlights        `json:"highlights"`
+	IndexId        string                         `json:"indexId"`
+	Kind           ProjectSearchHitKind           `json:"kind"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale      Locale                        `json:"locale"`
+	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId"`
+	ProjectId   Id                            `json:"projectId"`
+
+	// ReviewRevision Exact revision for this Document/Locale, or null when none
+	ReviewRevision     nullable.Nullable[NullableRevisionNumber] `json:"reviewRevision"`
+	SpaceId            Id                                        `json:"spaceId"`
+	Title              string                                    `json:"title"`
+	UpdatedAt          time.Time                                 `json:"updatedAt"`
+	WorkingCopyVersion string                                    `json:"workingCopyVersion"`
+}
+
+// ProjectSearchHitEditorialState defines model for ProjectSearchHit.EditorialState.
+type ProjectSearchHitEditorialState string
+
+// ProjectSearchHitKind defines model for ProjectSearchHit.Kind.
+type ProjectSearchHitKind string
+
+// ProjectSearchResult defines model for ProjectSearchResult.
+type ProjectSearchResult struct {
+	Facets ProjectSearchFacets `json:"facets"`
+	Items  []ProjectSearchHit  `json:"items"`
+	Limit  int                 `json:"limit"`
+	Offset int                 `json:"offset"`
+	Total  int                 `json:"total"`
+}
+
 // ProjectVersion One product version of exactly one Project: classification metadata, never a Git branch, inheritance or merge model. key is immutable; the Project default pointer lives only on the Project representation, so default changes never rotate version concurrency bases.
 type ProjectVersion struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
@@ -3951,6 +4166,27 @@ type SaveWorkingCopy struct {
 	ExpectedApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedRevision"`
 	Title                    Name                                      `json:"title"`
 }
+
+// SearchUnavailableProblem defines model for SearchUnavailableProblem.
+type SearchUnavailableProblem struct {
+	Code    SearchUnavailableProblemCode   `json:"code"`
+	Status  SearchUnavailableProblemStatus `json:"status"`
+	Title   SearchUnavailableProblemTitle  `json:"title"`
+	TraceId Id                             `json:"traceId"`
+	Type    SearchUnavailableProblemType   `json:"type"`
+}
+
+// SearchUnavailableProblemCode defines model for SearchUnavailableProblem.Code.
+type SearchUnavailableProblemCode string
+
+// SearchUnavailableProblemStatus defines model for SearchUnavailableProblem.Status.
+type SearchUnavailableProblemStatus int
+
+// SearchUnavailableProblemTitle defines model for SearchUnavailableProblem.Title.
+type SearchUnavailableProblemTitle string
+
+// SearchUnavailableProblemType defines model for SearchUnavailableProblem.Type.
+type SearchUnavailableProblemType string
 
 // ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
 type ServingState string
@@ -4782,6 +5018,24 @@ type UpdatePermissionsParams struct {
 type UpdatePermissions409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
+
+// SearchProjectParams defines parameters for SearchProject.
+type SearchProjectParams struct {
+	Q                *string                            `form:"q,omitempty" json:"q,omitempty"`
+	Kind             *SearchProjectParamsKind           `form:"kind,omitempty" json:"kind,omitempty"`
+	SpaceId          *Id                                `form:"spaceId,omitempty" json:"spaceId,omitempty"`
+	Locale           *Locale                            `form:"locale,omitempty" json:"locale,omitempty"`
+	EditorialState   *SearchProjectParamsEditorialState `form:"editorialState,omitempty" json:"editorialState,omitempty"`
+	ProductVersionId *Id                                `form:"productVersionId,omitempty" json:"productVersionId,omitempty"`
+	Offset           *int                               `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit            *int                               `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// SearchProjectParamsKind defines parameters for SearchProject.
+type SearchProjectParamsKind string
+
+// SearchProjectParamsEditorialState defines parameters for SearchProject.
+type SearchProjectParamsEditorialState string
 
 // ReplaceSitePinsParams defines parameters for ReplaceSitePins.
 type ReplaceSitePinsParams struct {
@@ -7676,6 +7930,9 @@ type ServerInterface interface {
 	// UpdatePermissions Set or remove one direct role and optionally change the explicit scope mode
 	// (PUT /projects/{projectId}/permissions)
 	UpdatePermissions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params UpdatePermissionsParams)
+	// SearchProject Search project content in admin workspace (P4-T003)
+	// (GET /projects/{projectId}/search)
+	SearchProject(w http.ResponseWriter, r *http.Request, projectId ProjectId, params SearchProjectParams)
 	// GetSitePins getSitePins (P3-T001)
 	// (GET /projects/{projectId}/site-pins)
 	GetSitePins(w http.ResponseWriter, r *http.Request, projectId Id)
@@ -9251,6 +9508,139 @@ func (siw *ServerInterfaceWrapper) UpdatePermissions(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdatePermissions(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SearchProject operation middleware
+func (siw *ServerInterfaceWrapper) SearchProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchProjectParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "spaceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "spaceId", r.URL.Query(), &params.SpaceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "spaceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "editorialState" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "editorialState", r.URL.Query(), &params.EditorialState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "editorialState"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "editorialState", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "productVersionId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "productVersionId", r.URL.Query(), &params.ProductVersionId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "productVersionId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "productVersionId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchProject(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -12438,6 +12828,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/documents", wrapper.ListProjectDocuments)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/permissions", wrapper.GetPermissions)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/permissions", wrapper.UpdatePermissions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/search", wrapper.SearchProject)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/site-pins", wrapper.GetSitePins)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/site-pins", wrapper.ReplaceSitePins)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/sites", wrapper.ListSites)
@@ -16221,6 +16612,145 @@ func (response UpdatePermissions428ApplicationProblemPlusJSONResponse) VisitUpda
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchProjectRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    SearchProjectParams
+}
+
+type SearchProjectResponseObject interface {
+	VisitSearchProjectResponse(w http.ResponseWriter) error
+}
+
+type SearchProject200ResponseHeaders struct {
+	CacheControl string
+}
+
+type SearchProject200JSONResponse struct {
+	Body    ProjectSearchResult
+	Headers SearchProject200ResponseHeaders
+}
+
+func (response SearchProject200JSONResponse) VisitSearchProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchProject400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SearchProject400ApplicationProblemPlusJSONResponse) VisitSearchProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchProject401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response SearchProject401ApplicationProblemPlusJSONResponse) VisitSearchProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchProject403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SearchProject403ApplicationProblemPlusJSONResponse) VisitSearchProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchProject404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response SearchProject404ApplicationProblemPlusJSONResponse) VisitSearchProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchProject422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response SearchProject422ApplicationProblemPlusJSONResponse) VisitSearchProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchProject503ResponseHeaders struct {
+	CacheControl string
+}
+
+type SearchProject503ApplicationProblemPlusJSONResponse struct {
+	Body    SearchUnavailableProblem
+	Headers SearchProject503ResponseHeaders
+}
+
+func (response SearchProject503ApplicationProblemPlusJSONResponse) VisitSearchProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -24816,6 +25346,9 @@ type StrictServerInterface interface {
 	// UpdatePermissions Set or remove one direct role and optionally change the explicit scope mode
 	// (PUT /projects/{projectId}/permissions)
 	UpdatePermissions(ctx context.Context, request UpdatePermissionsRequestObject) (UpdatePermissionsResponseObject, error)
+	// SearchProject Search project content in admin workspace (P4-T003)
+	// (GET /projects/{projectId}/search)
+	SearchProject(ctx context.Context, request SearchProjectRequestObject) (SearchProjectResponseObject, error)
 	// GetSitePins getSitePins (P3-T001)
 	// (GET /projects/{projectId}/site-pins)
 	GetSitePins(ctx context.Context, request GetSitePinsRequestObject) (GetSitePinsResponseObject, error)
@@ -25812,6 +26345,33 @@ func (sh *strictHandler) UpdatePermissions(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdatePermissionsResponseObject); ok {
 		if err := validResponse.VisitUpdatePermissionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SearchProject operation middleware
+func (sh *strictHandler) SearchProject(w http.ResponseWriter, r *http.Request, projectId ProjectId, params SearchProjectParams) {
+	var request SearchProjectRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SearchProject(ctx, request.(SearchProjectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SearchProject")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SearchProjectResponseObject); ok {
+		if err := validResponse.VisitSearchProjectResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

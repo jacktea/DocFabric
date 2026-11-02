@@ -40,6 +40,11 @@
       "type": "string",
       "pattern": "^adm:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
     },
+    "indexId": {
+      "type": "string",
+      "description": "Optional engine key: the bijective length-prefixed encoding of documentKey (adm-<len(projectId)>-<projectId>-<len(documentId)>-<documentId>-<locale>). Added additively in P4-T002 because a Meilisearch primary-key value may not contain ':'. Index writes always carry it; the logical documentKey is unchanged.",
+      "pattern": "^adm-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
     "kind": {
       "const": "document"
     },

@@ -44,6 +44,11 @@ type Config struct {
 	DatabasePort string
 	DatabaseUser string
 	DatabaseName string
+	// MeiliEndpoint/APIKey address the search engine for the admin projection
+	// consumer (P4-T002). The key is a server-only credential (ADR-030) and
+	// never appears in logs.
+	MeiliEndpoint string
+	MeiliAPIKey   string
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -67,6 +72,26 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	cfg.DatabaseHost = strings.TrimSpace(mustEnv(getenv, "PGHOST"))
 	cfg.DatabaseUser = strings.TrimSpace(mustEnv(getenv, "PGUSER"))
 	cfg.DatabaseName = strings.TrimSpace(mustEnv(getenv, "PGDATABASE"))
+
+	// The worker owns the admin search projection delivery, so the search
+	// engine target is required configuration, not an optional feature flag:
+	// a missing value must fail startup diagnostics, not silently skip
+	// indexing (a dummy loopback endpoint is the smoke-test convention, as
+	// with the object store).
+	var searchMissing []string
+	for _, name := range []string{"DOCFABRIC_MEILISEARCH_URL", "DOCFABRIC_MEILISEARCH_API_KEY"} {
+		value, ok := getenv(name)
+		if !ok || strings.TrimSpace(value) == "" {
+			searchMissing = append(searchMissing, name)
+		}
+	}
+	if len(searchMissing) > 0 {
+		return cfg, fmt.Errorf(
+			"required search variable(s) unset or empty: %s", strings.Join(searchMissing, ", "),
+		)
+	}
+	cfg.MeiliEndpoint = strings.TrimSpace(mustEnv(getenv, "DOCFABRIC_MEILISEARCH_URL"))
+	cfg.MeiliAPIKey = mustEnv(getenv, "DOCFABRIC_MEILISEARCH_API_KEY")
 
 	cfg.DatabasePort = DefaultDatabasePort
 	if raw, ok := optionalEnv(getenv, "PGPORT"); ok {

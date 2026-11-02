@@ -33,7 +33,8 @@ func TestLoadConfigRequiresDatabaseVariables(t *testing.T) {
 }
 
 func TestLoadConfigDefaults(t *testing.T) {
-	cfg, err := LoadConfig(env("PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric"))
+	cfg, err := LoadConfig(env("PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"DOCFABRIC_MEILISEARCH_URL", "http://127.0.0.1:7700", "DOCFABRIC_MEILISEARCH_API_KEY", "smoke-key"))
 	if err != nil {
 		t.Fatalf("defaults rejected: %v", err)
 	}
@@ -48,9 +49,30 @@ func TestLoadConfigDefaults(t *testing.T) {
 	}
 }
 
+func TestLoadConfigRequiresSearchVariables(t *testing.T) {
+	base := env("PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"DOCFABRIC_MEILISEARCH_URL", "http://127.0.0.1:7700", "DOCFABRIC_MEILISEARCH_API_KEY", "smoke-key")
+	for _, name := range []string{"DOCFABRIC_MEILISEARCH_URL", "DOCFABRIC_MEILISEARCH_API_KEY"} {
+		without := func(key string) (string, bool) {
+			if key == name {
+				return "", false
+			}
+			return base(key)
+		}
+		if _, err := LoadConfig(without); err == nil {
+			t.Fatalf("expected missing %s to fail", name)
+		}
+	}
+	_, err := LoadConfig(env("PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric"))
+	if err == nil || err.Error() != "required search variable(s) unset or empty: DOCFABRIC_MEILISEARCH_URL, DOCFABRIC_MEILISEARCH_API_KEY" {
+		t.Fatalf("unexpected error without search variables: %v", err)
+	}
+}
+
 func TestLoadConfigOverrides(t *testing.T) {
 	cfg, err := LoadConfig(env(
 		"PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"DOCFABRIC_MEILISEARCH_URL", "http://127.0.0.1:7700", "DOCFABRIC_MEILISEARCH_API_KEY", "smoke-key",
 		"PGPORT", "6543", "PGCONNECT_TIMEOUT", "9",
 		"DOCFABRIC_WORKER_POLL_INTERVAL", "250ms",
 		"DOCFABRIC_WORKER_MAX_ATTEMPTS", "3",
@@ -67,11 +89,15 @@ func TestLoadConfigOverrides(t *testing.T) {
 		cfg.ConnectTimeout != 9*time.Second {
 		t.Fatalf("overrides not applied: %+v", cfg)
 	}
+	if cfg.MeiliEndpoint != "http://127.0.0.1:7700" || cfg.MeiliAPIKey != "smoke-key" {
+		t.Fatalf("search target not read: %+v", cfg)
+	}
 }
 
 func TestLoadConfigBlankOptionalsFallBack(t *testing.T) {
 	cfg, err := LoadConfig(env(
 		"PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"DOCFABRIC_MEILISEARCH_URL", "http://127.0.0.1:7700", "DOCFABRIC_MEILISEARCH_API_KEY", "smoke-key",
 		"DOCFABRIC_WORKER_POLL_INTERVAL", "   ",
 		"DOCFABRIC_LOG_LEVEL", "",
 	))
@@ -84,7 +110,8 @@ func TestLoadConfigBlankOptionalsFallBack(t *testing.T) {
 }
 
 func TestLoadConfigRejectsInvalidValues(t *testing.T) {
-	base := env("PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric")
+	base := env("PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"DOCFABRIC_MEILISEARCH_URL", "http://127.0.0.1:7700", "DOCFABRIC_MEILISEARCH_API_KEY", "smoke-key")
 	cases := [][2]string{
 		{"PGPORT", "70000"},
 		{"PGPORT", "notaport"},

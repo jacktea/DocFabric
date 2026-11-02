@@ -33,6 +33,10 @@ func TestOperationsReportNotImplemented(t *testing.T) {
 			_, err := api.CreateDocument(context.Background(), coreapi.CreateDocumentRequestObject{SpaceId: "s"})
 			return err
 		}},
+		{"SearchProject", func() error {
+			_, err := api.SearchProject(context.Background(), coreapi.SearchProjectRequestObject{ProjectId: "p"})
+			return err
+		}},
 	}
 	for _, op := range operations {
 		if err := op.call(); !errors.Is(err, ErrNotImplemented) {

@@ -26304,6 +26304,240 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "searchProject-200",
+      "operationId": "searchProject",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "q": "SSO",
+          "offset": 0,
+          "limit": 20
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "total": 1,
+            "offset": 0,
+            "limit": 20,
+            "items": [
+              {
+                "documentKey": "adm:project-1:doc-1:zh-CN",
+                "indexId": "adm-9-project-1-5-doc-1-zh-CN",
+                "kind": "document",
+                "projectId": "project-1",
+                "spaceId": "space-1",
+                "documentId": "doc-1",
+                "locale": "zh-CN",
+                "editorialState": "draft",
+                "title": "企业级单点登录接入规范",
+                "bodySnippet": "支持 SAML 2.0 与 OIDC 协议接入 SSO 企业身份源",
+                "highlights": {
+                  "title": "企业级单点登录接入规范",
+                  "bodyText": "支持 SAML 2.0 与 OIDC 协议接入 <mark>SSO</mark> 企业身份源"
+                },
+                "workingCopyVersion": "v1",
+                "approvedRevision": null,
+                "reviewRevision": null,
+                "audience": "Internal",
+                "applicableProductVersionIds": ["ver-1"],
+                "ownerUserId": "user-1",
+                "updatedAt": "2026-10-24T00:00:00Z"
+              }
+            ],
+            "facets": {
+              "kinds": {
+                "document": 1
+              },
+              "editorialStates": {
+                "draft": 1
+              },
+              "locales": {
+                "zh-CN": 1
+              },
+              "spaces": {
+                "space-1": 1
+              }
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchProject-400",
+      "operationId": "searchProject",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchProject-422",
+      "operationId": "searchProject",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 0
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/limit",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchProject-401",
+      "operationId": "searchProject",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchProject-403",
+      "operationId": "searchProject",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchProject-404",
+      "operationId": "searchProject",
+      "request": {
+        "path": {
+          "projectId": "project-missing"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchProject-503",
+      "operationId": "searchProject",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:search-unavailable",
+            "title": "Search service unavailable",
+            "status": 503,
+            "code": "SEARCH_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

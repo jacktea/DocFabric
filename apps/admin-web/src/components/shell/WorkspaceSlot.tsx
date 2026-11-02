@@ -47,6 +47,11 @@ const ProjectOverviewView = React.lazy(() =>
     default: module.ProjectOverviewView,
   })),
 );
+const ProjectSearchView = React.lazy(() =>
+  import("../search/ProjectSearchView.tsx").then((module) => ({
+    default: module.ProjectSearchView,
+  })),
+);
 
 interface WorkspaceSlotProps {
   currentProject: Project;
@@ -257,6 +262,24 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         }
       >
         <MembersPermissionsView currentProject={currentProject} demo={demo} />
+      </React.Suspense>
+    );
+  }
+
+  // P4-T003 管理端搜索 UI (对应选定原型 ce18655b44aa48dd935183fc8eae0953 本地语义修正版)
+  if (activeRoute === "search") {
+    const demo = editorParams.get("demo") === "fixture";
+    const initialTerm = editorParams.get("q") || "";
+    return (
+      <React.Suspense
+        fallback={<ViewSkeleton variant="compact" label="正在加载项目搜索…" />}
+      >
+        <ProjectSearchView
+          key={editorHash}
+          currentProject={currentProject}
+          demo={demo}
+          initialSearchTerm={initialTerm}
+        />
       </React.Suspense>
     );
   }

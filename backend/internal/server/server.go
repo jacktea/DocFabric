@@ -16,6 +16,7 @@ import (
 
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/search"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
@@ -142,8 +143,25 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		pool.Close()
 		return fmt.Errorf("listen on %s: %w", cfg.Addr, err)
 	}
+	var searchClient *search.Meili
+	if cfg.MeiliEndpoint != "" {
+		m, err := search.NewMeili(search.MeiliConfig{
+			Endpoint: cfg.MeiliEndpoint,
+			APIKey:   cfg.MeiliAPIKey,
+		})
+		if err != nil {
+			logger.Warn("invalid meilisearch configuration", "error", err)
+		} else {
+			searchClient = m
+			logger.Info("meilisearch client configured", "endpoint", cfg.MeiliEndpoint)
+		}
+	}
+	coreInstance := core.NewWithStorage(pool, store)
+	if searchClient != nil {
+		coreInstance = coreInstance.WithSearch(searchClient)
+	}
 	httpServer := &http.Server{
-		Handler:           NewRouter(pool, core.NewWithStorage(pool, store), store),
+		Handler:           NewRouter(pool, coreInstance, store),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 	}
 	serveErr := make(chan error, 1)

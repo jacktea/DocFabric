@@ -1,0 +1,22 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "admin",
+  "documentKey": "adm:airplm:getting-started:en",
+  "kind": "document",
+  "projectId": "airplm",
+  "spaceId": "airplm-help",
+  "documentId": "getting-started",
+  "locale": "en",
+  "editorialState": "draft",
+  "workingCopyVersion": "wc_5f1c9a2b7d",
+  "approvedRevision": 4,
+  "reviewRevision": null,
+  "title": "Getting Started",
+  "bodyText": "Install the AirPLM service and sign in for the first time.",
+  "audience": "Public",
+  "applicableProductVersionIds": ["airplm-v1"],
+  "ownerUserId": "u_airplm_writer",
+  "updatedAt": "2026-10-31T05:12:44.123456Z",
+  "indexId": "adm-6-airplm-15-getting-started-en"
+}

@@ -1,5 +1,21 @@
 # Core HTTP protocol — P0-T010
 
+## P4-T003 — Admin Workspace Content Search (0.25.0)
+
+See [ADR-030](../docs/adr/ADR-030-search-projection-isolation.md). `GET /projects/{projectId}/search` delivers project-scoped administrative content search across all four editorial states (`draft`, `in_review`, `approved`, `archived`) with query-time Core permission trimming.
+
+1. **Permission resolved strictly at query-time**:
+   - Access control is not baked into the index. Each request re-synthesizes the caller's effective permissions within a Core database transaction (`project_memberships` + `space_role_grants` + `document_role_grants` + `permission_generation`).
+   - Permissions revocations, grant removals, or switching document permission mode to `custom` take effect immediately without requiring search index re-indexing. Stale indexes never authorize content.
+2. **Denial is isomorphic to non-existence (zero information leak)**:
+   - Callers without membership in `projectId` receive 404 `NOT_FOUND`.
+   - Querying an inaccessible `spaceId` returns 404 `NOT_FOUND`.
+   - Unpermitted spaces and custom-restricted documents are completely excluded from returned items, snippets, highlights, and total counts (`total` and `facets` reflect only permitted matching content; no existence or counts leak).
+3. **Engine queries via Core proxy**:
+   - Browsers never access Meilisearch directly. Core mediates queries, applies permission scoping filters, executes search with highlights (`<mark>...</mark>`) and snippet cropping, and maps hits to `ProjectSearchResult`.
+   - When Meilisearch is unreachable, Core returns 503 `SEARCH_UNAVAILABLE` rather than faking empty results or zero counts.
+   - When `projectId` is archived, search remains readable (aligned with the archive read-retention rule).
+
 ## P3-T012 — explicit Site serving deactivation and the archive reader boundary (0.23.0)
 
 See [ADR-029](../docs/adr/ADR-029-site-deactivation-archive-reader.md). `POST /sites/{siteId}/deactivate` is the only operation that changes public accessibility. It requires Idempotency-Key and the closed body `{confirmed: true, reason: string}` (empty or up to 500 characters); admission is the current project administrator or Site owner, and Project archive deliberately does not block it — archive keeps live Sites serving, this is the explicit take-down. First success commits an immutable `site_deactivations` record capturing the exact live head (or a null pair) plus `sites.serving_state='deactivated'` in one transaction with paired `site-deactivate` events, and answers 201; a same-key 24-hour replay rechecks authorization and returns the exact record, a changed fingerprint is IDEMPOTENCY_KEY_REUSED, and a fresh key on a deactivated Site is the authorized no-op (200, existing record, no new row or event). Drafts, builds, activation and rollback keep their exact semantics and admission while deactivated — the head may still switch, only the two anonymous public reads pause. Deactivated Sites join the ADR-028 anonymous 404 set ahead of any storage access (an artifact gap is never disclosed as 503), the static export chain hard-fails, and there is no restore operation in this contract. `Site` gains the required `servingState` (`serving | deactivated`). The archive invariants are unchanged and re-verified: Space archive excludes future snapshots with an `archived_sources` warning and refuses builds pinned to pre-archive snapshots; Project archive leaves existing Sites readable while refusing new builds; neither rewrites any activated artifact.

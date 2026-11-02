@@ -49,7 +49,7 @@ const load = (/** @type {string} */ name) =>
 /**
  * @typedef {object} ProjectionContract
  * @property {"admin"|"reader"} projection
- * @property {{uid:string, primaryKey:string, documentSchema:string}} index
+ * @property {{uid:string, primaryKey:string, documentSchema:string, logicalKey?:string, engineKeyDerivation?:string}} index
  * @property {{entryPoint:string, browserDirect:boolean, httpContract:string, deferredTo:string[]}} queryEntry
  * @property {string[]} [editorialStates]
  * @property {{kind:string, unit:string, scopeFields:string[], tables:string[], activationGate?:string, neverReads:string[]}} sourceOfTruth
@@ -63,7 +63,7 @@ const load = (/** @type {string} */ name) =>
  * @property {string} schema
  * @property {number} version
  * @property {string} description
- * @property {{indexWrite:boolean, queryHandler:boolean, consumers:string[], deferredTo:Record<string,string[]>}} delivery
+ * @property {{indexWrite:{admin:boolean, reader:boolean}, queryHandler:{admin:boolean, reader:boolean}|boolean, consumers:string[], adminIndexWriteDeliveredIn:string, adminQueryHandlerDeliveredIn?:string, deferredTo:Record<string,string[]>}} delivery
  * @property {{sharedIndex:boolean, sharedDocumentSchema:boolean, sharedQueryEntry:boolean, crossIndexWrites:string, keyNamespaces:{admin:string, reader:string}}} isolation
  * @property {{direct:boolean, gateway:string, credentials:string, scannedRoots:string[], scannedExtensions:string[], forbiddenPatterns:string[], exemptPrefixes:string[]}} browserAccess
  * @property {ProjectionContract[]} projections
@@ -118,6 +118,18 @@ export function coreTables() {
 /** JSON Pointer token escaping follows the existing KDoc diagnostic convention. */
 const escapeToken = (/** @type {string} */ token) =>
   token.replace(/~/g, "~0").replace(/\//g, "~1");
+
+/**
+ * The admin engine key: a bijective length-prefixed encoding of the logical
+ * colon-namespace documentKey. A Meilisearch primary-key value may not
+ * contain ':', so indexId is what the engine deduplicates on while
+ * documentKey stays the contract identity. Shared by validator and tests.
+ * @param {string} documentKey
+ */
+export function adminEngineKey(documentKey) {
+  const parts = String(documentKey).split(":");
+  return `${parts[0]}-${parts[1].length}-${parts[1]}-${parts[2].length}-${parts[2]}-${parts[3]}`;
+}
 
 export function createSearchProjectionValidator() {
   const { admin, reader } = compileDocuments();
@@ -196,6 +208,17 @@ export function createSearchProjectionValidator() {
         issue(
           "/approvedRevision",
           "approved requires an exact approved revision",
+        );
+      // The engine key is optional (V1 documents predate it), but whenever it
+      // is present it must be the canonical bijective encoding of the
+      // documentKey — the engine deduplicates on it.
+      if (
+        doc.indexId !== undefined &&
+        doc.indexId !== adminEngineKey(doc.documentKey)
+      )
+        issue(
+          "/indexId",
+          "indexId must be the canonical engine key of documentKey",
         );
     } else {
       if (parts[1] !== doc.siteId)
@@ -291,6 +314,24 @@ export function validateManifest() {
   assert.equal(manifest.isolation.sharedDocumentSchema, false);
   assert.equal(manifest.isolation.sharedQueryEntry, false);
   assert.equal(manifest.isolation.crossIndexWrites, "forbidden");
+  // Delivery facts are pinned, not free text: the admin index write and its
+  // consumer exist since P4-T002, the reader write and both query handlers
+  // do not. Rolling any of this back must fail validation.
+  assert.deepEqual(manifest.delivery.indexWrite, {
+    admin: true,
+    reader: false,
+  });
+  assert.deepEqual(manifest.delivery.queryHandler, {
+    admin: true,
+    reader: false,
+  });
+  assert.deepEqual(manifest.delivery.consumers, ["admin-search-projection-v1"]);
+  assert.equal(manifest.delivery.adminIndexWriteDeliveredIn, "P4-T002");
+  assert.equal(manifest.delivery.adminQueryHandlerDeliveredIn, "P4-T003");
+  assert.deepEqual(manifest.delivery.deferredTo, {
+    admin: [],
+    reader: ["P4-T004", "P4-T005"],
+  });
   assert.notEqual(
     admin.index.uid,
     reader.index.uid,
@@ -301,6 +342,25 @@ export function validateManifest() {
     reader.index.documentSchema,
     "document schemas must be separate",
   );
+  // The engine primary key is the bijective encoding of the logical key; the
+  // colon namespace itself cannot be a Meilisearch primary-key value.
+  assert.equal(admin.index.primaryKey, "indexId");
+  assert.equal(admin.index.logicalKey, "documentKey");
+  assert.equal(
+    typeof admin.index.engineKeyDerivation,
+    "string",
+    "the engine key derivation must stay documented",
+  );
+  assert.match(
+    String(admin.index.engineKeyDerivation),
+    /len\(projectId\)/,
+    "the engine key derivation must stay documented",
+  );
+  assert.equal(
+    adminEngineKey("adm:airplm:getting-started:en"),
+    "adm-6-airplm-15-getting-started-en",
+    "engine key derivation drifted",
+  );
   assert.notDeepEqual(
     manifest.isolation.keyNamespaces.admin,
     manifest.isolation.keyNamespaces.reader,
@@ -309,11 +369,6 @@ export function validateManifest() {
   for (const projection of projections) {
     assert.equal(projection.queryEntry.browserDirect, false);
     assert.equal(projection.queryEntry.entryPoint, "core-server");
-    assert.equal(
-      projection.queryEntry.httpContract,
-      "not-delivered-in-p4-t001",
-    );
-    assert.deepEqual(projection.queryEntry.deferredTo.length > 0, true);
     assert.equal(projection.accessContext.resolvedAt, "query-time");
     assert.equal(projection.accessContext.staleIndexNeverAuthorizes, true);
     assert.equal(projection.accessContext.denialLeaksCounts, false);
@@ -323,6 +378,10 @@ export function validateManifest() {
     assert(projection.rebuild.locator.length > 0, "rebuild needs a locator");
     assert(projection.rebuild.tables.length > 0, "rebuild needs a source");
   }
+  assert.equal(admin.queryEntry.httpContract, "searchProject");
+  assert.deepEqual(admin.queryEntry.deferredTo, []);
+  assert.equal(reader.queryEntry.httpContract, "not-delivered-in-p4-t001");
+  assert.deepEqual(reader.queryEntry.deferredTo, ["P4-T005"]);
   // Admin covers every editorial state and never becomes a publication reader.
   assert.deepEqual(admin.editorialStates, [
     "draft",

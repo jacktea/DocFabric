@@ -154,6 +154,7 @@ export const routes = {
   applyEditorialAction: ["/documents/{documentId}/editorial", "post"],
   getPermissions: ["/projects/{projectId}/permissions", "get"],
   updatePermissions: ["/projects/{projectId}/permissions", "put"],
+  searchProject: ["/projects/{projectId}/search", "get"],
 };
 
 /** @param {any} value @param {(value:any)=>void} visit */

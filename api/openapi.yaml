@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.24.0
+  version: 0.25.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -2910,6 +2910,66 @@ paths:
                   - { $ref: "#/components/schemas/KeyReusedProblem" }
                   - { $ref: "#/components/schemas/KeyPendingProblem" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/search:
+    get:
+      operationId: searchProject
+      tags: [Projects]
+      summary: Search project content in admin workspace (P4-T003)
+      description: Project-scoped administrative search covering all editorial states with query-time Core permission trimming.
+      parameters:
+        - { $ref: "#/components/parameters/ProjectId" }
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, default: "" }
+        - name: kind
+          in: query
+          required: false
+          schema: { type: string, enum: [document, faq, api_contract, snippet] }
+        - name: spaceId
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/Id" }
+        - name: locale
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/Locale" }
+        - name: editorialState
+          in: query
+          required: false
+          schema: { type: string, enum: [draft, in_review, approved, archived] }
+        - name: productVersionId
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/Id" }
+        - name: offset
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: Matching authorized project search results
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectSearchResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503":
+          description: Search service unavailable
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/SearchUnavailableProblem" }
   /projects/{projectId}/snippets:
     {
       "get":
@@ -7519,5 +7579,149 @@ components:
                     { "type": "null" },
                   ],
               },
+          },
+      }
+    SearchUnavailableProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:search-unavailable",
+              },
+            "title":
+              { "type": "string", "const": "Search service unavailable" },
+            "status": { "type": "integer", "const": 503 },
+            "code": { "type": "string", "const": "SEARCH_UNAVAILABLE" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    ProjectSearchHighlights:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "bodyText"],
+        "properties":
+          { "title": { "type": "string" }, "bodyText": { "type": "string" } },
+      }
+    ProjectSearchHit:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "documentKey",
+            "indexId",
+            "kind",
+            "projectId",
+            "spaceId",
+            "documentId",
+            "locale",
+            "editorialState",
+            "title",
+            "bodySnippet",
+            "highlights",
+            "workingCopyVersion",
+            "approvedRevision",
+            "reviewRevision",
+            "audience",
+            "applicableProductVersionIds",
+            "ownerUserId",
+            "updatedAt",
+          ],
+        "properties":
+          {
+            "documentKey":
+              {
+                "type": "string",
+                "pattern": "^adm:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$",
+              },
+            "indexId":
+              {
+                "type": "string",
+                "pattern": "^adm-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$",
+              },
+            "kind":
+              {
+                "type": "string",
+                "enum": ["document", "faq", "api_contract", "snippet"],
+              },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "spaceId": { "$ref": "#/components/schemas/Id" },
+            "documentId": { "$ref": "#/components/schemas/Id" },
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "editorialState":
+              {
+                "type": "string",
+                "enum": ["draft", "in_review", "approved", "archived"],
+              },
+            "title": { "type": "string" },
+            "bodySnippet": { "type": "string" },
+            "highlights":
+              { "$ref": "#/components/schemas/ProjectSearchHighlights" },
+            "workingCopyVersion": { "type": "string" },
+            "approvedRevision":
+              { "$ref": "#/components/schemas/NullableRevisionNumber" },
+            "reviewRevision":
+              { "$ref": "#/components/schemas/NullableRevisionNumber" },
+            "audience": { "$ref": "#/components/schemas/Audience" },
+            "applicableProductVersionIds":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/Id" },
+              },
+            "ownerUserId": { "$ref": "#/components/schemas/NullableId" },
+            "updatedAt": { "type": "string", "format": "date-time" },
+          },
+      }
+    ProjectSearchFacets:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kinds", "editorialStates", "locales", "spaces"],
+        "properties":
+          {
+            "kinds":
+              {
+                "type": "object",
+                "additionalProperties": { "type": "integer", "minimum": 0 },
+              },
+            "editorialStates":
+              {
+                "type": "object",
+                "additionalProperties": { "type": "integer", "minimum": 0 },
+              },
+            "locales":
+              {
+                "type": "object",
+                "additionalProperties": { "type": "integer", "minimum": 0 },
+              },
+            "spaces":
+              {
+                "type": "object",
+                "additionalProperties": { "type": "integer", "minimum": 0 },
+              },
+          },
+      }
+    ProjectSearchResult:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["total", "offset", "limit", "items", "facets"],
+        "properties":
+          {
+            "total": { "type": "integer", "minimum": 0 },
+            "offset": { "type": "integer", "minimum": 0 },
+            "limit": { "type": "integer", "minimum": 1 },
+            "items":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/ProjectSearchHit" },
+              },
+            "facets": { "$ref": "#/components/schemas/ProjectSearchFacets" },
           },
       }

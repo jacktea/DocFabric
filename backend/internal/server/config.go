@@ -47,6 +47,10 @@ type Config struct {
 	// Storage is the S3-compatible object store for Asset versions (P1-T007);
 	// the Core cannot serve Asset bytes without it, so it is required.
 	Storage storage.Config
+	// MeiliEndpoint/APIKey address the search engine for admin search (P4-T003).
+	// The key is a server-only credential (ADR-030) and never appears in logs.
+	MeiliEndpoint string
+	MeiliAPIKey   string
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -137,6 +141,13 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 				"DOCFABRIC_LOG_LEVEL %q is invalid: want debug, info, warn or error", raw,
 			)
 		}
+	}
+
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_MEILISEARCH_URL"); ok {
+		cfg.MeiliEndpoint = raw
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_MEILISEARCH_API_KEY"); ok {
+		cfg.MeiliAPIKey = raw
 	}
 
 	return cfg, nil

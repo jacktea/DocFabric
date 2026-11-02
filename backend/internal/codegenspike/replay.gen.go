@@ -2073,6 +2073,36 @@ func (s *Server) ArchiveSpace(ctx context.Context, request coreapi.ArchiveSpaceR
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) SearchProject(ctx context.Context, request coreapi.SearchProjectRequestObject) (coreapi.SearchProjectResponseObject, error) {
+	e, err := prepare(ctx, "searchProject", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.SearchProject200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.SearchProject400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.SearchProject401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.SearchProject403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.SearchProject404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.SearchProject422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.SearchProject503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
 func (s *Server) ListSnippets(ctx context.Context, request coreapi.ListSnippetsRequestObject) (coreapi.ListSnippetsResponseObject, error) {
 	e, err := prepare(ctx, "listSnippets", request)
 	if err != nil {
