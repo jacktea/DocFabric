@@ -1,0 +1,141 @@
+// 图片 lightbox（P2-T025）。能力吸收自 air-editor 的 ImagePreview
+// （portal 浮层 + Esc + body 滚动锁 + 焦点还原），实现走 DocFabric 自研
+// 组件约定：useDialogAccessibility 承担焦点循环/Esc/焦点恢复；字节经共享
+// assetPreviews store 的 (assetId, version) 引用计数取 Blob URL，关闭即
+// release，绝不把端点 URL 直接塞进 <img src>。解析逻辑复用 imageDisplay
+// 的 resolveImageDisplay（会话 pin 版本口径与 NodeView 一致）。
+import { useEffect, useState } from "react";
+import { useDialogAccessibility } from "../common/dialogA11y.ts";
+import { assetPreviews } from "../assets/assetPreview.ts";
+import {
+  resolveImageDisplay,
+  type ImageDisplayRef,
+} from "../../editor/imageDisplay.ts";
+
+export interface ImageLightboxTarget {
+  assetId: string;
+  altText?: string;
+  blockId: string;
+}
+
+interface ImageLightboxProps {
+  target: ImageLightboxTarget;
+  imageDisplay: ImageDisplayRef;
+  onClose: () => void;
+}
+
+export function ImageLightbox({
+  target,
+  imageDisplay,
+  onClose,
+}: ImageLightboxProps) {
+  const overlayRef = useDialogAccessibility({ onClose });
+  const [state, setState] = useState<{
+    url?: string;
+    version?: number;
+    pinned?: boolean;
+    alt?: string;
+    error?: string;
+  }>({});
+  const [acquired, setAcquired] = useState<string | null>(null);
+
+  useEffect(() => {
+    let generation = 0;
+    void (async () => {
+      const resolved = await resolveImageDisplay(
+        imageDisplay.current,
+        target.assetId,
+        target.altText,
+        target.blockId || null,
+      );
+      if (generation !== 0) return;
+      if (resolved.kind === "image") {
+        const key = `${target.assetId}:${resolved.version}`;
+        if (assetPreviews.acquire(key)) setAcquired(key);
+        setState({
+          url: resolved.url,
+          version: resolved.version,
+          pinned: resolved.pinned,
+          alt: resolved.alt,
+        });
+      } else if (resolved.kind === "placeholder") {
+        setState({
+          error:
+            resolved.reason === "denied"
+              ? "图片需要登录或当前账号无访问权限"
+              : resolved.reason === "unavailable"
+                ? "素材不存在或不可见"
+                : resolved.reason === "non-image"
+                  ? "该素材不是可显示的图片类型"
+                  : "图片加载失败",
+        });
+      }
+    })();
+    return () => {
+      generation += 1;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target.assetId, target.blockId, imageDisplay]);
+
+  // 关闭即释放共享引用（引用计数归零后缓存可回收）。
+  useEffect(() => {
+    return () => {
+      if (acquired) assetPreviews.release(acquired);
+    };
+  }, [acquired]);
+
+  // body 滚动锁：lightbox 存续期间页面不可滚动（关闭还原）。
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, []);
+
+  return (
+    <div
+      className="image-lightbox"
+      ref={overlayRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="图片预览"
+    >
+      <button
+        type="button"
+        className="image-lightbox-backdrop"
+        aria-label="关闭图片预览"
+        onClick={onClose}
+      />
+      <figure className="image-lightbox-stage">
+        {state.url ? (
+          <img
+            src={state.url}
+            alt={state.alt ?? ""}
+            className="image-lightbox-img"
+            data-image-lightbox-version={state.version}
+          />
+        ) : (
+          <div className="image-lightbox-fallback" role="status">
+            {state.error ?? "正在读取图片…"}
+          </div>
+        )}
+        <figcaption className="image-lightbox-caption">
+          <span>{state.alt || "(无 AltText)"}</span>
+          <span className="image-lightbox-caliber">
+            {state.version !== undefined
+              ? `素材版本 v${state.version}${state.pinned ? "（本次所选）" : "（最新版本口径）"}`
+              : ""}
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="image-lightbox-close"
+          >
+            关闭 (Esc)
+          </button>
+        </figcaption>
+      </figure>
+    </div>
+  );
+}

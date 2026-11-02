@@ -24,6 +24,12 @@ import {
   moveTableRowDown,
   type EditorCommand,
 } from "../../editor/tableCommands.ts";
+import {
+  describeUploadFailure,
+  fileToCreateAssetInput,
+  validateUploadFile,
+} from "../../editor/imageUpload.ts";
+import { ImageLightbox } from "./ImageLightbox.tsx";
 import { EditorSession } from "../../editor/editorSession.ts";
 import {
   createEditorExtensions,
@@ -449,6 +455,28 @@ function EditorWorkspace({
   const [assetPickerMode, setAssetPickerMode] = useState<
     "insert" | "replace" | null
   >(null);
+  // P2-T025: 编辑器内直传的浮层状态。上传期不产生任何文档节点（KDoc 封闭
+  // 合同不允许 uploading/progress 这类瞬态 attrs，air-editor 的占位节点做法
+  // 会被适配器 fail-closed 拒绝）——上传成功才 insertImageAsset，失败零文档
+  // 残留，浮层卡片承担 air-editor 占位节点的用户反馈职责。
+  const [uploads, setUploads] = useState<
+    {
+      id: string;
+      name: string;
+      status: "uploading" | "failed";
+      error?: string;
+    }[]
+  >([]);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
+  // useEditor 的 editorProps 闭包只捕获首帧函数；经稳定 ref 转发，粘贴/拖入
+  // 始终调用最新的上传流程（与 imageDisplay ref 同款模式）。
+  const startImageUploadsRef = useRef<(files: File[]) => void>(() => {});
+  // P2-T025: 只读态点击图片的 lightbox 目标（经 imageDisplay ref 回调）。
+  const [lightbox, setLightbox] = useState<{
+    assetId: string;
+    altText?: string;
+    blockId: string;
+  } | null>(null);
   const [selectedRef, setSelectedRef] = useState<{
     type: string;
     id?: string;
@@ -649,7 +677,10 @@ function EditorWorkspace({
   }, []);
   const editor = useEditor(
     {
-      extensions: createEditorExtensions(imageDisplay),
+      extensions: createEditorExtensions(imageDisplay, {
+        // 经稳定 ref 转发（见 startImageUploadsRef），闭包不随渲染过期。
+        onImageFiles: (files) => startImageUploadsRef.current(files),
+      }),
       content: initialContent,
       editable: s.writable && !previewMode,
       enableContentCheck: true,
@@ -1039,6 +1070,13 @@ function EditorWorkspace({
       setAssetPickerMode("insert");
       return;
     }
+    if (kind === "image-upload") {
+      // P2-T025: 直传入口（与素材库选取并列；file input 的 onChange 派发
+      // 到 startImageUploads）。
+      closeMenu();
+      uploadInputRef.current?.click();
+      return;
+    }
     if (kind === "snippetRef") {
       closeMenu();
       insertSnippetRef();
@@ -1141,40 +1179,112 @@ function EditorWorkspace({
       );
     }
   };
+  /**
+   * 图片引用插入的唯一落点（素材库选取与编辑器内直传共用，P2-T025）。
+   * assetVersion 只作会话内显示口径记录（P2-T017），绝不进入节点 attrs。
+   */
+  const insertImageAsset = (
+    assetId: string,
+    altText: string | undefined,
+    assetVersion: number,
+  ) => {
+    // Same atom-block anchoring fix as insert() (P2-T021).
+    const pos = selectionBlockPos(editor);
+    const node = editor.state.doc.nodeAt(pos);
+    const replace = node?.type.name === "paragraph" && node.content.size === 0;
+    const attrs: Record<string, any> = {
+      id: newBlockId(),
+      assetId,
+    };
+    if (altText !== undefined) {
+      attrs.altText = altText;
+    }
+    imageDisplay.current.record.pin(attrs.id, assetId, assetVersion);
+    editor
+      .chain()
+      .focus()
+      .insertContentAt(
+        {
+          from: replace ? pos : pos + (node?.nodeSize ?? 0),
+          to: replace ? pos + node!.nodeSize : pos + (node?.nodeSize ?? 0),
+        },
+        {
+          type: "image",
+          attrs,
+        },
+      )
+      .run();
+  };
+  /**
+   * P2-T025: 编辑器内直传（粘贴/拖入/按钮三入口共用）。先校验后上传
+   * （air-editor checkFile 语义）；createAsset 走 assetService（fixture/真实
+   * 双路径）；成功即按当前选区插入 image 引用并记录会话显示版本；失败卡片
+   * 保留错误原因、文档零残留。
+   */
+  const startImageUploads = async (files: File[]) => {
+    const batch = files.map((file) => ({
+      id: crypto.randomUUID(),
+      name: file.name || "pasted-image",
+      file,
+    }));
+    setUploads((prev) => [
+      ...prev,
+      ...batch.map(({ id, name }) => ({
+        id,
+        name,
+        status: "uploading" as const,
+      })),
+    ]);
+    for (const item of batch) {
+      try {
+        const validation = validateUploadFile(item.file);
+        if (!validation.ok) {
+          throw new Error(
+            validation.reason === "too-large"
+              ? "图片超过 8 MiB 上限"
+              : validation.reason === "empty"
+                ? "空文件无法上传"
+                : "不是可显示的图片文件",
+          );
+        }
+        const input = await fileToCreateAssetInput(item.file);
+        const asset = await assetService.createAsset(
+          s.snapshot.document.projectId,
+          input,
+        );
+        insertImageAsset(asset.assetId, undefined, asset.currentVersion || 1);
+        setUploads((prev) => prev.filter((u) => u.id !== item.id));
+      } catch (err) {
+        setUploads((prev) =>
+          prev.map((u) =>
+            u.id === item.id
+              ? {
+                  ...u,
+                  status: "failed" as const,
+                  error: describeUploadFailure(err),
+                }
+              : u,
+          ),
+        );
+      }
+    }
+  };
+  startImageUploadsRef.current = startImageUploads;
+  // 只读态图片点击 → lightbox（经 imageDisplay ref 回调，NodeView 侧只依赖
+  // 稳定引用）。setState 稳定，effect 只需挂载一次。
+  useEffect(() => {
+    imageDisplay.current.onPreview = (info) => setLightbox(info);
+    return () => {
+      imageDisplay.current.onPreview = undefined;
+    };
+  }, [imageDisplay]);
   const handleAssetPicked = ({
     assetId,
     altText,
     assetVersion,
   }: AssetPickerResult) => {
-    // assetVersion 只作会话内显示口径记录（P2-T017），绝不进入节点 attrs。
     if (assetPickerMode === "insert") {
-      // Same atom-block anchoring fix as insert() (P2-T021).
-      const pos = selectionBlockPos(editor);
-      const node = editor.state.doc.nodeAt(pos);
-      const replace =
-        node?.type.name === "paragraph" && node.content.size === 0;
-      const attrs: Record<string, any> = {
-        id: newBlockId(),
-        assetId,
-      };
-      if (altText !== undefined) {
-        attrs.altText = altText;
-      }
-      imageDisplay.current.record.pin(attrs.id, assetId, assetVersion);
-      editor
-        .chain()
-        .focus()
-        .insertContentAt(
-          {
-            from: replace ? pos : pos + (node?.nodeSize ?? 0),
-            to: replace ? pos + node!.nodeSize : pos + (node?.nodeSize ?? 0),
-          },
-          {
-            type: "image",
-            attrs,
-          },
-        )
-        .run();
+      insertImageAsset(assetId, altText, assetVersion);
     } else if (assetPickerMode === "replace" && selectedRef) {
       let targetPos: number | null = null;
       let targetAttrs: any = null;
@@ -1969,6 +2079,22 @@ function EditorWorkspace({
                     <button
                       type="button"
                       className="text-xs text-indigo-600 hover:underline cursor-pointer"
+                      title="放大查看当前图片（P2-T025）"
+                      onClick={() => {
+                        const attrs = editor.getAttributes("image");
+                        if (typeof attrs.assetId === "string" && attrs.assetId)
+                          setLightbox({
+                            assetId: attrs.assetId,
+                            altText: attrs.altText,
+                            blockId: String(attrs.id ?? ""),
+                          });
+                      }}
+                    >
+                      预览
+                    </button>
+                    <button
+                      type="button"
+                      className="text-xs text-indigo-600 hover:underline cursor-pointer"
                       onClick={() => {
                         const attrs = editor.getAttributes("image");
                         setSelectedRef({
@@ -2187,6 +2313,47 @@ function EditorWorkspace({
                 className="block-link-toast"
               >
                 已复制块链接 · 打开链接将定位并高亮该块
+              </div>
+            )}
+            {uploads.length > 0 && (
+              <div
+                className="editor-upload-cards"
+                role="status"
+                aria-label="图片上传进度"
+                data-testid="editor-uploads"
+              >
+                {uploads.map((upload) => (
+                  <div
+                    key={upload.id}
+                    className="editor-upload-card"
+                    data-upload-status={upload.status}
+                  >
+                    <span className="editor-upload-name">{upload.name}</span>
+                    {upload.status === "uploading" ? (
+                      <span className="editor-upload-state">上传中…</span>
+                    ) : (
+                      <>
+                        <span
+                          className="editor-upload-error"
+                          data-testid="upload-error"
+                        >
+                          {upload.error}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`移除失败记录 ${upload.name}`}
+                          onClick={() =>
+                            setUploads((prev) =>
+                              prev.filter((u) => u.id !== upload.id),
+                            )
+                          }
+                        >
+                          ✕
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
             {bubbleMounted && (
@@ -3235,6 +3402,29 @@ function EditorWorkspace({
           }
           onSelect={handleAssetPicked}
           onClose={() => setAssetPickerMode(null)}
+        />
+      )}
+      {/* P2-T025: 直传的文件选择器（插入菜单"上传图片…"触发；多选）。 */}
+      <input
+        ref={uploadInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="editor-hidden-file-input"
+        aria-hidden="true"
+        tabIndex={-1}
+        onChange={(e) => {
+          const files = e.target.files;
+          if (files && files.length > 0)
+            void startImageUploads(Array.from(files));
+          e.target.value = "";
+        }}
+      />
+      {lightbox && (
+        <ImageLightbox
+          target={lightbox}
+          imageDisplay={imageDisplay}
+          onClose={() => setLightbox(null)}
         />
       )}
     </>

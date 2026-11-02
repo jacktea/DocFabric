@@ -29,14 +29,21 @@ export class ImageNodeView {
   dom: HTMLElement;
   private node: ProseMirrorNode;
   private ref: ImageDisplayRef;
+  private view: {
+    editable: boolean;
+  };
   private generation = 0;
   /** 当前持有的共享 objectURL 引用（(assetId, version) 缓存键）。 */
   private acquiredKey: string | null = null;
   private body: HTMLElement;
   private meta: HTMLElement;
 
-  constructor(props: { node: ProseMirrorNode }, ref: ImageDisplayRef) {
+  constructor(
+    props: { node: ProseMirrorNode; view: { editable: boolean } },
+    ref: ImageDisplayRef,
+  ) {
     this.node = props.node;
+    this.view = props.view;
     this.ref = ref;
     this.dom = document.createElement("div");
     this.dom.className = "reference-block image-block";
@@ -119,6 +126,10 @@ export class ImageNodeView {
       img.src = state.url;
       img.alt = state.alt;
       img.draggable = false;
+      // P2-T025: 编辑器内长文档滚动时延迟解码/加载（Blob URL 亦有解码成本；
+      // 加载态由 data-image-display=loading 的占位先行呈现）。
+      img.loading = "lazy";
+      img.decoding = "async";
       img.className = "image-block-img";
       img.setAttribute("data-image-display-state", "image");
       img.setAttribute("data-image-alt-source", state.altSource ?? "default");
@@ -130,6 +141,19 @@ export class ImageNodeView {
           version: state.version,
           pinned: state.pinned,
         });
+      });
+      // P2-T025: 只读态点击放大（lightbox）；可编辑态点击交还 ProseMirror
+      // 的 NodeSelection（浮动块 UI 与 contextual toolbar 依赖它），预览经
+      // contextual toolbar / 气泡菜单按钮进入——与 air-editor 的"编辑态选中、
+      // 只读态预览"交互一致。未接线 onPreview（单测/离线）时零副作用。
+      img.addEventListener("click", () => {
+        if (!this.view.editable && this.ref.current.onPreview) {
+          this.ref.current.onPreview({
+            assetId: String(this.node.attrs.assetId ?? ""),
+            altText: this.node.attrs.altText,
+            blockId: this.blockId,
+          });
+        }
       });
       this.body.append(img);
       return;

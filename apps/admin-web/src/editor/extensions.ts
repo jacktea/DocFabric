@@ -22,6 +22,7 @@ import {
   isInTableContext,
   insertTableRowBelow,
 } from "./tableCommands.ts";
+import { imageFilesOf } from "./imageUpload.ts";
 import type { ImageDisplayRef } from "./imageDisplay.ts";
 
 export const newBlockId = () => `b-${crypto.randomUUID()}`;
@@ -146,7 +147,16 @@ const tableRoles: Record<string, string> = {
  * State-level plugins of the editor, exported for DOM-less unit tests
  * (P2-T021 block-conversion id stability runs the real appendTransaction).
  */
-export const editorStatePlugins = () => [
+/**
+ * 编辑器宿主钩子（P2-T025）：粘贴/拖入的图片文件经此交回 React 侧的直传
+ * 流程。经稳定 ref 转发（useEditor 闭包只建一次），未接线（单测/离线）时
+ * 行为与旧版一致：一律拦截。
+ */
+export interface EditorHostHooks {
+  onImageFiles?: (files: File[]) => void;
+}
+
+export const editorStatePlugins = (hooks: EditorHostHooks = {}) => [
   history(),
   // P2-T024: prosemirror-tables 编辑插件 —— cell 选区（CellSelection）鼠标
   // 行为、fixTables（结构操作后表格不变量自愈）。不含 columnResizing：KDoc
@@ -180,13 +190,41 @@ export const editorStatePlugins = () => [
     },
     props: {
       handlePaste(view, event) {
+        // P2-T025: 剪贴板里的图片文件先于文本规则——直传为 Asset 再插引用。
+        // 其余粘贴（含外部富 HTML）仍按字面文本处理，无 script/style/iframe
+        // 解析，这条安全规则不变。
+        const files = event.clipboardData?.files;
+        if (files && files.length > 0 && imageFilesOf(files).length > 0) {
+          event.preventDefault();
+          hooks.onImageFiles?.(imageFilesOf(files));
+          return true;
+        }
         // External rich HTML is always pasted as literal text; no script/style/iframe parsing.
         const text = event.clipboardData?.getData("text/plain") ?? "";
         event.preventDefault();
         if (text) view.dispatch(view.state.tr.insertText(text));
         return true;
       },
-      handleDrop: (_view, event) => {
+      handleDrop: (view, event) => {
+        // P2-T025: 外部图片文件拖入——光标锚到落点后直传（插入位置与拖放
+        // 手势一致）；其余拖放（内部来源/外部元素）保持一律阻断，块拖拽
+        // 排序在 T027 单独放行。
+        const files = event.dataTransfer?.files;
+        if (files && files.length > 0 && imageFilesOf(files).length > 0) {
+          event.preventDefault();
+          const drop = view.posAtCoords({
+            left: event.clientX,
+            top: event.clientY,
+          });
+          if (drop)
+            view.dispatch(
+              view.state.tr.setSelection(
+                TextSelection.near(view.state.doc.resolve(drop.pos)),
+              ),
+            );
+          hooks.onImageFiles?.(imageFilesOf(files));
+          return true;
+        }
         event.preventDefault();
         return true;
       },
@@ -194,7 +232,10 @@ export const editorStatePlugins = () => [
   }),
 ];
 
-export const createEditorExtensions = (imageDisplay?: ImageDisplayRef) => [
+export const createEditorExtensions = (
+  imageDisplay?: ImageDisplayRef,
+  hostHooks?: EditorHostHooks,
+) => [
   Node.create({ name: "doc", topNode: true, content: "block*" }),
   Node.create({ name: "text", group: "inline" }),
   // P2-T024: prosemirror-tables 节点角色注入——getSchema 的白名单机制不认
@@ -278,8 +319,11 @@ export const createEditorExtensions = (imageDisplay?: ImageDisplayRef) => [
       // JSON 仍只含 id/assetId/altText，NodeView 不改变序列化形状。
       ...(name === "image" && imageDisplay
         ? {
-            addNodeView: () => (props: { node: ProseMirrorNode }) =>
-              new ImageNodeView(props, imageDisplay),
+            // P2-T025：NodeView 另需 view.editable 判定只读态点击预览。
+            addNodeView:
+              () =>
+              (props: { node: ProseMirrorNode; view: { editable: boolean } }) =>
+                new ImageNodeView(props, imageDisplay),
           }
         : {}),
       renderHTML: ({ node }) => {
@@ -384,7 +428,7 @@ export const createEditorExtensions = (imageDisplay?: ImageDisplayRef) => [
             nextCell(-1)(this.editor.state, this.editor.view.dispatch)),
       };
     },
-    addProseMirrorPlugins: () => editorStatePlugins(),
+    addProseMirrorPlugins: () => editorStatePlugins(hostHooks),
   }),
 ];
 
@@ -438,6 +482,9 @@ export const insertKinds = [
   ["callout", "提示 Callout"],
   ["table", "表格"],
   ["image", "图片引用 (Asset)"],
+  // P2-T025: 编辑器内直传入口（基线扩展，用户 2026-11-02 授权；素材库
+  // 选取项保留）。由 DocumentEditor.insert 拦截打开文件选择器。
+  ["image-upload", "上传图片…"],
   ["snippetRef", "复用片段 (Snippet)"],
   ["horizontalRule", "分隔线"],
 ] as const;

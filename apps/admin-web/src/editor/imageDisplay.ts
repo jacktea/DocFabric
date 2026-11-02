@@ -89,10 +89,17 @@ export function createImageDisplayRecord(): ImageDisplayRecord {
 /**
  * 编辑器实例级解析上下文：assetService 随共享连接变化（可变槽位，由
  * DocumentEditor 保持最新），record 随编辑器会话存活、重开文档即重置。
+ * onPreview 由 React 侧每渲染覆写：只读态点击图片时打开 lightbox（P2-T025）；
+ * 未接线（测试/离线路径）时 NodeView 不响应点击预览。
  */
 export interface ImageDisplayContext {
   assetService: AssetService;
   record: ImageDisplayRecord;
+  onPreview?: (info: {
+    assetId: string;
+    altText?: string;
+    blockId: string;
+  }) => void;
 }
 
 /** 稳定引用，使扩展工厂闭包不随渲染重建仍读到最新 service。 */

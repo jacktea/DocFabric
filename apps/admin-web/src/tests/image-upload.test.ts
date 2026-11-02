@@ -1,0 +1,118 @@
+// P2-T025 编辑器内图片直传的纯逻辑单测：先校验后上传（大小/空文件/非图片
+// 守卫）、File → CreateAsset 请求体（标准 base64）、失败文案映射；并验证
+// toKdocInput 保存边界对 display-only 单元格属性的剥离不误伤图片节点。
+// NodeView 的懒加载与只读态点击预览属 DOM 行为，由浏览器走查覆盖。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  MAX_UPLOAD_BYTES,
+  describeUploadFailure,
+  fileToCreateAssetInput,
+  imageFilesOf,
+  validateUploadFile,
+} from "../editor/imageUpload.ts";
+import { toKdocInput } from "../editor/extensions.ts";
+
+const pngFile = (name = "shot.png", size = 1024, type = "image/png") =>
+  new File([new Uint8Array(size)], name, { type });
+
+test("imageFilesOf 只保留图片文件（mediaType 与扩展名双口径）", () => {
+  const files = [
+    pngFile("a.png"),
+    new File([new Uint8Array(8)], "b.txt", { type: "text/plain" }),
+    new File([new Uint8Array(8)], "c.bin", {
+      type: "application/octet-stream",
+    }),
+    new File([new Uint8Array(8)], "d.webp", { type: "" }),
+  ];
+  const kept = imageFilesOf(files);
+  assert.deepEqual(
+    kept.map((f) => f.name),
+    ["a.png", "d.webp"],
+  );
+});
+
+test("validateUploadFile：空文件/超 8 MiB/非图片各自拒绝", () => {
+  assert.equal(validateUploadFile(pngFile("ok.png", 2048)).ok, true);
+  assert.deepEqual(validateUploadFile(pngFile("empty.png", 0)), {
+    ok: false,
+    reason: "empty",
+  });
+  assert.deepEqual(
+    validateUploadFile(pngFile("big.png", MAX_UPLOAD_BYTES + 1)),
+    {
+      ok: false,
+      reason: "too-large",
+    },
+  );
+  assert.deepEqual(
+    validateUploadFile(
+      new File([new Uint8Array(16)], "x.zip", { type: "application/zip" }),
+    ),
+    { ok: false, reason: "non-image" },
+  );
+});
+
+test("fileToCreateAssetInput 产出 name/mediaType/标准 base64 content", async () => {
+  const file = pngFile("hello.png", 3);
+  const input = await fileToCreateAssetInput(file);
+  assert.equal(input.name, "hello.png");
+  assert.equal(input.mediaType, "image/png");
+  // 3 个零字节 → base64 "AAAA"
+  assert.equal(input.content, "AAAA");
+});
+
+test("fileToCreateAssetInput 大文件分块编码无栈溢出且长度正确", async () => {
+  const file = pngFile("big.bin", 100_000);
+  const input = await fileToCreateAssetInput(file);
+  const decoded = Buffer.from(input.content, "base64");
+  assert.equal(decoded.length, 100_000);
+});
+
+test("describeUploadFailure 映射权限/超限/服务器/未知失败", () => {
+  assert.match(describeUploadFailure({ status: 403 }), /权限/);
+  assert.match(describeUploadFailure({ status: 413 }), /8 MiB/);
+  assert.match(describeUploadFailure({ status: 503 }), /稍后重试/);
+  assert.match(describeUploadFailure(new Error("网络中断")), /网络中断/);
+  assert.match(describeUploadFailure(undefined), /上传失败/);
+});
+
+test("toKdocInput 剥离单元格 display-only 属性但不触碰 image 节点", () => {
+  const json = {
+    type: "doc",
+    content: [
+      {
+        type: "image",
+        attrs: { id: "img-1", assetId: "ast-1", altText: "" },
+      },
+      {
+        type: "table",
+        attrs: { id: "tbl-1" },
+        content: [
+          {
+            type: "tableRow",
+            attrs: { id: "tr-1" },
+            content: [
+              {
+                type: "tableCell",
+                attrs: { id: "c-1", colspan: 1, rowspan: 1, colwidth: null },
+                content: [],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const out = toKdocInput(json as never);
+  assert.deepEqual(out.content?.[0].attrs, {
+    id: "img-1",
+    assetId: "ast-1",
+    altText: "",
+  });
+  const cell = (out.content?.[1] as never as { content: never[] })
+    .content[0] as {
+    content: { attrs: Record<string, unknown> }[];
+  };
+  assert.deepEqual(cell.content[0].attrs, { id: "c-1" });
+});

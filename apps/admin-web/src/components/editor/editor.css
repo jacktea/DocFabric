@@ -594,3 +594,125 @@
   font-size: 11px;
   padding: 10px 12px;
 }
+
+/* P2-T025 editor-direct image upload cards (editor-level overlay, never
+   document content — KDoc stays valid during upload). */
+.editor-upload-cards {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.editor-upload-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  font-size: 12px;
+  max-width: 320px;
+}
+.editor-upload-card[data-upload-status="failed"] {
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+.editor-upload-name {
+  font-weight: 600;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editor-upload-state {
+  color: #64748b;
+}
+.editor-upload-error {
+  color: #b91c1c;
+}
+.editor-upload-card button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #94a3b8;
+  padding: 0 2px;
+}
+.editor-upload-card button:hover {
+  color: #475569;
+}
+.editor-hidden-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* P2-T025 image lightbox (read-only click preview / contextual toolbar). */
+.image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.image-lightbox-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  border: none;
+  cursor: zoom-out;
+}
+.image-lightbox-stage {
+  position: relative;
+  z-index: 1;
+  max-width: min(92vw, 1100px);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+.image-lightbox-img {
+  max-width: 100%;
+  max-height: 78vh;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #ffffff;
+}
+.image-lightbox-fallback {
+  padding: 32px 40px;
+  background: #ffffff;
+  border-radius: 8px;
+  color: #475569;
+  font-size: 14px;
+}
+.image-lightbox-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #e2e8f0;
+  font-size: 12px;
+}
+.image-lightbox-caliber {
+  color: #cbd5e1;
+}
+.image-lightbox-close {
+  border: 1px solid rgba(226, 232, 240, 0.6);
+  background: transparent;
+  color: #f8fafc;
+  border-radius: 6px;
+  padding: 3px 10px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.image-lightbox-close:hover {
+  background: rgba(248, 250, 252, 0.14);
+}
