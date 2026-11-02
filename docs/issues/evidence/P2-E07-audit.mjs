@@ -31,6 +31,7 @@ const owned = [
   "apps/admin-web/src/tests/",
   "scripts/admin-editor-browser.mjs",
   "docs/issues/evidence/screenshots/",
+  "docs/issues/evidence/P2-E07-audit.mjs",
 ];
 const isOwned = (f) => owned.some((p) => f === p || f.startsWith(p));
 
@@ -115,13 +116,14 @@ for (const id of epic.issue_ids) {
   assert.equal(issue.review, "self_review_passed", `${id} review`);
 }
 
-// 5. openapi 版本仍为 0.25.0 / 90 操作。
-const openapi = git("show", `${head}:api/openapi.yaml`);
+// 5. openapi 版本仍为 0.25.0 且 codegen 复现（90 操作的权威口径）。
+const openapi = git("show", `:api/openapi.yaml`);
 assert.match(openapi, /version: 0\.25\.0/);
-assert.equal(
-  (openapi.match(/operationId:/g) ?? []).length,
-  90,
-  "operation count unchanged",
-);
+const codegen = execFileSync("node", ["scripts/api-codegen.mjs", "check"], {
+  cwd,
+  encoding: "utf8",
+  maxBuffer: 128 << 20,
+});
+assert.match(codegen, /0\.25\.0, 90 operations/, "codegen check unchanged");
 
 console.log("P2-E07 batch audit: PASS (zero contract change, owned paths only, historical PNG bytes intact, registry closed, openapi 0.25.0/90 ops)");
