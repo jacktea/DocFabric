@@ -336,7 +336,7 @@ test("ImageDisplay: editor schema keeps image attributes exactly id/assetId/altT
   assert.equal(plainConfig.addNodeView, undefined);
 
   const ref = createImageDisplayRef({} as AssetService);
-  const withRef = createEditorExtensions(ref);
+  const withRef = createEditorExtensions({ imageDisplay: ref });
   const image = withRef.find((e) => e.name === "image");
   assert.equal(
     typeof (image?.config as unknown as LeafConfig).addNodeView,

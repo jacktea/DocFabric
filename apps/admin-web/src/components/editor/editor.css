@@ -716,3 +716,68 @@
 .image-lightbox-close:hover {
   background: rgba(248, 250, 252, 0.14);
 }
+
+/* P2-T026 attachment file card (air-editor AttachmentWrapper capability on
+   the self-built component stack; metadata resolved at runtime). */
+.attachment-block {
+  padding: 4px 0;
+}
+.attachment-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  max-width: 560px;
+}
+.attachment-block-selected .attachment-card {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.18);
+}
+.attachment-icon {
+  font-size: 26px;
+  color: #6366f1;
+}
+.attachment-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.attachment-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attachment-meta {
+  font-size: 11px;
+  color: #64748b;
+}
+.attachment-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.attachment-action {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.attachment-action:hover {
+  background: #eef2ff;
+  border-color: #818cf8;
+}
+.attachment-card[data-attachment-state="placeholder"] .attachment-name {
+  color: #b91c1c;
+  font-weight: 500;
+}

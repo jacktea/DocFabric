@@ -41,6 +41,11 @@ import {
 } from "../../editor/extensions.ts";
 import { createImageDisplayRef } from "../../editor/imageDisplay.ts";
 import {
+  createAttachmentDisplayRef,
+  downloadAssetContent,
+} from "../../editor/attachmentDisplay.ts";
+import type { AttachmentActions } from "../../editor/attachmentNodeView.ts";
+import {
   convertBlock,
   isConvertibleBlock,
   type BlockConvertTarget,
@@ -435,6 +440,34 @@ function EditorWorkspace({
   // 槽位随后续连接保持最新；显示口径绝不写入文档 JSON。
   const imageDisplay = useMemo(() => createImageDisplayRef(assetService), []);
   imageDisplay.current.assetService = assetService;
+  // P2-T026 附件卡片上下文：元数据会话缓存 + 下载/更换动作（稳定引用转发
+  // 到 NodeView，service 随连接保持最新）。
+  const attachmentDisplay = useMemo(
+    () => createAttachmentDisplayRef(assetService),
+    [],
+  );
+  attachmentDisplay.current.assetService = assetService;
+  const downloadAttachment = useCallback(
+    async (assetId: string) => {
+      try {
+        await downloadAssetContent(assetService, assetId);
+      } catch (err) {
+        setNotice(
+          err instanceof Error && err.message ? err.message : "附件下载失败",
+        );
+      }
+    },
+    [assetService],
+  );
+  const attachmentActionsRef = useRef<AttachmentActions | null>(null);
+  attachmentActionsRef.current = {
+    download: (assetId: string) => void downloadAttachment(assetId),
+    replace: (blockId: string, assetId: string) => {
+      setSelectedRef({ type: "attachment", id: blockId, assetId });
+      setAssetPickerMode("replace-attachment");
+    },
+  };
+  const attachmentActions = attachmentActionsRef;
   const [contextOpen, setContextOpen] = useState(false);
   const [propertiesOpen, setPropertiesOpen] = useState(true);
   const [focus, setFocus] = useState(false);
@@ -453,7 +486,7 @@ function EditorWorkspace({
     | null
   >(null);
   const [assetPickerMode, setAssetPickerMode] = useState<
-    "insert" | "replace" | null
+    "insert" | "replace" | "insert-attachment" | "replace-attachment" | null
   >(null);
   // P2-T025: 编辑器内直传的浮层状态。上传期不产生任何文档节点（KDoc 封闭
   // 合同不允许 uploading/progress 这类瞬态 attrs，air-editor 的占位节点做法
@@ -677,9 +710,14 @@ function EditorWorkspace({
   }, []);
   const editor = useEditor(
     {
-      extensions: createEditorExtensions(imageDisplay, {
-        // 经稳定 ref 转发（见 startImageUploadsRef），闭包不随渲染过期。
-        onImageFiles: (files) => startImageUploadsRef.current(files),
+      extensions: createEditorExtensions({
+        imageDisplay,
+        attachmentDisplay,
+        attachmentActions,
+        hostHooks: {
+          // 经稳定 ref 转发（见 startImageUploadsRef），闭包不随渲染过期。
+          onImageFiles: (files: File[]) => startImageUploadsRef.current(files),
+        },
       }),
       content: initialContent,
       editable: s.writable && !previewMode,
@@ -1070,6 +1108,12 @@ function EditorWorkspace({
       setAssetPickerMode("insert");
       return;
     }
+    if (kind === "attachment") {
+      // P2-T026：附件插入同样走素材库选取（assetId 引用；无 AltText 语义）。
+      closeMenu();
+      setAssetPickerMode("insert-attachment");
+      return;
+    }
     if (kind === "image-upload") {
       // P2-T025: 直传入口（与素材库选取并列；file input 的 onChange 派发
       // 到 startImageUploads）。
@@ -1285,6 +1329,44 @@ function EditorWorkspace({
   }: AssetPickerResult) => {
     if (assetPickerMode === "insert") {
       insertImageAsset(assetId, altText, assetVersion);
+    } else if (assetPickerMode === "insert-attachment") {
+      // P2-T026：附件节点只携带 assetId（下载/卡片元数据运行期解析）。
+      const pos = selectionBlockPos(editor);
+      const node = editor.state.doc.nodeAt(pos);
+      const replace =
+        node?.type.name === "paragraph" && node.content.size === 0;
+      editor
+        .chain()
+        .focus()
+        .insertContentAt(
+          {
+            from: replace ? pos : pos + (node?.nodeSize ?? 0),
+            to: replace ? pos + node!.nodeSize : pos + (node?.nodeSize ?? 0),
+          },
+          {
+            type: "attachment",
+            attrs: { id: newBlockId(), assetId },
+          },
+        )
+        .run();
+    } else if (assetPickerMode === "replace-attachment" && selectedRef) {
+      let targetPos: number | null = null;
+      let targetAttrs: any = null;
+      editor.state.doc.descendants((node, pos) => {
+        if (node.attrs?.id === selectedRef.id) {
+          targetPos = pos;
+          targetAttrs = node.attrs;
+          return false;
+        }
+      });
+      if (targetPos !== null && targetAttrs) {
+        editor.view.dispatch(
+          editor.state.tr.setNodeMarkup(targetPos, undefined, {
+            ...targetAttrs,
+            assetId,
+          }),
+        );
+      }
     } else if (assetPickerMode === "replace" && selectedRef) {
       let targetPos: number | null = null;
       let targetAttrs: any = null;
@@ -2141,6 +2223,50 @@ function EditorWorkspace({
                         恢复默认
                       </button>
                     )}
+                  </div>
+                )}
+                {editor.isActive("attachment") && (
+                  <div
+                    className="flex items-center space-x-2 text-xs"
+                    data-testid="attachment-toolbar"
+                  >
+                    <span className="font-semibold text-slate-700">
+                      附件 Asset:
+                    </span>
+                    <span className="font-mono text-slate-500">
+                      {editor.getAttributes("attachment").assetId}
+                    </span>
+                    <button
+                      type="button"
+                      className="text-xs text-indigo-600 hover:underline cursor-pointer"
+                      title="下载素材当前版本字节（P2-T026）"
+                      onClick={() => {
+                        const attrs = editor.getAttributes("attachment");
+                        if (typeof attrs.assetId === "string" && attrs.assetId)
+                          void downloadAttachment(attrs.assetId);
+                      }}
+                    >
+                      下载
+                    </button>
+                    <button
+                      type="button"
+                      className="text-xs text-indigo-600 hover:underline cursor-pointer"
+                      title="重选附件素材（仅改 assetId）"
+                      onClick={() => {
+                        const attrs = editor.getAttributes("attachment");
+                        setSelectedRef({
+                          type: "attachment",
+                          id: attrs.id,
+                          assetId: attrs.assetId,
+                        });
+                        setAssetPickerMode("replace-attachment");
+                      }}
+                    >
+                      更换素材
+                    </button>
+                    <span className="text-slate-400">
+                      显示素材最新版本（重开后口径）
+                    </span>
                   </div>
                 )}
                 {editor.isActive("snippetRef") && (
@@ -3395,7 +3521,10 @@ function EditorWorkspace({
           projectId={s.snapshot.document.projectId}
           assetService={assetService}
           initialAssetId={
-            assetPickerMode === "replace" ? selectedRef?.assetId : undefined
+            assetPickerMode === "replace" ||
+            assetPickerMode === "replace-attachment"
+              ? selectedRef?.assetId
+              : undefined
           }
           initialAltText={
             assetPickerMode === "replace" ? selectedRef?.altText : undefined

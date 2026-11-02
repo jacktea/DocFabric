@@ -24,6 +24,9 @@ import {
 } from "./tableCommands.ts";
 import { imageFilesOf } from "./imageUpload.ts";
 import type { ImageDisplayRef } from "./imageDisplay.ts";
+import type { AttachmentDisplayRef } from "./attachmentDisplay.ts";
+import type { AttachmentActions } from "./attachmentNodeView.ts";
+import { AttachmentNodeView } from "./attachmentNodeView.ts";
 
 export const newBlockId = () => `b-${crypto.randomUUID()}`;
 const attrs = (names: string[], defaults: Record<string, unknown> = {}) =>
@@ -232,205 +235,240 @@ export const editorStatePlugins = (hooks: EditorHostHooks = {}) => [
   }),
 ];
 
+/**
+ * 编辑器扩展工厂参数（P2-T026 起聚合为 options 对象）：显示期解析上下文
+ * 与宿主钩子均为可选——单测/离线路径全部缺省，叶子保持文本卡。
+ */
+export interface EditorExtensionOptions {
+  imageDisplay?: ImageDisplayRef;
+  attachmentDisplay?: AttachmentDisplayRef;
+  attachmentActions?: { current: AttachmentActions | null };
+  hostHooks?: EditorHostHooks;
+}
+
 export const createEditorExtensions = (
-  imageDisplay?: ImageDisplayRef,
-  hostHooks?: EditorHostHooks,
-) => [
-  Node.create({ name: "doc", topNode: true, content: "block*" }),
-  Node.create({ name: "text", group: "inline" }),
-  // P2-T024: prosemirror-tables 节点角色注入——getSchema 的白名单机制不认
-  // tableRole 字段，必须经 extendNodeSchema 钩子进 spec（见上方 tableRoles 注）。
-  Extension.create({
-    name: "tableNodeRoles",
-    extendNodeSchema: (extension) => {
-      const role = tableRoles[(extension as { name: string }).name];
-      return role ? { tableRole: role } : {};
-    },
-  }),
-  Node.create({
-    name: "hardBreak",
-    group: "inline",
-    inline: true,
-    renderHTML: () => ["br"],
-  }),
-  Node.create({
-    name: "mention",
-    group: "inline",
-    inline: true,
-    atom: true,
-    addAttributes: () => attrs(["userId"]),
-    renderHTML: ({ node }) => [
-      "span",
-      { class: "mention" },
-      `@${node.attrs.userId}`,
-    ],
-  }),
-  ...Object.entries(containers).map(([name, spec]) =>
-    Node.create({
-      name,
-      group: internal.has(name) ? undefined : "block",
-      content: spec.content,
-      code: name === "codeBlock",
-      marks: name === "codeBlock" ? "" : undefined,
-      defining: name !== "paragraph",
-      isolating: ["tableCell", "tableHeader"].includes(name),
-      addAttributes: () =>
-        attrs(["id", ...(spec.attrs ?? [])], { id: null, ...spec.defaults }),
-      // P2-T019: taskItem renders a real clickable checkbox (the checked
-      // attr stays rendered:false — the DOM state is NodeView-owned and the
-      // serialization shape is unchanged).
-      ...(name === "taskItem"
-        ? {
-            addNodeView: () => (props: { node: ProseMirrorNode }) =>
-              new TaskItemNodeView(
-                props as ConstructorParameters<typeof TaskItemNodeView>[0],
-              ),
-          }
-        : {}),
-      renderHTML: ({ node }) => {
-        const tag = name === "heading" ? `h${node.attrs.level}` : spec.tag;
-        const html = {
-          "data-block-id": node.attrs.id,
-          "data-kind": node.attrs.kind,
-          "data-node": name,
-          ...(name === "orderedList" ? { start: node.attrs.start } : {}),
-        };
-        return name === "codeBlock"
-          ? ["pre", html, ["code", 0]]
-          : [tag, html, 0];
+  options: EditorExtensionOptions = {},
+) => {
+  const { imageDisplay, attachmentDisplay, attachmentActions, hostHooks } =
+    options;
+  return [
+    Node.create({ name: "doc", topNode: true, content: "block*" }),
+    Node.create({ name: "text", group: "inline" }),
+    // P2-T024: prosemirror-tables 节点角色注入——getSchema 的白名单机制不认
+    // tableRole 字段，必须经 extendNodeSchema 钩子进 spec（见上方 tableRoles 注）。
+    Extension.create({
+      name: "tableNodeRoles",
+      extendNodeSchema: (extension) => {
+        const role = tableRoles[(extension as { name: string }).name];
+        return role ? { tableRole: role } : {};
       },
     }),
-  ),
-  Node.create({
-    name: "horizontalRule",
-    group: "block",
-    atom: true,
-    addAttributes: () => attrs(["id"], { id: null }),
-    renderHTML: ({ node }) => ["hr", { "data-block-id": node.attrs.id }],
-  }),
-  ...Object.entries(leaves).map(([name, properties]) =>
     Node.create({
-      name,
-      group: "block",
+      name: "hardBreak",
+      group: "inline",
+      inline: true,
+      renderHTML: () => ["br"],
+    }),
+    Node.create({
+      name: "mention",
+      group: "inline",
+      inline: true,
       atom: true,
-      selectable: true,
-      addAttributes: () => attrs(["id", ...properties], { id: null }),
-      // P2-T017：仅 image 挂显示期 NodeView（真实字节/诚实占位）；文档
-      // JSON 仍只含 id/assetId/altText，NodeView 不改变序列化形状。
-      ...(name === "image" && imageDisplay
-        ? {
-            // P2-T025：NodeView 另需 view.editable 判定只读态点击预览。
-            addNodeView:
-              () =>
-              (props: { node: ProseMirrorNode; view: { editable: boolean } }) =>
-                new ImageNodeView(props, imageDisplay),
-          }
-        : {}),
-      renderHTML: ({ node }) => {
-        let label = `${name} · ${node.attrs.assetId ?? node.attrs.snippetId ?? node.attrs.documentId ?? node.attrs.apiDefinitionId ?? node.attrs.resourceId ?? ""}`;
-        if (name === "snippetRef") {
-          label = `复用片段 · ${node.attrs.snippetId} · 已批准修订 #${node.attrs.revision}`;
-        } else if (name === "image") {
-          const alt =
-            node.attrs.altText !== undefined
-              ? node.attrs.altText === ""
-                ? " [显式空 AltText]"
-                : ` [AltText: "${node.attrs.altText}"]`
-              : " [继承默认 AltText]";
-          label = `图片 Asset · ${node.attrs.assetId}${alt}`;
-        } else if (name === "attachment") {
-          label = `附件 Asset · ${node.attrs.assetId}`;
-        }
-        return [
-          "div",
-          {
-            "data-block-id": node.attrs.id,
-            class: "reference-block",
-            contenteditable: "false",
-          },
-          label + "（引用保留）",
-        ];
-      },
-    }),
-  ),
-  ...Object.entries({
-    bold: "strong",
-    italic: "em",
-    underline: "u",
-    strike: "s",
-    code: "code",
-    highlight: "mark",
-    link: "a",
-  }).map(([name, tag]) =>
-    Mark.create({
-      name,
-      addAttributes: () =>
-        name === "link" ? { href: { default: undefined } } : {},
-      renderHTML: ({ HTMLAttributes }) => [
-        tag,
-        name === "link"
-          ? { ...HTMLAttributes, rel: "noopener noreferrer", tabindex: "-1" }
-          : {},
-        0,
+      addAttributes: () => attrs(["userId"]),
+      renderHTML: ({ node }) => [
+        "span",
+        { class: "mention" },
+        `@${node.attrs.userId}`,
       ],
     }),
-  ),
-  Extension.create({
-    name: "draftHistoryAndIds",
-    addKeyboardShortcuts() {
-      return {
-        "Mod-z": () => undo(this.editor.state, this.editor.view.dispatch),
-        "Mod-Shift-z": () => redo(this.editor.state, this.editor.view.dispatch),
-        "Mod-y": () => redo(this.editor.state, this.editor.view.dispatch),
-        // P2-T021 walkthrough: inline formatting was mouse-only — the bubble
-        // could not take a Tab-derived focus reliably, so the standard mark
-        // shortcuts are wired for keyboard-only editors.
-        "Mod-b": () => this.editor.commands.toggleMark("bold"),
-        "Mod-i": () => this.editor.commands.toggleMark("italic"),
-        "Mod-u": () => this.editor.commands.toggleMark("underline"),
-        "Shift-Enter": () =>
-          this.editor.commands.insertContent({ type: "hardBreak" }),
-        Enter: () =>
-          splitListItem(this.editor.schema.nodes.listItem)(
-            this.editor.state,
-            this.editor.view.dispatch,
-          ) ||
-          splitListItem(this.editor.schema.nodes.taskItem)(
-            this.editor.state,
-            this.editor.view.dispatch,
-          ),
-        Tab: () =>
-          sinkListItem(this.editor.schema.nodes.listItem)(
-            this.editor.state,
-            this.editor.view.dispatch,
-          ) ||
-          sinkListItem(this.editor.schema.nodes.taskItem)(
-            this.editor.state,
-            this.editor.view.dispatch,
-          ) ||
-          // P2-T024: 列表 sink 之后的表格兜底——光标在单元格内时 Tab 跳到
-          // 下一单元格；末格时先追加一行（官方 extension-table 的同款 UX）
-          // 再跳入新行首格。列表优先级更高（单元格内可嵌列表）。
-          (isInTableContext(this.editor.state) &&
-            (nextCell(1)(this.editor.state, this.editor.view.dispatch) ||
-              (insertTableRowBelow(this.editor) &&
-                nextCell(1)(this.editor.state, this.editor.view.dispatch)))),
-        "Shift-Tab": () =>
-          liftListItem(this.editor.schema.nodes.listItem)(
-            this.editor.state,
-            this.editor.view.dispatch,
-          ) ||
-          liftListItem(this.editor.schema.nodes.taskItem)(
-            this.editor.state,
-            this.editor.view.dispatch,
-          ) ||
-          (isInTableContext(this.editor.state) &&
-            nextCell(-1)(this.editor.state, this.editor.view.dispatch)),
-      };
-    },
-    addProseMirrorPlugins: () => editorStatePlugins(hostHooks),
-  }),
-];
+    ...Object.entries(containers).map(([name, spec]) =>
+      Node.create({
+        name,
+        group: internal.has(name) ? undefined : "block",
+        content: spec.content,
+        code: name === "codeBlock",
+        marks: name === "codeBlock" ? "" : undefined,
+        defining: name !== "paragraph",
+        isolating: ["tableCell", "tableHeader"].includes(name),
+        addAttributes: () =>
+          attrs(["id", ...(spec.attrs ?? [])], { id: null, ...spec.defaults }),
+        // P2-T019: taskItem renders a real clickable checkbox (the checked
+        // attr stays rendered:false — the DOM state is NodeView-owned and the
+        // serialization shape is unchanged).
+        ...(name === "taskItem"
+          ? {
+              addNodeView: () => (props: { node: ProseMirrorNode }) =>
+                new TaskItemNodeView(
+                  props as ConstructorParameters<typeof TaskItemNodeView>[0],
+                ),
+            }
+          : {}),
+        renderHTML: ({ node }) => {
+          const tag = name === "heading" ? `h${node.attrs.level}` : spec.tag;
+          const html = {
+            "data-block-id": node.attrs.id,
+            "data-kind": node.attrs.kind,
+            "data-node": name,
+            ...(name === "orderedList" ? { start: node.attrs.start } : {}),
+          };
+          return name === "codeBlock"
+            ? ["pre", html, ["code", 0]]
+            : [tag, html, 0];
+        },
+      }),
+    ),
+    Node.create({
+      name: "horizontalRule",
+      group: "block",
+      atom: true,
+      addAttributes: () => attrs(["id"], { id: null }),
+      renderHTML: ({ node }) => ["hr", { "data-block-id": node.attrs.id }],
+    }),
+    ...Object.entries(leaves).map(([name, properties]) =>
+      Node.create({
+        name,
+        group: "block",
+        atom: true,
+        selectable: true,
+        addAttributes: () => attrs(["id", ...properties], { id: null }),
+        // P2-T017：仅 image 挂显示期 NodeView（真实字节/诚实占位）；文档
+        // JSON 仍只含 id/assetId/altText，NodeView 不改变序列化形状。
+        ...(name === "image" && imageDisplay
+          ? {
+              // P2-T025：NodeView 另需 view.editable 判定只读态点击预览。
+              addNodeView:
+                () =>
+                (props: {
+                  node: ProseMirrorNode;
+                  view: { editable: boolean };
+                }) =>
+                  new ImageNodeView(props, imageDisplay),
+            }
+          : {}),
+        ...(name === "attachment" && attachmentDisplay
+          ? {
+              // P2-T026：附件文件卡片（图标/名称/大小/下载），元数据运行期经
+              // 素材库读取，文档 JSON 仍只有 id/assetId。
+              addNodeView:
+                () =>
+                (props: {
+                  node: ProseMirrorNode;
+                  view: { editable: boolean };
+                }) =>
+                  new AttachmentNodeView(
+                    props,
+                    attachmentDisplay,
+                    attachmentActions ?? { current: null },
+                  ),
+            }
+          : {}),
+        renderHTML: ({ node }) => {
+          let label = `${name} · ${node.attrs.assetId ?? node.attrs.snippetId ?? node.attrs.documentId ?? node.attrs.apiDefinitionId ?? node.attrs.resourceId ?? ""}`;
+          if (name === "snippetRef") {
+            label = `复用片段 · ${node.attrs.snippetId} · 已批准修订 #${node.attrs.revision}`;
+          } else if (name === "image") {
+            const alt =
+              node.attrs.altText !== undefined
+                ? node.attrs.altText === ""
+                  ? " [显式空 AltText]"
+                  : ` [AltText: "${node.attrs.altText}"]`
+                : " [继承默认 AltText]";
+            label = `图片 Asset · ${node.attrs.assetId}${alt}`;
+          } else if (name === "attachment") {
+            label = `附件 Asset · ${node.attrs.assetId}`;
+          }
+          return [
+            "div",
+            {
+              "data-block-id": node.attrs.id,
+              class: "reference-block",
+              contenteditable: "false",
+            },
+            label + "（引用保留）",
+          ];
+        },
+      }),
+    ),
+    ...Object.entries({
+      bold: "strong",
+      italic: "em",
+      underline: "u",
+      strike: "s",
+      code: "code",
+      highlight: "mark",
+      link: "a",
+    }).map(([name, tag]) =>
+      Mark.create({
+        name,
+        addAttributes: () =>
+          name === "link" ? { href: { default: undefined } } : {},
+        renderHTML: ({ HTMLAttributes }) => [
+          tag,
+          name === "link"
+            ? { ...HTMLAttributes, rel: "noopener noreferrer", tabindex: "-1" }
+            : {},
+          0,
+        ],
+      }),
+    ),
+    Extension.create({
+      name: "draftHistoryAndIds",
+      addKeyboardShortcuts() {
+        return {
+          "Mod-z": () => undo(this.editor.state, this.editor.view.dispatch),
+          "Mod-Shift-z": () =>
+            redo(this.editor.state, this.editor.view.dispatch),
+          "Mod-y": () => redo(this.editor.state, this.editor.view.dispatch),
+          // P2-T021 walkthrough: inline formatting was mouse-only — the bubble
+          // could not take a Tab-derived focus reliably, so the standard mark
+          // shortcuts are wired for keyboard-only editors.
+          "Mod-b": () => this.editor.commands.toggleMark("bold"),
+          "Mod-i": () => this.editor.commands.toggleMark("italic"),
+          "Mod-u": () => this.editor.commands.toggleMark("underline"),
+          "Shift-Enter": () =>
+            this.editor.commands.insertContent({ type: "hardBreak" }),
+          Enter: () =>
+            splitListItem(this.editor.schema.nodes.listItem)(
+              this.editor.state,
+              this.editor.view.dispatch,
+            ) ||
+            splitListItem(this.editor.schema.nodes.taskItem)(
+              this.editor.state,
+              this.editor.view.dispatch,
+            ),
+          Tab: () =>
+            sinkListItem(this.editor.schema.nodes.listItem)(
+              this.editor.state,
+              this.editor.view.dispatch,
+            ) ||
+            sinkListItem(this.editor.schema.nodes.taskItem)(
+              this.editor.state,
+              this.editor.view.dispatch,
+            ) ||
+            // P2-T024: 列表 sink 之后的表格兜底——光标在单元格内时 Tab 跳到
+            // 下一单元格；末格时先追加一行（官方 extension-table 的同款 UX）
+            // 再跳入新行首格。列表优先级更高（单元格内可嵌列表）。
+            (isInTableContext(this.editor.state) &&
+              (nextCell(1)(this.editor.state, this.editor.view.dispatch) ||
+                (insertTableRowBelow(this.editor) &&
+                  nextCell(1)(this.editor.state, this.editor.view.dispatch)))),
+          "Shift-Tab": () =>
+            liftListItem(this.editor.schema.nodes.listItem)(
+              this.editor.state,
+              this.editor.view.dispatch,
+            ) ||
+            liftListItem(this.editor.schema.nodes.taskItem)(
+              this.editor.state,
+              this.editor.view.dispatch,
+            ) ||
+            (isInTableContext(this.editor.state) &&
+              nextCell(-1)(this.editor.state, this.editor.view.dispatch)),
+        };
+      },
+      addProseMirrorPlugins: () => editorStatePlugins(hostHooks),
+    }),
+  ];
+};
 
 /** 无显示期上下文的扩展集（叶子保持文本卡；测试/离线路径使用）。 */
 export const editorExtensions = createEditorExtensions();
@@ -485,6 +523,8 @@ export const insertKinds = [
   // P2-T025: 编辑器内直传入口（基线扩展，用户 2026-11-02 授权；素材库
   // 选取项保留）。由 DocumentEditor.insert 拦截打开文件选择器。
   ["image-upload", "上传图片…"],
+  // P2-T026: 附件块插入（素材库选取；卡片/下载在 NodeView）。
+  ["attachment", "附件 (Asset)"],
   ["snippetRef", "复用片段 (Snippet)"],
   ["horizontalRule", "分隔线"],
 ] as const;
