@@ -781,3 +781,29 @@
   color: #b91c1c;
   font-weight: 500;
 }
+
+/* P2-T028 slash palette (filtered Insert Menu) + bubble context extras. */
+.slash-menu {
+  max-height: 300px;
+  overflow-y: auto;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+}
+.slash-menu button {
+  text-align: left;
+}
+.slash-menu button.is-active,
+.slash-menu button:hover {
+  background: #eef2ff;
+  color: #3730a3;
+}
+.editor-bubble-href {
+  font-size: 11px;
+  color: #475569;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 2px;
+}

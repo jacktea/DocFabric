@@ -9,6 +9,13 @@ import {
 import { EditorContent, useEditor } from "@tiptap/react";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
+import {
+  filterSlashItems,
+  moveSlashIndex,
+  slashQueryFromParagraph,
+} from "../../editor/slashMenu.ts";
+import { isCellSelection } from "../../editor/tableCommands.ts";
 import { undo, redo } from "@tiptap/pm/history";
 import {
   tableMetrics,
@@ -101,6 +108,105 @@ const stateNames = {
   archived: "已归档",
 };
 const actionClass = "editor-action";
+
+/**
+ * 表格结构操作按钮组（P2-T024 能力、P2-T028 起被 contextual toolbar 与
+ * 表格气泡共用一处渲染，防分叉）。命令基座 @tiptap/pm/tables；行列数下限
+ * 守护在 tableCommands 内（单行/单列删除返回 false → 按钮禁用）。
+ */
+function TableActions({
+  editor,
+  onDone,
+}: {
+  editor: Editor;
+  onDone: () => void;
+}) {
+  const metrics = tableMetrics(editor.state);
+  const run = (command: EditorCommand) => {
+    if (command(editor)) onDone();
+  };
+  return (
+    <div
+      className="flex items-center space-x-1.5"
+      role="group"
+      aria-label="表格操作"
+      data-testid="table-toolbar"
+    >
+      <button
+        className={actionClass}
+        title="在上方插入行"
+        onClick={() => run(insertTableRowAbove)}
+      >
+        ↑行
+      </button>
+      <button
+        className={actionClass}
+        title="在下方插入行"
+        onClick={() => run(insertTableRowBelow)}
+      >
+        ↓行
+      </button>
+      <button
+        className={actionClass}
+        title="在左侧插入列"
+        onClick={() => run(insertTableColumnBefore)}
+      >
+        ←列
+      </button>
+      <button
+        className={actionClass}
+        title="在右侧插入列"
+        onClick={() => run(insertTableColumnAfter)}
+      >
+        →列
+      </button>
+      <button
+        className={actionClass}
+        title="上移当前行"
+        onClick={() => run(moveTableRowUp)}
+      >
+        行上移
+      </button>
+      <button
+        className={actionClass}
+        title="下移当前行"
+        onClick={() => run(moveTableRowDown)}
+      >
+        行下移
+      </button>
+      <button
+        className={actionClass}
+        title="删除当前行"
+        disabled={!metrics || metrics.rows <= 1}
+        onClick={() => run(deleteTableRow)}
+      >
+        删行
+      </button>
+      <button
+        className={actionClass}
+        title="删除当前列"
+        disabled={!metrics || metrics.cols <= 1}
+        onClick={() => run(deleteTableColumn)}
+      >
+        删列
+      </button>
+      <button
+        className={actionClass}
+        title="切换首行表头（tableCell ↔ tableHeader）"
+        onClick={() => run(toggleTableHeaderRow)}
+      >
+        {metrics?.headerRow ? "取消表头行" : "设为表头行"}
+      </button>
+      <button
+        className={`${actionClass} editor-danger`}
+        title="删除整个表格"
+        onClick={() => run(removeTable)}
+      >
+        删表
+      </button>
+    </div>
+  );
+}
 
 /**
  * Geometry of one top-level block relative to the `.editor-page` box. The
@@ -515,6 +621,25 @@ function EditorWorkspace({
     altText?: string;
     blockId: string;
   } | null>(null);
+  // P2-T028: 斜杠面板（过滤态的 Insert Menu；条目与 `+` 菜单同一来源）。
+  const slashItems = useMemo(
+    () => insertKinds.map(([kind, label]) => ({ kind, label })),
+    [],
+  );
+  const [slash, setSlash] = useState<{ open: boolean; index: number } | null>(
+    null,
+  );
+  const slashRef = useRef(slash);
+  slashRef.current = slash;
+  const [slashAnchor, setSlashAnchor] = useState<{
+    top: number;
+    left: number;
+    flipTop: number;
+  } | null>(null);
+  const slashKeyRef = useRef<
+    (view: EditorView, event: KeyboardEvent) => boolean
+  >(() => false);
+  const slashInsertRef = useRef<(kind: string) => void>(() => {});
   const [selectedRef, setSelectedRef] = useState<{
     type: string;
     id?: string;
@@ -686,6 +811,28 @@ function EditorWorkspace({
     }
   }, [documentReferences, s.snapshot.draft.value.locale, snippetService]);
   const initialContent = useMemo(() => contentForEditor(s.content()), [s]);
+  /**
+   * P2-T028: 斜杠面板随文档/选区同步——锚段落离开斜杠形态（删除斜杠、
+   * 移出、含空格的查询）即关闭；查询变化时把键盘下标夹紧到过滤结果内。
+   */
+  const syncSlash = useCallback(
+    (e: Editor) => {
+      setSlash((prev) => {
+        if (!prev?.open) return prev;
+        const parent = e.state.selection.$from.parent;
+        const query = slashQueryFromParagraph(
+          parent.type.name === "paragraph" ? parent.textContent : null,
+        );
+        if (query === null) return null;
+        const count = filterSlashItems(slashItems, query).length;
+        return {
+          open: true,
+          index: Math.min(prev.index, Math.max(0, count - 1)),
+        };
+      });
+    },
+    [slashItems],
+  );
   /** Re-measure the selection's block and the bubble anchor after any change. */
   const syncFloating = useCallback((e: Editor) => {
     const page = pageRef.current;
@@ -694,7 +841,27 @@ function EditorWorkspace({
     if (next)
       setSelectionBlock((prev) => (sameBlock(prev, next) ? prev : next));
     const sel = e.state.selection;
-    if (sel.empty || sel instanceof NodeSelection) {
+    if (sel instanceof NodeSelection) {
+      // P2-T028: image/attachment 的 NodeSelection 给上下文气泡（吸附块顶），
+      // 其余原子引用（snippetRef 等）保持无气泡（卡片自带操作）。
+      const name = sel.node.type.name;
+      if (name !== "image" && name !== "attachment") {
+        setBubbleAnchor(null);
+        return;
+      }
+      try {
+        const pageRect = page.getBoundingClientRect();
+        const start = e.view.coordsAtPos(sel.from);
+        setBubbleAnchor({
+          top: start.top - pageRect.top,
+          left: start.left + 24 - pageRect.left,
+        });
+      } catch {
+        setBubbleAnchor(null);
+      }
+      return;
+    }
+    if (sel.empty) {
       setBubbleAnchor(null);
       return;
     }
@@ -735,24 +902,28 @@ function EditorWorkspace({
           spellcheck: "false",
         },
         handleKeyDown: (view, event) => {
+          // P2-T028: 斜杠面板开启时的键盘接管（↑↓ 选择、Enter 插入、Esc
+          // 关闭——文本保留）。经稳定 ref 转发到最新处理函数。
+          if (slashKeyRef.current(view, event)) return true;
           if (
             event.key === "/" &&
             !event.isComposing &&
             view.state.selection.$from.parent.textContent === ""
           ) {
-            event.preventDefault();
+            // P2-T028: "/" 不再拦截——字符照常入文，段落进入斜杠形态，
+            // 面板以过滤形态呈现同一 Insert Menu 条目（冻结规则的过滤态）。
             const page = pageRef.current;
             if (page) {
               const pageRect = page.getBoundingClientRect();
               const caret = view.coordsAtPos(view.state.selection.from);
-              setMenuAnchor({
+              setSlashAnchor({
                 top: caret.bottom - pageRect.top + 6,
                 left: caret.left - pageRect.left,
                 flipTop: caret.top - pageRect.top - 6,
               });
             }
-            setMenu("insert");
-            return true;
+            setSlash({ open: true, index: 0 });
+            return false;
           }
           return false;
         },
@@ -769,11 +940,13 @@ function EditorWorkspace({
         } catch {
           /* validation banner retains input */
         }
+        syncSlash(e);
         syncFloating(e);
         refresh();
       },
       onSelectionUpdate: ({ editor: e }) => {
         setSelection(!e.state.selection.empty);
+        syncSlash(e);
         syncFloating(e);
         refresh();
       },
@@ -1013,8 +1186,9 @@ function EditorWorkspace({
     };
   }, [editor]);
   // Pointer-down anywhere outside the menu or its handle closes the menu.
+  // P2-T028: 斜杠面板同规则（menuRef 由两个浮层复用——二者互斥挂载）。
   useEffect(() => {
-    if (!menu) return;
+    if (!menu && !slash?.open) return;
     const down = (event: PointerEvent) => {
       const target = event.target as Node | null;
       if (
@@ -1024,10 +1198,12 @@ function EditorWorkspace({
       )
         return;
       setMenu(null);
+      setSlash(null);
+      setSlashAnchor(null);
     };
     document.addEventListener("pointerdown", down, true);
     return () => document.removeEventListener("pointerdown", down, true);
-  }, [menu]);
+  }, [menu, slash?.open]);
   // Keep the menu inside the scrolling canvas: flip above the anchor when it
   // would run past the bottom, pull it left when it would run past the right.
   useLayoutEffect(() => {
@@ -1319,6 +1495,60 @@ function EditorWorkspace({
     }
   };
   startImageUploadsRef.current = startImageUploads;
+  /**
+   * P2-T028: 斜杠面板键盘接管（↑↓ 循环、Enter 插入、Esc 关闭且保留文本）。
+   * 查询串从 view.state 实时读取（不依赖 React 态）；下标经 slashRef 读最新。
+   */
+  slashKeyRef.current = (view, event) => {
+    const current = slashRef.current;
+    if (!current?.open) return false;
+    const parent = view.state.selection.$from.parent;
+    const query = slashQueryFromParagraph(
+      parent.type.name === "paragraph" ? parent.textContent : null,
+    );
+    if (query === null) {
+      setSlash(null);
+      return false;
+    }
+    const items = filterSlashItems(slashItems, query);
+    if (items.length === 0) return false;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      setSlash({
+        open: true,
+        index: moveSlashIndex(
+          current.index,
+          event.key === "ArrowDown" ? 1 : -1,
+          items.length,
+        ),
+      });
+      return true;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      const item = items[Math.min(current.index, items.length - 1)];
+      if (item) slashInsertRef.current(item.kind);
+      return true;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setSlash(null);
+      return true;
+    }
+    return false;
+  };
+  /** 插入前清空锚段落的斜杠文本，再走通用 insert（空段落会被替换）。 */
+  slashInsertRef.current = (kind: string) => {
+    setSlash(null);
+    setSlashAnchor(null);
+    const pos = selectionBlockPos(editor);
+    const node = editor.state.doc.nodeAt(pos);
+    if (node?.type.name === "paragraph" && node.content.size > 0)
+      editor.view.dispatch(
+        editor.state.tr.delete(pos + 1, pos + node.nodeSize - 1),
+      );
+    insert(kind);
+  };
   // 只读态图片点击 → lightbox（经 imageDisplay ref 回调，NodeView 侧只依赖
   // 稳定引用）。setState 稳定，effect 只需挂载一次。
   useEffect(() => {
@@ -2038,97 +2268,12 @@ function EditorWorkspace({
                     </select>
                   </label>
                 )}
-                {editor.isActive("table") &&
-                  (() => {
-                    // P2-T024: 表格结构工具栏（吸收 air-editor TableMenu 能力
-                    // 子集）。命令基座 @tiptap/pm/tables；行列数下限守护在
-                    // tableCommands 内（单行/单列删除返回 false → 按钮禁用）。
-                    const metrics = tableMetrics(editor.state);
-                    const run = (command: EditorCommand) => {
-                      if (command(editor)) editor.commands.focus();
-                    };
-                    return (
-                      <div
-                        className="flex items-center space-x-1.5"
-                        role="group"
-                        aria-label="表格操作"
-                        data-testid="table-toolbar"
-                      >
-                        <button
-                          className={actionClass}
-                          title="在上方插入行"
-                          onClick={() => run(insertTableRowAbove)}
-                        >
-                          ↑行
-                        </button>
-                        <button
-                          className={actionClass}
-                          title="在下方插入行"
-                          onClick={() => run(insertTableRowBelow)}
-                        >
-                          ↓行
-                        </button>
-                        <button
-                          className={actionClass}
-                          title="在左侧插入列"
-                          onClick={() => run(insertTableColumnBefore)}
-                        >
-                          ←列
-                        </button>
-                        <button
-                          className={actionClass}
-                          title="在右侧插入列"
-                          onClick={() => run(insertTableColumnAfter)}
-                        >
-                          →列
-                        </button>
-                        <button
-                          className={actionClass}
-                          title="上移当前行"
-                          onClick={() => run(moveTableRowUp)}
-                        >
-                          行上移
-                        </button>
-                        <button
-                          className={actionClass}
-                          title="下移当前行"
-                          onClick={() => run(moveTableRowDown)}
-                        >
-                          行下移
-                        </button>
-                        <button
-                          className={actionClass}
-                          title="删除当前行"
-                          disabled={!metrics || metrics.rows <= 1}
-                          onClick={() => run(deleteTableRow)}
-                        >
-                          删行
-                        </button>
-                        <button
-                          className={actionClass}
-                          title="删除当前列"
-                          disabled={!metrics || metrics.cols <= 1}
-                          onClick={() => run(deleteTableColumn)}
-                        >
-                          删列
-                        </button>
-                        <button
-                          className={actionClass}
-                          title="切换首行表头（tableCell ↔ tableHeader）"
-                          onClick={() => run(toggleTableHeaderRow)}
-                        >
-                          {metrics?.headerRow ? "取消表头行" : "设为表头行"}
-                        </button>
-                        <button
-                          className={`${actionClass} editor-danger`}
-                          title="删除整个表格"
-                          onClick={() => run(removeTable)}
-                        >
-                          删表
-                        </button>
-                      </div>
-                    );
-                  })()}
+                {editor.isActive("table") && (
+                  <TableActions
+                    editor={editor}
+                    onDone={() => editor.commands.focus()}
+                  />
+                )}
                 {editor.isActive("callout") && (
                   <label className="text-xs">
                     提示类型{" "}
@@ -2457,6 +2602,60 @@ function EditorWorkspace({
                 )}
               </div>
             )}
+            {slash?.open &&
+              !disabled &&
+              slashAnchor &&
+              (() => {
+                // P2-T028: 斜杠面板——过滤形态的 Insert Menu（条目同源）。
+                // 键盘导航由 slashKeyRef 接管；点击/Enter 走 slashInsertRef
+                // （先清空斜杠文本，再走通用 insert，空段落被替换）。
+                const parent = editor.state.selection.$from.parent;
+                const query = slashQueryFromParagraph(
+                  parent.type.name === "paragraph" ? parent.textContent : null,
+                );
+                if (query === null) return null;
+                const items = filterSlashItems(slashItems, query);
+                if (items.length === 0)
+                  return (
+                    <div
+                      className="editor-menu"
+                      data-testid="slash-menu"
+                      style={{
+                        top: slashAnchor.top,
+                        left: slashAnchor.left,
+                      }}
+                    >
+                      <span className="text-slate-400 text-xs px-1 py-0.5">
+                        无匹配的插入项（Esc 关闭）
+                      </span>
+                    </div>
+                  );
+                const index = Math.min(slash.index, items.length - 1);
+                return (
+                  <div
+                    className="editor-menu slash-menu"
+                    ref={menuRef}
+                    role="listbox"
+                    aria-label="斜杠插入面板"
+                    data-testid="slash-menu"
+                    data-slash-query={query}
+                    style={{ top: slashAnchor.top, left: slashAnchor.left }}
+                  >
+                    {items.map((item, i) => (
+                      <button
+                        key={item.kind}
+                        role="option"
+                        aria-selected={i === index}
+                        className={i === index ? "is-active" : undefined}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => slashInsertRef.current(item.kind)}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
             {blockLinkCopied && !disabled && (
               <div
                 role="status"
@@ -2507,57 +2706,230 @@ function EditorWorkspace({
                 ))}
               </div>
             )}
-            {bubbleMounted && (
-              <div
-                className={`editor-bubble${bubbleIdle ? " is-idle" : ""}`}
-                ref={bubbleRef}
-                role="toolbar"
-                aria-label="文本格式"
-                style={{ top: bubbleAnchor?.top ?? 0, left: 0 }}
-                onFocus={() => setBubbleFocused(true)}
-                onBlur={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget as Node | null))
-                    setBubbleFocused(false);
-                }}
-                onKeyDown={(e) => {
-                  // Escape returns the focus to the text, closing the loop.
-                  // view.focus() (synchronous) — the focus() COMMAND defers
-                  // through requestAnimationFrame and would race callers.
-                  if (e.key === "Escape") {
-                    e.preventDefault();
-                    editor.view.focus();
-                  }
-                }}
-              >
-                {(
-                  [
-                    ["bold", "B"],
-                    ["italic", "I"],
-                    ["underline", "U"],
-                    ["strike", "S"],
-                    ["code", "</>"],
-                  ] as const
-                ).map(([mark, label]) => (
-                  <button
-                    key={mark}
-                    aria-label={mark}
-                    aria-pressed={editor.isActive(mark)}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() =>
-                      editor.chain().focus().toggleMark(mark).run()
-                    }
+            {bubbleMounted &&
+              (() => {
+                // P2-T028: 上下文分发（air-editor SmartBubbleMenu 模型的
+                // DocFabric 子集）：CellSelection 或表格内选区 → 表格菜单；
+                // image/attachment 的 NodeSelection → 各自菜单；其余文本
+                // 选区 → 文本格式（含高亮与链接操作）。
+                const sel = editor.state.selection;
+                const bubbleContext: "text" | "table" | "image" | "attachment" =
+                  isCellSelection(sel) ||
+                  (editor.isActive("table") && !sel.empty)
+                    ? "table"
+                    : sel instanceof NodeSelection &&
+                        sel.node.type.name === "image"
+                      ? "image"
+                      : sel instanceof NodeSelection &&
+                          sel.node.type.name === "attachment"
+                        ? "attachment"
+                        : "text";
+                const labels = {
+                  text: "文本格式",
+                  table: "表格操作",
+                  image: "图片操作",
+                  attachment: "附件操作",
+                } as const;
+                const attrsOf = () => {
+                  const node = sel instanceof NodeSelection ? sel.node : null;
+                  return {
+                    id: node?.attrs?.id,
+                    assetId: node?.attrs?.assetId,
+                    altText: node?.attrs?.altText,
+                  };
+                };
+                const deleteBlock = () => blockAction("delete");
+                return (
+                  <div
+                    className={`editor-bubble${bubbleIdle ? " is-idle" : ""}`}
+                    ref={bubbleRef}
+                    role="toolbar"
+                    aria-label={labels[bubbleContext]}
+                    data-bubble-context={bubbleContext}
+                    style={{ top: bubbleAnchor?.top ?? 0, left: 0 }}
+                    onFocus={() => setBubbleFocused(true)}
+                    onBlur={(e) => {
+                      if (
+                        !e.currentTarget.contains(
+                          e.relatedTarget as Node | null,
+                        )
+                      )
+                        setBubbleFocused(false);
+                    }}
+                    onKeyDown={(e) => {
+                      // Escape returns the focus to the text, closing the loop.
+                      // view.focus() (synchronous) — the focus() COMMAND defers
+                      // through requestAnimationFrame and would race callers.
+                      if (e.key === "Escape") {
+                        e.preventDefault();
+                        editor.view.focus();
+                      }
+                    }}
                   >
-                    {label}
-                  </button>
-                ))}
-                <button
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => setLinkOpen(true)}
-                >
-                  链接
-                </button>
-              </div>
-            )}
+                    {bubbleContext === "text" && (
+                      <>
+                        {(
+                          [
+                            ["bold", "B"],
+                            ["italic", "I"],
+                            ["underline", "U"],
+                            ["strike", "S"],
+                            ["code", "</>"],
+                            ["highlight", "H"],
+                          ] as const
+                        ).map(([mark, label]) => (
+                          <button
+                            key={mark}
+                            aria-label={mark}
+                            aria-pressed={editor.isActive(mark)}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() =>
+                              editor.chain().focus().toggleMark(mark).run()
+                            }
+                          >
+                            {label}
+                          </button>
+                        ))}
+                        <button
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => setLinkOpen(true)}
+                        >
+                          链接
+                        </button>
+                        {editor.isActive("link") && (
+                          <>
+                            <span
+                              className="editor-bubble-href"
+                              data-testid="bubble-link-href"
+                            >
+                              {editor.getAttributes("link").href}
+                            </span>
+                            <button
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() =>
+                                editor.chain().focus().unsetMark("link").run()
+                              }
+                            >
+                              移除链接
+                            </button>
+                            <button
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                const href = String(
+                                  editor.getAttributes("link").href ?? "",
+                                );
+                                void navigator.clipboard
+                                  ?.writeText(href)
+                                  .catch(() => {});
+                              }}
+                            >
+                              复制链接
+                            </button>
+                          </>
+                        )}
+                      </>
+                    )}
+                    {bubbleContext === "table" && (
+                      <TableActions
+                        editor={editor}
+                        onDone={() => editor.commands.focus()}
+                      />
+                    )}
+                    {bubbleContext === "image" &&
+                      (() => {
+                        const attrs = attrsOf();
+                        return (
+                          <>
+                            <span className="editor-bubble-href">
+                              图片 · {attrs.assetId}
+                            </span>
+                            <button
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                if (typeof attrs.assetId === "string")
+                                  setLightbox({
+                                    assetId: attrs.assetId,
+                                    altText: attrs.altText,
+                                    blockId: String(attrs.id ?? ""),
+                                  });
+                              }}
+                            >
+                              预览
+                            </button>
+                            <button
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                setSelectedRef({
+                                  type: "image",
+                                  id: attrs.id,
+                                  assetId: attrs.assetId,
+                                  altText: attrs.altText,
+                                });
+                                setAssetPickerMode("replace");
+                              }}
+                            >
+                              更换
+                            </button>
+                            <button
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                if (typeof attrs.assetId === "string")
+                                  void downloadAttachment(attrs.assetId);
+                              }}
+                            >
+                              下载
+                            </button>
+                            <button
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={deleteBlock}
+                            >
+                              删除
+                            </button>
+                          </>
+                        );
+                      })()}
+                    {bubbleContext === "attachment" &&
+                      (() => {
+                        const attrs = attrsOf();
+                        return (
+                          <>
+                            <span className="editor-bubble-href">
+                              附件 · {attrs.assetId}
+                            </span>
+                            <button
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                if (typeof attrs.assetId === "string")
+                                  void downloadAttachment(attrs.assetId);
+                              }}
+                            >
+                              下载
+                            </button>
+                            <button
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                setSelectedRef({
+                                  type: "attachment",
+                                  id: attrs.id,
+                                  assetId: attrs.assetId,
+                                });
+                                setAssetPickerMode("replace-attachment");
+                              }}
+                            >
+                              更换
+                            </button>
+                            <button
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={deleteBlock}
+                            >
+                              删除
+                            </button>
+                          </>
+                        );
+                      })()}
+                  </div>
+                );
+              })()}
             <div
               className="editor-body"
               data-empty={editor.isEmpty ? "true" : undefined}
