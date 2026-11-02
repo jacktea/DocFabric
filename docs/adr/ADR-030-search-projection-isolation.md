@@ -42,3 +42,13 @@ Phase 3 已交付精确 Publication 快照、构建制品、激活 head、回滚
 ## Follow-ups
 
 P4-T002/T004 按本合同实现索引投递与 Worker 消费者（含幂等、重试与死信，沿用 [ADR-002](ADR-002-modular-monolith.md)/[ADR-023](ADR-023-publication-build-candidates.md) 的 Outbox 语义）；P4-T003/T005 以 additive OpenAPI 交付两侧查询操作，并补齐权限裁剪的真实集成覆盖（标题/摘要/高亮/分页/聚合/计数，拒绝路径零计数泄露）；P4-T006 定义指标口径（零结果率、PV/UV、90 天明细、日聚合）但实现留待 Phase 8；P4-T007 交付重建/重试/权限变更矩阵；P4-T008 做联合验收。若未来需要 FAQ/API 进入管理检索，须以 V2 Schema 与新增 `kind` 值 additive 扩展，并同步本 ADR。
+
+## Addendum 2026-11-02 — 管理侧投递实现（P4-T002）
+
+P4-T002 实现管理侧索引写入与消费者时发现并解决了三个本合同未预见的实现约束；隔离语义（不同索引/形状/键命名空间/入口、权限只在查询期解析、事件分类全量封闭）**不受影响**，但以下事实自此生效并被校验器断言：
+
+1. **引擎键 `indexId`（additive、向后兼容）**。Meilisearch v1.55 的主键值只允许 `[A-Za-z0-9_-]`，合同冻结的 `documentKey` 冒号命名空间（`adm:<projectId>:<documentId>:<locale>`）无法直接作为主键值（真实运行得到 `invalid_document_id`）。解法：`documentKey` 保持为**逻辑身份**（字节不变，历史用例全部仍合法），新增**可选**字段 `indexId` 作为其双射长度前缀编码（`adm-<len(projectId)>-<projectId>-<len(documentId)>-<documentId>-<locale>`），索引主键改为 `indexId`。校验器在 `indexId` 出现时强制规范派生；历史 11 份用例文件逐字节保留。
+2. **消费者组合与已分类事件的确认语义**。`core.change.v1` 由路由组合两个选择性消费者（Publication builder + 管理投影）：管理侧 9 个 trigger kind 只在允许的 operation 下重投影；`permission`/`irrelevant` 类 kind 以及 trigger 允许列表外的 operation 被**确认而不产生索引写入**（撤权在查询期生效，索引不成为授权来源）；不在 Core Events V1 词汇内的 kind 诚实失败并按 Outbox 语义死信。管理投影的幂等收件箱 `search_projection_inbox` 与 `publication_build_inbox` 同型：不设 `outbox_events` 外键（claim 事务持有该行 `FOR UPDATE`，跨连接外键检查会自锁死），写入顺序为"索引写入成功后再提交收件箱"。
+3. **投递状态**。`manifest.json` 的 `delivery` 自此记录管理侧 `indexWrite=true`、consumer `admin-search-projection-v1`、`deferredTo.admin` 收敛为 `["P4-T003"]`；两侧 `queryEntry.httpContract` 仍为 `not-delivered-in-p4-t001`（查询属 P4-T003/T005）。索引在创建时固定 filterable attributes（`projectId`/`spaceId`/`documentId`/`locale`/`editorialState`）：前三项供查询期权限合成定位，后两项供过滤，`projectId` 同时是重建枚举单元。
+
+P4-T002 的实际运行证据见 [证据](../issues/evidence/P4-T002.md)：真实 PostgreSQL + RustFS + Meilisearch + Core server + Worker 下四编校态投影、权限事件零重索引、失败重试/死信与按 `projectId` 重建恢复均通过。

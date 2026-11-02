@@ -1,0 +1,362 @@
+[
+  {
+    "command": "node docs/issues/evidence/P4-T001-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02（开工现场，未记录精确时刻）",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/000-preclaim-p4t001-audit.log",
+    "finishedAt": "2026-11-02T14:20:49+08:00",
+    "result": "认领前现场基线核验：P4-T001 冻结审计 exit 0（baseline ff59180；26 迁移 / 89 操作 / 57 路径 / 101 其他 Issue / 9 Gate）；开工判定以此为准（当时未落盘，按会话原始 stdout 补录，未重跑）"
+  },
+  {
+    "command": "node scripts/admin-search-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02（当轮现场，未记录精确时刻）",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T002/020-admin-search-core-first.log",
+    "finishedAt": "2026-11-02T13:54:46+08:00",
+    "result": "真实集成第 1 轮失败：Meilisearch 未就绪时 /health fetch 抛错（脚本未容错）"
+  },
+  {
+    "command": "node scripts/admin-search-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02（当轮现场，未记录精确时刻）",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T002/021-admin-search-core-second.log",
+    "finishedAt": "2026-11-02T13:55:48+08:00",
+    "result": "真实集成第 2 轮失败：draft 未进索引（后续轮定位为 Meilisearch 主键值不允许冒号）"
+  },
+  {
+    "command": "node scripts/admin-search-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02（当轮现场，未记录精确时刻）",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T002/022-admin-search-core-third.log",
+    "finishedAt": "2026-11-02T13:57:56+08:00",
+    "result": "真实集成第 3 轮失败：真实 invalid_document_id（adm:… 冒号主键值被拒）；诊断转储 outbox/任务并暴露收件箱外键自锁死"
+  },
+  {
+    "command": "node scripts/admin-search-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02（当轮现场，未记录精确时刻）",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T002/023-admin-search-core-fourth.log",
+    "finishedAt": "2026-11-02T14:12:19+08:00",
+    "result": "真实集成第 4 轮失败：索引写入任务成功但事件 attempts=0 且 worker 阻塞——收件箱 event_id→outbox_events 外键与 claim 的 FOR UPDATE 冲突（自锁死）"
+  },
+  {
+    "command": "node scripts/admin-search-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02（当轮现场，未记录精确时刻）",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T002/024-admin-search-core-fifth.log",
+    "finishedAt": "2026-11-02T14:13:00+08:00",
+    "result": "真实集成第 5 轮失败：approve 412（editorial ETag 绑定 principal+role，读取与审批须同一 principal）"
+  },
+  {
+    "command": "node scripts/admin-search-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02（当轮现场，未记录精确时刻）",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T002/025-admin-search-core-sixth.log",
+    "finishedAt": "2026-11-02T14:13:30+08:00",
+    "result": "真实集成第 6 轮失败：archive 422（请求体必须显式 revision:null 与 expectedApprovedRevision）"
+  },
+  {
+    "command": "node scripts/admin-search-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02（当轮现场，未记录精确时刻）",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T002/026-admin-search-core-seventh.log",
+    "finishedAt": "2026-11-02T14:13:43+08:00",
+    "result": "真实集成第 7 轮失败：space archive 断言 204 但实际 200（返回归档后的 Space 表示）"
+  },
+  {
+    "command": "node scripts/admin-search-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02（当轮现场，未记录精确时刻）",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T002/027-admin-search-core-eighth.log",
+    "finishedAt": "2026-11-02T14:13:55+08:00",
+    "result": "真实集成第 8 轮失败：同上断言修正未生效（格式差异）"
+  },
+  {
+    "command": "node scripts/admin-search-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02（当轮现场，未记录精确时刻）",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/028-admin-search-core-ninth.log",
+    "finishedAt": "2026-11-02T14:14:21+08:00",
+    "result": "真实集成第 9 轮全绿 exit 0：四编校态/字段集与跨投影/权限零重索引/归档/引擎失败重试死信与重建恢复/陈旧键清理/增量与重建一致"
+  },
+  {
+    "command": "pnpm toolchain:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:14:53+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/030-toolchain-check.log",
+    "finishedAt": "2026-11-02T14:14:53+08:00",
+    "result": "根六项 1/6：Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:14:53+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/031-lint.log",
+    "finishedAt": "2026-11-02T14:15:06+08:00",
+    "result": "根六项 2/6：prettier --check + tsc strict + gofmt/go vet 全绿"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:15:12+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T002/032-test.log",
+    "finishedAt": "2026-11-02T14:15:25+08:00",
+    "result": "根六项 3/6 首轮失败：db-migrate.test.mjs 迁移版本清单硬编码 1..26（保留）"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:15:25+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/033-build.log",
+    "finishedAt": "2026-11-02T14:15:34+08:00",
+    "result": "根六项 4/6：Go 全量构建（含新 search 包/消费者/重建命令）"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:15:58+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/034-test.log",
+    "finishedAt": "2026-11-02T14:16:20+08:00",
+    "result": "根六项 3/6 复跑 exit 0：scripts 77 / admin-web 227 / site-renderer 22 / Go 全模块 ok（含 search 双端矩阵与 worker/config）"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:16:20+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/035-validate-contracts.log",
+    "finishedAt": "2026-11-02T14:16:31+08:00",
+    "result": "根六项 5/6：真实执行 search-projection-contract.mjs（coreKinds 31 / coreOperations 40 / violations 0 / matrix 15）与其余契约族"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:16:31+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/036-codegen-check.log",
+    "finishedAt": "2026-11-02T14:16:32+08:00",
+    "result": "根六项 6/6：0.24.0 / 89 操作可复现（本项无 OpenAPI 变更）"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:16:39+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T002/037-db-smoke.log",
+    "finishedAt": "2026-11-02T14:16:42+08:00",
+    "result": "smoke 首轮失败：表数断言 71（0027 后为 72）（保留）"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:16:42+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T002/038-db-constraints.log",
+    "finishedAt": "2026-11-02T14:16:44+08:00",
+    "result": "smoke 首轮失败：表数断言 71（0027 后为 72）（保留）"
+  },
+  {
+    "command": "pnpm server:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:16:44+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/039-server-smoke.log",
+    "finishedAt": "2026-11-02T14:16:50+08:00",
+    "result": "server smoke exit 0"
+  },
+  {
+    "command": "pnpm worker:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:16:50+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/040-worker-smoke.log",
+    "finishedAt": "2026-11-02T14:17:04+08:00",
+    "result": "worker smoke exit 0（新增必填搜索配置以 dummy 端点通过，探针事件不触发索引写）"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:17:19+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/041-db-smoke.log",
+    "finishedAt": "2026-11-02T14:17:22+08:00",
+    "result": "db:smoke 复跑 exit 0：27 迁移 / 72 表（含 search_projection_inbox）/ 漂移拒绝 / 事务回滚"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:17:22+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/042-db-constraints.log",
+    "finishedAt": "2026-11-02T14:17:37+08:00",
+    "result": "db:constraints 复跑 exit 0：fresh + upgrade 双路径 27 迁移 / 72 表"
+  },
+  {
+    "command": "node docs/issues/evidence/P4-T001-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:17:45+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T002/043-p4t001-audit-after-claim.log",
+    "finishedAt": "2026-11-02T14:17:45+08:00",
+    "result": "认领后复跑 P4-T001 冻结审计 exit 1（registry 中 P4-T002 的 owner/status 按预期漂移）——冻结基线的正常行为，双录完成"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:17:49+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/044-core-integration.log",
+    "finishedAt": "2026-11-02T14:18:03+08:00",
+    "result": "pnpm core:integration exit 0：1975 真实响应 / 89 操作全覆盖 / 78 manifest valid / 831 事件（31 来源 40 写操作）——既有业务未回归"
+  },
+  {
+    "command": "pnpm toolchain:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:20:49+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/100-toolchain-check.log",
+    "finishedAt": "2026-11-02T14:20:49+08:00",
+    "result": "最终轮 1/6 exit 0：Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:20:49+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/101-lint.log",
+    "finishedAt": "2026-11-02T14:21:02+08:00",
+    "result": "最终轮 2/6 exit 0：prettier --check + tsc strict + gofmt/go vet 全绿"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:21:02+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/102-test.log",
+    "finishedAt": "2026-11-02T14:21:23+08:00",
+    "result": "最终轮 3/6 exit 0：scripts 77 / admin-web 227 / site-renderer 22 / Go 全模块 ok（含共享矩阵 15 例双端同判）"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:21:23+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/103-build.log",
+    "finishedAt": "2026-11-02T14:21:32+08:00",
+    "result": "最终轮 4/6 exit 0：Go 全量构建"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:21:37+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/104-validate-contracts.log",
+    "finishedAt": "2026-11-02T14:21:48+08:00",
+    "result": "最终轮 5/6 exit 0：真实执行全部契约校验器（search projection matrix 15，violations 0）"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:21:48+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/105-codegen-check.log",
+    "finishedAt": "2026-11-02T14:21:49+08:00",
+    "result": "最终轮 6/6 exit 0：0.24.0 / 89 操作可复现"
+  },
+  {
+    "command": "node scripts/search-projection-contract.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:21:49+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/106-search-projection-contract.log",
+    "finishedAt": "2026-11-02T14:21:49+08:00",
+    "result": "专项 exit 0：Search projection isolation 摘要（coreKinds 31 / coreOperations 40 / violations 0 / matrix entries 15 admin 9 reader 6）"
+  },
+  {
+    "command": "bash -c cd backend && go test ./internal/search/ ./internal/worker/ -count=1 -v 2>&1 | tail -20",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:21:49+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/107-go-search-tests.log",
+    "finishedAt": "2026-11-02T14:21:51+08:00",
+    "result": "专项 exit 0：go test ./internal/search/ ./internal/worker/（共享用例矩阵 + manifest 分类/交付/引擎键同步 + worker/config）"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:21:51+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/108-db-smoke.log",
+    "finishedAt": "2026-11-02T14:21:53+08:00",
+    "result": "最终轮 smoke exit 0：27 迁移 / 72 表"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:21:53+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/109-db-constraints.log",
+    "finishedAt": "2026-11-02T14:22:09+08:00",
+    "result": "最终轮 smoke exit 0：fresh + upgrade 双路径"
+  },
+  {
+    "command": "pnpm server:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:22:09+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/110-server-smoke.log",
+    "finishedAt": "2026-11-02T14:22:14+08:00",
+    "result": "最终轮 smoke exit 0"
+  },
+  {
+    "command": "pnpm worker:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:22:14+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/111-worker-smoke.log",
+    "finishedAt": "2026-11-02T14:22:28+08:00",
+    "result": "最终轮 smoke exit 0（含 dummy 搜索端点约定）"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:22:34+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/112-core-integration.log",
+    "finishedAt": "2026-11-02T14:22:46+08:00",
+    "result": "最终轮真实集成 exit 0：1975 响应 / 89 操作 / 78 manifest / 831 事件（31/40）"
+  },
+  {
+    "command": "node scripts/admin-search-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:22:46+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/113-admin-search-core.log",
+    "finishedAt": "2026-11-02T14:23:02+08:00",
+    "result": "最终轮真实搜索集成 exit 0：7 条 PASS（四编校态/字段集与跨投影/权限零重索引/归档/引擎失败与重建恢复/陈旧键清理/增量与重建一致）"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:23:40+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T002/114-lint.log",
+    "finishedAt": "2026-11-02T14:23:53+08:00",
+    "result": "最终轮文档定稿后复跑 exit 0：prettier --check 全绿（含证据/台账/ADR/交接文档）+ tsc strict + gofmt/go vet"
+  }
+]

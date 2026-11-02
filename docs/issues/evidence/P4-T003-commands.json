@@ -1,0 +1,191 @@
+[
+  {
+    "command": "node docs/issues/evidence/P4-T002-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:39:23+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/001-preclaim-p4t002-audit.log",
+    "finishedAt": "2026-11-02T14:39:26+08:00",
+    "result": "认领前现场基线核验：P4-T002 冻结审计 exit 0（baseline f095d7b；27 迁移 / 89 操作 / 57 路径 / 101 其他 Issue / 9 Gate）；开工判定以此为准"
+  },
+  {
+    "command": "node docs/issues/evidence/P4-T002-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:45:41+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T003/002-postclaim-p4t002-audit.log",
+    "finishedAt": "2026-11-02T14:45:41+08:00",
+    "result": "认领后基线复验：按冻结基线预期失败于 P4-T003 在 registry.json 中 status/specification/owner 登记漂移"
+  },
+  {
+    "command": "node scripts/openapi-contract.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:51:10+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/003-openapi-contract.log",
+    "finishedAt": "2026-11-02T14:51:12+08:00",
+    "result": "OpenAPI 0.25.0 静态契约与操作校验通过（90 operations / 58 paths，含 searchProject 与 7 个 cases）"
+  },
+  {
+    "command": "node scripts/api-protocol.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:51:20+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/004-api-protocol.log",
+    "finishedAt": "2026-11-02T14:51:22+08:00",
+    "result": "API Protocol 全量用例与 searchProject 交互校验通过"
+  },
+  {
+    "command": "node scripts/search-projection-contract.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:52:05+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/005-search-projection-contract.log",
+    "finishedAt": "2026-11-02T14:52:06+08:00",
+    "result": "搜索隔离契约校验通过（queryHandler: {admin: true, reader: false}，扫描 0 浏览器违规）"
+  },
+  {
+    "command": "node --test scripts/search-projection-contract.test.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:52:15+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/006-search-projection-contract-test.log",
+    "finishedAt": "2026-11-02T14:52:17+08:00",
+    "result": "搜索隔离契约单元测试 17/17 全部通过"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T14:53:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/007-validate-contracts.log",
+    "finishedAt": "2026-11-02T14:53:15+08:00",
+    "result": "全工作区契约联合验证通过（KDoc、Publication、Search Projection、OpenAPI 0.25.0、Codegen check）"
+  },
+  {
+    "command": "node scripts/admin-search-query-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T15:11:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/008-admin-search-query-core.log",
+    "finishedAt": "2026-11-02T15:11:15+08:00",
+    "result": "管理搜索 Core 端到端集成全量通过（真实 Postgres 27 迁移 + RustFS + Meilisearch + Core Server + Worker；四态检索、中文高亮、Facets/过滤/分页、权限裁剪与撤权实时生效、404 同形拒绝、503 诚实故障隔离）"
+  },
+  {
+    "command": "node scripts/admin-search-browser.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T15:21:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/009-admin-search-browser.log",
+    "finishedAt": "2026-11-02T15:21:18+08:00",
+    "result": "管理端搜索真实 Chromium 浏览器验收 8 场景通过（桌面默认/高亮分页/Chip过滤/空态重置/503重试/骨架屏/1024平板/768移动端；8 张截图与 report.json 落盘）"
+  },
+  {
+    "command": "bash -c 'export PATH=$HOME/.go/go1.25.5/bin:$PATH; pnpm build'",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T15:30:12+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/010-pnpm-build.log",
+    "finishedAt": "2026-11-02T15:30:22+08:00",
+    "result": "全工作区构建通过（Astro、admin-web、core-client、kdoc-tiptap 及 Go 后端全二进制构建成功）"
+  },
+  {
+    "command": "bash -c 'export PATH=$HOME/.go/go1.25.5/bin:$PATH; pnpm validate-contracts'",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T15:30:31+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/011-validate-contracts.log",
+    "finishedAt": "2026-11-02T15:30:44+08:00",
+    "result": "全工作区契约终态验证通过（OpenAPI 0.25.0、90 operations、TS/Go 严格校验、0 违规）"
+  },
+  {
+    "command": "bash -c 'export PATH=$HOME/.go/go1.25.5/bin:$PATH; pnpm codegen:check'",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T15:30:47+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/012-codegen-check.log",
+    "finishedAt": "2026-11-02T15:30:48+08:00",
+    "result": "代码生成与契约一致性校验通过（0.25.0，90 operations，Go interface / TS paths / manifest 可复现）"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T15:30:52+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/013-db-smoke.log",
+    "finishedAt": "2026-11-02T15:30:56+08:00",
+    "result": "数据库冒烟测试通过（空库、27 份顺序版本、71 张表、回滚、漂移拒绝通过）"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T15:30:58+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/014-db-constraints.log",
+    "finishedAt": "2026-11-02T15:31:16+08:00",
+    "result": "数据库约束与升级校验通过（新库路径与升级探测双路径验证通过）"
+  },
+  {
+    "command": "bash -c 'export PATH=$HOME/.go/go1.25.5/bin:$PATH; pnpm server:smoke'",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T15:31:20+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/015-server-smoke.log",
+    "finishedAt": "2026-11-02T15:31:27+08:00",
+    "result": "Core Server 冒烟测试通过（真实 PG 27 迁移 + RustFS 启动、诊断、健康检查、未鉴权拦截、优雅退出 0 连接泄露）"
+  },
+  {
+    "command": "bash -c 'export PATH=$HOME/.go/go1.25.5/bin:$PATH; pnpm worker:smoke'",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T15:31:31+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/016-worker-smoke.log",
+    "finishedAt": "2026-11-02T15:31:45+08:00",
+    "result": "Worker 冒烟测试通过（Outbox 事件并发抢占、重试退避、死信、优雅关闭）"
+  },
+  {
+    "command": "bash -c 'export PATH=$HOME/.go/go1.25.5/bin:$PATH; pnpm core:integration'",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T15:33:44+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/017-core-integration.log",
+    "finishedAt": "2026-11-02T15:33:58+08:00",
+    "result": "Core 全量集成测试通过（1977 次真实 HTTP 响应覆盖全部 90 operations 包括 searchProject；831 个 Core events 验证）"
+  },
+  {
+    "command": "bash -c 'export PATH=$HOME/.go/go1.25.5/bin:$PATH; pnpm toolchain:check'",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T15:35:20+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/018-toolchain-check.log",
+    "finishedAt": "2026-11-02T15:35:20+08:00",
+    "result": "工具链版本检查通过（Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TS 5.9.3）"
+  },
+  {
+    "command": "bash -c 'export PATH=$HOME/.go/go1.25.5/bin:$PATH; pnpm lint'",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T15:35:22+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/019-lint.log",
+    "finishedAt": "2026-11-02T15:35:36+08:00",
+    "result": "全工作区格式化与类型检查通过（Prettier, tsc, gofmt, go vet）"
+  },
+  {
+    "command": "bash -c 'export PATH=$HOME/.go/go1.25.5/bin:$PATH; pnpm test'",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T15:35:40+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/020-test.log",
+    "finishedAt": "2026-11-02T15:36:04+08:00",
+    "result": "全工作区单元测试通过（77 根脚本测试 + 前端 231 测试 + Go 单测全部全绿）"
+  },
+  {
+    "command": "node docs/issues/evidence/P4-T003-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-02T15:38:25+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T003/021-p4-t003-audit.log",
+    "finishedAt": "2026-11-02T15:38:29+08:00",
+    "result": "P4-T003 终态固定基线审计全量通过（OpenAPI 0.25.0 / 90 operations / 58 paths；27 迁移未漂移；8 张截图非空；台账与隔离契约全绿）"
+  }
+]
