@@ -27,15 +27,17 @@ export function EditorDialog({
         event.preventDefault();
         onClose();
       }}
-      className={`editor-dialog rounded-xl p-0 shadow-2xl border border-slate-200 ${wide ? "editor-comparison-dialog" : "w-[min(560px,90vw)]"}`}
+      className={`editor-dialog rounded-xl p-0 shadow-2xl border border-slate-200 overflow-hidden flex flex-col ${wide ? "editor-comparison-dialog" : "w-[min(560px,90vw)] max-h-[85vh]"}`}
     >
-      <div className="p-5 border-b flex justify-between items-center">
+      <div className="p-5 border-b flex justify-between items-center shrink-0">
         <h2 className="font-semibold">{title}</h2>
         <button aria-label="关闭对话框" onClick={onClose}>
           ✕
         </button>
       </div>
-      <div className="p-5 space-y-4">{children}</div>
+      <div className="p-5 space-y-4 overflow-y-auto overflow-x-hidden min-h-0 flex-1">
+        {children}
+      </div>
     </dialog>
   );
 }

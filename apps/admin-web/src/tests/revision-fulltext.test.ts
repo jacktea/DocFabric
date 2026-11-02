@@ -141,5 +141,51 @@ test("RevisionFullText: neutral block-type labels for the full-text cards", () =
   assert.equal(fullBlockTypeLabel("image"), "图片素材");
   assert.equal(fullBlockTypeLabel("snippetRef"), "片段引用");
   assert.equal(fullBlockTypeLabel("table"), "数据表格");
+  assert.equal(fullBlockTypeLabel("taskList"), "待办列表");
+  assert.equal(fullBlockTypeLabel("taskItem"), "待办事项");
   assert.equal(fullBlockTypeLabel("someFutureType"), "someFutureType");
+});
+
+test("RevisionFullText: supports taskList and image blocks in full-text VM mapping", () => {
+  const revWithTaskAndImage = {
+    revision: 3,
+    body: {
+      schema: "kdoc",
+      version: 1,
+      type: "document",
+      content: [
+        {
+          type: "taskList",
+          id: "task-list-1",
+          content: [
+            {
+              type: "taskItem",
+              attrs: { checked: false },
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: "1212" }],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "image",
+          id: "img-1",
+          attrs: {
+            assetId: "ast-arch-diagram",
+            altText: "示例图片",
+          },
+        },
+      ],
+    },
+  } as unknown as Revision;
+
+  const vms = fullTextBlockVMs(revWithTaskAndImage);
+  assert.equal(vms.length, 2);
+  assert.equal(vms[0].key, "task-list-1");
+  assert.equal(vms[0].type, "taskList");
+  assert.equal(vms[1].key, "img-1");
+  assert.equal(vms[1].type, "image");
 });

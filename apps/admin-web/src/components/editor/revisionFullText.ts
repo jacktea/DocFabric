@@ -71,6 +71,8 @@ const FULL_TEXT_BLOCK_LABELS: Record<string, string> = {
   callout: "提示标注",
   blockquote: "引用",
   table: "数据表格",
+  taskList: "待办列表",
+  taskItem: "待办事项",
   image: "图片素材",
   snippetRef: "片段引用",
   horizontalRule: "分隔线",

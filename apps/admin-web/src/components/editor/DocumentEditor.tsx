@@ -1367,6 +1367,7 @@ function EditorWorkspace({
         targetRevisionNumber={selectedReviewRev}
         baseRevisionNumber={selectedBaseRev}
         service={s.service}
+        assetService={assetService}
         demo={s.service.demo}
         initialView={selectedReviewView}
         onBack={() => {
@@ -2699,12 +2700,16 @@ function EditorWorkspace({
             revisions.map((r) => (
               <div
                 key={r.revision}
-                className="border-b py-2 text-sm flex items-center justify-between"
+                className="border-b py-2 text-sm flex items-center justify-between gap-3"
               >
-                <div>
-                  <span className="font-semibold">修订 #{r.revision}</span> ·{" "}
-                  {r.title}
-                  <p className="text-xs text-slate-400">
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold truncate">
+                    <span>修订 #{r.revision}</span> · {r.title}
+                  </div>
+                  <p
+                    className="text-xs text-slate-400 font-mono truncate"
+                    title={r.sourceWorkingCopyVersion}
+                  >
                     来源草稿: {r.sourceWorkingCopyVersion}
                   </p>
                 </div>
