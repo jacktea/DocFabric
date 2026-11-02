@@ -807,3 +807,11 @@
   white-space: nowrap;
   padding: 0 2px;
 }
+
+/* P2-E07 自审修正（F2）: prosemirror-tables 的 CellSelection 通过
+   selectedCell decoration class 标记选中方格——无规则则选区无视觉反馈。 */
+.tiptap th.selectedCell,
+.tiptap td.selectedCell {
+  background: rgba(99, 102, 241, 0.14);
+  box-shadow: inset 0 0 0 1.5px #6366f1;
+}

@@ -31,16 +31,19 @@ export class AttachmentNodeView {
   private node: ProseMirrorNode;
   private ref: AttachmentDisplayRef;
   private actions: { current: AttachmentActions | null };
+  /** 只读判定随点击实时读取（P2-T026 自审修正：只读态隐藏「更换」）。 */
+  private view: { editable: boolean };
   private generation = 0;
 
   constructor(
-    props: { node: ProseMirrorNode },
+    props: { node: ProseMirrorNode; view: { editable: boolean } },
     ref: AttachmentDisplayRef,
     actions: { current: AttachmentActions | null },
   ) {
     this.node = props.node;
     this.ref = ref;
     this.actions = actions;
+    this.view = props.view;
     this.dom = document.createElement("div");
     this.dom.className = "reference-block attachment-block";
     this.dom.setAttribute("contenteditable", "false");
@@ -111,6 +114,9 @@ export class AttachmentNodeView {
     replace.setAttribute("data-attachment-action", "replace");
     replace.textContent = "更换";
     replace.addEventListener("click", () => {
+      // 只读/预览态不开放更换（自审 F1：非可编辑视图的 dispatch 也会本地
+      // 改变视图内容，违反"只读下编辑操作不可用"）。
+      if (!this.view.editable) return;
       this.actions.current?.replace(this.blockId, assetId);
     });
     actions.append(download, replace);

@@ -5,8 +5,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getSchema } from "@tiptap/core";
 import { EditorState } from "@tiptap/pm/state";
+import { undo } from "@tiptap/pm/history";
 import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
-import { createEditorExtensions, toKdocInput } from "../editor/extensions.ts";
+import {
+  createEditorExtensions,
+  editorStatePlugins,
+  toKdocInput,
+} from "../editor/extensions.ts";
 import { dragBlockRange } from "../editor/dragReorder.ts";
 
 type AnyNode = {
@@ -137,4 +142,37 @@ test("移动重放：slice replace 到新位置并删除原位后，块 ID 随�
   // 保存边界 + 适配器：移动后的文档是合法 KDoc。
   const kdoc = tiptapToKdoc(toKdocInput(moved.doc.toJSON() as never) as never);
   assert.equal(kdoc.ok, true, JSON.stringify(kdoc.ok ? [] : kdoc.issues));
+});
+
+test("拖拽移动被 history 反演：undo 恢复原位且块 ID 原样（自审 F7 补证）", () => {
+  const holder = {
+    state: EditorState.create({
+      doc: schema.nodeFromJSON(threeBlockDoc()),
+      plugins: editorStatePlugins(),
+    }),
+  };
+  const blocks = blockBounds(holder.state);
+  const slice = holder.state.doc.slice(blocks[1].start, blocks[1].end);
+  const target = blocks[2].end;
+  holder.state = holder.state.apply(
+    holder.state.tr
+      .replace(target, target, slice)
+      .delete(blocks[1].start, blocks[1].end),
+  );
+  assert.deepEqual(
+    blockBounds(holder.state).map((b) => b.id),
+    ["p-1", "p-3", "p-2"],
+  );
+  // undo（与运行时 Mod-z 同一 history 插件路径）：同一事务被整体反演，
+  // 节点对象原样回来 → 块 ID 原样、无重编。
+  let undone = false;
+  undo(holder.state, (tr) => {
+    holder.state = holder.state.applyTransaction(tr).state;
+    undone = true;
+  });
+  assert.ok(undone, "undo applies");
+  assert.deepEqual(
+    blockBounds(holder.state).map((b) => b.id),
+    ["p-1", "p-2", "p-3"],
+  );
 });

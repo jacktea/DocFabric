@@ -51,7 +51,9 @@ export function ImageLightbox({
       if (generation !== 0) return;
       if (resolved.kind === "image") {
         const key = `${target.assetId}:${resolved.version}`;
-        if (assetPreviews.acquire(key)) setAcquired(key);
+        // resolveImageDisplay 内部已 acquire 一份引用（自审 F3：不再二次
+        // acquire，只记录该键，关闭时释放它——净引用计数不变）。
+        setAcquired(key);
         setState({
           url: resolved.url,
           version: resolved.version,
