@@ -1,0 +1,83 @@
+PASS: rich fixture real Tiptap serialization retains every block ID/type/attribute and exact references
+PASS: P2-T007 offline/reconnect/re-entry, block/line diff, copy, focus trap/Esc, cancelled discard and 1440/1024/768 responsiveness
+PASS: P2-T008 exact revision review diff, stats, expand line diff, approve, return with mandatory reason, 412 retention, responsive 768
+PASS: P2-T009 asset library, upload queue progress/retry, version replacement, editor asset picker, and 768 responsive
+PASS: P2-T010 snippet library, independent editor with freeze+approve, explicit consumer upgrade, and 768 responsive
+PASS: P2-T011 version registry create/duplicate-409/default switch, one-way status freeze, settings dirty/cancel/save and archive confirmation, and 768 responsive
+PASS: P2-T012 members & effective permissions — server-derived synthesis scopes, role matrix without a fifth role, last-administrator 409, direct grant acknowledgement, 768 responsive, and the space-tab contract alignment panel
+PASS: P2-T013 shared states, keyboard focus and responsive — drawer focus trap/Esc/restore, native dialog baseline, aria error link, no-results reset, 1024 inspector drawer, 768 nav drawer, and three-breakpoint overflow assertions
+PASS: P2-T014 project overview — frozen aggregation caliber with explicit not-open modules, exact pending reviews with keyboard activation, three-breakpoint overflow guard, and the shared unconnected error state
+PASS: P2-T015 documents UI — real-mode shared 401 state, connect dialog, honest unavailable calibers, keyboard saved-view activation, create through the formal operation, and three-breakpoint overflow guard
+PASS: P2-T016 asset previews — fixture grid/inspector/picker render real version bytes (seeded 1×1 honestly blank, uploaded 8×8 decodes), replacement follows v2, object URLs revoke after the last consumer unmounts, and the real-mode content read carries the Authorization header with image/placeholder/403 routing plus upload-to-picker immediacy
+PASS: P2-T017 editor inline images — seeded and picker-inserted image blocks render real version bytes via the editor-held assetService → Blob URL in fixture and route-mocked real modes, session display versions stay out of the wire KDoc (exactly id/assetId/altText), unknown/403 assets render honest placeholders with the re-pick toolbar entry (also immediately after a picker insert of a 403 asset), and save→reload→reconnect falls back to the explained latest-version caliber
+PASS: P2-T018 structure quick actions — the inspector's enter-editor and read-only-preview buttons navigate with the working caliber (demo=editor only in fixture mode, never in real mode; the clicked membership rides along as the Active Context), the mode=preview view renders the latest WorkingCopy read-only with save/submit/archive/autosave and the block handle hidden, the non-publication-snapshot banner and Esc/exit path present, P2-T017 image bytes keep rendering, and archived degradation stays unit-covered
+PASS: P2-T019 task list checkboxes — task lists render a real clickable checkbox (computed list-style none vs disc, checkbox only inside task items), click-toggle is instant and undoable (Ctrl+Z/Ctrl+Shift+Z), Enter splits and Tab/Shift-Tab sink/lift task items, the block menu duplicates/moves/deletes the task list block with fresh ids and preserved checked state, the pure checkbox toggle flows through the dirty/autosave gate into the wire KDoc (checked=true) and survives save→reopen, and the read-only preview keeps the checkbox inert with zero write side effects
+PASS: P2-T020 callout kinds — switching the kind dropdown updates data-kind and the computed border/background/icon immediately (no reselect, no reload), the quote keeps its own violet style and all five blocks are pairwise distinct in one screen, the snippet body preview renders the warning kind identically, and the read-only preview hides the kind switch while still rendering all four kinds with their offline SVG-mask icons
+PASS: P2-T021 block menu alignment — the convert submenu offers all ten baseline shapes with the current shape disabled and skip-disabled arrow navigation (keyboard-only), conversions keep the original block id through chained conversions and undo while brand-new inner nodes get fresh stable ids, the converted content flows the save gate, copying a block link confirms with a transient toast, a deep link opened in a genuinely new session scrolls to the target block and flashes a temporary highlight that clears itself (also read-only in mode=preview), the atom-block delete/insert walkthrough fixes anchor at the selected block, the insert menu offers the three heading levels directly, a pointer-down outside closes the block menu, and inline formatting gained the keyboard path (Mod-b applies bold to a keyboard selection; the bubble stays mounted across editor blur as a visually idle toolbar that reappears on focus and hands focus back to the text on Escape)
+PASS: P2-T023 review back button — the header back button renders exactly one arrow_back icon (the Material Symbols ligature glyph, not a stacked literal) with the label 返回文档 and no literal ← anywhere in its DOM, and clicking it returns to the editor view
+PASS: P2-T022 revision full-text view — the 全文/差异 toggle switches instantly without losing the target revision (badge and diff stats survive), the full-text canvas renders exactly the immutable body blocks (7 for revision 24, 5 for the no-base revision 23) with no collapsed unchanged summary and identical header info, a missing deep-linked revision is masked without substituting content, the back-hash cleanup covers view=full, and the history dialog's 查看全文 entry lands directly on that revision's full text
+PASS: P2-E07 editor absorption — the slash palette filters insertKinds with a CJK query and inserts on Enter, the table toolbar inserts row/column and toggles the header row with fresh unique cell ids, the attachment card renders library metadata with a download action, editor-direct upload streams a real PNG through createAsset into an image reference (upload card dismissed on success), the image NodeSelection bubble opens the lightbox (Esc closes), the handle drag moves a block away from the top with ids intact, and the saved draft passes the adapter+schema validation chain with the post-drag block inventory intact (fixture save is page-memory only - no cross-reload path; recorded honestly)
+DEBUG T032 F4: {"active":"文档正文","bubbleCls":"editor-bubble","bubbleRect":{"x":362.09375,"y":515.34375,"w":716.8125,"h":52},"boldRect":{"x":367.09375,"y":520.34375,"w":23.890625,"h":42},"toolbarRect":{"x":385,"y":428.84375,"w":544.5,"h":38},"bubblePE":"auto","bubbleZ":"6","toolbarZ":"5","atBold":"<button aria-label=\"bold\" aria-pressed=\"false\">B</button>"}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.tiptap > p').last()
+    - locator resolved to <p data-node="paragraph" data-block-id="b-3961bc25-bcb6-4a5a-96ec-28acd5aa27d1">拖拽排序样块</p>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <button title="删除当前行" class="editor-action">删行</button> from <div role="toolbar" aria-label="当前块设置" class="block-toolbar">…</div> subtree intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <button title="删除当前行" class="editor-action">删行</button> from <div role="toolbar" aria-label="当前块设置" class="block-toolbar">…</div> subtree intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    58 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <button title="删除当前行" class="editor-action">删行</button> from <div role="toolbar" aria-label="当前块设置" class="block-toolbar">…</div> subtree intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+
+    at editorScreenshots (/Users/xiaogang/github/jacktea/DocFabric/scripts/admin-editor-browser.mjs:5252:46)
+    at async file:///Users/xiaogang/github/jacktea/DocFabric/[eval1]:3:1 {
+  log: [
+    "  - waiting for locator('.tiptap > p').last()",
+    '    - locator resolved to <p data-node="paragraph" data-block-id="b-3961bc25-bcb6-4a5a-96ec-28acd5aa27d1">拖拽排序样块</p>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <button title="删除当前行" class="editor-action">删行</button> from <div role="toolbar" aria-label="当前块设置" class="block-toolbar">…</div> subtree intercepts pointer events',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <button title="删除当前行" class="editor-action">删行</button> from <div role="toolbar" aria-label="当前块设置" class="block-toolbar">…</div> subtree intercepts pointer events',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    58 × waiting for element to be visible, enabled and stable',
+    '       - element is visible, enabled and stable',
+    '       - scrolling into view if needed',
+    '       - done scrolling',
+    '       - <button title="删除当前行" class="editor-action">删行</button> from <div role="toolbar" aria-label="当前块设置" class="block-toolbar">…</div> subtree intercepts pointer events',
+    '     - retrying click action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.12.0

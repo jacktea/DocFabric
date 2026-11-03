@@ -1,0 +1,130 @@
+[
+  {
+    "command": "node docs/issues/evidence/P2-E07-audit.mjs（0f1580e 临时 worktree，认领前基线）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T032/000-preclaim-audit.log",
+    "result": "开工准入通过：P2-E07 批次审计 PASS（零契约变更 / owned 路径 / 历史 PNG 字节 / registry 关闭 / 0.25.0 90 操作）。当前 HEAD 的登记漂移按交接预告预期失败，见下条"
+  },
+  {
+    "command": "node docs/issues/evidence/P2-E07-audit.mjs（HEAD 68ee6de）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T032/001-audit-at-registration-head.log",
+    "result": "恰失败于 P2-E08 五项登记文件（handoff + P2-T029～T032）落在 P2-E07 owned 白名单外；属交接明示的预期漂移，与开工准入 0f1580e 运行双录入账"
+  },
+  {
+    "command": "pnpm --filter @docfabric/admin-web lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": null,
+    "result": "首跑失败：prettier 报告 DocumentEditor.tsx 与 insert-anchor.test.ts 格式不符（会话输出保存，未落日志文件）；prettier --write 后复跑见 004"
+  },
+  {
+    "command": "pnpm --filter @docfabric/admin-web lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "prettier + tsc --noEmit 全过（格式修复后；日志并入 003 前的同一次会话输出）"
+  },
+  {
+    "command": "node --experimental-strip-types --test src/tests/bubble-context.test.ts src/tests/insert-anchor.test.ts（cwd = apps/admin-web）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric/apps/admin-web",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": null,
+    "result": "首跑 9/10：CellSelection 用例把单元格段落内部位置当 cell 位置传入，prosemirror-tables 报 Not a table node: tableCell；改用 cell 节点起点后全过"
+  },
+  {
+    "command": "pnpm --filter @docfabric/admin-web test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T032/003-admin-web-test.log",
+    "result": "276/276 通过（266 → +10：bubble-context 5 条、insert-anchor 5 条）"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": null,
+    "result": "首跑失败：login shell PATH 为 go1.26.10，工具链要求 go1.25.5（已知环境事实，P3/P4 先例）"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T032/005-validate-contracts.log",
+    "result": "全过；api-codegen check: 0.25.0, 90 operations, Go interface / TS paths / manifest reproducible（零契约变更实证）"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T032/006-root-lint-first.log",
+    "result": "首跑失败：prettier 报告 scripts/admin-editor-browser.mjs（P2-T032 走查段未格式化）"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T032/007-root-lint-second.log",
+    "result": "全过：prettier + tsc + KDoc 静态校验 + gofmt + go vet（Go 1.25.5; Node 24.12.0; pnpm 10.27.0; TypeScript 5.9.3）"
+  },
+  {
+    "command": "node scripts/admin-web-screenshots.mjs（第 1 轮，8080 有本机后端）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T032/008-screenshots-first.log",
+    "result": "P2-T015 段等待“无法打开项目总览”超时：8080 可达时真实模式下该错误态不出现。按既定授权 recipe 停止本机后端（前后 /healthz=200、未认证 401 一致）后复跑"
+  },
+  {
+    "command": "node scripts/admin-web-screenshots.mjs（第 2 轮，8080 空闲）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T032/009-screenshots-second.log",
+    "result": "P2-E07 及历史旅程全过；新增 F4 段等待 [data-bubble-context=table] 超时——Shift+Home 在 contenteditable 中跨表格边界选到文档开头"
+  },
+  {
+    "command": "node --input-type=module -e 'editorScreenshots(...)'（4173 preview，定向迭代第 1 轮）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T032/010a-editor-targeted.log",
+    "result": "改为 5 次 Shift+ArrowLeft 后选区正确（“单元格文本”），但 F4 气泡按钮点击被浮动块工具条命中区域拦截；改选表格末行单元格避开重叠"
+  },
+  {
+    "command": "node scripts/admin-web-screenshots.mjs（第 3 轮）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T032/010-screenshots-third.log",
+    "result": "104 张截图无页面异常；P2-T032 三段断言（F4/F5/F6）全过，P2-E07 段与全部历史旅程 PASS"
+  },
+  {
+    "command": "node scripts/admin-web-screenshots.mjs（最终代码/prettier 后）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T032/011-screenshots-final.log",
+    "result": "104 张截图无页面异常；P2-T022 三张按设计重摄后 git checkout 恢复 HEAD 字节；report.json 纯增量 16 行（两条 P2-T032 条目）"
+  },
+  {
+    "command": "后台本机后端停止/复启（既定授权 recipe）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "两轮停止（go run 包装 + 编译二进制 SIGTERM）与两次 PGPORT=15432 recipe 复启；前后 /healthz=200、未认证 401 一致；最终 PID 89223 运行中"
+  }
+]

@@ -1,0 +1,7 @@
+fatal: path 'docs/issues/evidence/screenshots/P2-E07-e07-attachment-card.png' exists on disk, but not in '9902d6c'
+fatal: path 'docs/issues/evidence/screenshots/P2-E07-e07-direct-upload.png' exists on disk, but not in '9902d6c'
+fatal: path 'docs/issues/evidence/screenshots/P2-E07-e07-drag-reorder.png' exists on disk, but not in '9902d6c'
+fatal: path 'docs/issues/evidence/screenshots/P2-E07-e07-image-bubble.png' exists on disk, but not in '9902d6c'
+fatal: path 'docs/issues/evidence/screenshots/P2-E07-e07-save-reopen.png' exists on disk, but not in '9902d6c'
+fatal: path 'docs/issues/evidence/screenshots/P2-E07-e07-table-structure.png' exists on disk, but not in '9902d6c'
+P2-E07 batch audit: PASS (zero contract change, owned paths only, historical PNG bytes intact, registry closed, openapi 0.25.0/90 ops)

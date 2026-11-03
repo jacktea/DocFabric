@@ -1,0 +1,26 @@
+Starting preview server on port 4173...
+Preview server ready at http://localhost:4173
+PASS: rich fixture real Tiptap serialization retains every block ID/type/attribute and exact references
+PASS: P2-T007 offline/reconnect/re-entry, block/line diff, copy, focus trap/Esc, cancelled discard and 1440/1024/768 responsiveness
+PASS: P2-T008 exact revision review diff, stats, expand line diff, approve, return with mandatory reason, 412 retention, responsive 768
+PASS: P2-T009 asset library, upload queue progress/retry, version replacement, editor asset picker, and 768 responsive
+PASS: P2-T010 snippet library, independent editor with freeze+approve, explicit consumer upgrade, and 768 responsive
+PASS: P2-T011 version registry create/duplicate-409/default switch, one-way status freeze, settings dirty/cancel/save and archive confirmation, and 768 responsive
+PASS: P2-T012 members & effective permissions — server-derived synthesis scopes, role matrix without a fifth role, last-administrator 409, direct grant acknowledgement, 768 responsive, and the space-tab contract alignment panel
+PASS: P2-T013 shared states, keyboard focus and responsive — drawer focus trap/Esc/restore, native dialog baseline, aria error link, no-results reset, 1024 inspector drawer, 768 nav drawer, and three-breakpoint overflow assertions
+Stopping preview server...
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 10000ms exceeded.
+Call log:
+  - waiting for getByText('无法打开项目总览') to be visible
+
+    at editorScreenshots (/Users/xiaogang/github/jacktea/DocFabric/scripts/admin-editor-browser.mjs:1484:38)
+    at async file:///Users/xiaogang/github/jacktea/DocFabric/scripts/admin-web-screenshots.mjs:312:22 {
+  log: [ "  - waiting for getByText('无法打开项目总览') to be visible" ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.12.0

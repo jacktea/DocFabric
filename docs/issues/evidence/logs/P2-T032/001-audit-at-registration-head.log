@@ -1,0 +1,35 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: changes outside batch-owned paths: docs/issues/handoffs/P2-E08-next-session.md, docs/issues/phase-2/P2-T029.md, docs/issues/phase-2/P2-T030.md, docs/issues/phase-2/P2-T031.md, docs/issues/phase-2/P2-T032.md
++ actual - expected
+
++ [
++   'docs/issues/handoffs/P2-E08-next-session.md',
++   'docs/issues/phase-2/P2-T029.md',
++   'docs/issues/phase-2/P2-T030.md',
++   'docs/issues/phase-2/P2-T031.md',
++   'docs/issues/phase-2/P2-T032.md'
++ ]
+- []
+
+    at file:///private/tmp/docfabric-head/docs/issues/evidence/P2-E07-audit.mjs:62:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:413:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:660:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'docs/issues/handoffs/P2-E08-next-session.md',
+    'docs/issues/phase-2/P2-T029.md',
+    'docs/issues/phase-2/P2-T030.md',
+    'docs/issues/phase-2/P2-T031.md',
+    'docs/issues/phase-2/P2-T032.md'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.12.0

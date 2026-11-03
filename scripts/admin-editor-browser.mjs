@@ -5172,6 +5172,134 @@ export async function editorScreenshots(baseUrl, outputDir) {
     console.log(
       "PASS: P2-E07 editor absorption — the slash palette filters insertKinds with a CJK query and inserts on Enter, the table toolbar inserts row/column and toggles the header row with fresh unique cell ids, the attachment card renders library metadata with a download action, editor-direct upload streams a real PNG through createAsset into an image reference (upload card dismissed on success), the image NodeSelection bubble opens the lightbox (Esc closes), the handle drag moves a block away from the top with ids intact, and the saved draft passes the adapter+schema validation chain with the post-drag block inventory intact (fixture save is page-memory only - no cross-reload path; recorded honestly)",
     );
+    // ------------------------------------------------------------------
+    // P2-T032: P2-E07 self-review P3 fixes (zero contract change).
+    // F4 — table text selection shows inline marks alongside table actions;
+    // F5 — slash insert inside a list item stays in that container and leaves
+    //      no slash text; F6 — an internal drop whose coordinates cannot be
+    //      parsed is a no-op.
+    // ------------------------------------------------------------------
+    // F4: put text in a table cell, select it, and assert the bubble is in
+    // table context AND renders the inline mark group (data-inline-marks).
+    // Use the LAST data cell: the contextual block toolbar floats above the
+    // table's first line and would otherwise overlap the bubble position.
+    const t032CellParagraph = page
+      .locator('.tiptap td[data-node="tableCell"] p')
+      .last();
+    await t032CellParagraph.click();
+    await page.keyboard.type("单元格文本");
+    await page.keyboard.press("Shift+ArrowLeft");
+    await page.keyboard.press("Shift+ArrowLeft");
+    await page.keyboard.press("Shift+ArrowLeft");
+    await page.keyboard.press("Shift+ArrowLeft");
+    await page.keyboard.press("Shift+ArrowLeft");
+    const t032Bubble = page.locator('[data-bubble-context="table"]');
+    await t032Bubble.waitFor();
+    assert.equal(
+      await t032Bubble.getAttribute("data-inline-marks"),
+      "true",
+      "table text selection renders the inline mark group (F4)",
+    );
+    await t032Bubble.getByRole("button", { name: "bold" }).click();
+    assert.equal(
+      await page.locator('.tiptap td[data-node="tableCell"] strong').count(),
+      1,
+      "inline bold applies inside the table cell",
+    );
+    await shot(
+      "t032-table-inline-bubble",
+      "P2-T032 表格内文本选区：行内格式组与表格操作并列（F4）",
+      "P2-T032-",
+    );
+    // F5: slash palette inside a list item must anchor in place. Insert a
+    // bullet list at top level (cursor still in the last cell: the insert
+    // anchor is the top-level table, so the list lands after it), type
+    // "/引用" in its item paragraph, press Enter — the blockquote becomes a
+    // child of the list item, no top-level blockquote appears, and no
+    // "/引用" text survives.
+    await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+    await page.getByRole("menuitem", { name: "无序列表", exact: true }).click();
+    const t032NestedParagraph = page.locator(".tiptap ul li p").first();
+    await t032NestedParagraph.click();
+    await page.keyboard.type("/引用");
+    await page.getByRole("listbox", { name: "斜杠插入面板" }).waitFor();
+    await page.keyboard.press("Enter");
+    await page.locator(".tiptap li > blockquote").first().waitFor();
+    assert.equal(
+      await page.locator(".tiptap > blockquote").count(),
+      0,
+      "nested slash insert does not jump to the top level (F5)",
+    );
+    assert.equal(
+      await page.locator(".tiptap li > blockquote").count(),
+      1,
+      "the blockquote lands inside the slash paragraph's container",
+    );
+    assert.ok(
+      !(await page.locator(".tiptap").textContent())?.includes("/引用"),
+      "slash text is cleared after the nested insert",
+    );
+    await shot(
+      "t032-nested-slash",
+      "P2-T032 列表项内斜杠插入：落位容器内、斜杠文本零残留（F5）",
+      "P2-T032-",
+    );
+    // F6: an internal drag whose drop coordinates cannot be parsed must be a
+    // consumed no-op. Dispatch a real handle dragstart, then a drop far
+    // outside the editor (-200,-200) — posAtCoords resolves null there.
+    const t032BlockSignature = () =>
+      page.evaluate(() =>
+        [...(document.querySelector(".tiptap")?.children ?? [])].map(
+          (el) => el.tagName + ":" + (el.getAttribute("data-block-id") ?? ""),
+        ),
+      );
+    const t032BeforeDrop = await t032BlockSignature();
+    await page.locator(".tiptap > p").last().hover();
+    await page.getByRole("button", { name: "块菜单", exact: true }).waitFor();
+    await page.evaluate(() => {
+      /** @param {unknown} cond @param {string} msg */
+      const must = (cond, msg) => {
+        if (!cond) throw new Error(msg);
+      };
+      const handleEl = /** @type {HTMLElement} */ (
+        document.querySelector('[aria-label="块菜单"]')
+      );
+      const editorDom = /** @type {HTMLElement} */ (
+        document.querySelector(".tiptap")
+      );
+      must(handleEl && editorDom, "drag anchors missing");
+      const transfer = new DataTransfer();
+      handleEl.dispatchEvent(
+        new DragEvent("dragstart", {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: transfer,
+        }),
+      );
+      editorDom.dispatchEvent(
+        new DragEvent("drop", {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: transfer,
+          clientX: -200,
+          clientY: -200,
+        }),
+      );
+      handleEl.dispatchEvent(
+        new DragEvent("dragend", {
+          bubbles: true,
+          dataTransfer: transfer,
+        }),
+      );
+    });
+    assert.deepEqual(
+      await t032BlockSignature(),
+      t032BeforeDrop,
+      "drop coordinate failure leaves the document untouched (F6)",
+    );
+    console.log(
+      "PASS: P2-T032 — the table text selection bubble renders inline marks beside table actions and bold applies in-cell; a slash insert inside a list item lands in that item's container with no residue; an internal drop with unparseable coordinates is a consumed no-op",
+    );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(
       `PASS: editor browser interactions and ${results.length} screenshots; no page exceptions`,

@@ -15,7 +15,8 @@ import {
   moveSlashIndex,
   slashQueryFromParagraph,
 } from "../../editor/slashMenu.ts";
-import { isCellSelection } from "../../editor/tableCommands.ts";
+import { bubbleView } from "../../editor/bubbleContext.ts";
+import { insertRangeAt, slashInsertTarget } from "../../editor/insertAnchor.ts";
 import { undo, redo } from "@tiptap/pm/history";
 import {
   tableMetrics,
@@ -640,6 +641,11 @@ function EditorWorkspace({
     (view: EditorView, event: KeyboardEvent) => boolean
   >(() => false);
   const slashInsertRef = useRef<(kind: string) => void>(() => {});
+  /**
+   * P2-T032 F5：斜杠插入的待用锚点。素材库选取/直传是异步落点，锚点必须
+   * 在斜杠提交时捕获并在结果返回时消费；普通 + 菜单插入保持顶层块锚点。
+   */
+  const pendingInsertAnchor = useRef<number | null>(null);
   const [selectedRef, setSelectedRef] = useState<{
     type: string;
     id?: string;
@@ -1283,15 +1289,31 @@ function EditorWorkspace({
     });
     setMenu(kind);
   };
-  const insert = (kind: string) => {
+  /**
+   * 插入锚点（P2-T032 F5）：斜杠来源传入斜杠段落自身的位置（可位于列表项/
+   * 单元格/callout 内）；其余入口沿用顶层块锚点（P2-T021 原子块语义）。
+   */
+  const insertAnchorPos = (anchor?: number | null) =>
+    anchor ?? selectionBlockPos(editor);
+  /** 统一插入落点：空段落原位替换，否则插到锚块之后（同一父容器内）。 */
+  const insertBlockAt = (pos: number, content: JSONContent) => {
+    editor
+      .chain()
+      .focus()
+      .insertContentAt(insertRangeAt(editor.state.doc, pos), content)
+      .run();
+  };
+  const insert = (kind: string, anchor?: number | null) => {
     if (kind === "image") {
       closeMenu();
+      pendingInsertAnchor.current = anchor ?? null;
       setAssetPickerMode("insert");
       return;
     }
     if (kind === "attachment") {
       // P2-T026：附件插入同样走素材库选取（assetId 引用；无 AltText 语义）。
       closeMenu();
+      pendingInsertAnchor.current = anchor ?? null;
       setAssetPickerMode("insert-attachment");
       return;
     }
@@ -1299,35 +1321,23 @@ function EditorWorkspace({
       // P2-T025: 直传入口（与素材库选取并列；file input 的 onChange 派发
       // 到 startImageUploads）。
       closeMenu();
+      pendingInsertAnchor.current = anchor ?? null;
       uploadInputRef.current?.click();
       return;
     }
     if (kind === "snippetRef") {
       closeMenu();
-      insertSnippetRef();
+      insertSnippetRef(anchor ?? null);
       return;
     }
     // P2-T021 walkthrough fix: with an atom block selected (NodeSelection,
     // depth 0) the old `: 0` fallback anchored the insertion at the FIRST
-    // block; selectionBlockPos resolves the selected block in every case.
-    const pos = selectionBlockPos(editor);
-    const node = editor.state.doc.nodeAt(pos);
-    const replace = node?.type.name === "paragraph" && node.content.size === 0;
-    editor
-      .chain()
-      .focus()
-      .insertContentAt(
-        {
-          from: replace ? pos : pos + (node?.nodeSize ?? 0),
-          to: replace ? pos + node!.nodeSize : pos + (node?.nodeSize ?? 0),
-        },
-        blockContent(kind),
-      )
-      .run();
+    // block; insertAnchorPos resolves the selected block in every case.
+    insertBlockAt(insertAnchorPos(anchor), blockContent(kind));
     closeMenu();
   };
   /** Insert a snippetRef pinned to an exact approved revision — never a placeholder or floating latest. */
-  const insertSnippetRef = () => {
+  const insertSnippetRef = (anchor: number | null = null) => {
     void (async () => {
       let chosen: { snippetId: string; revision: number } | null = null;
       try {
@@ -1358,29 +1368,15 @@ function EditorWorkspace({
         setNotice("项目中暂无可引用的复用内容（需要至少一个已批准修订）");
         return;
       }
-      // Same atom-block anchoring fix as insert() (P2-T021).
-      const pos = selectionBlockPos(editor);
-      const node = editor.state.doc.nodeAt(pos);
-      const replace =
-        node?.type.name === "paragraph" && node.content.size === 0;
-      editor
-        .chain()
-        .focus()
-        .insertContentAt(
-          {
-            from: replace ? pos : pos + (node?.nodeSize ?? 0),
-            to: replace ? pos + node!.nodeSize : pos + (node?.nodeSize ?? 0),
-          },
-          {
-            type: "snippetRef",
-            attrs: {
-              id: newBlockId(),
-              snippetId: chosen.snippetId,
-              revision: chosen.revision,
-            },
-          },
-        )
-        .run();
+      // Same atom-block anchoring rule as insert() (P2-T021/P2-T032).
+      insertBlockAt(insertAnchorPos(anchor), {
+        type: "snippetRef",
+        attrs: {
+          id: newBlockId(),
+          snippetId: chosen.snippetId,
+          revision: chosen.revision,
+        },
+      });
     })();
   };
   /** Explicit upgrade: rewrite one snippetRef node attr in this WorkingCopy only. */
@@ -1412,11 +1408,9 @@ function EditorWorkspace({
     assetId: string,
     altText: string | undefined,
     assetVersion: number,
+    anchor?: number | null,
   ) => {
-    // Same atom-block anchoring fix as insert() (P2-T021).
-    const pos = selectionBlockPos(editor);
-    const node = editor.state.doc.nodeAt(pos);
-    const replace = node?.type.name === "paragraph" && node.content.size === 0;
+    // Same atom-block anchoring rule as insert() (P2-T021/P2-T032).
     const attrs: Record<string, any> = {
       id: newBlockId(),
       assetId,
@@ -1425,20 +1419,10 @@ function EditorWorkspace({
       attrs.altText = altText;
     }
     imageDisplay.current.record.pin(attrs.id, assetId, assetVersion);
-    editor
-      .chain()
-      .focus()
-      .insertContentAt(
-        {
-          from: replace ? pos : pos + (node?.nodeSize ?? 0),
-          to: replace ? pos + node!.nodeSize : pos + (node?.nodeSize ?? 0),
-        },
-        {
-          type: "image",
-          attrs,
-        },
-      )
-      .run();
+    insertBlockAt(insertAnchorPos(anchor), {
+      type: "image",
+      attrs,
+    });
   };
   /**
    * P2-T025: 编辑器内直传（粘贴/拖入/按钮三入口共用）。先校验后上传
@@ -1446,7 +1430,10 @@ function EditorWorkspace({
    * 双路径）；成功即按当前选区插入 image 引用并记录会话显示版本；失败卡片
    * 保留错误原因、文档零残留。
    */
-  const startImageUploads = async (files: File[]) => {
+  const startImageUploads = async (
+    files: File[],
+    anchor: number | null = null,
+  ) => {
     const batch = files.map((file) => ({
       id: crypto.randomUUID(),
       name: file.name || "pasted-image",
@@ -1477,7 +1464,12 @@ function EditorWorkspace({
           s.snapshot.document.projectId,
           input,
         );
-        insertImageAsset(asset.assetId, undefined, asset.currentVersion || 1);
+        insertImageAsset(
+          asset.assetId,
+          undefined,
+          asset.currentVersion || 1,
+          anchor,
+        );
         setUploads((prev) => prev.filter((u) => u.id !== item.id));
       } catch (err) {
         setUploads((prev) =>
@@ -1537,17 +1529,23 @@ function EditorWorkspace({
     }
     return false;
   };
-  /** 插入前清空锚段落的斜杠文本，再走通用 insert（空段落会被替换）。 */
+  /**
+   * 插入前清空锚段落的斜杠文本，再走通用 insert（空段落会被原位替换）。
+   * P2-T032 F5：锚点取斜杠段落自身（列表项/单元格/callout 内不再越过容器
+   * 挂到顶层块之后），清空区间同样以该段落为准——斜杠文本零残留。
+   */
   slashInsertRef.current = (kind: string) => {
     setSlash(null);
     setSlashAnchor(null);
-    const pos = selectionBlockPos(editor);
-    const node = editor.state.doc.nodeAt(pos);
-    if (node?.type.name === "paragraph" && node.content.size > 0)
+    const target = slashInsertTarget(
+      editor.state.doc,
+      editor.state.selection.$from,
+    );
+    if (target.textRange)
       editor.view.dispatch(
-        editor.state.tr.delete(pos + 1, pos + node.nodeSize - 1),
+        editor.state.tr.delete(target.textRange.from, target.textRange.to),
       );
-    insert(kind);
+    insert(kind, target.anchor.pos);
   };
   // 只读态图片点击 → lightbox（经 imageDisplay ref 回调，NodeView 侧只依赖
   // 稳定引用）。setState 稳定，effect 只需挂载一次。
@@ -1562,28 +1560,17 @@ function EditorWorkspace({
     altText,
     assetVersion,
   }: AssetPickerResult) => {
+    // P2-T032 F5：斜杠来源的锚点在这里消费（异步选取返回后仍落在原段落）。
+    const anchor = pendingInsertAnchor.current;
+    pendingInsertAnchor.current = null;
     if (assetPickerMode === "insert") {
-      insertImageAsset(assetId, altText, assetVersion);
+      insertImageAsset(assetId, altText, assetVersion, anchor);
     } else if (assetPickerMode === "insert-attachment") {
       // P2-T026：附件节点只携带 assetId（下载/卡片元数据运行期解析）。
-      const pos = selectionBlockPos(editor);
-      const node = editor.state.doc.nodeAt(pos);
-      const replace =
-        node?.type.name === "paragraph" && node.content.size === 0;
-      editor
-        .chain()
-        .focus()
-        .insertContentAt(
-          {
-            from: replace ? pos : pos + (node?.nodeSize ?? 0),
-            to: replace ? pos + node!.nodeSize : pos + (node?.nodeSize ?? 0),
-          },
-          {
-            type: "attachment",
-            attrs: { id: newBlockId(), assetId },
-          },
-        )
-        .run();
+      insertBlockAt(insertAnchorPos(anchor), {
+        type: "attachment",
+        attrs: { id: newBlockId(), assetId },
+      });
     } else if (assetPickerMode === "replace-attachment" && selectedRef) {
       let targetPos: number | null = null;
       let targetAttrs: any = null;
@@ -2716,18 +2703,12 @@ function EditorWorkspace({
                 // DocFabric 子集）：CellSelection 或表格内选区 → 表格菜单；
                 // image/attachment 的 NodeSelection → 各自菜单；其余文本
                 // 选区 → 文本格式（含高亮与链接操作）。
+                // P2-T032 F4: 表格内文本选区并列行内格式组（分发见
+                // editor/bubbleContext.ts，纯逻辑单测覆盖）。
                 const sel = editor.state.selection;
-                const bubbleContext: "text" | "table" | "image" | "attachment" =
-                  isCellSelection(sel) ||
-                  (editor.isActive("table") && !sel.empty)
-                    ? "table"
-                    : sel instanceof NodeSelection &&
-                        sel.node.type.name === "image"
-                      ? "image"
-                      : sel instanceof NodeSelection &&
-                          sel.node.type.name === "attachment"
-                        ? "attachment"
-                        : "text";
+                const view = bubbleView(sel, editor.isActive("table"));
+                const bubbleContext = view.context;
+                const inlineMarks = view.inlineMarks;
                 const labels = {
                   text: "文本格式",
                   table: "表格操作",
@@ -2743,6 +2724,69 @@ function EditorWorkspace({
                   };
                 };
                 const deleteBlock = () => blockAction("delete");
+                const textTools = (
+                  <>
+                    {(
+                      [
+                        ["bold", "B"],
+                        ["italic", "I"],
+                        ["underline", "U"],
+                        ["strike", "S"],
+                        ["code", "</>"],
+                        ["highlight", "H"],
+                      ] as const
+                    ).map(([mark, label]) => (
+                      <button
+                        key={mark}
+                        aria-label={mark}
+                        aria-pressed={editor.isActive(mark)}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() =>
+                          editor.chain().focus().toggleMark(mark).run()
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                    <button
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setLinkOpen(true)}
+                    >
+                      链接
+                    </button>
+                    {editor.isActive("link") && (
+                      <>
+                        <span
+                          className="editor-bubble-href"
+                          data-testid="bubble-link-href"
+                        >
+                          {editor.getAttributes("link").href}
+                        </span>
+                        <button
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() =>
+                            editor.chain().focus().unsetMark("link").run()
+                          }
+                        >
+                          移除链接
+                        </button>
+                        <button
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            const href = String(
+                              editor.getAttributes("link").href ?? "",
+                            );
+                            void navigator.clipboard
+                              ?.writeText(href)
+                              .catch(() => {});
+                          }}
+                        >
+                          复制链接
+                        </button>
+                      </>
+                    )}
+                  </>
+                );
                 return (
                   <div
                     className={`editor-bubble${bubbleIdle ? " is-idle" : ""}`}
@@ -2750,6 +2794,7 @@ function EditorWorkspace({
                     role="toolbar"
                     aria-label={labels[bubbleContext]}
                     data-bubble-context={bubbleContext}
+                    data-inline-marks={inlineMarks ? "true" : "false"}
                     style={{ top: bubbleAnchor?.top ?? 0, left: 0 }}
                     onFocus={() => setBubbleFocused(true)}
                     onBlur={(e) => {
@@ -2770,69 +2815,7 @@ function EditorWorkspace({
                       }
                     }}
                   >
-                    {bubbleContext === "text" && (
-                      <>
-                        {(
-                          [
-                            ["bold", "B"],
-                            ["italic", "I"],
-                            ["underline", "U"],
-                            ["strike", "S"],
-                            ["code", "</>"],
-                            ["highlight", "H"],
-                          ] as const
-                        ).map(([mark, label]) => (
-                          <button
-                            key={mark}
-                            aria-label={mark}
-                            aria-pressed={editor.isActive(mark)}
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() =>
-                              editor.chain().focus().toggleMark(mark).run()
-                            }
-                          >
-                            {label}
-                          </button>
-                        ))}
-                        <button
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => setLinkOpen(true)}
-                        >
-                          链接
-                        </button>
-                        {editor.isActive("link") && (
-                          <>
-                            <span
-                              className="editor-bubble-href"
-                              data-testid="bubble-link-href"
-                            >
-                              {editor.getAttributes("link").href}
-                            </span>
-                            <button
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() =>
-                                editor.chain().focus().unsetMark("link").run()
-                              }
-                            >
-                              移除链接
-                            </button>
-                            <button
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => {
-                                const href = String(
-                                  editor.getAttributes("link").href ?? "",
-                                );
-                                void navigator.clipboard
-                                  ?.writeText(href)
-                                  .catch(() => {});
-                              }}
-                            >
-                              复制链接
-                            </button>
-                          </>
-                        )}
-                      </>
-                    )}
+                    {inlineMarks && textTools}
                     {bubbleContext === "table" && (
                       <TableActions
                         editor={editor}
@@ -3931,7 +3914,10 @@ function EditorWorkspace({
             assetPickerMode === "replace" ? selectedRef?.altText : undefined
           }
           onSelect={handleAssetPicked}
-          onClose={() => setAssetPickerMode(null)}
+          onClose={() => {
+            pendingInsertAnchor.current = null;
+            setAssetPickerMode(null);
+          }}
         />
       )}
       {/* P2-T025: 直传的文件选择器（插入菜单"上传图片…"触发；多选）。 */}
@@ -3945,8 +3931,12 @@ function EditorWorkspace({
         tabIndex={-1}
         onChange={(e) => {
           const files = e.target.files;
-          if (files && files.length > 0)
-            void startImageUploads(Array.from(files));
+          if (files && files.length > 0) {
+            // P2-T032 F5：斜杠 → 上传图片的异步落点同样使用捕获的锚点。
+            const anchor = pendingInsertAnchor.current;
+            pendingInsertAnchor.current = null;
+            void startImageUploads(Array.from(files), anchor);
+          }
           e.target.value = "";
         }}
       />

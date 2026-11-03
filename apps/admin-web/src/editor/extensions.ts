@@ -222,7 +222,13 @@ export const editorStatePlugins = (hooks: EditorHostHooks = {}) => [
             left: event.clientX,
             top: event.clientY,
           });
-          if (!drop) return false;
+          if (!drop) {
+            // P2-T032 F6（自审遗留）：坐标解析失败（视口外等）时载荷已清空，
+            // 明确取消本次内部拖拽——return false 会把事件交回 PM 默认处理，
+            // 外观上像"还可能落下"。这里显式消费事件，零副作用的 no-op。
+            event.preventDefault();
+            return true;
+          }
           const dropPoint = transformModule.dropPoint(
             view.state.doc,
             drop.pos,
