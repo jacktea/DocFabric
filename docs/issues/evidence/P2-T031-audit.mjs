@@ -54,6 +54,7 @@ const owned = [
   "docs/issues/evidence/screenshots/P2-T031-",
   "docs/issues/evidence/screenshots/report.json",
   "docs/issues/handoffs/P2-E08-next-session.md",
+  "docs/issues/handoffs/P2-E08-close-next-session.md",
   // Contract chain (this batch item must touch it).
   "packages/kdoc-schema/schema.json",
   "packages/kdoc-schema/README.md",
