@@ -1,0 +1,16 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "heading",
+      "id": "deep-indent",
+      "attrs": {
+        "level": 2,
+        "indent": 7
+      },
+      "content": []
+    }
+  ]
+}

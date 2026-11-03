@@ -1,0 +1,26 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "extra-font",
+      "content": [
+        {
+          "type": "text",
+          "text": "任意字体族",
+          "marks": [
+            {
+              "type": "textStyle",
+              "attrs": {
+                "color": "#334155",
+                "fontFamily": "Inter"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

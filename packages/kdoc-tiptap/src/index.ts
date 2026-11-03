@@ -9,17 +9,14 @@ export type Json =
   | Json[]
   | { [key: string]: Json };
 export type KDocNodeType = keyof typeof nodeSpecs;
-export interface KDocMark {
-  type:
-    | "bold"
-    | "italic"
-    | "underline"
-    | "strike"
-    | "code"
-    | "highlight"
-    | "link";
-  attrs?: { href: string };
-}
+/** Closed V1 mark set; `link` requires href, `textStyle` carries the closed
+ * color/fontSize pair (at least one is meaningful; see kdoc-schema README). */
+export type KDocMark =
+  | {
+      type: "bold" | "italic" | "underline" | "strike" | "code" | "highlight";
+    }
+  | { type: "link"; attrs: { href: string } }
+  | { type: "textStyle"; attrs: { color?: string; fontSize?: number } };
 /** Runtime schema validation further constrains each node's attributes/children. */
 export interface KDocNode {
   type: KDocNodeType;
@@ -238,7 +235,13 @@ export function tiptapToKdoc(input: unknown): AdapterResult<KDocDocument> {
       return null;
     }
     const spec = root
-      ? { block: false, attrs: false, content: true, emptyContent: true }
+      ? {
+          block: false,
+          attrs: false,
+          content: true,
+          emptyContent: true,
+          attrsRequired: false,
+        }
       : nodeSpecs[type as KDocNodeType];
     const allowed = new Set(
       root
@@ -274,8 +277,12 @@ export function tiptapToKdoc(input: unknown): AdapterResult<KDocDocument> {
           if (own(attrs, "id")) out.id = attrs.id;
           delete attrs.id;
         }
-        if (spec.attrs) out.attrs = attrs;
-        else
+        // P2-T029: paragraph attrs are optional in KDoc, so an id-only
+        // paragraph must not gain `attrs: {}`. Nodes whose schema requires the
+        // attrs key (codeBlock, heading, …) still emit it when empty.
+        if (spec.attrs && (Object.keys(attrs).length || spec.attrsRequired))
+          out.attrs = attrs;
+        else if (!spec.attrs)
           for (const key of Object.keys(attrs))
             issues.push(
               issue(

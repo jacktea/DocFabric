@@ -29,12 +29,28 @@ import type { ImageDisplayRef } from "./imageDisplay.ts";
 import type { AttachmentDisplayRef } from "./attachmentDisplay.ts";
 import type { AttachmentActions } from "./attachmentNodeView.ts";
 import { AttachmentNodeView } from "./attachmentNodeView.ts";
+import { changeIndent, INDENT_STEP_EM } from "./blockFormat.ts";
 
 export const newBlockId = () => `b-${crypto.randomUUID()}`;
 const attrs = (names: string[], defaults: Record<string, unknown> = {}) =>
   Object.fromEntries(
     names.map((name) => [name, { default: defaults[name], rendered: false }]),
   );
+/**
+ * P2-T029 文字格式：textStyle mark 的封闭取值。合同允许任意 6 位 hex 与
+ * 10..72 整数像素；编辑器只提供这组色板/字号预设（不使用系统自由拾色器）。
+ */
+export const textColors = [
+  { value: "#111827", label: "墨黑" },
+  { value: "#b91c1c", label: "红" },
+  { value: "#c2410c", label: "橙" },
+  { value: "#a16207", label: "黄" },
+  { value: "#15803d", label: "绿" },
+  { value: "#1d4ed8", label: "蓝" },
+  { value: "#7e22ce", label: "紫" },
+  { value: "#0f766e", label: "青" },
+] as const;
+export const fontSizeOptions = [12, 14, 16, 20, 24, 28, 32] as const;
 /** KDoc 叶子引用节点的精确属性；image 只允许 id/assetId/altText。 */
 export const leaves: Record<string, string[]> = {
   image: ["assetId", "altText"],
@@ -64,11 +80,11 @@ const containers: Record<
     defaults?: Record<string, unknown>;
   }
 > = {
-  paragraph: { content: "inline*", tag: "p" },
+  paragraph: { content: "inline*", tag: "p", attrs: ["align", "indent"] },
   heading: {
     content: "inline*",
     tag: "h2",
-    attrs: ["level"],
+    attrs: ["level", "align", "indent"],
     defaults: { level: 2 },
   },
   blockquote: { content: "block+", tag: "blockquote" },
@@ -340,10 +356,23 @@ export const createEditorExtensions = (
           : {}),
         renderHTML: ({ node }) => {
           const tag = name === "heading" ? `h${node.attrs.level}` : spec.tag;
+          // P2-T029：align/indent 是 KDoc 块级 attrs，编辑期按档位渲染
+          // （1 档 = 2em）。attrs 缺省时不写 style，旧文档视觉不变。
+          // ProseMirror 的 DOMOutputSpec 对 "style" 只接受 CSS 字符串
+          // （对象会被 cssText 赋值成 "[object Object]" 而失效）。
+          const style = [
+            ...(typeof node.attrs.align === "string"
+              ? [`text-align: ${node.attrs.align}`]
+              : []),
+            ...(typeof node.attrs.indent === "number"
+              ? [`margin-left: ${node.attrs.indent * INDENT_STEP_EM}em`]
+              : []),
+          ].join("; ");
           const html = {
             "data-block-id": node.attrs.id,
             "data-kind": node.attrs.kind,
             "data-node": name,
+            ...(style ? { style } : {}),
             ...(name === "orderedList" ? { start: node.attrs.start } : {}),
           };
           return name === "codeBlock"
@@ -446,9 +475,37 @@ export const createEditorExtensions = (
         ],
       }),
     ),
+    // P2-T029: KDoc textStyle mark。渲染只为编辑期显示（span style），
+    // 序列化仍走 KDoc marks.attrs；未设置的属性保持 null/undefined，由
+    // toKdocInput 在唯一保存边界剥掉，不会以 null 进合同。
+    Mark.create({
+      name: "textStyle",
+      addAttributes: () => ({
+        color: { default: null, rendered: false },
+        fontSize: { default: null, rendered: false },
+      }),
+      renderHTML: ({ mark }) => {
+        const style = [
+          ...(typeof mark.attrs.color === "string"
+            ? [`color: ${mark.attrs.color}`]
+            : []),
+          ...(typeof mark.attrs.fontSize === "number"
+            ? [`font-size: ${mark.attrs.fontSize}px`]
+            : []),
+        ];
+        return ["span", style.length ? { style: style.join("; ") } : {}, 0];
+      },
+    }),
     Extension.create({
       name: "draftHistoryAndIds",
       addKeyboardShortcuts() {
+        // P2-T029: 块级排版事务只在这里 dispatch（与 DocumentEditor 的
+        // align/indent 按钮共用 blockFormat.ts，纯逻辑单测覆盖）。
+        const runFormat = (tr: ReturnType<typeof changeIndent>) => {
+          if (!tr) return false;
+          this.editor.view.dispatch(tr);
+          return true;
+        };
         return {
           "Mod-z": () => undo(this.editor.state, this.editor.view.dispatch),
           "Mod-Shift-z": () =>
@@ -486,7 +543,16 @@ export const createEditorExtensions = (
             (isInTableContext(this.editor.state) &&
               (nextCell(1)(this.editor.state, this.editor.view.dispatch) ||
                 (insertTableRowBelow(this.editor) &&
-                  nextCell(1)(this.editor.state, this.editor.view.dispatch)))),
+                  nextCell(1)(
+                    this.editor.state,
+                    this.editor.view.dispatch,
+                  )))) ||
+            // P2-T029: 列表/表格分支之后的兜底——段落/标题 Tab 增缩进
+            // （air-editor 的 Tab 语义）。到 6 档触顶返回 false，Tab 回落
+            // 到浏览器默认的焦点移动，键盘用户不会被永久困在正文里。
+            runFormat(changeIndent(this.editor.state, 1)),
+          "Mod-]": () => runFormat(changeIndent(this.editor.state, 1)),
+          "Mod-[": () => runFormat(changeIndent(this.editor.state, -1)),
           "Shift-Tab": () =>
             liftListItem(this.editor.schema.nodes.listItem)(
               this.editor.state,
@@ -497,7 +563,8 @@ export const createEditorExtensions = (
               this.editor.view.dispatch,
             ) ||
             (isInTableContext(this.editor.state) &&
-              nextCell(-1)(this.editor.state, this.editor.view.dispatch)),
+              nextCell(-1)(this.editor.state, this.editor.view.dispatch)) ||
+            runFormat(changeIndent(this.editor.state, -1)),
         };
       },
       addProseMirrorPlugins: () => editorStatePlugins(hostHooks),
@@ -529,9 +596,54 @@ const stripDisplayOnlyAttrs = (value: JSONContent): JSONContent => {
   }
   return value;
 };
+/**
+ * P2-T029 保存边界归一化：编辑器用 null/undefined 表示 textStyle 未设置的
+ * color/fontSize，KDoc 只接受真实值。剥掉空属性；若整个 mark 因此变空，
+ * 它是语义空 mark（无任何样式），直接省略——不丢任何文档语义。
+ */
+const stripEmptyTextStyle = (value: JSONContent): JSONContent => {
+  if (Array.isArray(value.content))
+    value.content = value.content.map(stripEmptyTextStyle);
+  if (Array.isArray(value.marks))
+    value.marks = value.marks.flatMap((mark) => {
+      if (mark.type !== "textStyle") return [mark];
+      const attrs = Object.fromEntries(
+        Object.entries(mark.attrs ?? {}).filter(
+          ([, v]) => v !== null && v !== undefined,
+        ),
+      );
+      return Object.keys(attrs).length ? [{ ...mark, attrs }] : [];
+    });
+  return value;
+};
+/**
+ * P2-T029 保存边界：编辑器用 null 表示"左对齐/无缩进"（显式撤销格式时
+ * setNodeMarkup 会写入 null）。KDoc 的缺省语义就是省略，因此 null/undefined
+ * 一律剥掉；0 不是合法档位，同样不落盘（防御性，正常路径不会产生）。
+ */
+const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
+  if (Array.isArray(value.content))
+    value.content = value.content.map(stripDefaultBlockFormat);
+  if ((value.type === "paragraph" || value.type === "heading") && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.align === null || attrs.align === undefined) delete attrs.align;
+    if (
+      attrs.indent === null ||
+      attrs.indent === undefined ||
+      attrs.indent === 0
+    )
+      delete attrs.indent;
+    value.attrs = attrs;
+  }
+  return value;
+};
 /** 保存边界：任意编辑器形态 JSON（state.doc.toJSON() 等）→ KDoc 送检 JSON。 */
 export const toKdocInput = (json: JSONContent) =>
-  stripDisplayOnlyAttrs(JSON.parse(JSON.stringify(json)) as JSONContent);
+  stripEmptyTextStyle(
+    stripDefaultBlockFormat(
+      stripDisplayOnlyAttrs(JSON.parse(JSON.stringify(json)) as JSONContent),
+    ),
+  );
 export const editorJSON = (editor: Editor) =>
   toKdocInput(editor.getJSON() as JSONContent);
 export function contentForEditor(content: JSONContent): JSONContent {

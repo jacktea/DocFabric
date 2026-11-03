@@ -4348,8 +4348,22 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await t021Menu.waitFor();
     assert.deepEqual(
       await t021Menu.getByRole("menuitem").allTextContents(),
-      ["转换为…", "复制块", "上移", "下移", "复制块链接", "删除块"],
-      "the block menu carries the baseline actions plus the two new ones",
+      [
+        "转换为…",
+        // P2-T029：段落/标题在块菜单获得对齐与缩进（其他块不呈现）。
+        "左对齐",
+        "居中",
+        "右对齐",
+        "两端对齐",
+        "增加缩进",
+        "减少缩进",
+        "复制块",
+        "上移",
+        "下移",
+        "复制块链接",
+        "删除块",
+      ],
+      "the block menu carries the baseline actions plus alignment/indent (P2-T029)",
     );
     await page.keyboard.press("Enter"); // focus lands on the first item
     const t021ConvertMenu = page.getByRole("menu", { name: "块转换" });
@@ -5299,6 +5313,171 @@ export async function editorScreenshots(baseUrl, outputDir) {
     );
     console.log(
       "PASS: P2-T032 — the table text selection bubble renders inline marks beside table actions and bold applies in-cell; a slash insert inside a list item lands in that item's container with no residue; an internal drop with unparseable coordinates is a consumed no-op",
+    );
+    // ------------------------------------------------------------------
+    // P2-T029: textStyle (color / font-size) + block align/indent — the KDoc
+    // contract extension driven through the real UI: bubble palette/size,
+    // block-menu align/indent, Tab fallback, save validation, legacy
+    // paragraph untouched, read-only preview keeps the rendered formatting
+    // without editing affordances.
+    // ------------------------------------------------------------------
+    await page.goto(url("empty"));
+    await page.reload();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    // 上一段（P2-T032）在保存后继续编辑过，reload 会呈现恢复缓存横幅；
+    // recoveryPending 时编辑器整体 disabled（气泡不会出现）。本段丢弃缓存
+    // 换取干净起点（与 P2-T021 段的处理同口径）。
+    const t029Discard = page.getByRole("button", {
+      name: "丢弃缓存并重新加载",
+    });
+    if ((await t029Discard.count()) > 0) {
+      page.once("dialog", (dialog) => dialog.accept());
+      await t029Discard.click();
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
+    const t029Body = page.getByRole("textbox", { name: "文档正文" });
+    await t029Body.click();
+    await page.keyboard.type("格式扩展文字");
+    for (let i = 0; i < 6; i += 1) await page.keyboard.press("Shift+ArrowLeft");
+    const t029Bubble = page.locator('[data-bubble-context="text"]');
+    await t029Bubble.waitFor();
+    // 封闭色板 + 预设字号（无系统自由拾色器）。
+    await t029Bubble.getByLabel("文字颜色").selectOption("#b91c1c");
+    await t029Bubble.getByLabel("字号").selectOption("24");
+    const t029Span = page.locator('.tiptap p span[style*="color"]').first();
+    await t029Span.waitFor();
+    // 浏览器把 CSS 颜色序列化为 rgb；断言 computed style 而非字面 hex
+    // （KDoc attrs 里保存的仍是合同要求的 6 位 hex，由 fixture/单测钉住）。
+    const t029SpanStyle = await t029Span.evaluate((el) => {
+      const computed = getComputedStyle(el);
+      return { color: computed.color, fontSize: computed.fontSize };
+    });
+    assert.equal(
+      t029SpanStyle.color,
+      "rgb(185, 28, 28)",
+      "the closed palette writes #b91c1c",
+    );
+    assert.equal(
+      t029SpanStyle.fontSize,
+      "24px",
+      "the font-size preset renders as integer pixels",
+    );
+    await shot(
+      "t029-text-style",
+      "P2-T029 气泡：封闭色板 + 字号预设写入 textStyle mark",
+      "P2-T029-",
+    );
+    // 块菜单：居中对齐（缺省 left 不写），再连续增缩进两档。
+    const t029Paragraph = page.locator(".tiptap > p").first();
+    await t029Paragraph.hover();
+    await page.getByRole("button", { name: "块菜单", exact: true }).click();
+    await page.getByRole("menuitem", { name: "居中", exact: true }).click();
+    assert.match(
+      (await t029Paragraph.getAttribute("style")) ?? "",
+      /text-align: center/,
+      "block menu applies center alignment",
+    );
+    await t029Paragraph.hover();
+    await page.getByRole("button", { name: "块菜单", exact: true }).click();
+    await page.getByRole("menuitem", { name: "增加缩进", exact: true }).click();
+    await page.getByRole("menuitem", { name: "增加缩进", exact: true }).click();
+    assert.match(
+      (await t029Paragraph.getAttribute("style")) ?? "",
+      /margin-left: 4em/,
+      "two indent tiers render as 2em steps",
+    );
+    // 键盘兜底：Tab 在段落上增一档、Shift-Tab 减回（列表/表格分支优先）。
+    await page.keyboard.press("Escape");
+    await t029Body.click();
+    await page.keyboard.press("Tab");
+    assert.match(
+      (await t029Paragraph.getAttribute("style")) ?? "",
+      /margin-left: 6em/,
+      "Tab indents the paragraph as the post-list fallback",
+    );
+    await page.keyboard.press("Shift+Tab");
+    assert.match(
+      (await t029Paragraph.getAttribute("style")) ?? "",
+      /margin-left: 4em/,
+      "Shift-Tab walks the indent back",
+    );
+    await shot(
+      "t029-align-indent",
+      "P2-T029 块菜单对齐 + 缩进两档；Tab/Shift-Tab 兜底",
+      "P2-T029-",
+    );
+    // 标题同样支持对齐：插入二级标题并两端对齐。
+    await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+    await page.getByRole("menuitem", { name: "标题 2", exact: true }).click();
+    const t029Heading = page.locator(".tiptap > h2").first();
+    await t029Heading.waitFor();
+    await t029Heading.click();
+    await page.keyboard.type("对齐标题");
+    await t029Heading.hover();
+    await page.getByRole("button", { name: "块菜单", exact: true }).click();
+    await page.getByRole("menuitem", { name: "两端对齐", exact: true }).click();
+    assert.match(
+      (await t029Heading.getAttribute("style")) ?? "",
+      /text-align: justify/,
+      "heading alignment uses the same closed enum",
+    );
+    // 旧形态段落：不承载任何新 attrs，渲染上没有任何 style。
+    await t029Heading.click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("旧段落无格式");
+    const t029LegacyParagraph = page.locator(".tiptap > p").last();
+    assert.equal(
+      await t029LegacyParagraph.getAttribute("style"),
+      null,
+      "a paragraph without the new attrs renders without inline style",
+    );
+    // 保存：通过 = 适配器 + schema 校验实证（fixture 无跨 reload 持久路径）。
+    await page.getByRole("button", { name: "保存草稿", exact: true }).click();
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-testid="save-status"]')?.textContent ===
+        "已保存",
+    );
+    assert.equal(
+      await page.locator('[role="alert"]').count(),
+      0,
+      "the formatted draft passes the adapter/schema chain with no banner",
+    );
+    // 只读预览：编辑入口（气泡/保存）消失。编辑器页没有独立的预览按钮
+    // （入口在空间结构页），这里直接按既定路由契约给 hash 追加
+    // mode=preview——同一 SPA 会话内路由切换。注：fixture 的预览路由会按
+    // 种子重新装载 WorkingCopy（与"fixture 无跨 reload 持久化"同口径），
+    // 因此本段不断言预览里的格式内容，只断言只读语义；格式往返由
+    // text-format 单测（Adapter 双向）与保存成功（适配器+schema 实证）覆盖。
+    await page.evaluate(() => {
+      window.location.hash = `${window.location.hash}&mode=preview`;
+    });
+    await page.getByText("退出预览").first().waitFor();
+    assert.equal(
+      await page.locator(".tiptap").getAttribute("contenteditable"),
+      "false",
+      "the preview is not editable",
+    );
+    await page.locator(".tiptap p").first().click();
+    assert.equal(
+      await page.locator(".editor-bubble").count(),
+      0,
+      "no formatting bubble in the read-only preview",
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "保存草稿", exact: true }).count(),
+      0,
+      "save is hidden in the preview",
+    );
+    await shot(
+      "t029-read-only-preview",
+      "P2-T029 只读预览：保存/气泡等编辑入口隐藏（只读语义）",
+      "P2-T029-",
+    );
+    await page.keyboard.press("Escape");
+    console.log(
+      "PASS: P2-T029 text formatting — the bubble writes closed-palette color and preset font size into the textStyle mark, the block menu applies align/indent to paragraphs and headings (defaults omitted), Tab/Shift-Tab fall back to indent after the list branches, a legacy paragraph stays style-free, the formatted draft saves through the adapter/schema chain, and the read-only preview hides the editing affordances (fixture preview re-seeds the WorkingCopy, so formatting retention in preview is not observable here - recorded honestly)",
     );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(

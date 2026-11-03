@@ -1,0 +1,25 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "bad-color",
+      "content": [
+        {
+          "type": "text",
+          "text": "缩写色值",
+          "marks": [
+            {
+              "type": "textStyle",
+              "attrs": {
+                "color": "#fff"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

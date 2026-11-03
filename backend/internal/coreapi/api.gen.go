@@ -3215,7 +3215,9 @@ type KDocHardBreak struct {
 // KDocHeading defines model for KDoc_heading.
 type KDocHeading struct {
 	Attrs struct {
-		Level int `json:"level"`
+		Align  interface{} `json:"align,omitempty"`
+		Indent *int        `json:"indent,omitempty"`
+		Level  int         `json:"level"`
 	} `json:"attrs"`
 	Content []KDocInline `json:"content"`
 
@@ -3301,6 +3303,10 @@ type KDocOrderedList struct {
 
 // KDocParagraph defines model for KDoc_paragraph.
 type KDocParagraph struct {
+	Attrs *struct {
+		Align  interface{} `json:"align,omitempty"`
+		Indent *int        `json:"indent,omitempty"`
+	} `json:"attrs,omitempty"`
 	Content []KDocInline `json:"content"`
 
 	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
@@ -3434,6 +3440,15 @@ type KDocText struct {
 	Marks *[]KDocMark `json:"marks,omitempty"`
 	Text  string      `json:"text"`
 	Type  interface{} `json:"type"`
+}
+
+// KDocTextStyle defines model for KDoc_textStyle.
+type KDocTextStyle struct {
+	Attrs struct {
+		Color    *string `json:"color,omitempty"`
+		FontSize *int    `json:"fontSize,omitempty"`
+	} `json:"attrs"`
+	Type interface{} `json:"type"`
 }
 
 // KDocUnderline defines model for KDoc_underline.
@@ -6598,6 +6613,32 @@ func (t *KDocMark) FromKDocLink(v KDocLink) error {
 
 // MergeKDocLink performs a merge with any union data inside the KDocMark, using the provided KDocLink
 func (t *KDocMark) MergeKDocLink(v KDocLink) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKDocTextStyle returns the union data inside the KDocMark as a KDocTextStyle
+func (t KDocMark) AsKDocTextStyle() (KDocTextStyle, error) {
+	var body KDocTextStyle
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocTextStyle overwrites any union data inside the KDocMark as the provided KDocTextStyle
+func (t *KDocMark) FromKDocTextStyle(v KDocTextStyle) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocTextStyle performs a merge with any union data inside the KDocMark, using the provided KDocTextStyle
+func (t *KDocMark) MergeKDocTextStyle(v KDocTextStyle) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err

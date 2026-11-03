@@ -1,0 +1,22 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "bare-mark",
+      "content": [
+        {
+          "type": "text",
+          "text": "没有 attrs 的 textStyle",
+          "marks": [
+            {
+              "type": "textStyle"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.25.0
+  version: 0.26.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -23,8 +23,11 @@ info:
     Publication pins. T010 defines problem+json, conditional writes, cursor
     pagination and POST idempotency, and P3-T010 adds the two anonymous
     /public/sites reader operations that serve the exact activation head's
-    verified manifest, full theme and pinned resources. See api/PROTOCOL.md and
-    ADR-009/010/011/012/013/017/028 for implemented scope and initial bearer identity.
+    verified manifest, full theme and pinned resources. P2-T029 extends the KDoc
+    V1 body additively (textStyle color/fontSize mark, paragraph/heading
+    align/indent attributes) without a version bump or new HTTP operation. See
+    api/PROTOCOL.md and ADR-009/010/011/012/013/017/028 for implemented scope and
+    initial bearer identity.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes

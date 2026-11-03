@@ -391,6 +391,8 @@
   z-index: 6;
   transform: translate(-50%, calc(-100% - 8px));
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 3px;
   width: fit-content;
   max-width: calc(100% - 8px);
@@ -403,6 +405,15 @@
 .editor-bubble button {
   padding: 3px 8px;
   font-size: 12px;
+}
+/* P2-T029: closed color palette / font-size dropdown (no free color picker). */
+.editor-bubble .editor-bubble-select {
+  font-size: 12px;
+  padding: 2px 4px;
+  border: 1px solid #ddd9ed;
+  border-radius: 4px;
+  background: white;
+  color: #334155;
 }
 .editor-bubble button[aria-pressed="true"] {
   background: #ece8ff;

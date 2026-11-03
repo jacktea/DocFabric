@@ -1,0 +1,25 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "bad-size",
+      "content": [
+        {
+          "type": "text",
+          "text": "越界字号",
+          "marks": [
+            {
+              "type": "textStyle",
+              "attrs": {
+                "fontSize": 73
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

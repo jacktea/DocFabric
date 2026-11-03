@@ -557,6 +557,109 @@
           "message": "unexpected property"
         }
       ]
+    },
+    {
+      "file": "cases/valid-textstyle-and-block-formatting.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/invalid-textstyle-color-shorthand.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0/attrs/color",
+          "code": "schema",
+          "message": "must match pattern '^#[0-9a-fA-F]{6}$'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-textstyle-fontsize-range.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0/attrs/fontSize",
+          "code": "schema",
+          "message": "must be <= 72"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-textstyle-fontsize-float.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0/attrs/fontSize",
+          "code": "schema",
+          "message": "must be integer"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-textstyle-extra-property.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0/attrs/fontFamily",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-textstyle-missing-attrs.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0",
+          "code": "schema",
+          "message": "must have required property 'attrs'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-paragraph-align-value.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/align",
+          "code": "schema",
+          "message": "must be one of the allowed values"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-paragraph-indent-zero.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/indent",
+          "code": "schema",
+          "message": "must be >= 1"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-heading-indent-range.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/indent",
+          "code": "schema",
+          "message": "must be <= 6"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-paragraph-extra-attr.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/alignement",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
     }
   ]
 }

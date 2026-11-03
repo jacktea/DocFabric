@@ -2669,6 +2669,9 @@ export interface components {
       id: components["schemas"]["KDoc_id"];
       attrs: {
         level: number;
+        /** @enum {unknown} */
+        align?: "left" | "center" | "right" | "justify";
+        indent?: number;
       };
       content: components["schemas"]["KDoc_inline"][];
     };
@@ -2676,6 +2679,11 @@ export interface components {
       /** @constant */
       type: "paragraph";
       id: components["schemas"]["KDoc_id"];
+      attrs?: {
+        /** @enum {unknown} */
+        align?: "left" | "center" | "right" | "justify";
+        indent?: number;
+      };
       content: components["schemas"]["KDoc_inline"][];
     };
     KDoc_blockquote: {
@@ -2897,7 +2905,8 @@ export interface components {
       | components["schemas"]["KDoc_strike"]
       | components["schemas"]["KDoc_code"]
       | components["schemas"]["KDoc_highlight"]
-      | components["schemas"]["KDoc_link"];
+      | components["schemas"]["KDoc_link"]
+      | components["schemas"]["KDoc_textStyle"];
     KDoc_bold: {
       /** @constant */
       type: "bold";
@@ -2927,6 +2936,14 @@ export interface components {
       type: "link";
       attrs: {
         href: string;
+      };
+    };
+    KDoc_textStyle: {
+      /** @constant */
+      type: "textStyle";
+      attrs: {
+        color?: string;
+        fontSize?: number;
       };
     };
   };

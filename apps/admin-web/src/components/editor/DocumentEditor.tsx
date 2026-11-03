@@ -46,7 +46,19 @@ import {
   insertKinds,
   blockContent,
   newBlockId,
+  fontSizeOptions,
+  textColors,
 } from "../../editor/extensions.ts";
+import {
+  blockAlignLabels,
+  blockAlignOf,
+  blockAligns,
+  changeIndent,
+  MAX_INDENT,
+  normalizeIndent,
+  setAlign,
+  type BlockAlign,
+} from "../../editor/blockFormat.ts";
 import { createImageDisplayRef } from "../../editor/imageDisplay.ts";
 import {
   createAttachmentDisplayRef,
@@ -1665,6 +1677,25 @@ function EditorWorkspace({
   };
   /** The top-level block the menu is anchored to (selection was moved there on open). */
   const currentBlock = () => editor.state.doc.nodeAt(selectionBlockPos(editor));
+  // P2-T029：块级对齐/缩进只对段落与标题生效（KDoc block attrs），
+  // 纯逻辑在 editor/blockFormat.ts；缺省值（左对齐/零缩进）不落盘。
+  const blockFormattable = () => {
+    const type = currentBlock()?.type.name;
+    return type === "paragraph" || type === "heading";
+  };
+  const currentAlign = (): BlockAlign =>
+    blockAlignOf(currentBlock()?.attrs.align);
+  const currentIndent = (): number =>
+    normalizeIndent(currentBlock()?.attrs.indent);
+  const applyBlockAlign = (align: BlockAlign) => {
+    const tr = setAlign(editor.state, align);
+    if (tr) editor.view.dispatch(tr);
+    closeMenu();
+  };
+  const adjustBlockIndent = (delta: number) => {
+    const tr = changeIndent(editor.state, delta);
+    if (tr) editor.view.dispatch(tr);
+  };
   // P2-T021: the block menu's 转换 submenu covers the ten KDoc block kinds of
   // the frozen baseline; the current shape is offered disabled.
   const convertTargets: [BlockConvertTarget, string][] = [
@@ -2568,6 +2599,40 @@ function EditorWorkspace({
                         转换为…
                       </button>
                     )}
+                    {blockFormattable() && (
+                      <>
+                        <span
+                          className="text-slate-400 text-xs px-1"
+                          role="presentation"
+                        >
+                          对齐与缩进
+                        </span>
+                        {blockAligns.map((align) => (
+                          <button
+                            role="menuitem"
+                            key={align}
+                            aria-pressed={currentAlign() === align}
+                            onClick={() => applyBlockAlign(align)}
+                          >
+                            {blockAlignLabels[align]}
+                          </button>
+                        ))}
+                        <button
+                          role="menuitem"
+                          disabled={currentIndent() >= MAX_INDENT}
+                          onClick={() => adjustBlockIndent(1)}
+                        >
+                          增加缩进
+                        </button>
+                        <button
+                          role="menuitem"
+                          disabled={currentIndent() <= 0}
+                          onClick={() => adjustBlockIndent(-1)}
+                        >
+                          减少缩进
+                        </button>
+                      </>
+                    )}
                     <button
                       role="menuitem"
                       onClick={() => blockAction("duplicate")}
@@ -2724,6 +2789,42 @@ function EditorWorkspace({
                   };
                 };
                 const deleteBlock = () => blockAction("delete");
+                // P2-T029：textStyle（颜色/字号）。封闭色板 + 预设字号，不用
+                // 系统自由拾色器；未设置的属性由保存边界剥离，不会以 null 进
+                // KDoc。改一项时保留另一项当前值（PM 同类型 mark 会被替换）。
+                const textStyleNow = () =>
+                  editor.getAttributes("textStyle") as {
+                    color?: unknown;
+                    fontSize?: unknown;
+                  };
+                const currentTextColor = () => {
+                  const color = textStyleNow().color;
+                  return typeof color === "string" ? color : "";
+                };
+                const currentFontSize = () => {
+                  const size = textStyleNow().fontSize;
+                  return typeof size === "number" ? String(size) : "";
+                };
+                const applyTextStyle = (patch: {
+                  color?: string | null;
+                  fontSize?: number | null;
+                }) => {
+                  const current = textStyleNow();
+                  const next: Record<string, unknown> = {
+                    ...(typeof current.color === "string"
+                      ? { color: current.color }
+                      : {}),
+                    ...(typeof current.fontSize === "number"
+                      ? { fontSize: current.fontSize }
+                      : {}),
+                    ...patch,
+                  };
+                  for (const key of Object.keys(next))
+                    if (next[key] === null) delete next[key];
+                  if (Object.keys(next).length === 0)
+                    editor.chain().focus().unsetMark("textStyle").run();
+                  else editor.chain().focus().setMark("textStyle", next).run();
+                };
                 const textTools = (
                   <>
                     {(
@@ -2754,6 +2855,40 @@ function EditorWorkspace({
                     >
                       链接
                     </button>
+                    <select
+                      aria-label="文字颜色"
+                      className="editor-bubble-select"
+                      value={currentTextColor()}
+                      onChange={(e) =>
+                        applyTextStyle({ color: e.target.value || null })
+                      }
+                    >
+                      <option value="">默认颜色</option>
+                      {textColors.map((color) => (
+                        <option key={color.value} value={color.value}>
+                          {color.label}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="字号"
+                      className="editor-bubble-select"
+                      value={currentFontSize()}
+                      onChange={(e) =>
+                        applyTextStyle({
+                          fontSize: e.target.value
+                            ? Number(e.target.value)
+                            : null,
+                        })
+                      }
+                    >
+                      <option value="">默认字号</option>
+                      {fontSizeOptions.map((size) => (
+                        <option key={size} value={size}>
+                          {size}
+                        </option>
+                      ))}
+                    </select>
                     {editor.isActive("link") && (
                       <>
                         <span

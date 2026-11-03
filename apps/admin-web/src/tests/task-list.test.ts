@@ -10,6 +10,7 @@ import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { history, undo, redo } from "@tiptap/pm/history";
 import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
 import { createEditorExtensions } from "../editor/extensions.ts";
+import { MAX_INDENT, normalizeIndent } from "../editor/blockFormat.ts";
 import { toggleTaskItem } from "../editor/taskItem.ts";
 
 type AnyNode = {
@@ -239,7 +240,7 @@ test("TaskList: the real Tab shortcut sinks a task item and Shift-Tab lifts it b
   assert.equal(restored.child(0).childCount, 1, "the parent no longer nests");
 });
 
-test("TaskList: Tab keeps listItem priority for bullet items and stays inert outside lists", () => {
+test("TaskList: Tab keeps listItem priority for bullet items and indents plain paragraphs as the P2-T029 fallback", () => {
   const bullet = stateFor(bulletDoc());
   bullet.state = bullet.state.apply(
     bullet.state.tr.setSelection(textEnd(bullet.state, "li-b-p")),
@@ -260,11 +261,31 @@ test("TaskList: Tab keeps listItem priority for bullet items and stays inert out
     plain.state.tr.setSelection(textEnd(plain.state, "p-1")),
   );
   const plainRun = shortcutsFor(plain.state);
-  assert.equal(plainRun.shortcuts.Tab(), false);
+  // P2-T029：列表/表格分支之后的 Tab 兜底 = 段落缩进 +1 档（air-editor 语义）。
   assert.equal(
-    plainRun.applied.state.doc.childCount,
-    1,
-    "Tab outside lists changes nothing",
+    plainRun.shortcuts.Tab(),
+    true,
+    "Tab indents a plain paragraph after the list branches",
+  );
+  const indentOf = () => plainRun.applied.state.doc.child(0).attrs.indent;
+  assert.equal(indentOf(), 1, "one tier per Tab");
+  for (let i = 0; i < 5; i += 1) assert.equal(plainRun.shortcuts.Tab(), true);
+  assert.equal(indentOf(), MAX_INDENT, "increments clamp at six tiers");
+  // 触顶返回 false：Tab 回落到浏览器默认的焦点移动，键盘用户不会被永久困住；
+  // 文档零变化。
+  assert.equal(plainRun.shortcuts.Tab(), false, "Tab is inert at the max");
+  assert.equal(
+    indentOf(),
+    MAX_INDENT,
+    "clamped Tab never changes the document",
+  );
+  for (let i = 0; i < MAX_INDENT; i += 1)
+    assert.equal(plainRun.shortcuts["Shift-Tab"](), true);
+  assert.equal(normalizeIndent(indentOf()), 0, "Shift-Tab walks back to zero");
+  assert.equal(
+    plainRun.shortcuts["Shift-Tab"](),
+    false,
+    "Shift-Tab is inert at zero",
   );
 });
 

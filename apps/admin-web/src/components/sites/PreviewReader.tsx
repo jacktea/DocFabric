@@ -84,21 +84,23 @@ export function PreviewReader({
                 <code className="rounded bg-slate-100 px-1">{result}</code>
               );
             else if (mark.type === "highlight") result = <mark>{result}</mark>;
-            else if (
-              mark.type === "link" &&
-              previewSafeHref(mark.attrs?.href ?? "")
-            )
-              result = (
-                <a
-                  href={previewSafeHref(mark.attrs?.href ?? "")}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline"
-                  style={{ color: "var(--preview-link)" }}
-                >
-                  {result}
-                </a>
-              );
+            else if (mark.type === "link") {
+              // KDocMark 是 type 判别联合（P2-T029 增 textStyle），按 type
+              // 收窄后才能读 href；渲染行为不变（格式渲染属后续阶段）。
+              const href = previewSafeHref(mark.attrs?.href ?? "");
+              if (href)
+                result = (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline"
+                    style={{ color: "var(--preview-link)" }}
+                  >
+                    {result}
+                  </a>
+                );
+            }
           }
           break;
         }

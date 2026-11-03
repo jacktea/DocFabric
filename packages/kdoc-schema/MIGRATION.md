@@ -48,6 +48,26 @@ containers do not alias input containers; a caller can edit output without
 changing the source. Re-entry on valid current output is semantically idempotent.
 Preservation means JSON value equality, not original whitespace or object key order.
 
+## Additive V1 extensions (P2-T029)
+
+KDoc V1 was extended additively in Phase 2 without a version bump:
+`paragraph`/`heading` gained optional `align`/`indent` attributes and the
+`textStyle` mark (`color`, `fontSize`) was added to the closed mark set. This is
+still **version 1**: the envelope, every pre-existing node/attr/mark and every
+dispatch rule above are unchanged, so no source schema or transformation step
+exists and `migrate(v1 → current)` keeps copying the document as-is.
+
+- Documents authored before the extension (no `align`/`indent`, no `textStyle`)
+  remain valid and byte-equal through migration and re-entry.
+- The extension adds no defaults: a missing `align`/`indent` is not rewritten to
+  `left`/`0`, and an old document is never augmented with the new attributes.
+- New attributes/marks are preserved as ordinary JSON value equality; they are
+  not normalized, merged or reordered by the migration interface.
+- Consumers that only understand the pre-extension subset may still reject the
+  new data explicitly; they must not strip it silently. A future incompatible
+  change still requires a new version, an explicit source schema and shared
+  compatibility fixtures as described below.
+
 Current-schema errors retain P0-T005's JSON Pointer escaping (`~0`, `~1`) and
 deterministic total order: numeric tokens first by arbitrary-precision integer
 value; equal numbers by original token UTF-8 bytes; remaining tokens by UTF-8
@@ -58,8 +78,9 @@ bytes; shorter prefix first. No migration-specific alternative sorting exists.
 [23 shared cases](migration/cases.json) pin dispatch, exact status/messages/paths,
 current output equality and input purity on both ends. They cover rich current
 content, invalid envelopes/versions, future bodies and current unknown/duplicate
-structures. TS and Go additionally run migration over all 49 unchanged validator
-fixtures, including the three diagnostic compatibility regressions. Valid current
+structures. TS and Go additionally run migration over all 59 unchanged validator
+fixtures, including the three diagnostic compatibility regressions and the
+P2-T029 formatting cases. Valid current
 fixtures retain their full value; invalid current fixtures retain exact issues.
 The existing future-version validator fixture deliberately receives the migration
 interface's explicit `unsupported_version` error instead of a V1 const error.

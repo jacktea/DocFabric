@@ -55,6 +55,10 @@ const metadata = Object.fromEntries(
         content: Object.hasOwn(def.properties, "content"),
         emptyContent: def.properties.content?.minItems === 0,
         attrs: Object.hasOwn(def.properties, "attrs"),
+        // P2-T029: paragraph's attrs are optional (align/indent may both be
+        // absent); nodes whose schema requires the attrs key (codeBlock,
+        // heading, taskItem, …) must still emit `attrs: {}` when it is empty.
+        attrsRequired: (def.required ?? []).includes("attrs"),
       },
     ]),
 );

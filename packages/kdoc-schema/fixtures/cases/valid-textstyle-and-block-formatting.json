@@ -1,0 +1,108 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "fmt-centered",
+      "attrs": {
+        "align": "center",
+        "indent": 2
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "红色 20px 加粗",
+          "marks": [
+            {
+              "type": "textStyle",
+              "attrs": {
+                "color": "#B91C1C",
+                "fontSize": 20
+              }
+            },
+            {
+              "type": "bold"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "id": "fmt-color-only",
+      "content": [
+        {
+          "type": "text",
+          "text": "只设颜色",
+          "marks": [
+            {
+              "type": "textStyle",
+              "attrs": {
+                "color": "#1d4ed8"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "id": "fmt-size-only",
+      "content": [
+        {
+          "type": "text",
+          "text": "只设字号",
+          "marks": [
+            {
+              "type": "textStyle",
+              "attrs": {
+                "fontSize": 10
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "id": "fmt-heading",
+      "attrs": {
+        "level": 2,
+        "align": "justify",
+        "indent": 6
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "标题也可对齐缩进"
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "id": "fmt-heading-explicit-left",
+      "attrs": {
+        "level": 3,
+        "align": "left"
+      },
+      "content": []
+    },
+    {
+      "type": "paragraph",
+      "id": "fmt-legacy-no-attrs",
+      "content": [
+        {
+          "type": "text",
+          "text": "旧文档没有新 attrs 也合法",
+          "marks": [
+            {
+              "type": "italic"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

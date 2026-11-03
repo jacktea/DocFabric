@@ -1,0 +1,25 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "float-size",
+      "content": [
+        {
+          "type": "text",
+          "text": "小数字号",
+          "marks": [
+            {
+              "type": "textStyle",
+              "attrs": {
+                "fontSize": 15.5
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

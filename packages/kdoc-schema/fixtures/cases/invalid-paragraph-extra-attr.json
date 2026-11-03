@@ -1,0 +1,15 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "typo-attr",
+      "attrs": {
+        "alignement": "center"
+      },
+      "content": []
+    }
+  ]
+}

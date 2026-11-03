@@ -8113,6 +8113,126 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "p2-t029-create-formatted-document",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "document-format-0001"
+        },
+        "body": {
+          "locale": "en",
+          "title": "Formatted guide",
+          "audience": "Private",
+          "applicableProductVersionIds": [],
+          "membership": {
+            "collectionIds": [],
+            "primaryCollectionId": null
+          },
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "fmt-p1",
+                "attrs": {
+                  "align": "center",
+                  "indent": 2
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "强调文字",
+                    "marks": [
+                      {
+                        "type": "textStyle",
+                        "attrs": {
+                          "color": "#b91c1c",
+                          "fontSize": 20
+                        }
+                      },
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "id": "fmt-h1",
+                "attrs": {
+                  "level": 2,
+                  "align": "justify"
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "右对齐标题"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p2-t029-invalid-textstyle-color",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "document-format-0002"
+        },
+        "body": {
+          "locale": "en",
+          "title": "Bad color",
+          "audience": "Private",
+          "applicableProductVersionIds": [],
+          "membership": {
+            "collectionIds": [],
+            "primaryCollectionId": null
+          },
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "fmt-bad",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "非法色值",
+                    "marks": [
+                      {
+                        "type": "textStyle",
+                        "attrs": {
+                          "color": "#fff"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }
