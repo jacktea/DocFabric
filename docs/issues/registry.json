@@ -1086,11 +1086,11 @@
       "phase": 2,
       "epic": "P2-E08",
       "title": "P2-E07 遗留小修复（F4/F5/F6，零契约变更）",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-E07"],
-      "owner": null,
-      "review": "pending",
+      "owner": "ZCode (deepseek-v4.1-flash)",
+      "review": "self_review_passed",
       "path": "phase-2/P2-T032.md"
     },
     {
