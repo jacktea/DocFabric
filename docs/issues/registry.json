@@ -1062,11 +1062,11 @@
       "phase": 2,
       "epic": "P2-E08",
       "title": "图片显示契约扩展（width/height/align + 拖拽缩放）",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-E07"],
-      "owner": null,
-      "review": "pending",
+      "owner": "ZCode (GLM-5.3-Flash)",
+      "review": "self_review_passed",
       "path": "phase-2/P2-T030.md"
     },
     {

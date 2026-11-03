@@ -1,0 +1,226 @@
+[
+  {
+    "command": "git status --short --branch && git rev-parse HEAD && git log -3 --oneline",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "开工现场：分支 codex/editor-absorption-batch2、HEAD 6e3b072（P2-T030 交接提交）、仅 .zcode/ 未跟踪；P2-T029 关闭点 0bbb183 之上，未触碰已有提交"
+  },
+  {
+    "command": "node docs/issues/evidence/P2-T029-audit.mjs（开工准入）&& node scripts/api-codegen.mjs check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "双录入账：P2-T029 audit PASS（exit 0）、api-codegen check 0.26.0/90 operations exit 0；registry P2-T030 Planned/execution/owner null，依赖 P2-E07 Done"
+  },
+  {
+    "command": "编辑 packages/kdoc-schema/schema.json（image.attrs 增 width/height integer 1..2000 + align enum left/center/right）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "执行时定案落盘：上限 2000、单边合法、无 justify；assetId 仍唯一必填、additionalProperties:false 不变"
+  },
+  {
+    "command": "写入 8 个 fixture case 文件（valid-image-display-attrs + 7 反例）并登记 cases.json",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "59→67：1 合法组合（成对/单边/仅 align/旧形态/1px/2000px 混排）+ 7 反例（0/负/小数/字符串/2001/justify/radius）"
+  },
+  {
+    "command": "node scripts/kdoc-validator.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "KDoc fixture matrix: 67 entries consistent with cases.json（TS 侧一次通过）"
+  },
+  {
+    "command": "更新计数断言：scripts/kdoc-migration.test.mjs（59→67 ×2）与 backend/internal/kdoc/migration_test.go（59→67）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "两端计数同步；未放宽任何语义断言"
+  },
+  {
+    "command": "node scripts/kdoc-tiptap-codegen.mjs write && check && pnpm --filter @docfabric/kdoc-tiptap build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "validator.js 再生、check exact match；nodes.ts 元数据零变化（image attrs 本就是必填键）；dist 重建（gitignored）"
+  },
+  {
+    "command": "python3 整文件重写 api/fixtures/cases.json 追加 2 条用例（首版实现）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T030/000-api-fixtures-drift.txt",
+    "result": "真实失败：json.dump 数组换行风格与仓库不同，既有条目大面积重排（diff 310 insertions/64 deletions）；git checkout revert 后改手工文本插入，最终 diff 纯增量 98 行"
+  },
+  {
+    "command": "手工文本插入 api/fixtures/cases.json 两条 P2-T030 用例 + 编辑 api/openapi.yaml（0.26.0→0.27.0 + description）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "entries 279→281（invalid 91→92）；openapi.yaml 仅版本与 description 两处变更"
+  },
+  {
+    "command": "node scripts/api-codegen.mjs write && check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "0.27.0, 90 operations, Go interface / TS paths / manifest reproducible；schema.gen.go/api.gen.go/core-client/manifest 再生，Go 源码零修改"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH go vet ./internal/kdoc/ && go test ./internal/kdoc/",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric（仓库根，误用 cwd）",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": null,
+    "result": "真实失败：go 命令在仓库根运行，stat /DocFabric/internal/kdoc: directory not found；改 cwd=backend 后见下条"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH go test ./internal/kdoc/ && grep 内嵌 schema 新 attrs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "ok github.com/jacktea/DocFabric/backend/internal/kdoc 1.214s；内嵌 schema 含 width/height integer 1..2000 与 image align enum（无 justify）"
+  },
+  {
+    "command": "编辑器实现：extensions.ts（leaves.image 五 attrs + 保存边界剥 null）+ imageResize.ts（新，纯逻辑）+ imageNodeView.ts（attrs 渲染 + pointer 拖拽 + 角柄）+ DocumentEditor.tsx（工具栏/气泡对齐三值）+ editor.css + PreviewReader.tsx",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "拖拽结束一次性 setNodeMarkup（一个事务）；角柄仅可编辑+选中挂载；P2-T017/P2-T025 不变量保持"
+  },
+  {
+    "command": "npx tsc --noEmit（apps/admin-web）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric/apps/admin-web",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": null,
+    "result": "真实失败：气泡 attrsOf 返回类型缺 align 字段（TS2339）；补齐 attrsOf 后复跑 exit 0"
+  },
+  {
+    "command": "pnpm test（apps/admin-web）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric/apps/admin-web",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": null,
+    "result": "真实失败：image-display.test.ts 既有断言钉死 leaves.image=[assetId,altText]；按新契约更新为五 attrs 集合"
+  },
+  {
+    "command": "pnpm test（apps/admin-web，新增 image-resize.test.ts 后）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric/apps/admin-web",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": null,
+    "result": "真实失败：aspectRatioOf 初版接受非整数 attrs 对（480.5/100 → 4.805 ≠ 2）；实现改走 displaySizeOf 同一口径后复跑 exit 0，293/293（284+9）"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint（根）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": null,
+    "result": "真实失败 ×3：prettier 依次报 packages/kdoc-schema/README.md、PreviewReader.tsx/imageNodeView.ts/imageResize.ts、admin-editor-browser.mjs（python 补丁续行）；逐个 --write 后最终 exit 0（见 011-root-lint.log）"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T030/011-validate-contracts.log",
+    "result": "api-codegen check: 0.27.0, 90 operations；KDoc 67 条两端矩阵、Publication/Search/OpenAPI 联合校验全过"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm test（根）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T030/012-root-test.log",
+    "result": "Node + admin 293 + Go 全包（openapi-contract 断言更新为 281 cases / 92 invalid 后一次通过）"
+  },
+  {
+    "command": "kill -TERM 32143 && lsof -iTCP:8080（既定授权 recipe：截图前停本机后端）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "停止前 /healthz={\"status\":\"ok\"} 200、未认证 /api/v1/projects=401；进程为 ./bin/docfabric-server（无 go run 包装）；8080 空闲确认"
+  },
+  {
+    "command": "node scripts/admin-web-screenshots.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T030/001-screenshots.log",
+    "result": "真实失败：P2-T030 段 locator('[data-image-align=\"center\"]') strict mode 冲突——图片选中时工具栏与气泡同时挂载该属性；改用 [data-image-align-group]（仅工具栏）作用域定位"
+  },
+  {
+    "command": "node scripts/admin-web-screenshots.mjs（修复后）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T030/002-screenshots.log",
+    "result": "PASS：110 张截图 0 页面异常（107 + 新增 3 张 P2-T030-*）；真实指针拖拽写出精确夹紧 px、对齐三值生效且左=null 不落盘、保存经适配器/契约链、种子旧形态图不受影响、只读预览无角柄/无编辑入口"
+  },
+  {
+    "command": "git checkout -- P2-T022-review-full-text.png + python 重建 report.json（保留 HEAD 转义形式与历史 sizeBytes 基值，仅追加 3 条 P2-T030）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "P2-T022 重摄 PNG 恢复 HEAD 字节；report.json diff 纯增量 24 行（首版重建曾把重摄后的 sizeBytes 331760 写入，与恢复后的 PNG 331759 矛盾，回退为基值）；首次重建时发现运行产出的 UTF-8 形式会翻转 HEAD 的 \\uXXXX 转义（diff 288 行），改按 HEAD ensure_ascii 形式合并"
+  },
+  {
+    "command": "PGHOST=127.0.0.1 PGPORT=15432 PGUSER=docfabric_app … nohup ./bin/docfabric-server（deploy/README.md recipe）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "复启为新 PID 61702（一次成功）；/healthz={\"status\":\"ok\"} 200、未认证 /api/v1/projects=401，与停止前一致"
+  },
+  {
+    "command": "node docs/issues/evidence/logs/P2-T030/020-publication-smoke.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T030/020-publication-smoke.log",
+    "result": "真实失败 ×5：相对导入两次错层（ERR_MODULE_NOT_FOUND）；注入 image 缺快照 binding（reference block has no fixed binding）；binding 解析不到快照精确版本（asset binding does not resolve the exact snapshot version）；binding altText 空串非法（effective AltText must preserve override or snapshot default）——按既有 pin 的 (assetId, version, altText) 复用后转 PASS"
+  },
+  {
+    "command": "node docs/issues/evidence/logs/P2-T030/020-publication-smoke.mjs（修复后）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T030/020-publication-smoke.log",
+    "result": "PASS：original manifest valid；注入显示 attrs image（width/height/align + binding）后仍 valid——Publication V1 schema 未改，attrs 随 KDoc 整体进快照，binding 口径与显示 attrs 无关（顺带实证）"
+  },
+  {
+    "command": "最终复跑（最终代码）：PATH=… pnpm lint（011-root-lint.log）/ validate-contracts / 根 test（012）/ admin-web test（013，293/293）/ admin-web build（014）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T030/",
+    "result": "全部 exit 0"
+  },
+  {
+    "command": "node docs/issues/evidence/P2-T030-audit.mjs（关闭提交后运行）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T030/030-audit.log",
+    "result": "PASS：契约面确有变更 / version 仍 1 / image attrs 1..2000 + align 三值 / P2-T029 面未动 / 迁移边界 + 27 份 SQL 保护 / 67 条矩阵注册 / registry 关闭一致 / 截图纯增量且历史 sizeBytes 保持基值"
+  }
+]
