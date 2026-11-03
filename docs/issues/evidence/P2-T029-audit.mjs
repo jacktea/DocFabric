@@ -58,6 +58,7 @@ const owned = [
   "scripts/kdoc-migration.test.mjs",
   "scripts/kdoc-tiptap-codegen.mjs",
   "scripts/api-codegen.mjs",
+  "scripts/openapi-contract.test.mjs",
   "scripts/admin-editor-browser.mjs",
   "tools/codegen/manifest.json",
   // Editor + tests.
@@ -194,7 +195,7 @@ const embedded = fs.readFileSync(
   "utf8",
 );
 for (const needle of [
-  '"textStyle"',
+  '\\"textStyle\\"',
   '\\"color\\"',
   '\\"fontSize\\"',
   '\\"align\\"',
@@ -254,7 +255,10 @@ for (const file of screenshots) {
   );
   const existsAtBaseline = (() => {
     try {
-      execFileSync("git", ["cat-file", "-e", `${baseline}:${file}`], { cwd });
+      execFileSync("git", ["cat-file", "-e", `${baseline}:${file}`], {
+        cwd,
+        stdio: "ignore",
+      });
       return true;
     } catch {
       return false;

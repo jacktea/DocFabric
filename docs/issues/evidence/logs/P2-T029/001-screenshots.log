@@ -1,0 +1,59 @@
+Starting preview server on port 4173...
+Preview server ready at http://localhost:4173
+PASS: rich fixture real Tiptap serialization retains every block ID/type/attribute and exact references
+PASS: P2-T007 offline/reconnect/re-entry, block/line diff, copy, focus trap/Esc, cancelled discard and 1440/1024/768 responsiveness
+PASS: P2-T008 exact revision review diff, stats, expand line diff, approve, return with mandatory reason, 412 retention, responsive 768
+PASS: P2-T009 asset library, upload queue progress/retry, version replacement, editor asset picker, and 768 responsive
+PASS: P2-T010 snippet library, independent editor with freeze+approve, explicit consumer upgrade, and 768 responsive
+PASS: P2-T011 version registry create/duplicate-409/default switch, one-way status freeze, settings dirty/cancel/save and archive confirmation, and 768 responsive
+PASS: P2-T012 members & effective permissions — server-derived synthesis scopes, role matrix without a fifth role, last-administrator 409, direct grant acknowledgement, 768 responsive, and the space-tab contract alignment panel
+PASS: P2-T013 shared states, keyboard focus and responsive — drawer focus trap/Esc/restore, native dialog baseline, aria error link, no-results reset, 1024 inspector drawer, 768 nav drawer, and three-breakpoint overflow assertions
+PASS: P2-T014 project overview — frozen aggregation caliber with explicit not-open modules, exact pending reviews with keyboard activation, three-breakpoint overflow guard, and the shared unconnected error state
+PASS: P2-T015 documents UI — real-mode shared 401 state, connect dialog, honest unavailable calibers, keyboard saved-view activation, create through the formal operation, and three-breakpoint overflow guard
+PASS: P2-T016 asset previews — fixture grid/inspector/picker render real version bytes (seeded 1×1 honestly blank, uploaded 8×8 decodes), replacement follows v2, object URLs revoke after the last consumer unmounts, and the real-mode content read carries the Authorization header with image/placeholder/403 routing plus upload-to-picker immediacy
+PASS: P2-T017 editor inline images — seeded and picker-inserted image blocks render real version bytes via the editor-held assetService → Blob URL in fixture and route-mocked real modes, session display versions stay out of the wire KDoc (exactly id/assetId/altText), unknown/403 assets render honest placeholders with the re-pick toolbar entry (also immediately after a picker insert of a 403 asset), and save→reload→reconnect falls back to the explained latest-version caliber
+PASS: P2-T018 structure quick actions — the inspector's enter-editor and read-only-preview buttons navigate with the working caliber (demo=editor only in fixture mode, never in real mode; the clicked membership rides along as the Active Context), the mode=preview view renders the latest WorkingCopy read-only with save/submit/archive/autosave and the block handle hidden, the non-publication-snapshot banner and Esc/exit path present, P2-T017 image bytes keep rendering, and archived degradation stays unit-covered
+PASS: P2-T019 task list checkboxes — task lists render a real clickable checkbox (computed list-style none vs disc, checkbox only inside task items), click-toggle is instant and undoable (Ctrl+Z/Ctrl+Shift+Z), Enter splits and Tab/Shift-Tab sink/lift task items, the block menu duplicates/moves/deletes the task list block with fresh ids and preserved checked state, the pure checkbox toggle flows through the dirty/autosave gate into the wire KDoc (checked=true) and survives save→reopen, and the read-only preview keeps the checkbox inert with zero write side effects
+PASS: P2-T020 callout kinds — switching the kind dropdown updates data-kind and the computed border/background/icon immediately (no reselect, no reload), the quote keeps its own violet style and all five blocks are pairwise distinct in one screen, the snippet body preview renders the warning kind identically, and the read-only preview hides the kind switch while still rendering all four kinds with their offline SVG-mask icons
+Stopping preview server...
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: the block menu carries the baseline actions plus the two new ones
++ actual - expected
+
+  [
+    '转换为…',
++   '左对齐',
++   '居中',
++   '右对齐',
++   '两端对齐',
++   '增加缩进',
++   '减少缩进',
+    '复制块',
+    '上移',
+    '下移',
+    '复制块链接',
+    '删除块'
+
+    at editorScreenshots (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/admin-editor-browser.mjs:4349:12)
+    at runNextTicks (node:internal/process/task_queues:64:5)
+    at process.processImmediate (node:internal/timers:472:9)
+    at async file:///Users/xiaogang/github/jacktea/DocFabric/scripts/admin-web-screenshots.mjs:312:22 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [
+    '转换为…',    '左对齐',
+    '居中',       '右对齐',
+    '两端对齐',   '增加缩进',
+    '减少缩进',   '复制块',
+    '上移',       '下移',
+    '复制块链接', '删除块'
+  ],
+  expected: [ '转换为…', '复制块', '上移', '下移', '复制块链接', '删除块' ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.12.0
