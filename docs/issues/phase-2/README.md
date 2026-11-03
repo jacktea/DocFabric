@@ -77,6 +77,17 @@ Editor capability absorption from air-editor — batch 1, zero contract change (
 - [P2-T027 — 块拖拽排序](P2-T027.md)
 - [P2-T028 — 斜杠插入面板 + 上下文气泡菜单](P2-T028.md)
 
+## P2-E08
+
+Editor capability absorption from air-editor — batch 2, KDoc contract extensions (2026-11-03 prepared)
+
+P2-E07 留给第二批的 **KDoc 契约扩展**：文字颜色/字号/对齐/缩进（T029）、图片尺寸与对齐（T030）、表格合并/列宽/底色——单元格 display-only attrs 转正（T031），外加 P2-E07 自审遗留的三个 P3 小修复（T032，零契约变更）。每项契约扩展走全链路：`kdoc-schema/schema.json` + fixtures → kdoc-tiptap/api-codegen 再生（TS + Go）→ 共享 fixture 矩阵 → 编辑器注册与 UI → openapi 版本 bump → `validate-contracts`/`go test`。交接提示词：[P2-E08-next-session.md](../handoffs/P2-E08-next-session.md)。
+
+- [P2-T029 — 文字格式契约扩展](P2-T029.md)
+- [P2-T030 — 图片显示契约扩展](P2-T030.md)
+- [P2-T031 — 表格显示契约扩展](P2-T031.md)
+- [P2-T032 — P2-E07 遗留小修复](P2-T032.md)
+
 ## Exit
 
 [P2-EXIT](../GATES.md#p2-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。

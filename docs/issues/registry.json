@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-11-02",
+  "updated_at": "2026-11-03",
   "scope": "Phase 2 fast-forward merged and main pushed to f38fa437e92bf12bde30180accd355ad0681c6c8 with user authorization on 2026-10-23. Shared codex/phase-3-publishing: Phase 3 complete — P3-T001..P3-T014 all Done / self_review_passed (self-review, not independent review) and P3-EXIT judged Done / self_review_passed on 2026-10-30 at 28d59fb (three exit criteria Pass with live re-runs; evidence docs/issues/evidence/P3-EXIT.md). Phase 4 started on codex/phase-4-search (branched from ff59180): P4-T001 管理/读者搜索隔离契约 Done / self_review_passed (self-review, not independent review) as a contract-only delivery — ADR-030, packages/search-projection-schema (admin/reader document schemas, isolation manifest, 13 shared cases) and scripts/search-projection-contract.mjs wired into validate-contracts/test/lint; OpenAPI stays 0.24.0 / 89 operations / 57 paths, migrations 26 / 71 tables and events 31 sources / 40 operations unchanged. No index write, query API, consumer or page is delivered by P4-T001; those remain P4-T002..P4-T008. All Phase 3 and Phase 4 changes remain local; no push/merge/deploy.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
@@ -159,6 +159,13 @@
       "title": "Editor capability absorption from air-editor — batch 1, zero contract change (2026-11-02 user request)",
       "issue_ids": ["P2-T024", "P2-T025", "P2-T026", "P2-T027", "P2-T028"],
       "path": "phase-2/README.md#p2-e07"
+    },
+    {
+      "id": "P2-E08",
+      "phase": 2,
+      "title": "Editor capability absorption from air-editor — batch 2, KDoc contract extensions (2026-11-03 prepared)",
+      "issue_ids": ["P2-T029", "P2-T030", "P2-T031", "P2-T032"],
+      "path": "phase-2/README.md#p2-e08"
     },
     {
       "id": "P3-E01",
@@ -1037,6 +1044,54 @@
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T028.md"
+    },
+    {
+      "id": "P2-T029",
+      "phase": 2,
+      "epic": "P2-E08",
+      "title": "文字格式契约扩展（textStyle color/fontSize + align/indent）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P2-E07"],
+      "owner": null,
+      "review": "pending",
+      "path": "phase-2/P2-T029.md"
+    },
+    {
+      "id": "P2-T030",
+      "phase": 2,
+      "epic": "P2-E08",
+      "title": "图片显示契约扩展（width/height/align + 拖拽缩放）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P2-E07"],
+      "owner": null,
+      "review": "pending",
+      "path": "phase-2/P2-T030.md"
+    },
+    {
+      "id": "P2-T031",
+      "phase": 2,
+      "epic": "P2-E08",
+      "title": "表格显示契约扩展（colspan/rowspan/colwidth/backgroundColor）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P2-E07"],
+      "owner": null,
+      "review": "pending",
+      "path": "phase-2/P2-T031.md"
+    },
+    {
+      "id": "P2-T032",
+      "phase": 2,
+      "epic": "P2-E08",
+      "title": "P2-E07 遗留小修复（F4/F5/F6，零契约变更）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P2-E07"],
+      "owner": null,
+      "review": "pending",
+      "path": "phase-2/P2-T032.md"
     },
     {
       "id": "P3-T001",
