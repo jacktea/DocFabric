@@ -1,0 +1,282 @@
+[
+  {
+    "command": "git status --short --branch && git rev-parse HEAD && git log -5 --oneline",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "开工现场：分支 codex/editor-absorption-batch2、HEAD 8c96aff（P2-T031 交接提交）、仅 .zcode/ 未跟踪；P2-T030 关闭点 2a94bc4 之上，未触碰已有提交"
+  },
+  {
+    "command": "node docs/issues/evidence/P2-T030-audit.mjs（认领前开工准入）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "PASS（契约面确有变更 / version 仍 1 / image attrs 1..2000 + align 三值 / P2-T029 面未动 / 迁移边界 + 27 SQL / 67 条矩阵 / registry 关闭 / 截图纯增量）。交接预告的『恰失败于交接文档』未发生：T030 审计的 owned 白名单本就含 P2-T031-next-session.md，双录入账"
+  },
+  {
+    "command": "node scripts/api-codegen.mjs check（认领前开工准入）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "Codegen check: 0.27.0, 90 operations——开工基线契约面零漂移"
+  },
+  {
+    "command": "registry.json 认领登记：P2-T031 Planned→In Progress、owner null→ZCode (GLM-5.3-Flash)",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "基线 8c96aff；执行时定案清单在案（见证据定案表）"
+  },
+  {
+    "command": "schema.json：tableCell/tableHeader 增可选 attrs（colspan/rowspan 1..1000、colwidth 数组 1..2000×非空、backgroundColor 6 位 hex；节点 required 不加 attrs——旧表格无 attrs 键必须保持合法）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "两节点 attrs 全可选 + additionalProperties:false；执行时定案推翻交接『建议加 attrs』的方案并登记理由"
+  },
+  {
+    "command": "python3 批量写 12 个 invalid fixture + 手写 valid-table-display-attrs.json；cases.json 追加 13 条 manifest 条目（round-trip 先验证 HEAD 字节一致再写入）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "fixtures 67→80；首跑 12 条 MISMATCH（表格比图片多一层嵌套：table→row→cell 三段 content，路径 /content/0/content/0/content/0/attrs/...）→ 修正 manifest 后一致"
+  },
+  {
+    "command": "node scripts/kdoc-validator.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "Shared KDoc fixture matrix: 80 entries consistent with cases.json"
+  },
+  {
+    "command": "scripts/kdoc-migration.test.mjs 与 backend/internal/kdoc/migration_test.go 计数断言 67→80",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "两处计数同步；语义断言未放宽"
+  },
+  {
+    "command": "node scripts/kdoc-tiptap-codegen.mjs write && node scripts/kdoc-tiptap-codegen.mjs check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "generated → exact match；validator.js + nodes.ts 再生（tableCell/tableHeader attrs:true/attrsRequired:false），Adapter index.ts 零改动"
+  },
+  {
+    "command": "pnpm --filter @docfabric/kdoc-tiptap build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "dist 更新供 admin-web 测试/构建消费"
+  },
+  {
+    "command": "openapi.yaml 0.27.0→0.28.0 + info.description 续写 P2-T031 句",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "90 操作 / 58 路径不变，无新 HTTP 操作"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH node scripts/api-codegen.mjs write && ... check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "Codegen write/check: 0.28.0, 90 operations；schema.gen.go / api.gen.go / schema.gen.ts / manifest / replay 再生。交接预判『colwidth 的 array/minItems/items 需扩 Go 关键字子集』未发生：Go 解释器白名单已覆盖，零 Go 源码改动"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH go test ./internal/kdoc/（cwd=backend）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "首跑失败于嵌入 schema 未再生（预期时序：write 前先跑）；再生后 ok——80 条共享矩阵 TS/Go 两端逐条一致"
+  },
+  {
+    "command": "api/fixtures/cases.json 追加 2 条 createDocument 用例（手工文本插入，非整文件重写——T030 台账 000 号教训沿用）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "281→283（invalid 92→93）；git diff --stat 纯增量 160 行零删改"
+  },
+  {
+    "command": "scripts/openapi-contract.test.mjs 计数断言 281/92→283/93",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "标题与断言同步"
+  },
+  {
+    "command": "README.md（tableCell/tableHeader 行 + 新增『表格单元格显示 attrs』语义段 + 合并态 map 一致性边界 + 计数 80）与 MIGRATION.md（Additive V1 extensions 续写 P2-T031 + 修正陈旧计数 59→80）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "README『表格不接受任意 HTML 或 CSS』措辞更新（合并属性已合法）"
+  },
+  {
+    "command": "tableDisplay.ts（新增纯逻辑：isContractWidth/isResolvedColwidth/isUnsetOrPartialColwidth/clampDragWidth/cellWidthStyle/cellBackgroundStyle）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "renderHTML / PreviewReader / 保存边界 / 列宽拖拽共用同一组判定"
+  },
+  {
+    "command": "extensions.ts：displayOnlyCellAttrs 注释转正 + backgroundColor 加入单元格 attrs；renderHTML 增底色/列宽 inline style；保存边界扩展（colwidth 含 null/0 项按部分未定宽剥离）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "columnResizePlugin 注册在 tableEditingPlugin 之前（PM handleDOMEvents 按 someProp 顺序首 truthy 即停——否则 tableEditing 的普通单元格 mousedown 会挂 document 级选区拖拽与列宽拖拽并发）"
+  },
+  {
+    "command": "tableCommands.ts：mergeCells/splitCell 启用 + canMergeTableCells（多行选区不得横跨整表宽度——KDoc 每行 ≥1 格）/canSplitTableCells/setCellBackground/currentCellBackground",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "合并限制为执行时定案：2×2 全宽矩形合并被拒绝（PM 空行补格与 TableMap 重叠出阶梯结构，实测入账）"
+  },
+  {
+    "command": "tableColumnResize.ts（新增）：真实列边界手柄装饰 + pointerdown 委托 + 拖拽期 DOM 预览 / pointerup 一次事务写已解析 colwidth / pointercancel+Escape 还原",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "精确列宽以首个 span==1 格为准（确定性首见值）；其余跨列项保留既有已解析值、缺项用拖拽起点 DOM 实测取整填充"
+  },
+  {
+    "command": "DocumentEditor.tsx：TableActions 增合并/拆分按钮（can* 置灰）；表格气泡增『单元格背景色』封闭色板（8 色同 T029 组）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "色板仅挂气泡（工具栏不带），规避 T030 strict mode 双挂载教训"
+  },
+  {
+    "command": "editor.css 增手柄样式（td/th position:relative + 只读态 display:none 门闩）；PreviewReader.tsx 表格分支按同语义呈现 colspan/rowspan/colwidth/backgroundColor（防御性读取）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "判定复用 tableDisplay.ts 的 isResolvedColwidth"
+  },
+  {
+    "command": "table-display.test.ts（新增 15 条）+ 走查脚本 P2-T031 段（3 张 P2-T031-* 截图）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "实现期真实失败全量入账：CellSelection 锚点须是格 token 位（段落位-1）；map 值是格 token 位置（nodeAt/nodeDOM/findCell 三处差一 + posAtDOM 再减 1）；测试夹具非法几何（colspan2 行外加第三格）惊动 fixTables；normalize 守卫拒绝空事务"
+  },
+  {
+    "command": "独立 vite 探针复现列宽拖拽链（8089 dev server）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "定位两个关键缺陷：① Chromium 把兼容 mouse 事件坐标取整（pointerdown 716.5 → mousedown 716）而 pointer 事件保留小数 → dx=120.5 → round(452.5)=453——改为 pointerdown 委托后逐像素精确；② PM addColSpan 给合并新跨列填 0、fixTables freshColWidth 对无 colwidth 跨列格每事务重合成 [120,0]——appendTransaction 归一与 fixTables 互斥，定案撤掉归一、保存边界把含 null/0 都按部分未定宽剥离（探针脚本已删，过程入账）"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web build（多次）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T031/014-admin-web-build.log",
+    "result": "tsc 发现 commitDrag 残留 Transaction 类型注解（import 已随 normalize 撤除）；dist 重建后截图套件使用"
+  },
+  {
+    "command": "pnpm --filter @docfabric/admin-web test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T031/013-admin-web-test.log",
+    "result": "exit 0 — 308/308（293 → +15 table-display）"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T031/011-root-lint.log",
+    "result": "多跑 exit 1 入账：prettier 7 文件（新增 fixtures JSON 风格、README 新段、MIGRATION、走查脚本、tableColumnResize）；checkJs：window 自定义属性须 @type 标注、多行 @type cast 与逗号续行破坏 prettier 解析（定稿 @type {any} 单行）；逐个修复后 exit 0"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T031/011-validate-contracts.log",
+    "result": "exit 0；api-codegen check: 0.28.0, 90 operations；KDoc/Publication/Search/OpenAPI 联合矩阵全过"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm test（根）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T031/012-root-test.log",
+    "result": "exit 0：Node 77/77 + admin 308/308 + scripts 22/22 + Go 全包（internal/kdoc ok，80 条矩阵）"
+  },
+  {
+    "command": "8080 停复启（既定授权 recipe，第一次）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "SIGTERM PID 61702（./bin/docfabric-server）→ 8080 空闲（connection refused）；复启 PID 13890（PGPORT=15432 全量 env recipe）；前后 /healthz=200 且未认证 /api/v1/projects=401 一致"
+  },
+  {
+    "command": "node docs/issues/evidence/logs/P2-T031/020-publication-smoke.mjs（发布快照冒烟）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T031/020-publication-smoke.log",
+    "result": "PASS：original valid + 注入合并态/底色/列宽表格与旧形态表的 manifest valid——Publication V1 schema 未改；表格无素材引用无需 binding（T030 冒烟的 binding 口径不适用于表格）"
+  },
+  {
+    "command": "node scripts/admin-web-screenshots.mjs（第一轮，8080 已复启状态下）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T031/001-screenshots.log",
+    "result": "列宽断言 453 vs 452 失败（mouse/pointer 坐标精度）→ 探针定位（见上）→ 修复"
+  },
+  {
+    "command": "node scripts/admin-web-screenshots.mjs（多轮失败入账：colspan DOM 断言 / 拆分后手动保存按钮因 dirty 清空禁用 / window cast / 8080 未空闲致 P2-T013 段超时 / build 静默失败致 dist 陈旧）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T031/003-screenshots.log",
+    "result": "合并断言改结构观察（编辑期 DOM 不渲染 colspan，首行 td 数）；保存改 MutationObserver 记录『未保存→已保存』迁移序列作两次保存闭环；8080 空闲 + dist 新鲜后 exit 0 — 113 张截图 0 页面异常（110 + 新增 3 张 P2-T031-*）"
+  },
+  {
+    "command": "8080 停复启（既定授权 recipe，第二次：截图套件要求 8080 空闲）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "SIGTERM PID 13890 → 8080 空闲 → 截图 → 复启 PID 17687；前后 /healthz=200 且未认证 401 一致"
+  },
+  {
+    "command": "P2-T022 重摄 PNG 恢复 HEAD 字节 + report.json 以 HEAD ensure_ascii 形式纯增量合并（历史 sizeBytes 保持基值，新增仅 3 条 P2-T031 场景）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "136 条 = HEAD 133 + 3；drifted sizeBytes: []；P2-T022 PNG sha256 与 HEAD 一致"
+  }
+]
