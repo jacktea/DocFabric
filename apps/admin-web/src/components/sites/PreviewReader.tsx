@@ -218,16 +218,51 @@ export function PreviewReader({
                 {String(attrs.name ?? alt ?? "下载固定素材")}
               </a>
             ) : pin && resources[pin.assetId] ? (
-              <figure className="my-4">
-                <img
-                  className="max-w-full"
-                  src={resources[pin.assetId]}
-                  alt={alt}
-                />
-                {alt ? (
-                  <figcaption className="mt-2 text-xs">{alt}</figcaption>
-                ) : null}
-              </figure>
+              // P2-T030：发布快照携带的显示 attrs（width/height 整数 px、
+              // align left/center/right）在读者端按同样语义呈现；缺省保持
+              // 自适应。快照里的 attrs 已过 KDoc 校验，这里只做防御性读取。
+              (() => {
+                const px = (value: unknown): number | null =>
+                  typeof value === "number" &&
+                  Number.isInteger(value) &&
+                  value >= 1 &&
+                  value <= 2000
+                    ? value
+                    : null;
+                const width = px(attrs.width);
+                const height = px(attrs.height);
+                const align =
+                  attrs.align === "center" || attrs.align === "right"
+                    ? attrs.align
+                    : "left";
+                return (
+                  <figure
+                    className="my-4"
+                    style={align === "left" ? undefined : { textAlign: align }}
+                  >
+                    <img
+                      className="max-w-full"
+                      style={{
+                        ...(width !== null ? { width: `${width}px` } : {}),
+                        ...(height !== null ? { height: `${height}px` } : {}),
+                        ...(align === "center" || align === "right"
+                          ? {
+                              display: "block",
+                              marginLeft: "auto",
+                              marginRight:
+                                align === "center" ? "auto" : undefined,
+                            }
+                          : {}),
+                      }}
+                      src={resources[pin.assetId]}
+                      alt={alt}
+                    />
+                    {alt ? (
+                      <figcaption className="mt-2 text-xs">{alt}</figcaption>
+                    ) : null}
+                  </figure>
+                );
+              })()
             ) : (
               <p role="status">素材加载中或暂不可用</p>
             );

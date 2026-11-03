@@ -1,0 +1,17 @@
+P2-T030 api fixtures 首版写入方式的真实失败记录（2026-11-03）
+
+命令：python3 json.load + json.dump(ensure_ascii=False, indent=2) 整文件重写
+api/fixtures/cases.json 追加 2 条 P2-T030 用例。
+
+结果：功能上等价，但 Python 的数组换行风格与仓库既有格式不同，既有 279 条
+条目大面积字节重排（git diff --stat: 310 insertions, 64 deletions），
+违反"fixture 增量只动新增条目"的台账卫生要求。
+
+处置：git checkout -- api/fixtures/cases.json revert；改为在文件尾部以
+文本方式手工插入两条用例（与 T029 先例同方式），最终 diff 纯增量 98 行：
+
+    git diff --stat api/fixtures/cases.json
+    api/fixtures/cases.json | 98 +++++++++++++++
+    1 file changed, 98 insertions(+)
+
+教训：仓库 JSON fixture 的增量一律文本插入，不用脚本整文件重写。

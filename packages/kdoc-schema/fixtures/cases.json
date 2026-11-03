@@ -242,6 +242,87 @@
       ]
     },
     {
+      "file": "cases/valid-image-display-attrs.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/invalid-image-width-zero.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/width",
+          "code": "schema",
+          "message": "must be >= 1"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-image-width-negative.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/width",
+          "code": "schema",
+          "message": "must be >= 1"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-image-width-float.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/width",
+          "code": "schema",
+          "message": "must be integer"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-image-width-string.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/width",
+          "code": "schema",
+          "message": "must be integer"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-image-height-range.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/height",
+          "code": "schema",
+          "message": "must be <= 2000"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-image-align-value.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/align",
+          "code": "schema",
+          "message": "must be one of the allowed values"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-image-display-extra-property.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/radius",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
+    },
+    {
       "file": "cases/invalid-inline-at-block-position.json",
       "expect": "invalid",
       "issues": [

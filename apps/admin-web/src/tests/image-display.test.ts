@@ -1,7 +1,8 @@
 // P2-T017 编辑器图片显示期解析的单元测试：显示版本记录（会话口径、
 // assetId 绑定）、resolveImageDisplay 的状态机（pinned/latest、AltText
 // 三语义、404/403/网络/非图片占位、共享 store 去重）、以及 KDoc 往返
-// 与 schema 守卫（image 只持久化 id/assetId/altText，src/version 判错）。
+// 与 schema 守卫（image 持久化 id/assetId/altText 与 P2-T030 显示 attrs
+// width/height/align；src/version 等越界属性判错）。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
@@ -318,8 +319,14 @@ test("ImageDisplay: concurrent/duplicate reads of one immutable version hit the 
   assetPreviews.reset();
 });
 
-test("ImageDisplay: editor schema keeps image attributes exactly id/assetId/altText and only image gets a NodeView", () => {
-  assert.deepEqual(leaves.image, ["assetId", "altText"]);
+test("ImageDisplay: editor schema keeps image attributes exactly id/assetId/altText + display attrs and only image gets a NodeView", () => {
+  assert.deepEqual(leaves.image, [
+    "assetId",
+    "altText",
+    "width",
+    "height",
+    "align",
+  ]);
   type LeafConfig = {
     addAttributes?: () => Record<string, unknown>;
     addNodeView?: unknown;
@@ -332,6 +339,9 @@ test("ImageDisplay: editor schema keeps image attributes exactly id/assetId/altT
     "id",
     "assetId",
     "altText",
+    "width",
+    "height",
+    "align",
   ]);
   assert.equal(plainConfig.addNodeView, undefined);
 

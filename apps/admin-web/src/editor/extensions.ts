@@ -51,9 +51,9 @@ export const textColors = [
   { value: "#0f766e", label: "青" },
 ] as const;
 export const fontSizeOptions = [12, 14, 16, 20, 24, 28, 32] as const;
-/** KDoc 叶子引用节点的精确属性；image 只允许 id/assetId/altText。 */
+/** KDoc 叶子引用节点的精确属性；image 另允许 P2-T030 显示 attrs。 */
 export const leaves: Record<string, string[]> = {
-  image: ["assetId", "altText"],
+  image: ["assetId", "altText", "width", "height", "align"],
   attachment: ["assetId"],
   snippetRef: ["snippetId", "revision"],
   documentRef: ["documentId", "blockId"],
@@ -396,17 +396,23 @@ export const createEditorExtensions = (
         selectable: true,
         addAttributes: () => attrs(["id", ...properties], { id: null }),
         // P2-T017：仅 image 挂显示期 NodeView（真实字节/诚实占位）；文档
-        // JSON 仍只含 id/assetId/altText，NodeView 不改变序列化形状。
+        // JSON 仍只含 id/assetId/altText 与 P2-T030 显示 attrs，NodeView 不
+        // 改变序列化形状。
         ...(name === "image" && imageDisplay
           ? {
-              // P2-T025：NodeView 另需 view.editable 判定只读态点击预览。
+              // P2-T025：NodeView 另需 view.editable 判定只读态点击预览；
+              // P2-T030：拖拽缩放经 getPos + view.dispatch 一次性回写 attrs。
               addNodeView:
                 () =>
                 (props: {
                   node: ProseMirrorNode;
                   view: { editable: boolean };
+                  getPos?: () => number | undefined;
                 }) =>
-                  new ImageNodeView(props, imageDisplay),
+                  new ImageNodeView(
+                    props as ConstructorParameters<typeof ImageNodeView>[0],
+                    imageDisplay,
+                  ),
             }
           : {}),
         ...(name === "attachment" && attachmentDisplay
@@ -633,6 +639,16 @@ const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
       attrs.indent === 0
     )
       delete attrs.indent;
+    value.attrs = attrs;
+  }
+  if (value.type === "image" && value.attrs) {
+    // P2-T030：编辑器用 null/undefined 表示"左对齐/未设置尺寸"（撤销显示
+    // 格式时 setNodeMarkup 写入 null）。KDoc 缺省语义即省略，null/undefined
+    // 一律剥掉；其余值不做静默修正——非法值原样交给适配器 fail-closed，
+    // 编辑器 schema 永不单方面放宽合同。
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    for (const key of ["width", "height", "align"] as const)
+      if (attrs[key] === null || attrs[key] === undefined) delete attrs[key];
     value.attrs = attrs;
   }
   return value;

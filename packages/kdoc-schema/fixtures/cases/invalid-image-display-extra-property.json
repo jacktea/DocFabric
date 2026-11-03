@@ -1,0 +1,12 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "image",
+      "id": "img-display-extra",
+      "attrs": { "assetId": "ast-dashboard", "radius": 8 }
+    }
+  ]
+}

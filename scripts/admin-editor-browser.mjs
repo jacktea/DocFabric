@@ -5479,6 +5479,221 @@ export async function editorScreenshots(baseUrl, outputDir) {
     console.log(
       "PASS: P2-T029 text formatting — the bubble writes closed-palette color and preset font size into the textStyle mark, the block menu applies align/indent to paragraphs and headings (defaults omitted), Tab/Shift-Tab fall back to indent after the list branches, a legacy paragraph stays style-free, the formatted draft saves through the adapter/schema chain, and the read-only preview hides the editing affordances (fixture preview re-seeds the WorkingCopy, so formatting retention in preview is not observable here - recorded honestly)",
     );
+    // ------------------------------------------------------------------
+    // P2-T030: image display attrs (width/height/align) + drag-resize — the
+    // KDoc contract extension driven through the real UI: picker insert keeps
+    // legacy shape (no attrs, no inline size), selecting the node mounts the
+    // corner handle, a trusted pointer drag writes exact px attrs in ONE
+    // transaction, the toolbar/bubble align trio highlights the current value
+    // (default = left), the resized+aligned draft saves through the
+    // adapter/schema chain, the seeded legacy image renders untouched, and the
+    // read-only preview shows no editing affordances at all.
+    // ------------------------------------------------------------------
+    await page.goto(url("empty"));
+    await page.reload();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    // 上一段（P2-T029）保存后继续编辑过，reload 会呈现恢复缓存横幅；
+    // recoveryPending 时编辑器 disabled。丢弃缓存换干净起点（既定口径）。
+    const t030Discard = page.getByRole("button", {
+      name: "丢弃缓存并重新加载",
+    });
+    if ((await t030Discard.count()) > 0) {
+      page.once("dialog", (dialog) => dialog.accept());
+      await t030Discard.click();
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
+    // 插入图片引用（素材选择器，P2-T017 同款）：插入的节点不带任何显示
+    // attrs —— img 无内联尺寸/对齐样式（向后兼容的缺省渲染）。
+    await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+    await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
+    const t030Picker = page.getByRole("dialog", { name: "从项目素材库插入" });
+    await t030Picker.waitFor();
+    await t030Picker
+      .locator('img[data-asset-preview-state="image"]')
+      .first()
+      .waitFor({ timeout: 10000 });
+    await t030Picker.getByRole("button", { name: /插入图片/ }).click();
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('.tiptap [data-image-pinned="true"]')
+          .length === 1,
+      undefined,
+      { timeout: 10000 },
+    );
+    const t030Block = page.locator('.tiptap [data-image-pinned="true"]');
+    const t030Img = t030Block.locator('img[data-image-display-state="image"]');
+    await t030Img.waitFor({ timeout: 10000 });
+    assert.equal(
+      await t030Img.evaluate((el) => el.style.width),
+      "",
+      "a freshly inserted image without display attrs keeps the default adaptive rendering",
+    );
+    assert.equal(
+      await t030Img.evaluate((el) => el.style.marginLeft),
+      "",
+      "without align the img keeps the default left placement",
+    );
+    // 选中 → 角柄出现（只在可编辑 + 选中时挂载）。
+    await t030Img.click();
+    const t030Handle = t030Block.locator('[data-image-resize-handle="se"]');
+    await t030Handle.waitFor();
+    // 真实 pointer 拖拽：宽度 +240px，锁宽高比（种子 PNG 固有比例为 1）。
+    const t030HandleBox = await t030Handle.boundingBox();
+    const t030ImgBox = await t030Img.boundingBox();
+    assert.ok(t030HandleBox && t030ImgBox, "handle and img are measurable");
+    await page.mouse.move(
+      t030HandleBox.x + t030HandleBox.width / 2,
+      t030HandleBox.y + t030HandleBox.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      t030HandleBox.x + t030HandleBox.width / 2 + 240,
+      t030HandleBox.y + t030HandleBox.height / 2 + 8,
+      { steps: 12 },
+    );
+    await page.mouse.up();
+    const t030ExpectedWidth = Math.min(
+      2000,
+      Math.max(40, Math.round(t030ImgBox.width + 240)),
+    );
+    assert.equal(
+      await t030Img.evaluate((el) => el.style.width),
+      `${t030ExpectedWidth}px`,
+      "the drag writes the exact clamped px width into the node attrs",
+    );
+    assert.equal(
+      await t030Img.evaluate((el) => el.style.height),
+      `${t030ExpectedWidth}px`,
+      "the aspect ratio lock derives the height from the seeded square bytes",
+    );
+    // 对齐三值（顶部工具栏）：居中 → 右 → 回到左（左=null，永不落盘）。
+    await page
+      .locator('[data-image-align-group] [data-image-align="center"]')
+      .click();
+    assert.equal(
+      await t030Img.evaluate((el) => el.style.marginLeft),
+      "auto",
+      "center alignment uses the margin auto rendering",
+    );
+    assert.equal(
+      await t030Block
+        .locator(".image-block-body")
+        .evaluate((el) => el.style.textAlign),
+      "center",
+      "the block body carries the align for inline content",
+    );
+    await shot(
+      "t030-align-center",
+      "P2-T030 拖拽缩放后角柄与精确 px 尺寸；工具栏居中（margin auto + 块体 text-align）",
+      "P2-T030-",
+    );
+    await page
+      .locator('[data-image-align-group] [data-image-align="right"]')
+      .click();
+    assert.equal(
+      await t030Img.evaluate((el) => el.style.marginLeft),
+      "auto",
+      "right alignment keeps the auto left margin",
+    );
+    assert.equal(
+      await t030Img.evaluate((el) => el.style.marginRight),
+      "",
+      "right alignment clears the right margin",
+    );
+    await page
+      .locator('[data-image-align-group] [data-image-align="left"]')
+      .click();
+    assert.equal(
+      await t030Img.evaluate((el) => el.style.marginLeft),
+      "",
+      "returning to left clears the inline margins (null → stripped at save)",
+    );
+    // 气泡对齐三值存在且"左"按缺省高亮（当前值可见）。
+    const t030Bubble = page.locator('[data-bubble-context="image"]');
+    await t030Bubble.waitFor();
+    assert.equal(
+      await t030Bubble
+        .locator('[data-image-align="left"]')
+        .getAttribute("aria-pressed"),
+      "true",
+      "the bubble highlights left as the current (default) alignment",
+    );
+    // 保存：拖拽 px + 对齐撤销（null）经适配器 + schema 全链成功。
+    await page.getByRole("button", { name: "保存草稿", exact: true }).click();
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-testid="save-status"]')?.textContent ===
+        "已保存",
+    );
+    assert.equal(
+      await page.locator('[role="alert"]').count(),
+      0,
+      "the resized/aligned draft passes the adapter/schema chain with no banner",
+    );
+    await shot(
+      "t030-drag-resize",
+      "P2-T030 真实指针拖拽缩放：角柄 + 一次事务写入精确 px attrs，保存通过适配器/契约链",
+      "P2-T030-",
+    );
+    // 旧形态种子图（doc-1 的 editor-asset-img）：重开后仍按缺省渲染，
+    // 不带任何新 attrs 的内联样式。
+    await page.goto(
+      `${baseUrl}/#/project/airplm/documents?documentId=doc-1&demo=editor`,
+    );
+    await page.reload();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    const t030LegacyDiscard = page.getByRole("button", {
+      name: "丢弃缓存并重新加载",
+    });
+    if ((await t030LegacyDiscard.count()) > 0) {
+      page.once("dialog", (dialog) => dialog.accept());
+      await t030LegacyDiscard.click();
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
+    const t030LegacyImg = page.locator(
+      '.tiptap [data-block-id="editor-asset-img"] img[data-image-display-state="image"]',
+    );
+    await t030LegacyImg.waitFor({ timeout: 15000 });
+    assert.equal(
+      await t030LegacyImg.evaluate((el) => el.style.width),
+      "",
+      "a reopened legacy image without display attrs renders adaptively",
+    );
+    // 只读预览：无角柄/气泡/保存（fixture 预览按种子重载，attrs 保持不可
+    // 观察是既定口径；只断言只读语义，attrs 渲染由单测与保存实证覆盖）。
+    await page.evaluate(() => {
+      window.location.hash = `${window.location.hash}&mode=preview`;
+    });
+    await page.getByText("退出预览").first().waitFor();
+    assert.equal(
+      await page.locator(".tiptap").getAttribute("contenteditable"),
+      "false",
+      "the preview is not editable",
+    );
+    assert.equal(
+      await page.locator("[data-image-resize-handle]").count(),
+      0,
+      "no resize handle in the read-only preview",
+    );
+    assert.equal(
+      await page.locator(".editor-bubble").count(),
+      0,
+      "no image bubble in the read-only preview",
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "保存草稿", exact: true }).count(),
+      0,
+      "save is hidden in the preview",
+    );
+    await shot(
+      "t030-read-only-no-handles",
+      "P2-T030 只读预览：角柄/气泡/保存全部缺席（只读语义）",
+      "P2-T030-",
+    );
+    await page.keyboard.press("Escape");
+    console.log(
+      "PASS: P2-T030 image display attrs — the picker insert keeps the legacy shape, a trusted pointer drag writes exact clamped px attrs in one transaction with the aspect ratio locked, the toolbar/bubble align trio applies center/right/left (left stays null and is stripped at save) with the current value highlighted, the resized draft saves through the adapter/schema chain, the seeded legacy image renders untouched after reopen, and the read-only preview exposes no resize handle or editing affordances (fixture preview re-seeds the WorkingCopy, so attr retention across reopen is covered by the unit round trip instead - recorded honestly)",
+    );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(
       `PASS: editor browser interactions and ${results.length} screenshots; no page exceptions`,

@@ -264,6 +264,7 @@
    Authorization header). Unreachable assets render honest placeholders. */
 .tiptap .image-block {
   padding: 10px 12px;
+  position: relative;
 }
 .tiptap .image-block .image-block-meta {
   display: flex;
@@ -307,6 +308,24 @@
 .image-block-selected {
   outline: 2px solid #5945d4;
   outline-offset: 2px;
+}
+/* P2-T030: drag-resize corner handle — mounted by the NodeView only while the
+   image node is selected in an editable view; read-only never gets one. */
+.tiptap .image-block .image-resize-handle {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: #5945d4;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.tiptap .image-block:not(.image-block-selected) .image-resize-handle {
+  display: none;
 }
 /* Floating block handle: one pair of buttons that follows the hovered or
    focused top-level block and aligns with its first line of text. */

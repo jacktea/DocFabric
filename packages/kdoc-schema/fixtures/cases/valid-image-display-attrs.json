@@ -1,0 +1,43 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "img-display-intro",
+      "content": [{ "type": "text", "text": "带显示属性的图片：" }]
+    },
+    {
+      "type": "image",
+      "id": "img-display-full",
+      "attrs": {
+        "assetId": "ast-dashboard",
+        "altText": "产品仪表盘",
+        "width": 480,
+        "height": 320,
+        "align": "center"
+      }
+    },
+    {
+      "type": "image",
+      "id": "img-display-single-side",
+      "attrs": { "assetId": "ast-dashboard", "width": 640 }
+    },
+    {
+      "type": "image",
+      "id": "img-display-align-only",
+      "attrs": { "assetId": "ast-dashboard", "align": "right" }
+    },
+    {
+      "type": "image",
+      "id": "img-display-legacy",
+      "attrs": { "assetId": "ast-dashboard", "altText": "旧形态图片" }
+    },
+    {
+      "type": "image",
+      "id": "img-display-boundary-1px",
+      "attrs": { "assetId": "ast-dashboard", "width": 1, "height": 2000 }
+    }
+  ]
+}

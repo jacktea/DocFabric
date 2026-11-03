@@ -1,0 +1,214 @@
+// P2-T030 图片显示 attrs（width/height/align + 拖拽缩放）的单元测试：
+// 纯逻辑（对齐枚举/缺省语义、尺寸夹紧、宽高比来源、拖拽一步的产出）、
+// 唯一保存边界的 null 剥离、Adapter 往返（新 attrs 无损、旧文档不变）
+// 与 fail-closed（合同外取值经生成校验器拒绝）。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+import {
+  IMAGE_MAX_PX,
+  IMAGE_MIN_PX,
+  aspectRatioOf,
+  clampImageSize,
+  displaySizeOf,
+  imageAlignAttr,
+  imageAlignLabels,
+  imageAlignOf,
+  imageAligns,
+  resizeFromDrag,
+} from "../editor/imageResize.ts";
+import { toKdocInput } from "../editor/extensions.ts";
+
+test("ImageResize: align enum is the closed left/center/right with left as the default", () => {
+  assert.deepEqual([...imageAligns], ["left", "center", "right"]);
+  // 缺省/未知/非法值回落 left（justify 不是 image 的合法对齐）。
+  assert.equal(imageAlignOf(undefined), "left");
+  assert.equal(imageAlignOf(null), "left");
+  assert.equal(imageAlignOf("justify"), "left");
+  assert.equal(imageAlignOf("middle"), "left");
+  assert.equal(imageAlignOf(3), "left");
+  assert.equal(imageAlignOf("center"), "center");
+  assert.equal(imageAlignOf("right"), "right");
+  // 三档都有界面文案；"左对齐"是缺省语义的标签。
+  assert.deepEqual(Object.keys(imageAlignLabels).sort(), [
+    "center",
+    "left",
+    "right",
+  ]);
+});
+
+test("ImageResize: left serializes to null so the save boundary omits it", () => {
+  assert.equal(imageAlignAttr("left"), null);
+  assert.equal(imageAlignAttr("center"), "center");
+  assert.equal(imageAlignAttr("right"), "right");
+});
+
+test("ImageResize: drag values clamp into the editor interval as integers", () => {
+  assert.equal(clampImageSize(10), IMAGE_MIN_PX);
+  assert.equal(clampImageSize(-5), IMAGE_MIN_PX);
+  assert.equal(clampImageSize(3000), IMAGE_MAX_PX);
+  assert.equal(clampImageSize(480.4), 480);
+  assert.equal(clampImageSize(480.6), 481);
+  assert.equal(clampImageSize(Number.NaN), IMAGE_MIN_PX);
+  assert.equal(clampImageSize(640), 640);
+});
+
+test("ImageResize: aspect ratio prefers the attrs pair, then the loaded img, else null", () => {
+  assert.equal(aspectRatioOf({ width: 480, height: 320 }, null), 1.5);
+  assert.equal(aspectRatioOf({ width: 480, height: 320 }, null), 1.5);
+  // 单边 attrs 不构成比例来源。
+  assert.equal(aspectRatioOf({ width: 480 }, null), null);
+  // 已加载 img 的固有尺寸兜底。
+  const natural = { complete: true, naturalWidth: 1200, naturalHeight: 600 };
+  assert.equal(aspectRatioOf({}, natural), 2);
+  // attrs 成对值优先于固有尺寸。
+  assert.equal(aspectRatioOf({ width: 400, height: 200 }, natural), 2);
+  // 未加载完成时不猜。
+  assert.equal(aspectRatioOf({}, { ...natural, complete: false }), null);
+  assert.equal(aspectRatioOf({}, null), null);
+  // 非法 attrs 值（0/负/浮点）不作为比例。
+  assert.equal(aspectRatioOf({ width: 0, height: 100 }, null), null);
+  assert.equal(aspectRatioOf({ width: 480.5, height: 100 }, natural), 2);
+});
+
+test("ImageResize: one drag step locks the ratio and clamps both dimensions", () => {
+  // 480×320（比例 1.5）向右拖 120 → 600×400。
+  assert.deepEqual(resizeFromDrag(480, 120, 1.5), {
+    width: 600,
+    height: 400,
+  });
+  // 负位移同样锁比例。
+  assert.deepEqual(resizeFromDrag(480, -160, 1.5), { width: 320, height: 213 });
+  // 比例未知（单边 attrs、img 未加载）只调宽。
+  assert.deepEqual(resizeFromDrag(480, 40, null), { width: 520, height: null });
+  // 夹紧同时作用于两维：比例下限触底不再变形。
+  const floor = resizeFromDrag(60, -1000, 1.5);
+  assert.equal(floor.width, IMAGE_MIN_PX);
+  assert.equal(floor.height, IMAGE_MIN_PX);
+  const ceiling = resizeFromDrag(1990, 1000, 1);
+  assert.equal(ceiling.width, IMAGE_MAX_PX);
+  assert.equal(ceiling.height, IMAGE_MAX_PX);
+});
+
+test("ImageResize: rendering honors exactly the contract-valid integer sizes", () => {
+  assert.deepEqual(displaySizeOf({ width: 480, height: 320 }), {
+    width: 480,
+    height: 320,
+  });
+  // 合同/渲染双重拒绝：0、负数、小数、字符串、越界。
+  assert.deepEqual(displaySizeOf({ width: 0 }), { width: null, height: null });
+  assert.deepEqual(displaySizeOf({ width: -120 }), {
+    width: null,
+    height: null,
+  });
+  assert.deepEqual(displaySizeOf({ width: 512.5 }), {
+    width: null,
+    height: null,
+  });
+  assert.deepEqual(displaySizeOf({ width: "480px" }), {
+    width: null,
+    height: null,
+  });
+  assert.deepEqual(displaySizeOf({ height: 2001 }), {
+    width: null,
+    height: null,
+  });
+});
+
+test("ImageResize: save boundary strips null display attrs and keeps real values", () => {
+  // 编辑器撤销显示格式后 attrs 里是 null：不落盘，旧文档不凭空获得 attrs。
+  const stripped = toKdocInput({
+    type: "doc",
+    content: [
+      {
+        type: "image",
+        attrs: {
+          id: "img1",
+          assetId: "ast-a",
+          altText: "x",
+          width: null,
+          height: undefined,
+          align: null,
+        },
+      },
+    ],
+  }) as { content: { attrs?: Record<string, unknown> }[] };
+  assert.deepEqual(stripped.content[0].attrs, {
+    id: "img1",
+    assetId: "ast-a",
+    altText: "x",
+  });
+  // 合法值原样保留（不做静默修正；非法值由适配器 fail-closed）。
+  const kept = toKdocInput({
+    type: "doc",
+    content: [
+      {
+        type: "image",
+        attrs: { id: "img2", assetId: "ast-a", width: 480, align: "center" },
+      },
+    ],
+  }) as { content: { attrs?: Record<string, unknown> }[] };
+  assert.deepEqual(kept.content[0].attrs, {
+    id: "img2",
+    assetId: "ast-a",
+    width: 480,
+    align: "center",
+  });
+});
+
+test("ImageResize: KDoc round trip preserves display attrs byte-equal and keeps legacy images unchanged", () => {
+  const kdoc = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "image",
+        id: "img-display",
+        attrs: {
+          assetId: "ast-dashboard",
+          altText: "仪表盘",
+          width: 480,
+          height: 320,
+          align: "center",
+        },
+      },
+      {
+        type: "image",
+        id: "img-single-side",
+        attrs: { assetId: "ast-dashboard", width: 640 },
+      },
+      {
+        type: "image",
+        id: "img-legacy",
+        attrs: { assetId: "ast-dashboard", altText: "旧形态" },
+      },
+    ],
+  };
+  const toTiptap = kdocToTiptap(kdoc);
+  assert.ok(toTiptap.ok);
+  if (!toTiptap.ok) return;
+  const back = tiptapToKdoc(toTiptap.value);
+  assert.ok(back.ok);
+  if (!back.ok) return;
+  assert.deepEqual(back.value, kdoc);
+});
+
+test("ImageResize: the adapter fails closed on out-of-contract display attrs", () => {
+  for (const attrs of [
+    { assetId: "ast-a", width: 0 },
+    { assetId: "ast-a", width: -120 },
+    { assetId: "ast-a", width: 512.5 },
+    { assetId: "ast-a", width: "480px" },
+    { assetId: "ast-a", height: 2001 },
+    { assetId: "ast-a", align: "justify" },
+    { assetId: "ast-a", align: "up" },
+    { assetId: "ast-a", radius: 8 },
+  ]) {
+    const result = tiptapToKdoc({
+      type: "doc",
+      content: [{ type: "image", attrs: { id: "img-bad", ...attrs } }],
+    });
+    assert.equal(result.ok, false, JSON.stringify(attrs));
+  }
+});

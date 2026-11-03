@@ -2754,6 +2754,15 @@ export interface components {
       attrs: {
         assetId: components["schemas"]["KDoc_id"];
         altText?: string;
+        /** @description Display width in whole CSS px (1..2000); presentation-only. */
+        width?: number;
+        /** @description Display height in whole CSS px (1..2000); presentation-only. */
+        height?: number;
+        /**
+         * @description Horizontal placement inside the image block; absent means left.
+         * @enum {unknown}
+         */
+        align?: "left" | "center" | "right";
       };
     };
     KDoc_attachment: {

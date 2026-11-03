@@ -4,14 +4,24 @@
 // 或诚实占位；素材不可达（404/403/网络/非图片）时说明原因、不破版、
 // 不渲染破图，节点保持可选中以经既有 contextual toolbar 重选素材。
 // 不测量自身 DOM（浮动层测量在 React 侧且已有 isConnected 守卫）；
-// 文档 JSON 只含 id/assetId/altText，版本记录留在会话级 Map 中。
+// 文档 JSON 只含 id/assetId/altText 与 P2-T030 显示 attrs
+// （width/height/align——渲染取 attrs，拖拽结束一次性 setNodeMarkup，
+// undo 一步），版本记录留在会话级 Map 中。
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type { Transaction } from "@tiptap/pm/state";
 import { assetPreviews } from "../components/assets/assetPreview.ts";
 import {
   resolveImageDisplay,
   type ImageDisplayRef,
   type ImageDisplayState,
 } from "./imageDisplay.ts";
+import {
+  aspectRatioOf,
+  clampImageSize,
+  displaySizeOf,
+  imageAlignOf,
+  resizeFromDrag,
+} from "./imageResize.ts";
 
 type PlaceholderReason = Extract<
   ImageDisplayState,
@@ -31,19 +41,33 @@ export class ImageNodeView {
   private ref: ImageDisplayRef;
   private view: {
     editable: boolean;
+    state?: { tr: Transaction };
+    dispatch?: (tr: Transaction) => void;
   };
+  /** P2-T030：Tiptap NodeView props.getPos——拖拽结束回写 attrs 用。 */
+  private getPos: (() => number | undefined) | undefined;
   private generation = 0;
   /** 当前持有的共享 objectURL 引用（(assetId, version) 缓存键）。 */
   private acquiredKey: string | null = null;
   private body: HTMLElement;
   private meta: HTMLElement;
+  private handle: HTMLSpanElement | null = null;
 
   constructor(
-    props: { node: ProseMirrorNode; view: { editable: boolean } },
+    props: {
+      node: ProseMirrorNode;
+      view: {
+        editable: boolean;
+        state?: { tr: Transaction };
+        dispatch?: (tr: Transaction) => void;
+      };
+      getPos?: () => number | undefined;
+    },
     ref: ImageDisplayRef,
   ) {
     this.node = props.node;
     this.view = props.view;
+    this.getPos = props.getPos;
     this.ref = ref;
     this.dom = document.createElement("div");
     this.dom.className = "reference-block image-block";
@@ -94,6 +118,111 @@ export class ImageNodeView {
           ? "AltText 显式空（装饰图片）"
           : `AltText（覆写）"${altText}"`;
     this.meta.append(label, caliber, alt);
+  }
+
+  /**
+   * P2-T030：按 attrs 渲染显示口径。width/height 以整数 px 写在 img（缺省
+   * 保持自适应/最大宽度行为）；align 缺省 = left 即当前行为——img 是
+   * display:block，居中/右置用 margin auto 表达（不产生文本环绕），占位
+   * 等 inline 内容另经块体 text-align 保持一致。
+   */
+  private applyDisplayAttrs() {
+    const attrs = this.node.attrs as { width?: unknown; height?: unknown };
+    const { width, height } = displaySizeOf(attrs);
+    const align = imageAlignOf(this.node.attrs.align);
+    this.body.style.textAlign = align === "left" ? "" : align;
+    const img = this.body.querySelector<HTMLImageElement>(
+      "img.image-block-img",
+    );
+    if (img) {
+      img.style.width = width !== null ? `${width}px` : "";
+      img.style.height = height !== null ? `${height}px` : "";
+      img.style.marginLeft =
+        align === "center" || align === "right" ? "auto" : "";
+      img.style.marginRight = align === "center" ? "auto" : "";
+    }
+  }
+
+  /** 只在可编辑 + 选中时挂缩放角柄；只读态从不出现。 */
+  private mountHandle() {
+    if (!this.view.editable || this.handle) return;
+    const handle = document.createElement("span");
+    handle.className = "image-resize-handle";
+    handle.setAttribute("data-image-resize-handle", "se");
+    handle.setAttribute("role", "presentation");
+    handle.title = "拖拽调整显示尺寸（锁定宽高比）";
+    handle.addEventListener("pointerdown", this.onResizeStart);
+    this.dom.append(handle);
+    this.handle = handle;
+  }
+
+  private removeHandle() {
+    if (this.handle) {
+      this.handle.removeEventListener("pointerdown", this.onResizeStart);
+      this.handle.remove();
+      this.handle = null;
+    }
+  }
+
+  /**
+   * 手写 pointer 拖拽（无新依赖）：拖拽期间只做 DOM 预览（不进历史），
+   * pointerup 一次性 setNodeMarkup 写回 attrs——一个事务即 undo 一步。
+   * 宽度跟随水平位移，宽高比可定时高度按比例取整；夹紧到编辑器区间。
+   */
+  private onResizeStart = (event: PointerEvent) => {
+    if (!this.view.editable || event.button !== 0) return;
+    const pos = this.getPos?.();
+    if (pos === undefined || pos === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const img = this.body.querySelector<HTMLImageElement>(
+      "img.image-block-img",
+    );
+    const rect = img?.getBoundingClientRect();
+    const attrs = this.node.attrs as { width?: unknown };
+    const startWidth =
+      rect?.width ?? displaySizeOf(attrs).width ?? clampImageSize(320);
+    const ratio = aspectRatioOf(attrs, img ?? null);
+    const startX = event.clientX;
+    let preview: { width: number; height: number | null } | null = null;
+    const onMove = (moveEvent: PointerEvent) => {
+      preview = resizeFromDrag(startWidth, moveEvent.clientX - startX, ratio);
+      if (img) {
+        img.style.width = `${preview.width}px`;
+        if (preview.height !== null) img.style.height = `${preview.height}px`;
+      }
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointercancel", onCancel);
+      if (preview) this.commitResize(pos, preview);
+    };
+    const onCancel = () => {
+      window.removeEventListener("pointermove", onMove);
+      // 取消即丢弃预览；applyDisplayAttrs 在下一次 update 时恢复 attrs 口径。
+      window.removeEventListener("pointerup", onUp);
+      this.applyDisplayAttrs();
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp, { once: true });
+    window.addEventListener("pointercancel", onCancel, { once: true });
+  };
+
+  /** 拖拽结束的一次性写回；无 view.state/dispatch（离线单测）时零副作用。 */
+  private commitResize(
+    pos: number,
+    next: { width: number; height: number | null },
+  ) {
+    const dispatch = this.view.dispatch;
+    const state = this.view.state;
+    if (!dispatch || !state) return;
+    dispatch(
+      state.tr.setNodeMarkup(pos, undefined, {
+        ...this.node.attrs,
+        width: next.width,
+        ...(next.height !== null ? { height: next.height } : {}),
+      }),
+    );
   }
 
   private releaseAcquired() {
@@ -156,6 +285,7 @@ export class ImageNodeView {
         }
       });
       this.body.append(img);
+      this.applyDisplayAttrs();
       return;
     }
     const placeholder = document.createElement("span");
@@ -207,6 +337,14 @@ export class ImageNodeView {
     this.node = node;
     const next = node.attrs as Record<string, unknown>;
     this.renderMeta();
+    // P2-T030：显示 attrs（width/height/align）变化只重渲染，不重新解析字节。
+    if (
+      prev.width !== next.width ||
+      prev.height !== next.height ||
+      prev.align !== next.align
+    ) {
+      this.applyDisplayAttrs();
+    }
     if (
       prev.assetId !== next.assetId ||
       prev.altText !== next.altText ||
@@ -221,10 +359,12 @@ export class ImageNodeView {
 
   selectNode() {
     this.dom.classList.add("image-block-selected");
+    this.mountHandle();
   }
 
   deselectNode() {
     this.dom.classList.remove("image-block-selected");
+    this.removeHandle();
   }
 
   ignoreMutation() {
@@ -234,6 +374,7 @@ export class ImageNodeView {
 
   destroy() {
     this.generation += 1;
+    this.removeHandle();
     this.releaseAcquired();
   }
 }

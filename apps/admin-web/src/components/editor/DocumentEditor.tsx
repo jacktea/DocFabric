@@ -61,6 +61,13 @@ import {
 } from "../../editor/blockFormat.ts";
 import { createImageDisplayRef } from "../../editor/imageDisplay.ts";
 import {
+  imageAlignAttr,
+  imageAlignLabels,
+  imageAlignOf,
+  imageAligns,
+  type ImageAlign,
+} from "../../editor/imageResize.ts";
+import {
   createAttachmentDisplayRef,
   downloadAssetContent,
 } from "../../editor/attachmentDisplay.ts";
@@ -2382,6 +2389,45 @@ function EditorWorkspace({
                     >
                       更换素材
                     </button>
+                    {(() => {
+                      // P2-T030：对齐三值（缺省 = 左，界面按当前值高亮；
+                      // "左"写 null 由保存边界剥掉，永不落盘 align:"left"）。
+                      const current = imageAlignOf(
+                        editor.getAttributes("image").align,
+                      );
+                      return (
+                        <span
+                          className="flex items-center space-x-1"
+                          data-image-align-group=""
+                        >
+                          {imageAligns.map((align: ImageAlign) => (
+                            <button
+                              key={align}
+                              type="button"
+                              title={`图片${imageAlignLabels[align]}`}
+                              aria-pressed={current === align}
+                              data-image-align={align}
+                              className={`text-xs cursor-pointer ${
+                                current === align
+                                  ? "font-semibold text-indigo-600"
+                                  : "text-slate-500 hover:text-slate-700"
+                              }`}
+                              onClick={() =>
+                                editor.commands.updateAttributes("image", {
+                                  align: imageAlignAttr(align),
+                                })
+                              }
+                            >
+                              {align === "left"
+                                ? "左"
+                                : align === "center"
+                                  ? "中"
+                                  : "右"}
+                            </button>
+                          ))}
+                        </span>
+                      );
+                    })()}
                     <label className="text-slate-600 ml-1">
                       AltText:{" "}
                       <input
@@ -2786,6 +2832,8 @@ function EditorWorkspace({
                     id: node?.attrs?.id,
                     assetId: node?.attrs?.assetId,
                     altText: node?.attrs?.altText,
+                    // P2-T030：image 显示 attrs（bubble 对齐三值读取）。
+                    align: node?.attrs?.align,
                   };
                 };
                 const deleteBlock = () => blockAction("delete");
@@ -3001,6 +3049,31 @@ function EditorWorkspace({
                             >
                               下载
                             </button>
+                            {(() => {
+                              // P2-T030：气泡对齐三值，缺省高亮"左"；写回
+                              // 走 updateAttributes，"左"为 null（不落盘）。
+                              const current = imageAlignOf(attrs.align);
+                              return imageAligns.map((align: ImageAlign) => (
+                                <button
+                                  key={align}
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  aria-pressed={current === align}
+                                  data-image-align={align}
+                                  title={`图片${imageAlignLabels[align]}`}
+                                  onClick={() =>
+                                    editor.commands.updateAttributes("image", {
+                                      align: imageAlignAttr(align),
+                                    })
+                                  }
+                                >
+                                  {align === "left"
+                                    ? "左对齐"
+                                    : align === "center"
+                                      ? "居中"
+                                      : "右对齐"}
+                                </button>
+                              ));
+                            })()}
                             <button
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={deleteBlock}

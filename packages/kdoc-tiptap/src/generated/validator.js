@@ -250,6 +250,25 @@ const schema31 = {
           properties: {
             assetId: { $ref: "#/$defs/id" },
             altText: { type: "string" },
+            width: {
+              type: "integer",
+              minimum: 1,
+              maximum: 2000,
+              description:
+                "Display width in whole CSS px (1..2000); presentation-only.",
+            },
+            height: {
+              type: "integer",
+              minimum: 1,
+              maximum: 2000,
+              description:
+                "Display height in whole CSS px (1..2000); presentation-only.",
+            },
+            align: {
+              enum: ["left", "center", "right"],
+              description:
+                "Horizontal placement inside the image block; absent means left.",
+            },
           },
           required: ["assetId"],
           additionalProperties: false,
@@ -5228,6 +5247,25 @@ const schema68 = {
       properties: {
         assetId: { $ref: "#/$defs/id" },
         altText: { type: "string" },
+        width: {
+          type: "integer",
+          minimum: 1,
+          maximum: 2000,
+          description:
+            "Display width in whole CSS px (1..2000); presentation-only.",
+        },
+        height: {
+          type: "integer",
+          minimum: 1,
+          maximum: 2000,
+          description:
+            "Display height in whole CSS px (1..2000); presentation-only.",
+        },
+        align: {
+          enum: ["left", "center", "right"],
+          description:
+            "Horizontal placement inside the image block; absent means left.",
+        },
       },
       required: ["assetId"],
       additionalProperties: false,
@@ -5391,7 +5429,15 @@ function validate44(
           errors++;
         }
         for (const key1 of Object.keys(data2)) {
-          if (!(key1 === "assetId" || key1 === "altText")) {
+          if (
+            !(
+              key1 === "assetId" ||
+              key1 === "altText" ||
+              key1 === "width" ||
+              key1 === "height" ||
+              key1 === "align"
+            )
+          ) {
             const err8 = {
               instancePath: instancePath + "/attrs",
               schemaPath: "#/properties/attrs/additionalProperties",
@@ -5461,8 +5507,142 @@ function validate44(
             errors++;
           }
         }
+        if (data2.width !== undefined && func0.call(data2, "width")) {
+          let data5 = data2.width;
+          if (
+            !(
+              typeof data5 == "number" &&
+              !(data5 % 1) &&
+              !isNaN(data5) &&
+              isFinite(data5)
+            )
+          ) {
+            const err12 = {
+              instancePath: instancePath + "/attrs/width",
+              schemaPath: "#/properties/attrs/properties/width/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err12];
+            } else {
+              vErrors.push(err12);
+            }
+            errors++;
+          }
+          if (typeof data5 == "number" && isFinite(data5)) {
+            if (data5 > 2000 || isNaN(data5)) {
+              const err13 = {
+                instancePath: instancePath + "/attrs/width",
+                schemaPath: "#/properties/attrs/properties/width/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 2000 },
+                message: "must be <= 2000",
+              };
+              if (vErrors === null) {
+                vErrors = [err13];
+              } else {
+                vErrors.push(err13);
+              }
+              errors++;
+            }
+            if (data5 < 1 || isNaN(data5)) {
+              const err14 = {
+                instancePath: instancePath + "/attrs/width",
+                schemaPath: "#/properties/attrs/properties/width/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err14];
+              } else {
+                vErrors.push(err14);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data2.height !== undefined && func0.call(data2, "height")) {
+          let data6 = data2.height;
+          if (
+            !(
+              typeof data6 == "number" &&
+              !(data6 % 1) &&
+              !isNaN(data6) &&
+              isFinite(data6)
+            )
+          ) {
+            const err15 = {
+              instancePath: instancePath + "/attrs/height",
+              schemaPath: "#/properties/attrs/properties/height/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err15];
+            } else {
+              vErrors.push(err15);
+            }
+            errors++;
+          }
+          if (typeof data6 == "number" && isFinite(data6)) {
+            if (data6 > 2000 || isNaN(data6)) {
+              const err16 = {
+                instancePath: instancePath + "/attrs/height",
+                schemaPath: "#/properties/attrs/properties/height/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 2000 },
+                message: "must be <= 2000",
+              };
+              if (vErrors === null) {
+                vErrors = [err16];
+              } else {
+                vErrors.push(err16);
+              }
+              errors++;
+            }
+            if (data6 < 1 || isNaN(data6)) {
+              const err17 = {
+                instancePath: instancePath + "/attrs/height",
+                schemaPath: "#/properties/attrs/properties/height/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err17];
+              } else {
+                vErrors.push(err17);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data2.align !== undefined && func0.call(data2, "align")) {
+          let data7 = data2.align;
+          if (!(data7 === "left" || data7 === "center" || data7 === "right")) {
+            const err18 = {
+              instancePath: instancePath + "/attrs/align",
+              schemaPath: "#/properties/attrs/properties/align/enum",
+              keyword: "enum",
+              params: {
+                allowedValues: schema68.properties.attrs.properties.align.enum,
+              },
+              message: "must be equal to one of the allowed values",
+            };
+            if (vErrors === null) {
+              vErrors = [err18];
+            } else {
+              vErrors.push(err18);
+            }
+            errors++;
+          }
+        }
       } else {
-        const err12 = {
+        const err19 = {
           instancePath: instancePath + "/attrs",
           schemaPath: "#/properties/attrs/type",
           keyword: "type",
@@ -5470,15 +5650,15 @@ function validate44(
           message: "must be object",
         };
         if (vErrors === null) {
-          vErrors = [err12];
+          vErrors = [err19];
         } else {
-          vErrors.push(err12);
+          vErrors.push(err19);
         }
         errors++;
       }
     }
   } else {
-    const err13 = {
+    const err20 = {
       instancePath,
       schemaPath: "#/type",
       keyword: "type",
@@ -5486,9 +5666,9 @@ function validate44(
       message: "must be object",
     };
     if (vErrors === null) {
-      vErrors = [err13];
+      vErrors = [err20];
     } else {
-      vErrors.push(err13);
+      vErrors.push(err20);
     }
     errors++;
   }

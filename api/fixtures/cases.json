@@ -8233,6 +8233,104 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "p2-t030-image-display-create-document",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "document-image-display-0001"
+        },
+        "body": {
+          "locale": "en",
+          "title": "Image display guide",
+          "audience": "Private",
+          "applicableProductVersionIds": [],
+          "membership": {
+            "collectionIds": [],
+            "primaryCollectionId": null
+          },
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "image",
+                "id": "img-display-full",
+                "attrs": {
+                  "assetId": "ast-dashboard",
+                  "altText": "产品仪表盘",
+                  "width": 480,
+                  "height": 320,
+                  "align": "center"
+                }
+              },
+              {
+                "type": "image",
+                "id": "img-display-single-side",
+                "attrs": {
+                  "assetId": "ast-dashboard",
+                  "width": 640
+                }
+              },
+              {
+                "type": "image",
+                "id": "img-display-legacy",
+                "attrs": {
+                  "assetId": "ast-dashboard",
+                  "altText": "旧形态图片"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p2-t030-invalid-image-display-attrs",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "document-image-display-0002"
+        },
+        "body": {
+          "locale": "en",
+          "title": "Bad image display",
+          "audience": "Private",
+          "applicableProductVersionIds": [],
+          "membership": {
+            "collectionIds": [],
+            "primaryCollectionId": null
+          },
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "image",
+                "id": "img-display-bad",
+                "attrs": {
+                  "assetId": "ast-dashboard",
+                  "width": 0,
+                  "align": "justify"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

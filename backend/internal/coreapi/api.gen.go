@@ -3237,10 +3237,18 @@ type KDocId = string
 // KDocImage defines model for KDoc_image.
 type KDocImage struct {
 	Attrs struct {
-		AltText *string `json:"altText,omitempty"`
+		// Align Horizontal placement inside the image block; absent means left.
+		Align   interface{} `json:"align,omitempty"`
+		AltText *string     `json:"altText,omitempty"`
 
 		// AssetId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
 		AssetId KDocId `json:"assetId"`
+
+		// Height Display height in whole CSS px (1..2000); presentation-only.
+		Height *int `json:"height,omitempty"`
+
+		// Width Display width in whole CSS px (1..2000); presentation-only.
+		Width *int `json:"width,omitempty"`
 	} `json:"attrs"`
 
 	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
