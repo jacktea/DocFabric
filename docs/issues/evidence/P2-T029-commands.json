@@ -1,0 +1,210 @@
+[
+  {
+    "command": "git status --short --branch && git rev-parse HEAD && git log -3 --oneline",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "开工现场：分支 codex/editor-absorption-batch2、HEAD d61bb9d（P2-T029 交接提交）、仅 .zcode/ 未跟踪；未触碰 P2-T032 已关闭提交"
+  },
+  {
+    "command": "node docs/issues/evidence/P2-T032-audit.mjs（开工准入）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T029/000-preclaim-P2-T032-audit.log",
+    "result": "恰失败于 docs/issues/handoffs/P2-T029-next-session.md 落在 P2-T032 owned 白名单外；交接明示的预期漂移（与 P2-E07 audit 先例同口径），不阻塞本项"
+  },
+  {
+    "command": "node scripts/kdoc-validator.test.mjs（schema+fixtures 改动后首跑）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "8/8 通过；'Go validator reproduces every TS verdict and issue exactly' 断言通过（10 条新 fixture 两端一致）。输出保留在会话中，未落日志文件"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH go test ./internal/kdoc/（cwd = backend）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": null,
+    "result": "首跑失败：migration_test.go 的 fixture 数量断言仍为 49 条（validator fixture inventory changed）。更新为 59 后复跑 ok"
+  },
+  {
+    "command": "node scripts/kdoc-tiptap-codegen.mjs write && node scripts/kdoc-tiptap-codegen.mjs check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "再生 validator.js/nodes.ts（含 attrsRequired 元数据）后 check 精确匹配：'30-node metadata: exact match'"
+  },
+  {
+    "command": "node scripts/api-codegen.mjs write && node scripts/api-codegen.mjs check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "OpenAPI 0.26.0，90 操作，Go interface / TS paths / manifest 可复现；schema.gen.go 内嵌扩展后的 KDoc（运行时仍为同一封闭关键字子集，Go 源码无需改动）"
+  },
+  {
+    "command": "pnpm --filter @docfabric/kdoc-tiptap build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": null,
+    "result": "首跑失败：根节点 spec 字面量缺 attrsRequired（TS2339）。补 {attrsRequired:false} 后 exit 0；dist 供 admin-web 测试/构建消费"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": null,
+    "result": "首跑失败：PreviewReader 读 mark.attrs.href 被 KDocMark 联合类型挡住（TS2339×2）+ text-format.test.ts marks 隐式 any。改为 type 判别联合并在 link 分支收窄、补显式类型后 exit 0"
+  },
+  {
+    "command": "pnpm --filter @docfabric/admin-web test（首跑）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": null,
+    "result": "283/284：TaskList 'Tab outside lists changes nothing' 断言与 P2-T029 Tab 缩进兜底冲突。按交接要求（Tab 缩进兜底列表分支之后）重写该用例：列表优先不变 + 段落逐档缩进 + 6 档触顶返回 false（焦点可离开）+ Shift-Tab 回零"
+  },
+  {
+    "command": "pnpm --filter @docfabric/admin-web test（最终）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T029/015-admin-web-test.log",
+    "result": "284/284 通过（276 → +8：text-format 8 条）"
+  },
+  {
+    "command": "pnpm --filter @docfabric/admin-web lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T029/016-admin-web-lint.log",
+    "result": "prettier + tsc --noEmit 全过"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web build（最终）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T029/017-admin-web-build.log",
+    "result": "tsc && vite build 成功（截图前重建 dist）"
+  },
+  {
+    "command": "node scripts/admin-web-screenshots.mjs（第 1 轮）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T029/001-screenshots.log",
+    "result": "P2-T021 历史断言按旧块菜单六项写死，P2-T029 新增对齐/缩进后失配。按新菜单更新为 12 项（分组标签非 menuitem）"
+  },
+  {
+    "command": "node scripts/admin-web-screenshots.mjs（第 2 轮）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T029/002-screenshots.log",
+    "result": "P2-T029 段等待气泡超时：上一段保存后继续编辑留下恢复缓存，reload 后 recoveryPending 使编辑器 disabled。按 P2-T021 先例在段首丢弃缓存（确认对话）"
+  },
+  {
+    "command": "node scripts/admin-web-screenshots.mjs（第 3 轮）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T029/003-screenshots.log",
+    "result": "颜色断言失败：浏览器把 #b91c1c 序列化为 rgb(185, 28, 28)。改为 computed style 断言（KDoc 字面 hex 由 fixture/单测钉住）"
+  },
+  {
+    "command": "node scripts/admin-web-screenshots.mjs（第 4 轮）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T029/004-screenshots.log",
+    "result": "对齐/缩进 style 为空：PM 的 DOMOutputSpec 只接受 CSS 字符串，style 对象被 cssText 赋值成 [object Object]。产品代码改为构建 CSS 字符串（实测 text-align/margin-left 生效）"
+  },
+  {
+    "command": "node scripts/admin-web-screenshots.mjs（第 5 轮）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T029/005-screenshots.log",
+    "result": "编辑器页没有'只读预览'按钮（入口在空间结构页）。改为按路由契约给 hash 追加 mode=preview；随后预览内格式断言失败——fixture 预览按种子重载 WorkingCopy"
+  },
+  {
+    "command": "node scripts/admin-web-screenshots.mjs（最终）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T029/006-screenshots.log",
+    "result": "107 张截图 0 页面异常（104 + 新增 P2-T029 三张）；全部历史旅程 PASS；P2-T022 两张重摄后 git checkout 恢复 HEAD 字节、report.json 历史 sizeBytes 保持基值；report.json 纯增量 3 条"
+  },
+  {
+    "command": "后台本机后端停止/复启（既定授权 recipe）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": null,
+    "result": "截图前 SIGTERM 停止 go run 包装（PID 92053）与二进制（PID 92059），8080 空闲；截图后按 PGPORT=15432 全量 env recipe 启动 backend/bin/docfabric-server；前后 /healthz=200、未认证 /api/v1/projects=401 一致"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint（首跑）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T029/010-root-lint.log",
+    "result": "prettier 报告 api/fixtures/cases.json、packages/kdoc-schema/README.md 格式不符；prettier --write 后复跑见下条"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint（最终）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T029/011-root-lint.log",
+    "result": "全过：prettier + tsc + KDoc 静态校验 + gofmt + go vet（Go 1.25.5; Node 24.12.0; pnpm 10.27.0; TypeScript 5.9.3）"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T029/012-validate-contracts.log",
+    "result": "全过：KDoc 59 条矩阵两端一致、Publication/Search 契约、OpenAPI 0.26.0 / 90 操作 / 279 cases、kdoc-tiptap 与 api codegen 精确复现"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm test（首跑）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P2-T029/013-root-test.log",
+    "result": "openapi-contract.test.mjs 计数断言仍为 277 cases / 90 invalid；新增 2 条 API fixture 后更新为 279 / 91（未放宽语义断言）"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm test（最终）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T029/014-root-test.log",
+    "result": "全过：Node 77（脚本矩阵，含 TS/Go KDoc 一致性与 migration 59 条）、admin-web 284/284、Go 全包"
+  },
+  {
+    "command": "发布快照冒烟：createPublicationValidator 验证注入格式的 airplm/normal.json",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T029/020-publication-smoke.log",
+    "result": "原始 manifest valid；把 textStyle(color+fontSize)+paragraph align/indent+heading align/indent 注入正文后仍 valid —— Publication V1 schema 未改，attrs 随 KDoc 自然通过"
+  },
+  {
+    "command": "node docs/issues/evidence/P2-T029-audit.mjs（关闭提交后）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-03",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P2-T029/030-audit.log",
+    "result": "PASS：契约面确有变更（schema/fixtures/生成物/openapi 0.26.0）、version 仍 1、迁移边界与 27 份 SQL 逐字节不变、59 条矩阵登记、registry 关闭、截图纯增量"
+  }
+]

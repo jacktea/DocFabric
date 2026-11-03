@@ -1050,11 +1050,11 @@
       "phase": 2,
       "epic": "P2-E08",
       "title": "文字格式契约扩展（textStyle color/fontSize + align/indent）",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-E07"],
-      "owner": null,
-      "review": "pending",
+      "owner": "ZCode (deepseek-v4.1-flash)",
+      "review": "self_review_passed",
       "path": "phase-2/P2-T029.md"
     },
     {
