@@ -1,0 +1,198 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "tbl-display-intro",
+      "content": [{ "type": "text", "text": "带合并/列宽/底色属性的表格：" }]
+    },
+    {
+      "type": "table",
+      "id": "tbl-display-legacy",
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "tbl-display-legacy-r1",
+          "content": [
+            {
+              "type": "tableHeader",
+              "id": "tbl-display-legacy-h1",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-display-legacy-h1-p",
+                  "content": []
+                }
+              ]
+            },
+            {
+              "type": "tableHeader",
+              "id": "tbl-display-legacy-h2",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-display-legacy-h2-p",
+                  "content": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "tableRow",
+          "id": "tbl-display-legacy-r2",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "tbl-display-legacy-c1",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-display-legacy-c1-p",
+                  "content": []
+                }
+              ]
+            },
+            {
+              "type": "tableCell",
+              "id": "tbl-display-legacy-c2",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-display-legacy-c2-p",
+                  "content": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "id": "tbl-display-merged",
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "tbl-display-merged-r1",
+          "content": [
+            {
+              "type": "tableHeader",
+              "id": "tbl-display-merged-h1",
+              "attrs": { "colspan": 2 },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-display-merged-h1-p",
+                  "content": [{ "type": "text", "text": "合并表头" }]
+                }
+              ]
+            },
+            {
+              "type": "tableHeader",
+              "id": "tbl-display-merged-h2",
+              "attrs": { "backgroundColor": "#fef3c7" },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-display-merged-h2-p",
+                  "content": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "tableRow",
+          "id": "tbl-display-merged-r2",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "tbl-display-merged-c1",
+              "attrs": { "rowspan": 2 },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-display-merged-c1-p",
+                  "content": [{ "type": "text", "text": "纵向合并" }]
+                }
+              ]
+            },
+            {
+              "type": "tableCell",
+              "id": "tbl-display-merged-c2",
+              "attrs": {
+                "colspan": 2,
+                "colwidth": [480, 320],
+                "backgroundColor": "#dbeafe"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-display-merged-c2-p",
+                  "content": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "tableRow",
+          "id": "tbl-display-merged-r3",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "tbl-display-merged-c3",
+              "attrs": { "colwidth": [1] },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-display-merged-c3-p",
+                  "content": []
+                }
+              ]
+            },
+            {
+              "type": "tableCell",
+              "id": "tbl-display-merged-c4",
+              "attrs": { "colspan": 1, "rowspan": 1, "colwidth": [2000] },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-display-merged-c4-p",
+                  "content": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "id": "tbl-display-span-boundary",
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "tbl-display-span-boundary-r1",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "tbl-display-span-boundary-c1",
+              "attrs": { "colspan": 1000 },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-display-span-boundary-c1-p",
+                  "content": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

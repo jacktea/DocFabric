@@ -48,29 +48,39 @@ containers do not alias input containers; a caller can edit output without
 changing the source. Re-entry on valid current output is semantically idempotent.
 Preservation means JSON value equality, not original whitespace or object key order.
 
-## Additive V1 extensions (P2-T029, P2-T030)
+## Additive V1 extensions (P2-T029, P2-T030, P2-T031)
 
 KDoc V1 was extended additively in Phase 2 without a version bump:
 `paragraph`/`heading` gained optional `align`/`indent` attributes, the
 `textStyle` mark (`color`, `fontSize`) was added to the closed mark set
-(P2-T029), and `image` attrs gained optional presentation-only display
+(P2-T029), `image` attrs gained optional presentation-only display
 attributes — `width`/`height` (integer px 1..2000) and `align`
-(left/center/right) (P2-T030). This is still **version 1**: the envelope, every
+(left/center/right) (P2-T030) — and `tableCell`/`tableHeader` gained
+optional display attributes: `colspan`/`rowspan` (integer 1..1000),
+`colwidth` (non-empty array of resolved integer px 1..2000, one entry per
+spanned column, no null entries) and `backgroundColor` (6-digit hex)
+(P2-T031). This is still **version 1**: the envelope, every
 pre-existing node/attr/mark and every dispatch rule above are unchanged, so no
 source schema or transformation step exists and `migrate(v1 → current)` keeps
 copying the document as-is.
 
 - Documents authored before the extensions (no `align`/`indent`, no
-  `textStyle`, no image display attrs) remain valid and byte-equal through
-  migration and re-entry.
+  `textStyle`, no image display attrs, no table cell attrs) remain valid and
+  byte-equal through migration and re-entry.
 - The extensions add no defaults: a missing `align`/`indent` is not rewritten
   to `left`/`0`, a missing image `width`/`height`/`align` is not rewritten to
-  any default size or placement, and an old document is never augmented with
-  the new attributes.
+  any default size or placement, and a table cell without attrs is never
+  augmented with `colspan`/`rowspan`/`colwidth`/`backgroundColor`. The
+  `attrs` key stays optional on both table cell nodes: pre-extension cells
+  have no attrs key at all, and making it required would invalidate every
+  existing document.
 - New attributes/marks are preserved as ordinary JSON value equality; they are
   not normalized, merged or reordered by the migration interface. Image display
   attrs change nothing about asset resolution: `assetId` stays the only byte
   reference and the absent/empty/nonempty `altText` distinction is untouched.
+  Table display attrs change nothing about document structure: the schema
+  constrains the value domain only and does not check merged-cell map
+  consistency; that is an editor-command guarantee, not a migration property.
 - Consumers that only understand the pre-extension subset may still reject the
   new data explicitly; they must not strip it silently. A future incompatible
   change still requires a new version, an explicit source schema and shared
@@ -86,9 +96,10 @@ bytes; shorter prefix first. No migration-specific alternative sorting exists.
 [23 shared cases](migration/cases.json) pin dispatch, exact status/messages/paths,
 current output equality and input purity on both ends. They cover rich current
 content, invalid envelopes/versions, future bodies and current unknown/duplicate
-structures. TS and Go additionally run migration over all 59 unchanged validator
+structures. TS and Go additionally run migration over all 80 unchanged validator
 fixtures, including the three diagnostic compatibility regressions and the
-P2-T029 formatting and P2-T030 image display cases. Valid current
+P2-T029 formatting, P2-T030 image display and P2-T031 table display cases.
+Valid current
 fixtures retain their full value; invalid current fixtures retain exact issues.
 The existing future-version validator fixture deliberately receives the migration
 interface's explicit `unsupported_version` error instead of a V1 const error.

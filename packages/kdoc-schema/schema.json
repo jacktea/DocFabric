@@ -500,6 +500,40 @@
         "id": {
           "$ref": "#/$defs/id"
         },
+        "attrs": {
+          "type": "object",
+          "properties": {
+            "colspan": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "description": "Number of grid columns the cell spans (merge width)."
+            },
+            "rowspan": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "description": "Number of grid rows the cell spans (merge height)."
+            },
+            "colwidth": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2000
+              },
+              "description": "Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries)."
+            },
+            "backgroundColor": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "Cell background color as 6-digit hex."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
         "content": {
           "type": "array",
           "items": {
@@ -519,6 +553,40 @@
         },
         "id": {
           "$ref": "#/$defs/id"
+        },
+        "attrs": {
+          "type": "object",
+          "properties": {
+            "colspan": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "description": "Number of grid columns the cell spans (merge width)."
+            },
+            "rowspan": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "description": "Number of grid rows the cell spans (merge height)."
+            },
+            "colwidth": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2000
+              },
+              "description": "Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries)."
+            },
+            "backgroundColor": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "Cell background color as 6-digit hex."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
         },
         "content": {
           "type": "array",

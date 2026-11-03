@@ -1,0 +1,33 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "table",
+      "id": "tbl-bad",
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "tbl-bad-r1",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "tbl-bad-c1",
+              "attrs": {
+                "colwidth": [120, null]
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-bad-c1-p",
+                  "content": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

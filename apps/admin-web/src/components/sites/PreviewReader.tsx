@@ -13,6 +13,7 @@ import type {
   PreviewNavigation,
 } from "./sitePreview.ts";
 import { previewSafeHref } from "./sitePreview.ts";
+import { isResolvedColwidth } from "../../editor/tableDisplay.ts";
 
 export function PreviewReader({
   manifest,
@@ -190,11 +191,41 @@ export function PreviewReader({
           );
           break;
         case "tableCell":
-          result = <td className="border border-slate-200 p-2">{child()}</td>;
+        case "tableHeader": {
+          // P2-T031：表格单元格显示 attrs（colspan/rowspan 1..1000、解析后的
+          // colwidth 数组、6 位 hex 底色）与编辑器同语义呈现；快照 attrs 已过
+          // KDoc 校验，这里只做防御性读取，缺省保持既有自适应行为。判定与
+          // 保存边界共用 editor/tableDisplay.ts 的纯逻辑。
+          const widths = isResolvedColwidth(attrs.colwidth)
+            ? attrs.colwidth
+            : null;
+          const hex =
+            typeof attrs.backgroundColor === "string" &&
+            /^#[0-9a-fA-F]{6}$/.test(attrs.backgroundColor)
+              ? attrs.backgroundColor
+              : undefined;
+          const style: Record<string, string> = {};
+          if (widths)
+            style.width = `${widths.reduce((sum, entry) => sum + entry, 0)}px`;
+          if (hex) style.backgroundColor = hex;
+          const shared = {
+            className: "border border-slate-200 p-2",
+            ...(Number.isInteger(attrs.colspan) && Number(attrs.colspan) > 1
+              ? { colSpan: Number(attrs.colspan) }
+              : {}),
+            ...(Number.isInteger(attrs.rowspan) && Number(attrs.rowspan) > 1
+              ? { rowSpan: Number(attrs.rowspan) }
+              : {}),
+            ...(Object.keys(style).length ? { style } : {}),
+          };
+          result =
+            node.type === "tableHeader" ? (
+              <th {...shared}>{child()}</th>
+            ) : (
+              <td {...shared}>{child()}</td>
+            );
           break;
-        case "tableHeader":
-          result = <th className="border border-slate-200 p-2">{child()}</th>;
-          break;
+        }
         case "attachment":
         case "image": {
           const pin = bindings.assets.find((b) => b.blockId === node.id);

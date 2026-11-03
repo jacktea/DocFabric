@@ -30,6 +30,12 @@ import {
   toggleTableHeaderRow,
   moveTableRowUp,
   moveTableRowDown,
+  mergeTableCells,
+  splitTableCells,
+  canMergeTableCells,
+  canSplitTableCells,
+  setCellBackground,
+  currentCellBackground,
   type EditorCommand,
 } from "../../editor/tableCommands.ts";
 import {
@@ -216,6 +222,22 @@ function TableActions({
         onClick={() => run(toggleTableHeaderRow)}
       >
         {metrics?.headerRow ? "取消表头行" : "设为表头行"}
+      </button>
+      <button
+        className={actionClass}
+        title="合并选区单元格（P2-T031，colspan/rowspan 已是 KDoc 合法 attrs）"
+        disabled={!metrics || !canMergeTableCells(editor.state)}
+        onClick={() => run(mergeTableCells)}
+      >
+        合并
+      </button>
+      <button
+        className={actionClass}
+        title="拆分合并态单元格"
+        disabled={!metrics || !canSplitTableCells(editor.state)}
+        onClick={() => run(splitTableCells)}
+      >
+        拆分
       </button>
       <button
         className={`${actionClass} editor-danger`}
@@ -3000,10 +3022,34 @@ function EditorWorkspace({
                   >
                     {inlineMarks && textTools}
                     {bubbleContext === "table" && (
-                      <TableActions
-                        editor={editor}
-                        onDone={() => editor.commands.focus()}
-                      />
+                      <>
+                        <TableActions
+                          editor={editor}
+                          onDone={() => editor.commands.focus()}
+                        />
+                        {/* P2-T031：单元格背景色封闭色板（与文字色同一组
+                            8 色；CellSelection 时作用于覆盖矩形全部格）。 */}
+                        <select
+                          aria-label="单元格背景色"
+                          className="editor-bubble-select"
+                          data-testid="table-cell-background"
+                          value={currentCellBackground(editor.state)}
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onChange={(e) => {
+                            if (
+                              setCellBackground(e.target.value || null)(editor)
+                            )
+                              editor.commands.focus();
+                          }}
+                        >
+                          <option value="">无底色</option>
+                          {textColors.map((color) => (
+                            <option key={color.value} value={color.value}>
+                              {color.label}
+                            </option>
+                          ))}
+                        </select>
+                      </>
                     )}
                     {bubbleContext === "image" &&
                       (() => {

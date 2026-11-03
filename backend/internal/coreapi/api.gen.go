@@ -3383,6 +3383,19 @@ type KDocTable struct {
 
 // KDocTableCell defines model for KDoc_tableCell.
 type KDocTableCell struct {
+	Attrs *struct {
+		// BackgroundColor Cell background color as 6-digit hex.
+		BackgroundColor *string `json:"backgroundColor,omitempty"`
+
+		// Colspan Number of grid columns the cell spans (merge width).
+		Colspan *int `json:"colspan,omitempty"`
+
+		// Colwidth Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries).
+		Colwidth *[]int `json:"colwidth,omitempty"`
+
+		// Rowspan Number of grid rows the cell spans (merge height).
+		Rowspan *int `json:"rowspan,omitempty"`
+	} `json:"attrs,omitempty"`
 	Content []KDocBlock `json:"content"`
 
 	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
@@ -3392,6 +3405,19 @@ type KDocTableCell struct {
 
 // KDocTableHeader defines model for KDoc_tableHeader.
 type KDocTableHeader struct {
+	Attrs *struct {
+		// BackgroundColor Cell background color as 6-digit hex.
+		BackgroundColor *string `json:"backgroundColor,omitempty"`
+
+		// Colspan Number of grid columns the cell spans (merge width).
+		Colspan *int `json:"colspan,omitempty"`
+
+		// Colwidth Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries).
+		Colwidth *[]int `json:"colwidth,omitempty"`
+
+		// Rowspan Number of grid rows the cell spans (merge height).
+		Rowspan *int `json:"rowspan,omitempty"`
+	} `json:"attrs,omitempty"`
 	Content []KDocBlock `json:"content"`
 
 	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.

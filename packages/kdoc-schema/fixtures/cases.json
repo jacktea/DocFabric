@@ -741,6 +741,142 @@
           "message": "unexpected property"
         }
       ]
+    },
+    {
+      "file": "cases/valid-table-display-attrs.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/invalid-table-colspan-zero.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/colspan",
+          "code": "schema",
+          "message": "must be >= 1"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-colspan-negative.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/colspan",
+          "code": "schema",
+          "message": "must be >= 1"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-colspan-float.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/colspan",
+          "code": "schema",
+          "message": "must be integer"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-colspan-range.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/colspan",
+          "code": "schema",
+          "message": "must be <= 1000"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-rowspan-zero.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/rowspan",
+          "code": "schema",
+          "message": "must be >= 1"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-colwidth-empty.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/colwidth",
+          "code": "schema",
+          "message": "must have at least 1 items"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-colwidth-entry-zero.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/colwidth/1",
+          "code": "schema",
+          "message": "must be >= 1"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-colwidth-entry-float.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/colwidth/0",
+          "code": "schema",
+          "message": "must be integer"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-colwidth-null-entry.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/colwidth/1",
+          "code": "schema",
+          "message": "must be integer"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-colwidth-type.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/colwidth",
+          "code": "schema",
+          "message": "must be array"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-background-shorthand.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/backgroundColor",
+          "code": "schema",
+          "message": "must match pattern '^#[0-9a-fA-F]{6}$'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-display-extra-property.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/border",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
     }
   ]
 }

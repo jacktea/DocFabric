@@ -330,6 +330,38 @@ const schema31 = {
       properties: {
         type: { const: "tableCell" },
         id: { $ref: "#/$defs/id" },
+        attrs: {
+          type: "object",
+          properties: {
+            colspan: {
+              type: "integer",
+              minimum: 1,
+              maximum: 1000,
+              description:
+                "Number of grid columns the cell spans (merge width).",
+            },
+            rowspan: {
+              type: "integer",
+              minimum: 1,
+              maximum: 1000,
+              description: "Number of grid rows the cell spans (merge height).",
+            },
+            colwidth: {
+              type: "array",
+              minItems: 1,
+              items: { type: "integer", minimum: 1, maximum: 2000 },
+              description:
+                "Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries).",
+            },
+            backgroundColor: {
+              type: "string",
+              pattern: "^#[0-9a-fA-F]{6}$",
+              description: "Cell background color as 6-digit hex.",
+            },
+          },
+          required: [],
+          additionalProperties: false,
+        },
         content: {
           type: "array",
           items: { $ref: "#/$defs/block" },
@@ -344,6 +376,38 @@ const schema31 = {
       properties: {
         type: { const: "tableHeader" },
         id: { $ref: "#/$defs/id" },
+        attrs: {
+          type: "object",
+          properties: {
+            colspan: {
+              type: "integer",
+              minimum: 1,
+              maximum: 1000,
+              description:
+                "Number of grid columns the cell spans (merge width).",
+            },
+            rowspan: {
+              type: "integer",
+              minimum: 1,
+              maximum: 1000,
+              description: "Number of grid rows the cell spans (merge height).",
+            },
+            colwidth: {
+              type: "array",
+              minItems: 1,
+              items: { type: "integer", minimum: 1, maximum: 2000 },
+              description:
+                "Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries).",
+            },
+            backgroundColor: {
+              type: "string",
+              pattern: "^#[0-9a-fA-F]{6}$",
+              description: "Cell background color as 6-digit hex.",
+            },
+          },
+          required: [],
+          additionalProperties: false,
+        },
         content: {
           type: "array",
           items: { $ref: "#/$defs/block" },
@@ -5977,6 +6041,37 @@ const schema78 = {
   properties: {
     type: { const: "tableCell" },
     id: { $ref: "#/$defs/id" },
+    attrs: {
+      type: "object",
+      properties: {
+        colspan: {
+          type: "integer",
+          minimum: 1,
+          maximum: 1000,
+          description: "Number of grid columns the cell spans (merge width).",
+        },
+        rowspan: {
+          type: "integer",
+          minimum: 1,
+          maximum: 1000,
+          description: "Number of grid rows the cell spans (merge height).",
+        },
+        colwidth: {
+          type: "array",
+          minItems: 1,
+          items: { type: "integer", minimum: 1, maximum: 2000 },
+          description:
+            "Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries).",
+        },
+        backgroundColor: {
+          type: "string",
+          pattern: "^#[0-9a-fA-F]{6}$",
+          description: "Cell background color as 6-digit hex.",
+        },
+      },
+      required: [],
+      additionalProperties: false,
+    },
     content: { type: "array", items: { $ref: "#/$defs/block" }, minItems: 1 },
   },
   required: ["type", "id", "content"],
@@ -6048,7 +6143,14 @@ function validate48(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (!(key0 === "type" || key0 === "id" || key0 === "content")) {
+      if (
+        !(
+          key0 === "type" ||
+          key0 === "id" ||
+          key0 === "attrs" ||
+          key0 === "content"
+        )
+      ) {
         const err3 = {
           instancePath,
           schemaPath: "#/additionalProperties",
@@ -6118,11 +6220,301 @@ function validate48(
         errors++;
       }
     }
+    if (data.attrs !== undefined && func0.call(data, "attrs")) {
+      let data2 = data.attrs;
+      if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
+        for (const key1 of Object.keys(data2)) {
+          if (
+            !(
+              key1 === "colspan" ||
+              key1 === "rowspan" ||
+              key1 === "colwidth" ||
+              key1 === "backgroundColor"
+            )
+          ) {
+            const err7 = {
+              instancePath: instancePath + "/attrs",
+              schemaPath: "#/properties/attrs/additionalProperties",
+              keyword: "additionalProperties",
+              params: { additionalProperty: key1 },
+              message: "must NOT have additional properties",
+            };
+            if (vErrors === null) {
+              vErrors = [err7];
+            } else {
+              vErrors.push(err7);
+            }
+            errors++;
+          }
+        }
+        if (data2.colspan !== undefined && func0.call(data2, "colspan")) {
+          let data3 = data2.colspan;
+          if (
+            !(
+              typeof data3 == "number" &&
+              !(data3 % 1) &&
+              !isNaN(data3) &&
+              isFinite(data3)
+            )
+          ) {
+            const err8 = {
+              instancePath: instancePath + "/attrs/colspan",
+              schemaPath: "#/properties/attrs/properties/colspan/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err8];
+            } else {
+              vErrors.push(err8);
+            }
+            errors++;
+          }
+          if (typeof data3 == "number" && isFinite(data3)) {
+            if (data3 > 1000 || isNaN(data3)) {
+              const err9 = {
+                instancePath: instancePath + "/attrs/colspan",
+                schemaPath: "#/properties/attrs/properties/colspan/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 1000 },
+                message: "must be <= 1000",
+              };
+              if (vErrors === null) {
+                vErrors = [err9];
+              } else {
+                vErrors.push(err9);
+              }
+              errors++;
+            }
+            if (data3 < 1 || isNaN(data3)) {
+              const err10 = {
+                instancePath: instancePath + "/attrs/colspan",
+                schemaPath: "#/properties/attrs/properties/colspan/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err10];
+              } else {
+                vErrors.push(err10);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data2.rowspan !== undefined && func0.call(data2, "rowspan")) {
+          let data4 = data2.rowspan;
+          if (
+            !(
+              typeof data4 == "number" &&
+              !(data4 % 1) &&
+              !isNaN(data4) &&
+              isFinite(data4)
+            )
+          ) {
+            const err11 = {
+              instancePath: instancePath + "/attrs/rowspan",
+              schemaPath: "#/properties/attrs/properties/rowspan/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err11];
+            } else {
+              vErrors.push(err11);
+            }
+            errors++;
+          }
+          if (typeof data4 == "number" && isFinite(data4)) {
+            if (data4 > 1000 || isNaN(data4)) {
+              const err12 = {
+                instancePath: instancePath + "/attrs/rowspan",
+                schemaPath: "#/properties/attrs/properties/rowspan/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 1000 },
+                message: "must be <= 1000",
+              };
+              if (vErrors === null) {
+                vErrors = [err12];
+              } else {
+                vErrors.push(err12);
+              }
+              errors++;
+            }
+            if (data4 < 1 || isNaN(data4)) {
+              const err13 = {
+                instancePath: instancePath + "/attrs/rowspan",
+                schemaPath: "#/properties/attrs/properties/rowspan/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err13];
+              } else {
+                vErrors.push(err13);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data2.colwidth !== undefined && func0.call(data2, "colwidth")) {
+          let data5 = data2.colwidth;
+          if (Array.isArray(data5)) {
+            if (data5.length < 1) {
+              const err14 = {
+                instancePath: instancePath + "/attrs/colwidth",
+                schemaPath: "#/properties/attrs/properties/colwidth/minItems",
+                keyword: "minItems",
+                params: { limit: 1 },
+                message: "must NOT have fewer than 1 items",
+              };
+              if (vErrors === null) {
+                vErrors = [err14];
+              } else {
+                vErrors.push(err14);
+              }
+              errors++;
+            }
+            const len0 = data5.length;
+            for (let i0 = 0; i0 < len0; i0++) {
+              let data6 = data5[i0];
+              if (
+                !(
+                  typeof data6 == "number" &&
+                  !(data6 % 1) &&
+                  !isNaN(data6) &&
+                  isFinite(data6)
+                )
+              ) {
+                const err15 = {
+                  instancePath: instancePath + "/attrs/colwidth/" + i0,
+                  schemaPath:
+                    "#/properties/attrs/properties/colwidth/items/type",
+                  keyword: "type",
+                  params: { type: "integer" },
+                  message: "must be integer",
+                };
+                if (vErrors === null) {
+                  vErrors = [err15];
+                } else {
+                  vErrors.push(err15);
+                }
+                errors++;
+              }
+              if (typeof data6 == "number" && isFinite(data6)) {
+                if (data6 > 2000 || isNaN(data6)) {
+                  const err16 = {
+                    instancePath: instancePath + "/attrs/colwidth/" + i0,
+                    schemaPath:
+                      "#/properties/attrs/properties/colwidth/items/maximum",
+                    keyword: "maximum",
+                    params: { comparison: "<=", limit: 2000 },
+                    message: "must be <= 2000",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err16];
+                  } else {
+                    vErrors.push(err16);
+                  }
+                  errors++;
+                }
+                if (data6 < 1 || isNaN(data6)) {
+                  const err17 = {
+                    instancePath: instancePath + "/attrs/colwidth/" + i0,
+                    schemaPath:
+                      "#/properties/attrs/properties/colwidth/items/minimum",
+                    keyword: "minimum",
+                    params: { comparison: ">=", limit: 1 },
+                    message: "must be >= 1",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err17];
+                  } else {
+                    vErrors.push(err17);
+                  }
+                  errors++;
+                }
+              }
+            }
+          } else {
+            const err18 = {
+              instancePath: instancePath + "/attrs/colwidth",
+              schemaPath: "#/properties/attrs/properties/colwidth/type",
+              keyword: "type",
+              params: { type: "array" },
+              message: "must be array",
+            };
+            if (vErrors === null) {
+              vErrors = [err18];
+            } else {
+              vErrors.push(err18);
+            }
+            errors++;
+          }
+        }
+        if (
+          data2.backgroundColor !== undefined &&
+          func0.call(data2, "backgroundColor")
+        ) {
+          let data7 = data2.backgroundColor;
+          if (typeof data7 === "string") {
+            if (!pattern6.test(data7)) {
+              const err19 = {
+                instancePath: instancePath + "/attrs/backgroundColor",
+                schemaPath:
+                  "#/properties/attrs/properties/backgroundColor/pattern",
+                keyword: "pattern",
+                params: { pattern: "^#[0-9a-fA-F]{6}$" },
+                message: 'must match pattern "' + "^#[0-9a-fA-F]{6}$" + '"',
+              };
+              if (vErrors === null) {
+                vErrors = [err19];
+              } else {
+                vErrors.push(err19);
+              }
+              errors++;
+            }
+          } else {
+            const err20 = {
+              instancePath: instancePath + "/attrs/backgroundColor",
+              schemaPath: "#/properties/attrs/properties/backgroundColor/type",
+              keyword: "type",
+              params: { type: "string" },
+              message: "must be string",
+            };
+            if (vErrors === null) {
+              vErrors = [err20];
+            } else {
+              vErrors.push(err20);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err21 = {
+          instancePath: instancePath + "/attrs",
+          schemaPath: "#/properties/attrs/type",
+          keyword: "type",
+          params: { type: "object" },
+          message: "must be object",
+        };
+        if (vErrors === null) {
+          vErrors = [err21];
+        } else {
+          vErrors.push(err21);
+        }
+        errors++;
+      }
+    }
     if (data.content !== undefined && func0.call(data, "content")) {
-      let data2 = data.content;
-      if (Array.isArray(data2)) {
-        if (data2.length < 1) {
-          const err7 = {
+      let data8 = data.content;
+      if (Array.isArray(data8)) {
+        if (data8.length < 1) {
+          const err22 = {
             instancePath: instancePath + "/content",
             schemaPath: "#/properties/content/minItems",
             keyword: "minItems",
@@ -6130,19 +6522,19 @@ function validate48(
             message: "must NOT have fewer than 1 items",
           };
           if (vErrors === null) {
-            vErrors = [err7];
+            vErrors = [err22];
           } else {
-            vErrors.push(err7);
+            vErrors.push(err22);
           }
           errors++;
         }
-        const len0 = data2.length;
-        for (let i0 = 0; i0 < len0; i0++) {
+        const len1 = data8.length;
+        for (let i1 = 0; i1 < len1; i1++) {
           if (
-            !wrapper0.validate(data2[i0], {
-              instancePath: instancePath + "/content/" + i0,
-              parentData: data2,
-              parentDataProperty: i0,
+            !wrapper0.validate(data8[i1], {
+              instancePath: instancePath + "/content/" + i1,
+              parentData: data8,
+              parentDataProperty: i1,
               rootData,
               dynamicAnchors,
             })
@@ -6155,7 +6547,7 @@ function validate48(
           }
         }
       } else {
-        const err8 = {
+        const err23 = {
           instancePath: instancePath + "/content",
           schemaPath: "#/properties/content/type",
           keyword: "type",
@@ -6163,15 +6555,15 @@ function validate48(
           message: "must be array",
         };
         if (vErrors === null) {
-          vErrors = [err8];
+          vErrors = [err23];
         } else {
-          vErrors.push(err8);
+          vErrors.push(err23);
         }
         errors++;
       }
     }
   } else {
-    const err9 = {
+    const err24 = {
       instancePath,
       schemaPath: "#/type",
       keyword: "type",
@@ -6179,9 +6571,9 @@ function validate48(
       message: "must be object",
     };
     if (vErrors === null) {
-      vErrors = [err9];
+      vErrors = [err24];
     } else {
-      vErrors.push(err9);
+      vErrors.push(err24);
     }
     errors++;
   }
@@ -6198,6 +6590,37 @@ const schema80 = {
   properties: {
     type: { const: "tableHeader" },
     id: { $ref: "#/$defs/id" },
+    attrs: {
+      type: "object",
+      properties: {
+        colspan: {
+          type: "integer",
+          minimum: 1,
+          maximum: 1000,
+          description: "Number of grid columns the cell spans (merge width).",
+        },
+        rowspan: {
+          type: "integer",
+          minimum: 1,
+          maximum: 1000,
+          description: "Number of grid rows the cell spans (merge height).",
+        },
+        colwidth: {
+          type: "array",
+          minItems: 1,
+          items: { type: "integer", minimum: 1, maximum: 2000 },
+          description:
+            "Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries).",
+        },
+        backgroundColor: {
+          type: "string",
+          pattern: "^#[0-9a-fA-F]{6}$",
+          description: "Cell background color as 6-digit hex.",
+        },
+      },
+      required: [],
+      additionalProperties: false,
+    },
     content: { type: "array", items: { $ref: "#/$defs/block" }, minItems: 1 },
   },
   required: ["type", "id", "content"],
@@ -6269,7 +6692,14 @@ function validate50(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (!(key0 === "type" || key0 === "id" || key0 === "content")) {
+      if (
+        !(
+          key0 === "type" ||
+          key0 === "id" ||
+          key0 === "attrs" ||
+          key0 === "content"
+        )
+      ) {
         const err3 = {
           instancePath,
           schemaPath: "#/additionalProperties",
@@ -6339,11 +6769,301 @@ function validate50(
         errors++;
       }
     }
+    if (data.attrs !== undefined && func0.call(data, "attrs")) {
+      let data2 = data.attrs;
+      if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
+        for (const key1 of Object.keys(data2)) {
+          if (
+            !(
+              key1 === "colspan" ||
+              key1 === "rowspan" ||
+              key1 === "colwidth" ||
+              key1 === "backgroundColor"
+            )
+          ) {
+            const err7 = {
+              instancePath: instancePath + "/attrs",
+              schemaPath: "#/properties/attrs/additionalProperties",
+              keyword: "additionalProperties",
+              params: { additionalProperty: key1 },
+              message: "must NOT have additional properties",
+            };
+            if (vErrors === null) {
+              vErrors = [err7];
+            } else {
+              vErrors.push(err7);
+            }
+            errors++;
+          }
+        }
+        if (data2.colspan !== undefined && func0.call(data2, "colspan")) {
+          let data3 = data2.colspan;
+          if (
+            !(
+              typeof data3 == "number" &&
+              !(data3 % 1) &&
+              !isNaN(data3) &&
+              isFinite(data3)
+            )
+          ) {
+            const err8 = {
+              instancePath: instancePath + "/attrs/colspan",
+              schemaPath: "#/properties/attrs/properties/colspan/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err8];
+            } else {
+              vErrors.push(err8);
+            }
+            errors++;
+          }
+          if (typeof data3 == "number" && isFinite(data3)) {
+            if (data3 > 1000 || isNaN(data3)) {
+              const err9 = {
+                instancePath: instancePath + "/attrs/colspan",
+                schemaPath: "#/properties/attrs/properties/colspan/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 1000 },
+                message: "must be <= 1000",
+              };
+              if (vErrors === null) {
+                vErrors = [err9];
+              } else {
+                vErrors.push(err9);
+              }
+              errors++;
+            }
+            if (data3 < 1 || isNaN(data3)) {
+              const err10 = {
+                instancePath: instancePath + "/attrs/colspan",
+                schemaPath: "#/properties/attrs/properties/colspan/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err10];
+              } else {
+                vErrors.push(err10);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data2.rowspan !== undefined && func0.call(data2, "rowspan")) {
+          let data4 = data2.rowspan;
+          if (
+            !(
+              typeof data4 == "number" &&
+              !(data4 % 1) &&
+              !isNaN(data4) &&
+              isFinite(data4)
+            )
+          ) {
+            const err11 = {
+              instancePath: instancePath + "/attrs/rowspan",
+              schemaPath: "#/properties/attrs/properties/rowspan/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err11];
+            } else {
+              vErrors.push(err11);
+            }
+            errors++;
+          }
+          if (typeof data4 == "number" && isFinite(data4)) {
+            if (data4 > 1000 || isNaN(data4)) {
+              const err12 = {
+                instancePath: instancePath + "/attrs/rowspan",
+                schemaPath: "#/properties/attrs/properties/rowspan/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 1000 },
+                message: "must be <= 1000",
+              };
+              if (vErrors === null) {
+                vErrors = [err12];
+              } else {
+                vErrors.push(err12);
+              }
+              errors++;
+            }
+            if (data4 < 1 || isNaN(data4)) {
+              const err13 = {
+                instancePath: instancePath + "/attrs/rowspan",
+                schemaPath: "#/properties/attrs/properties/rowspan/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err13];
+              } else {
+                vErrors.push(err13);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data2.colwidth !== undefined && func0.call(data2, "colwidth")) {
+          let data5 = data2.colwidth;
+          if (Array.isArray(data5)) {
+            if (data5.length < 1) {
+              const err14 = {
+                instancePath: instancePath + "/attrs/colwidth",
+                schemaPath: "#/properties/attrs/properties/colwidth/minItems",
+                keyword: "minItems",
+                params: { limit: 1 },
+                message: "must NOT have fewer than 1 items",
+              };
+              if (vErrors === null) {
+                vErrors = [err14];
+              } else {
+                vErrors.push(err14);
+              }
+              errors++;
+            }
+            const len0 = data5.length;
+            for (let i0 = 0; i0 < len0; i0++) {
+              let data6 = data5[i0];
+              if (
+                !(
+                  typeof data6 == "number" &&
+                  !(data6 % 1) &&
+                  !isNaN(data6) &&
+                  isFinite(data6)
+                )
+              ) {
+                const err15 = {
+                  instancePath: instancePath + "/attrs/colwidth/" + i0,
+                  schemaPath:
+                    "#/properties/attrs/properties/colwidth/items/type",
+                  keyword: "type",
+                  params: { type: "integer" },
+                  message: "must be integer",
+                };
+                if (vErrors === null) {
+                  vErrors = [err15];
+                } else {
+                  vErrors.push(err15);
+                }
+                errors++;
+              }
+              if (typeof data6 == "number" && isFinite(data6)) {
+                if (data6 > 2000 || isNaN(data6)) {
+                  const err16 = {
+                    instancePath: instancePath + "/attrs/colwidth/" + i0,
+                    schemaPath:
+                      "#/properties/attrs/properties/colwidth/items/maximum",
+                    keyword: "maximum",
+                    params: { comparison: "<=", limit: 2000 },
+                    message: "must be <= 2000",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err16];
+                  } else {
+                    vErrors.push(err16);
+                  }
+                  errors++;
+                }
+                if (data6 < 1 || isNaN(data6)) {
+                  const err17 = {
+                    instancePath: instancePath + "/attrs/colwidth/" + i0,
+                    schemaPath:
+                      "#/properties/attrs/properties/colwidth/items/minimum",
+                    keyword: "minimum",
+                    params: { comparison: ">=", limit: 1 },
+                    message: "must be >= 1",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err17];
+                  } else {
+                    vErrors.push(err17);
+                  }
+                  errors++;
+                }
+              }
+            }
+          } else {
+            const err18 = {
+              instancePath: instancePath + "/attrs/colwidth",
+              schemaPath: "#/properties/attrs/properties/colwidth/type",
+              keyword: "type",
+              params: { type: "array" },
+              message: "must be array",
+            };
+            if (vErrors === null) {
+              vErrors = [err18];
+            } else {
+              vErrors.push(err18);
+            }
+            errors++;
+          }
+        }
+        if (
+          data2.backgroundColor !== undefined &&
+          func0.call(data2, "backgroundColor")
+        ) {
+          let data7 = data2.backgroundColor;
+          if (typeof data7 === "string") {
+            if (!pattern6.test(data7)) {
+              const err19 = {
+                instancePath: instancePath + "/attrs/backgroundColor",
+                schemaPath:
+                  "#/properties/attrs/properties/backgroundColor/pattern",
+                keyword: "pattern",
+                params: { pattern: "^#[0-9a-fA-F]{6}$" },
+                message: 'must match pattern "' + "^#[0-9a-fA-F]{6}$" + '"',
+              };
+              if (vErrors === null) {
+                vErrors = [err19];
+              } else {
+                vErrors.push(err19);
+              }
+              errors++;
+            }
+          } else {
+            const err20 = {
+              instancePath: instancePath + "/attrs/backgroundColor",
+              schemaPath: "#/properties/attrs/properties/backgroundColor/type",
+              keyword: "type",
+              params: { type: "string" },
+              message: "must be string",
+            };
+            if (vErrors === null) {
+              vErrors = [err20];
+            } else {
+              vErrors.push(err20);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err21 = {
+          instancePath: instancePath + "/attrs",
+          schemaPath: "#/properties/attrs/type",
+          keyword: "type",
+          params: { type: "object" },
+          message: "must be object",
+        };
+        if (vErrors === null) {
+          vErrors = [err21];
+        } else {
+          vErrors.push(err21);
+        }
+        errors++;
+      }
+    }
     if (data.content !== undefined && func0.call(data, "content")) {
-      let data2 = data.content;
-      if (Array.isArray(data2)) {
-        if (data2.length < 1) {
-          const err7 = {
+      let data8 = data.content;
+      if (Array.isArray(data8)) {
+        if (data8.length < 1) {
+          const err22 = {
             instancePath: instancePath + "/content",
             schemaPath: "#/properties/content/minItems",
             keyword: "minItems",
@@ -6351,19 +7071,19 @@ function validate50(
             message: "must NOT have fewer than 1 items",
           };
           if (vErrors === null) {
-            vErrors = [err7];
+            vErrors = [err22];
           } else {
-            vErrors.push(err7);
+            vErrors.push(err22);
           }
           errors++;
         }
-        const len0 = data2.length;
-        for (let i0 = 0; i0 < len0; i0++) {
+        const len1 = data8.length;
+        for (let i1 = 0; i1 < len1; i1++) {
           if (
-            !wrapper0.validate(data2[i0], {
-              instancePath: instancePath + "/content/" + i0,
-              parentData: data2,
-              parentDataProperty: i0,
+            !wrapper0.validate(data8[i1], {
+              instancePath: instancePath + "/content/" + i1,
+              parentData: data8,
+              parentDataProperty: i1,
               rootData,
               dynamicAnchors,
             })
@@ -6376,7 +7096,7 @@ function validate50(
           }
         }
       } else {
-        const err8 = {
+        const err23 = {
           instancePath: instancePath + "/content",
           schemaPath: "#/properties/content/type",
           keyword: "type",
@@ -6384,15 +7104,15 @@ function validate50(
           message: "must be array",
         };
         if (vErrors === null) {
-          vErrors = [err8];
+          vErrors = [err23];
         } else {
-          vErrors.push(err8);
+          vErrors.push(err23);
         }
         errors++;
       }
     }
   } else {
-    const err9 = {
+    const err24 = {
       instancePath,
       schemaPath: "#/type",
       keyword: "type",
@@ -6400,9 +7120,9 @@ function validate50(
       message: "must be object",
     };
     if (vErrors === null) {
-      vErrors = [err9];
+      vErrors = [err24];
     } else {
-      vErrors.push(err9);
+      vErrors.push(err24);
     }
     errors++;
   }
@@ -9548,8 +10268,8 @@ const schema104 = {
   required: ["type", "id", "attrs"],
   additionalProperties: false,
 };
-const pattern40 = new RegExp("^[A-Za-z0-9_-]{11}$", "u");
-const pattern41 = new RegExp("^[1-9][0-9]{0,11}$", "u");
+const pattern42 = new RegExp("^[A-Za-z0-9_-]{11}$", "u");
+const pattern43 = new RegExp("^[1-9][0-9]{0,11}$", "u");
 function validate64(
   data,
   {
@@ -9774,7 +10494,7 @@ function validate64(
               ) {
                 let data4 = data2.resourceId;
                 if (typeof data4 === "string") {
-                  if (!pattern40.test(data4)) {
+                  if (!pattern42.test(data4)) {
                     const err11 = {
                       instancePath: instancePath + "/attrs/resourceId",
                       schemaPath:
@@ -9907,7 +10627,7 @@ function validate64(
               ) {
                 let data6 = data2.resourceId;
                 if (typeof data6 === "string") {
-                  if (!pattern41.test(data6)) {
+                  if (!pattern43.test(data6)) {
                     const err18 = {
                       instancePath: instancePath + "/attrs/resourceId",
                       schemaPath:

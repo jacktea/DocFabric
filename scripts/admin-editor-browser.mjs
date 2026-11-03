@@ -5694,6 +5694,250 @@ export async function editorScreenshots(baseUrl, outputDir) {
     console.log(
       "PASS: P2-T030 image display attrs — the picker insert keeps the legacy shape, a trusted pointer drag writes exact clamped px attrs in one transaction with the aspect ratio locked, the toolbar/bubble align trio applies center/right/left (left stays null and is stripped at save) with the current value highlighted, the resized draft saves through the adapter/schema chain, the seeded legacy image renders untouched after reopen, and the read-only preview exposes no resize handle or editing affordances (fixture preview re-seeds the WorkingCopy, so attr retention across reopen is covered by the unit round trip instead - recorded honestly)",
     );
+    // ------------------------------------------------------------------
+    // P2-T031: table display contract (colspan/rowspan/colwidth/backgroundColor)
+    // — the KDoc contract extension driven through the real UI: a fresh 2×2
+    // table gets a real pointer column drag writing resolved colwidth arrays,
+    // a CellSelection merge produces a colspan=2 cell, the bubble palette
+    // paints the merged cell, the merged+colored+wide draft saves through the
+    // adapter/schema chain, splitCell restores the plain grid, a second
+    // pristine table stays untouched (legacy shape), and the read-only
+    // preview exposes no resize handles or editing affordances. Fixture saves
+    // are in-memory only: cross-reload persistence stays covered by the unit
+    // round trips (T029/T030 caliber, recorded honestly).
+    // ------------------------------------------------------------------
+    await page.goto(url("empty"));
+    await page.reload();
+    await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    const t031Discard = page.getByRole("button", {
+      name: "丢弃缓存并重新加载",
+    });
+    if ((await t031Discard.count()) > 0) {
+      page.once("dialog", (dialog) => dialog.accept());
+      await t031Discard.click();
+      await page.getByRole("textbox", { name: "文档正文" }).waitFor();
+    }
+    // 插入 2×2 表格：真实列边界出现拖拽手柄（每行两枚：列 0 边界 + 末列）。
+    await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+    await page.getByRole("menuitem", { name: "表格", exact: true }).click();
+    await page.locator(".tiptap table").waitFor();
+    assert.equal(
+      await page.locator(".tiptap table tr").count(),
+      2,
+      "the inserted table is a 2×2 grid",
+    );
+    assert.equal(
+      await page.locator(".tiptap .column-resize-handle").count(),
+      4,
+      "every real column boundary in every row carries a drag handle",
+    );
+    const t031Handle = page
+      .locator(".tiptap table tr")
+      .first()
+      .locator('[data-column="0"].column-resize-handle');
+    const t031Cell00 = page
+      .locator(".tiptap table tr")
+      .first()
+      .locator("td")
+      .first();
+    const t031Cell00Box = await t031Cell00.boundingBox();
+    assert.ok(t031Cell00Box, "the first cell is measurable");
+    // 起点宽度与插件实测同源：首个 span==1 格的页内 getBoundingClientRect
+    // （行优先首见值），必须在按下前测得（拖拽会即时改变列宽）。
+    const t031Cell00Rect = await t031Cell00.evaluate(
+      (el) => el.getBoundingClientRect().width,
+    );
+    // 真实指针列宽拖拽：+120px，一次事务写 colwidth（两行同列格全部落盘）。
+    const t031HandleBox = await t031Handle.boundingBox();
+    assert.ok(t031HandleBox, "the column handle is measurable");
+    await page.mouse.move(
+      t031HandleBox.x + t031HandleBox.width / 2,
+      t031HandleBox.y + t031HandleBox.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      t031HandleBox.x + t031HandleBox.width / 2 + 120,
+      t031HandleBox.y + t031HandleBox.height / 2 + 4,
+      { steps: 10 },
+    );
+    await page.mouse.up();
+    const t031ExpectedWidth = Math.min(
+      2000,
+      Math.max(70, Math.round(t031Cell00Rect + 120)),
+    );
+    for (const rowIndex of [0, 1]) {
+      assert.equal(
+        await page
+          .locator(".tiptap table tr")
+          .nth(rowIndex)
+          .locator("td")
+          .first()
+          .evaluate((el) => el.style.width),
+        `${t031ExpectedWidth}px`,
+        `the drag writes the exact resolved colwidth px into row ${rowIndex} of column 0`,
+      );
+    }
+    await shot(
+      "t031-colwidth-drag",
+      "P2-T031 列宽拖拽落盘：真实指针一次事务把第一列精确 px 写进两行单元格的 colwidth",
+      "P2-T031-",
+    );
+    // CellSelection 合并（行内横向，1×2）：真实鼠标拖过两格 → 气泡合并按钮。
+    const t031Cell01 = page
+      .locator(".tiptap table tr")
+      .first()
+      .locator("td")
+      .nth(1);
+    const t031Cell01Box = await t031Cell01.boundingBox();
+    assert.ok(t031Cell01Box, "the second cell is measurable");
+    await page.mouse.move(
+      t031Cell00Box.x + 10,
+      t031Cell00Box.y + t031Cell00Box.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      t031Cell01Box.x + t031Cell01Box.width / 2,
+      t031Cell01Box.y + t031Cell01Box.height / 2,
+      { steps: 6 },
+    );
+    await page.mouse.up();
+    const t031Bubble = page.locator('[data-bubble-context="table"]');
+    await t031Bubble.waitFor();
+    await t031Bubble.getByRole("button", { name: "合并", exact: true }).click();
+    // 单元格 attrs 是 rendered:false（编辑期 DOM 不携带 colspan），合并态以
+    // 结构观察：首行只剩 1 个 td。
+    assert.equal(
+      await page.locator(".tiptap table tr").first().locator("td").count(),
+      1,
+      "the merge leaves a single cell in the row (colspan lives in the doc attrs)",
+    );
+    // 气泡底色色板：给合并格上"蓝"（#1d4ed8），浏览器归一化为 rgb()。
+    await t031Bubble
+      .locator('[data-testid="table-cell-background"]')
+      .selectOption("#1d4ed8");
+    await page.waitForFunction(
+      () =>
+        /** @type {HTMLElement | null} */ (
+          document.querySelector(".tiptap table tr td")
+        )?.style.backgroundColor === "rgb(29, 78, 216)",
+      undefined,
+      { timeout: 5000 },
+    );
+    // 安装保存状态观察器：合并/底色/列宽形态与拆分形态都要经过唯一保存
+    // 边界落盘。手动"保存草稿"按钮在 dirty 清空（自动保存先行）时会禁用，
+    // 这里记录 save-status 的真实迁移序列（未保存 → 已保存）作闭环实证。
+    await page.evaluate(() => {
+      const host = /** @type {any} */ (window);
+      host.__t031Statuses = [];
+      const status = document.querySelector('[data-testid="save-status"]');
+      const statuses = host.__t031Statuses;
+      statuses.push(status?.textContent ?? "");
+      new MutationObserver(() => {
+        const current = document.querySelector(
+          '[data-testid="save-status"]',
+        )?.textContent;
+        if (current && statuses.at(-1) !== current) statuses.push(current);
+      }).observe(status ?? document.body, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    });
+    await shot(
+      "t031-merge-background",
+      "P2-T031 合并单元格（colspan=2）+ 气泡封闭色板底色 + 列宽拖拽（colwidth 落盘）",
+      "P2-T031-",
+    );
+    // 保存闭环：colspan + colwidth + backgroundColor 形态观测到"未保存 →
+    // 已保存"（自动保存走同一唯一保存边界），无 error banner。
+    await page.waitForFunction(
+      () => {
+        const statuses = /** @type {any} */ (window).__t031Statuses;
+        return (
+          Array.isArray(statuses) &&
+          statuses.includes("未保存") &&
+          statuses.at(-1) === "已保存"
+        );
+      },
+      undefined,
+      { timeout: 20000 },
+    );
+    assert.equal(
+      await page.locator('[role="alert"]').count(),
+      0,
+      "the merged/colored/wide draft passes the adapter/schema chain with no banner",
+    );
+    // 拆分：还原为普通 2×2（内容留首格，空格自动补块 ID）。
+    await t031Bubble.getByRole("button", { name: "拆分", exact: true }).click();
+    assert.equal(
+      await page.locator(".tiptap table tr").first().locator("td").count(),
+      2,
+      "splitCell restores the two-cell row",
+    );
+    // 拆分后的保存同走唯一保存边界：观测到第二次"未保存 → 已保存"迁移。
+    await page.waitForFunction(
+      () => {
+        const statuses = /** @type {any} */ (window).__t031Statuses;
+        return (
+          Array.isArray(statuses) &&
+          statuses.filter((entry) => entry === "未保存").length >= 2 &&
+          statuses.at(-1) === "已保存"
+        );
+      },
+      undefined,
+      { timeout: 20000 },
+    );
+    // 旧表格（无新 attrs）不受影响：第二张表保持缺省渲染、零内联样式、
+    // 无合并痕迹（保存边界剥离缺省值的实证）。
+    await page.getByRole("button", { name: "插入内容块", exact: true }).click();
+    await page.getByRole("menuitem", { name: "表格", exact: true }).click();
+    await page.waitForFunction(
+      () => document.querySelectorAll(".tiptap table").length === 2,
+    );
+    const t031LegacyTds = page.locator(".tiptap table").nth(1).locator("td");
+    assert.equal(await t031LegacyTds.count(), 4, "the second table is 2×2");
+    for (let i = 0; i < 4; i++) {
+      assert.equal(
+        await t031LegacyTds.nth(i).evaluate((el) => el.getAttribute("style")),
+        null,
+        `pristine table cell ${i} carries no inline display style`,
+      );
+    }
+    // 只读预览：无可见手柄/气泡/保存入口（fixture 预览按种子重载，合并态
+    // 内容不可观察是既定口径；跨 reload 持久由单测往返覆盖，登记为未验证）。
+    await page.evaluate(() => {
+      window.location.hash = `${window.location.hash}&mode=preview`;
+    });
+    await page.getByText("退出预览").first().waitFor();
+    assert.equal(
+      await page.locator(".tiptap").getAttribute("contenteditable"),
+      "false",
+      "the preview is not editable",
+    );
+    assert.equal(
+      await page.locator(".tiptap .column-resize-handle").first().isVisible(),
+      false,
+      "column drag handles are hidden in the read-only preview",
+    );
+    assert.equal(
+      await page.locator(".editor-bubble").count(),
+      0,
+      "no table bubble in the read-only preview",
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "保存草稿", exact: true }).count(),
+      0,
+      "save is hidden in the preview",
+    );
+    await shot(
+      "t031-read-only-no-handles",
+      "P2-T031 只读预览：列宽手柄/气泡/保存全部缺席（只读语义）",
+      "P2-T031-",
+    );
+    await page.keyboard.press("Escape");
+    console.log(
+      "PASS: P2-T031 table display attrs — a fresh 2×2 table exposes real-boundary drag handles, a trusted pointer drag writes exact resolved colwidth px into both rows in one transaction, a mouse CellSelection merges into colspan=2, the bubble closed palette paints the merged cell (browser-normalized rgb asserted), the merged+colored+wide draft saves through the adapter/schema chain, splitCell restores the plain grid and a second save passes again, a second pristine table keeps the legacy shape with zero inline styles, and the read-only preview hides every editing affordance (fixture saves are in-memory only, so cross-reload persistence stays covered by the unit round trips - recorded honestly)",
+    );
     assert.deepEqual(errors, [], "browser exceptions");
     console.log(
       `PASS: editor browser interactions and ${results.length} screenshots; no page exceptions`,

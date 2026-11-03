@@ -2792,12 +2792,32 @@ export interface components {
       /** @constant */
       type: "tableCell";
       id: components["schemas"]["KDoc_id"];
+      attrs?: {
+        /** @description Number of grid columns the cell spans (merge width). */
+        colspan?: number;
+        /** @description Number of grid rows the cell spans (merge height). */
+        rowspan?: number;
+        /** @description Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries). */
+        colwidth?: number[];
+        /** @description Cell background color as 6-digit hex. */
+        backgroundColor?: string;
+      };
       content: components["schemas"]["KDoc_block"][];
     };
     KDoc_tableHeader: {
       /** @constant */
       type: "tableHeader";
       id: components["schemas"]["KDoc_id"];
+      attrs?: {
+        /** @description Number of grid columns the cell spans (merge width). */
+        colspan?: number;
+        /** @description Number of grid rows the cell spans (merge height). */
+        rowspan?: number;
+        /** @description Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries). */
+        colwidth?: number[];
+        /** @description Cell background color as 6-digit hex. */
+        backgroundColor?: string;
+      };
       content: components["schemas"]["KDoc_block"][];
     };
     KDoc_callout: {

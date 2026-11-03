@@ -8331,6 +8331,166 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "p2-t031-table-display-create-document",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "document-table-display-0001"
+        },
+        "body": {
+          "locale": "en",
+          "title": "Table display guide",
+          "audience": "Private",
+          "applicableProductVersionIds": [],
+          "membership": {
+            "collectionIds": [],
+            "primaryCollectionId": null
+          },
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "table",
+                "id": "tbl-display-api",
+                "content": [
+                  {
+                    "type": "tableRow",
+                    "id": "tbl-display-api-r1",
+                    "content": [
+                      {
+                        "type": "tableHeader",
+                        "id": "tbl-display-api-h1",
+                        "attrs": {
+                          "colspan": 2,
+                          "backgroundColor": "#dbeafe"
+                        },
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "id": "tbl-display-api-h1-p",
+                            "content": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "tableRow",
+                    "id": "tbl-display-api-r2",
+                    "content": [
+                      {
+                        "type": "tableCell",
+                        "id": "tbl-display-api-c1",
+                        "attrs": {
+                          "rowspan": 2,
+                          "colwidth": [480]
+                        },
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "id": "tbl-display-api-c1-p",
+                            "content": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "table",
+                "id": "tbl-display-api-legacy",
+                "content": [
+                  {
+                    "type": "tableRow",
+                    "id": "tbl-display-api-legacy-r1",
+                    "content": [
+                      {
+                        "type": "tableCell",
+                        "id": "tbl-display-api-legacy-c1",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "id": "tbl-display-api-legacy-c1-p",
+                            "content": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p2-t031-invalid-table-display-attrs",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "document-table-display-0002"
+        },
+        "body": {
+          "locale": "en",
+          "title": "Bad table display",
+          "audience": "Private",
+          "applicableProductVersionIds": [],
+          "membership": {
+            "collectionIds": [],
+            "primaryCollectionId": null
+          },
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "table",
+                "id": "tbl-display-bad",
+                "content": [
+                  {
+                    "type": "tableRow",
+                    "id": "tbl-display-bad-r1",
+                    "content": [
+                      {
+                        "type": "tableCell",
+                        "id": "tbl-display-bad-c1",
+                        "attrs": {
+                          "colspan": 0,
+                          "backgroundColor": "#fff"
+                        },
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "id": "tbl-display-bad-c1-p",
+                            "content": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

@@ -36,12 +36,12 @@ test("shared migration fixture pins exact status, output, issues and input purit
   checkMigrationContract();
 });
 
-test("all 67 validator fixtures keep diagnostics or preserve every current JSON value", () => {
+test("all 80 validator fixtures keep diagnostics or preserve every current JSON value", () => {
   const { migrate } = createKDocMigrator();
   const manifest = JSON.parse(
     readFileSync(new URL("cases.json", fixtures), "utf8"),
   );
-  assert.equal(manifest.entries.length, 67);
+  assert.equal(manifest.entries.length, 80);
   for (const entry of manifest.entries) {
     const input = JSON.parse(
       readFileSync(new URL(entry.file, fixtures), "utf8"),

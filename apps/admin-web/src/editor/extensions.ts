@@ -24,12 +24,18 @@ import {
   isInTableContext,
   insertTableRowBelow,
 } from "./tableCommands.ts";
+import { columnResizePlugin } from "./tableColumnResize.ts";
 import { imageFilesOf } from "./imageUpload.ts";
 import type { ImageDisplayRef } from "./imageDisplay.ts";
 import type { AttachmentDisplayRef } from "./attachmentDisplay.ts";
 import type { AttachmentActions } from "./attachmentNodeView.ts";
 import { AttachmentNodeView } from "./attachmentNodeView.ts";
 import { changeIndent, INDENT_STEP_EM } from "./blockFormat.ts";
+import {
+  cellBackgroundStyle,
+  cellWidthStyle,
+  isUnsetOrPartialColwidth,
+} from "./tableDisplay.ts";
 
 export const newBlockId = () => `b-${crypto.randomUUID()}`;
 const attrs = (names: string[], defaults: Record<string, unknown> = {}) =>
@@ -62,14 +68,15 @@ export const leaves: Record<string, string[]> = {
 };
 // P2-T024: prosemirror-tables 1.8.5 的 computeMap/findWidth 直接读取
 // cellNode.attrs.colspan/rowspan（缺省时 TableMap 全零，所有命令失灵），故
-// 编辑器 schema 需给单元格携带这三个 display-only 属性。它们不属于 KDoc V1
-// 合同：editorJSON() 在保存边界把等于默认值的实例剥掉；一旦出现非默认值
-// （合并单元格等，属 P2-E08 契约扩展），JSON 原样进入适配器 → fail-closed
-// 报 unexpected_property，合同防线不破。
+// 编辑器 schema 需给单元格携带这三个属性。P2-T031 起它们（连同新增的
+// backgroundColor）已是 KDoc V1 合法 attrs：编辑器实例仍用默认值填充
+// （PM 命令依赖具体值），保存边界把"等于缺省/未设置"的实例剥掉——旧表格
+// （无 attrs 键）往返逐字节不变，只有真实合并/列宽/底色进入 KDoc。
 const displayOnlyCellAttrs: Record<string, unknown> = {
   colspan: 1,
   rowspan: 1,
   colwidth: null,
+  backgroundColor: null,
 };
 const containers: Record<
   string,
@@ -109,13 +116,13 @@ const containers: Record<
   tableCell: {
     content: "block+",
     tag: "td",
-    attrs: ["colspan", "rowspan", "colwidth"],
+    attrs: ["colspan", "rowspan", "colwidth", "backgroundColor"],
     defaults: displayOnlyCellAttrs,
   },
   tableHeader: {
     content: "block+",
     tag: "th",
-    attrs: ["colspan", "rowspan", "colwidth"],
+    attrs: ["colspan", "rowspan", "colwidth", "backgroundColor"],
     defaults: displayOnlyCellAttrs,
   },
   callout: {
@@ -179,9 +186,16 @@ export interface EditorHostHooks {
 
 export const editorStatePlugins = (hooks: EditorHostHooks = {}) => [
   history(),
+  // P2-T031: 列宽拖拽手柄（装饰 + mousedown 委托，写 KDoc 合法 colwidth）。
+  // 必须注册在 tableEditingPlugin 之前：PM 的 handleDOMEvents 按 someProp 的
+  // 插件顺序调用并在首个 truthy 返回处停止——手柄 mousedown 在这里被消费，
+  // tableEditing 的普通单元格 mousedown 分支（会挂 document 级 mousemove
+  // 单元选区拖拽）不再运行，避免列宽拖拽期间被并发改写选区。
+  columnResizePlugin(),
   // P2-T024: prosemirror-tables 编辑插件 —— cell 选区（CellSelection）鼠标
-  // 行为、fixTables（结构操作后表格不变量自愈）。不含 columnResizing：KDoc
-  // 无 colwidth 属性，列宽持久化属 P2-E08 契约扩展。
+  // 行为、fixTables（结构操作后表格不变量自愈）。不含 PM 的 columnResizing：
+  // 其 colwidth 数组允许 null 项且每帧写事务，与 KDoc 合同（已解析整数数组）
+  // 和 undo 语义不合；P2-T031 用手写 pointer 拖拽插件（一次事务）替代。
   tableEditingPlugin(),
   // P2-T021: the block-link flash is a node decoration in the editor state,
   // so ProseMirror redraws re-apply it instead of wiping a DOM class.
@@ -366,6 +380,14 @@ export const createEditorExtensions = (
               : []),
             ...(typeof node.attrs.indent === "number"
               ? [`margin-left: ${node.attrs.indent * INDENT_STEP_EM}em`]
+              : []),
+            // P2-T031：表格单元格显示 attrs 的编辑期呈现（底色 + 持久列宽）。
+            // 缺省/未设置不写 style，旧表格视觉不变。
+            ...(name === "tableCell" || name === "tableHeader"
+              ? [
+                  cellBackgroundStyle(node.attrs.backgroundColor),
+                  cellWidthStyle(node.attrs.colwidth),
+                ].filter((entry): entry is string => entry !== null)
               : []),
           ].join("; ");
           const html = {
@@ -583,9 +605,15 @@ export const editorExtensions = createEditorExtensions();
 
 /**
  * 编辑器 JSON → KDoc 送检 JSON 的唯一保存边界（autosave/手动保存/提审都走
- * 这里）。剥离单元格的 display-only 属性（prosemirror-tables 需要、KDoc V1
- * 不允许）：等于默认值时移除，非默认值原样保留交给适配器 fail-closed——
- * 编辑器 schema 永不单方面放宽合同。
+ * 这里）。P2-T031 定案：保留本剥离逻辑（理由——编辑器实例的 colspan/rowspan
+ * ===1 与 colwidth === null 是 prosemirror-tables 的缺省/未设置表示，不剥则
+ * 每次普通保存都会给旧形态表格凭空加上 attrs，破坏"旧表格往返逐字节不变"；
+ * colwidth === null 更不是合同的已解析整数数组）。剥掉缺省/未设置态：
+ * colspan/rowspan ===1、colwidth 为 null 或 PM 部分定宽形态（含 null/0
+ * 填充项——addColSpan/fixTables 的未知列宽表示，isUnsetOrPartialColwidth）
+ * 与 backgroundColor === null/undefined；其余值
+ * 不做静默修正，非法值原样交给适配器 fail-closed——编辑器 schema 永不
+ * 单方面放宽合同。
  */
 const stripDisplayOnlyAttrs = (value: JSONContent): JSONContent => {
   if (Array.isArray(value.content))
@@ -597,7 +625,13 @@ const stripDisplayOnlyAttrs = (value: JSONContent): JSONContent => {
     const attrs: Record<string, unknown> = { ...value.attrs };
     if (attrs.colspan === displayOnlyCellAttrs.colspan) delete attrs.colspan;
     if (attrs.rowspan === displayOnlyCellAttrs.rowspan) delete attrs.rowspan;
-    if (attrs.colwidth === displayOnlyCellAttrs.colwidth) delete attrs.colwidth;
+    if (
+      attrs.colwidth === displayOnlyCellAttrs.colwidth ||
+      isUnsetOrPartialColwidth(attrs.colwidth)
+    )
+      delete attrs.colwidth;
+    if (attrs.backgroundColor === null || attrs.backgroundColor === undefined)
+      delete attrs.backgroundColor;
     value.attrs = attrs;
   }
   return value;
