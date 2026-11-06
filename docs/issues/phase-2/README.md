@@ -88,6 +88,14 @@ P2-E07 留给第二批的 **KDoc 契约扩展**：文字颜色/字号/对齐/缩
 - [P2-T031 — 表格显示契约扩展](P2-T031.md)
 - [P2-T032 — P2-E07 遗留小修复](P2-T032.md)
 
+## P2-E09
+
+Editor color/background/border contract extension (2026-11-05 user request)
+
+2026-11-05 用户提供取色器/边框交互规范（文字颜色、文字背景、单元格底色、边框样式/粗细/颜色、透明度）。P2-E08 已落地合同内部分（统一取色器、文字颜色、单元格底色、受控黄色高亮）；本批次把其余能力以 KDoc V1 加法式扩展落地：highlight attrs（颜色/透明度）、单元格底色透明度、单元格与表格整体边框四件套，并补齐四个渲染面的统一语义。来源方案：[颜色/边框合同扩展方案](../handoffs/color-border-contract-extension-plan.md)。
+
+- [P2-T033 — 颜色/背景/边框合同扩展](P2-T033.md)
+
 ## Exit
 
 [P2-EXIT](../GATES.md#p2-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。

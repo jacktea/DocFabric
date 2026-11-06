@@ -36,6 +36,8 @@ import {
   cellWidthStyle,
   isUnsetOrPartialColwidth,
 } from "./tableDisplay.ts";
+import { borderCss } from "./border.ts";
+import { highlightBackgroundStyle } from "./color.ts";
 
 export const newBlockId = () => `b-${crypto.randomUUID()}`;
 const attrs = (names: string[], defaults: Record<string, unknown> = {}) =>
@@ -44,18 +46,9 @@ const attrs = (names: string[], defaults: Record<string, unknown> = {}) =>
   );
 /**
  * P2-T029 文字格式：textStyle mark 的封闭取值。合同允许任意 6 位 hex 与
- * 10..72 整数像素；编辑器只提供这组色板/字号预设（不使用系统自由拾色器）。
+ * 10..72 整数像素；编辑器只提供受控色板/字号预设（不使用系统自由拾色器）。
+ * 色板定义在 `editor/color.ts`（统一取色器，2026-11-05）。
  */
-export const textColors = [
-  { value: "#111827", label: "墨黑" },
-  { value: "#b91c1c", label: "红" },
-  { value: "#c2410c", label: "橙" },
-  { value: "#a16207", label: "黄" },
-  { value: "#15803d", label: "绿" },
-  { value: "#1d4ed8", label: "蓝" },
-  { value: "#7e22ce", label: "紫" },
-  { value: "#0f766e", label: "青" },
-] as const;
 export const fontSizeOptions = [12, 14, 16, 20, 24, 28, 32] as const;
 /** KDoc 叶子引用节点的精确属性；image 另允许 P2-T030 显示 attrs。 */
 export const leaves: Record<string, string[]> = {
@@ -77,6 +70,18 @@ const displayOnlyCellAttrs: Record<string, unknown> = {
   rowspan: 1,
   colwidth: null,
   backgroundColor: null,
+  backgroundOpacity: null,
+  borderStyle: null,
+  borderWidth: null,
+  borderColor: null,
+  borderOpacity: null,
+};
+/** P2-T033：表格整体外框 attrs（旧表格没有 attrs 键，保存边界剥空）。 */
+const tableBorderAttrs: Record<string, unknown> = {
+  borderStyle: null,
+  borderWidth: null,
+  borderColor: null,
+  borderOpacity: null,
 };
 const containers: Record<
   string,
@@ -111,18 +116,43 @@ const containers: Record<
     attrs: ["checked"],
     defaults: { checked: false },
   },
-  table: { content: "tableRow+", tag: "table" },
+  table: {
+    content: "tableRow+",
+    tag: "table",
+    attrs: ["borderStyle", "borderWidth", "borderColor", "borderOpacity"],
+    defaults: tableBorderAttrs,
+  },
   tableRow: { content: "(tableCell | tableHeader)+", tag: "tr" },
   tableCell: {
     content: "block+",
     tag: "td",
-    attrs: ["colspan", "rowspan", "colwidth", "backgroundColor"],
+    attrs: [
+      "colspan",
+      "rowspan",
+      "colwidth",
+      "backgroundColor",
+      "backgroundOpacity",
+      "borderStyle",
+      "borderWidth",
+      "borderColor",
+      "borderOpacity",
+    ],
     defaults: displayOnlyCellAttrs,
   },
   tableHeader: {
     content: "block+",
     tag: "th",
-    attrs: ["colspan", "rowspan", "colwidth", "backgroundColor"],
+    attrs: [
+      "colspan",
+      "rowspan",
+      "colwidth",
+      "backgroundColor",
+      "backgroundOpacity",
+      "borderStyle",
+      "borderWidth",
+      "borderColor",
+      "borderOpacity",
+    ],
     defaults: displayOnlyCellAttrs,
   },
   callout: {
@@ -382,13 +412,22 @@ export const createEditorExtensions = (
               ? [`margin-left: ${node.attrs.indent * INDENT_STEP_EM}em`]
               : []),
             // P2-T031：表格单元格显示 attrs 的编辑期呈现（底色 + 持久列宽）。
+            // P2-T033：底色透明度与单元格边框（四边统一）。
             // 缺省/未设置不写 style，旧表格视觉不变。
             ...(name === "tableCell" || name === "tableHeader"
               ? [
-                  cellBackgroundStyle(node.attrs.backgroundColor),
+                  cellBackgroundStyle(
+                    node.attrs.backgroundColor,
+                    node.attrs.backgroundOpacity,
+                  ),
                   cellWidthStyle(node.attrs.colwidth),
+                  borderCss(node.attrs),
                 ].filter((entry): entry is string => entry !== null)
               : []),
+            // P2-T033：表格整体外框（与单元格边框互相独立）。
+            ...(name === "table" ? [borderCss(node.attrs)] : []).filter(
+              (entry): entry is string => entry !== null,
+            ),
           ].join("; ");
           const html = {
             "data-block-id": node.attrs.id,
@@ -396,6 +435,18 @@ export const createEditorExtensions = (
             "data-node": name,
             ...(style ? { style } : {}),
             ...(name === "orderedList" ? { start: node.attrs.start } : {}),
+            ...(name === "tableCell" || name === "tableHeader"
+              ? {
+                  ...(typeof node.attrs.colspan === "number" &&
+                  node.attrs.colspan > 1
+                    ? { colspan: node.attrs.colspan }
+                    : {}),
+                  ...(typeof node.attrs.rowspan === "number" &&
+                  node.attrs.rowspan > 1
+                    ? { rowspan: node.attrs.rowspan }
+                    : {}),
+                }
+              : {}),
           };
           return name === "codeBlock"
             ? ["pre", html, ["code", 0]]
@@ -493,12 +544,25 @@ export const createEditorExtensions = (
       Mark.create({
         name,
         addAttributes: () =>
-          name === "link" ? { href: { default: undefined } } : {},
-        renderHTML: ({ HTMLAttributes }) => [
+          name === "link"
+            ? { href: { default: undefined } }
+            : name === "highlight"
+              ? {
+                  // P2-T033：文字背景颜色/透明度；null 表示走默认黄色。
+                  color: { default: null, rendered: false },
+                  opacity: { default: null, rendered: false },
+                }
+              : {},
+        renderHTML: ({ HTMLAttributes, mark }) => [
           tag,
           name === "link"
             ? { ...HTMLAttributes, rel: "noopener noreferrer", tabindex: "-1" }
-            : {},
+            : name === "highlight"
+              ? (() => {
+                  const style = highlightBackgroundStyle(mark.attrs);
+                  return style ? { style } : {};
+                })()
+              : {},
           0,
         ],
       }),
@@ -632,7 +696,47 @@ const stripDisplayOnlyAttrs = (value: JSONContent): JSONContent => {
       delete attrs.colwidth;
     if (attrs.backgroundColor === null || attrs.backgroundColor === undefined)
       delete attrs.backgroundColor;
+    // P2-T033：透明度 100 是缺省语义（省略 = 100），不落盘；未设置/显式
+    // none 的其余字段由 null 剥离，非法值原样交适配器 fail-closed。
+    if (
+      attrs.backgroundOpacity === null ||
+      attrs.backgroundOpacity === undefined ||
+      attrs.backgroundOpacity === 100
+    )
+      delete attrs.backgroundOpacity;
+    for (const key of [
+      "borderStyle",
+      "borderWidth",
+      "borderColor",
+      "borderOpacity",
+    ] as const) {
+      if (
+        attrs[key] === null ||
+        attrs[key] === undefined ||
+        (key === "borderOpacity" && attrs[key] === 100)
+      )
+        delete attrs[key];
+    }
     value.attrs = attrs;
+  }
+  if (value.type === "table" && value.attrs) {
+    // 旧表格（没有 attrs 键）与普通保存不因 PM 缺省值凭空获得 attrs。
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    for (const key of [
+      "borderStyle",
+      "borderWidth",
+      "borderColor",
+      "borderOpacity",
+    ] as const) {
+      if (
+        attrs[key] === null ||
+        attrs[key] === undefined ||
+        (key === "borderOpacity" && attrs[key] === 100)
+      )
+        delete attrs[key];
+    }
+    if (Object.keys(attrs).length) value.attrs = attrs;
+    else delete value.attrs;
   }
   return value;
 };
@@ -653,6 +757,30 @@ const stripEmptyTextStyle = (value: JSONContent): JSONContent => {
         ),
       );
       return Object.keys(attrs).length ? [{ ...mark, attrs }] : [];
+    });
+  return value;
+};
+/**
+ * P2-T033 保存边界：highlight 的 color/opacity 未设置时是 null，透明度
+ * 100 是缺省语义（省略 = 100）。与 textStyle 不同，highlight 本身仍有
+ * 语义（受控默认高亮），因此 attrs 清空时保留 `{type:"highlight"}`，
+ * 只删掉空 attrs——旧形态逐字节不变。
+ */
+const stripEmptyHighlightAttrs = (value: JSONContent): JSONContent => {
+  if (Array.isArray(value.content))
+    value.content = value.content.map(stripEmptyHighlightAttrs);
+  if (Array.isArray(value.marks))
+    value.marks = value.marks.map((mark) => {
+      if (mark.type !== "highlight" || !mark.attrs) return mark;
+      const attrs = Object.fromEntries(
+        Object.entries(mark.attrs).filter(
+          ([key, v]) =>
+            v !== null && v !== undefined && !(key === "opacity" && v === 100),
+        ),
+      );
+      return Object.keys(attrs).length
+        ? { ...mark, attrs }
+        : { type: "highlight" };
     });
   return value;
 };
@@ -689,9 +817,11 @@ const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
 };
 /** 保存边界：任意编辑器形态 JSON（state.doc.toJSON() 等）→ KDoc 送检 JSON。 */
 export const toKdocInput = (json: JSONContent) =>
-  stripEmptyTextStyle(
-    stripDefaultBlockFormat(
-      stripDisplayOnlyAttrs(JSON.parse(JSON.stringify(json)) as JSONContent),
+  stripEmptyHighlightAttrs(
+    stripEmptyTextStyle(
+      stripDefaultBlockFormat(
+        stripDisplayOnlyAttrs(JSON.parse(JSON.stringify(json)) as JSONContent),
+      ),
     ),
   );
 export const editorJSON = (editor: Editor) =>
@@ -725,6 +855,27 @@ export const insertKinds = [
   ["snippetRef", "复用片段 (Snippet)"],
   ["horizontalRule", "分隔线"],
 ] as const;
+export function createTableContent(rows = 2, cols = 2): JSONContent {
+  const p = (): JSONContent => ({
+    type: "paragraph",
+    attrs: { id: newBlockId() },
+    content: [],
+  });
+  return {
+    type: "table",
+    attrs: { id: newBlockId() },
+    content: Array.from({ length: Math.max(1, rows) }, () => ({
+      type: "tableRow",
+      attrs: { id: newBlockId() },
+      content: Array.from({ length: Math.max(1, cols) }, () => ({
+        type: "tableCell",
+        attrs: { id: newBlockId() },
+        content: [p()],
+      })),
+    })),
+  };
+}
+
 export function blockContent(kind: string): JSONContent {
   const p = (): JSONContent => ({
     type: "paragraph",
@@ -759,19 +910,7 @@ export function blockContent(kind: string): JSONContent {
         },
       ],
     };
-  if (kind === "table")
-    return {
-      ...base,
-      content: Array.from({ length: 2 }, () => ({
-        type: "tableRow",
-        attrs: { id: newBlockId() },
-        content: Array.from({ length: 2 }, () => ({
-          type: "tableCell",
-          attrs: { id: newBlockId() },
-          content: [p()],
-        })),
-      })),
-    };
+  if (kind === "table") return createTableContent(2, 2);
   if (kind === "blockquote" || kind === "callout")
     return {
       ...base,

@@ -38,9 +38,13 @@ export const imageAlignAttr = (align: ImageAlign): string | null =>
   align === "left" ? null : align;
 
 /** 任意拖拽/输入值夹到编辑器允许区间并取整（合同仍由 schema fail-closed 兜底）。 */
-export function clampImageSize(value: number): number {
+export function clampImageSize(
+  value: number,
+  maxPx: number = IMAGE_MAX_PX,
+): number {
   if (!Number.isFinite(value)) return IMAGE_MIN_PX;
-  return Math.min(IMAGE_MAX_PX, Math.max(IMAGE_MIN_PX, Math.round(value)));
+  const effectiveMax = Math.max(IMAGE_MIN_PX, Math.min(IMAGE_MAX_PX, maxPx));
+  return Math.min(effectiveMax, Math.max(IMAGE_MIN_PX, Math.round(value)));
 }
 
 /**
@@ -78,11 +82,29 @@ export function resizeFromDrag(
   startWidth: number,
   deltaX: number,
   ratio: number | null,
+  maxPx: number = IMAGE_MAX_PX,
 ): { width: number; height: number | null } {
-  const width = clampImageSize(startWidth + deltaX);
+  const width = clampImageSize(startWidth + deltaX, maxPx);
   if (ratio === null || !Number.isFinite(ratio) || ratio <= 0)
     return { width, height: null };
   return { width, height: clampImageSize(width / ratio) };
+}
+
+export type ResizeCorner = "nw" | "ne" | "se" | "sw";
+
+/**
+ * 四个顶点分别拖拽（nw: 左上, ne: 右上, se: 右下, sw: 左下）：
+ * 右侧控制点（ne, se）向右拖动增大，左侧控制点（nw, sw）向左拖动增大。
+ */
+export function resizeFromCornerDrag(
+  corner: ResizeCorner,
+  startWidth: number,
+  deltaX: number,
+  ratio: number | null,
+  maxPx: number = IMAGE_MAX_PX,
+): { width: number; height: number | null } {
+  const effectiveDeltaX = corner === "ne" || corner === "se" ? deltaX : -deltaX;
+  return resizeFromDrag(startWidth, effectiveDeltaX, ratio, maxPx);
 }
 
 /** 渲染口径：attrs 里合法的整数尺寸才参与呈现，其余交给缺省自适应。 */

@@ -1,0 +1,129 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "p2-t033-highlight-intro",
+      "content": [
+        {
+          "type": "text",
+          "text": "彩色高亮",
+          "marks": [
+            {
+              "type": "highlight",
+              "attrs": {
+                "color": "#fde68a",
+                "opacity": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "默认高亮",
+          "marks": [
+            {
+              "type": "highlight"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "文字颜色",
+          "marks": [
+            {
+              "type": "textStyle",
+              "attrs": {
+                "color": "#b91c1c"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "id": "p2-t033-table",
+      "attrs": {
+        "borderStyle": "solid",
+        "borderWidth": 2,
+        "borderColor": "#94a3b8",
+        "borderOpacity": 80
+      },
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "p2-t033-table-r1",
+          "content": [
+            {
+              "type": "tableHeader",
+              "id": "p2-t033-table-h1",
+              "attrs": {
+                "backgroundColor": "#fef3c7",
+                "backgroundOpacity": 70,
+                "borderStyle": "dashed",
+                "borderWidth": 3,
+                "borderColor": "#2563eb",
+                "borderOpacity": 55
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "p2-t033-table-h1-p",
+                  "content": []
+                }
+              ]
+            },
+            {
+              "type": "tableHeader",
+              "id": "p2-t033-table-h2",
+              "attrs": {
+                "borderStyle": "none"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "p2-t033-table-h2-p",
+                  "content": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "tableRow",
+          "id": "p2-t033-table-r2",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "p2-t033-table-c1",
+              "attrs": {
+                "backgroundOpacity": 40
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "p2-t033-table-c1-p",
+                  "content": []
+                }
+              ]
+            },
+            {
+              "type": "tableCell",
+              "id": "p2-t033-table-c2",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "p2-t033-table-c2-p",
+                  "content": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

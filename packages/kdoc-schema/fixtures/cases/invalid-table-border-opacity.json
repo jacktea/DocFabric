@@ -1,0 +1,31 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "table",
+      "id": "tbl-border-opacity",
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "tbl-border-opacity-r1",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "tbl-border-opacity-c1",
+              "attrs": { "borderOpacity": 101 },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-border-opacity-c1-p",
+                  "content": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

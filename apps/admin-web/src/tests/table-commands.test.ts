@@ -12,6 +12,7 @@ import { goToNextCell } from "@tiptap/pm/tables";
 import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
 import {
   createEditorExtensions,
+  createTableContent,
   editorStatePlugins,
   toKdocInput,
 } from "../editor/extensions.ts";
@@ -23,7 +24,17 @@ import {
   deleteTableColumn,
   removeTable,
   toggleTableHeaderRow,
+  toggleTableHeaderColumn,
   moveTableRowDown,
+  insertTableColumnAtIndex,
+  insertTableRowAtIndex,
+  selectTableRow,
+  selectTableColumn,
+  selectAllTable,
+  tableSelectionKind,
+  distributeTableColumnsEvenly,
+  moveTableRow,
+  moveTableColumn,
   type EditorCommand,
 } from "../editor/tableCommands.ts";
 
@@ -89,8 +100,13 @@ const holderFor = (json: unknown, anchorId = "c-11-p") => {
 
 const editorOf = (holder: { state: EditorState }): Editor =>
   ({
-    state: holder.state,
+    get state() {
+      return holder.state;
+    },
     view: {
+      get state() {
+        return holder.state;
+      },
       dispatch: (tr: import("@tiptap/pm/state").Transaction) => {
         holder.state = holder.state.applyTransaction(tr).state;
       },
@@ -214,6 +230,68 @@ test("切换表头行：tableCell ↔ tableHeader 且块 ID 逐格保留", () =>
   assertKdocRoundtrip(holder.state);
 });
 
+test("标题行/列开关固定作用于第一行/第一列，与当前选区无关", () => {
+  // 回归 2026-11-05：prosemirror-tables 导出的 toggleHeaderRow/Column 使用
+  // deprecated 逻辑（按 selectedRect 切换）。从表格菜单全选表格后点击，会
+  // 把整张表都变成表头单元格；现在固定只切换首行/首列。
+  const holder = holderFor(defaultTable(), "c-21-p"); // 光标在第二行
+  const rowsOf = () =>
+    ((holder.state.doc.toJSON() as unknown as AnyNode).content?.[1].content ??
+      []) as AnyNode[];
+
+  // 标题行：只动第一行，光标所在第二行不受影响。
+  assert.ok(run(holder, toggleTableHeaderRow));
+  let rows = rowsOf();
+  assert.deepEqual(
+    rows[0].content?.map((c) => c.type),
+    ["tableHeader", "tableHeader"],
+  );
+  assert.deepEqual(
+    rows[1].content?.map((c) => c.type),
+    ["tableCell", "tableCell"],
+    "选区所在第二行不受影响",
+  );
+  assert.equal(tableMetrics(holder.state)?.headerRow, true);
+  assert.ok(run(holder, toggleTableHeaderRow));
+
+  // 标题列：只动第一列，第二列保持普通单元格。
+  assert.ok(run(holder, toggleTableHeaderColumn));
+  rows = rowsOf();
+  assert.deepEqual(
+    rows.map((r) => r.content?.[0]?.type),
+    ["tableHeader", "tableHeader"],
+  );
+  assert.deepEqual(
+    rows.map((r) => r.content?.[1]?.type),
+    ["tableCell", "tableCell"],
+  );
+  assert.equal(tableMetrics(holder.state)?.headerCol, true);
+  assert.ok(run(holder, toggleTableHeaderColumn));
+
+  // 同时开启：角落单元格归两个方向共有，保持 header 且不重复切换。
+  assert.ok(run(holder, toggleTableHeaderRow));
+  assert.ok(run(holder, toggleTableHeaderColumn));
+  rows = rowsOf();
+  assert.deepEqual(
+    rows[0].content?.map((c) => c.type),
+    ["tableHeader", "tableHeader"],
+  );
+  assert.deepEqual(
+    rows[1].content?.map((c) => c.type),
+    ["tableHeader", "tableCell"],
+  );
+  // 只关标题行：角落保持 header（仍属于标题列）。
+  assert.ok(run(holder, toggleTableHeaderRow));
+  rows = rowsOf();
+  assert.deepEqual(
+    rows[0].content?.map((c) => c.type),
+    ["tableHeader", "tableCell"],
+  );
+  assert.equal(tableMetrics(holder.state)?.headerRow, false);
+  assert.equal(tableMetrics(holder.state)?.headerCol, true);
+  assertKdocRoundtrip(holder.state);
+});
+
 test("表头行在 KDoc 往返中保留（header 单元格混排合法）", () => {
   const holder = holderFor(
     tableDoc([
@@ -292,4 +370,155 @@ test("tableMetrics 反映行/列数与光标位置", () => {
     ),
     null,
   );
+});
+
+test("createTableContent 产出指定行列数的合法表格且通过 KDoc 校验", () => {
+  const table4x3 = createTableContent(3, 4);
+  assert.equal(table4x3.type, "table");
+  assert.equal(table4x3.content?.length, 3); // 3 行
+  assert.equal(table4x3.content?.[0].content?.length, 4); // 4 列
+  const doc = schema.nodeFromJSON({
+    type: "doc",
+    content: [table4x3],
+  });
+  const kdocRes = tiptapToKdoc(toKdocInput(doc.toJSON()));
+  assert.ok(kdocRes.ok, "4x3 table must be legal KDoc");
+});
+
+test("insertTableColumnAtIndex / insertTableRowAtIndex 在指定位置插入并生成合法块 ID", () => {
+  const holder = holderFor(defaultTable());
+  let tablePos = -1;
+  holder.state.doc.descendants((node, pos) => {
+    if (node.type.name === "table" && tablePos === -1) {
+      tablePos = pos;
+    }
+  });
+  assert.ok(tablePos >= 0);
+
+  // 在第 0 列后插入一列 -> 从 2 列变为 3 列
+  const colRes = insertTableColumnAtIndex(editorOf(holder), tablePos, 0);
+  assert.equal(colRes, true);
+  let metrics = tableMetrics(holder.state);
+  assert.equal(metrics?.cols, 3);
+  assert.equal(metrics?.rows, 2);
+
+  // 在第 1 行后插入一行 -> 从 2 行变为 3 行
+  const rowRes = insertTableRowAtIndex(editorOf(holder), tablePos, 1);
+  assert.equal(rowRes, true);
+  metrics = tableMetrics(holder.state);
+  assert.equal(metrics?.cols, 3);
+  assert.equal(metrics?.rows, 3);
+
+  // 验证块 ID 唯一且不变量满足
+  const ids = blockIds(holder.state);
+  assert.equal(new Set(ids).size, ids.length);
+  assertKdocRoundtrip(holder.state);
+});
+
+test("insertTableColumnAtIndex / insertTableRowAtIndex 传 -1 在首列/首行之前插入", () => {
+  // 表格左缘/上缘的插入圆点（参考设计）用 -1 表达"插到第 0 列/行之前"。
+  const holder = holderFor(defaultTable());
+  let tablePos = -1;
+  holder.state.doc.descendants((node, pos) => {
+    if (node.type.name === "table" && tablePos === -1) tablePos = pos;
+  });
+  assert.ok(tablePos >= 0);
+
+  assert.ok(insertTableColumnAtIndex(editorOf(holder), tablePos, -1));
+  const table = (holder.state.doc.toJSON() as AnyNode).content?.[1];
+  const rows = (table?.content ?? []) as AnyNode[];
+  assert.equal(rows[0].content?.length, 3, "首列之前插入后为 3 列");
+  assert.equal(rows[0].content?.[1]?.attrs?.id, "c-11", "原首列后移一列");
+
+  assert.ok(insertTableRowAtIndex(editorOf(holder), tablePos, -1));
+  const table2 = (holder.state.doc.toJSON() as AnyNode).content?.[1];
+  const rows2 = (table2?.content ?? []) as AnyNode[];
+  assert.equal(rows2.length, 3, "首行之前插入后为 3 行");
+  assert.equal(rows2[1].attrs?.id, "tr-1", "原首行后移一行");
+  assertKdocRoundtrip(holder.state);
+});
+
+test("selectTableRow / selectTableColumn / selectAllTable 精确选中并被 tableSelectionKind 识别", () => {
+  const holder = holderFor(defaultTable());
+  let tablePos = -1;
+  holder.state.doc.descendants((node, pos) => {
+    if (node.type.name === "table" && tablePos === -1) {
+      tablePos = pos;
+    }
+  });
+  assert.ok(tablePos >= 0);
+
+  const editor = editorOf(holder);
+
+  // 1. 选中第 0 行
+  const selRowRes = selectTableRow(editor, tablePos, 0);
+  assert.equal(selRowRes, true);
+  const rowKind = tableSelectionKind(holder.state);
+  assert.deepEqual(rowKind, { type: "row", rowIndex: 0 });
+
+  // 2. 选中第 1 列
+  const selColRes = selectTableColumn(editor, tablePos, 1);
+  assert.equal(selColRes, true);
+  const colKind = tableSelectionKind(holder.state);
+  assert.deepEqual(colKind, { type: "col", colIndex: 1 });
+
+  // 3. 全选表格
+  const selAllRes = selectAllTable(editor, tablePos);
+  assert.equal(selAllRes, true);
+  const allKind = tableSelectionKind(holder.state);
+  assert.deepEqual(allKind, { type: "all" });
+
+  // 4. 均分列宽
+  const distRes = distributeTableColumnsEvenly(editor, tablePos);
+  assert.equal(distRes, true);
+  assertKdocRoundtrip(holder.state);
+});
+
+test("moveTableRow / moveTableColumn 拖拽换位保留所有块 ID 与 KDoc 合法性", () => {
+  const holder = holderFor(defaultTable());
+  let tablePos = -1;
+  holder.state.doc.descendants((node, pos) => {
+    if (node.type.name === "table" && tablePos === -1) {
+      tablePos = pos;
+    }
+  });
+  assert.ok(tablePos >= 0);
+
+  const editor = editorOf(holder);
+
+  // 1. 行换位 (0 -> 1)
+  const moveRowRes = moveTableRow(editor, tablePos, 0, 1);
+  assert.equal(moveRowRes, true);
+  assertKdocRoundtrip(holder.state);
+
+  // 2. 列换位 (0 -> 1)
+  const moveColRes = moveTableColumn(editor, tablePos, 0, 1);
+  assert.equal(moveColRes, true);
+  assertKdocRoundtrip(holder.state);
+});
+
+test("含合并单元格的表格拒绝列拖拽换位（行内下标≠map 列号，避免错位）", () => {
+  // 回归 2026-11-04：moveTableColumn 按行内 content 下标搬格，合并格会让
+  // 各行 content 数与 map 列数不一致，部分行换位、部分不动 → 列内容错位。
+  const holder = holderFor(
+    tableDoc([
+      row("tr-1", [
+        {
+          type: "tableCell",
+          attrs: { id: "c-11", colspan: 2 },
+          content: [paragraph("c-11-p", "甲")],
+        },
+        cell("c-13", "丙"),
+      ]),
+      row("tr-2", [cell("c-21", "丁"), cell("c-22", "戊"), cell("c-23", "己")]),
+    ]),
+  );
+  let tablePos = -1;
+  holder.state.doc.descendants((node, pos) => {
+    if (node.type.name === "table" && tablePos === -1) tablePos = pos;
+  });
+  assert.ok(tablePos >= 0);
+  const before = holder.state.doc.toJSON();
+  assert.equal(moveTableColumn(editorOf(holder), tablePos, 2, 1), false);
+  assert.deepEqual(holder.state.doc.toJSON(), before, "拒绝时零副作用");
 });

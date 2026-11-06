@@ -18,26 +18,7 @@ import {
 import { bubbleView } from "../../editor/bubbleContext.ts";
 import { insertRangeAt, slashInsertTarget } from "../../editor/insertAnchor.ts";
 import { undo, redo } from "@tiptap/pm/history";
-import {
-  tableMetrics,
-  insertTableRowAbove,
-  insertTableRowBelow,
-  insertTableColumnBefore,
-  insertTableColumnAfter,
-  deleteTableRow,
-  deleteTableColumn,
-  removeTable,
-  toggleTableHeaderRow,
-  moveTableRowUp,
-  moveTableRowDown,
-  mergeTableCells,
-  splitTableCells,
-  canMergeTableCells,
-  canSplitTableCells,
-  setCellBackground,
-  currentCellBackground,
-  type EditorCommand,
-} from "../../editor/tableCommands.ts";
+import { isCellSelection } from "../../editor/tableCommands.ts";
 import {
   describeUploadFailure,
   fileToCreateAssetInput,
@@ -51,10 +32,18 @@ import {
   contentForEditor,
   insertKinds,
   blockContent,
+  createTableContent,
   newBlockId,
   fontSizeOptions,
-  textColors,
 } from "../../editor/extensions.ts";
+import { TableGridPicker } from "./TableGridPicker.tsx";
+import { TableInsertGuide } from "./TableInsertGuide.tsx";
+import { TablePopToolbar } from "./TablePopToolbar.tsx";
+import { EditorIcon, type EditorIconName } from "./EditorIcon.tsx";
+import { IconButton } from "./IconButton.tsx";
+import { TextColorControl } from "./ColorPickerPanels.tsx";
+import { highlightColor, isContractOpacity } from "../../editor/color.ts";
+import { ImageCropModal, type ImageCropTarget } from "./ImageCropModal.tsx";
 import {
   blockAlignLabels,
   blockAlignOf,
@@ -135,120 +124,20 @@ const stateNames = {
 };
 const actionClass = "editor-action";
 
-/**
- * 表格结构操作按钮组（P2-T024 能力、P2-T028 起被 contextual toolbar 与
- * 表格气泡共用一处渲染，防分叉）。命令基座 @tiptap/pm/tables；行列数下限
- * 守护在 tableCommands 内（单行/单列删除返回 false → 按钮禁用）。
- */
-function TableActions({
-  editor,
-  onDone,
-}: {
-  editor: Editor;
-  onDone: () => void;
-}) {
-  const metrics = tableMetrics(editor.state);
-  const run = (command: EditorCommand) => {
-    if (command(editor)) onDone();
-  };
-  return (
-    <div
-      className="flex items-center space-x-1.5"
-      role="group"
-      aria-label="表格操作"
-      data-testid="table-toolbar"
-    >
-      <button
-        className={actionClass}
-        title="在上方插入行"
-        onClick={() => run(insertTableRowAbove)}
-      >
-        ↑行
-      </button>
-      <button
-        className={actionClass}
-        title="在下方插入行"
-        onClick={() => run(insertTableRowBelow)}
-      >
-        ↓行
-      </button>
-      <button
-        className={actionClass}
-        title="在左侧插入列"
-        onClick={() => run(insertTableColumnBefore)}
-      >
-        ←列
-      </button>
-      <button
-        className={actionClass}
-        title="在右侧插入列"
-        onClick={() => run(insertTableColumnAfter)}
-      >
-        →列
-      </button>
-      <button
-        className={actionClass}
-        title="上移当前行"
-        onClick={() => run(moveTableRowUp)}
-      >
-        行上移
-      </button>
-      <button
-        className={actionClass}
-        title="下移当前行"
-        onClick={() => run(moveTableRowDown)}
-      >
-        行下移
-      </button>
-      <button
-        className={actionClass}
-        title="删除当前行"
-        disabled={!metrics || metrics.rows <= 1}
-        onClick={() => run(deleteTableRow)}
-      >
-        删行
-      </button>
-      <button
-        className={actionClass}
-        title="删除当前列"
-        disabled={!metrics || metrics.cols <= 1}
-        onClick={() => run(deleteTableColumn)}
-      >
-        删列
-      </button>
-      <button
-        className={actionClass}
-        title="切换首行表头（tableCell ↔ tableHeader）"
-        onClick={() => run(toggleTableHeaderRow)}
-      >
-        {metrics?.headerRow ? "取消表头行" : "设为表头行"}
-      </button>
-      <button
-        className={actionClass}
-        title="合并选区单元格（P2-T031，colspan/rowspan 已是 KDoc 合法 attrs）"
-        disabled={!metrics || !canMergeTableCells(editor.state)}
-        onClick={() => run(mergeTableCells)}
-      >
-        合并
-      </button>
-      <button
-        className={actionClass}
-        title="拆分合并态单元格"
-        disabled={!metrics || !canSplitTableCells(editor.state)}
-        onClick={() => run(splitTableCells)}
-      >
-        拆分
-      </button>
-      <button
-        className={`${actionClass} editor-danger`}
-        title="删除整个表格"
-        onClick={() => run(removeTable)}
-      >
-        删表
-      </button>
-    </div>
-  );
-}
+/** 文档引用面板的类型标识（图标与文字来自同一套编辑器图标）。 */
+const referenceTypeMeta: Record<
+  string,
+  { icon: EditorIconName; label: string }
+> = {
+  image: { icon: "image", label: "图片 Asset" },
+  snippetRef: { icon: "snippet", label: "复用片段 Snippet" },
+  attachment: { icon: "paperclip", label: "附件 Asset" },
+  documentRef: { icon: "file-text", label: "文档引用" },
+};
+const externalReferenceMeta = {
+  icon: "external-link" as const,
+  label: "外部引用",
+};
 
 /**
  * Geometry of one top-level block relative to the `.editor-page` box. The
@@ -747,8 +636,8 @@ function EditorWorkspace({
   const [selection, setSelection] = useState(false);
   const [notice, setNotice] = useState("");
   const [linkOpen, setLinkOpen] = useState(false);
-  // P2-T021: the bubble stays mounted while keyboard focus is inside it.
-  const [bubbleFocused, setBubbleFocused] = useState(false);
+  // 取色浮层渲染在 body portal 上：打开期间气泡不能进入 idle（否则触发按钮消失）。
+  const [colorPickerOpen, setColorPickerOpen] = useState(false);
   // P2-T021 block link: transient confirmation after copying (never an alert —
   // copying is not an error) and the deep-link block id to highlight on open.
   const [blockLinkCopied, setBlockLinkCopied] = useState(false);
@@ -759,6 +648,12 @@ function EditorWorkspace({
   const pageRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
+  const [cropTarget, setCropTarget] = useState<ImageCropTarget | null>(null);
+  const [tablePicker, setTablePicker] = useState<{
+    top: number;
+    left: number;
+    anchorPos?: number | null;
+  } | null>(null);
   const [hoverBlock, setHoverBlock] = useState<BlockBox | null>(null);
   const [selectionBlock, setSelectionBlock] = useState<BlockBox | null>(null);
   const [editorFocused, setEditorFocused] = useState(false);
@@ -908,9 +803,43 @@ function EditorWorkspace({
       }
       return;
     }
-    if (sel.empty) {
+    const isCell = isCellSelection(sel);
+    if (!isCell && sel.empty) {
       setBubbleAnchor(null);
       return;
+    }
+    if (isCell) {
+      try {
+        const pageRect = page.getBoundingClientRect();
+        let tableDOM: HTMLElement | null = null;
+        try {
+          const domAtPos = e.view.domAtPos(sel.from);
+          tableDOM =
+            (domAtPos.node instanceof HTMLElement
+              ? domAtPos.node
+              : domAtPos.node.parentElement
+            )?.closest("table") ?? null;
+        } catch {
+          // ignore
+        }
+        if (tableDOM) {
+          const tableRect = tableDOM.getBoundingClientRect();
+          const start = e.view.coordsAtPos(sel.from);
+          const end = e.view.coordsAtPos(sel.to);
+          const centerX = (start.left + end.left) / 2;
+          const clampedX = Math.min(
+            Math.max(centerX, tableRect.left + 160),
+            tableRect.right - 160,
+          );
+          setBubbleAnchor({
+            top: tableRect.top - pageRect.top - 8,
+            left: clampedX - pageRect.left,
+          });
+          return;
+        }
+      } catch {
+        // fallback
+      }
     }
     try {
       const pageRect = page.getBoundingClientRect();
@@ -1001,7 +930,14 @@ function EditorWorkspace({
         setEditorFocused(true);
         syncFloating(e);
       },
-      onBlur: () => setEditorFocused(false),
+      onBlur: ({ event }) => {
+        // 焦点从编辑器移到气泡按钮上不算“离开编辑”：否则气泡会瞬间进入
+        // idle（pointer-events:none），把 mousedown→mouseup→click 之间的
+        // 第一次点击吞掉（合并、文本类型、对齐等按钮均受影响）。
+        const next = event.relatedTarget as Node | null;
+        if (next && bubbleRef.current?.contains(next)) return;
+        setEditorFocused(false);
+      },
     },
     [s],
   );
@@ -1285,7 +1221,7 @@ function EditorWorkspace({
   // until focus re-enters it.
   const bubbleMounted =
     !!bubbleAnchor && selection && !dragging && !menu && !disabled;
-  const bubbleIdle = !(editorFocused || linkOpen || bubbleFocused);
+  const bubbleIdle = !(editorFocused || linkOpen || colorPickerOpen);
   // While a menu is open the handle stays on its block; otherwise it follows
   // hover, falling back to the selection's block (hidden but measurable).
   const handleBlock = (menu ? null : hoverBlock) ?? selectionBlock;
@@ -1293,25 +1229,32 @@ function EditorWorkspace({
     !!handleBlock && (hoverBlock !== null || editorFocused || menu !== null);
   const contextual =
     editor.isActive("codeBlock") ||
-    editor.isActive("table") ||
     editor.isActive("callout") ||
-    editor.isActive("image") ||
+    editor.isActive("attachment") ||
     editor.isActive("snippetRef");
-  // Centre the bubble on the selection but keep it inside the page.
+  // Centre the bubble on the selection but keep it inside the page. 工具栏
+  // 宽度会随上下文变化（链接态、表格/图片菜单），ResizeObserver 保证重新
+  // 夹取位置，不会在内容变化后越出页面。
   useLayoutEffect(() => {
     const el = bubbleRef.current;
     const page = pageRef.current;
     if (!el || !page || !bubbleAnchor) return;
-    const half = el.offsetWidth / 2;
-    el.style.left = `${Math.min(
-      Math.max(bubbleAnchor.left, half + 4),
-      page.clientWidth - half - 4,
-    )}px`;
+    const place = () => {
+      const half = el.offsetWidth / 2;
+      const min = half + 4;
+      const max = Math.max(min, page.clientWidth - half - 4);
+      el.style.left = `${Math.min(Math.max(bubbleAnchor.left, min), max)}px`;
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [bubbleAnchor, bubbleMounted]);
   if (!editor) return null;
   const d = s.snapshot.draft.value;
   const closeMenu = () => {
     setMenu(null);
+    setTablePicker(null);
     editor.commands.focus();
   };
   /** Move the selection into `block` (as the old per-block rail did) and open the menu under the handle. */
@@ -1370,6 +1313,30 @@ function EditorWorkspace({
       closeMenu();
       insertSnippetRef(anchor ?? null);
       return;
+    }
+    if (kind === "table") {
+      const menuEl = menuRef.current;
+      const pageEl = pageRef.current;
+      if (pageEl) {
+        const pageRect = pageEl.getBoundingClientRect();
+        if (menuEl) {
+          const menuRect = menuEl.getBoundingClientRect();
+          setTablePicker({
+            top: Math.max(0, menuRect.top - pageRect.top),
+            left: Math.max(0, menuRect.right - pageRect.left + 8),
+            anchorPos: anchor ?? null,
+          });
+          return;
+        }
+        if (slashAnchor) {
+          setTablePicker({
+            top: Math.max(0, slashAnchor.top),
+            left: Math.max(0, slashAnchor.left + 160),
+            anchorPos: anchor ?? null,
+          });
+          return;
+        }
+      }
     }
     // P2-T021 walkthrough fix: with an atom block selected (NodeSelection,
     // depth 0) the old `: 0` fallback anchored the insertion at the FIRST
@@ -1783,8 +1750,8 @@ function EditorWorkspace({
    * block and flashes a temporary highlight — in the working editor and the
    * read-only preview alike.
    */
-  const copyBlockLink = () => {
-    const blockId = currentBlock()?.attrs?.id;
+  const copyBlockLink = (blockIdOverride?: string) => {
+    const blockId = blockIdOverride ?? currentBlock()?.attrs?.id;
     if (typeof blockId !== "string" || !blockId) {
       closeMenu();
       return;
@@ -2249,7 +2216,7 @@ function EditorWorkspace({
                       : openMenuAt("insert", handleBlock)
                   }
                 >
-                  ＋
+                  <EditorIcon name="plus" size={14} />
                 </button>
                 <button
                   type="button"
@@ -2286,7 +2253,7 @@ function EditorWorkspace({
                       : openMenuAt("block", handleBlock)
                   }
                 >
-                  ⠿
+                  <EditorIcon name="grip-vertical" size={14} />
                 </button>
               </div>
             )}
@@ -2319,12 +2286,6 @@ function EditorWorkspace({
                     </select>
                   </label>
                 )}
-                {editor.isActive("table") && (
-                  <TableActions
-                    editor={editor}
-                    onDone={() => editor.commands.focus()}
-                  />
-                )}
                 {editor.isActive("callout") && (
                   <label className="text-xs">
                     提示类型{" "}
@@ -2344,147 +2305,6 @@ function EditorWorkspace({
                     </select>
                   </label>
                 )}
-                {editor.isActive("image") && (
-                  <div className="flex items-center space-x-2 text-xs">
-                    <span className="font-semibold text-slate-700">
-                      图片 Asset:
-                    </span>
-                    <span className="font-mono text-slate-500">
-                      {editor.getAttributes("image").assetId}
-                    </span>
-                    {(() => {
-                      // 显示口径在界面可解释（AC#4）：会话所选版本固定显示，
-                      // 保存→重开后回退素材最新版本口径；两者都不改文档 JSON。
-                      const attrs = editor.getAttributes("image");
-                      const pinned =
-                        typeof attrs.id === "string" &&
-                        typeof attrs.assetId === "string"
-                          ? imageDisplay.current.record.pinnedVersion(
-                              attrs.id,
-                              attrs.assetId,
-                            )
-                          : undefined;
-                      return (
-                        <span
-                          className="text-slate-400"
-                          data-image-toolbar-caliber={
-                            pinned !== undefined
-                              ? `pinned:v${pinned}`
-                              : "latest"
-                          }
-                        >
-                          {pinned !== undefined
-                            ? `显示 v${pinned}（本次所选）`
-                            : "显示素材最新版本（重开后口径）"}
-                        </span>
-                      );
-                    })()}
-                    <button
-                      type="button"
-                      className="text-xs text-indigo-600 hover:underline cursor-pointer"
-                      title="放大查看当前图片（P2-T025）"
-                      onClick={() => {
-                        const attrs = editor.getAttributes("image");
-                        if (typeof attrs.assetId === "string" && attrs.assetId)
-                          setLightbox({
-                            assetId: attrs.assetId,
-                            altText: attrs.altText,
-                            blockId: String(attrs.id ?? ""),
-                          });
-                      }}
-                    >
-                      预览
-                    </button>
-                    <button
-                      type="button"
-                      className="text-xs text-indigo-600 hover:underline cursor-pointer"
-                      onClick={() => {
-                        const attrs = editor.getAttributes("image");
-                        setSelectedRef({
-                          type: "image",
-                          id: attrs.id,
-                          assetId: attrs.assetId,
-                          altText: attrs.altText,
-                        });
-                        setAssetPickerMode("replace");
-                      }}
-                    >
-                      更换素材
-                    </button>
-                    {(() => {
-                      // P2-T030：对齐三值（缺省 = 左，界面按当前值高亮；
-                      // "左"写 null 由保存边界剥掉，永不落盘 align:"left"）。
-                      const current = imageAlignOf(
-                        editor.getAttributes("image").align,
-                      );
-                      return (
-                        <span
-                          className="flex items-center space-x-1"
-                          data-image-align-group=""
-                        >
-                          {imageAligns.map((align: ImageAlign) => (
-                            <button
-                              key={align}
-                              type="button"
-                              title={`图片${imageAlignLabels[align]}`}
-                              aria-pressed={current === align}
-                              data-image-align={align}
-                              className={`text-xs cursor-pointer ${
-                                current === align
-                                  ? "font-semibold text-indigo-600"
-                                  : "text-slate-500 hover:text-slate-700"
-                              }`}
-                              onClick={() =>
-                                editor.commands.updateAttributes("image", {
-                                  align: imageAlignAttr(align),
-                                })
-                              }
-                            >
-                              {align === "left"
-                                ? "左"
-                                : align === "center"
-                                  ? "中"
-                                  : "右"}
-                            </button>
-                          ))}
-                        </span>
-                      );
-                    })()}
-                    <label className="text-slate-600 ml-1">
-                      AltText:{" "}
-                      <input
-                        aria-label="图片 AltText"
-                        className="border rounded px-1.5 py-0.5 text-xs w-44"
-                        placeholder={
-                          editor.getAttributes("image").altText === undefined
-                            ? "(继承素材库默认)"
-                            : "留空为显式空"
-                        }
-                        value={editor.getAttributes("image").altText ?? ""}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          editor.commands.updateAttributes("image", {
-                            altText: val === "" ? "" : val,
-                          });
-                        }}
-                      />
-                    </label>
-                    {editor.getAttributes("image").altText !== undefined && (
-                      <button
-                        type="button"
-                        className="text-xs text-indigo-600 hover:underline cursor-pointer"
-                        title="清除节点覆写，恢复继承素材库默认 AltText"
-                        onClick={() => {
-                          editor.commands.updateAttributes("image", {
-                            altText: undefined,
-                          });
-                        }}
-                      >
-                        恢复默认
-                      </button>
-                    )}
-                  </div>
-                )}
                 {editor.isActive("attachment") && (
                   <div
                     className="flex items-center space-x-2 text-xs"
@@ -2496,21 +2316,19 @@ function EditorWorkspace({
                     <span className="font-mono text-slate-500">
                       {editor.getAttributes("attachment").assetId}
                     </span>
-                    <button
-                      type="button"
-                      className="text-xs text-indigo-600 hover:underline cursor-pointer"
+                    <IconButton
+                      icon="download"
+                      label="下载"
                       title="下载素材当前版本字节（P2-T026）"
                       onClick={() => {
                         const attrs = editor.getAttributes("attachment");
                         if (typeof attrs.assetId === "string" && attrs.assetId)
                           void downloadAttachment(attrs.assetId);
                       }}
-                    >
-                      下载
-                    </button>
-                    <button
-                      type="button"
-                      className="text-xs text-indigo-600 hover:underline cursor-pointer"
+                    />
+                    <IconButton
+                      icon="replace"
+                      label="更换素材"
                       title="重选附件素材（仅改 assetId）"
                       onClick={() => {
                         const attrs = editor.getAttributes("attachment");
@@ -2521,9 +2339,7 @@ function EditorWorkspace({
                         });
                         setAssetPickerMode("replace-attachment");
                       }}
-                    >
-                      更换素材
-                    </button>
+                    />
                     <span className="text-slate-400">
                       显示素材最新版本（重开后口径）
                     </span>
@@ -2780,6 +2596,31 @@ function EditorWorkspace({
                   </div>
                 );
               })()}
+            {!disabled && (
+              <TableInsertGuide
+                editor={editor}
+                editorElement={pageRef.current}
+                onCopyBlockLink={copyBlockLink}
+              />
+            )}
+            {tablePicker && !disabled && (
+              <div
+                className="absolute z-50"
+                style={{ top: tablePicker.top, left: tablePicker.left }}
+              >
+                <TableGridPicker
+                  onSelect={(rows, cols) => {
+                    insertBlockAt(
+                      insertAnchorPos(tablePicker.anchorPos),
+                      createTableContent(rows, cols),
+                    );
+                    setTablePicker(null);
+                    closeMenu();
+                  }}
+                  onClose={() => setTablePicker(null)}
+                />
+              </div>
+            )}
             {blockLinkCopied && !disabled && (
               <div
                 role="status"
@@ -2822,7 +2663,7 @@ function EditorWorkspace({
                             )
                           }
                         >
-                          ✕
+                          <EditorIcon name="x" size={12} />
                         </button>
                       </>
                     )}
@@ -2875,10 +2716,34 @@ function EditorWorkspace({
                   const size = textStyleNow().fontSize;
                   return typeof size === "number" ? String(size) : "";
                 };
-                const applyTextStyle = (patch: {
-                  color?: string | null;
-                  fontSize?: number | null;
-                }) => {
+                const currentHighlight = () => {
+                  const attrs = editor.getAttributes("highlight");
+                  return {
+                    color:
+                      typeof attrs.color === "string"
+                        ? attrs.color
+                        : highlightColor,
+                    opacity: isContractOpacity(attrs.opacity)
+                      ? attrs.opacity
+                      : 100,
+                  };
+                };
+                const setHighlight = (hex: string, opacity: number) => {
+                  editor
+                    .chain()
+                    .setMark("highlight", {
+                      color: hex,
+                      ...(opacity < 100 ? { opacity } : {}),
+                    })
+                    .run();
+                };
+                const applyTextStyle = (
+                  patch: {
+                    color?: string | null;
+                    fontSize?: number | null;
+                  },
+                  options: { focus?: boolean } = {},
+                ) => {
                   const current = textStyleNow();
                   const next: Record<string, unknown> = {
                     ...(typeof current.color === "string"
@@ -2891,55 +2756,67 @@ function EditorWorkspace({
                   };
                   for (const key of Object.keys(next))
                     if (next[key] === null) delete next[key];
+                  const chain = editor.chain();
+                  if (options.focus !== false) chain.focus();
                   if (Object.keys(next).length === 0)
-                    editor.chain().focus().unsetMark("textStyle").run();
-                  else editor.chain().focus().setMark("textStyle", next).run();
+                    chain.unsetMark("textStyle").run();
+                  else chain.setMark("textStyle", next).run();
                 };
                 const textTools = (
                   <>
                     {(
                       [
-                        ["bold", "B"],
-                        ["italic", "I"],
-                        ["underline", "U"],
-                        ["strike", "S"],
-                        ["code", "</>"],
-                        ["highlight", "H"],
+                        ["bold", "bold", "加粗", "加粗 (Ctrl+B)"],
+                        ["italic", "italic", "倾斜", "倾斜 (Ctrl+I)"],
+                        ["underline", "underline", "下划线", "下划线 (Ctrl+U)"],
+                        ["strike", "strikethrough", "中划线", "中划线"],
+                        ["code", "code", "行内代码", "行内代码"],
+                        ["highlight", "highlight", "高亮", "文字高亮"],
                       ] as const
-                    ).map(([mark, label]) => (
-                      <button
+                    ).map(([mark, icon, label, title]) => (
+                      <IconButton
                         key={mark}
-                        aria-label={mark}
-                        aria-pressed={editor.isActive(mark)}
+                        icon={icon}
+                        label={label}
+                        title={title}
+                        pressed={editor.isActive(mark)}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() =>
                           editor.chain().focus().toggleMark(mark).run()
                         }
-                      >
-                        {label}
-                      </button>
+                      />
                     ))}
-                    <button
+                    <span className="editor-bubble-sep" />
+                    <IconButton
+                      icon="link"
+                      label="链接"
+                      title="添加或编辑链接"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => setLinkOpen(true)}
-                    >
-                      链接
-                    </button>
-                    <select
-                      aria-label="文字颜色"
-                      className="editor-bubble-select"
-                      value={currentTextColor()}
-                      onChange={(e) =>
-                        applyTextStyle({ color: e.target.value || null })
+                    />
+                    <span className="editor-bubble-sep" />
+                    {/* 统一取色器（预设字母色板 + 自定义面板 + 受控黄色高亮），
+                        与表格气泡共用同一组件；透明度待合同扩展。 */}
+                    <TextColorControl
+                      color={currentTextColor()}
+                      onColor={(hex) =>
+                        applyTextStyle({ color: hex }, { focus: false })
                       }
-                    >
-                      <option value="">默认颜色</option>
-                      {textColors.map((color) => (
-                        <option key={color.value} value={color.value}>
-                          {color.label}
-                        </option>
-                      ))}
-                    </select>
+                      highlight={{
+                        active: editor.isActive("highlight"),
+                        ...currentHighlight(),
+                        onColor: setHighlight,
+                        onOpacity: (opacity) => {
+                          const current = currentHighlight();
+                          setHighlight(current.color, opacity);
+                        },
+                        onToggle: () =>
+                          editor.chain().toggleMark("highlight").run(),
+                        onClear: () =>
+                          editor.chain().unsetMark("highlight").run(),
+                      }}
+                      onOpenChange={setColorPickerOpen}
+                    />
                     <select
                       aria-label="字号"
                       className="editor-bubble-select"
@@ -2961,21 +2838,24 @@ function EditorWorkspace({
                     </select>
                     {editor.isActive("link") && (
                       <>
+                        <span className="editor-bubble-sep" />
                         <span
                           className="editor-bubble-href"
                           data-testid="bubble-link-href"
                         >
                           {editor.getAttributes("link").href}
                         </span>
-                        <button
+                        <IconButton
+                          icon="unlink"
+                          label="移除链接"
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() =>
                             editor.chain().focus().unsetMark("link").run()
                           }
-                        >
-                          移除链接
-                        </button>
-                        <button
+                        />
+                        <IconButton
+                          icon="copy"
+                          label="复制链接"
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => {
                             const href = String(
@@ -2985,9 +2865,7 @@ function EditorWorkspace({
                               ?.writeText(href)
                               .catch(() => {});
                           }}
-                        >
-                          复制链接
-                        </button>
+                        />
                       </>
                     )}
                   </>
@@ -3001,14 +2879,31 @@ function EditorWorkspace({
                     data-bubble-context={bubbleContext}
                     data-inline-marks={inlineMarks ? "true" : "false"}
                     style={{ top: bubbleAnchor?.top ?? 0, left: 0 }}
-                    onFocus={() => setBubbleFocused(true)}
-                    onBlur={(e) => {
-                      if (
-                        !e.currentTarget.contains(
-                          e.relatedTarget as Node | null,
-                        )
-                      )
-                        setBubbleFocused(false);
+                    // 失焦瞬间气泡会进入 idle；用 DOM 属性（不是 React state，
+                    // 避免重渲染吞掉第一次 click）让本次指针交互保持可点。
+                    onPointerDownCapture={(e) => {
+                      const el = e.currentTarget;
+                      el.dataset.pointerActive = "true";
+                      const release = () => {
+                        // click 可能排在 pointerup 之后的下一个任务里；
+                        // 延迟释放，避免 pointer-events 在 click 前恢复 none。
+                        window.setTimeout(() => {
+                          delete el.dataset.pointerActive;
+                        }, 300);
+                        window.removeEventListener(
+                          "pointercancel",
+                          release,
+                          true,
+                        );
+                      };
+                      window.addEventListener("pointerup", release, {
+                        capture: true,
+                        once: true,
+                      });
+                      window.addEventListener("pointercancel", release, {
+                        capture: true,
+                        once: true,
+                      });
                     }}
                     onKeyDown={(e) => {
                       // Escape returns the focus to the text, closing the loop.
@@ -3019,60 +2914,146 @@ function EditorWorkspace({
                         editor.view.focus();
                       }
                     }}
+                    onBlur={(e) => {
+                      // 焦点离开气泡且没有回到编辑区时，恢复 idle；否则上面
+                      // 为“焦点进入气泡”跳过的 editor blur 会让气泡一直可见。
+                      const next = e.relatedTarget as Node | null;
+                      if (
+                        next &&
+                        (bubbleRef.current?.contains(next) ||
+                          pageRef.current?.contains(next))
+                      )
+                        return;
+                      setEditorFocused(false);
+                    }}
                   >
-                    {inlineMarks && textTools}
+                    {bubbleContext !== "table" && inlineMarks && textTools}
                     {bubbleContext === "table" && (
-                      <>
-                        <TableActions
-                          editor={editor}
-                          onDone={() => editor.commands.focus()}
-                        />
-                        {/* P2-T031：单元格背景色封闭色板（与文字色同一组
-                            8 色；CellSelection 时作用于覆盖矩形全部格）。 */}
-                        <select
-                          aria-label="单元格背景色"
-                          className="editor-bubble-select"
-                          data-testid="table-cell-background"
-                          value={currentCellBackground(editor.state)}
-                          onMouseDown={(e) => e.stopPropagation()}
-                          onChange={(e) => {
-                            if (
-                              setCellBackground(e.target.value || null)(editor)
-                            )
-                              editor.commands.focus();
-                          }}
-                        >
-                          <option value="">无底色</option>
-                          {textColors.map((color) => (
-                            <option key={color.value} value={color.value}>
-                              {color.label}
-                            </option>
-                          ))}
-                        </select>
-                      </>
+                      <TablePopToolbar
+                        editor={editor}
+                        onDone={() => editor.commands.focus()}
+                        onPickerOpenChange={setColorPickerOpen}
+                      />
                     )}
                     {bubbleContext === "image" &&
                       (() => {
                         const attrs = attrsOf();
+                        const current = imageAlignOf(attrs.align);
                         return (
-                          <>
-                            <span className="editor-bubble-href">
-                              图片 · {attrs.assetId}
-                            </span>
-                            <button
+                          <div className="flex items-center space-x-1 py-1 px-2 text-slate-700 bg-white border border-slate-200/90 rounded-xl shadow-xl select-none z-30 whitespace-nowrap">
+                            <IconButton
+                              icon="crop"
+                              label="裁剪"
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={() => {
-                                if (typeof attrs.assetId === "string")
-                                  setLightbox({
+                                if (attrs.assetId) {
+                                  setCropTarget({
                                     assetId: attrs.assetId,
                                     altText: attrs.altText,
                                     blockId: String(attrs.id ?? ""),
                                   });
+                                }
                               }}
+                            />
+
+                            <IconButton
+                              icon="edit"
+                              label="编辑描述"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                const { state } = editor;
+                                const { selection } = state;
+                                let dispatched = false;
+                                if (
+                                  selection instanceof NodeSelection &&
+                                  selection.node.type.name === "image"
+                                ) {
+                                  const nodeDOM = editor.view.nodeDOM(
+                                    selection.from,
+                                  ) as HTMLElement | null;
+                                  if (nodeDOM) {
+                                    nodeDOM.dispatchEvent(
+                                      new CustomEvent("start-edit-caption"),
+                                    );
+                                    dispatched = true;
+                                  }
+                                }
+                                if (
+                                  !dispatched &&
+                                  attrs.id &&
+                                  pageRef.current
+                                ) {
+                                  const blockEl =
+                                    pageRef.current.querySelector<HTMLElement>(
+                                      `.tiptap .image-block[data-block-id="${attrs.id}"]`,
+                                    );
+                                  blockEl?.dispatchEvent(
+                                    new CustomEvent("start-edit-caption"),
+                                  );
+                                }
+                              }}
+                            />
+
+                            <span className="w-px h-4 bg-slate-200 mx-0.5" />
+
+                            <div
+                              className="flex items-center space-x-0.5 bg-slate-100/90 p-0.5 rounded-lg"
+                              data-image-align-group=""
                             >
-                              预览
-                            </button>
-                            <button
+                              {imageAligns.map((align: ImageAlign) => (
+                                <button
+                                  key={align}
+                                  type="button"
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  aria-pressed={current === align}
+                                  data-image-align={align}
+                                  title={`图片${imageAlignLabels[align]}`}
+                                  aria-label={imageAlignLabels[align]}
+                                  className={`w-6 h-6 flex items-center justify-center rounded-md text-xs transition-colors cursor-pointer ${
+                                    current === align
+                                      ? "bg-white text-indigo-600 shadow-sm font-semibold"
+                                      : "text-slate-500 hover:text-slate-900"
+                                  }`}
+                                  onClick={() =>
+                                    editor.commands.updateAttributes("image", {
+                                      align: imageAlignAttr(align),
+                                    })
+                                  }
+                                >
+                                  <EditorIcon
+                                    name={`align-${align}`}
+                                    size={14}
+                                  />
+                                </button>
+                              ))}
+                            </div>
+
+                            <span className="w-px h-4 bg-slate-200 mx-0.5" />
+
+                            <IconButton
+                              icon="copy"
+                              label="复制链接"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                const imgEl =
+                                  pageRef.current?.querySelector<HTMLImageElement>(
+                                    `.tiptap .image-block[data-block-id="${attrs.id}"] img`,
+                                  );
+                                const url =
+                                  imgEl?.src ||
+                                  `${window.location.origin}/assets/${attrs.assetId}`;
+                                void navigator.clipboard
+                                  .writeText(url)
+                                  .then(() => {
+                                    setNotice("图片链接已复制到剪贴板");
+                                    setTimeout(() => setNotice(""), 2500);
+                                  });
+                              }}
+                            />
+
+                            <IconButton
+                              icon="replace"
+                              label="更换素材"
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={() => {
                                 setSelectedRef({
@@ -3083,50 +3064,16 @@ function EditorWorkspace({
                                 });
                                 setAssetPickerMode("replace");
                               }}
-                            >
-                              更换
-                            </button>
-                            <button
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => {
-                                if (typeof attrs.assetId === "string")
-                                  void downloadAttachment(attrs.assetId);
-                              }}
-                            >
-                              下载
-                            </button>
-                            {(() => {
-                              // P2-T030：气泡对齐三值，缺省高亮"左"；写回
-                              // 走 updateAttributes，"左"为 null（不落盘）。
-                              const current = imageAlignOf(attrs.align);
-                              return imageAligns.map((align: ImageAlign) => (
-                                <button
-                                  key={align}
-                                  onMouseDown={(e) => e.preventDefault()}
-                                  aria-pressed={current === align}
-                                  data-image-align={align}
-                                  title={`图片${imageAlignLabels[align]}`}
-                                  onClick={() =>
-                                    editor.commands.updateAttributes("image", {
-                                      align: imageAlignAttr(align),
-                                    })
-                                  }
-                                >
-                                  {align === "left"
-                                    ? "左对齐"
-                                    : align === "center"
-                                      ? "居中"
-                                      : "右对齐"}
-                                </button>
-                              ));
-                            })()}
-                            <button
+                            />
+
+                            <IconButton
+                              icon="trash"
+                              label="删除图片"
+                              tone="danger"
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={deleteBlock}
-                            >
-                              删除
-                            </button>
-                          </>
+                            />
+                          </div>
                         );
                       })()}
                     {bubbleContext === "attachment" &&
@@ -3137,16 +3084,18 @@ function EditorWorkspace({
                             <span className="editor-bubble-href">
                               附件 · {attrs.assetId}
                             </span>
-                            <button
+                            <IconButton
+                              icon="download"
+                              label="下载"
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={() => {
                                 if (typeof attrs.assetId === "string")
                                   void downloadAttachment(attrs.assetId);
                               }}
-                            >
-                              下载
-                            </button>
-                            <button
+                            />
+                            <IconButton
+                              icon="replace"
+                              label="更换"
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={() => {
                                 setSelectedRef({
@@ -3156,15 +3105,14 @@ function EditorWorkspace({
                                 });
                                 setAssetPickerMode("replace-attachment");
                               }}
-                            >
-                              更换
-                            </button>
-                            <button
+                            />
+                            <IconButton
+                              icon="trash"
+                              label="删除"
+                              tone="danger"
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={deleteBlock}
-                            >
-                              删除
-                            </button>
+                            />
                           </>
                         );
                       })()}
@@ -3186,7 +3134,9 @@ function EditorWorkspace({
           >
             <div className="flex justify-between items-center mb-5 pb-3 border-b">
               <div className="flex items-center space-x-2">
-                <span className="text-slate-500 text-sm">⚙</span>
+                <span className="text-slate-500">
+                  <EditorIcon name="settings" size={14} />
+                </span>
                 <h2 className="font-semibold text-sm">文档属性</h2>
               </div>
               <button
@@ -3194,7 +3144,7 @@ function EditorWorkspace({
                 aria-label="收起文档属性"
                 onClick={() => setPropertiesOpen(false)}
               >
-                ✕
+                <EditorIcon name="x" size={14} />
               </button>
             </div>
 
@@ -3488,7 +3438,7 @@ function EditorWorkspace({
                                 refresh();
                               }}
                             >
-                              ✕
+                              <EditorIcon name="x" size={10} />
                             </button>
                           )}
                         </span>
@@ -3535,114 +3485,116 @@ function EditorWorkspace({
                     正文中暂无资源引用
                   </div>
                 ) : (
-                  documentReferences.map((ref, idx) => (
-                    <div
-                      key={ref.id ?? idx}
-                      className="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1 text-xs"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-slate-700">
-                          {ref.type === "image"
-                            ? "🖼️ 图片 Asset"
-                            : ref.type === "snippetRef"
-                              ? "🧩 复用片段 Snippet"
-                              : ref.type === "attachment"
-                                ? "📎 附件 Asset"
-                                : ref.type === "documentRef"
-                                  ? "📄 文档引用"
-                                  : "🔗 外部引用"}
-                        </span>
-                        {s.writable && (
-                          <div className="flex items-center gap-2">
-                            {ref.type === "image" && (
+                  documentReferences.map((ref, idx) => {
+                    const meta =
+                      referenceTypeMeta[ref.type] ?? externalReferenceMeta;
+                    return (
+                      <div
+                        key={ref.id ?? idx}
+                        className="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1 text-xs"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                            <EditorIcon
+                              name={meta.icon}
+                              size={13}
+                              className="text-slate-500"
+                            />
+                            {meta.label}
+                          </span>
+                          {s.writable && (
+                            <div className="flex items-center gap-2">
+                              {ref.type === "image" && (
+                                <button
+                                  type="button"
+                                  disabled={s.busy}
+                                  className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
+                                  onClick={() => {
+                                    setSelectedRef(ref);
+                                    setAssetPickerMode("replace");
+                                  }}
+                                >
+                                  更换素材
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 disabled={s.busy}
-                                className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
+                                className="text-[11px] text-slate-600 hover:underline disabled:opacity-40"
                                 onClick={() => {
                                   setSelectedRef(ref);
-                                  setAssetPickerMode("replace");
+                                  setModal("edit_reference");
                                 }}
                               >
-                                更换素材
+                                编辑引用
                               </button>
-                            )}
-                            <button
-                              type="button"
-                              disabled={s.busy}
-                              className="text-[11px] text-slate-600 hover:underline disabled:opacity-40"
-                              onClick={() => {
-                                setSelectedRef(ref);
-                                setModal("edit_reference");
-                              }}
-                            >
-                              编辑引用
-                            </button>
+                            </div>
+                          )}
+                        </div>
+                        <div className="font-mono text-[11px] text-slate-600 truncate">
+                          {ref.assetId ??
+                            ref.snippetId ??
+                            ref.documentId ??
+                            (ref.apiDefinitionId
+                              ? `${ref.apiDefinitionId}/${ref.operationId}`
+                              : ref.provider
+                                ? `${ref.provider}:${ref.resourceId}`
+                                : ref.id)}
+                        </div>
+                        {ref.type === "image" && (
+                          <div className="text-[10px] text-slate-500">
+                            AltText:{" "}
+                            {ref.altText === undefined
+                              ? "继承素材默认 (未覆写)"
+                              : ref.altText === ""
+                                ? "显式留空 (装饰图片)"
+                                : `覆写: "${ref.altText}"`}
+                          </div>
+                        )}
+                        {ref.type === "snippetRef" && (
+                          <div className="text-[10px] text-slate-500 space-y-1">
+                            <div>已批准修订 #{ref.revision ?? 1}</div>
+                            {(() => {
+                              const approved =
+                                ref.snippetId != null
+                                  ? snippetApproved[ref.snippetId]
+                                  : undefined;
+                              if (!approved || approved.length === 0)
+                                return null;
+                              const pinned = ref.revision ?? 1;
+                              const latest = Math.max(...approved);
+                              if (latest <= pinned)
+                                return (
+                                  <div className="text-emerald-700">
+                                    已是最新已批准修订
+                                  </div>
+                                );
+                              return (
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="px-1 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-medium">
+                                    #{pinned} 待升级（可用 #{latest}）
+                                  </span>
+                                  {s.writable && (
+                                    <button
+                                      type="button"
+                                      disabled={s.busy}
+                                      data-testid={`snippet-upgrade-${ref.id ?? ""}`}
+                                      className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
+                                      onClick={() =>
+                                        updateSnippetRefRevision(ref.id, latest)
+                                      }
+                                    >
+                                      显式升级到 #{latest}
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </div>
                         )}
                       </div>
-                      <div className="font-mono text-[11px] text-slate-600 truncate">
-                        {ref.assetId ??
-                          ref.snippetId ??
-                          ref.documentId ??
-                          (ref.apiDefinitionId
-                            ? `${ref.apiDefinitionId}/${ref.operationId}`
-                            : ref.provider
-                              ? `${ref.provider}:${ref.resourceId}`
-                              : ref.id)}
-                      </div>
-                      {ref.type === "image" && (
-                        <div className="text-[10px] text-slate-500">
-                          AltText:{" "}
-                          {ref.altText === undefined
-                            ? "继承素材默认 (未覆写)"
-                            : ref.altText === ""
-                              ? "显式留空 (装饰图片)"
-                              : `覆写: "${ref.altText}"`}
-                        </div>
-                      )}
-                      {ref.type === "snippetRef" && (
-                        <div className="text-[10px] text-slate-500 space-y-1">
-                          <div>已批准修订 #{ref.revision ?? 1}</div>
-                          {(() => {
-                            const approved =
-                              ref.snippetId != null
-                                ? snippetApproved[ref.snippetId]
-                                : undefined;
-                            if (!approved || approved.length === 0) return null;
-                            const pinned = ref.revision ?? 1;
-                            const latest = Math.max(...approved);
-                            if (latest <= pinned)
-                              return (
-                                <div className="text-emerald-700">
-                                  已是最新已批准修订
-                                </div>
-                              );
-                            return (
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="px-1 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-medium">
-                                  #{pinned} 待升级（可用 #{latest}）
-                                </span>
-                                {s.writable && (
-                                  <button
-                                    type="button"
-                                    disabled={s.busy}
-                                    data-testid={`snippet-upgrade-${ref.id ?? ""}`}
-                                    className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
-                                    onClick={() =>
-                                      updateSnippetRefRevision(ref.id, latest)
-                                    }
-                                  >
-                                    显式升级到 #{latest}
-                                  </button>
-                                )}
-                              </div>
-                            );
-                          })()}
-                        </div>
-                      )}
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
               <div className="text-[10px] text-slate-400 leading-tight">
@@ -4199,6 +4151,43 @@ function EditorWorkspace({
           target={lightbox}
           imageDisplay={imageDisplay}
           onClose={() => setLightbox(null)}
+        />
+      )}
+      {cropTarget && (
+        <ImageCropModal
+          target={cropTarget}
+          imageDisplay={imageDisplay}
+          onClose={() => setCropTarget(null)}
+          onCropComplete={(dataUrl) => {
+            void (async () => {
+              try {
+                const res = await fetch(dataUrl);
+                const blob = await res.blob();
+                const file = new File([blob], "cropped-image.png", {
+                  type: "image/png",
+                });
+                const input = await fileToCreateAssetInput(file);
+                const created = await assetService.createAsset(
+                  s.snapshot.document.projectId,
+                  input,
+                );
+                if (created) {
+                  editor.commands.updateAttributes("image", {
+                    assetId: created.assetId,
+                  });
+                  imageDisplay.current.record.pin(
+                    cropTarget.blockId,
+                    created.assetId,
+                    1,
+                  );
+                  setNotice("图片裁剪完成并已更新");
+                  setTimeout(() => setNotice(""), 2500);
+                }
+              } catch {
+                setNotice("图片裁剪应用失败");
+              }
+            })();
+          }}
         />
       )}
     </>

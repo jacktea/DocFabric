@@ -595,8 +595,17 @@ test("UI pins: the block menu wires the convert submenu, the copy-link toast, th
   );
   assert.match(
     editorSource,
-    /bubbleFocused/,
-    "the bubble stays mounted while keyboard focus is inside it",
+    /dataset\.pointerActive/,
+    "the bubble stays interactive during the pointer gesture that focuses it",
+  );
+  const editorCss = fs.readFileSync(
+    new URL("../components/editor/editor.css", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    editorCss,
+    /\.editor-bubble\.is-idle:focus-within/,
+    "the bubble stays visible while keyboard focus is inside it",
   );
   const extensionsSource = fs.readFileSync(
     new URL("../editor/extensions.ts", import.meta.url),

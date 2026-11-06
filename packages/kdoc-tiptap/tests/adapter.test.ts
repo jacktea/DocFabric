@@ -415,3 +415,59 @@ test("static validator has no Node dependency, eval or runtime compiler", () => 
   const tiptap: TiptapDocument = get(kdocToTiptap(typed));
   assert.equal(tiptap.type, "doc");
 });
+
+test("P2-T033: highlight attrs and cell/table border attrs round-trip losslessly", () => {
+  const input = doc([
+    {
+      type: "paragraph",
+      id: "hl-adapter-p",
+      content: [
+        {
+          type: "text",
+          text: "colored",
+          marks: [
+            { type: "highlight", attrs: { color: "#fde68a", opacity: 60 } },
+          ],
+        },
+        { type: "text", text: "default", marks: [{ type: "highlight" }] },
+      ],
+    },
+    {
+      type: "table",
+      id: "tbl-adapter",
+      attrs: {
+        borderStyle: "dotted",
+        borderWidth: 8,
+        borderColor: "#AABBCC",
+        borderOpacity: 1,
+      },
+      content: [
+        {
+          type: "tableRow",
+          id: "tbl-adapter-r1",
+          content: [
+            {
+              type: "tableHeader",
+              id: "tbl-adapter-h1",
+              attrs: {
+                backgroundColor: "#fef3c7",
+                backgroundOpacity: 70,
+                borderStyle: "none",
+                borderWidth: 4,
+                borderColor: "#2563eb",
+                borderOpacity: 55,
+              },
+              content: [p()],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  const forward = get(kdocToTiptap(input));
+  const backward = get(tiptapToKdoc(forward));
+  assert.deepEqual(backward, input);
+  // KDoc highlight without attrs stays without attrs (no default injection).
+  const defaultHighlight = backward.content[0] as any;
+  assert.deepEqual(defaultHighlight.content[1].marks, [{ type: "highlight" }]);
+});

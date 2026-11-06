@@ -8491,6 +8491,192 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "p2-t033-color-border-create-document",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "document-color-border-0001"
+        },
+        "body": {
+          "locale": "en",
+          "title": "Color and border guide",
+          "audience": "Private",
+          "applicableProductVersionIds": [],
+          "membership": {
+            "collectionIds": [],
+            "primaryCollectionId": null
+          },
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p2-t033-api-highlight",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "highlighted",
+                    "marks": [
+                      {
+                        "type": "highlight",
+                        "attrs": {
+                          "color": "#fde68a",
+                          "opacity": 60
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "table",
+                "id": "p2-t033-api-table",
+                "attrs": {
+                  "borderStyle": "solid",
+                  "borderWidth": 2,
+                  "borderColor": "#94a3b8",
+                  "borderOpacity": 80
+                },
+                "content": [
+                  {
+                    "type": "tableRow",
+                    "id": "p2-t033-api-r1",
+                    "content": [
+                      {
+                        "type": "tableHeader",
+                        "id": "p2-t033-api-h1",
+                        "attrs": {
+                          "backgroundColor": "#fef3c7",
+                          "backgroundOpacity": 70,
+                          "borderStyle": "dashed",
+                          "borderWidth": 3,
+                          "borderColor": "#2563eb",
+                          "borderOpacity": 55
+                        },
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "id": "p2-t033-api-p",
+                            "content": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "tableRow",
+                    "id": "p2-t033-api-r2",
+                    "content": [
+                      {
+                        "type": "tableCell",
+                        "id": "p2-t033-api-c1",
+                        "attrs": {
+                          "borderStyle": "none"
+                        },
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "id": "p2-t033-api-c1-p",
+                            "content": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p2-t033-invalid-color-border-attrs",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "document-color-border-0002"
+        },
+        "body": {
+          "locale": "en",
+          "title": "Bad color and border",
+          "audience": "Private",
+          "applicableProductVersionIds": [],
+          "membership": {
+            "collectionIds": [],
+            "primaryCollectionId": null
+          },
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p2-t033-api-bad-highlight",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "bad",
+                    "marks": [
+                      {
+                        "type": "highlight",
+                        "attrs": {
+                          "color": "#fff",
+                          "opacity": 0
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "table",
+                "id": "p2-t033-api-bad-table",
+                "attrs": {
+                  "borderStyle": "double"
+                },
+                "content": [
+                  {
+                    "type": "tableRow",
+                    "id": "p2-t033-api-bad-r1",
+                    "content": [
+                      {
+                        "type": "tableCell",
+                        "id": "p2-t033-api-bad-c1",
+                        "attrs": {
+                          "borderWidth": 9
+                        },
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "id": "p2-t033-api-bad-c1-p",
+                            "content": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

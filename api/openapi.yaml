@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.28.0
+  version: 0.29.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -29,8 +29,10 @@ info:
     presentation-only display attributes (width/height integer px 1..2000,
     align left/center/right), and P2-T031 gives table cells optional display
     attributes (colspan/rowspan integer 1..1000, colwidth resolved integer
-    px arrays, backgroundColor 6-digit hex) without a version bump or new
-    HTTP operation. See
+    px arrays, backgroundColor 6-digit hex), and P2-T033 extends the same KDoc
+    V1 presentation surface with highlight color/opacity attrs, cell
+    background opacity, and cell/table border style/width/color/opacity
+    attributes, without a version bump or new HTTP operation. See
     api/PROTOCOL.md and ADR-009/010/011/012/013/017/028 for implemented scope and
     initial bearer identity.
 servers:

@@ -453,6 +453,34 @@
         "id": {
           "$ref": "#/$defs/id"
         },
+        "attrs": {
+          "type": "object",
+          "properties": {
+            "borderStyle": {
+              "enum": ["none", "solid", "dashed", "dotted"],
+              "description": "Outer table frame style; omitted means the renderer default."
+            },
+            "borderWidth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8,
+              "description": "Outer table frame width in whole CSS px."
+            },
+            "borderColor": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "Outer table frame color as 6-digit hex."
+            },
+            "borderOpacity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Outer table frame opacity percentage; omitted means 100."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
         "content": {
           "type": "array",
           "items": {
@@ -529,6 +557,33 @@
               "type": "string",
               "pattern": "^#[0-9a-fA-F]{6}$",
               "description": "Cell background color as 6-digit hex."
+            },
+            "backgroundOpacity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Cell background opacity percentage; omitted means 100."
+            },
+            "borderStyle": {
+              "enum": ["none", "solid", "dashed", "dotted"],
+              "description": "Cell border style on all four sides; omitted means the renderer default."
+            },
+            "borderWidth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8,
+              "description": "Cell border width in whole CSS px on all four sides."
+            },
+            "borderColor": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "Cell border color as 6-digit hex."
+            },
+            "borderOpacity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Cell border opacity percentage; omitted means 100."
             }
           },
           "required": [],
@@ -583,6 +638,33 @@
               "type": "string",
               "pattern": "^#[0-9a-fA-F]{6}$",
               "description": "Cell background color as 6-digit hex."
+            },
+            "backgroundOpacity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Cell background opacity percentage; omitted means 100."
+            },
+            "borderStyle": {
+              "enum": ["none", "solid", "dashed", "dotted"],
+              "description": "Cell border style on all four sides; omitted means the renderer default."
+            },
+            "borderWidth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8,
+              "description": "Cell border width in whole CSS px on all four sides."
+            },
+            "borderColor": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "Cell border color as 6-digit hex."
+            },
+            "borderOpacity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Cell border opacity percentage; omitted means 100."
             }
           },
           "required": [],
@@ -1012,6 +1094,24 @@
       "properties": {
         "type": {
           "const": "highlight"
+        },
+        "attrs": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "Text highlight background color as 6-digit hex; omitted means the reader default."
+            },
+            "opacity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Text highlight background opacity percentage; omitted means 100."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
         }
       },
       "required": ["type"],

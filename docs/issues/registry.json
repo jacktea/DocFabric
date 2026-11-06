@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-11-03",
+  "updated_at": "2026-11-06",
   "scope": "Phase 2 fast-forward merged and main pushed to f38fa437e92bf12bde30180accd355ad0681c6c8 with user authorization on 2026-10-23. Shared codex/phase-3-publishing: Phase 3 complete — P3-T001..P3-T014 all Done / self_review_passed (self-review, not independent review) and P3-EXIT judged Done / self_review_passed on 2026-10-30 at 28d59fb (three exit criteria Pass with live re-runs; evidence docs/issues/evidence/P3-EXIT.md). Phase 4 started on codex/phase-4-search (branched from ff59180): P4-T001 管理/读者搜索隔离契约 Done / self_review_passed (self-review, not independent review) as a contract-only delivery — ADR-030, packages/search-projection-schema (admin/reader document schemas, isolation manifest, 13 shared cases) and scripts/search-projection-contract.mjs wired into validate-contracts/test/lint; OpenAPI stays 0.24.0 / 89 operations / 57 paths, migrations 26 / 71 tables and events 31 sources / 40 operations unchanged. No index write, query API, consumer or page is delivered by P4-T001; those remain P4-T002..P4-T008. All Phase 3 and Phase 4 changes remain local; no push/merge/deploy.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
@@ -166,6 +166,13 @@
       "title": "Editor capability absorption from air-editor — batch 2, KDoc contract extensions (2026-11-03 prepared)",
       "issue_ids": ["P2-T029", "P2-T030", "P2-T031", "P2-T032"],
       "path": "phase-2/README.md#p2-e08"
+    },
+    {
+      "id": "P2-E09",
+      "phase": 2,
+      "title": "Editor color/background/border contract extension (2026-11-05 user request)",
+      "issue_ids": ["P2-T033"],
+      "path": "phase-2/README.md#p2-e09"
     },
     {
       "id": "P3-E01",
@@ -1092,6 +1099,18 @@
       "owner": "ZCode (deepseek-v4.1-flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T032.md"
+    },
+    {
+      "id": "P2-T033",
+      "phase": 2,
+      "epic": "P2-E09",
+      "title": "颜色/背景/边框合同扩展（highlight attrs、底色透明度、单元格/表格边框）",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": ["P2-T031"],
+      "owner": "ZCode (deepseek-v4.1-flash)",
+      "review": "self_review_passed",
+      "path": "phase-2/P2-T033.md"
     },
     {
       "id": "P3-T001",

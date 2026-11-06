@@ -4,10 +4,14 @@
 // - colwidth：非空数组，每项为整数 CSS px 1..2000——"每跨列一个已解析宽度"，
 //   无 null 项。prosemirror-tables 的 null 项表示"该列未定宽"，是编辑器侧
 //   状态，永不落盘（保存边界按未定宽剥离）。
-// - backgroundColor：6 位十六进制颜色（与 textStyle.color 同 pattern）。
+// - backgroundColor：6 位十六进制颜色（与 textStyle.color 同 pattern）；
+// - backgroundOpacity：整数百分比 1..100（P2-T033，省略 = 100）；
+// - 单元格边框四件套（P2-T033，见 editor/border.ts）。
 // 全部只影响呈现。本模块无 DOM、无 ProseMirror 依赖：renderHTML（编辑器）、
 // PreviewReader（发布预览）、保存边界（extensions.ts toKdocInput）与列宽
 // 拖拽（tableColumnResize.ts）共用同一组判定，单测走真实合同边界。
+
+import { colorWithOpacity, isContractColor } from "./color.ts";
 
 export const CONTRACT_MIN_WIDTH = 1;
 export const CONTRACT_MAX_WIDTH = 2000;
@@ -57,7 +61,17 @@ export const cellWidthStyle = (colwidth: unknown): string | null =>
     : null;
 
 /** 单元格底色呈现：6 位 hex 才写 style；null/未设置/非法值一律返回 null。 */
-export const cellBackgroundStyle = (value: unknown): string | null =>
-  typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)
-    ? `background-color: ${value}`
-    : null;
+export const cellBackgroundStyle = (
+  value: unknown,
+  opacity: unknown = null,
+): string | null => {
+  if (!isContractColor(value)) return null;
+  const alpha =
+    typeof opacity === "number" &&
+    Number.isInteger(opacity) &&
+    opacity >= 1 &&
+    opacity <= 100
+      ? opacity
+      : 100;
+  return `background-color: ${colorWithOpacity(value, alpha)}`;
+};

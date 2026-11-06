@@ -10,10 +10,15 @@ export type Json =
   | { [key: string]: Json };
 export type KDocNodeType = keyof typeof nodeSpecs;
 /** Closed V1 mark set; `link` requires href, `textStyle` carries the closed
- * color/fontSize pair (at least one is meaningful; see kdoc-schema README). */
+ * color/fontSize pair, and `highlight` may carry an optional closed
+ * color/opacity pair (P2-T033; absent attrs keeps the reader default). */
 export type KDocMark =
   | {
-      type: "bold" | "italic" | "underline" | "strike" | "code" | "highlight";
+      type: "bold" | "italic" | "underline" | "strike" | "code";
+    }
+  | {
+      type: "highlight";
+      attrs?: { color?: string; opacity?: number };
     }
   | { type: "link"; attrs: { href: string } }
   | { type: "textStyle"; attrs: { color?: string; fontSize?: number } };

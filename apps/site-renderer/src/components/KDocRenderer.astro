@@ -32,6 +32,74 @@ const CALLOUT_LABELS: Record<string, string> = {
   danger: "重要",
 };
 
+// P2-T033：颜色/透明度/边框 attrs 的读者端呈现。KDoc 校验已保证取值域，
+// 这里仍按同一规则防御性读取；所有值只进入受控 style 字符串，不进入 HTML。
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+const isHex = (value: unknown): value is string =>
+  typeof value === "string" && HEX_COLOR.test(value);
+const isOpacity = (value: unknown): value is number =>
+  typeof value === "number" &&
+  Number.isInteger(value) &&
+  value >= 1 &&
+  value <= 100;
+const isFontSize = (value: unknown): value is number =>
+  typeof value === "number" &&
+  Number.isInteger(value) &&
+  value >= 10 &&
+  value <= 72;
+const isBorderStyle = (value: unknown): value is string =>
+  value === "none" ||
+  value === "solid" ||
+  value === "dashed" ||
+  value === "dotted";
+const rgba = (hex: string, percent: number): string => {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${percent / 100})`;
+};
+const paint = (hex: string, percent: number): string =>
+  percent === 100 ? hex : rgba(hex, percent);
+const borderDeclaration = (attrs: Record<string, unknown>): string | null => {
+  if (!isBorderStyle(attrs.borderStyle)) return null;
+  if (attrs.borderStyle === "none") return "border: none";
+  const width =
+    typeof attrs.borderWidth === "number" &&
+    Number.isInteger(attrs.borderWidth) &&
+    attrs.borderWidth >= 1 &&
+    attrs.borderWidth <= 8
+      ? attrs.borderWidth
+      : 1;
+  const color = isHex(attrs.borderColor) ? attrs.borderColor : "#d8dbe7";
+  const opacity = isOpacity(attrs.borderOpacity) ? attrs.borderOpacity : 100;
+  return `border: ${width}px ${attrs.borderStyle} ${paint(color, opacity)}`;
+};
+const cellStyle = (attrs: Record<string, unknown>): string | undefined => {
+  const declarations: string[] = [];
+  const colwidth = attrs.colwidth;
+  if (
+    Array.isArray(colwidth) &&
+    colwidth.length > 0 &&
+    colwidth.every(
+      (entry) => typeof entry === "number" && Number.isInteger(entry),
+    )
+  )
+    declarations.push(
+      `width: ${colwidth.reduce((sum: number, entry: number) => sum + entry, 0)}px`,
+    );
+  if (isHex(attrs.backgroundColor)) {
+    const opacity = isOpacity(attrs.backgroundOpacity)
+      ? attrs.backgroundOpacity
+      : 100;
+    declarations.push(
+      `background-color: ${paint(attrs.backgroundColor, opacity)}`,
+    );
+  }
+  const border = borderDeclaration(attrs);
+  if (border) declarations.push(border);
+  return declarations.length ? declarations.join("; ") : undefined;
+};
+
 /** Reader-safe inline rendering. Marks wrap escaped text; a mention chip never
  * exposes the referenced user identity, and unknown marks render as plain text. */
 function renderText(node: KDocNode): string {
@@ -60,9 +128,27 @@ function renderText(node: KDocNode): string {
       case "code":
         text = `<code>${text}</code>`;
         break;
-      case "highlight":
-        text = `<mark>${text}</mark>`;
+      case "highlight": {
+        // P2-T033：颜色/透明度；无 attrs 走 CSS 默认黄色。
+        const attrs = mark.attrs ?? {};
+        if (attrs.color !== undefined || attrs.opacity !== undefined) {
+          const color = isHex(attrs.color) ? attrs.color : "#fef08a";
+          const opacity = isOpacity(attrs.opacity) ? attrs.opacity : 100;
+          text = `<mark style="background-color: ${paint(color, opacity)}">${text}</mark>`;
+        } else text = `<mark>${text}</mark>`;
         break;
+      }
+      case "textStyle": {
+        const attrs = mark.attrs ?? {};
+        const declarations: string[] = [];
+        if (isHex(attrs.color)) declarations.push(`color: ${attrs.color}`);
+        if (isFontSize(attrs.fontSize))
+          declarations.push(`font-size: ${attrs.fontSize}px`);
+        text = declarations.length
+          ? `<span style="${declarations.join("; ")}">${text}</span>`
+          : text;
+        break;
+      }
       case "link": {
         const href = String(mark.attrs?.href ?? "");
         const safe = /^https?:\/\//i.test(href)
@@ -252,15 +338,40 @@ function inlineHtml(nodes: KDocNode[] | undefined): string {
       );
     }
 
-    case "table":
+    case "table": {
+      const attrs = node.attrs ?? {};
+      const frame = borderDeclaration(attrs);
       return (
-        <div id={node.id} class="kdoc-table-wrap">
+        <div
+          id={node.id}
+          class="kdoc-table-wrap"
+          style={frame ? `${frame};` : undefined}
+        >
           <table class="kdoc-table">
             {node.content?.map((row) => (
               <tr>
-                {row.content?.map((cell) =>
-                  cell.type === "tableHeader" ? (
-                    <th scope="col">
+                {row.content?.map((cell) => {
+                  const cellAttrs = cell.attrs ?? {};
+                  const style = cellStyle(cellAttrs);
+                  const colspan =
+                    typeof cellAttrs.colspan === "number" &&
+                    Number.isInteger(cellAttrs.colspan) &&
+                    cellAttrs.colspan > 1
+                      ? cellAttrs.colspan
+                      : undefined;
+                  const rowspan =
+                    typeof cellAttrs.rowspan === "number" &&
+                    Number.isInteger(cellAttrs.rowspan) &&
+                    cellAttrs.rowspan > 1
+                      ? cellAttrs.rowspan
+                      : undefined;
+                  return cell.type === "tableHeader" ? (
+                    <th
+                      scope="col"
+                      colspan={colspan}
+                      rowspan={rowspan}
+                      style={style}
+                    >
                       {cell.content && (
                         <KDocRenderer
                           nodes={cell.content}
@@ -271,7 +382,7 @@ function inlineHtml(nodes: KDocNode[] | undefined): string {
                       )}
                     </th>
                   ) : (
-                    <td>
+                    <td colspan={colspan} rowspan={rowspan} style={style}>
                       {cell.content && (
                         <KDocRenderer
                           nodes={cell.content}
@@ -281,13 +392,14 @@ function inlineHtml(nodes: KDocNode[] | undefined): string {
                         />
                       )}
                     </td>
-                  ),
-                )}
+                  );
+                })}
               </tr>
             ))}
           </table>
         </div>
       );
+    }
 
     case "callout": {
       const kind = String(node.attrs?.kind ?? "info");

@@ -1,0 +1,31 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "table",
+      "id": "tbl-bg-opacity",
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "tbl-bg-opacity-r1",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "tbl-bg-opacity-c1",
+              "attrs": { "backgroundColor": "#dbeafe", "backgroundOpacity": 0 },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-bg-opacity-c1-p",
+                  "content": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -877,6 +877,124 @@
           "message": "unexpected property"
         }
       ]
+    },
+    {
+      "file": "cases/valid-color-border-attrs.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/valid-color-border-boundaries.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/invalid-highlight-color-shorthand.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0/attrs/color",
+          "code": "schema",
+          "message": "must match pattern '^#[0-9a-fA-F]{6}$'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-highlight-opacity-zero.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0/attrs/opacity",
+          "code": "schema",
+          "message": "must be >= 1"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-highlight-opacity-type.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0/attrs/opacity",
+          "code": "schema",
+          "message": "must be integer"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-highlight-extra-property.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0/attrs/background",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-border-style.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/borderStyle",
+          "code": "schema",
+          "message": "must be one of the allowed values"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-border-width.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/borderWidth",
+          "code": "schema",
+          "message": "must be <= 8"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-border-color.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/borderColor",
+          "code": "schema",
+          "message": "must match pattern '^#[0-9a-fA-F]{6}$'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-border-opacity.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/borderOpacity",
+          "code": "schema",
+          "message": "must be <= 100"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-background-opacity-zero.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/attrs/backgroundOpacity",
+          "code": "schema",
+          "message": "must be >= 1"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-table-border-extra-property.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/borderSide",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
     }
   ]
 }

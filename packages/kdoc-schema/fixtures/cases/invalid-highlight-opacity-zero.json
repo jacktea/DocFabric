@@ -1,0 +1,23 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "hl-opacity-zero-p",
+      "content": [
+        {
+          "type": "text",
+          "text": "高亮",
+          "marks": [
+            {
+              "type": "highlight",
+              "attrs": { "color": "#fde68a", "opacity": 0 }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

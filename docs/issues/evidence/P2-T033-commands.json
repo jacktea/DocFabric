@@ -1,0 +1,122 @@
+[
+  {
+    "command": "git status --short --branch && git rev-parse HEAD",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": null,
+    "result": "开工现场：分支 codex/editor-absorption-batch2、HEAD 3780250；工作区已有 2026-11-05 合同内取色器未提交改动（ColorPickerPanels/color.ts/tableCommands 等），本项在其上叠加，未 reset/覆盖"
+  },
+  {
+    "command": "registry.json 登记 P2-E09 / P2-T033，status In Progress，owner ZCode (deepseek-v4.1-flash)，基线 3780250",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": null,
+    "result": "依赖 P2-T031 (Done)；执行时定案写入 Issue（四边统一、CSS collapse 冲突、外框独立、文字色不加 alpha、透明度 1..100、none 与未设置区分、宽度上限 8px）"
+  },
+  {
+    "command": "node scripts/kdoc-tiptap-codegen.mjs write",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": null,
+    "result": "再生 validator.js / nodes.ts；30-node metadata 不变（highlight 仍是 mark，table attrs 不引入新节点）"
+  },
+  {
+    "command": "node scripts/kdoc-validator.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": null,
+    "result": "KDoc fixture matrix: 92 entries consistent with cases.json（80 → +12：2 合法 + 10 反例）"
+  },
+  {
+    "command": "node scripts/api-codegen.mjs write",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": null,
+    "result": "Codegen write: 0.29.0, 90 operations；schema.gen.go / api.gen.go / core-client schema.gen.ts / tools manifest 再生"
+  },
+  {
+    "command": "node scripts/api-codegen.mjs check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": null,
+    "result": "Codegen check: 0.29.0, 90 operations, reproducible；无漂移"
+  },
+  {
+    "command": "pnpm --filter @docfabric/admin-web lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 1,
+    "log": "首次失败：ColorPickerPanels onColor 签名（自定义面板回调误传 alpha 到文字颜色/BorderPanel 未用 import）+ border.test 反例需 unknown 造型",
+    "result": "修正 FillColorControl 的 onColor 携带 opacity、文字颜色面板单参回调、移除未用 import、测试反例 as never 后复跑 exit 0"
+  },
+  {
+    "command": "pnpm --filter @docfabric/admin-web test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": null,
+    "result": "352/352 pass（335 → +17：border 6、color 3、text-format/highlight 3、table-display/commands 5）"
+  },
+  {
+    "command": "pnpm --filter @docfabric/kdoc-tiptap test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 1,
+    "log": "首次失败：valid-color-border-attrs.json 的 tableCell 含显式空 attrs {}，Adapter 对『仅 id 的空 attrs』规范化后无法逐字节往返",
+    "result": "合法 fixture 改为旧形态无 attrs 单元格（空 attrs 无持久语义）；Adapter 往返逐条恢复 105/105 pass"
+  },
+  {
+    "command": "node docs/issues/evidence/P2-T033-walkthrough.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 1,
+    "log": "多轮失败入账：表格插入需 TableGridPicker 二次点击；表格气泡只在 CellSelection 出现；cell/table 边框面板改动后 TableInsertGuide 因 DOM selection 被按钮抢走而卸载；range input 需 native value setter 才能触发 React onChange",
+    "result": "加入 state 祖先回退（新表格 DOM 重建后仍能找到表格）+ Escape 关闭表格菜单/内联边框面板 + 走查脚本 native setter 后最终 ok=true"
+  },
+  {
+    "command": "node docs/issues/evidence/P2-T033-walkthrough.mjs（最终）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": null,
+    "result": "ok=true；cellBorder='background-color: rgba(254, 243, 199, 0.7); border: 3px solid rgba(37, 99, 235, 0.55);'，tableBorder='border: 2px dashed rgba(55, 65, 81, 0.8);'，highlight='background-color: rgba(219, 234, 254, 0.65);'，0 page error；截图 docs/issues/evidence/P2-T033-walkthrough.png"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "/tmp/p2t033-lint2.log",
+    "result": "exit 0（prettier + tsc + gofmt + go vet 全过）"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "/tmp/p2t033-test2.log",
+    "result": "exit 0（Node 77 + admin 352 + kdoc-tiptap 105 + site-renderer 22 + Go 全包）"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "/tmp/p2t033-validate2.log",
+    "result": "exit 0；KDoc 92 entries consistent；migration 23 cases TS/Go agreement；OpenAPI 0.29.0 / 90 operations；codegen check exact"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "/tmp/p2t033-build2.log",
+    "result": "exit 0（admin tsc+vite、site-renderer astro 9 pages、core-client/kdoc-tiptap tsc、go build ./...）"
+  }
+]

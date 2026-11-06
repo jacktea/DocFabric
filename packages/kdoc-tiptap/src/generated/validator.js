@@ -297,6 +297,36 @@ const schema31 = {
       properties: {
         type: { const: "table" },
         id: { $ref: "#/$defs/id" },
+        attrs: {
+          type: "object",
+          properties: {
+            borderStyle: {
+              enum: ["none", "solid", "dashed", "dotted"],
+              description:
+                "Outer table frame style; omitted means the renderer default.",
+            },
+            borderWidth: {
+              type: "integer",
+              minimum: 1,
+              maximum: 8,
+              description: "Outer table frame width in whole CSS px.",
+            },
+            borderColor: {
+              type: "string",
+              pattern: "^#[0-9a-fA-F]{6}$",
+              description: "Outer table frame color as 6-digit hex.",
+            },
+            borderOpacity: {
+              type: "integer",
+              minimum: 1,
+              maximum: 100,
+              description:
+                "Outer table frame opacity percentage; omitted means 100.",
+            },
+          },
+          required: [],
+          additionalProperties: false,
+        },
         content: {
           type: "array",
           items: { $ref: "#/$defs/tableRow" },
@@ -358,6 +388,36 @@ const schema31 = {
               pattern: "^#[0-9a-fA-F]{6}$",
               description: "Cell background color as 6-digit hex.",
             },
+            backgroundOpacity: {
+              type: "integer",
+              minimum: 1,
+              maximum: 100,
+              description:
+                "Cell background opacity percentage; omitted means 100.",
+            },
+            borderStyle: {
+              enum: ["none", "solid", "dashed", "dotted"],
+              description:
+                "Cell border style on all four sides; omitted means the renderer default.",
+            },
+            borderWidth: {
+              type: "integer",
+              minimum: 1,
+              maximum: 8,
+              description:
+                "Cell border width in whole CSS px on all four sides.",
+            },
+            borderColor: {
+              type: "string",
+              pattern: "^#[0-9a-fA-F]{6}$",
+              description: "Cell border color as 6-digit hex.",
+            },
+            borderOpacity: {
+              type: "integer",
+              minimum: 1,
+              maximum: 100,
+              description: "Cell border opacity percentage; omitted means 100.",
+            },
           },
           required: [],
           additionalProperties: false,
@@ -403,6 +463,36 @@ const schema31 = {
               type: "string",
               pattern: "^#[0-9a-fA-F]{6}$",
               description: "Cell background color as 6-digit hex.",
+            },
+            backgroundOpacity: {
+              type: "integer",
+              minimum: 1,
+              maximum: 100,
+              description:
+                "Cell background opacity percentage; omitted means 100.",
+            },
+            borderStyle: {
+              enum: ["none", "solid", "dashed", "dotted"],
+              description:
+                "Cell border style on all four sides; omitted means the renderer default.",
+            },
+            borderWidth: {
+              type: "integer",
+              minimum: 1,
+              maximum: 8,
+              description:
+                "Cell border width in whole CSS px on all four sides.",
+            },
+            borderColor: {
+              type: "string",
+              pattern: "^#[0-9a-fA-F]{6}$",
+              description: "Cell border color as 6-digit hex.",
+            },
+            borderOpacity: {
+              type: "integer",
+              minimum: 1,
+              maximum: 100,
+              description: "Cell border opacity percentage; omitted means 100.",
             },
           },
           required: [],
@@ -684,7 +774,29 @@ const schema31 = {
     },
     highlight: {
       type: "object",
-      properties: { type: { const: "highlight" } },
+      properties: {
+        type: { const: "highlight" },
+        attrs: {
+          type: "object",
+          properties: {
+            color: {
+              type: "string",
+              pattern: "^#[0-9a-fA-F]{6}$",
+              description:
+                "Text highlight background color as 6-digit hex; omitted means the reader default.",
+            },
+            opacity: {
+              type: "integer",
+              minimum: 1,
+              maximum: 100,
+              description:
+                "Text highlight background opacity percentage; omitted means 100.",
+            },
+          },
+          required: [],
+          additionalProperties: false,
+        },
+      },
       required: ["type"],
       additionalProperties: false,
     },
@@ -852,7 +964,29 @@ const schema42 = {
 };
 const schema43 = {
   type: "object",
-  properties: { type: { const: "highlight" } },
+  properties: {
+    type: { const: "highlight" },
+    attrs: {
+      type: "object",
+      properties: {
+        color: {
+          type: "string",
+          pattern: "^#[0-9a-fA-F]{6}$",
+          description:
+            "Text highlight background color as 6-digit hex; omitted means the reader default.",
+        },
+        opacity: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          description:
+            "Text highlight background opacity percentage; omitted means 100.",
+        },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+  },
   required: ["type"],
   additionalProperties: false,
 };
@@ -893,11 +1027,11 @@ const schema45 = {
   required: ["type", "attrs"],
   additionalProperties: false,
 };
-const pattern5 = new RegExp(
+const pattern5 = new RegExp("^#[0-9a-fA-F]{6}$", "u");
+const pattern6 = new RegExp(
   '^(?:https?://[^ \t\n\u000b\f\r   - \u2028\u2029  　﻿<>"\\\\]+|mailto:[^ \t\n\u000b\f\r   - \u2028\u2029  　﻿<>"\\\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$',
   "u",
 );
-const pattern6 = new RegExp("^#[0-9a-fA-F]{6}$", "u");
 function validate25(
   data,
   {
@@ -1281,7 +1415,7 @@ function validate25(
             errors++;
           }
           for (const key5 of Object.keys(data)) {
-            if (!(key5 === "type")) {
+            if (!(key5 === "type" || key5 === "attrs")) {
               const err21 = {
                 instancePath,
                 schemaPath: "#/$defs/highlight/additionalProperties",
@@ -1314,8 +1448,142 @@ function validate25(
               errors++;
             }
           }
+          if (data.attrs !== undefined && func0.call(data, "attrs")) {
+            let data6 = data.attrs;
+            if (data6 && typeof data6 == "object" && !Array.isArray(data6)) {
+              for (const key6 of Object.keys(data6)) {
+                if (!(key6 === "color" || key6 === "opacity")) {
+                  const err23 = {
+                    instancePath: instancePath + "/attrs",
+                    schemaPath:
+                      "#/$defs/highlight/properties/attrs/additionalProperties",
+                    keyword: "additionalProperties",
+                    params: { additionalProperty: key6 },
+                    message: "must NOT have additional properties",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err23];
+                  } else {
+                    vErrors.push(err23);
+                  }
+                  errors++;
+                }
+              }
+              if (data6.color !== undefined && func0.call(data6, "color")) {
+                let data7 = data6.color;
+                if (typeof data7 === "string") {
+                  if (!pattern5.test(data7)) {
+                    const err24 = {
+                      instancePath: instancePath + "/attrs/color",
+                      schemaPath:
+                        "#/$defs/highlight/properties/attrs/properties/color/pattern",
+                      keyword: "pattern",
+                      params: { pattern: "^#[0-9a-fA-F]{6}$" },
+                      message:
+                        'must match pattern "' + "^#[0-9a-fA-F]{6}$" + '"',
+                    };
+                    if (vErrors === null) {
+                      vErrors = [err24];
+                    } else {
+                      vErrors.push(err24);
+                    }
+                    errors++;
+                  }
+                } else {
+                  const err25 = {
+                    instancePath: instancePath + "/attrs/color",
+                    schemaPath:
+                      "#/$defs/highlight/properties/attrs/properties/color/type",
+                    keyword: "type",
+                    params: { type: "string" },
+                    message: "must be string",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err25];
+                  } else {
+                    vErrors.push(err25);
+                  }
+                  errors++;
+                }
+              }
+              if (data6.opacity !== undefined && func0.call(data6, "opacity")) {
+                let data8 = data6.opacity;
+                if (
+                  !(
+                    typeof data8 == "number" &&
+                    !(data8 % 1) &&
+                    !isNaN(data8) &&
+                    isFinite(data8)
+                  )
+                ) {
+                  const err26 = {
+                    instancePath: instancePath + "/attrs/opacity",
+                    schemaPath:
+                      "#/$defs/highlight/properties/attrs/properties/opacity/type",
+                    keyword: "type",
+                    params: { type: "integer" },
+                    message: "must be integer",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err26];
+                  } else {
+                    vErrors.push(err26);
+                  }
+                  errors++;
+                }
+                if (typeof data8 == "number" && isFinite(data8)) {
+                  if (data8 > 100 || isNaN(data8)) {
+                    const err27 = {
+                      instancePath: instancePath + "/attrs/opacity",
+                      schemaPath:
+                        "#/$defs/highlight/properties/attrs/properties/opacity/maximum",
+                      keyword: "maximum",
+                      params: { comparison: "<=", limit: 100 },
+                      message: "must be <= 100",
+                    };
+                    if (vErrors === null) {
+                      vErrors = [err27];
+                    } else {
+                      vErrors.push(err27);
+                    }
+                    errors++;
+                  }
+                  if (data8 < 1 || isNaN(data8)) {
+                    const err28 = {
+                      instancePath: instancePath + "/attrs/opacity",
+                      schemaPath:
+                        "#/$defs/highlight/properties/attrs/properties/opacity/minimum",
+                      keyword: "minimum",
+                      params: { comparison: ">=", limit: 1 },
+                      message: "must be >= 1",
+                    };
+                    if (vErrors === null) {
+                      vErrors = [err28];
+                    } else {
+                      vErrors.push(err28);
+                    }
+                    errors++;
+                  }
+                }
+              }
+            } else {
+              const err29 = {
+                instancePath: instancePath + "/attrs",
+                schemaPath: "#/$defs/highlight/properties/attrs/type",
+                keyword: "type",
+                params: { type: "object" },
+                message: "must be object",
+              };
+              if (vErrors === null) {
+                vErrors = [err29];
+              } else {
+                vErrors.push(err29);
+              }
+              errors++;
+            }
+          }
         } else {
-          const err23 = {
+          const err30 = {
             instancePath,
             schemaPath: "#/$defs/highlight/type",
             keyword: "type",
@@ -1323,9 +1591,9 @@ function validate25(
             message: "must be object",
           };
           if (vErrors === null) {
-            vErrors = [err23];
+            vErrors = [err30];
           } else {
-            vErrors.push(err23);
+            vErrors.push(err30);
           }
           errors++;
         }
@@ -1335,7 +1603,7 @@ function validate25(
       } else if (tag0 === "link") {
         if (data && typeof data == "object" && !Array.isArray(data)) {
           if (data.type === undefined || !func0.call(data, "type")) {
-            const err24 = {
+            const err31 = {
               instancePath,
               schemaPath: "#/$defs/link/required",
               keyword: "required",
@@ -1343,14 +1611,14 @@ function validate25(
               message: "must have required property '" + "type" + "'",
             };
             if (vErrors === null) {
-              vErrors = [err24];
+              vErrors = [err31];
             } else {
-              vErrors.push(err24);
+              vErrors.push(err31);
             }
             errors++;
           }
           if (data.attrs === undefined || !func0.call(data, "attrs")) {
-            const err25 = {
+            const err32 = {
               instancePath,
               schemaPath: "#/$defs/link/required",
               keyword: "required",
@@ -1358,32 +1626,32 @@ function validate25(
               message: "must have required property '" + "attrs" + "'",
             };
             if (vErrors === null) {
-              vErrors = [err25];
+              vErrors = [err32];
             } else {
-              vErrors.push(err25);
+              vErrors.push(err32);
             }
             errors++;
           }
-          for (const key6 of Object.keys(data)) {
-            if (!(key6 === "type" || key6 === "attrs")) {
-              const err26 = {
+          for (const key7 of Object.keys(data)) {
+            if (!(key7 === "type" || key7 === "attrs")) {
+              const err33 = {
                 instancePath,
                 schemaPath: "#/$defs/link/additionalProperties",
                 keyword: "additionalProperties",
-                params: { additionalProperty: key6 },
+                params: { additionalProperty: key7 },
                 message: "must NOT have additional properties",
               };
               if (vErrors === null) {
-                vErrors = [err26];
+                vErrors = [err33];
               } else {
-                vErrors.push(err26);
+                vErrors.push(err33);
               }
               errors++;
             }
           }
           if (data.type !== undefined && func0.call(data, "type")) {
             if ("link" !== data.type) {
-              const err27 = {
+              const err34 = {
                 instancePath: instancePath + "/type",
                 schemaPath: "#/$defs/link/properties/type/const",
                 keyword: "const",
@@ -1391,18 +1659,18 @@ function validate25(
                 message: "must be equal to constant",
               };
               if (vErrors === null) {
-                vErrors = [err27];
+                vErrors = [err34];
               } else {
-                vErrors.push(err27);
+                vErrors.push(err34);
               }
               errors++;
             }
           }
           if (data.attrs !== undefined && func0.call(data, "attrs")) {
-            let data7 = data.attrs;
-            if (data7 && typeof data7 == "object" && !Array.isArray(data7)) {
-              if (data7.href === undefined || !func0.call(data7, "href")) {
-                const err28 = {
+            let data10 = data.attrs;
+            if (data10 && typeof data10 == "object" && !Array.isArray(data10)) {
+              if (data10.href === undefined || !func0.call(data10, "href")) {
+                const err35 = {
                   instancePath: instancePath + "/attrs",
                   schemaPath: "#/$defs/link/properties/attrs/required",
                   keyword: "required",
@@ -1410,35 +1678,35 @@ function validate25(
                   message: "must have required property '" + "href" + "'",
                 };
                 if (vErrors === null) {
-                  vErrors = [err28];
+                  vErrors = [err35];
                 } else {
-                  vErrors.push(err28);
+                  vErrors.push(err35);
                 }
                 errors++;
               }
-              for (const key7 of Object.keys(data7)) {
-                if (!(key7 === "href")) {
-                  const err29 = {
+              for (const key8 of Object.keys(data10)) {
+                if (!(key8 === "href")) {
+                  const err36 = {
                     instancePath: instancePath + "/attrs",
                     schemaPath:
                       "#/$defs/link/properties/attrs/additionalProperties",
                     keyword: "additionalProperties",
-                    params: { additionalProperty: key7 },
+                    params: { additionalProperty: key8 },
                     message: "must NOT have additional properties",
                   };
                   if (vErrors === null) {
-                    vErrors = [err29];
+                    vErrors = [err36];
                   } else {
-                    vErrors.push(err29);
+                    vErrors.push(err36);
                   }
                   errors++;
                 }
               }
-              if (data7.href !== undefined && func0.call(data7, "href")) {
-                let data8 = data7.href;
-                if (typeof data8 === "string") {
-                  if (!pattern5.test(data8)) {
-                    const err30 = {
+              if (data10.href !== undefined && func0.call(data10, "href")) {
+                let data11 = data10.href;
+                if (typeof data11 === "string") {
+                  if (!pattern6.test(data11)) {
+                    const err37 = {
                       instancePath: instancePath + "/attrs/href",
                       schemaPath:
                         "#/$defs/link/properties/attrs/properties/href/pattern",
@@ -1453,141 +1721,20 @@ function validate25(
                         '"',
                     };
                     if (vErrors === null) {
-                      vErrors = [err30];
+                      vErrors = [err37];
                     } else {
-                      vErrors.push(err30);
+                      vErrors.push(err37);
                     }
                     errors++;
                   }
                 } else {
-                  const err31 = {
+                  const err38 = {
                     instancePath: instancePath + "/attrs/href",
                     schemaPath:
                       "#/$defs/link/properties/attrs/properties/href/type",
                     keyword: "type",
                     params: { type: "string" },
                     message: "must be string",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err31];
-                  } else {
-                    vErrors.push(err31);
-                  }
-                  errors++;
-                }
-              }
-            } else {
-              const err32 = {
-                instancePath: instancePath + "/attrs",
-                schemaPath: "#/$defs/link/properties/attrs/type",
-                keyword: "type",
-                params: { type: "object" },
-                message: "must be object",
-              };
-              if (vErrors === null) {
-                vErrors = [err32];
-              } else {
-                vErrors.push(err32);
-              }
-              errors++;
-            }
-          }
-        } else {
-          const err33 = {
-            instancePath,
-            schemaPath: "#/$defs/link/type",
-            keyword: "type",
-            params: { type: "object" },
-            message: "must be object",
-          };
-          if (vErrors === null) {
-            vErrors = [err33];
-          } else {
-            vErrors.push(err33);
-          }
-          errors++;
-        }
-        if (props0 !== true) {
-          props0 = true;
-        }
-      } else if (tag0 === "textStyle") {
-        if (data && typeof data == "object" && !Array.isArray(data)) {
-          if (data.type === undefined || !func0.call(data, "type")) {
-            const err34 = {
-              instancePath,
-              schemaPath: "#/$defs/textStyle/required",
-              keyword: "required",
-              params: { missingProperty: "type" },
-              message: "must have required property '" + "type" + "'",
-            };
-            if (vErrors === null) {
-              vErrors = [err34];
-            } else {
-              vErrors.push(err34);
-            }
-            errors++;
-          }
-          if (data.attrs === undefined || !func0.call(data, "attrs")) {
-            const err35 = {
-              instancePath,
-              schemaPath: "#/$defs/textStyle/required",
-              keyword: "required",
-              params: { missingProperty: "attrs" },
-              message: "must have required property '" + "attrs" + "'",
-            };
-            if (vErrors === null) {
-              vErrors = [err35];
-            } else {
-              vErrors.push(err35);
-            }
-            errors++;
-          }
-          for (const key8 of Object.keys(data)) {
-            if (!(key8 === "type" || key8 === "attrs")) {
-              const err36 = {
-                instancePath,
-                schemaPath: "#/$defs/textStyle/additionalProperties",
-                keyword: "additionalProperties",
-                params: { additionalProperty: key8 },
-                message: "must NOT have additional properties",
-              };
-              if (vErrors === null) {
-                vErrors = [err36];
-              } else {
-                vErrors.push(err36);
-              }
-              errors++;
-            }
-          }
-          if (data.type !== undefined && func0.call(data, "type")) {
-            if ("textStyle" !== data.type) {
-              const err37 = {
-                instancePath: instancePath + "/type",
-                schemaPath: "#/$defs/textStyle/properties/type/const",
-                keyword: "const",
-                params: { allowedValue: "textStyle" },
-                message: "must be equal to constant",
-              };
-              if (vErrors === null) {
-                vErrors = [err37];
-              } else {
-                vErrors.push(err37);
-              }
-              errors++;
-            }
-          }
-          if (data.attrs !== undefined && func0.call(data, "attrs")) {
-            let data10 = data.attrs;
-            if (data10 && typeof data10 == "object" && !Array.isArray(data10)) {
-              for (const key9 of Object.keys(data10)) {
-                if (!(key9 === "color" || key9 === "fontSize")) {
-                  const err38 = {
-                    instancePath: instancePath + "/attrs",
-                    schemaPath:
-                      "#/$defs/textStyle/properties/attrs/additionalProperties",
-                    keyword: "additionalProperties",
-                    params: { additionalProperty: key9 },
-                    message: "must NOT have additional properties",
                   };
                   if (vErrors === null) {
                     vErrors = [err38];
@@ -1597,113 +1744,97 @@ function validate25(
                   errors++;
                 }
               }
-              if (data10.color !== undefined && func0.call(data10, "color")) {
-                let data11 = data10.color;
-                if (typeof data11 === "string") {
-                  if (!pattern6.test(data11)) {
-                    const err39 = {
-                      instancePath: instancePath + "/attrs/color",
-                      schemaPath:
-                        "#/$defs/textStyle/properties/attrs/properties/color/pattern",
-                      keyword: "pattern",
-                      params: { pattern: "^#[0-9a-fA-F]{6}$" },
-                      message:
-                        'must match pattern "' + "^#[0-9a-fA-F]{6}$" + '"',
-                    };
-                    if (vErrors === null) {
-                      vErrors = [err39];
-                    } else {
-                      vErrors.push(err39);
-                    }
-                    errors++;
-                  }
-                } else {
-                  const err40 = {
-                    instancePath: instancePath + "/attrs/color",
-                    schemaPath:
-                      "#/$defs/textStyle/properties/attrs/properties/color/type",
-                    keyword: "type",
-                    params: { type: "string" },
-                    message: "must be string",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err40];
-                  } else {
-                    vErrors.push(err40);
-                  }
-                  errors++;
-                }
-              }
-              if (
-                data10.fontSize !== undefined &&
-                func0.call(data10, "fontSize")
-              ) {
-                let data12 = data10.fontSize;
-                if (
-                  !(
-                    typeof data12 == "number" &&
-                    !(data12 % 1) &&
-                    !isNaN(data12) &&
-                    isFinite(data12)
-                  )
-                ) {
-                  const err41 = {
-                    instancePath: instancePath + "/attrs/fontSize",
-                    schemaPath:
-                      "#/$defs/textStyle/properties/attrs/properties/fontSize/type",
-                    keyword: "type",
-                    params: { type: "integer" },
-                    message: "must be integer",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err41];
-                  } else {
-                    vErrors.push(err41);
-                  }
-                  errors++;
-                }
-                if (typeof data12 == "number" && isFinite(data12)) {
-                  if (data12 > 72 || isNaN(data12)) {
-                    const err42 = {
-                      instancePath: instancePath + "/attrs/fontSize",
-                      schemaPath:
-                        "#/$defs/textStyle/properties/attrs/properties/fontSize/maximum",
-                      keyword: "maximum",
-                      params: { comparison: "<=", limit: 72 },
-                      message: "must be <= 72",
-                    };
-                    if (vErrors === null) {
-                      vErrors = [err42];
-                    } else {
-                      vErrors.push(err42);
-                    }
-                    errors++;
-                  }
-                  if (data12 < 10 || isNaN(data12)) {
-                    const err43 = {
-                      instancePath: instancePath + "/attrs/fontSize",
-                      schemaPath:
-                        "#/$defs/textStyle/properties/attrs/properties/fontSize/minimum",
-                      keyword: "minimum",
-                      params: { comparison: ">=", limit: 10 },
-                      message: "must be >= 10",
-                    };
-                    if (vErrors === null) {
-                      vErrors = [err43];
-                    } else {
-                      vErrors.push(err43);
-                    }
-                    errors++;
-                  }
-                }
-              }
             } else {
-              const err44 = {
+              const err39 = {
                 instancePath: instancePath + "/attrs",
-                schemaPath: "#/$defs/textStyle/properties/attrs/type",
+                schemaPath: "#/$defs/link/properties/attrs/type",
                 keyword: "type",
                 params: { type: "object" },
                 message: "must be object",
+              };
+              if (vErrors === null) {
+                vErrors = [err39];
+              } else {
+                vErrors.push(err39);
+              }
+              errors++;
+            }
+          }
+        } else {
+          const err40 = {
+            instancePath,
+            schemaPath: "#/$defs/link/type",
+            keyword: "type",
+            params: { type: "object" },
+            message: "must be object",
+          };
+          if (vErrors === null) {
+            vErrors = [err40];
+          } else {
+            vErrors.push(err40);
+          }
+          errors++;
+        }
+        if (props0 !== true) {
+          props0 = true;
+        }
+      } else if (tag0 === "textStyle") {
+        if (data && typeof data == "object" && !Array.isArray(data)) {
+          if (data.type === undefined || !func0.call(data, "type")) {
+            const err41 = {
+              instancePath,
+              schemaPath: "#/$defs/textStyle/required",
+              keyword: "required",
+              params: { missingProperty: "type" },
+              message: "must have required property '" + "type" + "'",
+            };
+            if (vErrors === null) {
+              vErrors = [err41];
+            } else {
+              vErrors.push(err41);
+            }
+            errors++;
+          }
+          if (data.attrs === undefined || !func0.call(data, "attrs")) {
+            const err42 = {
+              instancePath,
+              schemaPath: "#/$defs/textStyle/required",
+              keyword: "required",
+              params: { missingProperty: "attrs" },
+              message: "must have required property '" + "attrs" + "'",
+            };
+            if (vErrors === null) {
+              vErrors = [err42];
+            } else {
+              vErrors.push(err42);
+            }
+            errors++;
+          }
+          for (const key9 of Object.keys(data)) {
+            if (!(key9 === "type" || key9 === "attrs")) {
+              const err43 = {
+                instancePath,
+                schemaPath: "#/$defs/textStyle/additionalProperties",
+                keyword: "additionalProperties",
+                params: { additionalProperty: key9 },
+                message: "must NOT have additional properties",
+              };
+              if (vErrors === null) {
+                vErrors = [err43];
+              } else {
+                vErrors.push(err43);
+              }
+              errors++;
+            }
+          }
+          if (data.type !== undefined && func0.call(data, "type")) {
+            if ("textStyle" !== data.type) {
+              const err44 = {
+                instancePath: instancePath + "/type",
+                schemaPath: "#/$defs/textStyle/properties/type/const",
+                keyword: "const",
+                params: { allowedValue: "textStyle" },
+                message: "must be equal to constant",
               };
               if (vErrors === null) {
                 vErrors = [err44];
@@ -1713,8 +1844,145 @@ function validate25(
               errors++;
             }
           }
+          if (data.attrs !== undefined && func0.call(data, "attrs")) {
+            let data13 = data.attrs;
+            if (data13 && typeof data13 == "object" && !Array.isArray(data13)) {
+              for (const key10 of Object.keys(data13)) {
+                if (!(key10 === "color" || key10 === "fontSize")) {
+                  const err45 = {
+                    instancePath: instancePath + "/attrs",
+                    schemaPath:
+                      "#/$defs/textStyle/properties/attrs/additionalProperties",
+                    keyword: "additionalProperties",
+                    params: { additionalProperty: key10 },
+                    message: "must NOT have additional properties",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err45];
+                  } else {
+                    vErrors.push(err45);
+                  }
+                  errors++;
+                }
+              }
+              if (data13.color !== undefined && func0.call(data13, "color")) {
+                let data14 = data13.color;
+                if (typeof data14 === "string") {
+                  if (!pattern5.test(data14)) {
+                    const err46 = {
+                      instancePath: instancePath + "/attrs/color",
+                      schemaPath:
+                        "#/$defs/textStyle/properties/attrs/properties/color/pattern",
+                      keyword: "pattern",
+                      params: { pattern: "^#[0-9a-fA-F]{6}$" },
+                      message:
+                        'must match pattern "' + "^#[0-9a-fA-F]{6}$" + '"',
+                    };
+                    if (vErrors === null) {
+                      vErrors = [err46];
+                    } else {
+                      vErrors.push(err46);
+                    }
+                    errors++;
+                  }
+                } else {
+                  const err47 = {
+                    instancePath: instancePath + "/attrs/color",
+                    schemaPath:
+                      "#/$defs/textStyle/properties/attrs/properties/color/type",
+                    keyword: "type",
+                    params: { type: "string" },
+                    message: "must be string",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err47];
+                  } else {
+                    vErrors.push(err47);
+                  }
+                  errors++;
+                }
+              }
+              if (
+                data13.fontSize !== undefined &&
+                func0.call(data13, "fontSize")
+              ) {
+                let data15 = data13.fontSize;
+                if (
+                  !(
+                    typeof data15 == "number" &&
+                    !(data15 % 1) &&
+                    !isNaN(data15) &&
+                    isFinite(data15)
+                  )
+                ) {
+                  const err48 = {
+                    instancePath: instancePath + "/attrs/fontSize",
+                    schemaPath:
+                      "#/$defs/textStyle/properties/attrs/properties/fontSize/type",
+                    keyword: "type",
+                    params: { type: "integer" },
+                    message: "must be integer",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err48];
+                  } else {
+                    vErrors.push(err48);
+                  }
+                  errors++;
+                }
+                if (typeof data15 == "number" && isFinite(data15)) {
+                  if (data15 > 72 || isNaN(data15)) {
+                    const err49 = {
+                      instancePath: instancePath + "/attrs/fontSize",
+                      schemaPath:
+                        "#/$defs/textStyle/properties/attrs/properties/fontSize/maximum",
+                      keyword: "maximum",
+                      params: { comparison: "<=", limit: 72 },
+                      message: "must be <= 72",
+                    };
+                    if (vErrors === null) {
+                      vErrors = [err49];
+                    } else {
+                      vErrors.push(err49);
+                    }
+                    errors++;
+                  }
+                  if (data15 < 10 || isNaN(data15)) {
+                    const err50 = {
+                      instancePath: instancePath + "/attrs/fontSize",
+                      schemaPath:
+                        "#/$defs/textStyle/properties/attrs/properties/fontSize/minimum",
+                      keyword: "minimum",
+                      params: { comparison: ">=", limit: 10 },
+                      message: "must be >= 10",
+                    };
+                    if (vErrors === null) {
+                      vErrors = [err50];
+                    } else {
+                      vErrors.push(err50);
+                    }
+                    errors++;
+                  }
+                }
+              }
+            } else {
+              const err51 = {
+                instancePath: instancePath + "/attrs",
+                schemaPath: "#/$defs/textStyle/properties/attrs/type",
+                keyword: "type",
+                params: { type: "object" },
+                message: "must be object",
+              };
+              if (vErrors === null) {
+                vErrors = [err51];
+              } else {
+                vErrors.push(err51);
+              }
+              errors++;
+            }
+          }
         } else {
-          const err45 = {
+          const err52 = {
             instancePath,
             schemaPath: "#/$defs/textStyle/type",
             keyword: "type",
@@ -1722,9 +1990,9 @@ function validate25(
             message: "must be object",
           };
           if (vErrors === null) {
-            vErrors = [err45];
+            vErrors = [err52];
           } else {
-            vErrors.push(err45);
+            vErrors.push(err52);
           }
           errors++;
         }
@@ -1732,7 +2000,7 @@ function validate25(
           props0 = true;
         }
       } else {
-        const err46 = {
+        const err53 = {
           instancePath,
           schemaPath: "#/discriminator",
           keyword: "discriminator",
@@ -1740,14 +2008,14 @@ function validate25(
           message: 'value of tag "type" must be in oneOf',
         };
         if (vErrors === null) {
-          vErrors = [err46];
+          vErrors = [err53];
         } else {
-          vErrors.push(err46);
+          vErrors.push(err53);
         }
         errors++;
       }
     } else {
-      const err47 = {
+      const err54 = {
         instancePath,
         schemaPath: "#/discriminator",
         keyword: "discriminator",
@@ -1755,14 +2023,14 @@ function validate25(
         message: 'tag "type" must be string',
       };
       if (vErrors === null) {
-        vErrors = [err47];
+        vErrors = [err54];
       } else {
-        vErrors.push(err47);
+        vErrors.push(err54);
       }
       errors++;
     }
   } else {
-    const err48 = {
+    const err55 = {
       instancePath,
       schemaPath: "#/type",
       keyword: "type",
@@ -1770,9 +2038,9 @@ function validate25(
       message: "must be object",
     };
     if (vErrors === null) {
-      vErrors = [err48];
+      vErrors = [err55];
     } else {
-      vErrors.push(err48);
+      vErrors.push(err55);
     }
     errors++;
   }
@@ -3395,7 +3663,7 @@ const schema55 = {
   required: ["type", "text"],
   additionalProperties: false,
 };
-const pattern11 = new RegExp("^[A-Za-z0-9_+.-]{1,64}$", "u");
+const pattern12 = new RegExp("^[A-Za-z0-9_+.-]{1,64}$", "u");
 function validate34(
   data,
   {
@@ -3577,7 +3845,7 @@ function validate34(
         if (data2.language !== undefined && func0.call(data2, "language")) {
           let data3 = data2.language;
           if (typeof data3 === "string") {
-            if (!pattern11.test(data3)) {
+            if (!pattern12.test(data3)) {
               const err9 = {
                 instancePath: instancePath + "/attrs/language",
                 schemaPath: "#/properties/attrs/properties/language/pattern",
@@ -6011,6 +6279,36 @@ const schema74 = {
   properties: {
     type: { const: "table" },
     id: { $ref: "#/$defs/id" },
+    attrs: {
+      type: "object",
+      properties: {
+        borderStyle: {
+          enum: ["none", "solid", "dashed", "dotted"],
+          description:
+            "Outer table frame style; omitted means the renderer default.",
+        },
+        borderWidth: {
+          type: "integer",
+          minimum: 1,
+          maximum: 8,
+          description: "Outer table frame width in whole CSS px.",
+        },
+        borderColor: {
+          type: "string",
+          pattern: "^#[0-9a-fA-F]{6}$",
+          description: "Outer table frame color as 6-digit hex.",
+        },
+        borderOpacity: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          description:
+            "Outer table frame opacity percentage; omitted means 100.",
+        },
+      },
+      required: [],
+      additionalProperties: false,
+    },
     content: {
       type: "array",
       items: { $ref: "#/$defs/tableRow" },
@@ -6067,6 +6365,34 @@ const schema78 = {
           type: "string",
           pattern: "^#[0-9a-fA-F]{6}$",
           description: "Cell background color as 6-digit hex.",
+        },
+        backgroundOpacity: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          description: "Cell background opacity percentage; omitted means 100.",
+        },
+        borderStyle: {
+          enum: ["none", "solid", "dashed", "dotted"],
+          description:
+            "Cell border style on all four sides; omitted means the renderer default.",
+        },
+        borderWidth: {
+          type: "integer",
+          minimum: 1,
+          maximum: 8,
+          description: "Cell border width in whole CSS px on all four sides.",
+        },
+        borderColor: {
+          type: "string",
+          pattern: "^#[0-9a-fA-F]{6}$",
+          description: "Cell border color as 6-digit hex.",
+        },
+        borderOpacity: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          description: "Cell border opacity percentage; omitted means 100.",
         },
       },
       required: [],
@@ -6224,14 +6550,7 @@ function validate48(
       let data2 = data.attrs;
       if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
         for (const key1 of Object.keys(data2)) {
-          if (
-            !(
-              key1 === "colspan" ||
-              key1 === "rowspan" ||
-              key1 === "colwidth" ||
-              key1 === "backgroundColor"
-            )
-          ) {
+          if (!func0.call(schema78.properties.attrs.properties, key1)) {
             const err7 = {
               instancePath: instancePath + "/attrs",
               schemaPath: "#/properties/attrs/additionalProperties",
@@ -6462,7 +6781,7 @@ function validate48(
         ) {
           let data7 = data2.backgroundColor;
           if (typeof data7 === "string") {
-            if (!pattern6.test(data7)) {
+            if (!pattern5.test(data7)) {
               const err19 = {
                 instancePath: instancePath + "/attrs/backgroundColor",
                 schemaPath:
@@ -6494,8 +6813,261 @@ function validate48(
             errors++;
           }
         }
+        if (
+          data2.backgroundOpacity !== undefined &&
+          func0.call(data2, "backgroundOpacity")
+        ) {
+          let data8 = data2.backgroundOpacity;
+          if (
+            !(
+              typeof data8 == "number" &&
+              !(data8 % 1) &&
+              !isNaN(data8) &&
+              isFinite(data8)
+            )
+          ) {
+            const err21 = {
+              instancePath: instancePath + "/attrs/backgroundOpacity",
+              schemaPath:
+                "#/properties/attrs/properties/backgroundOpacity/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err21];
+            } else {
+              vErrors.push(err21);
+            }
+            errors++;
+          }
+          if (typeof data8 == "number" && isFinite(data8)) {
+            if (data8 > 100 || isNaN(data8)) {
+              const err22 = {
+                instancePath: instancePath + "/attrs/backgroundOpacity",
+                schemaPath:
+                  "#/properties/attrs/properties/backgroundOpacity/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 100 },
+                message: "must be <= 100",
+              };
+              if (vErrors === null) {
+                vErrors = [err22];
+              } else {
+                vErrors.push(err22);
+              }
+              errors++;
+            }
+            if (data8 < 1 || isNaN(data8)) {
+              const err23 = {
+                instancePath: instancePath + "/attrs/backgroundOpacity",
+                schemaPath:
+                  "#/properties/attrs/properties/backgroundOpacity/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err23];
+              } else {
+                vErrors.push(err23);
+              }
+              errors++;
+            }
+          }
+        }
+        if (
+          data2.borderStyle !== undefined &&
+          func0.call(data2, "borderStyle")
+        ) {
+          let data9 = data2.borderStyle;
+          if (
+            !(
+              data9 === "none" ||
+              data9 === "solid" ||
+              data9 === "dashed" ||
+              data9 === "dotted"
+            )
+          ) {
+            const err24 = {
+              instancePath: instancePath + "/attrs/borderStyle",
+              schemaPath: "#/properties/attrs/properties/borderStyle/enum",
+              keyword: "enum",
+              params: {
+                allowedValues:
+                  schema78.properties.attrs.properties.borderStyle.enum,
+              },
+              message: "must be equal to one of the allowed values",
+            };
+            if (vErrors === null) {
+              vErrors = [err24];
+            } else {
+              vErrors.push(err24);
+            }
+            errors++;
+          }
+        }
+        if (
+          data2.borderWidth !== undefined &&
+          func0.call(data2, "borderWidth")
+        ) {
+          let data10 = data2.borderWidth;
+          if (
+            !(
+              typeof data10 == "number" &&
+              !(data10 % 1) &&
+              !isNaN(data10) &&
+              isFinite(data10)
+            )
+          ) {
+            const err25 = {
+              instancePath: instancePath + "/attrs/borderWidth",
+              schemaPath: "#/properties/attrs/properties/borderWidth/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err25];
+            } else {
+              vErrors.push(err25);
+            }
+            errors++;
+          }
+          if (typeof data10 == "number" && isFinite(data10)) {
+            if (data10 > 8 || isNaN(data10)) {
+              const err26 = {
+                instancePath: instancePath + "/attrs/borderWidth",
+                schemaPath: "#/properties/attrs/properties/borderWidth/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 8 },
+                message: "must be <= 8",
+              };
+              if (vErrors === null) {
+                vErrors = [err26];
+              } else {
+                vErrors.push(err26);
+              }
+              errors++;
+            }
+            if (data10 < 1 || isNaN(data10)) {
+              const err27 = {
+                instancePath: instancePath + "/attrs/borderWidth",
+                schemaPath: "#/properties/attrs/properties/borderWidth/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err27];
+              } else {
+                vErrors.push(err27);
+              }
+              errors++;
+            }
+          }
+        }
+        if (
+          data2.borderColor !== undefined &&
+          func0.call(data2, "borderColor")
+        ) {
+          let data11 = data2.borderColor;
+          if (typeof data11 === "string") {
+            if (!pattern5.test(data11)) {
+              const err28 = {
+                instancePath: instancePath + "/attrs/borderColor",
+                schemaPath: "#/properties/attrs/properties/borderColor/pattern",
+                keyword: "pattern",
+                params: { pattern: "^#[0-9a-fA-F]{6}$" },
+                message: 'must match pattern "' + "^#[0-9a-fA-F]{6}$" + '"',
+              };
+              if (vErrors === null) {
+                vErrors = [err28];
+              } else {
+                vErrors.push(err28);
+              }
+              errors++;
+            }
+          } else {
+            const err29 = {
+              instancePath: instancePath + "/attrs/borderColor",
+              schemaPath: "#/properties/attrs/properties/borderColor/type",
+              keyword: "type",
+              params: { type: "string" },
+              message: "must be string",
+            };
+            if (vErrors === null) {
+              vErrors = [err29];
+            } else {
+              vErrors.push(err29);
+            }
+            errors++;
+          }
+        }
+        if (
+          data2.borderOpacity !== undefined &&
+          func0.call(data2, "borderOpacity")
+        ) {
+          let data12 = data2.borderOpacity;
+          if (
+            !(
+              typeof data12 == "number" &&
+              !(data12 % 1) &&
+              !isNaN(data12) &&
+              isFinite(data12)
+            )
+          ) {
+            const err30 = {
+              instancePath: instancePath + "/attrs/borderOpacity",
+              schemaPath: "#/properties/attrs/properties/borderOpacity/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err30];
+            } else {
+              vErrors.push(err30);
+            }
+            errors++;
+          }
+          if (typeof data12 == "number" && isFinite(data12)) {
+            if (data12 > 100 || isNaN(data12)) {
+              const err31 = {
+                instancePath: instancePath + "/attrs/borderOpacity",
+                schemaPath:
+                  "#/properties/attrs/properties/borderOpacity/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 100 },
+                message: "must be <= 100",
+              };
+              if (vErrors === null) {
+                vErrors = [err31];
+              } else {
+                vErrors.push(err31);
+              }
+              errors++;
+            }
+            if (data12 < 1 || isNaN(data12)) {
+              const err32 = {
+                instancePath: instancePath + "/attrs/borderOpacity",
+                schemaPath:
+                  "#/properties/attrs/properties/borderOpacity/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err32];
+              } else {
+                vErrors.push(err32);
+              }
+              errors++;
+            }
+          }
+        }
       } else {
-        const err21 = {
+        const err33 = {
           instancePath: instancePath + "/attrs",
           schemaPath: "#/properties/attrs/type",
           keyword: "type",
@@ -6503,18 +7075,18 @@ function validate48(
           message: "must be object",
         };
         if (vErrors === null) {
-          vErrors = [err21];
+          vErrors = [err33];
         } else {
-          vErrors.push(err21);
+          vErrors.push(err33);
         }
         errors++;
       }
     }
     if (data.content !== undefined && func0.call(data, "content")) {
-      let data8 = data.content;
-      if (Array.isArray(data8)) {
-        if (data8.length < 1) {
-          const err22 = {
+      let data13 = data.content;
+      if (Array.isArray(data13)) {
+        if (data13.length < 1) {
+          const err34 = {
             instancePath: instancePath + "/content",
             schemaPath: "#/properties/content/minItems",
             keyword: "minItems",
@@ -6522,18 +7094,18 @@ function validate48(
             message: "must NOT have fewer than 1 items",
           };
           if (vErrors === null) {
-            vErrors = [err22];
+            vErrors = [err34];
           } else {
-            vErrors.push(err22);
+            vErrors.push(err34);
           }
           errors++;
         }
-        const len1 = data8.length;
+        const len1 = data13.length;
         for (let i1 = 0; i1 < len1; i1++) {
           if (
-            !wrapper0.validate(data8[i1], {
+            !wrapper0.validate(data13[i1], {
               instancePath: instancePath + "/content/" + i1,
-              parentData: data8,
+              parentData: data13,
               parentDataProperty: i1,
               rootData,
               dynamicAnchors,
@@ -6547,7 +7119,7 @@ function validate48(
           }
         }
       } else {
-        const err23 = {
+        const err35 = {
           instancePath: instancePath + "/content",
           schemaPath: "#/properties/content/type",
           keyword: "type",
@@ -6555,15 +7127,15 @@ function validate48(
           message: "must be array",
         };
         if (vErrors === null) {
-          vErrors = [err23];
+          vErrors = [err35];
         } else {
-          vErrors.push(err23);
+          vErrors.push(err35);
         }
         errors++;
       }
     }
   } else {
-    const err24 = {
+    const err36 = {
       instancePath,
       schemaPath: "#/type",
       keyword: "type",
@@ -6571,9 +7143,9 @@ function validate48(
       message: "must be object",
     };
     if (vErrors === null) {
-      vErrors = [err24];
+      vErrors = [err36];
     } else {
-      vErrors.push(err24);
+      vErrors.push(err36);
     }
     errors++;
   }
@@ -6616,6 +7188,34 @@ const schema80 = {
           type: "string",
           pattern: "^#[0-9a-fA-F]{6}$",
           description: "Cell background color as 6-digit hex.",
+        },
+        backgroundOpacity: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          description: "Cell background opacity percentage; omitted means 100.",
+        },
+        borderStyle: {
+          enum: ["none", "solid", "dashed", "dotted"],
+          description:
+            "Cell border style on all four sides; omitted means the renderer default.",
+        },
+        borderWidth: {
+          type: "integer",
+          minimum: 1,
+          maximum: 8,
+          description: "Cell border width in whole CSS px on all four sides.",
+        },
+        borderColor: {
+          type: "string",
+          pattern: "^#[0-9a-fA-F]{6}$",
+          description: "Cell border color as 6-digit hex.",
+        },
+        borderOpacity: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          description: "Cell border opacity percentage; omitted means 100.",
         },
       },
       required: [],
@@ -6773,14 +7373,7 @@ function validate50(
       let data2 = data.attrs;
       if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
         for (const key1 of Object.keys(data2)) {
-          if (
-            !(
-              key1 === "colspan" ||
-              key1 === "rowspan" ||
-              key1 === "colwidth" ||
-              key1 === "backgroundColor"
-            )
-          ) {
+          if (!func0.call(schema80.properties.attrs.properties, key1)) {
             const err7 = {
               instancePath: instancePath + "/attrs",
               schemaPath: "#/properties/attrs/additionalProperties",
@@ -7011,7 +7604,7 @@ function validate50(
         ) {
           let data7 = data2.backgroundColor;
           if (typeof data7 === "string") {
-            if (!pattern6.test(data7)) {
+            if (!pattern5.test(data7)) {
               const err19 = {
                 instancePath: instancePath + "/attrs/backgroundColor",
                 schemaPath:
@@ -7043,8 +7636,261 @@ function validate50(
             errors++;
           }
         }
+        if (
+          data2.backgroundOpacity !== undefined &&
+          func0.call(data2, "backgroundOpacity")
+        ) {
+          let data8 = data2.backgroundOpacity;
+          if (
+            !(
+              typeof data8 == "number" &&
+              !(data8 % 1) &&
+              !isNaN(data8) &&
+              isFinite(data8)
+            )
+          ) {
+            const err21 = {
+              instancePath: instancePath + "/attrs/backgroundOpacity",
+              schemaPath:
+                "#/properties/attrs/properties/backgroundOpacity/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err21];
+            } else {
+              vErrors.push(err21);
+            }
+            errors++;
+          }
+          if (typeof data8 == "number" && isFinite(data8)) {
+            if (data8 > 100 || isNaN(data8)) {
+              const err22 = {
+                instancePath: instancePath + "/attrs/backgroundOpacity",
+                schemaPath:
+                  "#/properties/attrs/properties/backgroundOpacity/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 100 },
+                message: "must be <= 100",
+              };
+              if (vErrors === null) {
+                vErrors = [err22];
+              } else {
+                vErrors.push(err22);
+              }
+              errors++;
+            }
+            if (data8 < 1 || isNaN(data8)) {
+              const err23 = {
+                instancePath: instancePath + "/attrs/backgroundOpacity",
+                schemaPath:
+                  "#/properties/attrs/properties/backgroundOpacity/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err23];
+              } else {
+                vErrors.push(err23);
+              }
+              errors++;
+            }
+          }
+        }
+        if (
+          data2.borderStyle !== undefined &&
+          func0.call(data2, "borderStyle")
+        ) {
+          let data9 = data2.borderStyle;
+          if (
+            !(
+              data9 === "none" ||
+              data9 === "solid" ||
+              data9 === "dashed" ||
+              data9 === "dotted"
+            )
+          ) {
+            const err24 = {
+              instancePath: instancePath + "/attrs/borderStyle",
+              schemaPath: "#/properties/attrs/properties/borderStyle/enum",
+              keyword: "enum",
+              params: {
+                allowedValues:
+                  schema80.properties.attrs.properties.borderStyle.enum,
+              },
+              message: "must be equal to one of the allowed values",
+            };
+            if (vErrors === null) {
+              vErrors = [err24];
+            } else {
+              vErrors.push(err24);
+            }
+            errors++;
+          }
+        }
+        if (
+          data2.borderWidth !== undefined &&
+          func0.call(data2, "borderWidth")
+        ) {
+          let data10 = data2.borderWidth;
+          if (
+            !(
+              typeof data10 == "number" &&
+              !(data10 % 1) &&
+              !isNaN(data10) &&
+              isFinite(data10)
+            )
+          ) {
+            const err25 = {
+              instancePath: instancePath + "/attrs/borderWidth",
+              schemaPath: "#/properties/attrs/properties/borderWidth/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err25];
+            } else {
+              vErrors.push(err25);
+            }
+            errors++;
+          }
+          if (typeof data10 == "number" && isFinite(data10)) {
+            if (data10 > 8 || isNaN(data10)) {
+              const err26 = {
+                instancePath: instancePath + "/attrs/borderWidth",
+                schemaPath: "#/properties/attrs/properties/borderWidth/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 8 },
+                message: "must be <= 8",
+              };
+              if (vErrors === null) {
+                vErrors = [err26];
+              } else {
+                vErrors.push(err26);
+              }
+              errors++;
+            }
+            if (data10 < 1 || isNaN(data10)) {
+              const err27 = {
+                instancePath: instancePath + "/attrs/borderWidth",
+                schemaPath: "#/properties/attrs/properties/borderWidth/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err27];
+              } else {
+                vErrors.push(err27);
+              }
+              errors++;
+            }
+          }
+        }
+        if (
+          data2.borderColor !== undefined &&
+          func0.call(data2, "borderColor")
+        ) {
+          let data11 = data2.borderColor;
+          if (typeof data11 === "string") {
+            if (!pattern5.test(data11)) {
+              const err28 = {
+                instancePath: instancePath + "/attrs/borderColor",
+                schemaPath: "#/properties/attrs/properties/borderColor/pattern",
+                keyword: "pattern",
+                params: { pattern: "^#[0-9a-fA-F]{6}$" },
+                message: 'must match pattern "' + "^#[0-9a-fA-F]{6}$" + '"',
+              };
+              if (vErrors === null) {
+                vErrors = [err28];
+              } else {
+                vErrors.push(err28);
+              }
+              errors++;
+            }
+          } else {
+            const err29 = {
+              instancePath: instancePath + "/attrs/borderColor",
+              schemaPath: "#/properties/attrs/properties/borderColor/type",
+              keyword: "type",
+              params: { type: "string" },
+              message: "must be string",
+            };
+            if (vErrors === null) {
+              vErrors = [err29];
+            } else {
+              vErrors.push(err29);
+            }
+            errors++;
+          }
+        }
+        if (
+          data2.borderOpacity !== undefined &&
+          func0.call(data2, "borderOpacity")
+        ) {
+          let data12 = data2.borderOpacity;
+          if (
+            !(
+              typeof data12 == "number" &&
+              !(data12 % 1) &&
+              !isNaN(data12) &&
+              isFinite(data12)
+            )
+          ) {
+            const err30 = {
+              instancePath: instancePath + "/attrs/borderOpacity",
+              schemaPath: "#/properties/attrs/properties/borderOpacity/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err30];
+            } else {
+              vErrors.push(err30);
+            }
+            errors++;
+          }
+          if (typeof data12 == "number" && isFinite(data12)) {
+            if (data12 > 100 || isNaN(data12)) {
+              const err31 = {
+                instancePath: instancePath + "/attrs/borderOpacity",
+                schemaPath:
+                  "#/properties/attrs/properties/borderOpacity/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 100 },
+                message: "must be <= 100",
+              };
+              if (vErrors === null) {
+                vErrors = [err31];
+              } else {
+                vErrors.push(err31);
+              }
+              errors++;
+            }
+            if (data12 < 1 || isNaN(data12)) {
+              const err32 = {
+                instancePath: instancePath + "/attrs/borderOpacity",
+                schemaPath:
+                  "#/properties/attrs/properties/borderOpacity/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err32];
+              } else {
+                vErrors.push(err32);
+              }
+              errors++;
+            }
+          }
+        }
       } else {
-        const err21 = {
+        const err33 = {
           instancePath: instancePath + "/attrs",
           schemaPath: "#/properties/attrs/type",
           keyword: "type",
@@ -7052,18 +7898,18 @@ function validate50(
           message: "must be object",
         };
         if (vErrors === null) {
-          vErrors = [err21];
+          vErrors = [err33];
         } else {
-          vErrors.push(err21);
+          vErrors.push(err33);
         }
         errors++;
       }
     }
     if (data.content !== undefined && func0.call(data, "content")) {
-      let data8 = data.content;
-      if (Array.isArray(data8)) {
-        if (data8.length < 1) {
-          const err22 = {
+      let data13 = data.content;
+      if (Array.isArray(data13)) {
+        if (data13.length < 1) {
+          const err34 = {
             instancePath: instancePath + "/content",
             schemaPath: "#/properties/content/minItems",
             keyword: "minItems",
@@ -7071,18 +7917,18 @@ function validate50(
             message: "must NOT have fewer than 1 items",
           };
           if (vErrors === null) {
-            vErrors = [err22];
+            vErrors = [err34];
           } else {
-            vErrors.push(err22);
+            vErrors.push(err34);
           }
           errors++;
         }
-        const len1 = data8.length;
+        const len1 = data13.length;
         for (let i1 = 0; i1 < len1; i1++) {
           if (
-            !wrapper0.validate(data8[i1], {
+            !wrapper0.validate(data13[i1], {
               instancePath: instancePath + "/content/" + i1,
-              parentData: data8,
+              parentData: data13,
               parentDataProperty: i1,
               rootData,
               dynamicAnchors,
@@ -7096,7 +7942,7 @@ function validate50(
           }
         }
       } else {
-        const err23 = {
+        const err35 = {
           instancePath: instancePath + "/content",
           schemaPath: "#/properties/content/type",
           keyword: "type",
@@ -7104,15 +7950,15 @@ function validate50(
           message: "must be array",
         };
         if (vErrors === null) {
-          vErrors = [err23];
+          vErrors = [err35];
         } else {
-          vErrors.push(err23);
+          vErrors.push(err35);
         }
         errors++;
       }
     }
   } else {
-    const err24 = {
+    const err36 = {
       instancePath,
       schemaPath: "#/type",
       keyword: "type",
@@ -7120,9 +7966,9 @@ function validate50(
       message: "must be object",
     };
     if (vErrors === null) {
-      vErrors = [err24];
+      vErrors = [err36];
     } else {
-      vErrors.push(err24);
+      vErrors.push(err36);
     }
     errors++;
   }
@@ -7475,7 +8321,14 @@ function validate46(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (!(key0 === "type" || key0 === "id" || key0 === "content")) {
+      if (
+        !(
+          key0 === "type" ||
+          key0 === "id" ||
+          key0 === "attrs" ||
+          key0 === "content"
+        )
+      ) {
         const err3 = {
           instancePath,
           schemaPath: "#/additionalProperties",
@@ -7545,11 +8398,244 @@ function validate46(
         errors++;
       }
     }
+    if (data.attrs !== undefined && func0.call(data, "attrs")) {
+      let data2 = data.attrs;
+      if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
+        for (const key1 of Object.keys(data2)) {
+          if (
+            !(
+              key1 === "borderStyle" ||
+              key1 === "borderWidth" ||
+              key1 === "borderColor" ||
+              key1 === "borderOpacity"
+            )
+          ) {
+            const err7 = {
+              instancePath: instancePath + "/attrs",
+              schemaPath: "#/properties/attrs/additionalProperties",
+              keyword: "additionalProperties",
+              params: { additionalProperty: key1 },
+              message: "must NOT have additional properties",
+            };
+            if (vErrors === null) {
+              vErrors = [err7];
+            } else {
+              vErrors.push(err7);
+            }
+            errors++;
+          }
+        }
+        if (
+          data2.borderStyle !== undefined &&
+          func0.call(data2, "borderStyle")
+        ) {
+          let data3 = data2.borderStyle;
+          if (
+            !(
+              data3 === "none" ||
+              data3 === "solid" ||
+              data3 === "dashed" ||
+              data3 === "dotted"
+            )
+          ) {
+            const err8 = {
+              instancePath: instancePath + "/attrs/borderStyle",
+              schemaPath: "#/properties/attrs/properties/borderStyle/enum",
+              keyword: "enum",
+              params: {
+                allowedValues:
+                  schema74.properties.attrs.properties.borderStyle.enum,
+              },
+              message: "must be equal to one of the allowed values",
+            };
+            if (vErrors === null) {
+              vErrors = [err8];
+            } else {
+              vErrors.push(err8);
+            }
+            errors++;
+          }
+        }
+        if (
+          data2.borderWidth !== undefined &&
+          func0.call(data2, "borderWidth")
+        ) {
+          let data4 = data2.borderWidth;
+          if (
+            !(
+              typeof data4 == "number" &&
+              !(data4 % 1) &&
+              !isNaN(data4) &&
+              isFinite(data4)
+            )
+          ) {
+            const err9 = {
+              instancePath: instancePath + "/attrs/borderWidth",
+              schemaPath: "#/properties/attrs/properties/borderWidth/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err9];
+            } else {
+              vErrors.push(err9);
+            }
+            errors++;
+          }
+          if (typeof data4 == "number" && isFinite(data4)) {
+            if (data4 > 8 || isNaN(data4)) {
+              const err10 = {
+                instancePath: instancePath + "/attrs/borderWidth",
+                schemaPath: "#/properties/attrs/properties/borderWidth/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 8 },
+                message: "must be <= 8",
+              };
+              if (vErrors === null) {
+                vErrors = [err10];
+              } else {
+                vErrors.push(err10);
+              }
+              errors++;
+            }
+            if (data4 < 1 || isNaN(data4)) {
+              const err11 = {
+                instancePath: instancePath + "/attrs/borderWidth",
+                schemaPath: "#/properties/attrs/properties/borderWidth/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err11];
+              } else {
+                vErrors.push(err11);
+              }
+              errors++;
+            }
+          }
+        }
+        if (
+          data2.borderColor !== undefined &&
+          func0.call(data2, "borderColor")
+        ) {
+          let data5 = data2.borderColor;
+          if (typeof data5 === "string") {
+            if (!pattern5.test(data5)) {
+              const err12 = {
+                instancePath: instancePath + "/attrs/borderColor",
+                schemaPath: "#/properties/attrs/properties/borderColor/pattern",
+                keyword: "pattern",
+                params: { pattern: "^#[0-9a-fA-F]{6}$" },
+                message: 'must match pattern "' + "^#[0-9a-fA-F]{6}$" + '"',
+              };
+              if (vErrors === null) {
+                vErrors = [err12];
+              } else {
+                vErrors.push(err12);
+              }
+              errors++;
+            }
+          } else {
+            const err13 = {
+              instancePath: instancePath + "/attrs/borderColor",
+              schemaPath: "#/properties/attrs/properties/borderColor/type",
+              keyword: "type",
+              params: { type: "string" },
+              message: "must be string",
+            };
+            if (vErrors === null) {
+              vErrors = [err13];
+            } else {
+              vErrors.push(err13);
+            }
+            errors++;
+          }
+        }
+        if (
+          data2.borderOpacity !== undefined &&
+          func0.call(data2, "borderOpacity")
+        ) {
+          let data6 = data2.borderOpacity;
+          if (
+            !(
+              typeof data6 == "number" &&
+              !(data6 % 1) &&
+              !isNaN(data6) &&
+              isFinite(data6)
+            )
+          ) {
+            const err14 = {
+              instancePath: instancePath + "/attrs/borderOpacity",
+              schemaPath: "#/properties/attrs/properties/borderOpacity/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err14];
+            } else {
+              vErrors.push(err14);
+            }
+            errors++;
+          }
+          if (typeof data6 == "number" && isFinite(data6)) {
+            if (data6 > 100 || isNaN(data6)) {
+              const err15 = {
+                instancePath: instancePath + "/attrs/borderOpacity",
+                schemaPath:
+                  "#/properties/attrs/properties/borderOpacity/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 100 },
+                message: "must be <= 100",
+              };
+              if (vErrors === null) {
+                vErrors = [err15];
+              } else {
+                vErrors.push(err15);
+              }
+              errors++;
+            }
+            if (data6 < 1 || isNaN(data6)) {
+              const err16 = {
+                instancePath: instancePath + "/attrs/borderOpacity",
+                schemaPath:
+                  "#/properties/attrs/properties/borderOpacity/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err16];
+              } else {
+                vErrors.push(err16);
+              }
+              errors++;
+            }
+          }
+        }
+      } else {
+        const err17 = {
+          instancePath: instancePath + "/attrs",
+          schemaPath: "#/properties/attrs/type",
+          keyword: "type",
+          params: { type: "object" },
+          message: "must be object",
+        };
+        if (vErrors === null) {
+          vErrors = [err17];
+        } else {
+          vErrors.push(err17);
+        }
+        errors++;
+      }
+    }
     if (data.content !== undefined && func0.call(data, "content")) {
-      let data2 = data.content;
-      if (Array.isArray(data2)) {
-        if (data2.length < 1) {
-          const err7 = {
+      let data7 = data.content;
+      if (Array.isArray(data7)) {
+        if (data7.length < 1) {
+          const err18 = {
             instancePath: instancePath + "/content",
             schemaPath: "#/properties/content/minItems",
             keyword: "minItems",
@@ -7557,18 +8643,18 @@ function validate46(
             message: "must NOT have fewer than 1 items",
           };
           if (vErrors === null) {
-            vErrors = [err7];
+            vErrors = [err18];
           } else {
-            vErrors.push(err7);
+            vErrors.push(err18);
           }
           errors++;
         }
-        const len0 = data2.length;
+        const len0 = data7.length;
         for (let i0 = 0; i0 < len0; i0++) {
           if (
-            !validate47(data2[i0], {
+            !validate47(data7[i0], {
               instancePath: instancePath + "/content/" + i0,
-              parentData: data2,
+              parentData: data7,
               parentDataProperty: i0,
               rootData,
               dynamicAnchors,
@@ -7582,7 +8668,7 @@ function validate46(
           }
         }
       } else {
-        const err8 = {
+        const err19 = {
           instancePath: instancePath + "/content",
           schemaPath: "#/properties/content/type",
           keyword: "type",
@@ -7590,15 +8676,15 @@ function validate46(
           message: "must be array",
         };
         if (vErrors === null) {
-          vErrors = [err8];
+          vErrors = [err19];
         } else {
-          vErrors.push(err8);
+          vErrors.push(err19);
         }
         errors++;
       }
     }
   } else {
-    const err9 = {
+    const err20 = {
       instancePath,
       schemaPath: "#/type",
       keyword: "type",
@@ -7606,9 +8692,9 @@ function validate46(
       message: "must be object",
     };
     if (vErrors === null) {
-      vErrors = [err9];
+      vErrors = [err20];
     } else {
-      vErrors.push(err9);
+      vErrors.push(err20);
     }
     errors++;
   }
@@ -10268,8 +11354,8 @@ const schema104 = {
   required: ["type", "id", "attrs"],
   additionalProperties: false,
 };
-const pattern42 = new RegExp("^[A-Za-z0-9_-]{11}$", "u");
-const pattern43 = new RegExp("^[1-9][0-9]{0,11}$", "u");
+const pattern46 = new RegExp("^[A-Za-z0-9_-]{11}$", "u");
+const pattern47 = new RegExp("^[1-9][0-9]{0,11}$", "u");
 function validate64(
   data,
   {
@@ -10494,7 +11580,7 @@ function validate64(
               ) {
                 let data4 = data2.resourceId;
                 if (typeof data4 === "string") {
-                  if (!pattern42.test(data4)) {
+                  if (!pattern46.test(data4)) {
                     const err11 = {
                       instancePath: instancePath + "/attrs/resourceId",
                       schemaPath:
@@ -10627,7 +11713,7 @@ function validate64(
               ) {
                 let data6 = data2.resourceId;
                 if (typeof data6 === "string") {
-                  if (!pattern43.test(data6)) {
+                  if (!pattern47.test(data6)) {
                     const err18 = {
                       instancePath: instancePath + "/attrs/resourceId",
                       schemaPath:

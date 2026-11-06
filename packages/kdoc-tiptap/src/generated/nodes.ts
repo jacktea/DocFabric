@@ -88,7 +88,7 @@ export const nodeSpecs = {
     block: true,
     content: true,
     emptyContent: false,
-    attrs: false,
+    attrs: true,
     attrsRequired: false,
   },
   tableRow: {

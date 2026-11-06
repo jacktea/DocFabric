@@ -8,7 +8,7 @@
 // （width/height/align——渲染取 attrs，拖拽结束一次性 setNodeMarkup，
 // undo 一步），版本记录留在会话级 Map 中。
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import type { Transaction } from "@tiptap/pm/state";
+import { EditorState, NodeSelection, type Transaction } from "@tiptap/pm/state";
 import { assetPreviews } from "../components/assets/assetPreview.ts";
 import {
   resolveImageDisplay,
@@ -20,7 +20,10 @@ import {
   clampImageSize,
   displaySizeOf,
   imageAlignOf,
-  resizeFromDrag,
+  resizeFromCornerDrag,
+  type ResizeCorner,
+  IMAGE_MAX_PX,
+  IMAGE_MIN_PX,
 } from "./imageResize.ts";
 
 type PlaceholderReason = Extract<
@@ -41,7 +44,7 @@ export class ImageNodeView {
   private ref: ImageDisplayRef;
   private view: {
     editable: boolean;
-    state?: { tr: Transaction };
+    state?: EditorState | { tr: Transaction; doc?: ProseMirrorNode };
     dispatch?: (tr: Transaction) => void;
   };
   /** P2-T030：Tiptap NodeView props.getPos——拖拽结束回写 attrs 用。 */
@@ -50,15 +53,21 @@ export class ImageNodeView {
   /** 当前持有的共享 objectURL 引用（(assetId, version) 缓存键）。 */
   private acquiredKey: string | null = null;
   private body: HTMLElement;
+  private figure: HTMLElement;
   private meta: HTMLElement;
-  private handle: HTMLSpanElement | null = null;
+  private captionContainer: HTMLElement;
+  private imgWrapper: HTMLElement | null = null;
+  private handles: HTMLSpanElement[] = [];
+  private isEditingCaption = false;
+  private selectedAt = 0;
+  private wasSelectedBeforePointerDown = false;
 
   constructor(
     props: {
       node: ProseMirrorNode;
       view: {
         editable: boolean;
-        state?: { tr: Transaction };
+        state?: EditorState | { tr: Transaction; doc?: ProseMirrorNode };
         dispatch?: (tr: Transaction) => void;
       };
       getPos?: () => number | undefined;
@@ -79,8 +88,19 @@ export class ImageNodeView {
     this.meta.className = "image-block-meta";
     this.body = document.createElement("div");
     this.body.className = "image-block-body";
+    this.figure = document.createElement("div");
+    this.figure.className = "image-figure";
+    this.captionContainer = document.createElement("div");
+    this.captionContainer.className = "image-block-caption";
+    this.figure.append(this.captionContainer);
+    this.body.append(this.figure);
     this.dom.append(this.meta, this.body);
+    this.dom.addEventListener("start-edit-caption", () => {
+      this.isEditingCaption = true;
+      this.renderCaption();
+    });
     this.renderMeta();
+    this.renderCaption();
     this.showLoading();
     void this.resolve();
   }
@@ -131,45 +151,159 @@ export class ImageNodeView {
     const { width, height } = displaySizeOf(attrs);
     const align = imageAlignOf(this.node.attrs.align);
     this.body.style.textAlign = align === "left" ? "" : align;
-    const img = this.body.querySelector<HTMLImageElement>(
-      "img.image-block-img",
-    );
+    const img = this.dom.querySelector<HTMLImageElement>("img.image-block-img");
     if (img) {
       img.style.width = width !== null ? `${width}px` : "";
-      img.style.height = height !== null ? `${height}px` : "";
-      img.style.marginLeft =
-        align === "center" || align === "right" ? "auto" : "";
-      img.style.marginRight = align === "center" ? "auto" : "";
+      const ratio = aspectRatioOf(attrs, img);
+      if (ratio && Number.isFinite(ratio) && ratio > 0) {
+        img.style.aspectRatio = `${ratio}`;
+      }
+      img.style.height = height !== null ? `${height}px` : "auto";
     }
   }
 
-  /** 只在可编辑 + 选中时挂缩放角柄；只读态从不出现。 */
+  private renderCaption() {
+    const altText = (this.node.attrs.altText as string | undefined) ?? "";
+    this.captionContainer.textContent = "";
+    if (this.isEditingCaption) {
+      const input = document.createElement("input");
+      input.className = "image-caption-input";
+      input.placeholder = "输入图片描述...";
+      input.value = altText;
+      let committed = false;
+      const save = () => {
+        if (committed) return;
+        committed = true;
+        const nextVal = input.value.trim();
+        const pos = this.getPos?.();
+        if (pos !== undefined && this.view.dispatch && this.view.state) {
+          const doc =
+            "doc" in this.view.state && this.view.state.doc
+              ? (this.view.state.doc as ProseMirrorNode)
+              : undefined;
+          const currentNode = doc ? doc.nodeAt(pos) : null;
+          if (currentNode && currentNode.type.name === "image") {
+            const currentAttrs = currentNode.attrs;
+            this.view.dispatch(
+              this.view.state.tr.setNodeMarkup(pos, undefined, {
+                ...currentAttrs,
+                altText: nextVal === "" ? "" : nextVal,
+              }),
+            );
+          }
+        }
+        const img = this.dom.querySelector<HTMLImageElement>(
+          "img.image-block-img",
+        );
+        if (img) {
+          img.alt = nextVal;
+        }
+        this.isEditingCaption = false;
+        this.renderCaption();
+      };
+
+      const stopProp = (e: Event) => e.stopPropagation();
+      input.addEventListener("keydown", (e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") {
+          e.preventDefault();
+          save();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          committed = true;
+          this.isEditingCaption = false;
+          this.renderCaption();
+        }
+      });
+      input.addEventListener("keyup", stopProp);
+      input.addEventListener("keypress", stopProp);
+      input.addEventListener("input", stopProp);
+      input.addEventListener("beforeinput", stopProp);
+      input.addEventListener("compositionstart", stopProp);
+      input.addEventListener("compositionend", stopProp);
+      input.addEventListener("mousedown", stopProp);
+      input.addEventListener("pointerdown", stopProp);
+      input.addEventListener("click", stopProp);
+
+      input.addEventListener("blur", save);
+      this.captionContainer.append(input);
+      setTimeout(() => {
+        input.focus();
+        input.select();
+      }, 0);
+    } else if (altText) {
+      const span = document.createElement("span");
+      span.className = "image-caption-text";
+      span.textContent = altText;
+      span.title = "点击编辑描述";
+      span.addEventListener("click", (e) => {
+        if (this.view.editable) {
+          e.stopPropagation();
+          this.isEditingCaption = true;
+          this.renderCaption();
+        }
+      });
+      this.captionContainer.append(span);
+    } else if (
+      this.view.editable &&
+      this.dom.classList.contains("image-block-selected")
+    ) {
+      // 选中态且未设置描述时，展示轻量占位，方便直接点击编辑
+      const span = document.createElement("span");
+      span.className = "image-caption-text image-caption-placeholder";
+      span.textContent = "添加图片描述";
+      span.title = "点击编辑描述";
+      span.addEventListener("click", (e) => {
+        if (this.view.editable) {
+          e.stopPropagation();
+          this.isEditingCaption = true;
+          this.renderCaption();
+        }
+      });
+      this.captionContainer.append(span);
+    }
+  }
+
+  /** 只在可编辑 + 选中时挂 4 个顶点的缩放角柄；只读态从不出现。挂在紧贴图片的 imgWrapper 内部。 */
   private mountHandle() {
-    if (!this.view.editable || this.handle) return;
-    const handle = document.createElement("span");
-    handle.className = "image-resize-handle";
-    handle.setAttribute("data-image-resize-handle", "se");
-    handle.setAttribute("role", "presentation");
-    handle.title = "拖拽调整显示尺寸（锁定宽高比）";
-    handle.addEventListener("pointerdown", this.onResizeStart);
-    this.dom.append(handle);
-    this.handle = handle;
+    if (!this.view.editable || !this.imgWrapper) return;
+    this.removeHandle();
+    const target = this.imgWrapper;
+    const corners = ["nw", "ne", "sw", "se"] as const;
+    for (const corner of corners) {
+      const handle = document.createElement("span");
+      handle.className = `image-resize-handle image-resize-handle-${corner}`;
+      handle.setAttribute("data-image-resize-handle", corner);
+      handle.setAttribute("role", "presentation");
+      handle.title = "拖拽调整显示尺寸（锁定宽高比）";
+      handle.addEventListener("pointerdown", (e) =>
+        this.onResizeStart(e, corner),
+      );
+      target.append(handle);
+      this.handles.push(handle);
+    }
   }
 
   private removeHandle() {
-    if (this.handle) {
-      this.handle.removeEventListener("pointerdown", this.onResizeStart);
-      this.handle.remove();
-      this.handle = null;
+    for (const handle of this.handles) {
+      handle.remove();
+    }
+    this.handles = [];
+    const oldHandles = this.dom.querySelectorAll?.(".image-resize-handle");
+    if (oldHandles) {
+      oldHandles.forEach((h) => h.remove());
     }
   }
 
   /**
    * 手写 pointer 拖拽（无新依赖）：拖拽期间只做 DOM 预览（不进历史），
    * pointerup 一次性 setNodeMarkup 写回 attrs——一个事务即 undo 一步。
-   * 宽度跟随水平位移，宽高比可定时高度按比例取整；夹紧到编辑器区间。
+   * 宽度跟随水平位移，宽高比可定时高度按比例取整；夹紧到编辑器区间，不超过容器宽度。
    */
-  private onResizeStart = (event: PointerEvent) => {
+  private onResizeStart = (
+    event: PointerEvent,
+    corner: ResizeCorner = "se",
+  ) => {
     if (!this.view.editable || event.button !== 0) return;
     const pos = this.getPos?.();
     if (pos === undefined || pos === null) return;
@@ -179,16 +313,44 @@ export class ImageNodeView {
       "img.image-block-img",
     );
     const rect = img?.getBoundingClientRect();
-    const attrs = this.node.attrs as { width?: unknown };
+    const attrs = this.node.attrs as { width?: unknown; height?: unknown };
     const startWidth =
       rect?.width ?? displaySizeOf(attrs).width ?? clampImageSize(320);
-    const ratio = aspectRatioOf(attrs, img ?? null);
+    let ratio = aspectRatioOf(attrs, img ?? null);
+    if (
+      (ratio === null || !Number.isFinite(ratio) || ratio <= 0) &&
+      rect &&
+      rect.height > 0
+    ) {
+      ratio = rect.width / rect.height;
+    }
+
+    // 获取当前图片所在块的物理可用宽度，作为最大宽度上限
+    const blockWidth =
+      this.dom.clientWidth ||
+      this.body.clientWidth ||
+      (this.dom.parentElement ? this.dom.parentElement.clientWidth : 0) ||
+      800;
+    const maxAllowedWidth = Math.min(
+      IMAGE_MAX_PX,
+      Math.max(IMAGE_MIN_PX, Math.floor(blockWidth)),
+    );
+
     const startX = event.clientX;
     let preview: { width: number; height: number | null } | null = null;
     const onMove = (moveEvent: PointerEvent) => {
-      preview = resizeFromDrag(startWidth, moveEvent.clientX - startX, ratio);
+      preview = resizeFromCornerDrag(
+        corner,
+        startWidth,
+        moveEvent.clientX - startX,
+        ratio,
+        maxAllowedWidth,
+      );
       if (img) {
         img.style.width = `${preview.width}px`;
+        if (ratio && Number.isFinite(ratio) && ratio > 0) {
+          img.style.aspectRatio = `${ratio}`;
+        }
         if (preview.height !== null) img.style.height = `${preview.height}px`;
       }
     };
@@ -234,13 +396,27 @@ export class ImageNodeView {
 
   private showLoading() {
     this.dom.setAttribute("data-image-display", "loading");
-    this.body.textContent = "";
+    // 若已有已渲染的图片，绝不清空（避免编辑描述或微小变动时清空/闪烁）；仅在无图时展示占位
+    if (this.imgWrapper && this.figure.contains(this.imgWrapper)) return;
+    const oldWrapper = this.figure.querySelector(".image-wrapper");
+    oldWrapper?.remove();
+    this.imgWrapper = null;
     const status = document.createElement("span");
     status.className = "image-block-placeholder";
     status.setAttribute("data-image-display-state", "loading");
     status.setAttribute("role", "status");
     status.textContent = "正在读取图片…";
-    this.body.append(status);
+    this.figure.prepend(status);
+  }
+
+  private triggerPreview() {
+    if (this.ref.current.onPreview) {
+      this.ref.current.onPreview({
+        assetId: String(this.node.attrs.assetId ?? ""),
+        altText: this.node.attrs.altText,
+        blockId: this.blockId,
+      });
+    }
   }
 
   private apply(state: ImageDisplayState) {
@@ -249,8 +425,20 @@ export class ImageNodeView {
     this.dom.setAttribute("data-image-pinned", String(state.pinned));
     if (state.version !== undefined)
       this.dom.setAttribute("data-image-version", String(state.version));
-    this.body.textContent = "";
+
+    // 清理旧占位或旧 wrapper
+    const oldPlaceholder = this.figure.querySelector(
+      ".image-block-placeholder",
+    );
+    oldPlaceholder?.remove();
+    const oldWrapper = this.figure.querySelector(".image-wrapper");
+    oldWrapper?.remove();
+    this.imgWrapper = null;
+
     if (state.kind === "image") {
+      this.imgWrapper = document.createElement("div");
+      this.imgWrapper.className = "image-wrapper";
+
       const img = document.createElement("img");
       img.src = state.url;
       img.alt = state.alt;
@@ -271,20 +459,63 @@ export class ImageNodeView {
           pinned: state.pinned,
         });
       });
-      // P2-T025: 只读态点击放大（lightbox）；可编辑态点击交还 ProseMirror
-      // 的 NodeSelection（浮动块 UI 与 contextual toolbar 依赖它），预览经
-      // contextual toolbar / 气泡菜单按钮进入——与 air-editor 的"编辑态选中、
-      // 只读态预览"交互一致。未接线 onPreview（单测/离线）时零副作用。
-      img.addEventListener("click", () => {
-        if (!this.view.editable && this.ref.current.onPreview) {
-          this.ref.current.onPreview({
-            assetId: String(this.node.attrs.assetId ?? ""),
-            altText: this.node.attrs.altText,
-            blockId: this.blockId,
-          });
+      // 记录交互前是否已是选中态：pointerdown 捕获阶段先于 ProseMirror 的事件处理器触发
+      img.addEventListener(
+        "pointerdown",
+        (e) => {
+          if (e.button !== 0) return;
+          this.wasSelectedBeforePointerDown = this.dom.classList.contains(
+            "image-block-selected",
+          );
+        },
+        true,
+      );
+      // 用户要求：首次点击是选中，二次点击才是放大预览（Lightbox）
+      img.addEventListener("click", (e) => {
+        if (!this.view.editable) {
+          this.triggerPreview();
+          return;
         }
+        e.preventDefault();
+        e.stopPropagation();
+
+        // 判定首次点击还是二次点击：
+        // 1. 若 pointerdown 发生前并非选中态，或 selectNode 刚在 400ms 内触发，均为首次点击
+        const isRecentSelection = Date.now() - this.selectedAt < 400;
+        if (!this.wasSelectedBeforePointerDown || isRecentSelection) {
+          this.wasSelectedBeforePointerDown = true;
+          const pos = this.getPos?.();
+          const doc =
+            this.view.state && "doc" in this.view.state
+              ? (this.view.state.doc as ProseMirrorNode)
+              : undefined;
+          if (
+            pos !== undefined &&
+            doc &&
+            this.view.state &&
+            this.view.dispatch
+          ) {
+            try {
+              const tr = this.view.state.tr;
+              const selection = NodeSelection.create(doc, pos);
+              this.view.dispatch(tr.setSelection(selection));
+            } catch {
+              // fallback
+            }
+          }
+          return;
+        }
+
+        // 仅在点击前已是稳定选中态时，二次点击触发全屏放大
+        this.triggerPreview();
       });
-      this.body.append(img);
+      this.imgWrapper.append(img);
+      // prepend 到 figure 中，使得图片位于上方，captionContainer 紧随其后位于正下方
+      this.figure.prepend(this.imgWrapper);
+      this.removeHandle();
+      if (this.dom.classList.contains("image-block-selected")) {
+        this.mountHandle();
+      }
       this.applyDisplayAttrs();
       return;
     }
@@ -301,7 +532,7 @@ export class ImageNodeView {
       placeholder.title = "点击重试";
       placeholder.addEventListener("click", () => void this.resolve());
     }
-    this.body.append(placeholder);
+    this.figure.prepend(placeholder);
   }
 
   private async resolve() {
@@ -337,6 +568,9 @@ export class ImageNodeView {
     this.node = node;
     const next = node.attrs as Record<string, unknown>;
     this.renderMeta();
+    if (!this.isEditingCaption) {
+      this.renderCaption();
+    }
     // P2-T030：显示 attrs（width/height/align）变化只重渲染，不重新解析字节。
     if (
       prev.width !== next.width ||
@@ -345,11 +579,17 @@ export class ImageNodeView {
     ) {
       this.applyDisplayAttrs();
     }
-    if (
-      prev.assetId !== next.assetId ||
-      prev.altText !== next.altText ||
-      prev.id !== next.id
-    ) {
+    // altText 变化只同步 img.alt，绝不清空或重新 resolve，避免清空图片！
+    if (prev.altText !== next.altText) {
+      const img = this.dom.querySelector<HTMLImageElement>(
+        "img.image-block-img",
+      );
+      if (img) {
+        img.alt = String(next.altText ?? "");
+      }
+    }
+    // 只有在真正切换了 assetId（更换了新素材）时才重新 resolve
+    if (prev.assetId !== next.assetId && next.assetId) {
       this.releaseAcquired();
       this.showLoading();
       void this.resolve();
@@ -358,13 +598,35 @@ export class ImageNodeView {
   }
 
   selectNode() {
+    this.selectedAt = Date.now();
     this.dom.classList.add("image-block-selected");
     this.mountHandle();
+    this.renderCaption();
   }
 
   deselectNode() {
+    this.selectedAt = 0;
+    this.wasSelectedBeforePointerDown = false;
     this.dom.classList.remove("image-block-selected");
     this.removeHandle();
+    this.renderCaption();
+  }
+
+  stopEvent(event: Event): boolean {
+    const target = event.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "BUTTON" ||
+        target.classList.contains("image-caption-input") ||
+        target.classList.contains("image-resize-handle"))
+    ) {
+      return true;
+    }
+    if (this.isEditingCaption) {
+      return true;
+    }
+    return false;
   }
 
   ignoreMutation() {

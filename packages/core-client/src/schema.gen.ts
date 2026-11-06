@@ -2777,6 +2777,19 @@ export interface components {
       /** @constant */
       type: "table";
       id: components["schemas"]["KDoc_id"];
+      attrs?: {
+        /**
+         * @description Outer table frame style; omitted means the renderer default.
+         * @enum {unknown}
+         */
+        borderStyle?: "none" | "solid" | "dashed" | "dotted";
+        /** @description Outer table frame width in whole CSS px. */
+        borderWidth?: number;
+        /** @description Outer table frame color as 6-digit hex. */
+        borderColor?: string;
+        /** @description Outer table frame opacity percentage; omitted means 100. */
+        borderOpacity?: number;
+      };
       content: components["schemas"]["KDoc_tableRow"][];
     };
     KDoc_tableRow: {
@@ -2801,6 +2814,19 @@ export interface components {
         colwidth?: number[];
         /** @description Cell background color as 6-digit hex. */
         backgroundColor?: string;
+        /** @description Cell background opacity percentage; omitted means 100. */
+        backgroundOpacity?: number;
+        /**
+         * @description Cell border style on all four sides; omitted means the renderer default.
+         * @enum {unknown}
+         */
+        borderStyle?: "none" | "solid" | "dashed" | "dotted";
+        /** @description Cell border width in whole CSS px on all four sides. */
+        borderWidth?: number;
+        /** @description Cell border color as 6-digit hex. */
+        borderColor?: string;
+        /** @description Cell border opacity percentage; omitted means 100. */
+        borderOpacity?: number;
       };
       content: components["schemas"]["KDoc_block"][];
     };
@@ -2817,6 +2843,19 @@ export interface components {
         colwidth?: number[];
         /** @description Cell background color as 6-digit hex. */
         backgroundColor?: string;
+        /** @description Cell background opacity percentage; omitted means 100. */
+        backgroundOpacity?: number;
+        /**
+         * @description Cell border style on all four sides; omitted means the renderer default.
+         * @enum {unknown}
+         */
+        borderStyle?: "none" | "solid" | "dashed" | "dotted";
+        /** @description Cell border width in whole CSS px on all four sides. */
+        borderWidth?: number;
+        /** @description Cell border color as 6-digit hex. */
+        borderColor?: string;
+        /** @description Cell border opacity percentage; omitted means 100. */
+        borderOpacity?: number;
       };
       content: components["schemas"]["KDoc_block"][];
     };
@@ -2959,6 +2998,12 @@ export interface components {
     KDoc_highlight: {
       /** @constant */
       type: "highlight";
+      attrs?: {
+        /** @description Text highlight background color as 6-digit hex; omitted means the reader default. */
+        color?: string;
+        /** @description Text highlight background opacity percentage; omitted means 100. */
+        opacity?: number;
+      };
     };
     KDoc_link: {
       /** @constant */

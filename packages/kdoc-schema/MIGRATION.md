@@ -48,7 +48,7 @@ containers do not alias input containers; a caller can edit output without
 changing the source. Re-entry on valid current output is semantically idempotent.
 Preservation means JSON value equality, not original whitespace or object key order.
 
-## Additive V1 extensions (P2-T029, P2-T030, P2-T031)
+## Additive V1 extensions (P2-T029, P2-T030, P2-T031, P2-T033)
 
 KDoc V1 was extended additively in Phase 2 without a version bump:
 `paragraph`/`heading` gained optional `align`/`indent` attributes, the
@@ -59,21 +59,29 @@ attributes — `width`/`height` (integer px 1..2000) and `align`
 optional display attributes: `colspan`/`rowspan` (integer 1..1000),
 `colwidth` (non-empty array of resolved integer px 1..2000, one entry per
 spanned column, no null entries) and `backgroundColor` (6-digit hex)
-(P2-T031). This is still **version 1**: the envelope, every
+(P2-T031). P2-T033 extends the same presentation surface: `highlight` gained
+an optional `attrs` object (`color` 6-digit hex, `opacity` integer 1..100);
+`tableCell`/`tableHeader` gained optional `backgroundOpacity` (1..100) and a
+flat four-field border set (`borderStyle` none/solid/dashed/dotted,
+`borderWidth` integer 1..8 px, `borderColor` 6-digit hex, `borderOpacity`
+1..100); `table` gained an optional `attrs` object with the same four border
+fields for its outer frame. This is still **version 1**: the envelope, every
 pre-existing node/attr/mark and every dispatch rule above are unchanged, so no
 source schema or transformation step exists and `migrate(v1 → current)` keeps
 copying the document as-is.
 
 - Documents authored before the extensions (no `align`/`indent`, no
-  `textStyle`, no image display attrs, no table cell attrs) remain valid and
-  byte-equal through migration and re-entry.
+  `textStyle`, no image display attrs, no table cell/table attrs, no
+  highlight attrs) remain valid and byte-equal through migration and
+  re-entry.
 - The extensions add no defaults: a missing `align`/`indent` is not rewritten
   to `left`/`0`, a missing image `width`/`height`/`align` is not rewritten to
   any default size or placement, and a table cell without attrs is never
-  augmented with `colspan`/`rowspan`/`colwidth`/`backgroundColor`. The
-  `attrs` key stays optional on both table cell nodes: pre-extension cells
-  have no attrs key at all, and making it required would invalidate every
-  existing document.
+  augmented with `colspan`/`rowspan`/`colwidth`/`backgroundColor`, a
+  highlight without `attrs` keeps its consumer-controlled default style, and
+  a table/table cell without border attrs is not given a default border
+  record. The `attrs` key stays optional on table cells and becomes an
+  optional key on `table`; pre-extension documents have no such key at all.
 - New attributes/marks are preserved as ordinary JSON value equality; they are
   not normalized, merged or reordered by the migration interface. Image display
   attrs change nothing about asset resolution: `assetId` stays the only byte
@@ -81,6 +89,8 @@ copying the document as-is.
   Table display attrs change nothing about document structure: the schema
   constrains the value domain only and does not check merged-cell map
   consistency; that is an editor-command guarantee, not a migration property.
+  Border/background-opacity attrs are presentation-only and do not participate
+  in any resolution step.
 - Consumers that only understand the pre-extension subset may still reject the
   new data explicitly; they must not strip it silently. A future incompatible
   change still requires a new version, an explicit source schema and shared
@@ -96,7 +106,7 @@ bytes; shorter prefix first. No migration-specific alternative sorting exists.
 [23 shared cases](migration/cases.json) pin dispatch, exact status/messages/paths,
 current output equality and input purity on both ends. They cover rich current
 content, invalid envelopes/versions, future bodies and current unknown/duplicate
-structures. TS and Go additionally run migration over all 80 unchanged validator
+structures. TS and Go additionally run migration over all 92 unchanged validator
 fixtures, including the three diagnostic compatibility regressions and the
 P2-T029 formatting, P2-T030 image display and P2-T031 table display cases.
 Valid current

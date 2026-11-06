@@ -16,6 +16,7 @@ import {
   imageAlignOf,
   imageAligns,
   resizeFromDrag,
+  resizeFromCornerDrag,
 } from "../editor/imageResize.ts";
 import { toKdocInput } from "../editor/extensions.ts";
 
@@ -211,4 +212,47 @@ test("ImageResize: the adapter fails closed on out-of-contract display attrs", (
     });
     assert.equal(result.ok, false, JSON.stringify(attrs));
   }
+});
+
+test("ImageResize: resizeFromCornerDrag supports all 4 corners (nw, ne, sw, se)", () => {
+  // se / ne: 右侧拖拽，向右为增大
+  assert.deepEqual(resizeFromCornerDrag("se", 480, 120, 1.5), {
+    width: 600,
+    height: 400,
+  });
+  assert.deepEqual(resizeFromCornerDrag("ne", 480, 120, 1.5), {
+    width: 600,
+    height: 400,
+  });
+  // nw / sw: 左侧拖拽，向左 (deltaX < 0) 为增大
+  assert.deepEqual(resizeFromCornerDrag("nw", 480, -120, 1.5), {
+    width: 600,
+    height: 400,
+  });
+  assert.deepEqual(resizeFromCornerDrag("sw", 480, -120, 1.5), {
+    width: 600,
+    height: 400,
+  });
+});
+
+test("ImageResize: locks both width and height when reaching maxPx and never exceeds ratio", () => {
+  const containerMaxWidth = 640;
+  const ratio = 1.6; // 640 / 1.6 = 400
+
+  // 向右拖拽达到并超过容器最大宽度 640
+  const atMax = resizeFromCornerDrag("se", 500, 140, ratio, containerMaxWidth);
+  assert.deepEqual(atMax, { width: 640, height: 400 });
+
+  // 鼠标继续向右拖拽很大距离，宽度和高度均稳稳锁定在最大边界，不继续增大
+  const beyondMax = resizeFromCornerDrag(
+    "se",
+    500,
+    1000,
+    ratio,
+    containerMaxWidth,
+  );
+  assert.deepEqual(beyondMax, { width: 640, height: 400 });
+
+  // 验证纵横比严格一致：width / height === ratio
+  assert.equal(beyondMax.width / (beyondMax.height ?? 1), ratio);
 });

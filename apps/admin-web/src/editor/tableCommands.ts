@@ -17,6 +17,7 @@
 // 只有 DocumentEditor 的工具栏/气泡菜单，不需要 CommandProps 中转。
 import type { Editor } from "@tiptap/core";
 import {
+  NodeSelection,
   TextSelection,
   type EditorState,
   type Selection,
@@ -39,10 +40,11 @@ import {
   selectedRect,
   splitCell,
   tableEditing,
-  toggleHeaderColumn,
-  toggleHeaderRow,
+  toggleHeader,
   CellSelection,
 } from "@tiptap/pm/tables";
+
+import { borderAttrsOf, readBorder, type BorderState } from "./border.ts";
 
 export type EditorCommand = (editor: Editor) => boolean;
 
@@ -135,8 +137,19 @@ export const deleteTableColumn: EditorCommand = (editor) => {
 
 export const removeTable: EditorCommand = wrap(deleteTable);
 
-export const toggleTableHeaderRow: EditorCommand = wrap(toggleHeaderRow);
-export const toggleTableHeaderColumn: EditorCommand = wrap(toggleHeaderColumn);
+/**
+ * 标题行/标题列开关：始终作用于**第一行/第一列**，与当前选区无关。
+ *
+ * 不能用 prosemirror-tables 导出的 toggleHeaderRow/toggleHeaderColumn——它们
+ * 固定启用 `useDeprecatedLogic`，按 selectedRect 把选区覆盖的所有行/列来回
+ * 切换；从表格左上角菜单打开时选区是全表，点一下会把整张表变成表头单元格。
+ * 这里用非 deprecated 的 `toggleHeader("row"/"column")`：只切换首行/首列，
+ * 并自动跳过与另一方向表头重叠的角落单元格。
+ */
+export const toggleTableHeaderRow: EditorCommand = (editor) =>
+  toggleHeader("row")(editor.state, editor.view.dispatch);
+export const toggleTableHeaderColumn: EditorCommand = (editor) =>
+  toggleHeader("column")(editor.state, editor.view.dispatch);
 
 /**
  * 合并/拆分单元格（P2-T031）。prosemirror-tables 1.8.5 的 computeMap 依赖的
@@ -148,38 +161,198 @@ export const toggleTableHeaderColumn: EditorCommand = wrap(toggleHeaderColumn);
  * 单元格，整行跨度会让被跨行"无格可放"（prosemirror-tables 生态靠空行表达
  * 这种跨度，mergeCells 的空行补格会与 TableMap 重叠出阶梯结构）；单行选区
  * 的纯横向合并不受限制，纵向合并只要每行在选区外还有格即可。
+ *
+ * 选区吸附（2026-11-04 修复）：CellSelection 的几何矩形按锚点/头单元格的
+ * 完整跨度计算，矩形内既可能包含"只被框住一部分"的合并单元格（从矩形
+ * 左/上边界外侧伸进来，或向右/下伸出边界）。prosemirror-tables 的
+ * mergeCells 遇到这种部分覆盖直接返回 false（cellsOverlapRectangle），
+ * 表现为"合并单元格与相邻格一起选中却无法合并"。这里在合并前把矩形扩张
+ * 到完整覆盖这些单元格（四个方向、迭代到不动点），再交给 mergeCells——
+ * 与 Word/Google Docs"选区吸附到整格"的语义一致；扩张后仍受上面的整行
+ * 宽度限制约束。
  */
+const cellRectAt = (
+  map: TableMap,
+  row: number,
+  col: number,
+): { left: number; top: number; right: number; bottom: number } =>
+  map.findCell(map.map[row * map.width + col]);
+
+/** 选区矩形内是否真正覆盖 ≥2 个不同单元格（合并态单元格只算一个）。 */
+const distinctCellCount = (
+  map: TableMap,
+  rect: { left: number; top: number; right: number; bottom: number },
+): number => {
+  const seen = new Set<number>();
+  for (let row = rect.top; row < rect.bottom; row++)
+    for (let col = rect.left; col < rect.right; col++)
+      seen.add(map.map[row * map.width + col]);
+  return seen.size;
+};
+
+/** 把矩形扩张到完整覆盖所有与它相交的单元格；只增不减，迭代到不动点。 */
+const expandRectToWholeCells = (
+  map: TableMap,
+  rect: { left: number; top: number; right: number; bottom: number },
+): { left: number; top: number; right: number; bottom: number } => {
+  const next = { ...rect };
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (let row = next.top; row < next.bottom; row++)
+      for (let col = next.left; col < next.right; col++) {
+        const cell = cellRectAt(map, row, col);
+        if (cell.left < next.left) {
+          next.left = cell.left;
+          changed = true;
+        }
+        if (cell.top < next.top) {
+          next.top = cell.top;
+          changed = true;
+        }
+        if (cell.right > next.right) {
+          next.right = cell.right;
+          changed = true;
+        }
+        if (cell.bottom > next.bottom) {
+          next.bottom = cell.bottom;
+          changed = true;
+        }
+      }
+  }
+  return next;
+};
+
+interface MergeTarget {
+  /** 吸附到整格后的选区（合并命令在本地状态上应用它）。 */
+  selection: CellSelection;
+}
+
+/**
+ * 解析一次可执行的合并：要求当前是覆盖 ≥2 个不同单元格的 CellSelection，
+ * 矩形先吸附到整格，再检查 KDoc 行不变量。返回 null 即按钮应置灰。
+ */
+const mergeTargetFor = (state: EditorState): MergeTarget | null => {
+  const sel = state.selection;
+  if (!(sel instanceof CellSelection)) return null;
+  // 同一单元格（含合并态单元格自身）的 CellSelection 不是可合并选区：否则
+  // 合并态单元格因跨多列被误判成"多格选区"，按钮会一直停在合并态而无动作。
+  if (sel.$anchorCell.pos === sel.$headCell.pos) return null;
+  const base = selectedRect(state);
+  const map = base.map;
+  if (distinctCellCount(map, base) < 2) return null;
+  const rect = expandRectToWholeCells(map, {
+    left: base.left,
+    top: base.top,
+    right: base.right,
+    bottom: base.bottom,
+  });
+  const rows = rect.bottom - rect.top;
+  const cols = rect.right - rect.left;
+  if (cols <= 1 && rows <= 1) return null;
+  // KDoc：每行 ≥1 单元格。多行合并若覆盖整表宽度，被跨过的行会没有任何
+  // 单元格（空 <tr> 不是合法 KDoc）；只贴右边界（left > 0）仍是合法的。
+  if (rows > 1 && rect.left === 0 && rect.right === map.width) return null;
+  const table = base.table;
+  const tableStart = base.tableStart;
+  try {
+    const $tl = state.doc.resolve(
+      tableStart + map.positionAt(rect.top, rect.left, table),
+    );
+    const $br = state.doc.resolve(
+      tableStart + map.positionAt(rect.bottom - 1, rect.right - 1, table),
+    );
+    return {
+      selection: new CellSelection($tl, $br),
+    };
+  } catch {
+    return null;
+  }
+};
+
 export const mergeTableCells: EditorCommand = (editor) => {
-  if (!canMergeTableCells(editor.state)) return false;
-  return mergeCells(editor.state, editor.view.dispatch);
-};
-export const splitTableCells: EditorCommand = wrap(splitCell);
-
-/** 当前 CellSelection 是否可合并：覆盖多格且满足上面的行覆盖限制。 */
-export const canMergeTableCells = (state: EditorState): boolean => {
-  if (!isCellSelection(state.selection)) return false;
-  const rect = selectedRect(state);
-  if (rect.right - rect.left <= 1 && rect.bottom - rect.top <= 1) return false;
-  return rect.bottom - rect.top === 1 || rect.right < rect.map.width;
+  const { state, view } = editor;
+  const target = mergeTargetFor(state);
+  if (!target) return false;
+  // 在本地状态上吸附选区（不先派发：命令只产生一个文档事务，undo 一步；
+  // 也不依赖 editor.state 在 dispatch 后的同步语义）。文档未变，事务位置
+  // 对 view 当前状态同样有效。
+  const helper = state.apply(state.tr.setSelection(target.selection));
+  return mergeCells(helper, (tr) => view.dispatch(tr));
 };
 
-/** 当前选区是否落在合并态单元格上（可拆分）。 */
+/** NodeSelection 命中单元格时返回其节点（合并态可拆分的第二种入口）。 */
+const nodeSelectionCell = (
+  state: EditorState,
+): { pos: number; node: ProseMirrorNode } | null => {
+  const sel = state.selection;
+  if (!(sel instanceof NodeSelection)) return null;
+  const role = sel.node.type.spec.tableRole;
+  return role === "cell" || role === "header_cell"
+    ? { pos: sel.from, node: sel.node }
+    : null;
+};
+
+const isMergedCellNode = (node: ProseMirrorNode | null | undefined): boolean =>
+  !!node &&
+  ((typeof node.attrs.colspan === "number" && node.attrs.colspan > 1) ||
+    (typeof node.attrs.rowspan === "number" && node.attrs.rowspan > 1));
+
+export const splitTableCells: EditorCommand = (editor) => {
+  const { state, view } = editor;
+  const nodeCell = nodeSelectionCell(state);
+  // splitCell 只识别光标所在格 / 单格 CellSelection；节点选区先转成该格的
+  // CellSelection（本地状态，文档未变）再走同一命令。
+  const helper = nodeCell
+    ? state.apply(
+        state.tr.setSelection(CellSelection.create(state.doc, nodeCell.pos)),
+      )
+    : state;
+  return splitCell(helper, (tr) => view.dispatch(tr));
+};
+
+/**
+ * 当前选区是否可合并：CellSelection 覆盖 ≥2 个不同单元格，且吸附到整格后
+ * 仍满足 KDoc 行不变量。直接复用 mergeTargetFor，按钮态与实际执行永不脱节
+ * （旧实现的"矩形跨度 >1"会把单个合并态单元格误判成可合并）。
+ */
+export const canMergeTableCells = (state: EditorState): boolean =>
+  mergeTargetFor(state) !== null;
+
+/**
+ * 当前选区是否可拆分：以 prosemirror-tables 的 splitCell 判定为准——光标
+ * 落在合并态单元格内、或单格 CellSelection 命中合并态单元格；多格选区不再
+ * 误报可拆分（旧实现在矩形跨度 >1 时一律返回 true，按钮点了没有动作）。
+ */
 export const canSplitTableCells = (state: EditorState): boolean => {
+  const nodeCell = nodeSelectionCell(state);
+  if (nodeCell) return isMergedCellNode(nodeCell.node);
   if (!isInTableContext(state)) return false;
-  const rect = selectedRect(state);
-  if (rect.right - rect.left > 1 || rect.bottom - rect.top > 1) return true;
+  return splitCell(state);
+};
+
+/**
+ * 选区覆盖的单元格节点位置（去重、文档序）。CellSelection 覆盖整行/整列/
+ * 全表时返回所有选中格；普通光标返回所在格。供"逐格应用"的文字类命令
+ * （块类型转换等）使用：CellSelection 的 from/to 只等于 ranges[0]（头格），
+ * 不能拿它当整段选区。
+ */
+export const selectedCellPositions = (state: EditorState): number[] => {
+  if (!isInTableContext(state)) return [];
   const table = findTable(selectionCell(state));
-  if (!table) return false;
+  if (!table) return [];
   const map = TableMap.get(table.node);
-  const cellPos = map.positionAt(rect.top, rect.left, table.node);
-  // map 的值是表格内容坐标系里的"格 token 位置"（含行 token），绝对位置 =
-  // table.start + 值，nodeAt/nodeDOM 直接取该位置（不再 -1）。
-  const node = state.doc.nodeAt(table.start + cellPos);
-  return (
-    !!node &&
-    ((typeof node.attrs.colspan === "number" && node.attrs.colspan > 1) ||
-      (typeof node.attrs.rowspan === "number" && node.attrs.rowspan > 1))
-  );
+  const rect = selectedRect(state);
+  const seen = new Set<number>();
+  const positions: number[] = [];
+  for (let row = rect.top; row < rect.bottom; row++) {
+    for (let col = rect.left; col < rect.right; col++) {
+      const start = table.start + map.positionAt(row, col, table.node);
+      if (seen.has(start)) continue;
+      seen.add(start);
+      positions.push(start);
+    }
+  }
+  return positions;
 };
 
 /**
@@ -188,7 +361,7 @@ export const canSplitTableCells = (state: EditorState): boolean => {
  * null/未设置由保存边界剥离。
  */
 export const setCellBackground =
-  (color: string | null): EditorCommand =>
+  (color: string | null, opacity: number | null = null): EditorCommand =>
   (editor) => {
     const { state, view } = editor;
     if (!isInTableContext(state)) return false;
@@ -200,6 +373,10 @@ export const setCellBackground =
     const tr = state.tr;
     const seen = new Set<number>();
     let changed = false;
+    // P2-T033：颜色与透明度同一次事务写入；清除颜色时透明度一起清空，
+    // 100% 是缺省语义（省略），不落盘。
+    const nextOpacity =
+      color !== null && opacity !== null && opacity < 100 ? opacity : null;
     for (let row = rect.top; row < rect.bottom; row++) {
       for (let col = rect.left; col < rect.right; col++) {
         const start = table.start + map.positionAt(row, col, table.node);
@@ -207,10 +384,15 @@ export const setCellBackground =
         seen.add(start);
         const node = tr.doc.nodeAt(start);
         if (!node) continue;
-        if (node.attrs.backgroundColor === color) continue;
+        if (
+          node.attrs.backgroundColor === color &&
+          (node.attrs.backgroundOpacity ?? null) === nextOpacity
+        )
+          continue;
         tr.setNodeMarkup(start, undefined, {
           ...node.attrs,
           backgroundColor: color,
+          backgroundOpacity: nextOpacity,
         });
         changed = true;
       }
@@ -236,6 +418,131 @@ export const currentCellBackground = (state: EditorState): string => {
     ? node.attrs.backgroundColor
     : "";
 };
+
+/** 当前选区锚点单元格的底色透明度（缺省 100）。 */
+export const currentCellBackgroundOpacity = (state: EditorState): number => {
+  if (!isInTableContext(state)) return 100;
+  const table = findTable(selectionCell(state));
+  if (!table) return 100;
+  const map = TableMap.get(table.node);
+  const rect = selectedRect(state);
+  const node = state.doc.nodeAt(
+    table.start + map.positionAt(rect.top, rect.left, table.node),
+  );
+  const value = node?.attrs.backgroundOpacity;
+  return typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= 100
+    ? value
+    : 100;
+};
+
+/** 当前选区锚点单元格的边框状态（未设置 = 继承默认）。 */
+export const currentCellBorder = (state: EditorState): BorderState => {
+  if (!isInTableContext(state)) return readBorder(null);
+  const table = findTable(selectionCell(state));
+  if (!table) return readBorder(null);
+  const map = TableMap.get(table.node);
+  const rect = selectedRect(state);
+  const node = state.doc.nodeAt(
+    table.start + map.positionAt(rect.top, rect.left, table.node),
+  );
+  return readBorder(node?.attrs);
+};
+
+/**
+ * 单元格边框（P2-T033）：CellSelection 覆盖矩形内的所有格去重后一次事务
+ * 写入；未设置（style null）清除四件套。边框作用于四条边，显式 none 保留
+ * 为 `{borderStyle:"none"}`。
+ */
+export const setCellBorder =
+  (border: BorderState): EditorCommand =>
+  (editor) => {
+    const { state, view } = editor;
+    if (!isInTableContext(state)) return false;
+    const cell = selectionCell(state);
+    const table = findTable(cell);
+    if (!table) return false;
+    const map = TableMap.get(table.node);
+    const rect = selectedRect(state);
+    const attrs = borderAttrsOf(border);
+    const patch = {
+      borderStyle: attrs?.borderStyle ?? null,
+      borderWidth: attrs?.borderWidth ?? null,
+      borderColor: attrs?.borderColor ?? null,
+      borderOpacity: attrs?.borderOpacity ?? null,
+    };
+    const tr = state.tr;
+    const seen = new Set<number>();
+    let changed = false;
+    for (let row = rect.top; row < rect.bottom; row++) {
+      for (let col = rect.left; col < rect.right; col++) {
+        const start = table.start + map.positionAt(row, col, table.node);
+        if (seen.has(start)) continue;
+        seen.add(start);
+        const node = tr.doc.nodeAt(start);
+        if (!node) continue;
+        if (
+          (node.attrs.borderStyle ?? null) === patch.borderStyle &&
+          (node.attrs.borderWidth ?? null) === patch.borderWidth &&
+          (node.attrs.borderColor ?? null) === patch.borderColor &&
+          (node.attrs.borderOpacity ?? null) === patch.borderOpacity
+        )
+          continue;
+        tr.setNodeMarkup(start, undefined, { ...node.attrs, ...patch });
+        changed = true;
+      }
+    }
+    if (!changed) return false;
+    view.dispatch(tr.scrollIntoView());
+    return true;
+  };
+
+const tableOf = (state: EditorState) => {
+  if (!isInTableContext(state)) return null;
+  return (
+    findTable(selectionCell(state)) ?? findTable(state.selection.$from) ?? null
+  );
+};
+
+/** 当前表格整体外框状态（未设置 = 继承默认）。 */
+export const currentTableBorder = (state: EditorState): BorderState => {
+  const table = tableOf(state);
+  return table ? readBorder(table.node.attrs) : readBorder(null);
+};
+
+/** 表格整体外框（P2-T033）：一次事务写 table 节点 attrs。 */
+export const setTableBorder =
+  (border: BorderState): EditorCommand =>
+  (editor) => {
+    const { state, view } = editor;
+    const table = tableOf(state);
+    if (!table) return false;
+    const attrs = borderAttrsOf(border);
+    const patch = {
+      borderStyle: attrs?.borderStyle ?? null,
+      borderWidth: attrs?.borderWidth ?? null,
+      borderColor: attrs?.borderColor ?? null,
+      borderOpacity: attrs?.borderOpacity ?? null,
+    };
+    if (
+      (table.node.attrs.borderStyle ?? null) === patch.borderStyle &&
+      (table.node.attrs.borderWidth ?? null) === patch.borderWidth &&
+      (table.node.attrs.borderColor ?? null) === patch.borderColor &&
+      (table.node.attrs.borderOpacity ?? null) === patch.borderOpacity
+    )
+      return false;
+    view.dispatch(
+      state.tr
+        .setNodeMarkup(table.pos, undefined, {
+          ...table.node.attrs,
+          ...patch,
+        })
+        .scrollIntoView(),
+    );
+    return true;
+  };
 
 /**
  * 上移/下移当前行。不使用 prosemirror-tables 1.8.5 的 moveTableRow：其
@@ -280,5 +587,274 @@ const moveRowTo =
 export const moveTableRowUp: EditorCommand = moveRowTo(-1);
 export const moveTableRowDown: EditorCommand = moveRowTo(1);
 
+/**
+ * 将指定行的位置移动到目标索引（行拖拽排序）。
+ */
+export const moveTableRow = (
+  editor: Editor,
+  tablePos: number,
+  fromIndex: number,
+  toIndex: number,
+): boolean => {
+  if (fromIndex === toIndex) return false;
+  const { state, view } = editor;
+  const tableNode = state.doc.nodeAt(tablePos);
+  if (!tableNode || tableNode.type.name !== "table") return false;
+  const rowCount = tableNode.childCount;
+  if (
+    fromIndex < 0 ||
+    fromIndex >= rowCount ||
+    toIndex < 0 ||
+    toIndex >= rowCount
+  )
+    return false;
+
+  const rows: ProseMirrorNode[] = [];
+  tableNode.forEach((rowNode) => rows.push(rowNode));
+  const [movedRow] = rows.splice(fromIndex, 1);
+  rows.splice(toIndex, 0, movedRow);
+
+  const newTable = tableNode.type.create(tableNode.attrs, rows);
+  const tr = state.tr.replaceWith(
+    tablePos,
+    tablePos + tableNode.nodeSize,
+    newTable,
+  );
+  view.dispatch(tr);
+  return true;
+};
+
+/**
+ * 将指定列的位置移动到目标索引（列拖拽排序）。
+ *
+ * 仅适用于无合并单元格的表格：实现按"行内单元格下标 == 列号"搬运单元格，
+ * 合并单元格（colspan/rowspan）下这个假设不成立（各行 content 数量与 map
+ * 列数不一致），部分行会被换位、部分行不动，列内容错位。含合并格时直接
+ * 拒绝（导轨侧同步禁用拖拽，见 TableInsertGuide.canReorderColumns）。
+ */
+export const moveTableColumn = (
+  editor: Editor,
+  tablePos: number,
+  fromIndex: number,
+  toIndex: number,
+): boolean => {
+  if (fromIndex === toIndex) return false;
+  const { state, view } = editor;
+  const tableNode = state.doc.nodeAt(tablePos);
+  if (!tableNode || tableNode.type.name !== "table") return false;
+  let merged = false;
+  tableNode.descendants((node) => {
+    if (
+      (node.type.name === "tableCell" || node.type.name === "tableHeader") &&
+      ((typeof node.attrs.colspan === "number" && node.attrs.colspan > 1) ||
+        (typeof node.attrs.rowspan === "number" && node.attrs.rowspan > 1))
+    )
+      merged = true;
+  });
+  if (merged) return false;
+  const map = TableMap.get(tableNode);
+  if (
+    fromIndex < 0 ||
+    fromIndex >= map.width ||
+    toIndex < 0 ||
+    toIndex >= map.width
+  )
+    return false;
+
+  const newRows: ProseMirrorNode[] = [];
+  tableNode.forEach((rowNode) => {
+    const cells: ProseMirrorNode[] = [];
+    rowNode.forEach((cellNode) => cells.push(cellNode));
+    if (fromIndex < cells.length && toIndex < cells.length) {
+      const [movedCell] = cells.splice(fromIndex, 1);
+      cells.splice(toIndex, 0, movedCell);
+    }
+    newRows.push(rowNode.type.create(rowNode.attrs, cells));
+  });
+
+  const newTable = tableNode.type.create(tableNode.attrs, newRows);
+  const tr = state.tr.replaceWith(
+    tablePos,
+    tablePos + tableNode.nodeSize,
+    newTable,
+  );
+  view.dispatch(tr);
+  return true;
+};
+
+/**
+ * 在指定 table 节点的指定列索引之后插入一列（辅助点点击使用）。colIndex
+ * 传 -1 表示"在第 0 列之前插入"（表格左缘的插入点）。
+ */
+export const insertTableColumnAtIndex = (
+  editor: Editor,
+  tablePos: number,
+  colIndex: number,
+): boolean => {
+  const { state, view } = editor;
+  const tableNode = state.doc.nodeAt(tablePos);
+  if (!tableNode || tableNode.type.name !== "table") return false;
+  const map = TableMap.get(tableNode);
+  const safeCol = Math.max(0, Math.min(colIndex, map.width - 1));
+  const cellOffset = map.positionAt(0, safeCol, tableNode);
+  const cellPos = tablePos + 1 + cellOffset;
+  try {
+    const tr = state.tr.setSelection(CellSelection.create(state.doc, cellPos));
+    view.dispatch(tr);
+    return colIndex < 0
+      ? addColumnBefore(editor.state, view.dispatch)
+      : addColumnAfter(editor.state, view.dispatch);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * 在指定 table 节点的指定行索引之后插入一行（辅助点点击使用）。rowIndex
+ * 传 -1 表示"在第 0 行之前插入"（表格上缘的插入点）。
+ */
+export const insertTableRowAtIndex = (
+  editor: Editor,
+  tablePos: number,
+  rowIndex: number,
+): boolean => {
+  const { state, view } = editor;
+  const tableNode = state.doc.nodeAt(tablePos);
+  if (!tableNode || tableNode.type.name !== "table") return false;
+  const map = TableMap.get(tableNode);
+  const safeRow = Math.max(0, Math.min(rowIndex, map.height - 1));
+  const cellOffset = map.positionAt(safeRow, 0, tableNode);
+  const cellPos = tablePos + 1 + cellOffset;
+  try {
+    const tr = state.tr.setSelection(CellSelection.create(state.doc, cellPos));
+    view.dispatch(tr);
+    return rowIndex < 0
+      ? addRowBefore(editor.state, view.dispatch)
+      : addRowAfter(editor.state, view.dispatch);
+  } catch {
+    return false;
+  }
+};
+
 /** Tab/Shift-Tab 单元格导航（列表 sink/lift 之后的兜底分支，见 extensions.ts）。 */
 export const nextCell = (direction: 1 | -1) => goToNextCell(direction);
+
+export interface TableSelectionKind {
+  type: "row" | "col" | "all" | "cells";
+  rowIndex?: number;
+  colIndex?: number;
+}
+
+/** 判定当前选区形态（整行选择、整列选择、全选或多单元格选区）。 */
+export const tableSelectionKind = (
+  state: EditorState,
+): TableSelectionKind | null => {
+  if (!isCellSelection(state.selection)) return null;
+  const rect = selectedRect(state);
+  const isFullWidth = rect.left === 0 && rect.right === rect.map.width;
+  const isFullHeight = rect.top === 0 && rect.bottom === rect.map.height;
+  if (isFullWidth && isFullHeight) return { type: "all" };
+  if (isFullWidth && rect.bottom - rect.top === 1)
+    return { type: "row", rowIndex: rect.top };
+  if (isFullHeight && rect.right - rect.left === 1)
+    return { type: "col", colIndex: rect.left };
+  return { type: "cells" };
+};
+
+/** 选中表格指定行（整行单元格进入 CellSelection）。 */
+export const selectTableRow = (
+  editor: Editor,
+  tablePos: number,
+  rowIndex: number,
+): boolean => {
+  const { state, view } = editor;
+  const tableNode = state.doc.nodeAt(tablePos);
+  if (!tableNode || tableNode.type.name !== "table") return false;
+  const map = TableMap.get(tableNode);
+  if (rowIndex < 0 || rowIndex >= map.height) return false;
+  const fromOffset = map.positionAt(rowIndex, 0, tableNode);
+  const toOffset = map.positionAt(rowIndex, map.width - 1, tableNode);
+  const fromPos = tablePos + 1 + fromOffset;
+  const toPos = tablePos + 1 + toOffset;
+  try {
+    const $anchor = state.doc.resolve(fromPos);
+    const $head = state.doc.resolve(toPos);
+    const sel = new CellSelection($anchor, $head);
+    view.dispatch(state.tr.setSelection(sel));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** 选中表格指定列（整列单元格进入 CellSelection）。 */
+export const selectTableColumn = (
+  editor: Editor,
+  tablePos: number,
+  colIndex: number,
+): boolean => {
+  const { state, view } = editor;
+  const tableNode = state.doc.nodeAt(tablePos);
+  if (!tableNode || tableNode.type.name !== "table") return false;
+  const map = TableMap.get(tableNode);
+  if (colIndex < 0 || colIndex >= map.width) return false;
+  const fromOffset = map.positionAt(0, colIndex, tableNode);
+  const toOffset = map.positionAt(map.height - 1, colIndex, tableNode);
+  const fromPos = tablePos + 1 + fromOffset;
+  const toPos = tablePos + 1 + toOffset;
+  try {
+    const $anchor = state.doc.resolve(fromPos);
+    const $head = state.doc.resolve(toPos);
+    const sel = new CellSelection($anchor, $head);
+    view.dispatch(state.tr.setSelection(sel));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** 全选表格（全部单元格进入 CellSelection）。 */
+export const selectAllTable = (editor: Editor, tablePos: number): boolean => {
+  const { state, view } = editor;
+  const tableNode = state.doc.nodeAt(tablePos);
+  if (!tableNode || tableNode.type.name !== "table") return false;
+  const map = TableMap.get(tableNode);
+  const fromOffset = map.positionAt(0, 0, tableNode);
+  const toOffset = map.positionAt(map.height - 1, map.width - 1, tableNode);
+  const fromPos = tablePos + 1 + fromOffset;
+  const toPos = tablePos + 1 + toOffset;
+  try {
+    const $anchor = state.doc.resolve(fromPos);
+    const $head = state.doc.resolve(toPos);
+    const sel = new CellSelection($anchor, $head);
+    view.dispatch(state.tr.setSelection(sel));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** 均分列宽（清除所有单元格的定宽 colwidth，恢复等宽自适应）。 */
+export const distributeTableColumnsEvenly = (
+  editor: Editor,
+  tablePos: number,
+): boolean => {
+  const { state, view } = editor;
+  const tableNode = state.doc.nodeAt(tablePos);
+  if (!tableNode || tableNode.type.name !== "table") return false;
+  let tr = state.tr;
+  tableNode.descendants((node, pos) => {
+    if (node.type.name === "tableCell" || node.type.name === "tableHeader") {
+      if (node.attrs.colwidth) {
+        tr = tr.setNodeMarkup(tablePos + 1 + pos, undefined, {
+          ...node.attrs,
+          colwidth: null,
+        });
+      }
+    }
+  });
+  if (tr.docChanged) {
+    view.dispatch(tr);
+  }
+  return true;
+};

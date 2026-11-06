@@ -13,6 +13,8 @@ import {
   resolveImageDisplay,
 } from "../editor/imageDisplay.ts";
 import { createEditorExtensions, leaves } from "../editor/extensions.ts";
+import { ImageNodeView } from "../editor/imageNodeView.ts";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { assetPreviews } from "../components/assets/assetPreview.ts";
 import type {
   AssetService,
@@ -442,4 +444,163 @@ test("ImageDisplay: KDoc round trip keeps only assetId/altText and rejects src/v
     ],
   });
   assert.equal(withSrc.ok, false);
+});
+
+test("ImageDisplay: ImageNodeView.update preserves rendered image DOM on altText or id changes", async () => {
+  const originalDoc = (globalThis as any).document;
+  try {
+    const createMockEl = (tag: string) => {
+      const children: any[] = [];
+      const attrs = new Map<string, string>();
+      const el: any = {
+        tagName: tag.toUpperCase(),
+        children,
+        style: {},
+        classList: { add() {}, remove() {}, contains: () => false },
+        setAttribute(k: string, v: string) {
+          attrs.set(k, v);
+        },
+        getAttribute(k: string) {
+          return attrs.get(k);
+        },
+        append(...nodes: any[]) {
+          children.push(...nodes);
+        },
+        prepend(...nodes: any[]) {
+          children.unshift(...nodes);
+        },
+        querySelector(sel: string) {
+          const findIn = (node: any): any => {
+            if (sel.includes("img") && node.tagName === "IMG") return node;
+            if (
+              sel.includes("image-figure") &&
+              node.className === "image-figure"
+            )
+              return node;
+            if (
+              sel.includes("image-wrapper") &&
+              node.className === "image-wrapper"
+            )
+              return node;
+            if (
+              sel.includes("image-block-placeholder") &&
+              node.className === "image-block-placeholder"
+            )
+              return node;
+            for (const child of node.children ?? []) {
+              const res = findIn(child);
+              if (res) return res;
+            }
+            return null;
+          };
+          return findIn(el);
+        },
+        querySelectorAll(sel: string) {
+          const results: any[] = [];
+          const collect = (node: any) => {
+            if (
+              sel.includes("image-resize-handle") &&
+              node.className?.includes("image-resize-handle")
+            )
+              results.push(node);
+            for (const child of node.children ?? []) collect(child);
+          };
+          collect(el);
+          return results;
+        },
+        contains(node: any) {
+          const check = (parent: any): boolean => {
+            if (parent === node) return true;
+            return (parent.children ?? []).some(check);
+          };
+          return check(el);
+        },
+        remove() {},
+        addEventListener() {},
+      };
+      return el;
+    };
+
+    (globalThis as any).document = {
+      createElement: createMockEl,
+    };
+
+    const dummyAssetService = {
+      getAsset: async (id: string) => ({
+        ok: true as const,
+        value: { id, defaultAltText: "default", currentVersion: 1 },
+        status: 200,
+      }),
+      getAssetVersionContent: async () => ({
+        mediaType: "image/png",
+        content: PNG_1X1,
+      }),
+    } as unknown as AssetService;
+
+    const displayRef = createImageDisplayRef(dummyAssetService);
+    const initialNode = {
+      type: { name: "image" },
+      attrs: { id: "blk-1", assetId: "ast-1", altText: "old" },
+    } as unknown as ProseMirrorNode;
+
+    const nodeView = new ImageNodeView(
+      {
+        node: initialNode,
+        view: { editable: true },
+      },
+      displayRef,
+    );
+
+    // 模拟已渲染出真实图片
+    const figure = nodeView.dom.querySelector(".image-figure");
+    assert.ok(figure);
+    const wrapper = (globalThis as any).document.createElement("div");
+    wrapper.className = "image-wrapper";
+    const img = (globalThis as any).document.createElement("img");
+    img.className = "image-block-img";
+    img.src = "blob:test-image";
+    img.alt = "old";
+    wrapper.append(img);
+    figure.prepend(wrapper);
+
+    // 1. 修改 altText
+    const updatedNode = {
+      type: { name: "image" },
+      attrs: { id: "blk-1", assetId: "ast-1", altText: "new-description" },
+    } as unknown as ProseMirrorNode;
+    const updateResult = nodeView.update(updatedNode);
+    assert.equal(updateResult, true);
+
+    // 验证图片元素依然完整存在且 alt 同步更新，绝未被清空
+    const currentImg = nodeView.dom.querySelector("img.image-block-img") as any;
+    assert.ok(currentImg);
+    assert.equal(currentImg.src, "blob:test-image");
+    assert.equal(currentImg.alt, "new-description");
+
+    // 2. 修改 id（比如触发 appendTransaction 自动分配新 id），图片依然完整保留绝不清空
+    const reIdNode = {
+      type: { name: "image" },
+      attrs: { id: "blk-new-2", assetId: "ast-1", altText: "new-description" },
+    } as unknown as ProseMirrorNode;
+    nodeView.update(reIdNode);
+    assert.ok(nodeView.dom.querySelector("img.image-block-img"));
+
+    // 3. stopEvent 拦截 input/caption 键盘输入，避免 ProseMirror 将图片选区替换删除
+    const fakeInput = (globalThis as any).document.createElement("input");
+    fakeInput.className = "image-caption-input";
+    assert.equal(nodeView.stopEvent({ target: fakeInput } as any), true);
+
+    // 4. selectNode 在 imgWrapper 就绪前绝不往 this.dom 挂载 handles
+    (nodeView as any).imgWrapper = null;
+    nodeView.selectNode();
+    assert.equal(
+      nodeView.dom.querySelectorAll(".image-resize-handle").length,
+      0,
+    );
+
+    nodeView.destroy();
+    await new Promise((r) => setTimeout(r, 20));
+  } finally {
+    (globalThis as any).document = originalDoc;
+  }
 });

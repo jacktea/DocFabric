@@ -33,6 +33,14 @@ import {
   type ReviewViewMode,
 } from "./revisionFullText.ts";
 import { assetPreviews } from "../assets/assetPreview.ts";
+import { borderCss } from "../../editor/border.ts";
+import {
+  cssRgba,
+  highlightColor,
+  isContractColor,
+  isContractOpacity,
+} from "../../editor/color.ts";
+import { isResolvedColwidth } from "../../editor/tableDisplay.ts";
 import {
   resolveImageDisplay,
   createImageDisplayRecord,
@@ -1269,7 +1277,34 @@ function renderInlineContent(node: unknown, idx?: number): React.ReactNode {
           </code>
         );
       } else if (mark.type === "highlight") {
-        text = <mark className="bg-amber-100 px-0.5 rounded">{text}</mark>;
+        // P2-T033：文字背景颜色/透明度；无 attrs 走默认黄色。
+        const attrs = mark.attrs ?? {};
+        const color = isContractColor(attrs.color)
+          ? attrs.color
+          : highlightColor;
+        const opacity = isContractOpacity(attrs.opacity) ? attrs.opacity : 100;
+        text = (
+          <mark
+            className="px-0.5 rounded"
+            style={{
+              backgroundColor: cssRgba(color, opacity),
+            }}
+          >
+            {text}
+          </mark>
+        );
+      } else if (mark.type === "textStyle") {
+        const attrs = mark.attrs ?? {};
+        const style: { color?: string; fontSize?: string } = {};
+        if (isContractColor(attrs.color)) style.color = attrs.color;
+        if (
+          typeof attrs.fontSize === "number" &&
+          Number.isInteger(attrs.fontSize) &&
+          attrs.fontSize >= 10 &&
+          attrs.fontSize <= 72
+        )
+          style.fontSize = `${attrs.fontSize}px`;
+        if (Object.keys(style).length) text = <span style={style}>{text}</span>;
       } else if (mark.type === "link" && typeof mark.attrs?.href === "string") {
         text = (
           <a
@@ -1625,25 +1660,62 @@ function renderFullBlockRichNode(
       );
     }
     case "table": {
+      // P2-T033：表格外框与单元格 attrs 与编辑器/读者同语义呈现。
+      const tableBorder = borderCss(attrs);
       return (
         <div key={keyIndex} className="overflow-x-auto my-4">
-          <table className="w-full border-collapse border border-slate-200 text-sm">
+          <table
+            className="w-full border-collapse border border-slate-200 text-sm"
+            style={tableBorder ? { border: tableBorder } : undefined}
+          >
             <tbody>
               {b.content?.map((row, rIdx) => {
                 const r = row as { content?: unknown[] };
                 return (
                   <tr key={rIdx} className="border-b border-slate-200">
                     {r.content?.map((cell, cIdx) => {
-                      const c = cell as { type?: string; content?: unknown[] };
+                      const c = cell as {
+                        type?: string;
+                        content?: unknown[];
+                        attrs?: Record<string, unknown>;
+                      };
                       const Tag = c.type === "tableHeader" ? "th" : "td";
+                      const cellAttrs = c.attrs ?? {};
+                      const style: React.CSSProperties = {};
+                      const colspan = Number(cellAttrs.colspan);
+                      const rowspan = Number(cellAttrs.rowspan);
+                      const widths = isResolvedColwidth(cellAttrs.colwidth)
+                        ? cellAttrs.colwidth
+                        : null;
+                      if (widths)
+                        style.width = `${widths.reduce((sum, entry) => sum + entry, 0)}px`;
+                      if (
+                        isContractColor(cellAttrs.backgroundColor) &&
+                        cellAttrs.backgroundColor
+                      )
+                        style.backgroundColor = cssRgba(
+                          cellAttrs.backgroundColor,
+                          isContractOpacity(cellAttrs.backgroundOpacity)
+                            ? cellAttrs.backgroundOpacity
+                            : 100,
+                        );
+                      const cellBorder = borderCss(cellAttrs);
+                      if (cellBorder) style.border = cellBorder;
                       return (
                         <Tag
                           key={cIdx}
+                          {...(Number.isInteger(colspan) && colspan > 1
+                            ? { colSpan: colspan }
+                            : {})}
+                          {...(Number.isInteger(rowspan) && rowspan > 1
+                            ? { rowSpan: rowspan }
+                            : {})}
                           className={`border border-slate-200 p-2.5 ${
                             c.type === "tableHeader"
                               ? "bg-slate-50 font-semibold text-slate-700 text-left"
                               : "text-slate-800"
                           }`}
+                          style={Object.keys(style).length ? style : undefined}
                         >
                           {renderNodeChildren(c.content, assetService)}
                         </Tag>

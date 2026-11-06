@@ -64,16 +64,48 @@ interface CellWrite {
   entryIndex: number;
   /** 其他跨列项的既有值/实测值（拖拽中不变）。 */
   otherEntries: number[];
-  /** 预览前 td 的内联 width（还原用）。 */
-  previousWidth: string;
 }
+
+interface CellDOMSnapshot {
+  dom: HTMLElement;
+  originalStyle: string;
+}
+
+/** prosemirror-view 的 DOMObserver 句柄（类型未公开，仅用 stop/start）。 */
+interface DomObserverHandle {
+  stop(): void;
+  start(): void;
+}
+
+/**
+ * 拖拽预览期间暂停 ProseMirror 的 DOMObserver。
+ *
+ * prosemirror-view 把内容区内的任何 attribute mutation（包括本模块为实时预览
+ * 写入的 style）当作潜在 DOM 变更：`registerMutation` 会返回受影响范围，
+ * `flush` 随后 `updateState(view.state)` 按文档重建表格 DOM，内联宽度被抹掉，
+ * 于是"只有上方导轨在变、表格列宽要等松手才变"。拖拽期间用户不可能输入，
+ * 暂停观察是安全的；结束（提交 / Escape / pointercancel）时恢复。
+ */
+const pauseDomObserver = (view: EditorView): DomObserverHandle | null => {
+  const observer = (view as unknown as { domObserver?: DomObserverHandle })
+    .domObserver;
+  if (!observer) return null;
+  observer.stop();
+  return observer;
+};
 
 interface ColumnDrag {
   view: EditorView;
   column: number;
   startX: number;
-  startWidth: number;
+  startColWidth: number;
+  startTableWidth: number;
+  tableDom: HTMLTableElement;
+  originalTableStyle: string;
+  measuredColWidths: number[];
   writes: CellWrite[];
+  cellSnapshots: CellDOMSnapshot[];
+  domObserver: DomObserverHandle | null;
   onMove: (event: PointerEvent) => void;
   onUp: (event: PointerEvent) => void;
   onKey: (event: KeyboardEvent) => void;
@@ -88,53 +120,97 @@ const removeListeners = (drag: ColumnDrag) => {
   window.removeEventListener("keydown", drag.onKey);
 };
 
-/** 拖拽期预览：只改 DOM 宽度（不进事务）。 */
-const previewWidth = (drag: ColumnDrag, width: number) => {
-  for (const write of drag.writes) {
-    const dom = drag.view.nodeDOM(write.pos);
-    if (!(dom instanceof HTMLElement)) continue;
-    if (!write.previousWidth)
-      write.previousWidth = dom.style.width
-        ? (dom.getAttribute("style") ?? "")
-        : "";
-    const total =
-      write.otherEntries.reduce((sum, entry) => sum + entry, 0) + width;
-    dom.style.width = `${total}px`;
+export const getCellDOM = (
+  view: EditorView,
+  pos: number,
+): HTMLElement | null => {
+  const nodeDom = view.nodeDOM(pos);
+  if (nodeDom instanceof HTMLElement) {
+    return nodeDom.tagName === "TD" || nodeDom.tagName === "TH"
+      ? nodeDom
+      : (nodeDom.closest("td, th") ?? null);
+  }
+  try {
+    const domAt = view.domAtPos(pos + 1);
+    const el =
+      domAt.node instanceof HTMLElement ? domAt.node : domAt.node.parentElement;
+    return el?.closest("td, th") ?? null;
+  } catch {
+    return null;
   }
 };
 
-/** 丢弃预览：还原拖拽前内联样式。 */
-const discardPreview = (drag: ColumnDrag) => {
+/**
+ * 拖拽期实时预览：直接更新受影响单元格的 DOM 宽度（不进事务）。
+ *
+ * 不修改 `<table>` 自身的宽度：列的定宽以 style 写在单元格上，`table-layout:
+ * fixed` 会把剩余宽度按比例分给其余列——这与 pointerup 提交 colwidth 后的
+ * 最终布局一致（拖宽一列 = 其余列变窄，表格总宽不变）。旧实现同时放大 table
+ * 宽度，预览与提交后的布局不一致，松手时整张表会跳一下。
+ */
+const previewWidth = (drag: ColumnDrag, newColWidth: number) => {
   for (const write of drag.writes) {
-    const dom = drag.view.nodeDOM(write.pos);
+    const dom = getCellDOM(drag.view, write.pos);
     if (!(dom instanceof HTMLElement)) continue;
-    if (!write.previousWidth) dom.style.width = "";
-    else dom.setAttribute("style", write.previousWidth);
+    const total =
+      write.otherEntries.reduce((sum, entry) => sum + entry, 0) + newColWidth;
+    dom.style.width = `${total}px`;
+    dom.style.minWidth = `${total}px`;
   }
+
+  // 通知 TableInsertGuide 等外部组件重算导轨位置
+  window.dispatchEvent(new CustomEvent("table-column-resizing"));
+};
+
+/** 丢弃预览：还原拖拽前 table 与全部单元格的内联样式。 */
+const discardPreview = (drag: ColumnDrag) => {
+  if (drag.originalTableStyle) {
+    drag.tableDom.setAttribute("style", drag.originalTableStyle);
+  } else {
+    drag.tableDom.removeAttribute("style");
+  }
+  for (const snap of drag.cellSnapshots) {
+    if (snap.originalStyle) {
+      snap.dom.setAttribute("style", snap.originalStyle);
+    } else {
+      snap.dom.removeAttribute("style");
+    }
+  }
+  window.dispatchEvent(new CustomEvent("table-column-resizing"));
 };
 
 const endDrag = (drag: ColumnDrag, dispatch: boolean) => {
   removeListeners(drag);
   activeDrag = null;
   if (!dispatch) discardPreview(drag);
+  drag.domObserver?.start();
+  drag.domObserver = null;
 };
 
 /** pointerup：一次性事务写入 colwidth（undo 一步）。 */
-const commitDrag = (drag: ColumnDrag, width: number) => {
+const commitDrag = (drag: ColumnDrag, finalWidth: number) => {
+  // 先把临时在 DOM 上设置的 style 还原，交由 PM renderHTML 输出规范样式
+  discardPreview(drag);
+
   const tr = drag.view.state.tr;
   let changed = false;
   for (const write of drag.writes) {
     const node = drag.view.state.doc.nodeAt(write.pos);
     if (!node) continue;
     const entries = [...write.otherEntries];
-    entries.splice(write.entryIndex, 0, width);
+    entries.splice(write.entryIndex, 0, finalWidth);
     tr.setNodeMarkup(write.pos, undefined, {
       ...node.attrs,
       colwidth: entries,
     });
     changed = true;
   }
-  if (changed) drag.view.dispatch(tr);
+  if (changed) {
+    drag.view.dispatch(tr);
+    window.dispatchEvent(new CustomEvent("table-column-resizing"));
+  }
+  drag.domObserver?.start();
+  drag.domObserver = null;
 };
 
 /**
@@ -151,21 +227,36 @@ export const startColumnResizeDrag = (
   if (activeDrag || !view.editable) return false;
   const cellDom = handle.closest("td, th");
   if (!(cellDom instanceof HTMLElement)) return false;
+  const tableDom = cellDom.closest("table");
+  if (!(tableDom instanceof HTMLTableElement)) return false;
+
   const inside = view.posAtDOM(cellDom, 0);
   const tableResult = findTable(view.state.doc.resolve(inside));
   if (!tableResult) return false;
   const tableStart = tableResult.start;
   const map = TableMap.get(tableResult.node);
-  // map 的值是表格内容坐标系里的"格 token 位置"；posAtDOM 给的是格内容
-  // 起点（token + 1），换算回 token 位置要 -1。
-  const rect = map.findCell(inside - tableStart - 1);
-  const column = rect.right - 1;
-  const tableDom = cellDom.closest("table");
-  const tableWidth = tableDom?.getBoundingClientRect().width ?? 0;
-  // 拖拽起点逐列宽度：span==1 格取精确实测值；跨列格按均分兜底未测列。
+
+  // 优先直接从 handle 的 data-column 属性读取列下标
+  const colAttr = handle.getAttribute("data-column");
+  let column = colAttr !== null ? parseInt(colAttr, 10) : -1;
+  if (isNaN(column) || column < 0 || column >= map.width) {
+    try {
+      const rect = map.findCell(inside - tableStart - 1);
+      column = rect.right - 1;
+    } catch {
+      return false;
+    }
+  }
+
+  const tableRect = tableDom.getBoundingClientRect();
+  const startTableWidth = tableRect.width;
+
+  // 拖拽起点逐列宽度实测：使用 getCellDOM 精确实测每一列的 DOM 宽度
   const measured = new Array<number>(map.width).fill(-1);
   const exact = new Array<boolean>(map.width).fill(false);
   const seen = new Set<number>();
+  const cellSnapshots: CellDOMSnapshot[] = [];
+
   for (let row = 0; row < map.height; row++) {
     for (let col = 0; col < map.width; col++) {
       const cellPos = map.map[row * map.width + col];
@@ -173,30 +264,36 @@ export const startColumnResizeDrag = (
       seen.add(cellPos);
       const cellRect = map.findCell(cellPos);
       const span = cellRect.right - cellRect.left;
-      const dom = view.nodeDOM(tableStart + cellPos);
-      const width =
-        dom instanceof HTMLElement ? dom.getBoundingClientRect().width : NaN;
-      for (let c = cellRect.left; c < cellRect.right; c++) {
-        const per = Number.isFinite(width)
-          ? clampDragWidth(width / span)
-          : fallbackColumnWidth(tableWidth, map.width);
-        // 精确列宽以首个 span==1 格为准（行优先，确定性的首见值，不随后
-        // 续行覆盖）；跨列均分估算只兜底尚未精测的列。
-        if (span === 1) {
-          if (!exact[c]) {
+      const dom = getCellDOM(view, tableStart + cellPos);
+      if (dom instanceof HTMLElement) {
+        cellSnapshots.push({
+          dom,
+          originalStyle: dom.getAttribute("style") ?? "",
+        });
+        const width = dom.getBoundingClientRect().width;
+        for (let c = cellRect.left; c < cellRect.right; c++) {
+          const per = Number.isFinite(width)
+            ? clampDragWidth(width / span)
+            : fallbackColumnWidth(startTableWidth, map.width);
+          if (span === 1) {
+            if (!exact[c]) {
+              measured[c] = per;
+              exact[c] = true;
+            }
+          } else if (!exact[c]) {
             measured[c] = per;
-            exact[c] = true;
           }
-        } else if (!exact[c]) {
-          measured[c] = per;
         }
       }
     }
   }
-  for (let c = 0; c < map.width; c++)
-    if (measured[c] < 1)
-      measured[c] = fallbackColumnWidth(tableWidth, map.width);
-  // 受影响单元格：覆盖目标列的每一格（跨行合并按 cellPos 去重）。
+  for (let c = 0; c < map.width; c++) {
+    if (measured[c] < 1) {
+      measured[c] = fallbackColumnWidth(startTableWidth, map.width);
+    }
+  }
+
+  // 记录受影响的目标单元格
   const writes: CellWrite[] = [];
   const affected = new Set<number>();
   for (let row = 0; row < map.height; row++) {
@@ -223,30 +320,37 @@ export const startColumnResizeDrag = (
       pos: tableStart + cellPos,
       entryIndex: column - cellRect.left,
       otherEntries: entries,
-      previousWidth: "",
     });
   }
   if (writes.length === 0) return false;
+
   const drag: ColumnDrag = {
     view,
     column,
     startX: event.clientX,
-    startWidth: measured[column],
+    startColWidth: measured[column],
+    startTableWidth,
+    tableDom,
+    originalTableStyle: tableDom.getAttribute("style") ?? "",
+    measuredColWidths: measured,
     writes,
+    cellSnapshots,
+    domObserver: pauseDomObserver(view),
     onMove: (moveEvent) => {
       previewWidth(
         drag,
-        clampDragWidth(drag.startWidth + (moveEvent.clientX - drag.startX)),
+        clampDragWidth(drag.startColWidth + (moveEvent.clientX - drag.startX)),
       );
     },
     onUp: (upEvent) => {
-      if (upEvent.type === "pointercancel") endDrag(drag, false);
-      else {
+      if (upEvent.type === "pointercancel") {
+        endDrag(drag, false);
+      } else {
         removeListeners(drag);
         activeDrag = null;
         commitDrag(
           drag,
-          clampDragWidth(drag.startWidth + (upEvent.clientX - drag.startX)),
+          clampDragWidth(drag.startColWidth + (upEvent.clientX - drag.startX)),
         );
       }
     },
@@ -262,7 +366,7 @@ export const startColumnResizeDrag = (
   window.addEventListener("pointerup", drag.onUp);
   window.addEventListener("pointercancel", drag.onUp);
   window.addEventListener("keydown", drag.onKey);
-  previewWidth(drag, drag.startWidth);
+  previewWidth(drag, drag.startColWidth);
   return true;
 };
 

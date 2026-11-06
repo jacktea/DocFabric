@@ -246,6 +246,10 @@
 }
 .tiptap th {
   background: #f5f3ff;
+  /* 浏览器 UA 对 th 默认 text-align:center。KDoc 的左对齐 = 不写
+     text-align（缺省省略），若 th 保留 UA 居中，"居左"就会看起来无效；
+     这里把表头默认拉回左对齐，块级显式 align 的 inline style 仍优先。 */
+  text-align: left;
 }
 .tiptap a {
   color: #5945d4;
@@ -263,16 +267,13 @@
    the shared preview store reach <img src> (endpoint URLs cannot carry the
    Authorization header). Unreachable assets render honest placeholders. */
 .tiptap .image-block {
-  padding: 10px 12px;
+  padding: 6px 0;
   position: relative;
+  background: transparent;
+  border: none;
 }
 .tiptap .image-block .image-block-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 11px;
-  color: #6b7280;
-  margin-bottom: 6px;
+  display: none;
 }
 .tiptap .image-block .image-block-caliber {
   color: #5945d4;
@@ -280,12 +281,29 @@
 .tiptap .image-block .image-block-body {
   min-height: 22px;
 }
+.tiptap .image-block .image-figure {
+  display: inline-block;
+  vertical-align: top;
+  max-width: 100%;
+  text-align: center;
+  box-sizing: border-box;
+}
+.tiptap .image-block .image-wrapper {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+  vertical-align: top;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
 .tiptap .image-block .image-block-body img.image-block-img {
   display: block;
   max-width: 100%;
-  max-height: 320px;
+  height: auto;
   border-radius: 4px;
   background: #fff;
+  cursor: pointer;
 }
 .tiptap .image-block .image-block-placeholder {
   display: inline-flex;
@@ -306,26 +324,89 @@
   border-color: #5945d4;
 }
 .image-block-selected {
-  outline: 2px solid #5945d4;
-  outline-offset: 2px;
+  outline: none;
 }
-/* P2-T030: drag-resize corner handle — mounted by the NodeView only while the
-   image node is selected in an editable view; read-only never gets one. */
+.image-block-selected .image-wrapper {
+  outline: 2px solid #3b82f6;
+  outline-offset: 1px;
+}
+.image-block-selected img.image-block-img {
+  outline: none;
+}
+/* P2-T030: 四个顶点的 resize handles (nw, ne, sw, se)，骑在图片 wrapper 四个角上 */
 .tiptap .image-block .image-resize-handle {
   position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  background: #5945d4;
-  border: 2px solid #fff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-  cursor: nwse-resize;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #3b82f6;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  z-index: 10;
   touch-action: none;
+}
+.tiptap .image-block .image-resize-handle-nw {
+  top: -5px;
+  left: -5px;
+  cursor: nwse-resize;
+}
+.tiptap .image-block .image-resize-handle-ne {
+  top: -5px;
+  right: -5px;
+  cursor: nesw-resize;
+}
+.tiptap .image-block .image-resize-handle-sw {
+  bottom: -5px;
+  left: -5px;
+  cursor: nesw-resize;
+}
+.tiptap .image-block .image-resize-handle-se {
+  bottom: -5px;
+  right: -5px;
+  cursor: nwse-resize;
 }
 .tiptap .image-block:not(.image-block-selected) .image-resize-handle {
   display: none;
+}
+/* 图片下方描述展示与输入，在图片下方正中央 */
+.tiptap .image-block .image-block-caption {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin-top: 6px;
+  min-height: 20px;
+}
+.tiptap .image-block .image-caption-text {
+  font-size: 12px;
+  color: #64748b;
+  text-align: center;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.tiptap .image-block .image-caption-text:hover {
+  background: #f1f5f9;
+  color: #334155;
+}
+.tiptap .image-block .image-caption-placeholder {
+  color: #94a3b8;
+}
+.tiptap .image-block .image-caption-input {
+  font-size: 12px;
+  color: #334155;
+  text-align: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 3px 8px;
+  outline: none;
+  width: 60%;
+  max-width: 320px;
+  background: #ffffff;
+}
+.tiptap .image-block .image-caption-input:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
 }
 /* Floating block handle: one pair of buttons that follows the hovered or
    focused top-level block and aligns with its first line of text. */
@@ -342,6 +423,9 @@
   opacity: 1;
 }
 .block-handle button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 22px;
   height: 24px;
   padding: 0;
@@ -378,6 +462,9 @@
   padding: 4px 8px;
   font-size: 12px;
 }
+.block-toolbar:empty {
+  display: none !important;
+}
 .editor-menu {
   position: absolute;
   z-index: 10;
@@ -410,32 +497,120 @@
   z-index: 6;
   transform: translate(-50%, calc(-100% - 8px));
   display: flex;
-  flex-wrap: wrap;
+  /* 文本格式工具必须始终单行；页面很窄时改为横向滚动，不能折成两行。 */
+  flex-wrap: nowrap;
   align-items: center;
   gap: 3px;
   width: fit-content;
   max-width: calc(100% - 8px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
   background: white;
   border: 1px solid #ddd9ed;
   box-shadow: 0 4px 12px #28205218;
   border-radius: 6px;
   padding: 4px;
 }
-.editor-bubble button {
-  padding: 3px 8px;
+.editor-bubble::-webkit-scrollbar {
+  display: none;
+}
+.editor-bubble[data-bubble-context="table"],
+.editor-bubble[data-bubble-context="image"] {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+/* 表格/图片气泡内含绝对定位下拉菜单（文本类型、对齐、更多），不能被
+   单行滚动用的 overflow 裁掉；单行约束只作用于正文文本气泡。 */
+.editor-bubble[data-bubble-context="table"],
+.editor-bubble[data-bubble-context="image"],
+.editor-bubble[data-bubble-context="attachment"] {
+  overflow: visible;
+}
+/* 编辑器统一图标：尺寸由 EditorIcon 控制，颜色继承 currentColor。 */
+.editor-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+.editor-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* 统一图标按钮：气泡、表格工具栏、块手柄菜单共用同一热区与状态。 */
+.editor-icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #334155;
   font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.editor-icon-button:hover {
+  background: #f1f5f9;
+}
+.editor-icon-button[aria-pressed="true"],
+.editor-icon-button.is-active {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+.editor-icon-button.is-danger:hover {
+  background: #fef2f2;
+  color: #dc2626;
+}
+.editor-icon-button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.editor-icon-button:disabled:hover {
+  background: transparent;
+}
+.editor-icon-button.has-chevron {
+  width: auto;
+  padding: 0 4px 0 6px;
+}
+.editor-icon-button:focus-visible {
+  outline: 2px solid #7b67ec;
+  outline-offset: 1px;
+}
+/* 横向滚动容器会裁掉外扩的 focus ring，气泡内改为内缩。 */
+.editor-bubble .editor-icon-button:focus-visible {
+  outline-offset: -2px;
+}
+.editor-icon-chevron {
+  color: #94a3b8;
+}
+.editor-bubble-sep {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: #e2e8f0;
 }
 /* P2-T029: closed color palette / font-size dropdown (no free color picker). */
 .editor-bubble .editor-bubble-select {
+  flex: none;
   font-size: 12px;
   padding: 2px 4px;
   border: 1px solid #ddd9ed;
   border-radius: 4px;
   background: white;
   color: #334155;
-}
-.editor-bubble button[aria-pressed="true"] {
-  background: #ece8ff;
 }
 /* P2-T021: the bubble stays MOUNTED while the selection exists (blurring the
    editor must not unmount it under a moving keyboard focus — Shift+Tab from
@@ -445,6 +620,14 @@
 .editor-bubble.is-idle {
   opacity: 0;
   pointer-events: none;
+}
+/* P2-T021 的 idle 语义保持不变（编辑器失焦时视觉隐藏且不可点），但正在
+   气泡内进行的指针交互与键盘焦点必须让它恢复可点：失焦发生在 mousedown
+   与 click 之间，若不加这两个例外，第一次点击会被 pointer-events:none 吞掉。 */
+.editor-bubble.is-idle:focus-within,
+.editor-bubble.is-idle[data-pointer-active="true"] {
+  opacity: 1;
+  pointer-events: auto;
 }
 /* P2-T021 block links: the deep-link target flashes a temporary outline
    highlight (scrollIntoView + class added by the editor, removed after
@@ -838,12 +1021,12 @@
   padding: 0 2px;
 }
 
-/* P2-E07 自审修正（F2）: prosemirror-tables 的 CellSelection 通过
-   selectedCell decoration class 标记选中方格——无规则则选区无视觉反馈。 */
+/* P2-E07: prosemirror-tables CellSelection 选中高亮——连续无缝浅蓝背景，杜绝内部 box-shadow 间隙 */
 .tiptap th.selectedCell,
 .tiptap td.selectedCell {
-  background: rgba(99, 102, 241, 0.14);
-  box-shadow: inset 0 0 0 1.5px #6366f1;
+  background-color: #e8f0fe !important;
+  border-color: #93c5fd !important;
+  box-shadow: none !important;
 }
 
 /* P2-T031: 列宽拖拽手柄——真实列边界右缘的窄条（Decoration widget 挂在
@@ -867,4 +1050,54 @@
 }
 .tiptap[contenteditable="false"] .column-resize-handle {
   display: none;
+}
+
+/* 2026-11-05 统一取色器：色相/透明度滑杆与棋盘格预览。
+   滑杆用 background 承载渐变（WebKit 需 appearance:none 才吃 input 背景）。 */
+.color-range {
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 9999px;
+  outline: none;
+}
+.color-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow:
+    0 0 0 1px #cbd5e1,
+    0 1px 4px rgba(15, 23, 42, 0.28);
+  cursor: pointer;
+}
+.color-range:disabled::-webkit-slider-thumb {
+  cursor: not-allowed;
+}
+.color-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow:
+    0 0 0 1px #cbd5e1,
+    0 1px 4px rgba(15, 23, 42, 0.28);
+  cursor: pointer;
+}
+.color-checker {
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+    linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+    linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+  background-size: 8px 8px;
+  background-position:
+    0 0,
+    0 4px,
+    4px -4px,
+    -4px 0;
 }

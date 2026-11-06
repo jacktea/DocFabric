@@ -10,43 +10,43 @@
 
 以下 `block` 专指可独立放入正文流的 19 类节点：heading、paragraph、blockquote、codeBlock、divider、bulletList、orderedList、taskList、image、attachment、table、callout、steps、tabs、details、snippetRef、documentRef、apiRef、embed。容器项只能出现在对应父节点下。`inline` 为 text / hardBreak / mention。
 
-| 节点                    | content                       | attrs                                                                                                                         |
-| ----------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| document                | 0..N block；仅根可用          | 不允许                                                                                                                        |
-| heading                 | 0..N inline                   | 必填 `level`，整数 1..6；可选 `align`（left/center/right/justify）、`indent`（整数 1..6）                                     |
-| paragraph               | 0..N inline                   | attrs 可省略；可选 `align`、`indent`（同上）                                                                                  |
-| blockquote              | 1..N block                    | 不允许                                                                                                                        |
-| codeBlock               | 0..N 无 Marks 的 text         | attrs 必填；`language` 可省略，提供时为 1..64 个字母/数字/`_+.-`                                                              |
-| divider                 | 不允许                        | 不允许                                                                                                                        |
-| bulletList              | 1..N listItem                 | 不允许                                                                                                                        |
-| orderedList             | 1..N listItem                 | 必填 `start`，正整数                                                                                                          |
-| listItem                | 1..N block，支持嵌套列表      | 不允许                                                                                                                        |
-| taskList                | 1..N taskItem                 | 不允许                                                                                                                        |
-| taskItem                | 1..N block                    | 必填布尔 `checked`                                                                                                            |
-| image                   | 不允许                        | 必填 `assetId`；可选字符串 `altText`；可选显示 attrs `width`/`height`（整数 px 1..2000）与 `align`（left/center/right）       |
-| attachment              | 不允许                        | 必填 `assetId`                                                                                                                |
-| table                   | 1..N tableRow                 | 不允许                                                                                                                        |
-| tableRow                | 1..N tableCell / tableHeader  | 不允许                                                                                                                        |
-| tableCell / tableHeader | 1..N block                    | 可选 `colspan`/`rowspan`（整数 1..1000）、`colwidth`（每跨列一个解析值的整数 px 数组 1..2000）、`backgroundColor`（6 位 hex） |
-| callout                 | 1..N block                    | 必填 `kind`，info / tip / warning / danger                                                                                    |
-| steps                   | 1..N step                     | 不允许                                                                                                                        |
-| step                    | 1..N block                    | 不允许                                                                                                                        |
-| tabs                    | 1..N tab                      | 不允许                                                                                                                        |
-| tab                     | 1..N block                    | 必填非空字符串 `label`                                                                                                        |
-| details                 | 1..N block                    | 必填非空字符串 `summary`                                                                                                      |
-| snippetRef              | 不允许                        | 必填 `snippetId`、`revision`                                                                                                  |
-| documentRef             | 不允许                        | 必填 `documentId`；可选 `blockId`                                                                                             |
-| apiRef                  | 不允许                        | 必填 `apiDefinitionId`；可选非空字符串 `operationId`                                                                          |
-| embed                   | 不允许                        | 必填 `provider`、`resourceId`，见白名单                                                                                       |
-| text                    | 不允许；必填非空字符串 `text` | 不允许；可选 `marks` 数组                                                                                                     |
-| hardBreak               | 不允许                        | 不允许                                                                                                                        |
-| mention                 | 不允许                        | 必填 `userId`（ID 形式，目标存在性/可见性另检）                                                                               |
+| 节点                    | content                       | attrs                                                                                                                                                                                                                                     |
+| ----------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| document                | 0..N block；仅根可用          | 不允许                                                                                                                                                                                                                                    |
+| heading                 | 0..N inline                   | 必填 `level`，整数 1..6；可选 `align`（left/center/right/justify）、`indent`（整数 1..6）                                                                                                                                                 |
+| paragraph               | 0..N inline                   | attrs 可省略；可选 `align`、`indent`（同上）                                                                                                                                                                                              |
+| blockquote              | 1..N block                    | 不允许                                                                                                                                                                                                                                    |
+| codeBlock               | 0..N 无 Marks 的 text         | attrs 必填；`language` 可省略，提供时为 1..64 个字母/数字/`_+.-`                                                                                                                                                                          |
+| divider                 | 不允许                        | 不允许                                                                                                                                                                                                                                    |
+| bulletList              | 1..N listItem                 | 不允许                                                                                                                                                                                                                                    |
+| orderedList             | 1..N listItem                 | 必填 `start`，正整数                                                                                                                                                                                                                      |
+| listItem                | 1..N block，支持嵌套列表      | 不允许                                                                                                                                                                                                                                    |
+| taskList                | 1..N taskItem                 | 不允许                                                                                                                                                                                                                                    |
+| taskItem                | 1..N block                    | 必填布尔 `checked`                                                                                                                                                                                                                        |
+| image                   | 不允许                        | 必填 `assetId`；可选字符串 `altText`；可选显示 attrs `width`/`height`（整数 px 1..2000）与 `align`（left/center/right）                                                                                                                   |
+| attachment              | 不允许                        | 必填 `assetId`                                                                                                                                                                                                                            |
+| table                   | 1..N tableRow                 | attrs 可省略；可选外框 `borderStyle`（none/solid/dashed/dotted）、`borderWidth`（整数 1..8 px）、`borderColor`（6 位 hex）、`borderOpacity`（整数 1..100）                                                                                |
+| tableRow                | 1..N tableCell / tableHeader  | 不允许                                                                                                                                                                                                                                    |
+| tableCell / tableHeader | 1..N block                    | 可选 `colspan`/`rowspan`（整数 1..1000）、`colwidth`（每跨列一个解析值的整数 px 数组 1..2000）、`backgroundColor`（6 位 hex）、`backgroundOpacity`（整数 1..100）与边框 `borderStyle`/`borderWidth`（1..8）/`borderColor`/`borderOpacity` |
+| callout                 | 1..N block                    | 必填 `kind`，info / tip / warning / danger                                                                                                                                                                                                |
+| steps                   | 1..N step                     | 不允许                                                                                                                                                                                                                                    |
+| step                    | 1..N block                    | 不允许                                                                                                                                                                                                                                    |
+| tabs                    | 1..N tab                      | 不允许                                                                                                                                                                                                                                    |
+| tab                     | 1..N block                    | 必填非空字符串 `label`                                                                                                                                                                                                                    |
+| details                 | 1..N block                    | 必填非空字符串 `summary`                                                                                                                                                                                                                  |
+| snippetRef              | 不允许                        | 必填 `snippetId`、`revision`                                                                                                                                                                                                              |
+| documentRef             | 不允许                        | 必填 `documentId`；可选 `blockId`                                                                                                                                                                                                         |
+| apiRef                  | 不允许                        | 必填 `apiDefinitionId`；可选非空字符串 `operationId`                                                                                                                                                                                      |
+| embed                   | 不允许                        | 必填 `provider`、`resourceId`，见白名单                                                                                                                                                                                                   |
+| text                    | 不允许；必填非空字符串 `text` | 不允许；可选 `marks` 数组                                                                                                                                                                                                                 |
+| hardBreak               | 不允许                        | 不允许                                                                                                                                                                                                                                    |
+| mention                 | 不允许                        | 必填 `userId`（ID 形式，目标存在性/可见性另检）                                                                                                                                                                                           |
 
 `attrs` 列“不允许”的节点不能传空 attrs；叶节点不能传空 content。空段落用 `content: []`，不使用空 text；容器内空白用一个空 paragraph 表达。所有正整数不超过 9007199254740991，以确保 JSON 跨语言精确。表格不接受任意 HTML 或 CSS；此结构 Schema 不检查行宽相同，也不检查合并单元格的 map 一致性（见下节）。渲染/编辑器支持的表格语义、最大文档大小、递归深度和资源配额需要后续消费者的明确校验，不能把本 Schema 通过视为这些检查通过。
 
 ## Marks 与安全边界
 
-仅 text 可有 Marks：`bold`、`italic`、`underline`、`strike`、`code`、`highlight` 使用 `{ "type": "bold" }` 等封闭对象；`link` 使用 `{ "type": "link", "attrs": { "href": "https://example.org" } }`。V1 highlight 使用消费者的受控默认样式，不接受颜色/CSS/任意 attrs。Marks 顺序不定义样式优先级；Schema 不负责合并重复 Marks，Adapter 必须无损处理或显式拒绝，不能静默丢弃未知结构。
+仅 text 可有 Marks：`bold`、`italic`、`underline`、`strike`、`code` 使用 `{ "type": "bold" }` 等封闭对象；`link` 使用 `{ "type": "link", "attrs": { "href": "https://example.org" } }`。`highlight`（P2-T033，V1 内加法式扩展）可选携带 `attrs`：`color` 只接受 6 位十六进制颜色（与 `textStyle.color` 同 pattern），`opacity` 只接受整数 1..100；**无 `attrs` 的旧 highlight 仍合法**，语义是消费者受控默认样式（本仓库编辑器/读者为黄色），`opacity` 省略 = 100。Marks 顺序不定义样式优先级；Schema 不负责合并重复 Marks，Adapter 必须无损处理或显式拒绝，不能静默丢弃未知结构。
 
 `textStyle` 是 P2-T029 增补的文字级格式 mark（V1 内加法式扩展，`version` 仍为 1）：`{ "type": "textStyle", "attrs": { "color": "#b91c1c", "fontSize": 20 } }`。`attrs` 本身必填，内部两个属性均可省略：`color` 只接受 6 位十六进制颜色（`^#[0-9a-fA-F]{6}$`，大小写均可，拒绝 `#fff`、颜色名、`rgb()` 与任何 CSS 函数），`fontSize` 只接受整数像素（10..72，拒绝小数、单位字符串、`em`/`rem`/`%`）；其他属性（`fontFamily`、`letterSpacing`、`lineHeight` 等）一律 `unexpected property` 失败。`textStyle` 与既有 Marks 可叠加（KDoc 不定义样式优先级，Renderer 自行决定），但至少应给出 `color` 或 `fontSize` 之一才有语义——结构上不禁止空 `attrs`，编辑器不得产生空 mark。codeBlock 的 `codeText` 仍不允许任何 Marks，这条既有约束不因 `textStyle` 改变。
 
@@ -85,6 +85,19 @@ map 一致性证明，渲染端对越界合并的行为（溢出、折叠）属�
 `backgroundColor` 同样只是呈现属性：不改文档结构、不进入素材解析，随 KDoc
 整体进入 Publication 快照，Publication Schema 无需单独字段。
 
+## 文字背景与表格边框（P2-T033）
+
+`highlight` 与表格的边框/透明度是 2026-11-05 取色器规范的 V1 内加法式扩展（P2-T033，`version` 仍为 1）：
+
+- **文字背景**：`highlight.attrs.color`（6 位 hex）+ `highlight.attrs.opacity`（整数 1..100）。两者都可省略；省略 `attrs` 的旧 mark 仍走消费者受控默认样式。渲染端把 `opacity` 作为背景 alpha（`rgba()`），不影响文字本身。
+- **单元格底色透明度**：`tableCell`/`tableHeader.attrs.backgroundOpacity`（整数 1..100），只与同一格的 `backgroundColor` 一起使用；只给透明度不给颜色时透明度量没有可作用的对象，渲染端应按"无底色"处理。省略 = 100。
+- **单元格边框**：`borderStyle`（`none`/`solid`/`dashed`/`dotted`）、`borderWidth`（整数 1..8 CSS px）、`borderColor`（6 位 hex）、`borderOpacity`（整数 1..100）。一组 attrs 统一作用于四条边，不做分边。缺省（四个都省略或整个 attrs 省略）表示继承渲染端既有默认边框；显式 `borderStyle: "none"` 表示"明确不画边框"，与未设置区分，是合法持久形态。
+- **表格外框**：`table.attrs` 携带同四件套，只画表格自身外框；与单元格边框同时存在时各自独立呈现，互不覆盖。`table.attrs` 可省略，旧表格（完全没有 attrs 键）逐字节合法。
+
+**相邻单元格冲突（执行时定案）**：渲染端按 CSS `border-collapse: collapse` 的确定性规则处理——更宽的边框优先；等宽时 `solid > dashed > dotted > none`；仍相同按文档序（靠上/靠左的格优先）。编辑器批量设置会把同一组 attrs 写到选区内的每一格，因此常规操作呈现统一边框。透明度只影响颜色通道，不参与宽度/样式冲突比较。
+
+**文字颜色不透明**：`textStyle.color` 保持 6 位 HEX，不增加 alpha；文字透明度会直接损害可读性与对比度，"透明度"只落在文字背景、单元格底色与边框上。深色主题下的对比度由主题/渲染约定负责，合同不新增约束。
+
 ## 块级对齐与缩进
 
 `paragraph` 与 `heading` 可选块级排版 attrs（P2-T029）：`align` 取 `left` / `center` / `right` / `justify`，`indent` 取整数 1..6 档。缺省即 `left` 与“无缩进”；`indent: 0` 不是合法压缩表示（省略才是），避免同一语义有两种持久形态。KDoc 只保存档位，不保存像素、缩进单位或 CSS：消费者把第 n 档渲染为固定步长（本仓库编辑器取 `2em × n`），档位到视觉的映射属于渲染约定，不进入合同。对齐/缩进只作用于段落与标题自身的排版，不改变块所属容器、列表层级或表格结构；`codeBlock`、列表、表格、引用等块没有这两个 attrs。
@@ -117,13 +130,13 @@ pnpm build       # go build ./...（backend 现有真实 Go 源码）
 pnpm validate-contracts
 ```
 
-诊断路径为 JSON Pointer，字段名中的 `~` 和 `/` 分别转义为 `~0` 和 `~1`。两端使用同一确定性排序：数字 token 优先，按整数值比较（字符串比较避免精度损失或溢出），同值按原 token 的 UTF-8 字节比较；其他 token 按 UTF-8 字节比较，短前缀优先。共享矩阵现有 80 条（P0 交付 49 条 + P2-T029 增补 10 条格式扩展正反例 + P2-T030 增补 8 条图片显示 attrs 正反例 + P2-T031 增补 13 条表格显示 attrs 正反例），含根/嵌套特殊字段名、Unicode、前导零、大整数及混合字段名回归；这只规定诊断行为，不扩大可接受的 KDoc 结构。
+诊断路径为 JSON Pointer，字段名中的 `~` 和 `/` 分别转义为 `~0` 和 `~1`。两端使用同一确定性排序：数字 token 优先，按整数值比较（字符串比较避免精度损失或溢出），同值按原 token 的 UTF-8 字节比较；其他 token 按 UTF-8 字节比较，短前缀优先。共享矩阵现有 92 条（P0 交付 49 条 + P2-T029 增补 10 条格式扩展正反例 + P2-T030 增补 8 条图片显示 attrs 正反例 + P2-T031 增补 13 条表格显示 attrs 正反例 + P2-T033 增补 12 条颜色/背景/边框正反例），含根/嵌套特殊字段名、Unicode、前导零、大整数及混合字段名回归；这只规定诊断行为，不扩大可接受的 KDoc 结构。
 
 根 [kdoc-contract.mjs](../../scripts/kdoc-contract.mjs) 使用精确固定的 Ajv 8.17.1、[2020-12 实现](https://ajv.js.org/json-schema.html#draft-2020-12-breaking)及 strict 模式校验/编译正式 Schema，不启用类型转换、填默认值或删除属性；验证不改输入。[kdoc-validator.mjs](../../scripts/kdoc-validator.mjs) 运行共享 fixture 矩阵：四份基线 fixture 与 [cases.json](fixtures/cases.json) 登记的参数化正反例逐条断言精确结论与归一化错误；Go 端经 `go test ./...` 复算同一矩阵，TS 测试再逐条比对两端结论与错误一致。`cases/` 下未登记的文件会被拒绝（防孤儿内容）。
 
 [valid.json](examples/valid.json) 与 [invalid.json](examples/invalid.json) 是 P0-T004 的最小正反样例；[fixtures/](fixtures/) 是 P0-T005 的完整矩阵，其中 [invalid-document.json](fixtures/invalid-document.json) 故意非法，拒绝才是成功。
 
-P0-T006 已增加 [迁移边界约定](MIGRATION.md)：两端显式 current version=1，`migrate(vN → current)` 对合法 V1 无损复制、对不支持版本明确失败；当前非法结构沿用 validator 的精确诊断。成功输出不与输入共享可变容器，失败正文为 null。23 条共享迁移 fixture 与 67 条 validator fixture 共同覆盖版本边界、输入保护及诊断兼容；两端报告由根 test / validate-contracts 真实比较。
+P0-T006 已增加 [迁移边界约定](MIGRATION.md)：两端显式 current version=1，`migrate(vN → current)` 对合法 V1 无损复制、对不支持版本明确失败；当前非法结构沿用 validator 的精确诊断。成功输出不与输入共享可变容器，失败正文为 null。23 条共享迁移 fixture 与 92 条 validator fixture 共同覆盖版本边界、输入保护及诊断兼容；两端报告由根 test / validate-contracts 真实比较。
 
 本目录仍是纯 JSON/说明，无 JS/TS 源码、子包或构建制品；validator 和 migration 在根 `scripts/`（TypeScript checkJs 检查的 MJS）与 `backend/`（Go），由根工具发现和调度。UI/Adapter、实际历史版本转换、业务授权/审批、Publication、OpenAPI、数据库 Migration、运行骨架与 CI 不属于已交付范围。
 

@@ -1,0 +1,31 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "table",
+      "id": "tbl-border-extra",
+      "attrs": { "borderSide": "all" },
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "tbl-border-extra-r1",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "tbl-border-extra-c1",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "tbl-border-extra-c1-p",
+                  "content": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

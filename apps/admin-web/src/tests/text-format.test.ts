@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { getSchema, type JSONContent } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
+import { CellSelection, TableMap } from "@tiptap/pm/tables";
 import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
 import { createEditorExtensions, toKdocInput } from "../editor/extensions.ts";
 import {
@@ -15,6 +16,7 @@ import {
   changeIndent,
   MAX_INDENT,
   normalizeIndent,
+  selectionAlign,
   setAlign,
 } from "../editor/blockFormat.ts";
 
@@ -415,4 +417,244 @@ test("align/indent 纯逻辑：夹取、触顶返回 null、多块选区、非�
   assert.equal(normalizeIndent(blockById(wideAfter, "p1").attrs.indent), 1);
   assert.equal(normalizeIndent(blockById(wideAfter, "h1").attrs.indent), 1);
   assert.equal(normalizeIndent(blockById(wideAfter, "c1").attrs.indent), 0);
+});
+
+test("表格 CellSelection：align/indent 作用于所有选中单元格（问题 1 回归）", () => {
+  // prosemirror-tables 的 CellSelection.from/to 只等于 ranges[0]（头单元格），
+  // 旧实现按 from/to 遍历，整行/整列/全表选择只有最后一格生效。
+  const tableCell = (id: string) => ({
+    type: "tableCell",
+    attrs: { id },
+    content: [paragraph(`${id}-p`, id)],
+  });
+  const doc = docWith([
+    paragraph("p-before", "前"),
+    {
+      type: "table",
+      attrs: { id: "tbl" },
+      content: [
+        {
+          type: "tableRow",
+          attrs: { id: "tr-1" },
+          content: [tableCell("c-11"), tableCell("c-12")],
+        },
+        {
+          type: "tableRow",
+          attrs: { id: "tr-2" },
+          content: [tableCell("c-21"), tableCell("c-22")],
+        },
+      ],
+    },
+  ]);
+  const tablePos = positionOf(doc, byId("tbl"));
+  const rowTable = doc.nodeAt(tablePos)!;
+  const map = TableMap.get(rowTable);
+  const cellPos = (row: number, col: number) =>
+    tablePos + 1 + map.positionAt(row, col, rowTable);
+  const rowState = EditorState.create({
+    doc,
+    selection: new CellSelection(
+      doc.resolve(cellPos(0, 0)),
+      doc.resolve(cellPos(0, 1)),
+    ),
+  });
+  // 前提：CellSelection 的 from/to 只覆盖头单元格内容。
+  const headFrom = rowState.selection.ranges[0].$from.pos;
+  assert.equal(rowState.selection.from, headFrom);
+  const centered = setAlign(rowState, "center");
+  assert.ok(centered);
+  const afterRow = rowState.apply(centered).doc;
+  assert.equal(
+    blockAlignOf(blockById(afterRow, "c-11-p").attrs.align),
+    "center",
+  );
+  assert.equal(
+    blockAlignOf(blockById(afterRow, "c-12-p").attrs.align),
+    "center",
+  );
+  assert.equal(blockAlignOf(blockById(afterRow, "c-21-p").attrs.align), "left");
+
+  // 整列选择同样逐格生效（col 1），且缩进按档位应用。
+  const colState = EditorState.create({
+    doc,
+    selection: new CellSelection(
+      doc.resolve(cellPos(0, 1)),
+      doc.resolve(cellPos(1, 1)),
+    ),
+  });
+  const indented = changeIndent(colState, 1);
+  assert.ok(indented);
+  const afterCol = colState.apply(indented).doc;
+  assert.equal(normalizeIndent(blockById(afterCol, "c-12-p").attrs.indent), 1);
+  assert.equal(normalizeIndent(blockById(afterCol, "c-22-p").attrs.indent), 1);
+  assert.equal(normalizeIndent(blockById(afterCol, "c-11-p").attrs.indent), 0);
+});
+
+test("selectionAlign：菜单选中态——单块、多块一致、混合与表格多格选区", () => {
+  const doc = docWith([paragraph("p1", "一"), paragraph("p2", "二")]);
+  const left = stateIn(doc, "p1");
+  assert.equal(selectionAlign(left), "left");
+  const centered = left.apply(setAlign(left, "center")!);
+  assert.equal(selectionAlign(centered), "center");
+  // 居中后点"居左"必须真的清掉 center（写入 null），菜单态回到 left。
+  const back = centered.apply(setAlign(centered, "left")!);
+  assert.equal(blockById(back.doc, "p1").attrs.align, null);
+  assert.equal(selectionAlign(back), "left");
+
+  // 跨两个段落：只有一致时显示档位，混合返回 null。
+  const from = positionOf(doc, byId("p1")) + 1;
+  const to = positionOf(doc, byId("p2")) + 1;
+  const wide = EditorState.create({
+    doc,
+    selection: TextSelection.create(doc, from, to),
+  });
+  assert.equal(selectionAlign(wide), "left");
+  const oneCentered = wide.apply(setAlign(wide, "center")!);
+  // 两个都变 center → 一致。
+  assert.equal(selectionAlign(oneCentered), "center");
+  const mixedDoc = oneCentered.apply(
+    setAlign(
+      EditorState.create({
+        doc: oneCentered.doc,
+        selection: TextSelection.near(
+          oneCentered.doc.resolve(positionOf(oneCentered.doc, byId("p2")) + 1),
+        ),
+      }),
+      "right",
+    )!,
+  ).doc;
+  assert.equal(
+    selectionAlign(
+      EditorState.create({
+        doc: mixedDoc,
+        selection: TextSelection.create(
+          mixedDoc,
+          positionOf(mixedDoc, byId("p1")) + 1,
+          positionOf(mixedDoc, byId("p2")) + 1,
+        ),
+      }),
+    ),
+    null,
+    "mixed alignment shows no active state",
+  );
+});
+
+// ---------- P2-T033 文字背景（highlight attrs） ----------
+
+test("highlight schema：color/opacity attrs 已注册且编辑期渲染为受控背景", () => {
+  assert.ok(schema.marks.highlight, "highlight mark registered");
+  const attrs = schema.marks.highlight.spec.attrs ?? {};
+  assert.ok(Object.hasOwn(attrs, "color"), "highlight.color");
+  assert.ok(Object.hasOwn(attrs, "opacity"), "highlight.opacity");
+  const doc = docWith([
+    {
+      type: "paragraph",
+      attrs: { id: "hl-1" },
+      content: [
+        {
+          type: "text",
+          text: "高亮",
+          marks: [
+            { type: "highlight", attrs: { color: "#fde68a", opacity: 60 } },
+          ],
+        },
+      ],
+    },
+  ]);
+  const html = (() => {
+    const mark = schema.marks.highlight.create({
+      color: "#fde68a",
+      opacity: 60,
+    });
+    return mark.type.spec.toDOM?.(mark, true);
+  })();
+  assert.deepEqual(html, [
+    "mark",
+    { style: "background-color: rgba(253, 230, 138, 0.6)" },
+    0,
+  ]);
+  assert.ok(doc);
+});
+
+test("highlight 保存边界：null 属性剥离为无 attrs；100% 不落盘；真实值保留", () => {
+  const doc = schema.nodeFromJSON({
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        attrs: { id: "hl-2" },
+        content: [
+          {
+            type: "text",
+            text: "默认",
+            marks: [
+              { type: "highlight", attrs: { color: null, opacity: null } },
+            ],
+          },
+          {
+            type: "text",
+            text: "彩色",
+            marks: [
+              { type: "highlight", attrs: { color: "#dbeafe", opacity: 60 } },
+            ],
+          },
+          {
+            type: "text",
+            text: "满透明度",
+            marks: [
+              { type: "highlight", attrs: { color: "#dbeafe", opacity: 100 } },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const output = toKdocInput(doc.toJSON() as JSONContent) as {
+    content: Array<{
+      content: Array<{ marks?: Array<Record<string, unknown>> }>;
+    }>;
+  };
+  const marks = output.content[0].content.map((node) => node.marks?.[0]);
+  assert.deepEqual(marks[0], { type: "highlight" });
+  assert.deepEqual(marks[1], {
+    type: "highlight",
+    attrs: { color: "#dbeafe", opacity: 60 },
+  });
+  assert.deepEqual(marks[2], {
+    type: "highlight",
+    attrs: { color: "#dbeafe" },
+  });
+  const adapted = tiptapToKdoc(output as never);
+  assert.equal(adapted.ok, true);
+});
+
+test("highlight KDoc → 编辑器 → KDoc 往返保留颜色/透明度", () => {
+  const kdoc = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "paragraph",
+        id: "hl-3",
+        content: [
+          {
+            type: "text",
+            text: "彩色",
+            marks: [
+              { type: "highlight", attrs: { color: "#dbeafe", opacity: 40 } },
+            ],
+          },
+        ],
+      },
+    ],
+  } as const;
+  const adapted = kdocToTiptap(kdoc);
+  assert.equal(adapted.ok, true);
+  if (!adapted.ok) return;
+  const editorDoc = schema.nodeFromJSON(adapted.value);
+  const output = toKdocInput(editorDoc.toJSON() as JSONContent);
+  const round = tiptapToKdoc(output as never);
+  assert.equal(round.ok, true);
+  assert.deepEqual(round.value, kdoc);
 });

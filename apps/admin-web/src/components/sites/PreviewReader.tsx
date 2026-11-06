@@ -13,7 +13,17 @@ import type {
   PreviewNavigation,
 } from "./sitePreview.ts";
 import { previewSafeHref } from "./sitePreview.ts";
-import { isResolvedColwidth } from "../../editor/tableDisplay.ts";
+import {
+  cellBackgroundStyle,
+  isResolvedColwidth,
+} from "../../editor/tableDisplay.ts";
+import { borderCss } from "../../editor/border.ts";
+import {
+  cssRgba,
+  highlightColor,
+  isContractColor,
+  isContractOpacity,
+} from "../../editor/color.ts";
 
 export function PreviewReader({
   manifest,
@@ -84,8 +94,41 @@ export function PreviewReader({
               result = (
                 <code className="rounded bg-slate-100 px-1">{result}</code>
               );
-            else if (mark.type === "highlight") result = <mark>{result}</mark>;
-            else if (mark.type === "link") {
+            else if (mark.type === "highlight") {
+              // P2-T033：文字背景颜色/透明度；无 attrs 走默认黄色。
+              const attrs = mark.attrs ?? {};
+              const color = isContractColor(attrs.color)
+                ? attrs.color
+                : highlightColor;
+              const opacity = isContractOpacity(attrs.opacity)
+                ? attrs.opacity
+                : 100;
+              result = (
+                <mark
+                  style={
+                    attrs.color !== undefined || attrs.opacity !== undefined
+                      ? { backgroundColor: cssRgba(color, opacity) }
+                      : undefined
+                  }
+                >
+                  {result}
+                </mark>
+              );
+            } else if (mark.type === "textStyle") {
+              // P2-T033：文字颜色/字号与编辑器同语义（合同已保证取值域）。
+              const attrs = mark.attrs ?? {};
+              const style: { color?: string; fontSize?: string } = {};
+              if (isContractColor(attrs.color)) style.color = attrs.color;
+              if (
+                typeof attrs.fontSize === "number" &&
+                Number.isInteger(attrs.fontSize) &&
+                attrs.fontSize >= 10 &&
+                attrs.fontSize <= 72
+              )
+                style.fontSize = `${attrs.fontSize}px`;
+              if (Object.keys(style).length)
+                result = <span style={style}>{result}</span>;
+            } else if (mark.type === "link") {
               // KDocMark 是 type 判别联合（P2-T029 增 textStyle），按 type
               // 收窄后才能读 href；渲染行为不变（格式渲染属后续阶段）。
               const href = previewSafeHref(mark.attrs?.href ?? "");
@@ -176,13 +219,21 @@ export function PreviewReader({
             </aside>
           );
           break;
-        case "table":
+        case "table": {
+          // P2-T033：表格整体外框与单元格 attrs 独立呈现。
+          const border = borderCss(attrs);
           result = (
             <div className="overflow-auto">
-              <table className="w-full border-collapse">{child()}</table>
+              <table
+                className="w-full border-collapse"
+                {...(border ? { style: { border } } : {})}
+              >
+                {child()}
+              </table>
             </div>
           );
           break;
+        }
         case "tableRow":
           result = (
             <tbody>
@@ -199,15 +250,23 @@ export function PreviewReader({
           const widths = isResolvedColwidth(attrs.colwidth)
             ? attrs.colwidth
             : null;
-          const hex =
-            typeof attrs.backgroundColor === "string" &&
-            /^#[0-9a-fA-F]{6}$/.test(attrs.backgroundColor)
-              ? attrs.backgroundColor
-              : undefined;
           const style: Record<string, string> = {};
           if (widths)
             style.width = `${widths.reduce((sum, entry) => sum + entry, 0)}px`;
-          if (hex) style.backgroundColor = hex;
+          // P2-T033：底色透明度与边框；显式 borderStyle:none 覆盖默认边框。
+          const background = cellBackgroundStyle(
+            attrs.backgroundColor,
+            attrs.backgroundOpacity,
+          );
+          if (background) {
+            const color = attrs.backgroundColor as string;
+            const opacity = isContractOpacity(attrs.backgroundOpacity)
+              ? attrs.backgroundOpacity
+              : 100;
+            style.backgroundColor = cssRgba(color, opacity);
+          }
+          const border = borderCss(attrs);
+          if (border) style.border = border;
           const shared = {
             className: "border border-slate-200 p-2",
             ...(Number.isInteger(attrs.colspan) && Number(attrs.colspan) > 1

@@ -3228,6 +3228,13 @@ type KDocHeading struct {
 
 // KDocHighlight defines model for KDoc_highlight.
 type KDocHighlight struct {
+	Attrs *struct {
+		// Color Text highlight background color as 6-digit hex; omitted means the reader default.
+		Color *string `json:"color,omitempty"`
+
+		// Opacity Text highlight background opacity percentage; omitted means 100.
+		Opacity *int `json:"opacity,omitempty"`
+	} `json:"attrs,omitempty"`
 	Type interface{} `json:"type"`
 }
 
@@ -3374,6 +3381,19 @@ type KDocTab struct {
 
 // KDocTable defines model for KDoc_table.
 type KDocTable struct {
+	Attrs *struct {
+		// BorderColor Outer table frame color as 6-digit hex.
+		BorderColor *string `json:"borderColor,omitempty"`
+
+		// BorderOpacity Outer table frame opacity percentage; omitted means 100.
+		BorderOpacity *int `json:"borderOpacity,omitempty"`
+
+		// BorderStyle Outer table frame style; omitted means the renderer default.
+		BorderStyle interface{} `json:"borderStyle,omitempty"`
+
+		// BorderWidth Outer table frame width in whole CSS px.
+		BorderWidth *int `json:"borderWidth,omitempty"`
+	} `json:"attrs,omitempty"`
 	Content []KDocTableRow `json:"content"`
 
 	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
@@ -3386,6 +3406,21 @@ type KDocTableCell struct {
 	Attrs *struct {
 		// BackgroundColor Cell background color as 6-digit hex.
 		BackgroundColor *string `json:"backgroundColor,omitempty"`
+
+		// BackgroundOpacity Cell background opacity percentage; omitted means 100.
+		BackgroundOpacity *int `json:"backgroundOpacity,omitempty"`
+
+		// BorderColor Cell border color as 6-digit hex.
+		BorderColor *string `json:"borderColor,omitempty"`
+
+		// BorderOpacity Cell border opacity percentage; omitted means 100.
+		BorderOpacity *int `json:"borderOpacity,omitempty"`
+
+		// BorderStyle Cell border style on all four sides; omitted means the renderer default.
+		BorderStyle interface{} `json:"borderStyle,omitempty"`
+
+		// BorderWidth Cell border width in whole CSS px on all four sides.
+		BorderWidth *int `json:"borderWidth,omitempty"`
 
 		// Colspan Number of grid columns the cell spans (merge width).
 		Colspan *int `json:"colspan,omitempty"`
@@ -3408,6 +3443,21 @@ type KDocTableHeader struct {
 	Attrs *struct {
 		// BackgroundColor Cell background color as 6-digit hex.
 		BackgroundColor *string `json:"backgroundColor,omitempty"`
+
+		// BackgroundOpacity Cell background opacity percentage; omitted means 100.
+		BackgroundOpacity *int `json:"backgroundOpacity,omitempty"`
+
+		// BorderColor Cell border color as 6-digit hex.
+		BorderColor *string `json:"borderColor,omitempty"`
+
+		// BorderOpacity Cell border opacity percentage; omitted means 100.
+		BorderOpacity *int `json:"borderOpacity,omitempty"`
+
+		// BorderStyle Cell border style on all four sides; omitted means the renderer default.
+		BorderStyle interface{} `json:"borderStyle,omitempty"`
+
+		// BorderWidth Cell border width in whole CSS px on all four sides.
+		BorderWidth *int `json:"borderWidth,omitempty"`
 
 		// Colspan Number of grid columns the cell spans (merge width).
 		Colspan *int `json:"colspan,omitempty"`

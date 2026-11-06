@@ -1,0 +1,63 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "p2-t033-boundary-p",
+      "content": [
+        {
+          "type": "text",
+          "text": "边界高亮",
+          "marks": [
+            {
+              "type": "highlight",
+              "attrs": { "color": "#000000", "opacity": 100 }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "仅透明度",
+          "marks": [{ "type": "highlight", "attrs": { "opacity": 1 } }]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "id": "p2-t033-boundary-table",
+      "attrs": {
+        "borderStyle": "dotted",
+        "borderWidth": 8,
+        "borderColor": "#AABBCC",
+        "borderOpacity": 1
+      },
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "p2-t033-boundary-r1",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "p2-t033-boundary-c1",
+              "attrs": {
+                "borderStyle": "solid",
+                "borderWidth": 1,
+                "borderColor": "#aabbcc",
+                "borderOpacity": 100
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "p2-t033-boundary-c1-p",
+                  "content": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
