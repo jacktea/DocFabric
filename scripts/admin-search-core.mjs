@@ -1112,6 +1112,196 @@ try {
     "PASS: rebuild and event-driven increments converge; index keys equal the truth keys",
   );
 
+  // ------------------------------------------------------------- scenario 7
+  // Rebuild matrix (P4-T007): convergence is idempotent, an unreachable
+  // engine fails the rebuild without deleting anything, and the admin
+  // rebuild never touches the reader index.
+  const rebuildEnv = {
+    ...workerEnv(meiliBase, 5, "300ms"),
+    PGDATABASE: database,
+  };
+  /** @type {() => Promise<any[]>} */
+  const listProjectDocs = async () => {
+    for (;;) {
+      const response = await meili(
+        `/indexes/docfabric_admin_v1/documents?filter=${projectFilter}&limit=100`,
+      );
+      if (response.status === 400) {
+        // Settings tasks (filterable attributes) can briefly race a filter
+        // query after the worker ensures the index; that is "not ready yet".
+        const body = await response.text();
+        if (body.includes("invalid_document_filter")) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          continue;
+        }
+        assert.fail(`list project docs: 400 ${body}`);
+      }
+      if (response.status !== 200) {
+        assert.fail(
+          `list project docs: ${response.status} ${await response.text()}`,
+        );
+      }
+      const parsed = await response.json();
+      assert(Array.isArray(parsed.results), "list project docs: no results");
+      return parsed.results;
+    }
+  };
+  const idempotentBefore = JSON.stringify(await listProjectDocs());
+  const idempotentRun = command(
+    path.join(temp, "rebuild"),
+    ["--project", projectId],
+    { cwd: root, env: rebuildEnv },
+  );
+  assert.match(idempotentRun, /deleted=0/, idempotentRun);
+  await until(
+    async () => JSON.stringify(await listProjectDocs()) === idempotentBefore,
+    "idempotent admin rebuild",
+  );
+  assert.equal(
+    (await meili("/indexes/docfabric_reader_v1")).status,
+    404,
+    "admin rebuild never creates the reader index",
+  );
+  console.log(
+    "PASS: admin rebuild is idempotent — second run wrote the same keys and deleted nothing",
+  );
+
+  // An unreachable engine must fail the rebuild honestly: exit 1 and no
+  // deletion. The previously indexed content stays intact for recovery.
+  docker("stop", meiliContainer);
+  let rebuildEngineDown = false;
+  for (let i = 0; i < 100 && !rebuildEngineDown; i++) {
+    try {
+      await fetch(`${meiliBase}/health`);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    } catch {
+      rebuildEngineDown = true;
+    }
+  }
+  assert(rebuildEngineDown, "Meilisearch did not stop for the rebuild matrix");
+  const failedRebuild = spawnSync(
+    path.join(temp, "rebuild"),
+    ["--project", projectId],
+    { cwd: root, env: rebuildEnv, encoding: "utf8" },
+  );
+  assert.equal(
+    failedRebuild.status,
+    1,
+    `rebuild must exit 1 without the engine: ${failedRebuild.stderr}`,
+  );
+  docker("start", meiliContainer);
+  // Docker may reassign the ephemeral host port on start.
+  meiliBase = `http://127.0.0.1:${docker("port", meiliContainer, "7700/tcp").split(":").at(-1)}`;
+  await until(async () => {
+    try {
+      return (await fetch(`${meiliBase}/health`)).ok;
+    } catch {
+      return false;
+    }
+  }, "Meilisearch restart health for the rebuild matrix");
+  assert.equal(
+    JSON.stringify(await listProjectDocs()),
+    idempotentBefore,
+    "a failed rebuild must not delete or rewrite the previous index",
+  );
+  console.log(
+    "PASS: admin rebuild failed honestly with the engine down and left the index intact",
+  );
+
+  // ------------------------------------------------------------- scenario 8
+  // Duplicate delivery (P4-T007): an already-projected event is acknowledged
+  // from the inbox without any engine task; the crash window (index written,
+  // inbox not committed) replays into the same documents, never duplicates.
+  const deliveryWorker = startWorker(meiliBase, 5, "300ms");
+  const taskTotal = async () =>
+    (await (await meili("/tasks?limit=1")).json()).total;
+  const delivered = sql(
+    `SELECT e.id FROM outbox_events e
+     JOIN search_projection_inbox i ON i.event_id=e.id AND i.consumer='admin-search-projection-v1'
+     WHERE e.project_id='${projectId}' AND e.payload->'target'->>'kind'='document'
+       AND e.payload->>'operation' IN ('document-create','document-update')
+       AND e.processed_at IS NOT NULL
+     ORDER BY e.occurred_at DESC;`,
+  )
+    .split("\n")
+    .filter(Boolean);
+  assert(delivered.length >= 2, "two delivered document events required");
+  /** @param {string} eventId @param {boolean} inboxKept */
+  const redeliver = async (eventId, inboxKept) => {
+    if (!inboxKept)
+      sql(
+        `DELETE FROM search_projection_inbox WHERE consumer='admin-search-projection-v1' AND event_id='${eventId}';`,
+      );
+    sql(
+      `UPDATE outbox_events SET processed_at=NULL, attempts=0, last_error=NULL, available_at=now() WHERE id='${eventId}';`,
+    );
+    await until(
+      async () =>
+        sql(
+          `SELECT processed_at IS NOT NULL FROM outbox_events WHERE id='${eventId}';`,
+        ) === "t",
+      "redelivered event processed",
+      30000,
+    );
+  };
+  const deliveryBefore = JSON.stringify(await listProjectDocs());
+  const tasksBefore = await taskTotal();
+  await redeliver(delivered[0], true);
+  assert.equal(
+    await taskTotal(),
+    tasksBefore,
+    "inbox-hit redelivery must not submit an engine task",
+  );
+  assert.equal(
+    sql(
+      `SELECT count(*) FROM search_projection_inbox WHERE consumer='admin-search-projection-v1' AND event_id='${delivered[0]}';`,
+    ),
+    "1",
+    "duplicate delivery keeps exactly one inbox row",
+  );
+  assert.equal(
+    JSON.stringify(await listProjectDocs()),
+    deliveryBefore,
+    "inbox-hit redelivery must not rewrite the index",
+  );
+  console.log(
+    "PASS: duplicate admin delivery was acknowledged by the inbox without any index write",
+  );
+
+  const tasksBeforeReplay = await taskTotal();
+  await redeliver(delivered[1], false);
+  assert(
+    (await taskTotal()) > tasksBeforeReplay,
+    "crash-window replay must rewrite the documents",
+  );
+  assert.equal(
+    sql(
+      `SELECT count(*) FROM search_projection_inbox WHERE consumer='admin-search-projection-v1' AND event_id='${delivered[1]}';`,
+    ),
+    "1",
+    "replayed event restored exactly one inbox row",
+  );
+  const replayedDocs = await listProjectDocs();
+  assert.equal(
+    replayedDocs.length,
+    JSON.parse(deliveryBefore).length,
+    "replay must not add documents",
+  );
+  assert.equal(
+    new Set(replayedDocs.map((doc) => doc.documentKey)).size,
+    replayedDocs.length,
+    "replay must not duplicate document keys",
+  );
+  assert.equal(
+    JSON.stringify(replayedDocs),
+    deliveryBefore,
+    "replay converges to identical documents",
+  );
+  await stopProcess(deliveryWorker.child, "delivery worker");
+  console.log(
+    "PASS: crash-window redelivery converged the admin index without duplicate documents",
+  );
+
   console.log(
     "PASS: P4-T002 admin projection delivered against real PostgreSQL + RustFS + Meilisearch + Core server + Worker — four editorial states from WorkingCopy truth, exact review/approval pointers, zero permission fields, cross-projection rejection, permission changes without re-index, archive semantics, engine-failure retry/dead-letter, project-located rebuild recovery and stale cleanup.",
   );

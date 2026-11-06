@@ -1364,11 +1364,11 @@
       "phase": 4,
       "epic": "P4-E01",
       "title": "读者 Publication 索引与切换",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P3-EXIT", "P4-T001"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (deepseek-v4.1-flash)",
+      "review": "self_review_passed",
       "path": "phase-4/P4-T004.md"
     },
     {
@@ -1376,11 +1376,11 @@
       "phase": 4,
       "epic": "P4-E02",
       "title": "读者搜索 API 与界面",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P3-EXIT", "P4-T004"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (GLM-5.3-Flash)",
+      "review": "self_review_passed",
       "path": "phase-4/P4-T005.md"
     },
     {
@@ -1388,11 +1388,11 @@
       "phase": 4,
       "epic": "P4-E02",
       "title": "基础搜索指标",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P3-EXIT", "P4-T003", "P4-T005"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (deepseek-v4.1-flash-eco)",
+      "review": "self_review_passed",
       "path": "phase-4/P4-T006.md"
     },
     {
@@ -1400,11 +1400,11 @@
       "phase": 4,
       "epic": "P4-E02",
       "title": "索引重建、事件重试与授权变更",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P3-EXIT", "P4-T002", "P4-T004"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (deepseek-v4.1-flash-eco)",
+      "review": "self_review_passed",
       "path": "phase-4/P4-T007.md"
     },
     {

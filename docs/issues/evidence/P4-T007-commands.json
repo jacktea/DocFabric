@@ -1,0 +1,210 @@
+[
+  {
+    "command": "node docs/issues/evidence/P4-T007-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:28:00+08:00",
+    "exitCode": 0,
+    "log": null,
+    "result": "Ready 态准入门 exit 0：1944 protected / 90 changed / 82 inherited pins / 28 迁移；registry 仅 P4-T004 依赖口径更正与 P4-T007 自身漂移。"
+  },
+  {
+    "command": "node docs/issues/evidence/P4-T007-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:45:59+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/audit-in-progress.log",
+    "result": "In Progress 态复跑 exit 0：1944 protected / 91 changed / 82 pins / 28 迁移 / delivery=null。"
+  },
+  {
+    "command": "pnpm toolchain:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:41:33+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/pnpm-toolchain:check.log",
+    "result": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TypeScript 5.9.3 版本门禁通过。"
+  },
+  {
+    "command": "node scripts/search-projection-contract.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:41:33+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/node-scripts-search-projection-contract.mjs.log",
+    "result": "隔离合同校验器 exit 0：两投影 Schema/事件分类/重建表清单/浏览器禁直连扫描均通过。"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:41:48+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/pnpm-lint.log",
+    "result": "lint（含 prettier/checkJs/Go vet 等）exit 0。"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:42:02+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/pnpm-validate-contracts.log",
+    "result": "OpenAPI 0.30.0 / 91 操作 / 59 路径、cases 289、protocol 694、事件 31 kinds / 40 ops、投影矩阵 17、浏览器扫描 0 违规。"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:42:03+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/pnpm-codegen:check.log",
+    "result": "生成代码与 schema 哈希一致，无漂移。"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:42:33+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/pnpm-test.log",
+    "result": "Node 105 tests + Go 全包通过。"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:42:43+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/pnpm-build.log",
+    "result": "TypeScript 与 Go 全量构建 exit 0。"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:42:55+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/pnpm-db:smoke.log",
+    "result": "28 份迁移 / 73 表 smoke exit 0。"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:43:15+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/pnpm-db:constraints.log",
+    "result": "fresh + upgrade 双路径约束套件 exit 0。"
+  },
+  {
+    "command": "pnpm server:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:43:28+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/pnpm-server:smoke.log",
+    "result": "server smoke exit 0。"
+  },
+  {
+    "command": "pnpm worker:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:43:42+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/pnpm-worker:smoke.log",
+    "result": "worker smoke exit 0：真实数据库 claim/success、retry+backoff、dead letter、并发 exactly-once、SKIP LOCKED 边界、优雅停机。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:44:43+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/pnpm-core:integration.log",
+    "result": "1984 HTTP 响应 / 91 操作全覆盖 / 837 事件 exit 0。"
+  },
+  {
+    "command": "cd backend && go test ./...",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:44:44+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/go-test.log",
+    "result": "backend 全包 go test exit 0（无生产代码变更）。"
+  },
+  {
+    "command": "node scripts/admin-search-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:34:49+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/admin-search-core.log",
+    "result": "真实栈管理投影 + 重建/重复投递/崩溃重放矩阵 exit 0（含 4 条 T007 PASS）。"
+  },
+  {
+    "command": "node scripts/reader-search-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:40:56+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/reader-search-core.log",
+    "result": "真实栈读者投影 + 重建/候选/重复投递/停用矩阵 exit 0（含 6 条 T007 PASS）。"
+  },
+  {
+    "command": "node scripts/admin-search-query-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:38:25+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/admin-search-query-core.log",
+    "result": "真实栈管理查询 + Worker 冻结撤权/重授权矩阵 exit 0（含 T007 PASS；指标仍为 8 条/1 条零结果）。"
+  },
+  {
+    "command": "node scripts/reader-search-query-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:39:03+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/reader-search-query-core.log",
+    "result": "真实栈读者查询/浏览器旅程/指标回归 exit 0。"
+  },
+  {
+    "command": "node docs/issues/evidence/P4-T004-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:44:53+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T007/P4-T004-audit.log",
+    "result": "历史审计按预期漂移 exit 1（其冻结的脚本/ADR 字节被后续交付推进），如实双录、未放宽。"
+  },
+  {
+    "command": "node docs/issues/evidence/P4-T005-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:44:53+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T007/P4-T005-audit.log",
+    "result": "历史审计按预期漂移 exit 1（截图与脚本/ADR 被后续交付推进），如实双录、未放宽。"
+  },
+  {
+    "command": "node docs/issues/evidence/P4-T006-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:44:53+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P4-T007/P4-T006-audit.log",
+    "result": "历史审计按预期漂移 exit 1（矩阵脚本/ADR/registry 被 P4-T007 推进），如实双录、未放宽。"
+  },
+  {
+    "command": "node docs/issues/evidence/P4-T007-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:51:07+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/audit-review.log",
+    "result": "Review 态交付断言激活 exit 0：6 交付文件 / 22 台账条目 / 95 changed / 82 pins / 28 迁移；ADR Addendum、矩阵 PASS 行、证据台账与历史审计漂移全部断言通过。"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:52:02+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/pnpm-lint.log",
+    "result": "终态（含证据/评审/交接文档与格式化后）lint 复跑 exit 0。"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:52:16+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/pnpm-validate-contracts.log",
+    "result": "终态契约校验复跑 exit 0（计数不变）。"
+  },
+  {
+    "command": "node docs/issues/evidence/P4-T007-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:52:17+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/audit-done.log",
+    "result": "Done 态交付断言 exit 0：6 交付文件 / 23 台账条目 / 95 changed / 82 pins / 28 迁移；ADR Addendum、矩阵 PASS 行、证据术语与历史审计漂移全部通过。"
+  }
+]

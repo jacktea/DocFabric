@@ -1,6 +1,6 @@
 # ADR-030 — 隔离的管理/读者搜索投影边界
 
-- Status: Accepted（P4-T001 合同交付；不交付索引、查询接口与消费者）
+- Status: Accepted（P4-T001 合同；P4-T002/T003 管理侧投递与查询、P4-T004 读者侧投递已交付）
 - Date: 2026-10-31
 - Scope: 两套搜索投影的索引身份、文档形状、事件输入、权限上下文、查询边界与重建定位
 - Supersedes: 无（承接 [ADR-005](ADR-005-search-projection.md) 未细化的隔离实现边界）
@@ -52,3 +52,40 @@ P4-T002 实现管理侧索引写入与消费者时发现并解决了三个本合
 3. **投递状态**。`manifest.json` 的 `delivery` 自此记录管理侧 `indexWrite=true`、consumer `admin-search-projection-v1`、`deferredTo.admin` 收敛为 `["P4-T003"]`；两侧 `queryEntry.httpContract` 仍为 `not-delivered-in-p4-t001`（查询属 P4-T003/T005）。索引在创建时固定 filterable attributes（`projectId`/`spaceId`/`documentId`/`locale`/`editorialState`）：前三项供查询期权限合成定位，后两项供过滤，`projectId` 同时是重建枚举单元。
 
 P4-T002 的实际运行证据见 [证据](../issues/evidence/P4-T002.md)：真实 PostgreSQL + RustFS + Meilisearch + Core server + Worker 下四编校态投影、权限事件零重索引、失败重试/死信与按 `projectId` 重建恢复均通过。
+
+## Addendum 2026-11-06 — 读者侧投递实现（P4-T004）
+
+P4-T004 实现读者索引写入、Worker 消费者与按站点重建时确认了以下事实；隔离语义（独立索引/形状/键命名空间/入口、候选永不检索、权限只在查询期解析、事件分类全量封闭）**不受影响**，但自此被校验器与双端测试断言：
+
+1. **读者引擎键 `indexId`（additive）**。与 P4-T002 同因：Meilisearch v1.55 主键值只允许 `[A-Za-z0-9_-]`，冒号命名空间不能作主键值。`documentKey` 保持逻辑身份（`rdr:<siteId>:<publicationId>:<documentId>:<locale>`，字节不变，历史用例仍合法），新增**可选** `indexId` 双射（`rdr-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<len(documentId)>-<documentId>-<locale>`），读者索引 `primaryKey` 改为 `indexId`。校验器在 `indexId` 出现时强制规范派生；历史 11 份用例文件逐字节保留，新增 2 份 reader 引擎键用例（矩阵 17 条）。
+2. **`serving_state` 实际词汇是 `'serving'` / `'deactivated'`**。合同旧文把激活门写成 `sites.serving_state='active'`，与 0026 迁移的实际列值不符。P4-T004 按真实词汇实现并在 manifest 与校验器中更正/断言；不存在 `'active'` 查询。读者投影的入口 gate 为：`serving_state='serving'`、`current_publication_id` 非空、`site_activation_heads.build_id` 属于该 Publication 的成功构建、`publications.site_id` 与站点一致。
+3. **事件到站点的定位**。`core.change.v1` 的 `target.id` 是激活/回滚/停用**记录本身**的 id，不是 Site id。消费者按记录 id 在 `publication_activations`/`publication_rollbacks`/`site_deactivations` 三表定位 `site_id`/`project_id`，校验事件 `projectId` 与记录一致，再重新读取该站点**当前** head。事件乱序或重复只会收敛到读取时的 head，不会把旧 Publication 写回；回滚事件不信任事件里的 publicationId。
+4. **切换原子性与失败语义**。当前 Publication 的全部读者文档用一次 add-documents 任务写入并 await（引擎单任务原子）；写入成功后删除该站点下其他 Publication family，停用/无 head 时删除该站点全部 family。索引写入失败时旧 family 原样保留，事件按 Outbox 重试/死信；gate 数据只成立一半（有 publication 无合法 head 等）按诚实失败处理，不静默删除。查询侧（P4-T005）必须在查询期绑定数据库当前 head，陈旧 family 永不授权、永不可见。
+5. **幂等收件箱复用**。沿用 `search_projection_inbox`，consumer 为 `reader-search-projection-v1`；无新迁移、无 `outbox_events` 外键，写入顺序仍是"索引写入成功 → 收件箱插入 → 事务提交"。
+6. **投递状态**。`manifest.json` 的 `delivery.indexWrite.reader=true`、`consumers` 增加 `reader-search-projection-v1`、`readerIndexWriteDeliveredIn="P4-T004"`、`deferredTo.reader=["P4-T005"]`；读者 `queryEntry.httpContract` 仍为 `not-delivered-in-p4-t001`。按站点重建命令 `reader-search-rebuild --site <siteId>` 只做单站点收敛，系统性重建/重试/权限变更矩阵仍属 P4-T007。
+
+P4-T004 的实际运行证据见 [证据](../issues/evidence/P4-T004.md)：真实 PostgreSQL + RustFS + Meilisearch + Core server + Worker 下未激活候选零写入、激活精确投影、WorkingCopy 编辑零影响、激活切换/回滚/停用、引擎故障重试与重建恢复均通过。
+
+## Addendum 2026-11-06 — 读者查询投递（P4-T005）
+
+P4-T005 以 additive 方式交付读者查询入口，本合同自此生效并被校验器/双端测试断言的最终事实如下；隔离语义不受影响：
+
+1. **查询操作 `searchSite`（`GET /public/sites/{siteId}/search`）**。显式匿名（`security: []`），是继 P3-T010 两个读操作之后第三个、也是最后一个匿名契约边界；浏览器依旧永不直连引擎（`browserAccess.direct=false` 静态扫描维持 0 违规），读者搜索页只经 Core 网关取数，网关地址与 siteId 是构建期烘焙的部署常量，无任何引擎凭证进前端。**部署的读者站是独立 origin 的静态导出，`searchSite` 是第一个浏览器跨源调用 Core 的操作**：server 仅对 `/api/v1/public/sites/*` 的 GET/OPTIONS 响应追加 `Access-Control-Allow-Origin: *`（简单 GET 无预检；认证操作永不携带该头，集成套件双向断言）。OpenAPI bump 0.29.0→0.30.0（91 操作 / 59 路径），命中字段为读者投影的封闭子集（`documentId/revision/kind/locale/actualLocale/localeFallback/title/bodySnippet/highlights/route/audience`），不携带 siteId/publicationId/引擎键与任何编校态字段。
+2. **查询期 gate 复用投影写入的同一实现**。handler 每请求实时调用 `search.LoadServingPublication`（`serving_state='serving'`、`current_publication_id` 非空、head 属该 Publication 的成功构建、Publication 属该 Site）；gate 半成立诚实 503，静默站点/停用/未知/受限 access 模式与公开读取共用同一 404 body（`deny` 路径只有 problem 五字段，无标题/片段/高亮/facets/计数）。manifest `site.access.mode != "public"` 在查询期判定 404，Audience 不参与授权。
+3. **引擎 filter 绑定数据库当前 head，绝不信任索引内字段**。Meilisearch 查询 filter 固定 `siteId = <site> AND publicationId = <DB 当前 head>`（+可选 `locale`）；激活/回滚切换的 add→delete 窗口内旧 family 即使残留也不可命中。真实栈证明：停 Worker→激活新 Publication→查询返回 0 条（绝不返回旧 family 内容）→Worker 恢复收敛后返回新 head；回滚同理。查询结果按命中 family 的 facets（`kind/locale`）呈现，空查询 total=0 零泄露。
+4. **引擎故障诚实 503**。Meilisearch 不可达时查询返回 `SEARCH_UNAVAILABLE`（`Cache-Control: no-store`），恢复后自愈；不降级、不缓存、不回读旧数据。
+5. **投递状态**。`delivery.queryHandler={admin:true, reader:true}`、`readerQueryHandlerDeliveredIn="P4-T005"`、`deferredTo={admin:[], reader:[]}`、读者 `queryEntry.httpContract="searchSite"`。指标（P4-T006）、系统性重建/重试/权限变更矩阵（P4-T007）与联合验收（P4-T008）仍未交付；受限站点运行时鉴权仍属 Phase 7。
+
+P4-T005 的实际运行证据见 [证据](../issues/evidence/P4-T005.md)：真实 PostgreSQL + RustFS + Meilisearch + Core server + Worker + Astro remote 静态导出 + Chrome 下，精确命中/高亮/facets/分页、零泄露拒绝同形、查询期 head 绑定（陈旧 family 永不可见）、引擎 503 与恢复、读者搜索页完整浏览器旅程均通过。
+
+## Addendum 2026-11-06 — 重建、重试与授权变更矩阵（P4-T007）
+
+P4-T007 在不新增 HTTP 操作、事件、迁移或索引 Schema 的前提下，把既有重建命令与投递/授权实现收敛为可复验矩阵。隔离语义（两套索引/形状/键命名空间/入口、候选永不检索、权限只在查询期解析、陈旧索引永不授权、事件分类全量封闭）**不受影响**，但以下运维语义自此生效并被真实栈脚本与固定审计断言：
+
+1. **重建单元与真源**。管理端重建以 `projectId` 为单元（`admin-search-rebuild --project`），只读 9 张 Core 内容表；读者端重建以 `siteId` 为单元（`reader-search-rebuild --site`），只读 5 张发布表并经 `LoadServingPublication` 的同一 gate（`serving_state='serving'`、`current_publication_id` 非空、head 属于该 Publication 的成功构建、Publication 属该 Site）。重建不读取另一侧的表，也不触碰另一侧的索引。
+2. **收敛与幂等**。重建 = 先写当前真源全集，再删除该单元内**无真源**的索引键；返回的 `written`/`deleted` 键集是收敛证据。重复执行幂等：第二次 `written` 相同、`deleted=0`，索引文档逐字节不变，最终键集合精确等于真源键集合（管理端 `documents × document_variants`，读者端当前 head manifest 的 `documents`）。候选快照/构建/预览、WorkingCopy 编辑与未激活 family 永远不是读者真源，重建不得把它们写入读者索引；管理端重建照常覆盖全部编校态。
+3. **失败语义**。引擎不可达时重建命令 exit 1 且**不执行删除**，旧索引/旧 serving family 原样保留；gate 半成立（有 Publication 无合法 head、head 构建未成功等）同样诚实失败，不静默删除。恢复路径只有重建命令本身；命令不做自动调度与告警。
+4. **重复投递**。Outbox 投递是 at-least-once；幂等收件箱以 `(consumer,event_id)` 去重（consumer = `admin-search-projection-v1` / `reader-search-projection-v1`）。同一事件 id 的重复投递在收件箱命中时是**零索引写入、零引擎任务**的确认；索引写入成功但收件箱未提交的崩溃窗口会重放写入，按引擎主键 upsert 收敛为同一键集合。结果身份是 `documentKey`（每个 document/locale 一条），重复投递绝不产生重复结果。
+5. **重试与死信**。失败时 `attempts` 递增、`last_error` 记录引擎/gate 原因、`available_at` 按 `base << (attempts-1)`（位移上限 16）后移；达到 `MaxAttempts` 后成为**原地死信**（`processed_at IS NULL AND attempts >= MaxAttempts`，不再可 claim，不会无限重放）。失败与死信不改变查询语义：读者旧 family 保留但查询期绑定数据库当前 head（旧 family 不可见），管理端索引不被改写且权限仍在查询期裁剪；死信遗漏的内容由重建命令收敛，死信行保持原位作为运行证据。
+6. **授权变更只在查询期生效**。权限/访问模式变化（`project_membership`/`space_grant`/`document_grant` 事件与 `spaces.permission_mode`/`documents.permission_mode`/站点停用）被消费者确认但**零索引写入、零搜索收件箱行**；撤权、空间收紧与站点停用后查询立即生效，与索引是否新鲜无关。陈旧索引永不同意授权：管理端按 Project 成员、可访问 Space 与 custom document 例外实时裁剪（标题/片段/高亮/facets/计数一并裁剪）；读者端按 serving gate 与 `manifest.site.access.mode` 判定，停用站在 family 仍在索引中时即返回同形 404。重新授权只恢复索引中**已有**内容；索引缺失的内容不会被授权路径补齐（需重建）。Audience 不参与授权，索引不存 ACL，浏览器不直连引擎。
+7. **矩阵与证据**。上述场景由三个真实栈脚本逐行断言并输出固定 `PASS:` 行：`scripts/admin-search-core.mjs`（管理端重建幂等、引擎故障不删除、重复投递/崩溃窗口重放）、`scripts/reader-search-core.mjs`（读者重建幂等/陈旧键清理/候选不混入、引擎故障保留 family、重复投递、停用 vs 陈旧索引）、`scripts/admin-search-query-core.mjs`（Worker 冻结时撤权/重授权与索引字节不变、拒绝路径零泄露/零指标）。P4-T008 按 [P4-T007 证据](../issues/evidence/P4-T007.md) 的矩阵对照表复验，不复用 mock。

@@ -985,6 +985,200 @@ try {
   // Restore spacePublic permission mode
   sql(`UPDATE spaces SET permission_mode='inherit' WHERE id='${spacePublic}';`);
 
+  console.log(
+    "\n--- Scenario 5b: Permission revocation with a stale, worker-frozen index ---",
+  );
+  // The index still holds every document; the worker is stopped, so no
+  // permission event can reindex anything. Revocation must nonetheless be
+  // effective immediately and may not leak titles, snippets, highlights,
+  // facets or counts; regrant must restore visibility from the same index.
+  const projectDocs = async () => {
+    const filter = encodeURIComponent(`projectId = "${projectId}"`);
+    const response = await meili(
+      `/indexes/docfabric_admin_v1/documents?filter=${filter}&limit=100`,
+    );
+    assert.equal(response.status, 200, `list project docs: ${response.status}`);
+    return (await response.json()).results;
+  };
+  const metricRows = () =>
+    Number(
+      sql(
+        `SELECT count(*) FROM search_query_metrics WHERE surface='admin' AND project_id='${projectId}';`,
+      ),
+    );
+  const indexBeforeRevocation = JSON.stringify(await projectDocs());
+  // Stop the query worker: revocation cannot rely on any reindexing pass.
+  if (worker.exitCode === null) {
+    worker.kill("SIGTERM");
+    await Promise.race([
+      once(worker, "exit"),
+      new Promise((resolve) => setTimeout(resolve, 8000)),
+    ]);
+    if (worker.exitCode === null) worker.kill("SIGKILL");
+    assert(worker.exitCode !== null, "query worker did not exit");
+  }
+  const restrictedView = await op(
+    "GET",
+    `/projects/${projectId}/permissions?spaceId=${spacePublic}`,
+    admin.bearerToken,
+  );
+  assert.equal(restrictedView.status, 200);
+  // First grant the member a direct role and restrict the space: the direct
+  // grant keeps them inside while the space mode flips. Then remove the grant
+  // with the mode still restricted — that delete is a real permission event
+  // that would reindex if permission were projection content.
+  const granted = await op(
+    "PUT",
+    `/projects/${projectId}/permissions?spaceId=${spacePublic}`,
+    admin.bearerToken,
+    { userId: "member-user", role: "viewer", mode: "restricted" },
+    { "If-Match": etagOf(restrictedView) },
+  );
+  assert.equal(granted.status, 200, JSON.stringify(granted.body));
+  const beforeRevoke = await op(
+    "GET",
+    `/projects/${projectId}/search?spaceId=${spacePublic}`,
+    member.bearerToken,
+  );
+  assert.equal(beforeRevoke.status, 200);
+  assert(
+    beforeRevoke.body.total > 0,
+    "the direct grant is visible before revocation",
+  );
+  const afterGrantView = await op(
+    "GET",
+    `/projects/${projectId}/permissions?spaceId=${spacePublic}`,
+    admin.bearerToken,
+  );
+  assert.equal(afterGrantView.status, 200);
+  const restricted = await op(
+    "PUT",
+    `/projects/${projectId}/permissions?spaceId=${spacePublic}`,
+    admin.bearerToken,
+    { userId: "member-user", role: null, mode: "restricted" },
+    { "If-Match": etagOf(afterGrantView) },
+  );
+  assert.equal(restricted.status, 200, JSON.stringify(restricted.body));
+  // An empty-q browse is not a counted search (ADR-031) and writes no metric
+  // row; it still shows the authorized-but-empty scope with zero facets.
+  const trimmed = await op(
+    "GET",
+    `/projects/${projectId}/search`,
+    member.bearerToken,
+  );
+  assert.equal(trimmed.status, 200);
+  assert.equal(trimmed.body.total, 0, "revocation trims results immediately");
+  assert.equal(trimmed.body.items.length, 0);
+  for (const facet of ["kinds", "editorialStates", "locales", "spaces"]) {
+    const counts = Object.values(trimmed.body.facets[facet]);
+    assert(
+      counts.every((count) => count === 0),
+      `revocation leaked ${facet} counts: ${JSON.stringify(trimmed.body.facets[facet])}`,
+    );
+  }
+  const metricsBeforeDenial = metricRows();
+  const spaceDenied = await op(
+    "GET",
+    `/projects/${projectId}/search?spaceId=${spacePublic}`,
+    member.bearerToken,
+  );
+  assert.equal(
+    spaceDenied.status,
+    404,
+    "a revoked space must be isomorphic to an unknown space",
+  );
+  assert.deepEqual(
+    Object.keys(spaceDenied.body).sort(),
+    ["code", "status", "title", "traceId", "type"],
+    "denial body must carry exactly the problem fields",
+  );
+  assert.equal(
+    metricRows(),
+    metricsBeforeDenial,
+    "a denied search must not write metric detail",
+  );
+  assert.equal(
+    Number(
+      sql(
+        `SELECT count(*) FROM outbox_events WHERE project_id='${projectId}' AND processed_at IS NULL
+         AND payload->'target'->>'kind' IN ('space_grant','document_grant','project_membership');`,
+      ),
+    ) >= 1,
+    true,
+    "permission events stay pending while the worker is frozen",
+  );
+  assert.equal(
+    JSON.stringify(await projectDocs()),
+    indexBeforeRevocation,
+    "revocation must never touch the index",
+  );
+  const regrantView = await op(
+    "GET",
+    `/projects/${projectId}/permissions?spaceId=${spacePublic}`,
+    admin.bearerToken,
+  );
+  assert.equal(regrantView.status, 200);
+  const regranted = await op(
+    "PUT",
+    `/projects/${projectId}/permissions?spaceId=${spacePublic}`,
+    admin.bearerToken,
+    { userId: "member-user", role: "viewer", mode: "inherit" },
+    { "If-Match": etagOf(regrantView) },
+  );
+  assert.equal(regranted.status, 200, JSON.stringify(regranted.body));
+  const restoredSearch = await op(
+    "GET",
+    `/projects/${projectId}/search?spaceId=${spacePublic}`,
+    member.bearerToken,
+  );
+  assert.equal(restoredSearch.status, 200);
+  assert(
+    restoredSearch.body.total > 0,
+    "regrant restores visibility at query time before any worker runs",
+  );
+  assert.equal(
+    metricRows(),
+    metricsBeforeDenial,
+    "revocation, denial and regrant write no metric detail",
+  );
+  assert.equal(
+    JSON.stringify(await projectDocs()),
+    indexBeforeRevocation,
+    "regrant must never touch the index either",
+  );
+  const catchUpWorker = spawn(path.join(temp, "worker"), [], {
+    env: {
+      ...dbEnv,
+      DOCFABRIC_MEILISEARCH_URL: meiliBase,
+      DOCFABRIC_MEILISEARCH_API_KEY: meiliKey,
+      DOCFABRIC_WORKER_POLL_INTERVAL: "100ms",
+      DOCFABRIC_WORKER_MAX_ATTEMPTS: "5",
+      DOCFABRIC_WORKER_RETRY_BACKOFF: "300ms",
+      DOCFABRIC_LOG_LEVEL: "info",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  processes.push(catchUpWorker);
+  await workerIdle(5);
+  const permissionInbox = sql(
+    `SELECT count(*) FROM search_projection_inbox i JOIN outbox_events e ON e.id=i.event_id
+     WHERE e.project_id='${projectId}'
+       AND e.payload->'target'->>'kind' IN ('space_grant','document_grant','project_membership');`,
+  );
+  assert.equal(
+    permissionInbox,
+    "0",
+    "permission events are acknowledged without projection writes",
+  );
+  assert.equal(
+    JSON.stringify(await projectDocs()),
+    indexBeforeRevocation,
+    "the permission events leave the index byte-identical",
+  );
+  console.log(
+    "PASS: permission revocation with the worker stopped denied instantly with zero index writes, facet leaks and denied-path metric rows",
+  );
+
   console.log("\n--- Scenario 6: Non-member Project Access Denial ---");
   const extSearch = await op(
     "GET",
@@ -1062,6 +1256,67 @@ try {
   );
   assert.equal(normalRes.status, 200);
   console.log("PASS: Normal server continues serving requests successfully");
+
+  // ==========================================================================
+  // Scenario 8: P4-T006 raw search metrics (ADR-031)
+  // ==========================================================================
+  // Eight non-empty-query 200 answers above: the first hit, the approved
+  // filter, the English locale query, the two pagination pages, the member
+  // query, the revoked zero-result query and the recovery query. The filter-
+  // only browse, the forbidden-space denial, the non-member denial and the
+  // 503 must add nothing.
+  /** @param {string} where */
+  const metricCount = (where) =>
+    Number(
+      sql(
+        `SELECT count(*) FROM search_query_metrics WHERE surface='admin' AND project_id='${projectId}' AND ${where};`,
+      ),
+    );
+  assert.equal(metricCount("true"), 8, "exactly eight answered searches");
+  assert.equal(
+    metricCount("zero_result"),
+    1,
+    "the revoked search is the one zero-result row",
+  );
+  assert.equal(
+    metricCount("query_text='单点登录' AND zero_result"),
+    1,
+    "zero-result numerator is the real zero-total answer",
+  );
+  assert.equal(
+    metricCount("query_text='Enterprise' AND locale_filter='en'"),
+    1,
+    "locale filter recorded with the query",
+  );
+  assert.equal(
+    metricCount("editorial_state_filter='approved'"),
+    1,
+    "editorial filter recorded with the query",
+  );
+  assert.equal(
+    metricCount("query_text='' OR query_text IS NULL"),
+    0,
+    "filter-only browsing is not a search",
+  );
+  assert.equal(
+    metricCount("site_id IS NOT NULL OR publication_id IS NOT NULL"),
+    0,
+    "admin detail never carries reader scope",
+  );
+  assert.equal(
+    metricCount("result_total < 0 OR zero_result IS NULL"),
+    0,
+    "totals and the generated zero flag are consistent",
+  );
+  console.log(
+    "PASS: admin search metrics recorded only executed queries with zero-result truth",
+  );
+  console.log(
+    "PASS: admin search metrics carried the project and requested filters",
+  );
+  console.log(
+    "PASS: admin search metrics stayed empty for denied, unavailable and filter-only requests",
+  );
 
   console.log("\n=== ALL REAL SEARCH QUERY INTEGRATION SCENARIOS PASSED ===");
 } catch (error) {
