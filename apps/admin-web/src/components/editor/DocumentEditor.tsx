@@ -55,6 +55,7 @@ import {
   type BlockAlign,
 } from "../../editor/blockFormat.ts";
 import { createImageDisplayRef } from "../../editor/imageDisplay.ts";
+import type { KdocPreviewHostRef } from "../../editor/kdocPreview.ts";
 import {
   imageAlignAttr,
   imageAlignLabels,
@@ -489,6 +490,18 @@ function EditorWorkspace({
     [],
   );
   attachmentDisplay.current.assetService = assetService;
+  // P2-T034：snippetRef/documentRef 的显示期解析上下文（与 imageDisplay
+  // 同款稳定 ref：扩展工厂闭包始终读最新连接，不随渲染重建）。
+  const previewHost = useMemo<KdocPreviewHostRef>(
+    () => ({ current: null }),
+    [],
+  );
+  previewHost.current = {
+    locale: s.snapshot.draft.value.locale,
+    assetService,
+    editorService: s.service,
+    snippetService,
+  };
   const downloadAttachment = useCallback(
     async (assetId: string) => {
       try {
@@ -862,6 +875,7 @@ function EditorWorkspace({
         imageDisplay,
         attachmentDisplay,
         attachmentActions,
+        previewHost,
         hostHooks: {
           // 经稳定 ref 转发（见 startImageUploadsRef），闭包不随渲染过期。
           onImageFiles: (files: File[]) => startImageUploadsRef.current(files),
@@ -872,6 +886,7 @@ function EditorWorkspace({
       enableContentCheck: true,
       editorProps: {
         attributes: {
+          class: "tiptap kdoc-body",
           "aria-label": "文档正文",
           role: "textbox",
           "aria-multiline": "true",
@@ -2118,7 +2133,7 @@ function EditorWorkspace({
           aria-label="文档编辑区域"
         >
           <div
-            className="editor-page mx-auto max-w-3xl px-10 py-9"
+            className="editor-page mx-auto max-w-[924px] px-10 py-9"
             ref={pageRef}
           >
             <header className="mb-8 border-b pb-6">

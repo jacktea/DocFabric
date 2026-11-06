@@ -15,6 +15,7 @@ import {
   liftListItem,
 } from "@tiptap/pm/schema-list";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type { DOMOutputSpec } from "@tiptap/pm/model";
 import { ImageNodeView } from "./imageNodeView.ts";
 import { TaskItemNodeView } from "./taskItem.ts";
 import { blockHighlightPlugin } from "./blockHighlight.ts";
@@ -30,14 +31,16 @@ import type { ImageDisplayRef } from "./imageDisplay.ts";
 import type { AttachmentDisplayRef } from "./attachmentDisplay.ts";
 import type { AttachmentActions } from "./attachmentNodeView.ts";
 import { AttachmentNodeView } from "./attachmentNodeView.ts";
+import type { KdocPreviewHostRef } from "./kdocPreview.ts";
+import { DocumentRefNodeView, SnippetRefNodeView } from "./kdocRefNodeViews.ts";
 import { changeIndent, INDENT_STEP_EM } from "./blockFormat.ts";
 import {
   cellBackgroundStyle,
-  cellWidthStyle,
   isUnsetOrPartialColwidth,
 } from "./tableDisplay.ts";
 import { borderCss } from "./border.ts";
 import { highlightBackgroundStyle } from "./color.ts";
+import { CALLOUT_LABELS } from "@docfabric/kdoc-renderer";
 
 export const newBlockId = () => `b-${crypto.randomUUID()}`;
 const attrs = (names: string[], defaults: Record<string, unknown> = {}) =>
@@ -339,13 +342,20 @@ export interface EditorExtensionOptions {
   attachmentDisplay?: AttachmentDisplayRef;
   attachmentActions?: { current: AttachmentActions | null };
   hostHooks?: EditorHostHooks;
+  /** P2-T034：snippetRef/documentRef 的显示期解析上下文。 */
+  previewHost?: KdocPreviewHostRef;
 }
 
 export const createEditorExtensions = (
   options: EditorExtensionOptions = {},
 ) => {
-  const { imageDisplay, attachmentDisplay, attachmentActions, hostHooks } =
-    options;
+  const {
+    imageDisplay,
+    attachmentDisplay,
+    attachmentActions,
+    hostHooks,
+    previewHost,
+  } = options;
   return [
     Node.create({ name: "doc", topNode: true, content: "block*" }),
     Node.create({ name: "text", group: "inline" }),
@@ -370,10 +380,12 @@ export const createEditorExtensions = (
       inline: true,
       atom: true,
       addAttributes: () => attrs(["userId"]),
+      // P2-T034：与共享渲染器同一视觉——中性 @ 标记，不把 userId 当正文。
+      // 编辑期用 title 提供作者辨识（悬停可见，不改变任何入口的视觉宽度）。
       renderHTML: ({ node }) => [
         "span",
-        { class: "mention" },
-        `@${node.attrs.userId}`,
+        { class: "kdoc-mention", title: node.attrs.userId },
+        "@",
       ],
     }),
     ...Object.entries(containers).map(([name, spec]) =>
@@ -411,16 +423,15 @@ export const createEditorExtensions = (
             ...(typeof node.attrs.indent === "number"
               ? [`margin-left: ${node.attrs.indent * INDENT_STEP_EM}em`]
               : []),
-            // P2-T031：表格单元格显示 attrs 的编辑期呈现（底色 + 持久列宽）。
             // P2-T033：底色透明度与单元格边框（四边统一）。
-            // 缺省/未设置不写 style，旧表格视觉不变。
+            // 列宽由 prosemirror-tables 的 colgroup 承载（与共享渲染器一致），
+            // 不再写单元格 inline width。
             ...(name === "tableCell" || name === "tableHeader"
               ? [
                   cellBackgroundStyle(
                     node.attrs.backgroundColor,
                     node.attrs.backgroundOpacity,
                   ),
-                  cellWidthStyle(node.attrs.colwidth),
                   borderCss(node.attrs),
                 ].filter((entry): entry is string => entry !== null)
               : []),
@@ -429,12 +440,56 @@ export const createEditorExtensions = (
               (entry): entry is string => entry !== null,
             ),
           ].join("; ");
+          // P2-T034：块级类名与共享渲染器一致；data-* 继续服务既有块
+          // 手柄、自动化与表格插件。
+          const className =
+            name === "paragraph"
+              ? "kdoc-p"
+              : name === "heading"
+                ? `kdoc-heading kdoc-h${node.attrs.level}`
+                : name === "blockquote"
+                  ? "kdoc-blockquote"
+                  : name === "codeBlock"
+                    ? "kdoc-code"
+                    : name === "bulletList"
+                      ? "kdoc-list"
+                      : name === "orderedList"
+                        ? "kdoc-list kdoc-list-ordered"
+                        : name === "listItem"
+                          ? "kdoc-list-item"
+                          : name === "taskList"
+                            ? "kdoc-tasklist"
+                            : name === "taskItem"
+                              ? "kdoc-task"
+                              : name === "table"
+                                ? "kdoc-table"
+                                : name === "tableRow"
+                                  ? "kdoc-tr"
+                                  : name === "tableCell"
+                                    ? "kdoc-td"
+                                    : name === "tableHeader"
+                                      ? "kdoc-th"
+                                      : name === "callout"
+                                        ? "kdoc-callout"
+                                        : name === "steps"
+                                          ? "kdoc-steps"
+                                          : name === "step"
+                                            ? "kdoc-step"
+                                            : name === "tabs"
+                                              ? "kdoc-tabs"
+                                              : name === "tab"
+                                                ? "kdoc-tab"
+                                                : name === "details"
+                                                  ? "kdoc-details"
+                                                  : `kdoc-${name}`;
           const html = {
+            class: className,
             "data-block-id": node.attrs.id,
             "data-kind": node.attrs.kind,
             "data-node": name,
             ...(style ? { style } : {}),
             ...(name === "orderedList" ? { start: node.attrs.start } : {}),
+            ...(name === "tableHeader" ? { scope: "col" } : {}),
             ...(name === "tableCell" || name === "tableHeader"
               ? {
                   ...(typeof node.attrs.colspan === "number" &&
@@ -448,9 +503,95 @@ export const createEditorExtensions = (
                 }
               : {}),
           };
-          return name === "codeBlock"
-            ? ["pre", html, ["code", 0]]
-            : [tag, html, 0];
+          // P2-T034：代码块/callout/tab/details 的静态壳与共享渲染器逐节点
+          // 一致；0 是 ProseMirror 的内容洞。
+          if (name === "taskItem") {
+            const checked = node.attrs.checked === true;
+            return [
+              "li",
+              { ...html, "data-checked": checked ? "true" : "false" },
+              [
+                "input",
+                {
+                  type: "checkbox",
+                  class: "kdoc-task-checkbox",
+                  disabled: "",
+                  ...(checked ? { checked: "" } : {}),
+                  "aria-label": checked ? "已完成" : "未完成",
+                },
+              ],
+              ["div", { class: "kdoc-task-body" }, 0],
+            ];
+          }
+          if (name === "codeBlock") {
+            const language =
+              typeof node.attrs.language === "string"
+                ? node.attrs.language
+                : "";
+            return [
+              "figure",
+              {
+                ...html,
+                "data-language": language,
+              },
+              [
+                "figcaption",
+                { class: "kdoc-code-bar" },
+                ["span", { class: "kdoc-code-lang" }, language || "代码"],
+                [
+                  "button",
+                  {
+                    type: "button",
+                    class: "kdoc-copy",
+                    "data-copy-code": "",
+                    "aria-label": "复制代码",
+                  },
+                  "复制",
+                ],
+              ],
+              [
+                "pre",
+                { class: "kdoc-code-scroll" },
+                ["code", { class: "kdoc-code-text" }, 0],
+              ],
+            ];
+          }
+          if (name === "callout") {
+            const kind =
+              typeof node.attrs.kind === "string" &&
+              CALLOUT_LABELS[node.attrs.kind]
+                ? node.attrs.kind
+                : "info";
+            return [
+              "aside",
+              { ...html, "data-kind": kind },
+              ["div", { class: "kdoc-callout-title" }, CALLOUT_LABELS[kind]],
+              ["div", { class: "kdoc-callout-body" }, 0],
+            ];
+          }
+          if (name === "tab") {
+            const label =
+              typeof node.attrs.label === "string" ? node.attrs.label : "";
+            return [
+              "section",
+              html,
+              ["h3", { class: "kdoc-tab-label" }, label],
+              0,
+            ];
+          }
+          if (name === "details") {
+            const summary =
+              typeof node.attrs.summary === "string"
+                ? node.attrs.summary
+                : "详情";
+            return [
+              "details",
+              html,
+              ["summary", { class: "kdoc-details-summary" }, summary],
+              0,
+            ];
+          }
+          return [tag, html, 0];
         },
       }),
     ),
@@ -459,7 +600,10 @@ export const createEditorExtensions = (
       group: "block",
       atom: true,
       addAttributes: () => attrs(["id"], { id: null }),
-      renderHTML: ({ node }) => ["hr", { "data-block-id": node.attrs.id }],
+      renderHTML: ({ node }) => [
+        "hr",
+        { class: "kdoc-divider", "data-block-id": node.attrs.id },
+      ],
     }),
     ...Object.entries(leaves).map(([name, properties]) =>
       Node.create({
@@ -505,29 +649,101 @@ export const createEditorExtensions = (
                   ),
             }
           : {}),
+        ...(name === "snippetRef" && previewHost
+          ? {
+              // P2-T034：按精确修订展开片段正文，框架/排版与读者端一致。
+              addNodeView: () => (props: { node: ProseMirrorNode }) =>
+                new SnippetRefNodeView(props, previewHost),
+            }
+          : {}),
+        ...(name === "documentRef" && previewHost
+          ? {
+              // P2-T034：解析目标文档标题，卡片框架与读者端一致。
+              addNodeView: () => (props: { node: ProseMirrorNode }) =>
+                new DocumentRefNodeView(props, previewHost),
+            }
+          : {}),
+        // P2-T034：无 NodeView 的离线/测试路径也输出与共享渲染器相同的
+        // 块框架与降级文案（应用内 image/attachment/snippetRef/documentRef
+        // 有显示期 NodeView，见 createEditorExtensions 的选项）。
         renderHTML: ({ node }) => {
-          let label = `${name} · ${node.attrs.assetId ?? node.attrs.snippetId ?? node.attrs.documentId ?? node.attrs.apiDefinitionId ?? node.attrs.resourceId ?? ""}`;
-          if (name === "snippetRef") {
-            label = `复用片段 · ${node.attrs.snippetId} · 已批准修订 #${node.attrs.revision}`;
-          } else if (name === "image") {
-            const alt =
-              node.attrs.altText !== undefined
-                ? node.attrs.altText === ""
-                  ? " [显式空 AltText]"
-                  : ` [AltText: "${node.attrs.altText}"]`
-                : " [继承默认 AltText]";
-            label = `图片 Asset · ${node.attrs.assetId}${alt}`;
-          } else if (name === "attachment") {
-            label = `附件 Asset · ${node.attrs.assetId}`;
-          }
-          return [
+          const blockId = node.attrs.id;
+          const missing = (text: string): DOMOutputSpec => [
             "div",
             {
-              "data-block-id": node.attrs.id,
-              class: "reference-block",
+              class: "kdoc-missing",
+              "data-block-id": blockId,
+              "data-node": name,
               contenteditable: "false",
             },
-            label + "（引用保留）",
+            text,
+          ];
+          if (name === "image") return missing("此图片引用不可用。");
+          if (name === "attachment") return missing("此附件引用不可用。");
+          if (name === "apiRef")
+            return missing("API 引用阅读将在 Developer Portal 阶段开放。");
+          if (name === "snippetRef")
+            return [
+              "div",
+              {
+                class: "kdoc-snippet",
+                "data-block-id": blockId,
+                "data-node": name,
+                contenteditable: "false",
+              },
+              ["div", { class: "kdoc-snippet-label" }, "引用内容"],
+              [
+                "div",
+                { class: "kdoc-snippet-body" },
+                missing("固定引用不可用。"),
+              ],
+            ];
+          if (name === "documentRef") {
+            const title = String(node.attrs.documentId ?? "");
+            return [
+              "a",
+              {
+                class: "kdoc-ref-card",
+                "data-block-id": blockId,
+                "data-node": name,
+                href: "#",
+                contenteditable: "false",
+              },
+              ["span", { class: "kdoc-ref-badge" }, "相关文档"],
+              ["span", { class: "kdoc-ref-title" }, title || "相关文档"],
+              ["span", { class: "kdoc-ref-arrow", "aria-hidden": "true" }, "→"],
+            ];
+          }
+          // embed：KDoc attrs 足以构造同一张外部内容卡（不依赖宿主解析）。
+          const resourceId = String(node.attrs.resourceId ?? "");
+          const provider = String(node.attrs.provider ?? "");
+          const href =
+            provider === "youtube" && /^[A-Za-z0-9_-]{11}$/.test(resourceId)
+              ? `https://www.youtube.com/watch?v=${resourceId}`
+              : provider === "vimeo" && /^[1-9][0-9]{0,11}$/.test(resourceId)
+                ? `https://vimeo.com/${resourceId}`
+                : null;
+          if (!href) return missing("此嵌入内容暂不支持。");
+          const label =
+            provider === "youtube"
+              ? "YouTube"
+              : provider === "vimeo"
+                ? "Vimeo"
+                : provider;
+          return [
+            "a",
+            {
+              class: "kdoc-ref-card",
+              "data-block-id": blockId,
+              "data-node": name,
+              href,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              contenteditable: "false",
+            },
+            ["span", { class: "kdoc-ref-badge" }, "外部内容"],
+            ["span", { class: "kdoc-ref-title" }, `在 ${label} 上查看`],
+            ["span", { class: "kdoc-ref-arrow", "aria-hidden": "true" }, "↗"],
           ];
         },
       }),
@@ -555,14 +771,24 @@ export const createEditorExtensions = (
               : {},
         renderHTML: ({ HTMLAttributes, mark }) => [
           tag,
-          name === "link"
-            ? { ...HTMLAttributes, rel: "noopener noreferrer", tabindex: "-1" }
-            : name === "highlight"
+          {
+            ...HTMLAttributes,
+            ...(name === "code" ? { class: "kdoc-inline-code" } : {}),
+            ...(name === "highlight" ? { class: "kdoc-mark" } : {}),
+            ...(name === "link"
+              ? {
+                  class: "kdoc-link",
+                  rel: "noopener noreferrer",
+                  tabindex: "-1",
+                }
+              : {}),
+            ...(name === "highlight"
               ? (() => {
                   const style = highlightBackgroundStyle(mark.attrs);
                   return style ? { style } : {};
                 })()
-              : {},
+              : {}),
+          },
           0,
         ],
       }),
@@ -585,8 +811,46 @@ export const createEditorExtensions = (
             ? [`font-size: ${mark.attrs.fontSize}px`]
             : []),
         ];
-        return ["span", style.length ? { style: style.join("; ") } : {}, 0];
+        return [
+          "span",
+          {
+            class: "kdoc-text-style",
+            ...(style.length ? { style: style.join("; ") } : {}),
+          },
+          0,
+        ];
       },
+    }),
+    // P2-T034：代码块语言条上的复制按钮是共享 DOM 的一部分；编辑态由
+    // ProseMirror 委托处理，避免按钮点击被 contenteditable 当成选区操作。
+    Extension.create({
+      name: "kdocCopyButton",
+      addProseMirrorPlugins: () => [
+        new Plugin({
+          props: {
+            handleDOMEvents: {
+              click: (_view, event) => {
+                const target = event.target as HTMLElement | null;
+                const button = target?.closest<HTMLElement>("[data-copy-code]");
+                if (!button) return false;
+                event.preventDefault();
+                const code =
+                  button.closest(".kdoc-code")?.querySelector(".kdoc-code-text")
+                    ?.textContent ?? "";
+                void navigator.clipboard?.writeText(code).catch(() => {});
+                const previous = button.textContent;
+                button.textContent = "已复制";
+                button.classList.add("copied");
+                window.setTimeout(() => {
+                  button.textContent = previous ?? "复制";
+                  button.classList.remove("copied");
+                }, 1200);
+                return true;
+              },
+            },
+          },
+        }),
+      ],
     }),
     Extension.create({
       name: "draftHistoryAndIds",

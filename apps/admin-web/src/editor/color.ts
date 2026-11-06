@@ -9,6 +9,27 @@
 //
 // 色板取自用户截图：文字颜色用字母 A 展示，填充/背景用双行圆角色块
 // （浅色行 + 深色行），首个"无"用斜杠表示。
+//
+// P2-T034：合同判定与 CSS 生成已收敛到 @docfabric/kdoc-renderer，
+// 这里 re-export 保持既有调用方（编辑器/预览/修订/测试）不变。
+
+import {
+  colorWithOpacity,
+  cssRgba,
+  highlightBackgroundStyle,
+  highlightColor,
+  isContractColor,
+  isContractOpacity,
+} from "@docfabric/kdoc-renderer";
+
+export {
+  colorWithOpacity,
+  cssRgba,
+  highlightBackgroundStyle,
+  highlightColor,
+  isContractColor,
+  isContractOpacity,
+};
 
 export interface Rgb {
   r: number;
@@ -26,17 +47,6 @@ export interface ColorPreset {
   value: string;
   label: string;
 }
-
-/** KDoc 合同的颜色形态：6 位 HEX（大小写均可）。 */
-export const isContractColor = (value: unknown): value is string =>
-  typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
-
-/** KDoc 合同的透明度百分比：整数 1..100（省略 = 100）。 */
-export const isContractOpacity = (value: unknown): value is number =>
-  typeof value === "number" &&
-  Number.isInteger(value) &&
-  value >= 1 &&
-  value <= 100;
 
 const byte = (value: number) => Math.max(0, Math.min(255, Math.round(value)));
 
@@ -127,13 +137,6 @@ export const hexToHsv = (hex: string): Hsv => {
 
 export const hsvToHex = (hsv: Hsv): string => rgbToHex(hsvToRgb(hsv));
 
-/** 取色面板预览用（不进入文档）：alpha 0..100 → rgba()。 */
-export function cssRgba(hex: string, alphaPercent: number): string {
-  const rgb = hexToRgb(hex) ?? { r: 0, g: 0, b: 0 };
-  const alpha = Math.max(0, Math.min(100, alphaPercent)) / 100;
-  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
-}
-
 /** 文字颜色预设（截图 1 的字母色板）。 */
 export const textColorPresets: readonly ColorPreset[] = [
   { value: "#1f2937", label: "深灰" },
@@ -172,33 +175,9 @@ export const fillDarkPresets: readonly ColorPreset[] = [
   { value: "#dc2626", label: "红" },
 ];
 
-/** 文字背景（KDoc V1 受控默认样式）：唯一的黄色高亮。 */
-export const highlightColor = "#fef08a";
-
 /** 文字背景预设（浅色行 + 深色行，与单元格底色共用同一套受控色板）。 */
 export const highlightPresets: readonly ColorPreset[] = [
   { value: highlightColor, label: "黄色高亮" },
   ...fillLightPresets,
   ...fillDarkPresets,
 ];
-
-/**
- * highlight mark attrs → 背景 CSS。无 attrs 返回 null（走控制的默认黄色）；
- * 只给 opacity 时用默认高亮色；非法颜色/透明度回退默认。
- */
-export function highlightBackgroundStyle(
-  attrs: { color?: unknown; opacity?: unknown } | null | undefined,
-): string | null {
-  if (!attrs) return null;
-  const color = isContractColor(attrs.color) ? attrs.color : highlightColor;
-  const opacity = isContractOpacity(attrs.opacity) ? attrs.opacity : 100;
-  if (!isContractColor(attrs.color) && opacity === 100) return null;
-  return `background-color: ${
-    opacity === 100 ? color : cssRgba(color, opacity)
-  }`;
-}
-
-/** 单元格/边框透明度呈现：100 保留 hex，其余转 rgba。 */
-export function colorWithOpacity(hex: string, opacity: number): string {
-  return opacity === 100 ? hex : cssRgba(hex, opacity);
-}

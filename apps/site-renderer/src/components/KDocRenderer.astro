@@ -6,15 +6,16 @@ import type {
   ReaderSource,
 } from "../types";
 import {
-  resolveAsset,
-  resolveSnippet,
-  resolveDocumentRef,
-} from "../lib/loader";
+  renderKdocHtml,
+  type KdocRenderContext,
+  type KDocNode as RenderNode,
+} from "@docfabric/kdoc-renderer";
 import {
   readerAssetUrl,
-  type ReaderSource as LoaderSource,
+  resolveAsset,
+  resolveDocumentRef,
+  resolveSnippet,
 } from "../lib/loader";
-import KDocRenderer from "./KDocRenderer.astro";
 
 interface Props {
   nodes: KDocNode[];
@@ -25,536 +26,53 @@ interface Props {
 
 const { nodes, manifest, bindings, source } = Astro.props;
 
-const CALLOUT_LABELS: Record<string, string> = {
-  info: "说明",
-  tip: "提示",
-  warning: "警告",
-  danger: "重要",
-};
-
-// P2-T033：颜色/透明度/边框 attrs 的读者端呈现。KDoc 校验已保证取值域，
-// 这里仍按同一规则防御性读取；所有值只进入受控 style 字符串，不进入 HTML。
-const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
-const isHex = (value: unknown): value is string =>
-  typeof value === "string" && HEX_COLOR.test(value);
-const isOpacity = (value: unknown): value is number =>
-  typeof value === "number" &&
-  Number.isInteger(value) &&
-  value >= 1 &&
-  value <= 100;
-const isFontSize = (value: unknown): value is number =>
-  typeof value === "number" &&
-  Number.isInteger(value) &&
-  value >= 10 &&
-  value <= 72;
-const isBorderStyle = (value: unknown): value is string =>
-  value === "none" ||
-  value === "solid" ||
-  value === "dashed" ||
-  value === "dotted";
-const rgba = (hex: string, percent: number): string => {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${percent / 100})`;
-};
-const paint = (hex: string, percent: number): string =>
-  percent === 100 ? hex : rgba(hex, percent);
-const borderDeclaration = (attrs: Record<string, unknown>): string | null => {
-  if (!isBorderStyle(attrs.borderStyle)) return null;
-  if (attrs.borderStyle === "none") return "border: none";
-  const width =
-    typeof attrs.borderWidth === "number" &&
-    Number.isInteger(attrs.borderWidth) &&
-    attrs.borderWidth >= 1 &&
-    attrs.borderWidth <= 8
-      ? attrs.borderWidth
-      : 1;
-  const color = isHex(attrs.borderColor) ? attrs.borderColor : "#d8dbe7";
-  const opacity = isOpacity(attrs.borderOpacity) ? attrs.borderOpacity : 100;
-  return `border: ${width}px ${attrs.borderStyle} ${paint(color, opacity)}`;
-};
-const cellStyle = (attrs: Record<string, unknown>): string | undefined => {
-  const declarations: string[] = [];
-  const colwidth = attrs.colwidth;
-  if (
-    Array.isArray(colwidth) &&
-    colwidth.length > 0 &&
-    colwidth.every(
-      (entry) => typeof entry === "number" && Number.isInteger(entry),
-    )
-  )
-    declarations.push(
-      `width: ${colwidth.reduce((sum: number, entry: number) => sum + entry, 0)}px`,
+// The published reader owns only data resolution: immutable manifest
+// bindings, digest-checked resources and frozen routes. Block structure,
+// classes, fallback copy and typography come from the shared renderer, so the
+// same KDoc also renders identically in the editor and admin preview.
+const contextFor = (scope: Bindings): KdocRenderContext => ({
+  resolveImage(blockId) {
+    const binding = scope.assets.find((b) => b.blockId === blockId);
+    if (!binding) return null;
+    const { asset } = resolveAsset(manifest, binding);
+    return {
+      src: readerAssetUrl(source, asset.resource.path),
+      alt: asset.defaultAltText,
+    };
+  },
+  resolveAttachment(blockId) {
+    const binding = scope.assets.find((b) => b.blockId === blockId);
+    if (!binding) return null;
+    const { asset } = resolveAsset(manifest, binding);
+    return {
+      href: readerAssetUrl(source, asset.resource.path),
+      mediaType: asset.resource.mediaType,
+    };
+  },
+  resolveSnippet(blockId) {
+    const binding = scope.snippets.find((b) => b.blockId === blockId);
+    if (!binding) return null;
+    const snippet = resolveSnippet(manifest, binding);
+    return {
+      content: snippet.body.content as RenderNode[],
+      context: contextFor(snippet.bindings),
+    };
+  },
+  resolveDocument(blockId, attrs) {
+    const binding = scope.documents.find((b) => b.blockId === blockId);
+    if (!binding) return null;
+    const target = resolveDocumentRef(
+      manifest,
+      binding,
+      typeof attrs.blockId === "string" ? attrs.blockId : undefined,
     );
-  if (isHex(attrs.backgroundColor)) {
-    const opacity = isOpacity(attrs.backgroundOpacity)
-      ? attrs.backgroundOpacity
-      : 100;
-    declarations.push(
-      `background-color: ${paint(attrs.backgroundColor, opacity)}`,
-    );
-  }
-  const border = borderDeclaration(attrs);
-  if (border) declarations.push(border);
-  return declarations.length ? declarations.join("; ") : undefined;
-};
+    return target ? { href: target.route, title: target.title } : null;
+  },
+});
 
-/** Reader-safe inline rendering. Marks wrap escaped text; a mention chip never
- * exposes the referenced user identity, and unknown marks render as plain text. */
-function renderText(node: KDocNode): string {
-  let text = (node.text ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-  for (const mark of node.marks ?? []) {
-    switch (mark.type) {
-      case "bold":
-      case "strong":
-        text = `<strong>${text}</strong>`;
-        break;
-      case "italic":
-      case "em":
-        text = `<em>${text}</em>`;
-        break;
-      case "underline":
-        text = `<u>${text}</u>`;
-        break;
-      case "strike":
-        text = `<s>${text}</s>`;
-        break;
-      case "code":
-        text = `<code>${text}</code>`;
-        break;
-      case "highlight": {
-        // P2-T033：颜色/透明度；无 attrs 走 CSS 默认黄色。
-        const attrs = mark.attrs ?? {};
-        if (attrs.color !== undefined || attrs.opacity !== undefined) {
-          const color = isHex(attrs.color) ? attrs.color : "#fef08a";
-          const opacity = isOpacity(attrs.opacity) ? attrs.opacity : 100;
-          text = `<mark style="background-color: ${paint(color, opacity)}">${text}</mark>`;
-        } else text = `<mark>${text}</mark>`;
-        break;
-      }
-      case "textStyle": {
-        const attrs = mark.attrs ?? {};
-        const declarations: string[] = [];
-        if (isHex(attrs.color)) declarations.push(`color: ${attrs.color}`);
-        if (isFontSize(attrs.fontSize))
-          declarations.push(`font-size: ${attrs.fontSize}px`);
-        text = declarations.length
-          ? `<span style="${declarations.join("; ")}">${text}</span>`
-          : text;
-        break;
-      }
-      case "link": {
-        const href = String(mark.attrs?.href ?? "");
-        const safe = /^https?:\/\//i.test(href)
-          ? href.replace(/"/g, "&quot;")
-          : "#";
-        text = `<a href="${safe}" rel="noopener noreferrer">${text}</a>`;
-        break;
-      }
-      default:
-        break;
-    }
-  }
-  return text;
-}
-
-function inlineHtml(nodes: KDocNode[] | undefined): string {
-  return (nodes ?? [])
-    .map((child) => {
-      if (child.type === "text") return renderText(child);
-      if (child.type === "hardBreak") return "<br />";
-      if (child.type === "mention")
-        return `<span class="kdoc-mention">@</span>`;
-      return renderText(child);
-    })
-    .join("");
-}
+const html = renderKdocHtml(nodes as RenderNode[], {
+  context: contextFor(bindings),
+});
 ---
 
-{nodes.map((node) => {
-  switch (node.type) {
-    case "heading": {
-      const level = Math.min(6, Math.max(1, Number(node.attrs?.level ?? 2)));
-      const Tag = `h${level}`;
-      return (
-        <Tag
-          id={node.id}
-          class="kdoc-heading"
-          set:html={inlineHtml(node.content)}
-        />
-      );
-    }
-
-    case "paragraph":
-      return <p id={node.id} set:html={inlineHtml(node.content)} />;
-
-    case "blockquote":
-      return (
-        <blockquote id={node.id} class="kdoc-blockquote">
-          {node.content && (
-            <KDocRenderer
-              nodes={node.content}
-              manifest={manifest}
-              bindings={bindings}
-              source={source}
-            />
-          )}
-        </blockquote>
-      );
-
-    case "codeBlock": {
-      const language = String(node.attrs?.language ?? "");
-      const code = (node.content ?? [])
-        .map((child) => child.text ?? "")
-        .join("\n");
-      return (
-        <figure id={node.id} class="kdoc-code" data-language={language}>
-          <figcaption class="kdoc-code-bar">
-            <span class="kdoc-code-lang">{language || "代码"}</span>
-            <button
-              type="button"
-              class="kdoc-copy"
-              data-copy-code
-              aria-label="复制代码"
-            >
-              复制
-            </button>
-          </figcaption>
-          <pre class="kdoc-code-scroll"><code>{code}</code></pre>
-        </figure>
-      );
-    }
-
-    case "divider":
-      return <hr id={node.id} class="kdoc-divider" />;
-
-    case "bulletList":
-      return (
-        <ul id={node.id} class="kdoc-list">
-          {node.content?.map((item) => (
-            <li>
-              {item.content && (
-                <KDocRenderer
-                  nodes={item.content}
-                  manifest={manifest}
-                  bindings={bindings}
-                  source={source}
-                />
-              )}
-            </li>
-          ))}
-        </ul>
-      );
-
-    case "orderedList":
-      return (
-        <ol id={node.id} class="kdoc-list kdoc-list-ordered">
-          {node.content?.map((item) => (
-            <li>
-              {item.content && (
-                <KDocRenderer
-                  nodes={item.content}
-                  manifest={manifest}
-                  bindings={bindings}
-                  source={source}
-                />
-              )}
-            </li>
-          ))}
-        </ol>
-      );
-
-    case "taskList":
-      return (
-        <ul id={node.id} class="kdoc-tasklist">
-          {node.content?.map((item) => (
-            <li class="kdoc-task">
-              <span
-                class="kdoc-task-box"
-                role="img"
-                aria-label={item.attrs?.checked ? "已完成" : "未完成"}
-              >
-                {item.attrs?.checked ? "☑" : "☐"}
-              </span>
-              <span class="kdoc-task-body">
-                {item.content && (
-                  <KDocRenderer
-                    nodes={item.content}
-                    manifest={manifest}
-                    bindings={bindings}
-                    source={source}
-                  />
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      );
-
-    case "image": {
-      const assetBinding = bindings.assets.find((b) => b.blockId === node.id);
-      if (!assetBinding) {
-        return (
-          <div class="kdoc-missing">此图片引用不完整，已从当前发布中省略。</div>
-        );
-      }
-      const { asset, effectiveAltText } = resolveAsset(manifest, assetBinding);
-      return (
-        <figure id={node.id} class="kdoc-image-figure">
-          <img
-            src={readerAssetUrl(source, asset.resource.path)}
-            alt={effectiveAltText}
-            loading="lazy"
-          />
-          {effectiveAltText && <figcaption>{effectiveAltText}</figcaption>}
-        </figure>
-      );
-    }
-
-    case "attachment": {
-      const assetBinding = bindings.assets.find((b) => b.blockId === node.id);
-      if (!assetBinding) {
-        return (
-          <div class="kdoc-missing">此附件引用不完整，已从当前发布中省略。</div>
-        );
-      }
-      const { asset } = resolveAsset(manifest, assetBinding);
-      const alt = assetBinding.altText ?? asset.defaultAltText;
-      return (
-        <a
-          id={node.id}
-          class="kdoc-attachment"
-          href={readerAssetUrl(source, asset.resource.path)}
-          download
-        >
-          附件{alt ? `：${alt}` : ""}
-        </a>
-      );
-    }
-
-    case "table": {
-      const attrs = node.attrs ?? {};
-      const frame = borderDeclaration(attrs);
-      return (
-        <div
-          id={node.id}
-          class="kdoc-table-wrap"
-          style={frame ? `${frame};` : undefined}
-        >
-          <table class="kdoc-table">
-            {node.content?.map((row) => (
-              <tr>
-                {row.content?.map((cell) => {
-                  const cellAttrs = cell.attrs ?? {};
-                  const style = cellStyle(cellAttrs);
-                  const colspan =
-                    typeof cellAttrs.colspan === "number" &&
-                    Number.isInteger(cellAttrs.colspan) &&
-                    cellAttrs.colspan > 1
-                      ? cellAttrs.colspan
-                      : undefined;
-                  const rowspan =
-                    typeof cellAttrs.rowspan === "number" &&
-                    Number.isInteger(cellAttrs.rowspan) &&
-                    cellAttrs.rowspan > 1
-                      ? cellAttrs.rowspan
-                      : undefined;
-                  return cell.type === "tableHeader" ? (
-                    <th
-                      scope="col"
-                      colspan={colspan}
-                      rowspan={rowspan}
-                      style={style}
-                    >
-                      {cell.content && (
-                        <KDocRenderer
-                          nodes={cell.content}
-                          manifest={manifest}
-                          bindings={bindings}
-                          source={source}
-                        />
-                      )}
-                    </th>
-                  ) : (
-                    <td colspan={colspan} rowspan={rowspan} style={style}>
-                      {cell.content && (
-                        <KDocRenderer
-                          nodes={cell.content}
-                          manifest={manifest}
-                          bindings={bindings}
-                          source={source}
-                        />
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </table>
-        </div>
-      );
-    }
-
-    case "callout": {
-      const kind = String(node.attrs?.kind ?? "info");
-      return (
-        <aside id={node.id} class="kdoc-callout" data-kind={kind}>
-          <div class="kdoc-callout-title">{CALLOUT_LABELS[kind] ?? "说明"}</div>
-          <div class="kdoc-callout-body">
-            {node.content && (
-              <KDocRenderer
-                nodes={node.content}
-                manifest={manifest}
-                bindings={bindings}
-                source={source}
-              />
-            )}
-          </div>
-        </aside>
-      );
-    }
-
-    case "steps":
-      return (
-        <ol id={node.id} class="kdoc-steps">
-          {node.content?.map((step) => (
-            <li id={step.id} class="kdoc-step">
-              {step.content && (
-                <KDocRenderer
-                  nodes={step.content}
-                  manifest={manifest}
-                  bindings={bindings}
-                  source={source}
-                />
-              )}
-            </li>
-          ))}
-        </ol>
-      );
-
-    case "tabs":
-      return (
-        <div id={node.id} class="kdoc-tabs">
-          {node.content?.map((tab) => (
-            <section class="kdoc-tab">
-              <h3 class="kdoc-tab-label">{tab.attrs?.label}</h3>
-              {tab.content && (
-                <KDocRenderer
-                  nodes={tab.content}
-                  manifest={manifest}
-                  bindings={bindings}
-                  source={source}
-                />
-              )}
-            </section>
-          ))}
-        </div>
-      );
-
-    case "details":
-      return (
-        <details id={node.id} class="kdoc-details">
-          <summary>{node.attrs?.summary}</summary>
-          {node.content && (
-            <KDocRenderer
-              nodes={node.content}
-              manifest={manifest}
-              bindings={bindings}
-              source={source}
-            />
-          )}
-        </details>
-      );
-
-    case "snippetRef": {
-      const snippetBinding = bindings.snippets.find(
-        (b) => b.blockId === node.id,
-      );
-      if (!snippetBinding) {
-        return (
-          <div class="kdoc-missing">此引用内容不完整，已从当前发布中省略。</div>
-        );
-      }
-      const snippet = resolveSnippet(manifest, snippetBinding);
-      return (
-        <div id={node.id} class="kdoc-snippet">
-          <div class="kdoc-snippet-label">引用内容</div>
-          <div class="kdoc-snippet-body">
-            <KDocRenderer
-              nodes={snippet.body.content}
-              manifest={manifest}
-              bindings={snippet.bindings}
-              source={source}
-            />
-          </div>
-        </div>
-      );
-    }
-
-    case "documentRef": {
-      const docBinding = bindings.documents.find((b) => b.blockId === node.id);
-      if (!docBinding) {
-        return (
-          <div class="kdoc-missing">
-            此相关文档引用不完整，已从当前发布中省略。
-          </div>
-        );
-      }
-      const targetBlockId = node.attrs?.blockId as string | undefined;
-      const target = resolveDocumentRef(manifest, docBinding, targetBlockId);
-      if (!target) {
-        return <div class="kdoc-missing">目标文档未包含在当前发布中。</div>;
-      }
-      return (
-        <a id={node.id} href={target.route} class="kdoc-ref-card">
-          <span class="kdoc-ref-badge">相关文档</span>
-          <span class="kdoc-ref-title">{target.title}</span>
-          <span aria-hidden="true">→</span>
-        </a>
-      );
-    }
-
-    case "apiRef":
-      return (
-        <div id={node.id} class="kdoc-missing">
-          API 引用阅读将在 Developer Portal 阶段开放。
-        </div>
-      );
-
-    case "embed": {
-      const provider = String(node.attrs?.provider ?? "");
-      const resourceId = String(node.attrs?.resourceId ?? "");
-      const href =
-        provider === "youtube"
-          ? `https://www.youtube.com/watch?v=${encodeURIComponent(resourceId)}`
-          : provider === "vimeo"
-            ? `https://vimeo.com/${encodeURIComponent(resourceId)}`
-            : null;
-      if (!href) {
-        return <div class="kdoc-missing">此嵌入内容暂不支持。</div>;
-      }
-      return (
-        <a
-          id={node.id}
-          class="kdoc-ref-card"
-          href={href}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          <span class="kdoc-ref-badge">外部内容</span>
-          <span class="kdoc-ref-title">在 {provider} 上查看</span>
-          <span aria-hidden="true">↗</span>
-        </a>
-      );
-    }
-
-    default:
-      return <div class="kdoc-missing">此内容类型暂不在读者端呈现。</div>;
-  }
-})}
+<Fragment set:html={html} />

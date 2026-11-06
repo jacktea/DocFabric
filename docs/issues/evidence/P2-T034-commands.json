@@ -1,0 +1,122 @@
+[
+  {
+    "command": "git status --short --branch && git rev-parse HEAD",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": null,
+    "result": "开工现场：分支 codex/editor-absorption-batch2、HEAD c304af2（P2-T033 关闭点）；工作区含合同内取色器后续未提交改动与 .zcode/ 未跟踪目录，本项叠加其上，未 reset/覆盖"
+  },
+  {
+    "command": "pnpm codegen",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": null,
+    "result": "新增 @docfabric/kdoc-renderer workspace 依赖后再生 tools/codegen/manifest.json 的 pnpm-lock 输入哈希；无契约/生成物内容变化"
+  },
+  {
+    "command": "pnpm --dir packages/kdoc-renderer test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "logs/P2-T034/verify.log",
+    "result": "17/17 pass：19 类块、全部 mark、转义与链接白名单、片段递归/深度上限、表格 colgroup/合并/边框、图片显示 attrs、附件标签与解析数据无关"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "logs/P2-T034/verify.log",
+    "result": "356/356 pass（352 → +4 kdoc-render-parity：块类名词汇、代码/callout/tab/details 静态壳、mention 可见文本、mark 类名）"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "logs/P2-T034/root-test.log",
+    "result": "Node 77 + admin 356 + site-renderer 22 + kdoc-renderer 17 + kdoc-tiptap 105 + Go 全包，全部 pass"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "logs/P2-T034/verify.log",
+    "result": "prettier / 根 checkJs tsc / admin tsc / Astro / kdoc-tiptap codegen / gofmt / go vet 全绿；首跑曾因新增走查脚本 implicit any 与格式失败（logs/P2-T034/first-pass-lint-failure.log），补 JSDoc 类型后复跑 exit 0"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "logs/P2-T034/verify.log",
+    "result": "admin tsc+vite；site-renderer 9 pages；core-client/kdoc-tiptap tsc；go build ./..."
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "logs/P2-T034/verify.log",
+    "result": "KDoc 92 entries consistent；migration 23 cases TS/Go agreement；OpenAPI 0.29.0 / 90 operations；codegen check reproducible"
+  },
+  {
+    "command": "node scripts/kdoc-render-consistency.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "logs/P2-T034/verify.log",
+    "result": "6/6 PASS、0 differences：edit-vs-preview、edit-vs-revision、extra-edit-vs-preview、preview-vs-reader（probe 样式表合同）、preview-vs-reader（共享块）、extra-vs-reader（共享块）；截图与 report.json 写入 docs/issues/evidence/P2-T034/"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web build && pnpm --dir apps/site-renderer build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "logs/P2-T034/build-final.log",
+    "result": "全块探针发现 3 处跨端字体/行高漂移后，共享样式表加入 checkbox font: inherit、复制按钮 line-height、代码滚动容器 font-family；重建 admin dist 与 site-renderer 9 pages 供复跑"
+  },
+  {
+    "command": "node scripts/kdoc-render-consistency.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "logs/P2-T034/consistency-extended.log",
+    "result": "探针扩展到 54 个选择器（全部 19 类块/全部 mark）后最终复跑：6/6 PASS、0 differences；report.json generatedAt 2026-11-06T10:06:15Z"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "logs/P2-T034/lint-final.log",
+    "result": "最终复跑：prettier / 根 checkJs tsc / admin tsc / Astro / kdoc-tiptap codegen / gofmt / go vet 全部通过"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "logs/P2-T034/root-test-final.log",
+    "result": "最终复跑：Node 77/77、admin 356/356、site-renderer 22/22、kdoc-renderer 17/17、kdoc-tiptap 105/105、Go 全包"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "logs/P2-T034/build-final.log",
+    "result": "最终复跑：admin tsc+vite、site-renderer 9 pages、core-client/kdoc-tiptap tsc、go build ./..."
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": "logs/P2-T034/validate-final.log",
+    "result": "最终复跑：KDoc 92 entries、migration 23 cases、OpenAPI 0.29.0 / 90 operations、codegen check reproducible"
+  }
+]

@@ -1,0 +1,478 @@
+// Single KDoc → HTML presentation layer.
+//
+// Every surface (editor preview, revision full text, site draft preview and
+// the published reader) renders through this module, so a block always has
+// the same tag, classes, structure and fallback copy. Hosts only supply data
+// resolutions and theme variables; they do not own block markup.
+
+import {
+  alignStyle,
+  borderCss,
+  cellBackgroundStyle,
+  highlightBackgroundStyle,
+  imageAlign,
+  indentStyle,
+  isContractColor,
+  isContractFontSize,
+  isResolvedColwidth,
+  safeHref,
+  spannedAttribute,
+  tableSpan,
+} from "./contract.ts";
+import type { KdocRenderContext, KdocRenderOptions } from "./context.ts";
+import {
+  CALLOUT_LABELS,
+  EMBED_PROVIDER_LABELS,
+  type KDocMark,
+  type KDocNode,
+} from "./types.ts";
+
+const ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#039;",
+};
+
+/** Escape text and attribute values; the renderer never emits raw content. */
+export function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => ESCAPES[char]);
+}
+
+const styleAttr = (declarations: (string | null)[]): string => {
+  const present = declarations.filter((entry): entry is string => !!entry);
+  return present.length ? ` style="${escapeHtml(present.join("; "))}"` : "";
+};
+
+const idAttr = (node: KDocNode, options: KdocRenderOptions): string => {
+  const parts: string[] = [];
+  if (node.id) {
+    if (options.emitIds !== false)
+      parts.push(`id="${escapeHtml((options.idPrefix ?? "") + node.id)}"`);
+    parts.push(`data-block-id="${escapeHtml(node.id)}"`);
+  }
+  return parts.length ? " " + parts.join(" ") : "";
+};
+
+const missing = (node: KDocNode, options: KdocRenderOptions, text: string) =>
+  `<div${idAttr(node, options)} class="kdoc-missing">${escapeHtml(text)}</div>`;
+
+/* ----------------------------------------------------------------- inline */
+
+function renderMarks(text: string, marks: KDocMark[] | undefined): string {
+  let result = text;
+  for (const mark of marks ?? []) {
+    const attrs = mark.attrs ?? {};
+    switch (mark.type) {
+      case "bold":
+      case "strong":
+        result = `<strong>${result}</strong>`;
+        break;
+      case "italic":
+      case "em":
+        result = `<em>${result}</em>`;
+        break;
+      case "underline":
+        result = `<u>${result}</u>`;
+        break;
+      case "strike":
+        result = `<s>${result}</s>`;
+        break;
+      case "code":
+        result = `<code class="kdoc-inline-code">${result}</code>`;
+        break;
+      case "highlight": {
+        const style = highlightBackgroundStyle(attrs);
+        result = `<mark class="kdoc-mark"${style ? ` style="${escapeHtml(style)}"` : ""}>${result}</mark>`;
+        break;
+      }
+      case "textStyle": {
+        const style = styleAttr([
+          isContractColor(attrs.color) ? `color: ${attrs.color}` : null,
+          isContractFontSize(attrs.fontSize)
+            ? `font-size: ${attrs.fontSize}px`
+            : null,
+        ]);
+        result = style
+          ? `<span class="kdoc-text-style"${style}>${result}</span>`
+          : result;
+        break;
+      }
+      case "link": {
+        const href = safeHref(attrs.href);
+        result = href
+          ? `<a class="kdoc-link" href="${escapeHtml(href)}" rel="noopener noreferrer">${result}</a>`
+          : result;
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  return result;
+}
+
+/** Inline children of a block. Unknown inline nodes render as their text. */
+export function renderInline(nodes: KDocNode[] | undefined): string {
+  return (nodes ?? [])
+    .map((node) => {
+      if (node.type === "text")
+        return renderMarks(escapeHtml(node.text ?? ""), node.marks);
+      if (node.type === "hardBreak") return "<br />";
+      if (node.type === "mention")
+        return `<span class="kdoc-mention" aria-label="提及">@</span>`;
+      return renderMarks(escapeHtml(node.text ?? ""), node.marks);
+    })
+    .join("");
+}
+
+/* ----------------------------------------------------------------- blocks */
+
+function codeText(node: KDocNode): string {
+  return (node.content ?? []).map((child) => child.text ?? "").join("\n");
+}
+
+function tableColumns(rows: KDocNode[]): (number | null)[] {
+  const first = rows[0]?.content ?? [];
+  const columns: (number | null)[] = [];
+  for (const cell of first) {
+    const span = tableSpan(cell.attrs?.colspan) ?? 1;
+    const widths = isResolvedColwidth(cell.attrs?.colwidth)
+      ? cell.attrs!.colwidth
+      : null;
+    for (let index = 0; index < span; index += 1)
+      columns.push(widths?.[index] ?? null);
+  }
+  return columns;
+}
+
+function renderCell(cell: KDocNode, options: KdocRenderOptions): string {
+  const attrs = cell.attrs ?? {};
+  const header = cell.type === "tableHeader";
+  const tag = header ? "th" : "td";
+  const colspan = spannedAttribute(attrs.colspan);
+  const rowspan = spannedAttribute(attrs.rowspan);
+  const style = styleAttr([
+    cellBackgroundStyle(attrs.backgroundColor, attrs.backgroundOpacity),
+    borderCss(attrs),
+  ]);
+  return `<${tag}${header ? ' scope="col"' : ""}${
+    colspan ? ` colspan="${colspan}"` : ""
+  }${rowspan ? ` rowspan="${rowspan}"` : ""} class="${
+    header ? "kdoc-th" : "kdoc-td"
+  }"${style}>${renderBlocks(cell.content, options, 0)}</${tag}>`;
+}
+
+function imageSize(value: unknown): number | null {
+  return typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= 2000
+    ? value
+    : null;
+}
+
+function embedHref(attrs: Record<string, unknown>): string | null {
+  const resourceId = String(attrs.resourceId ?? "");
+  if (attrs.provider === "youtube" && /^[A-Za-z0-9_-]{11}$/.test(resourceId))
+    return `https://www.youtube.com/watch?v=${encodeURIComponent(resourceId)}`;
+  if (attrs.provider === "vimeo" && /^[1-9][0-9]{0,11}$/.test(resourceId))
+    return `https://vimeo.com/${encodeURIComponent(resourceId)}`;
+  return null;
+}
+
+/** One block. `depth` is the current snippet nesting depth. */
+function renderBlock(
+  node: KDocNode,
+  options: KdocRenderOptions,
+  depth: number,
+): string {
+  const attrs = node.attrs ?? {};
+  const context: KdocRenderContext = options.context ?? {};
+  const inline = () =>
+    renderInline(
+      node.content ??
+        (node.text !== undefined ? [{ type: "text", text: node.text }] : []),
+    );
+
+  switch (node.type) {
+    case "paragraph":
+      return `<p${idAttr(node, options)} class="kdoc-p"${styleAttr([
+        alignStyle(attrs.align),
+        indentStyle(attrs.indent),
+      ])}>${inline()}</p>`;
+
+    case "heading": {
+      const level = Math.min(6, Math.max(1, Number(attrs.level) || 2));
+      return `<h${level}${idAttr(node, options)} class="kdoc-heading kdoc-h${level}"${styleAttr(
+        [alignStyle(attrs.align), indentStyle(attrs.indent)],
+      )}>${inline()}</h${level}>`;
+    }
+
+    case "blockquote":
+      return `<blockquote${idAttr(node, options)} class="kdoc-blockquote">${renderBlocks(
+        node.content,
+        options,
+        depth,
+      )}</blockquote>`;
+
+    case "codeBlock": {
+      const language =
+        typeof attrs.language === "string" &&
+        /^[A-Za-z0-9_+.-]{1,64}$/.test(attrs.language)
+          ? attrs.language
+          : "";
+      return `<figure${idAttr(node, options)} class="kdoc-code"${
+        language ? ` data-language="${escapeHtml(language)}"` : ""
+      }><figcaption class="kdoc-code-bar"><span class="kdoc-code-lang">${escapeHtml(
+        language || "代码",
+      )}</span><button type="button" class="kdoc-copy" data-copy-code aria-label="复制代码">复制</button></figcaption><pre class="kdoc-code-scroll"><code class="kdoc-code-text">${escapeHtml(
+        codeText(node),
+      )}</code></pre></figure>`;
+    }
+
+    case "divider":
+      return `<hr${idAttr(node, options)} class="kdoc-divider" />`;
+
+    case "bulletList":
+      return `<ul${idAttr(node, options)} class="kdoc-list">${renderBlocks(
+        node.content,
+        options,
+        depth,
+      )}</ul>`;
+
+    case "orderedList": {
+      const start =
+        typeof attrs.start === "number" &&
+        Number.isInteger(attrs.start) &&
+        attrs.start >= 1
+          ? attrs.start
+          : 1;
+      return `<ol${idAttr(node, options)} class="kdoc-list kdoc-list-ordered" start="${start}">${renderBlocks(
+        node.content,
+        options,
+        depth,
+      )}</ol>`;
+    }
+
+    case "listItem":
+      return `<li${idAttr(node, options)} class="kdoc-list-item">${renderBlocks(
+        node.content,
+        options,
+        depth,
+      )}</li>`;
+
+    case "taskList":
+      return `<ul${idAttr(node, options)} class="kdoc-tasklist">${renderBlocks(
+        node.content,
+        options,
+        depth,
+      )}</ul>`;
+
+    case "taskItem": {
+      const checked = attrs.checked === true;
+      return `<li${idAttr(node, options)} class="kdoc-task" data-checked="${
+        checked ? "true" : "false"
+      }"><input type="checkbox" class="kdoc-task-checkbox" disabled${
+        checked ? " checked" : ""
+      } aria-label="${checked ? "已完成" : "未完成"}"><div class="kdoc-task-body">${renderBlocks(
+        node.content,
+        options,
+        depth,
+      )}</div></li>`;
+    }
+
+    case "step":
+      return `<li${idAttr(node, options)} class="kdoc-step">${renderBlocks(
+        node.content,
+        options,
+        depth,
+      )}</li>`;
+
+    case "image": {
+      const blockId = node.id ?? "";
+      const resolved = blockId
+        ? (context.resolveImage?.(blockId, attrs) ?? null)
+        : null;
+      if (!resolved) return missing(node, options, "此图片引用不可用。");
+      const alt =
+        attrs.altText !== undefined ? String(attrs.altText) : resolved.alt;
+      const width = imageSize(attrs.width);
+      const height = imageSize(attrs.height);
+      const align = imageAlign(attrs.align);
+      const figureStyle =
+        align === "left" ? "" : ` style="text-align: ${align}"`;
+      const size: string[] = [];
+      if (width !== null) size.push(`width: ${width}px`);
+      if (height !== null) size.push(`height: ${height}px`);
+      return `<figure${idAttr(node, options)} class="kdoc-image"${figureStyle}><img class="kdoc-image-img" src="${escapeHtml(
+        resolved.src,
+      )}" alt="${escapeHtml(alt)}" loading="lazy"${
+        size.length ? ` style="${size.join("; ")}"` : ""
+      }>${
+        alt
+          ? `<figcaption class="kdoc-image-caption">${escapeHtml(alt)}</figcaption>`
+          : ""
+      }</figure>`;
+    }
+
+    case "attachment": {
+      const blockId = node.id ?? "";
+      const resolved = blockId
+        ? (context.resolveAttachment?.(blockId, attrs) ?? null)
+        : null;
+      if (!resolved) return missing(node, options, "此附件引用不可用。");
+      // Publication manifests do not carry the library file name. The visible
+      // label is therefore resolution-independent; the host may still show the
+      // exact name in an author-only hover title (editor NodeView).
+      const name = "附件";
+      return `<a${idAttr(node, options)} class="kdoc-attachment" href="${escapeHtml(
+        resolved.href,
+      )}" download><span class="kdoc-attachment-icon" aria-hidden="true"></span><span class="kdoc-attachment-body"><span class="kdoc-attachment-name">${escapeHtml(
+        name,
+      )}</span>${
+        resolved.mediaType
+          ? `<span class="kdoc-attachment-meta">${escapeHtml(resolved.mediaType)}</span>`
+          : ""
+      }</span></a>`;
+    }
+
+    case "table": {
+      const rows = node.content ?? [];
+      const columns = tableColumns(rows);
+      const hasWidths = columns.some((width) => width !== null);
+      const colgroup = hasWidths
+        ? `<colgroup>${columns
+            .map((width) =>
+              width === null ? "<col>" : `<col style="width: ${width}px">`,
+            )
+            .join("")}</colgroup>`
+        : "";
+      const frame = borderCss(attrs);
+      return `<div class="kdoc-table-scroll"><table${idAttr(
+        node,
+        options,
+      )} class="kdoc-table"${frame ? ` style="${escapeHtml(frame)}"` : ""}>${colgroup}<tbody>${rows
+        .map(
+          (row) =>
+            `<tr class="kdoc-tr">${(row.content ?? [])
+              .map((cell) => renderCell(cell, options))
+              .join("")}</tr>`,
+        )
+        .join("")}</tbody></table></div>`;
+    }
+
+    case "callout": {
+      const kind =
+        typeof attrs.kind === "string" && CALLOUT_LABELS[attrs.kind]
+          ? attrs.kind
+          : "info";
+      return `<aside${idAttr(node, options)} class="kdoc-callout" data-kind="${kind}"><div class="kdoc-callout-title">${CALLOUT_LABELS[kind]}</div><div class="kdoc-callout-body">${renderBlocks(
+        node.content,
+        options,
+        depth,
+      )}</div></aside>`;
+    }
+
+    case "steps":
+      return `<ol${idAttr(node, options)} class="kdoc-steps">${renderBlocks(
+        node.content,
+        options,
+        depth,
+      )}</ol>`;
+
+    case "tabs":
+      return `<div${idAttr(node, options)} class="kdoc-tabs">${renderBlocks(
+        node.content,
+        options,
+        depth,
+      )}</div>`;
+
+    case "tab": {
+      const label = typeof attrs.label === "string" ? attrs.label : "";
+      return `<section${idAttr(node, options)} class="kdoc-tab"><h3 class="kdoc-tab-label">${escapeHtml(
+        label,
+      )}</h3>${renderBlocks(node.content, options, depth)}</section>`;
+    }
+
+    case "details": {
+      const summary =
+        typeof attrs.summary === "string" ? attrs.summary : "详情";
+      return `<details${idAttr(node, options)} class="kdoc-details"><summary class="kdoc-details-summary">${escapeHtml(
+        summary,
+      )}</summary>${renderBlocks(node.content, options, depth)}</details>`;
+    }
+
+    case "snippetRef": {
+      const blockId = node.id ?? "";
+      const maxDepth = options.maxSnippetDepth ?? 32;
+      const resolved = blockId
+        ? (context.resolveSnippet?.(blockId, attrs) ?? null)
+        : null;
+      if (!resolved || depth >= maxDepth)
+        return missing(node, options, "固定引用不可用。");
+      return `<div${idAttr(node, options)} class="kdoc-snippet"><div class="kdoc-snippet-label">引用内容</div><div class="kdoc-snippet-body">${renderBlocks(
+        resolved.content,
+        { ...options, context: resolved.context },
+        depth + 1,
+      )}</div></div>`;
+    }
+
+    case "documentRef": {
+      const blockId = node.id ?? "";
+      const resolved = blockId
+        ? (context.resolveDocument?.(blockId, attrs) ?? null)
+        : null;
+      if (!resolved) return missing(node, options, "固定文档引用不可用。");
+      return `<a${idAttr(node, options)} class="kdoc-ref-card" href="${escapeHtml(
+        resolved.href,
+      )}" data-kdoc-route="${escapeHtml(
+        resolved.href,
+      )}"><span class="kdoc-ref-badge">相关文档</span><span class="kdoc-ref-title">${escapeHtml(
+        resolved.title,
+      )}</span><span class="kdoc-ref-arrow" aria-hidden="true">→</span></a>`;
+    }
+
+    case "apiRef":
+      return missing(
+        node,
+        options,
+        "API 引用阅读将在 Developer Portal 阶段开放。",
+      );
+
+    case "embed": {
+      const resolved = context.resolveEmbed?.(attrs) ?? null;
+      const href = resolved?.href ?? embedHref(attrs);
+      if (!href) return missing(node, options, "此嵌入内容暂不支持。");
+      const provider = String(attrs.provider ?? "");
+      const label = EMBED_PROVIDER_LABELS[provider] ?? provider;
+      return `<a${idAttr(node, options)} class="kdoc-ref-card" href="${escapeHtml(
+        href,
+      )}" target="_blank" rel="noopener noreferrer"><span class="kdoc-ref-badge">外部内容</span><span class="kdoc-ref-title">在 ${escapeHtml(
+        label,
+      )} 上查看</span><span class="kdoc-ref-arrow" aria-hidden="true">↗</span></a>`;
+    }
+
+    default:
+      return missing(node, options, "此内容类型暂不在读者端呈现。");
+  }
+}
+
+export function renderBlocks(
+  nodes: KDocNode[] | undefined,
+  options: KdocRenderOptions = {},
+  depth = 0,
+): string {
+  return (nodes ?? [])
+    .map((node) => renderBlock(node, options, depth))
+    .join("\n");
+}
+
+/** Full body HTML. The caller owns the `.kdoc-body` wrapper. */
+export function renderKdocHtml(
+  nodes: KDocNode[] | undefined,
+  options: KdocRenderOptions = {},
+): string {
+  return renderBlocks(nodes, options, 0);
+}

@@ -1,0 +1,379 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  renderKdocHtml,
+  type KDocNode,
+  type KdocRenderContext,
+} from "../src/index.ts";
+
+const text = (value: string, marks?: KDocNode["marks"]): KDocNode => ({
+  type: "text",
+  text: value,
+  ...(marks ? { marks } : {}),
+});
+
+const paragraph = (...content: KDocNode[]): KDocNode => ({
+  type: "paragraph",
+  id: "p-1",
+  content,
+});
+
+test("paragraph, heading and inline marks share one canonical structure", () => {
+  const html = renderKdocHtml([
+    {
+      type: "heading",
+      id: "h-1",
+      attrs: { level: 2, align: "center", indent: 1 },
+      content: [text("标题")],
+    },
+    paragraph(
+      text("粗", [{ type: "bold" }]),
+      text("斜", [{ type: "italic" }]),
+      text("下", [{ type: "underline" }]),
+      text("删", [{ type: "strike" }]),
+      text("码", [{ type: "code" }]),
+      text("背", [
+        { type: "highlight", attrs: { color: "#ff0000", opacity: 50 } },
+      ]),
+      text("色", [
+        { type: "textStyle", attrs: { color: "#123456", fontSize: 18 } },
+      ]),
+      text("链", [{ type: "link", attrs: { href: "https://example.com" } }]),
+    ),
+  ]);
+  assert.match(
+    html,
+    /<h2 id="h-1" data-block-id="h-1" class="kdoc-heading kdoc-h2" style="text-align: center; margin-left: 2em">标题<\/h2>/,
+  );
+  assert.match(
+    html,
+    /<p id="p-1" data-block-id="p-1" class="kdoc-p"><strong>粗<\/strong><em>斜<\/em><u>下<\/u><s>删<\/s><code class="kdoc-inline-code">码<\/code><mark class="kdoc-mark" style="background-color: rgba\(255, 0, 0, 0.5\)">背<\/mark><span class="kdoc-text-style" style="color: #123456; font-size: 18px">色<\/span><a class="kdoc-link" href="https:\/\/example.com" rel="noopener noreferrer">链<\/a><\/p>/,
+  );
+});
+
+test("text is escaped and unsafe links are not clickable", () => {
+  const html = renderKdocHtml([
+    paragraph(
+      text('<script>alert("x")</script>'),
+      text("坏链", [{ type: "link", attrs: { href: "javascript:alert(1)" } }]),
+      text("锚点", [{ type: "link", attrs: { href: "#section-1" } }]),
+      text("邮件", [{ type: "link", attrs: { href: "mailto:a@b.com" } }]),
+    ),
+  ]);
+  assert.ok(!html.includes("<script>"));
+  assert.ok(html.includes("&lt;script&gt;"));
+  assert.ok(!html.includes("javascript:"));
+  assert.ok(html.includes('href="#section-1"'));
+  assert.ok(html.includes('href="mailto:a@b.com"'));
+});
+
+test("mention never exposes the referenced user identity", () => {
+  const html = renderKdocHtml([
+    paragraph({ type: "mention", attrs: { userId: "user-9" } }),
+  ]);
+  assert.ok(html.includes(">@</span>"));
+  assert.ok(!html.includes("user-9"));
+});
+
+test("blockquote, lists, task list, steps, tabs and details", () => {
+  const html = renderKdocHtml([
+    {
+      type: "blockquote",
+      id: "q-1",
+      content: [paragraph(text("引用"))],
+    },
+    {
+      type: "bulletList",
+      id: "ul-1",
+      content: [
+        { type: "listItem", id: "li-1", content: [paragraph(text("项"))] },
+      ],
+    },
+    {
+      type: "orderedList",
+      id: "ol-1",
+      attrs: { start: 3 },
+      content: [
+        { type: "listItem", id: "li-2", content: [paragraph(text("项"))] },
+      ],
+    },
+    {
+      type: "taskList",
+      id: "tl-1",
+      content: [
+        {
+          type: "taskItem",
+          id: "ti-1",
+          attrs: { checked: true },
+          content: [paragraph(text("完成"))],
+        },
+      ],
+    },
+    {
+      type: "steps",
+      id: "st-1",
+      content: [
+        { type: "step", id: "stp-1", content: [paragraph(text("第一步"))] },
+      ],
+    },
+    {
+      type: "tabs",
+      id: "tb-1",
+      content: [
+        {
+          type: "tab",
+          id: "tab-1",
+          attrs: { label: "标签" },
+          content: [paragraph(text("内容"))],
+        },
+      ],
+    },
+    {
+      type: "details",
+      id: "d-1",
+      attrs: { summary: "展开" },
+      content: [paragraph(text("隐藏"))],
+    },
+  ]);
+  assert.match(
+    html,
+    /<blockquote id="q-1" data-block-id="q-1" class="kdoc-blockquote">/,
+  );
+  assert.match(html, /<ul id="ul-1" data-block-id="ul-1" class="kdoc-list">/);
+  assert.match(
+    html,
+    /<ol id="ol-1" data-block-id="ol-1" class="kdoc-list kdoc-list-ordered" start="3">/,
+  );
+  assert.match(
+    html,
+    /<ul id="tl-1" data-block-id="tl-1" class="kdoc-tasklist">/,
+  );
+  assert.match(html, /class="kdoc-task" data-checked="true"/);
+  assert.match(html, /class="kdoc-task-checkbox" disabled checked/);
+  assert.match(html, /<ol id="st-1" data-block-id="st-1" class="kdoc-steps">/);
+  assert.match(html, /<li id="stp-1" data-block-id="stp-1" class="kdoc-step">/);
+  assert.match(html, /<div id="tb-1" data-block-id="tb-1" class="kdoc-tabs">/);
+  assert.match(html, /<h3 class="kdoc-tab-label">标签<\/h3>/);
+  assert.match(
+    html,
+    /<details id="d-1" data-block-id="d-1" class="kdoc-details"><summary class="kdoc-details-summary">展开<\/summary>/,
+  );
+});
+
+test("code block keeps the language bar and escaped code", () => {
+  const html = renderKdocHtml([
+    {
+      type: "codeBlock",
+      id: "c-1",
+      attrs: { language: "ts" },
+      content: [text("const a = 1 < 2;")],
+    },
+  ]);
+  assert.match(html, /class="kdoc-code" data-language="ts"/);
+  assert.match(html, /class="kdoc-code-lang">ts</);
+  assert.match(html, /data-copy-code/);
+  assert.ok(html.includes("const a = 1 &lt; 2;"));
+});
+
+test("image uses KDoc display attrs and the asset default alt text", () => {
+  const context: KdocRenderContext = {
+    resolveImage: () => ({ src: "https://cdn/x.png", alt: "默认描述" }),
+  };
+  const html = renderKdocHtml(
+    [
+      {
+        type: "image",
+        id: "img-1",
+        attrs: { assetId: "a-1", width: 300, height: 200, align: "center" },
+      },
+    ],
+    { context },
+  );
+  assert.match(
+    html,
+    /<figure id="img-1" data-block-id="img-1" class="kdoc-image" style="text-align: center">/,
+  );
+  assert.match(html, /src="https:\/\/cdn\/x.png" alt="默认描述"/);
+  assert.match(html, /style="width: 300px; height: 200px"/);
+  assert.match(
+    html,
+    /<figcaption class="kdoc-image-caption">默认描述<\/figcaption>/,
+  );
+
+  const overridden = renderKdocHtml(
+    [{ type: "image", id: "img-2", attrs: { assetId: "a-1", altText: "" } }],
+    { context },
+  );
+  assert.ok(overridden.includes('alt=""'));
+  assert.ok(!overridden.includes("figcaption"));
+});
+
+test("missing assets use one shared fallback card", () => {
+  const html = renderKdocHtml([
+    { type: "image", id: "img-1", attrs: { assetId: "a-1" } },
+    { type: "attachment", id: "att-1", attrs: { assetId: "a-1" } },
+    {
+      type: "snippetRef",
+      id: "sn-1",
+      attrs: { snippetId: "s-1", revision: 1 },
+    },
+    {
+      type: "documentRef",
+      id: "doc-1",
+      attrs: { documentId: "d-1" },
+    },
+  ]);
+  assert.ok(html.includes("此图片引用不可用。"));
+  assert.ok(html.includes("此附件引用不可用。"));
+  assert.ok(html.includes("固定引用不可用。"));
+  assert.ok(html.includes("固定文档引用不可用。"));
+  assert.equal((html.match(/class="kdoc-missing"/g) ?? []).length, 4);
+});
+
+test("attachment label does not depend on host metadata", () => {
+  // Publication manifests carry no library file name. If admin surfaces showed
+  // the real name, the same document would look different in editor/revision
+  // and in preview/reader, so the visible label is fixed.
+  const html = renderKdocHtml(
+    [{ type: "attachment", id: "att-1", attrs: { assetId: "a-1" } }],
+    {
+      context: {
+        resolveAttachment: () => ({
+          href: "https://cdn.example/x.pdf",
+          mediaType: "application/pdf",
+        }),
+      },
+    },
+  );
+  assert.match(html, /<span class="kdoc-attachment-name">附件<\/span>/);
+  assert.match(
+    html,
+    /<span class="kdoc-attachment-meta">application\/pdf<\/span>/,
+  );
+});
+
+test("tables use a colgroup, merged spans, cell paint and explicit borders", () => {
+  const html = renderKdocHtml([
+    {
+      type: "table",
+      id: "t-1",
+      attrs: {
+        borderStyle: "dashed",
+        borderWidth: 2,
+        borderColor: "#112233",
+        borderOpacity: 50,
+      },
+      content: [
+        {
+          type: "tableRow",
+          id: "r-1",
+          content: [
+            {
+              type: "tableHeader",
+              id: "h-1",
+              attrs: {
+                colwidth: [120, 80],
+                colspan: 2,
+                backgroundColor: "#eeeeee",
+              },
+              content: [paragraph(text("合并"))],
+            },
+            {
+              type: "tableCell",
+              id: "c-1",
+              attrs: { rowspan: 2, borderStyle: "solid", borderWidth: 3 },
+              content: [paragraph(text("右"))],
+            },
+          ],
+        },
+        {
+          type: "tableRow",
+          id: "r-2",
+          content: [
+            {
+              type: "tableCell",
+              id: "c-2",
+              attrs: {},
+              content: [paragraph(text("下"))],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  assert.ok(
+    html.includes(
+      'class="kdoc-table" style="border: 2px dashed rgba(17, 34, 51, 0.5)"',
+    ),
+  );
+  assert.ok(
+    html.includes(
+      '<colgroup><col style="width: 120px"><col style="width: 80px"><col></colgroup>',
+    ),
+  );
+  assert.ok(html.includes('colspan="2"'));
+  assert.ok(html.includes('rowspan="2"'));
+  assert.ok(html.includes("background-color: #eeeeee"));
+  assert.ok(html.includes("border: 3px solid #d8dbe7"));
+});
+
+test("snippet bodies expand with their own resolution context and depth limit", () => {
+  const inner: KdocNode[] = [paragraph(text("片段正文"))];
+  const context: KdocRenderContext = {
+    resolveSnippet: () => ({ content: inner, context: {} }),
+  };
+  const html = renderKdocHtml(
+    [
+      {
+        type: "snippetRef",
+        id: "sn-1",
+        attrs: { snippetId: "s-1", revision: 2 },
+      },
+    ],
+    { context },
+  );
+  assert.match(html, /class="kdoc-snippet-body"><p id="p-1"/);
+  assert.ok(html.includes("片段正文"));
+
+  const limited = renderKdocHtml(
+    [
+      {
+        type: "snippetRef",
+        id: "sn-1",
+        attrs: { snippetId: "s-1", revision: 2 },
+      },
+    ],
+    { context, maxSnippetDepth: 0 },
+  );
+  assert.ok(limited.includes("固定引用不可用。"));
+});
+
+test("id prefix applies to DOM ids while data-block-id keeps the raw id", () => {
+  const html = renderKdocHtml([paragraph(text("x"))], {
+    idPrefix: "preview-block-",
+  });
+  assert.ok(html.includes('id="preview-block-p-1"'));
+  assert.ok(html.includes('data-block-id="p-1"'));
+});
+
+test("apiRef and embed use the reader-visible fallbacks everywhere", () => {
+  const html = renderKdocHtml([
+    { type: "apiRef", id: "api-1", attrs: { apiDefinitionId: "a-1" } },
+    {
+      type: "embed",
+      id: "e-1",
+      attrs: { provider: "youtube", resourceId: "abcdefghijk" },
+    },
+    {
+      type: "embed",
+      id: "e-2",
+      attrs: { provider: "vimeo", resourceId: "12345" },
+    },
+  ]);
+  assert.ok(html.includes("API 引用阅读将在 Developer Portal 阶段开放。"));
+  assert.ok(
+    html.includes('href="https://www.youtube.com/watch?v=abcdefghijk"'),
+  );
+  assert.ok(html.includes('href="https://vimeo.com/12345"'));
+  assert.ok(html.includes("在 YouTube 上查看"));
+});

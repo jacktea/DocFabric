@@ -1,3 +1,8 @@
+/* P2-T034：KDoc 内容的唯一呈现层。编辑器只保留作者 chrome（块手柄、
+   气泡、选区、缩放、占位符）；字体阶梯/块间距/引号/callout/代码/表格/
+   图片/附件全部来自共享样式，与只读预览和发布读者端同源。 */
+@import "@docfabric/kdoc-renderer/styles.css";
+
 .document-editor {
   color: #263044;
 }
@@ -76,6 +81,8 @@
 .editor-page {
   position: relative;
 }
+/* P2-T034：正文列宽与读者端 `.article-container`（820px）一致。页面
+   max-w-[924px] = 64（左侧块手柄区）+ 820（正文）+ 40（右内边距）。 */
 .editor-canvas .editor-page {
   padding-left: 64px;
 }
@@ -83,9 +90,6 @@
   position: relative;
   outline: none;
   min-height: 280px;
-  font-size: 15px;
-  line-height: 1.85;
-  overflow-wrap: anywhere;
 }
 /* Empty-document hint rendered inside the first paragraph: zero-height float
    keeps the text from shifting the moment real content appears. */
@@ -100,174 +104,12 @@
 .tiptap[contenteditable="false"] .block-handle {
   display: none;
 }
-.tiptap > * {
-  margin: 0 0 18px;
-}
-.tiptap h1,
-.tiptap h2,
-.tiptap h3,
-.tiptap h4 {
-  font-weight: 650;
-  margin-top: 24px;
-  line-height: 1.5;
-}
-.tiptap h1 {
-  font-size: 28px;
-}
-.tiptap h2 {
-  font-size: 21px;
-}
-.tiptap h3 {
-  font-size: 18px;
-}
-.tiptap ul {
-  list-style: disc;
-  padding-left: 24px;
-}
-.tiptap ol {
-  list-style: decimal;
-  padding-left: 24px;
-}
-/* P2-T019: task lists are visually distinct from bullet lists — no disc
-   marker; each item renders its own checkbox (TaskItemNodeView <input>).
-   The checkbox is outside the caret path (stopEvent + contenteditable=false)
-   and disabled in read-only views. */
-.tiptap ul[data-node="taskList"] {
-  list-style: none;
-  padding-left: 8px;
-}
-.tiptap li[data-node="taskItem"] {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 1px 0;
-}
-.tiptap li[data-node="taskItem"] > input[type="checkbox"] {
-  flex: 0 0 auto;
-  width: 15px;
-  height: 15px;
-  margin: 7px 0 0;
-  accent-color: #5540d9;
-  cursor: pointer;
-}
-.tiptap li[data-node="taskItem"] > .task-item-body {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.tiptap li[data-node="taskItem"][data-checked="true"] > .task-item-body {
-  opacity: 0.55;
-}
-.tiptap[contenteditable="false"]
-  li[data-node="taskItem"]
-  > input[type="checkbox"] {
-  pointer-events: none;
-  cursor: default;
-}
-/* P2-T020: quotes and callouts no longer share one rule. The blockquote keeps
-   the original violet quote style; the callout renders one of the four KDoc
-   kinds (the exact schema enum info/tip/warning/danger) with its own left
-   border, tinted background and icon. Icons reuse the Material Symbols paths
-   already shipped in components/common/Icon.tsx as inline data-URI CSS masks:
-   no external resource, no image element, so read-only previews render them
-   unchanged. Every rule scopes `.tiptap`, so the snippet body preview
-   (SnippetBodyPreview) inherits the identical rendering; it only tightens
-   margins below. Switching kind is a data-kind attribute update, so the new
-   variables and icon apply immediately without reselecting or reloading. */
-.tiptap blockquote {
-  border-left: 3px solid #bcb1ed;
-  background: #f5f3ff;
-  padding: 14px 18px;
-  border-radius: 5px;
-}
-.tiptap aside {
-  position: relative;
-  padding: 12px 18px 12px 44px;
-  border-left: 3px solid var(--callout-accent);
-  background: var(--callout-bg);
-  border-radius: 5px;
-}
-.tiptap aside::before {
-  content: "";
-  position: absolute;
-  left: 15px;
-  top: 15px;
-  width: 17px;
-  height: 17px;
-  background-color: var(--callout-accent);
-  -webkit-mask: var(--callout-icon) center / contain no-repeat;
-  mask: var(--callout-icon) center / contain no-repeat;
-}
-.tiptap aside[data-kind="info"] {
-  --callout-accent: #2563eb;
-  --callout-bg: #eff6ff;
-  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z'/%3E%3C/svg%3E");
-}
-.tiptap aside[data-kind="tip"] {
-  --callout-accent: #059669;
-  --callout-bg: #ecfdf5;
-  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z'/%3E%3C/svg%3E");
-}
-.tiptap aside[data-kind="warning"] {
-  --callout-accent: #d97706;
-  --callout-bg: #fffbeb;
-  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z'/%3E%3C/svg%3E");
-}
-.tiptap aside[data-kind="danger"] {
-  --callout-accent: #dc2626;
-  --callout-bg: #fef2f2;
-  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z'/%3E%3C/svg%3E");
-}
-.tiptap pre {
-  background: #142033;
-  color: #e2e8f0;
-  border-radius: 7px;
-  padding: 16px;
-  font-size: 12px;
-  overflow: auto;
-}
-.tiptap code {
-  font-family: ui-monospace, monospace;
-}
-.tiptap p code {
-  background: #eeecf8;
-  padding: 2px 4px;
-}
-.tiptap table {
-  border-collapse: collapse;
-  width: 100%;
-  table-layout: fixed;
-}
-.tiptap td,
-.tiptap th {
-  border: 1px solid #d8dbe7;
-  padding: 8px;
-  vertical-align: top;
-  min-width: 70px;
-}
-.tiptap th {
-  background: #f5f3ff;
-  /* 浏览器 UA 对 th 默认 text-align:center。KDoc 的左对齐 = 不写
-     text-align（缺省省略），若 th 保留 UA 居中，"居左"就会看起来无效；
-     这里把表头默认拉回左对齐，块级显式 align 的 inline style 仍优先。 */
-  text-align: left;
-}
-.tiptap a {
-  color: #5945d4;
-  text-decoration: underline;
-}
-.tiptap .reference-block {
-  border: 1px solid #dad4ef;
-  background: #f8f7fd;
-  padding: 12px;
-  border-radius: 6px;
-  font-size: 12px;
-}
 /* P2-T017: inline real-image display inside the image reference block. The
    node stays an atom in a contenteditable=false wrapper; only Blob URLs from
    the shared preview store reach <img src> (endpoint URLs cannot carry the
    Authorization header). Unreachable assets render honest placeholders. */
 .tiptap .image-block {
-  padding: 6px 0;
+  padding: 0;
   position: relative;
   background: transparent;
   border: none;
@@ -285,14 +127,12 @@
   display: inline-block;
   vertical-align: top;
   max-width: 100%;
-  text-align: center;
   box-sizing: border-box;
 }
 .tiptap .image-block .image-wrapper {
   position: relative;
   display: inline-block;
   max-width: 100%;
-  line-height: 0;
   vertical-align: top;
   border-radius: 4px;
   box-sizing: border-box;
@@ -301,8 +141,6 @@
   display: block;
   max-width: 100%;
   height: auto;
-  border-radius: 4px;
-  background: #fff;
   cursor: pointer;
 }
 .tiptap .image-block .image-block-placeholder {
@@ -374,12 +212,10 @@
   justify-content: center;
   align-items: center;
   width: 100%;
-  margin-top: 6px;
+  margin-top: 0.5rem;
   min-height: 20px;
 }
 .tiptap .image-block .image-caption-text {
-  font-size: 12px;
-  color: #64748b;
   text-align: center;
   cursor: pointer;
   padding: 2px 8px;
@@ -787,25 +623,12 @@
   }
 }
 
-/* P2-T010 Snippet read-only body preview (management Inspector, revision history).
-   P2-T020: the four callout kinds render here identically to the editor — the
-   kind rules above scope `.tiptap`, so only the margins are tightened. */
+/* P2-T010 Snippet read-only body preview (management Inspector, revision
+   history). P2-T034：内容排版与编辑器/读者同源（共享 `.kdoc-body`），
+   这里只清掉内嵌画布的最小高度与内边距。 */
 .snippet-body-preview .tiptap {
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: #263044;
   padding: 0;
   min-height: 0;
-}
-.snippet-body-preview .tiptap aside {
-  margin: 0 0 8px;
-}
-.snippet-body-preview .tiptap p {
-  margin: 0 0 6px;
-}
-.snippet-body-preview .tiptap pre {
-  font-size: 11px;
-  padding: 10px 12px;
 }
 
 /* P2-T025 editor-direct image upload cards (editor-level overlay, never
@@ -931,51 +754,31 @@
 }
 
 /* P2-T026 attachment file card (air-editor AttachmentWrapper capability on
-   the self-built component stack; metadata resolved at runtime). */
+   the self-built component stack; metadata resolved at runtime).
+   P2-T034：卡片主体复用共享 `.kdoc-attachment`（名称 + mediaType），这里
+   只保留选中态与作者操作按钮。 */
 .attachment-block {
-  padding: 4px 0;
+  padding: 0;
 }
 .attachment-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #f8fafc;
   max-width: 560px;
 }
 .attachment-block-selected .attachment-card {
   border-color: #818cf8;
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.18);
 }
-.attachment-icon {
-  font-size: 26px;
-  color: #6366f1;
-}
-.attachment-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
 .attachment-name {
-  font-weight: 600;
-  font-size: 13px;
-  color: #1e293b;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.attachment-meta {
-  font-size: 11px;
-  color: #64748b;
 }
 .attachment-actions {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.tiptap[contenteditable="false"] .attachment-actions {
+  display: none;
 }
 .attachment-action {
   border: 1px solid #cbd5e1;

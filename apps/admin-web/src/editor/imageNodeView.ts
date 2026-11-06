@@ -79,7 +79,7 @@ export class ImageNodeView {
     this.getPos = props.getPos;
     this.ref = ref;
     this.dom = document.createElement("div");
-    this.dom.className = "reference-block image-block";
+    this.dom.className = "reference-block image-block kdoc-image";
     this.dom.setAttribute("contenteditable", "false");
     // 块身份与旧 renderHTML 一致：浮动层与自动化脚本按 data-block-id 定位。
     if (typeof this.node.attrs.id === "string")
@@ -233,7 +233,7 @@ export class ImageNodeView {
       }, 0);
     } else if (altText) {
       const span = document.createElement("span");
-      span.className = "image-caption-text";
+      span.className = "image-caption-text kdoc-image-caption";
       span.textContent = altText;
       span.title = "点击编辑描述";
       span.addEventListener("click", (e) => {
@@ -250,7 +250,8 @@ export class ImageNodeView {
     ) {
       // 选中态且未设置描述时，展示轻量占位，方便直接点击编辑
       const span = document.createElement("span");
-      span.className = "image-caption-text image-caption-placeholder";
+      span.className =
+        "image-caption-text image-caption-placeholder kdoc-image-caption";
       span.textContent = "添加图片描述";
       span.title = "点击编辑描述";
       span.addEventListener("click", (e) => {
@@ -447,7 +448,7 @@ export class ImageNodeView {
       // 加载态由 data-image-display=loading 的占位先行呈现）。
       img.loading = "lazy";
       img.decoding = "async";
-      img.className = "image-block-img";
+      img.className = "image-block-img kdoc-image-img";
       img.setAttribute("data-image-display-state", "image");
       img.setAttribute("data-image-alt-source", state.altSource ?? "default");
       // 字节解码失败（如损坏字节）回退占位，绝不渲染破图。
@@ -523,12 +524,13 @@ export class ImageNodeView {
     placeholder.className = "image-block-placeholder";
     placeholder.setAttribute("data-image-display-state", state.reason);
     placeholder.setAttribute("role", "img");
-    placeholder.setAttribute(
-      "aria-label",
-      `图片无法显示：${reasonCopy[state.reason]}`,
-    );
-    placeholder.textContent = `图片无法显示：${reasonCopy[state.reason]}`;
-    if (state.reason !== "non-image") {
+    // 只读预览与读者端使用同一句降级文案；编辑态保留可点击重试的诊断原因。
+    const message = this.view.editable
+      ? `图片无法显示：${reasonCopy[state.reason]}`
+      : "此图片引用不可用。";
+    placeholder.setAttribute("aria-label", message);
+    placeholder.textContent = message;
+    if (this.view.editable && state.reason !== "non-image") {
       placeholder.title = "点击重试";
       placeholder.addEventListener("click", () => void this.resolve());
     }

@@ -175,27 +175,42 @@ test("Callout: unknown and missing kinds stay KDoc schema errors (no new enum)",
   );
 });
 
-test("Callout: editor.css styles all four kinds offline and the quote style stands alone", () => {
-  const css = fs.readFileSync(
+test("Callout: shared stylesheet covers all four kinds and the quote stands alone", () => {
+  // P2-T034：callout/引用样式从 editor.css 收敛到共享渲染包；编辑器只
+  // 保留 @import。四端（编辑/修订/预览/读者）读同一份规则。
+  const editorCss = fs.readFileSync(
     new URL("../components/editor/editor.css", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    editorCss,
+    /@import "@docfabric\/kdoc-renderer\/styles\.css";/,
+    "editor.css must import the canonical content stylesheet",
+  );
+  const css = fs.readFileSync(
+    new URL(
+      "../../../../packages/kdoc-renderer/src/styles.css",
+      import.meta.url,
+    ),
     "utf8",
   );
   for (const kind of kinds)
     assert.match(
       css,
-      new RegExp(`\\.tiptap aside\\[data-kind="${kind}"\\]`),
+      new RegExp(`\\.kdoc-body \\.kdoc-callout\\[data-kind="${kind}"\\]`),
       `the ${kind} kind must have its own visual block`,
     );
   // 根因钉扎：引用与提示不再共享同一条规则。
-  assert.doesNotMatch(css, /\.tiptap blockquote,\s*\n?\.tiptap aside/);
-  assert.match(css, /\.tiptap blockquote \{/);
+  assert.doesNotMatch(css, /\.kdoc-blockquote,\s*\n?\.kdoc-callout/);
+  assert.match(css, /\.kdoc-body \.kdoc-blockquote \{/);
   // 图标为离线 data-URI CSS mask：四套各一，无任何外部 URL、无 <img>。
-  const icons = css.match(/--callout-icon: url\("data:image\/svg\+xml,/g) ?? [];
+  const icons =
+    css.match(/--kdoc-callout-icon: url\("data:image\/svg\+xml,/g) ?? [];
   assert.equal(icons.length, 4, "each kind declares its own offline SVG mask");
-  const iconLines = (css.match(/--callout-icon:[^\n]*/g) ?? []).join("\n");
+  const iconLines = (css.match(/--kdoc-callout-icon:[^\n]*/g) ?? []).join("\n");
   // 只允许 data: URI（xmlns="http://…" 是 XML 命名空间标识符，不产生网络请求）。
   assert.doesNotMatch(iconLines, /url\("https?:/, "no external icon resource");
-  assert.match(css, /mask: var\(--callout-icon\)/);
-  // 复用内容预览共享同一 .tiptap 作用域，仅收紧 margin。
-  assert.match(css, /\.snippet-body-preview \.tiptap aside/);
+  assert.match(css, /mask: var\(--kdoc-callout-icon\)/);
+  // 样式作用域只有一个：.kdoc-body（编辑器根节点同时带 .tiptap 与 .kdoc-body）。
+  assert.match(css, /^\.kdoc-body \{/m);
 });

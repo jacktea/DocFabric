@@ -1,11 +1,4 @@
-import React, {
-  useState,
-  useEffect,
-  useCallback,
-  useMemo,
-  useRef,
-  Fragment,
-} from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type {
   EditorService,
   EditorSnapshot,
@@ -32,26 +25,18 @@ import {
   parseReviewViewParam,
   type ReviewViewMode,
 } from "./revisionFullText.ts";
-import { assetPreviews } from "../assets/assetPreview.ts";
-import { borderCss } from "../../editor/border.ts";
-import {
-  cssRgba,
-  highlightColor,
-  isContractColor,
-  isContractOpacity,
-} from "../../editor/color.ts";
-import { isResolvedColwidth } from "../../editor/tableDisplay.ts";
-import {
-  resolveImageDisplay,
-  createImageDisplayRecord,
-  type ImageDisplayState,
-  type ImageDisplayContext,
-} from "../../editor/imageDisplay.ts";
 import {
   FixtureAssetService,
   HttpAssetService,
   type AssetService,
 } from "../../services/assetService.ts";
+import {
+  FixtureSnippetService,
+  HttpSnippetService,
+  type SnippetService,
+} from "../../services/snippetService.ts";
+import type { KDocNode } from "@docfabric/kdoc-renderer";
+import { prepareKdocPreview } from "../../editor/kdocPreview.ts";
 import "./editor.css";
 
 export interface RevisionReviewProps {
@@ -122,6 +107,15 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       coreHeaders(connection),
     );
   }, [customAssetService, demo, connection]);
+  // P2-T034：全文中的 snippetRef 需要按精确修订展开；与编辑器的片段
+  // 预览共用同一解析上下文。
+  const snippetService = useMemo<SnippetService>(() => {
+    if (demo && connection === null) return new FixtureSnippetService();
+    return new HttpSnippetService(
+      coreBaseUrl(connection),
+      coreHeaders(connection),
+    );
+  }, [demo, connection]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -267,6 +261,51 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   // P2-T022: the full-text canvas maps over exactly the immutable target
   // revision's own KDoc body blocks through the shared read-only pipeline.
   const fullBlocks = useMemo(() => fullTextBlockVMs(targetRev), [targetRev]);
+
+  // P2-T034: the full-text view renders through the shared KDoc presentation
+  // layer. All references are resolved up front (Blob URLs, pinned snippet
+  // revisions, target document titles); the effect releases them on change.
+  const [fullPreview, setFullPreview] = useState<{
+    html: string;
+    release: () => void;
+  } | null>(null);
+  const [fullPreviewError, setFullPreviewError] = useState("");
+  useEffect(() => {
+    if (!targetRev) {
+      setFullPreview(null);
+      setFullPreviewError("");
+      return;
+    }
+    let canceled = false;
+    let release: (() => void) | null = null;
+    // 切换修订时先清空旧正文，避免异步解析期间继续显示上一修订的全文。
+    setFullPreview(null);
+    setFullPreviewError("");
+    prepareKdocPreview(targetRev.body.content as KDocNode[], {
+      locale,
+      assetService,
+      editorService: service,
+      snippetService,
+    })
+      .then((prepared) => {
+        if (canceled) {
+          prepared.release();
+          return;
+        }
+        release = prepared.release;
+        setFullPreview(prepared);
+      })
+      .catch((err: unknown) => {
+        if (!canceled)
+          setFullPreviewError(
+            err instanceof Error ? err.message : "全文预览准备失败",
+          );
+      });
+    return () => {
+      canceled = true;
+      release?.();
+    };
+  }, [targetRev, locale, assetService, service, snippetService]);
 
   const contextCollectionName = useMemo(() => {
     if (!snapshot) return null;
@@ -816,7 +855,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                     该修订没有内容块。
                   </div>
                 ) : (
-                  <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-8 sm:p-12 space-y-6">
+                  <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-8 sm:p-12">
                     {/* Document Header matching normal editor appearance (Screenshot 4) */}
                     <div className="space-y-3">
                       <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
@@ -831,18 +870,28 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                       <div className="border-b border-slate-200 mt-4" />
                     </div>
 
-                    {/* Continuous readable rich-text canvas without card borders or tags */}
-                    <div className="tiptap select-text">
-                      {fullBlocks.map((vm) => (
-                        <div
-                          key={vm.key}
-                          data-testid={`full-block-${vm.key}`}
-                          data-block-id={vm.key}
-                          className="my-3"
+                    {/* Continuous readable canvas: same shared renderer as the
+                        editor, site preview and published reader. The gap
+                        lives on the wrapper so `.kdoc-body` itself has the
+                        same zero margin as the editor's ProseMirror root. */}
+                    <div className="mt-8">
+                      {fullPreviewError ? (
+                        <p
+                          role="alert"
+                          className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-md p-3"
                         >
-                          {renderFullBlockRichNode(vm.block, assetService)}
-                        </div>
-                      ))}
+                          全文预览准备失败：{fullPreviewError}
+                        </p>
+                      ) : fullPreview ? (
+                        <div
+                          className="kdoc-body select-text"
+                          dangerouslySetInnerHTML={{ __html: fullPreview.html }}
+                        />
+                      ) : (
+                        <p role="status" className="text-sm text-slate-500">
+                          正在准备全文…
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1235,551 +1284,6 @@ function renderDiffBlockContent(
     return <div className="font-sans whitespace-pre-wrap">{rawJson}</div>;
   } catch {
     return <div className="font-sans whitespace-pre-wrap">{rawJson}</div>;
-  }
-}
-
-function renderInlineContent(node: unknown, idx?: number): React.ReactNode {
-  if (!node || typeof node !== "object") return null;
-  const n = node as {
-    type?: string;
-    text?: string;
-    marks?: Array<{ type: string; attrs?: Record<string, unknown> }>;
-    attrs?: Record<string, unknown>;
-  };
-
-  if (n.type === "hardBreak") {
-    return <br key={idx} />;
-  }
-
-  if (n.type === "mention") {
-    return (
-      <span key={idx} className="mention font-medium text-indigo-600">
-        @{String(n.attrs?.userId ?? "")}
-      </span>
-    );
-  }
-
-  let text: React.ReactNode = n.text ?? "";
-  if (n.marks && Array.isArray(n.marks)) {
-    for (const mark of n.marks) {
-      if (mark.type === "bold") {
-        text = <strong>{text}</strong>;
-      } else if (mark.type === "italic") {
-        text = <em>{text}</em>;
-      } else if (mark.type === "underline") {
-        text = <u>{text}</u>;
-      } else if (mark.type === "strike") {
-        text = <s>{text}</s>;
-      } else if (mark.type === "code") {
-        text = (
-          <code className="rounded bg-slate-100 text-slate-800 px-1 py-0.5 text-[13px] font-mono border border-slate-200/60">
-            {text}
-          </code>
-        );
-      } else if (mark.type === "highlight") {
-        // P2-T033：文字背景颜色/透明度；无 attrs 走默认黄色。
-        const attrs = mark.attrs ?? {};
-        const color = isContractColor(attrs.color)
-          ? attrs.color
-          : highlightColor;
-        const opacity = isContractOpacity(attrs.opacity) ? attrs.opacity : 100;
-        text = (
-          <mark
-            className="px-0.5 rounded"
-            style={{
-              backgroundColor: cssRgba(color, opacity),
-            }}
-          >
-            {text}
-          </mark>
-        );
-      } else if (mark.type === "textStyle") {
-        const attrs = mark.attrs ?? {};
-        const style: { color?: string; fontSize?: string } = {};
-        if (isContractColor(attrs.color)) style.color = attrs.color;
-        if (
-          typeof attrs.fontSize === "number" &&
-          Number.isInteger(attrs.fontSize) &&
-          attrs.fontSize >= 10 &&
-          attrs.fontSize <= 72
-        )
-          style.fontSize = `${attrs.fontSize}px`;
-        if (Object.keys(style).length) text = <span style={style}>{text}</span>;
-      } else if (mark.type === "link" && typeof mark.attrs?.href === "string") {
-        text = (
-          <a
-            href={mark.attrs.href}
-            target="_blank"
-            rel="noreferrer"
-            className="text-indigo-600 underline hover:text-indigo-800"
-          >
-            {text}
-          </a>
-        );
-      }
-    }
-  }
-  return <Fragment key={idx}>{text}</Fragment>;
-}
-
-const reasonCopy: Record<string, string> = {
-  unavailable: "素材不存在或不可见（可能已归档或删除）",
-  denied: "图片需要登录或当前账号无访问权限（401/403）",
-  failed: "图片加载失败",
-  "non-image": "该素材不是可显示的图片类型",
-};
-
-interface ReviewImageBlockProps {
-  assetService: AssetService;
-  assetId: string;
-  altText?: string;
-  blockId?: string;
-}
-
-const ReviewImageBlock: React.FC<ReviewImageBlockProps> = ({
-  assetService,
-  assetId,
-  altText,
-  blockId,
-}) => {
-  const [displayState, setDisplayState] = useState<ImageDisplayState>({
-    kind: "loading",
-  });
-  const dummyRecord = useMemo(() => createImageDisplayRecord(), []);
-  const acquiredKeyRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    let canceled = false;
-    setDisplayState({ kind: "loading" });
-
-    if (acquiredKeyRef.current) {
-      assetPreviews.release(acquiredKeyRef.current);
-      acquiredKeyRef.current = null;
-    }
-
-    const context: ImageDisplayContext = {
-      assetService,
-      record: dummyRecord,
-    };
-
-    resolveImageDisplay(context, assetId, altText, blockId || null).then(
-      (state) => {
-        if (canceled) {
-          if (state.kind === "image") {
-            assetPreviews.release(`${assetId}:${state.version}`);
-          }
-          return;
-        }
-        if (state.kind === "image") {
-          acquiredKeyRef.current = `${assetId}:${state.version}`;
-        }
-        setDisplayState(state);
-      },
-    );
-
-    return () => {
-      canceled = true;
-      if (acquiredKeyRef.current) {
-        assetPreviews.release(acquiredKeyRef.current);
-        acquiredKeyRef.current = null;
-      }
-    };
-  }, [assetService, assetId, altText, blockId, dummyRecord]);
-
-  return (
-    <div
-      data-block-id={blockId}
-      className="reference-block image-block my-4 p-3 bg-slate-50/50 rounded-lg border border-slate-200/80"
-    >
-      <div className="image-block-meta flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mb-2">
-        <span className="font-semibold text-slate-700">
-          图片素材 · {assetId}
-        </span>
-        {displayState.kind === "image" && (
-          <span className="text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded text-[11px] font-medium border border-indigo-100">
-            v{displayState.version}
-          </span>
-        )}
-        <span className="text-slate-400">|</span>
-        <span className="text-slate-500 text-[11px]">
-          {altText !== undefined
-            ? altText === ""
-              ? "AltText 显式空（装饰图片）"
-              : `Alt: "${altText}"`
-            : "AltText 继承素材默认"}
-        </span>
-      </div>
-
-      <div className="image-block-body">
-        {displayState.kind === "loading" && (
-          <div
-            role="status"
-            className="flex items-center gap-2 p-3 bg-white rounded border border-slate-200 text-xs text-slate-500"
-          >
-            <span className="w-2 h-2 rounded-full bg-indigo-600 animate-ping" />
-            正在读取图片素材…
-          </div>
-        )}
-
-        {displayState.kind === "image" && (
-          <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-            <img
-              src={displayState.url}
-              alt={displayState.alt}
-              draggable={false}
-              className="image-block-img max-w-full max-h-[480px] object-contain block mx-auto"
-              onError={() => {
-                setDisplayState({
-                  kind: "placeholder",
-                  reason: "failed",
-                  pinned: false,
-                });
-              }}
-            />
-          </div>
-        )}
-
-        {displayState.kind === "placeholder" && (
-          <div
-            role="img"
-            aria-label={`图片无法显示：${reasonCopy[displayState.reason] || displayState.reason}`}
-            className="image-block-placeholder inline-flex items-center gap-2 px-3 py-2 bg-white border border-dashed border-slate-300 rounded text-xs text-slate-500"
-          >
-            <Icon
-              name="image_not_supported"
-              size={16}
-              className="text-slate-400"
-            />
-            <span>
-              图片无法显示：{reasonCopy[displayState.reason] || "素材不可用"}
-            </span>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
-function renderNodeChildren(
-  content: unknown,
-  assetService?: AssetService,
-): React.ReactNode {
-  if (!Array.isArray(content)) return null;
-  return content.map((child, i) => {
-    if (!child || typeof child !== "object") return null;
-    const c = child as { type?: string; content?: unknown[] };
-    if (c.type === "text" || c.type === "hardBreak" || c.type === "mention") {
-      return renderInlineContent(child, i);
-    }
-    return renderFullBlockRichNode(child, assetService, i);
-  });
-}
-
-function renderFullBlockRichNode(
-  block: unknown,
-  assetService?: AssetService,
-  keyIndex?: number,
-): React.ReactNode {
-  if (!block || typeof block !== "object") return null;
-  const b = block as {
-    type?: string;
-    attrs?: Record<string, unknown>;
-    content?: unknown[];
-    text?: string;
-  };
-  const type = b.type || "paragraph";
-  const attrs = b.attrs || {};
-
-  switch (type) {
-    case "heading": {
-      const level = Number(attrs.level) || 2;
-      const Tag =
-        level === 1 ? "h1" : level === 2 ? "h2" : level === 3 ? "h3" : "h4";
-      const classes =
-        level === 1
-          ? "text-2xl font-bold text-slate-900 mt-6 mb-3"
-          : level === 2
-            ? "text-xl font-bold text-slate-900 mt-5 mb-2.5"
-            : level === 3
-              ? "text-lg font-bold text-slate-900 mt-4 mb-2"
-              : "text-base font-bold text-slate-900 mt-3 mb-1.5";
-      return (
-        <Tag key={keyIndex} className={classes}>
-          {renderNodeChildren(b.content, assetService)}
-        </Tag>
-      );
-    }
-    case "paragraph": {
-      if (
-        typeof b.text === "string" &&
-        (!b.content || b.content.length === 0)
-      ) {
-        return (
-          <p
-            key={keyIndex}
-            className="my-2.5 leading-relaxed text-slate-800 text-[15px]"
-          >
-            {b.text}
-          </p>
-        );
-      }
-      return (
-        <p
-          key={keyIndex}
-          className="my-2.5 leading-relaxed text-slate-800 text-[15px]"
-        >
-          {renderNodeChildren(b.content, assetService)}
-        </p>
-      );
-    }
-    case "callout": {
-      const kind = (attrs.kind as string) || "info";
-      return (
-        <aside key={keyIndex} data-kind={kind} className="my-4 rounded-r-md">
-          {renderNodeChildren(b.content, assetService)}
-        </aside>
-      );
-    }
-    case "taskList": {
-      return (
-        <ul
-          key={keyIndex}
-          data-node="taskList"
-          className="my-3 space-y-1.5 pl-0 list-none"
-        >
-          {b.content?.map((item, idx) => {
-            const itm = item as {
-              attrs?: { checked?: boolean };
-              content?: unknown[];
-            };
-            const checked = Boolean(itm?.attrs?.checked);
-            return (
-              <li
-                key={idx}
-                data-node="taskItem"
-                data-checked={checked ? "true" : undefined}
-                className="flex items-center gap-2.5 py-0.5"
-              >
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled
-                  className="h-4 w-4 rounded accent-indigo-600 cursor-default shrink-0"
-                />
-                <div className="task-item-body flex-1 text-slate-800 [&_p]:my-0 [&_p]:leading-normal text-[15px]">
-                  {renderNodeChildren(itm?.content, assetService)}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      );
-    }
-    case "taskItem": {
-      const checked = Boolean(attrs.checked);
-      return (
-        <li
-          key={keyIndex}
-          data-node="taskItem"
-          data-checked={checked ? "true" : undefined}
-          className="flex items-center gap-2.5 py-0.5 list-none"
-        >
-          <input
-            type="checkbox"
-            checked={checked}
-            disabled
-            className="h-4 w-4 rounded accent-indigo-600 cursor-default shrink-0"
-          />
-          <div className="task-item-body flex-1 text-slate-800 [&_p]:my-0 [&_p]:leading-normal text-[15px]">
-            {renderNodeChildren(b.content, assetService)}
-          </div>
-        </li>
-      );
-    }
-    case "bulletList": {
-      return (
-        <ul
-          key={keyIndex}
-          className="list-disc pl-6 my-3 space-y-1.5 text-slate-800"
-        >
-          {renderNodeChildren(b.content, assetService)}
-        </ul>
-      );
-    }
-    case "orderedList": {
-      const start = Number(attrs.start) || 1;
-      return (
-        <ol
-          key={keyIndex}
-          start={start}
-          className="list-decimal pl-6 my-3 space-y-1.5 text-slate-800"
-        >
-          {renderNodeChildren(b.content, assetService)}
-        </ol>
-      );
-    }
-    case "listItem":
-    case "step": {
-      return (
-        <li key={keyIndex} className="leading-relaxed">
-          {renderNodeChildren(b.content, assetService)}
-        </li>
-      );
-    }
-    case "divider": {
-      return <hr key={keyIndex} className="my-6 border-t border-slate-200" />;
-    }
-    case "codeBlock": {
-      const lang = (attrs.language as string) || "代码";
-      const codeText = renderBlockContent(block);
-      return (
-        <div
-          key={keyIndex}
-          className="my-4 rounded-lg bg-[#0B0F19] text-slate-100 p-4 font-mono text-xs overflow-x-auto border border-slate-700"
-        >
-          <div className="flex justify-between items-center pb-2 mb-2 border-b border-slate-800 text-[11px] text-slate-400">
-            <span>代码示例</span>
-            <span className="text-emerald-400 font-medium uppercase">
-              {lang}
-            </span>
-          </div>
-          <pre className="leading-relaxed whitespace-pre font-mono">
-            <code>{codeText}</code>
-          </pre>
-        </div>
-      );
-    }
-    case "blockquote": {
-      return (
-        <blockquote
-          key={keyIndex}
-          className="border-l-4 border-indigo-300 bg-indigo-50/40 pl-4 py-2.5 my-4 text-slate-700 italic rounded-r"
-        >
-          {renderNodeChildren(b.content, assetService)}
-        </blockquote>
-      );
-    }
-    case "table": {
-      // P2-T033：表格外框与单元格 attrs 与编辑器/读者同语义呈现。
-      const tableBorder = borderCss(attrs);
-      return (
-        <div key={keyIndex} className="overflow-x-auto my-4">
-          <table
-            className="w-full border-collapse border border-slate-200 text-sm"
-            style={tableBorder ? { border: tableBorder } : undefined}
-          >
-            <tbody>
-              {b.content?.map((row, rIdx) => {
-                const r = row as { content?: unknown[] };
-                return (
-                  <tr key={rIdx} className="border-b border-slate-200">
-                    {r.content?.map((cell, cIdx) => {
-                      const c = cell as {
-                        type?: string;
-                        content?: unknown[];
-                        attrs?: Record<string, unknown>;
-                      };
-                      const Tag = c.type === "tableHeader" ? "th" : "td";
-                      const cellAttrs = c.attrs ?? {};
-                      const style: React.CSSProperties = {};
-                      const colspan = Number(cellAttrs.colspan);
-                      const rowspan = Number(cellAttrs.rowspan);
-                      const widths = isResolvedColwidth(cellAttrs.colwidth)
-                        ? cellAttrs.colwidth
-                        : null;
-                      if (widths)
-                        style.width = `${widths.reduce((sum, entry) => sum + entry, 0)}px`;
-                      if (
-                        isContractColor(cellAttrs.backgroundColor) &&
-                        cellAttrs.backgroundColor
-                      )
-                        style.backgroundColor = cssRgba(
-                          cellAttrs.backgroundColor,
-                          isContractOpacity(cellAttrs.backgroundOpacity)
-                            ? cellAttrs.backgroundOpacity
-                            : 100,
-                        );
-                      const cellBorder = borderCss(cellAttrs);
-                      if (cellBorder) style.border = cellBorder;
-                      return (
-                        <Tag
-                          key={cIdx}
-                          {...(Number.isInteger(colspan) && colspan > 1
-                            ? { colSpan: colspan }
-                            : {})}
-                          {...(Number.isInteger(rowspan) && rowspan > 1
-                            ? { rowSpan: rowspan }
-                            : {})}
-                          className={`border border-slate-200 p-2.5 ${
-                            c.type === "tableHeader"
-                              ? "bg-slate-50 font-semibold text-slate-700 text-left"
-                              : "text-slate-800"
-                          }`}
-                          style={Object.keys(style).length ? style : undefined}
-                        >
-                          {renderNodeChildren(c.content, assetService)}
-                        </Tag>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      );
-    }
-    case "image": {
-      const assetId = String(attrs.assetId || "");
-      const altText =
-        attrs.altText !== undefined ? String(attrs.altText) : undefined;
-      const bId = (block as { id?: string }).id || undefined;
-      if (assetService && assetId) {
-        return (
-          <ReviewImageBlock
-            key={keyIndex}
-            assetService={assetService}
-            assetId={assetId}
-            altText={altText}
-            blockId={bId}
-          />
-        );
-      }
-      return (
-        <div key={keyIndex} className="my-4">
-          <div className="image-block border border-dashed border-slate-300 rounded-md p-3 text-xs text-slate-500 flex items-center gap-2 bg-slate-50">
-            <Icon name="image" size={16} />
-            <span>
-              图片素材: {String(attrs.altText || attrs.assetId || "未命名素材")}
-            </span>
-          </div>
-        </div>
-      );
-    }
-    case "snippetRef": {
-      return (
-        <div
-          key={keyIndex}
-          className="my-3 p-3 bg-indigo-50/50 border border-indigo-200 rounded-md text-xs text-indigo-900 flex items-center gap-2"
-        >
-          <Icon name="widgets" size={16} className="text-indigo-600" />
-          <span>
-            复用内容: {String(attrs.snippetId)} (修订 #
-            {String(attrs.revision ?? "最新")})
-          </span>
-        </div>
-      );
-    }
-    default: {
-      return (
-        <div
-          key={keyIndex}
-          className="my-2 text-sm text-slate-800 leading-relaxed"
-        >
-          {renderBlockContent(block)}
-        </div>
-      );
-    }
   }
 }
 

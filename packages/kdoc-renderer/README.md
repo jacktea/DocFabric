@@ -1,5 +1,32 @@
 # KDoc Renderer
 
-规划中的 KDoc 正文渲染目录；后续实现遵循 [总体计划](../../PLAN.md)及正式 KDoc Contract。
+KDoc V1 的**唯一内容呈现层**。四端（编辑器只读预览、修订历史全文、站点草稿预览、发布站点读者端）共享这一套块结构、类名、降级文案与样式表；宿主只提供数据解析与主题变量。
 
-当前没有渲染实现、导出或 package 元数据。
+## 导出
+
+- `renderKdocHtml(nodes, options)`：KDoc 块数组 → 规范 HTML 字符串。调用方负责 `.kdoc-body` 容器。
+- `KdocRenderContext`：素材、附件、片段、文档引用与嵌入的解析边界。片段经 `resolveSnippet` 返回新的 context 递归展开（默认深度上限 32）。附件卡片的可见标签固定为「附件」+ mediaType：发布快照不携带素材库文件名，若 admin 显示真实文件名会造成跨端不一致；精确文件名只作为编辑器作者悬停提示。
+- `collectBlockRefs(nodes)`：收集宿主需要预解析的引用块。
+- `contract.ts`：颜色/透明度/边框/列宽/单元格底色的合同判定与 CSS 生成；admin 的 `color.ts`/`border.ts`/`tableDisplay.ts` 从这里 re-export，避免双份逻辑。
+- `styles.css`：规范样式表，作用域 `.kdoc-body`；`--kdoc-*` 变量桥接 `--reader-*`（读者主题）与 `--preview-*`（站点预览主题），编辑器使用默认值。
+
+## 安全边界
+
+- 所有文本与属性值转义；不输出原始 HTML。
+- 链接只允许 `http(s)://`、`mailto:`、`#anchor`；非法值渲染为纯文本。
+- mention 只渲染 `@` 中性标记，不暴露 `userId`。
+- 图片/附件 URL 由宿主解析（发布快照 digest、预览 data URL、编辑器 Blob URL），渲染器不拼存储端点。
+
+## 结构契约
+
+块级类名：`kdoc-p`、`kdoc-heading`/`kdoc-h1..6`、`kdoc-blockquote`、`kdoc-code`、`kdoc-list`/`kdoc-list-item`、`kdoc-tasklist`/`kdoc-task`、`kdoc-steps`/`kdoc-step`、`kdoc-image`、`kdoc-attachment`、`kdoc-table-scroll`/`kdoc-table`/`kdoc-th`/`kdoc-td`、`kdoc-callout`、`kdoc-tabs`/`kdoc-tab`、`kdoc-details`、`kdoc-snippet`、`kdoc-ref-card`、`kdoc-missing`。
+
+编辑器（Tiptap）保留编校能力，但 `renderHTML`/NodeView 输出同一组类名；只读预览与读者端像素一致，编辑态只额外显示作者 chrome（块手柄、气泡、选区、缩放）。
+
+## 命令
+
+```bash
+pnpm --dir packages/kdoc-renderer lint
+pnpm --dir packages/kdoc-renderer test
+pnpm --dir packages/kdoc-renderer build
+```

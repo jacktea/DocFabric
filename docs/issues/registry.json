@@ -175,6 +175,13 @@
       "path": "phase-2/README.md#p2-e09"
     },
     {
+      "id": "P2-E10",
+      "phase": 2,
+      "title": "Unified KDoc presentation — WYSIWYG across editor, revision, preview and reader (2026-11-06 user request)",
+      "issue_ids": ["P2-T034"],
+      "path": "phase-2/README.md#p2-e10"
+    },
+    {
       "id": "P3-E01",
       "phase": 3,
       "title": "Site Configuration & Resolution",
@@ -1111,6 +1118,18 @@
       "owner": "ZCode (deepseek-v4.1-flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T033.md"
+    },
+    {
+      "id": "P2-T034",
+      "phase": 2,
+      "epic": "P2-E10",
+      "title": "KDoc 四端统一渲染（所见即所得）",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": ["P2-T033", "P3-T004", "P3-T007", "P3-T010"],
+      "owner": "ZCode (deepseek-v4.1-flash)",
+      "review": "self_review_passed",
+      "path": "phase-2/P2-T034.md"
     },
     {
       "id": "P3-T001",

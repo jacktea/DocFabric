@@ -1,0 +1,105 @@
+// Resolution boundary between the shared presentation layer and each host.
+//
+// The renderer is synchronous and has no service access. Hosts resolve the
+// data they actually own (publication snapshot, preview snapshot, live Asset
+// service, revision history) and hand the renderer plain values. Every host
+// therefore renders the same DOM for the same KDoc + resolution inputs.
+
+import type { KDocNode } from "./types.ts";
+
+export interface KdocImageResolution {
+  /** URL the host is allowed to display (digest URL, data URL or Blob URL). */
+  src: string;
+  /** Effective asset default alt text (KDoc altText still overrides it). */
+  alt: string;
+}
+
+export interface KdocAttachmentResolution {
+  /** Download URL the host is allowed to expose. */
+  href: string;
+  /**
+   * Media type shown as the card's secondary line. The visible card label is
+   * always "附件": publication manifests carry no file name, so showing one in
+   * admin surfaces would break cross-surface consistency. Authors still see
+   * the exact name in the editor's hover title.
+   */
+  mediaType?: string;
+}
+
+export interface KdocSnippetResolution {
+  /** Exact pinned revision body. */
+  content: KDocNode[];
+  /** Resolutions for the snippet's own bindings (nested snippet refs). */
+  context: KdocRenderContext;
+}
+
+export interface KdocDocumentResolution {
+  href: string;
+  title: string;
+}
+
+export interface KdocEmbedResolution {
+  href: string;
+}
+
+export interface KdocRenderContext {
+  resolveImage?(
+    blockId: string,
+    attrs: Record<string, unknown>,
+  ): KdocImageResolution | null;
+  resolveAttachment?(
+    blockId: string,
+    attrs: Record<string, unknown>,
+  ): KdocAttachmentResolution | null;
+  resolveSnippet?(
+    blockId: string,
+    attrs: Record<string, unknown>,
+  ): KdocSnippetResolution | null;
+  resolveDocument?(
+    blockId: string,
+    attrs: Record<string, unknown>,
+  ): KdocDocumentResolution | null;
+  resolveEmbed?(attrs: Record<string, unknown>): KdocEmbedResolution | null;
+}
+
+export interface KdocRenderOptions {
+  context?: KdocRenderContext;
+  /** Prefix for emitted DOM ids (the preview uses "preview-block-"). */
+  idPrefix?: string;
+  /** Emit id attributes on blocks; default true. */
+  emitIds?: boolean;
+  /** Maximum nested snippet expansion depth; default 32. */
+  maxSnippetDepth?: number;
+}
+
+/** The reference blocks a host may need to resolve before rendering. */
+export interface KdocBlockRefs {
+  images: KDocNode[];
+  attachments: KDocNode[];
+  snippets: KDocNode[];
+  documents: KDocNode[];
+  embeds: KDocNode[];
+}
+
+/** Collect reference leaves reachable through nested content (not snippets). */
+export function collectBlockRefs(nodes: KDocNode[]): KdocBlockRefs {
+  const refs: KdocBlockRefs = {
+    images: [],
+    attachments: [],
+    snippets: [],
+    documents: [],
+    embeds: [],
+  };
+  const walk = (list: KDocNode[]) => {
+    for (const node of list) {
+      if (node.type === "image") refs.images.push(node);
+      else if (node.type === "attachment") refs.attachments.push(node);
+      else if (node.type === "snippetRef") refs.snippets.push(node);
+      else if (node.type === "documentRef") refs.documents.push(node);
+      else if (node.type === "embed") refs.embeds.push(node);
+      if (node.content?.length) walk(node.content);
+    }
+  };
+  walk(nodes);
+  return refs;
+}

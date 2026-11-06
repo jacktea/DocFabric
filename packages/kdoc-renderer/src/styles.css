@@ -1,0 +1,651 @@
+/* Canonical KDoc content presentation.
+ *
+ * Scope: every rule is rooted at `.kdoc-body`. The editor adds that class to
+ * the ProseMirror root; the revision view, site preview and published reader
+ * wrap the shared HTML in it. Hosts may override the `--kdoc-*` variables
+ * (theme), but never the block rules below — that is what keeps the same
+ * document looking the same at every entry point.
+ */
+
+.kdoc-body {
+  /* Theme bridge: the published reader supplies --reader-*, the admin site
+   * preview supplies --preview-*; the editor falls back to the defaults. */
+  --kdoc-font: var(
+    --reader-font,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    "Noto Sans SC",
+    "PingFang SC",
+    sans-serif
+  );
+  --kdoc-mono: var(
+    --reader-mono,
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace
+  );
+  --kdoc-text: var(--reader-text, var(--preview-text, #263044));
+  --kdoc-muted: var(--reader-muted, var(--preview-muted, #64748b));
+  --kdoc-border: var(--reader-border, var(--preview-border, #d8dbe7));
+  --kdoc-container: var(--reader-container, var(--preview-container, #f5f3ff));
+  --kdoc-page: var(--reader-page, var(--preview-page, #ffffff));
+  --kdoc-brand: var(--reader-brand, var(--preview-link, #5540d9));
+  --kdoc-link: var(--reader-link, var(--preview-link, #5945d4));
+  --kdoc-inline-bg: #eeecf8;
+  --kdoc-inline-border: #dcd7f0;
+  --kdoc-code-bg: #142033;
+  --kdoc-code-bar: #1c2a44;
+  --kdoc-code-text: #e2e8f0;
+  --kdoc-code-muted: #94a3b8;
+  --kdoc-quote-border: #bcb1ed;
+  --kdoc-quote-bg: #f5f3ff;
+  --kdoc-callout-info-accent: #2563eb;
+  --kdoc-callout-info-bg: #eff6ff;
+  --kdoc-callout-tip-accent: #059669;
+  --kdoc-callout-tip-bg: #ecfdf5;
+  --kdoc-callout-warning-accent: var(--reader-warn-border, #d97706);
+  --kdoc-callout-warning-bg: var(--reader-warn-bg, #fffbeb);
+  --kdoc-callout-danger-accent: #dc2626;
+  --kdoc-callout-danger-bg: #fef2f2;
+
+  font-family: var(--kdoc-font);
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--kdoc-text);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------- typography */
+
+.kdoc-body .kdoc-p {
+  margin: 0 0 1.1rem;
+}
+
+.kdoc-body .kdoc-heading {
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--kdoc-text);
+  scroll-margin-top: 4.5rem;
+}
+
+.kdoc-body .kdoc-h1 {
+  font-size: 1.6rem;
+  margin: 1.75rem 0 0.85rem;
+}
+
+.kdoc-body .kdoc-h2 {
+  font-size: 1.375rem;
+  margin: 1.6rem 0 0.75rem;
+}
+
+.kdoc-body .kdoc-h3 {
+  font-size: 1.125rem;
+  margin: 1.4rem 0 0.6rem;
+}
+
+.kdoc-body .kdoc-h4,
+.kdoc-body .kdoc-h5,
+.kdoc-body .kdoc-h6 {
+  font-size: 1rem;
+  margin: 1.2rem 0 0.5rem;
+}
+
+.kdoc-body strong {
+  font-weight: 650;
+}
+
+.kdoc-body .kdoc-link {
+  color: var(--kdoc-link);
+  text-decoration: underline;
+}
+
+.kdoc-body .kdoc-link:hover {
+  text-decoration: underline;
+}
+
+.kdoc-body .kdoc-inline-code {
+  font-family: var(--kdoc-mono);
+  font-size: 0.875em;
+  background: var(--kdoc-inline-bg);
+  border: 1px solid var(--kdoc-inline-border);
+  border-radius: 4px;
+  padding: 0.08em 0.3em;
+}
+
+.kdoc-body .kdoc-mark {
+  background: #fef08a;
+  border-radius: 2px;
+  padding: 0 0.1em;
+}
+
+.kdoc-body .kdoc-mention {
+  display: inline-block;
+  border: 1px solid var(--kdoc-border);
+  border-radius: 9999px;
+  padding: 0 0.4rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--kdoc-muted);
+}
+
+/* ---------------------------------------------------------------- quotes */
+
+.kdoc-body .kdoc-blockquote {
+  border-left: 3px solid var(--kdoc-quote-border);
+  background: var(--kdoc-quote-bg);
+  border-radius: 5px;
+  padding: 14px 18px;
+  margin: 1.1rem 0;
+}
+
+.kdoc-body .kdoc-blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* --------------------------------------------------------------- callouts */
+
+.kdoc-body .kdoc-callout {
+  --kdoc-callout-accent: var(--kdoc-callout-info-accent);
+  --kdoc-callout-bg: var(--kdoc-callout-info-bg);
+  --kdoc-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z'/%3E%3C/svg%3E");
+  border-left: 4px solid var(--kdoc-callout-accent);
+  background: var(--kdoc-callout-bg);
+  border-radius: 0 6px 6px 0;
+  padding: 0.9rem 1.1rem;
+  margin: 1.25rem 0;
+}
+
+.kdoc-body .kdoc-callout[data-kind="info"] {
+  --kdoc-callout-accent: var(--kdoc-callout-info-accent);
+  --kdoc-callout-bg: var(--kdoc-callout-info-bg);
+}
+
+.kdoc-body .kdoc-callout[data-kind="tip"] {
+  --kdoc-callout-accent: var(--kdoc-callout-tip-accent);
+  --kdoc-callout-bg: var(--kdoc-callout-tip-bg);
+  --kdoc-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z'/%3E%3C/svg%3E");
+}
+
+.kdoc-body .kdoc-callout[data-kind="warning"] {
+  --kdoc-callout-accent: var(--kdoc-callout-warning-accent);
+  --kdoc-callout-bg: var(--kdoc-callout-warning-bg);
+  --kdoc-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z'/%3E%3C/svg%3E");
+}
+
+.kdoc-body .kdoc-callout[data-kind="danger"] {
+  --kdoc-callout-accent: var(--kdoc-callout-danger-accent);
+  --kdoc-callout-bg: var(--kdoc-callout-danger-bg);
+  --kdoc-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z'/%3E%3C/svg%3E");
+}
+
+.kdoc-body .kdoc-callout-title {
+  position: relative;
+  padding-left: 24px;
+  margin-bottom: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--kdoc-callout-accent);
+}
+
+.kdoc-body .kdoc-callout-title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.15em;
+  width: 17px;
+  height: 17px;
+  background-color: var(--kdoc-callout-accent);
+  -webkit-mask: var(--kdoc-callout-icon) center / contain no-repeat;
+  mask: var(--kdoc-callout-icon) center / contain no-repeat;
+}
+
+.kdoc-body .kdoc-callout-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* ------------------------------------------------------------------ code */
+
+.kdoc-body .kdoc-code {
+  margin: 1.25rem 0;
+  border: 1px solid var(--kdoc-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--kdoc-code-bg);
+  color: var(--kdoc-code-text);
+}
+
+.kdoc-body .kdoc-code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid rgb(226 232 240 / 0.15);
+  background: var(--kdoc-code-bar);
+  font-size: 0.75rem;
+}
+
+.kdoc-body .kdoc-code-lang {
+  font-family: var(--kdoc-mono);
+  color: var(--kdoc-code-muted);
+}
+
+.kdoc-body .kdoc-copy {
+  font-family: inherit;
+  line-height: 1.75;
+  background: transparent;
+  color: #cbd5e1;
+  border: 1px solid rgb(203 213 225 / 0.4);
+  border-radius: 4px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.kdoc-body .kdoc-copy:hover {
+  color: #f8fafc;
+  border-color: rgb(203 213 225 / 0.7);
+}
+
+.kdoc-body .kdoc-copy.copied {
+  color: #4ade80;
+  border-color: #4ade80;
+}
+
+.kdoc-body .kdoc-code-scroll {
+  overflow-x: auto;
+  padding: 0.9rem 1rem;
+  margin: 0;
+  font-family: var(--kdoc-mono);
+}
+
+.kdoc-body .kdoc-code-text {
+  font-family: var(--kdoc-mono);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  white-space: pre;
+}
+
+.kdoc-body .kdoc-divider {
+  border: none;
+  border-top: 1px solid var(--kdoc-border);
+  margin: 1.75rem 0;
+}
+
+/* ------------------------------------------------------------------ lists */
+
+.kdoc-body .kdoc-list {
+  margin: 0 0 1.1rem;
+  padding-left: 1.4rem;
+  list-style: disc;
+}
+
+.kdoc-body .kdoc-list-ordered {
+  list-style: decimal;
+}
+
+.kdoc-body .kdoc-list-item {
+  margin: 0.3rem 0;
+}
+
+.kdoc-body .kdoc-list-item > .kdoc-p {
+  margin: 0 0 0.35rem;
+}
+
+.kdoc-body .kdoc-list-item > :last-child {
+  margin-bottom: 0;
+}
+
+.kdoc-body .kdoc-list .kdoc-list {
+  margin: 0.35rem 0 0;
+}
+
+.kdoc-body .kdoc-tasklist {
+  list-style: none;
+  margin: 0 0 1.1rem;
+  padding-left: 0;
+}
+
+.kdoc-body .kdoc-task {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.3rem 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.kdoc-body .kdoc-task-checkbox {
+  flex: 0 0 auto;
+  appearance: none;
+  -webkit-appearance: none;
+  /* Inputs do not inherit typography by default: pin it here so a host
+   * without a global form reset cannot change the control's metrics. */
+  font: inherit;
+  width: 15px;
+  height: 15px;
+  margin: 0.35rem 0 0;
+  border: 1px solid var(--kdoc-border);
+  border-radius: 3px;
+  background-color: var(--kdoc-page);
+  cursor: pointer;
+}
+
+.kdoc-body .kdoc-task-checkbox:checked {
+  border-color: var(--kdoc-brand);
+  background-color: var(--kdoc-brand);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M3 8.5l3 3 7-7'/%3E%3C/svg%3E");
+  background-size: 12px 12px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.kdoc-body .kdoc-task-checkbox:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.kdoc-body .kdoc-task[data-checked="true"] .kdoc-task-body {
+  opacity: 0.55;
+}
+
+.kdoc-body .kdoc-task-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.kdoc-body .kdoc-task-body > .kdoc-p {
+  margin: 0;
+}
+
+/* ----------------------------------------------------------------- steps */
+
+.kdoc-body .kdoc-steps {
+  list-style: none;
+  counter-reset: kdoc-step;
+  margin: 1.25rem 0;
+  padding-left: 0;
+}
+
+.kdoc-body .kdoc-step {
+  counter-increment: kdoc-step;
+  position: relative;
+  padding-left: 2.75rem;
+  margin-bottom: 1.1rem;
+  list-style: none;
+}
+
+.kdoc-body .kdoc-step::before {
+  content: counter(kdoc-step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2rem;
+  height: 2rem;
+  background: var(--kdoc-container);
+  color: var(--kdoc-brand);
+  font-weight: 700;
+  font-size: 0.875rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--kdoc-border);
+}
+
+.kdoc-body .kdoc-step > :last-child {
+  margin-bottom: 0;
+}
+
+/* ------------------------------------------------------------------ tabs */
+
+.kdoc-body .kdoc-tabs {
+  border: 1px solid var(--kdoc-border);
+  border-radius: 8px;
+  margin: 1.25rem 0;
+}
+
+.kdoc-body .kdoc-tab {
+  padding: 0.9rem 1.1rem;
+  border-bottom: 1px solid var(--kdoc-border);
+}
+
+.kdoc-body .kdoc-tab:last-child {
+  border-bottom: none;
+}
+
+.kdoc-body .kdoc-tab-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--kdoc-muted);
+  margin: 0 0 0.5rem;
+}
+
+.kdoc-body .kdoc-tab > :last-child {
+  margin-bottom: 0;
+}
+
+/* --------------------------------------------------------------- details */
+
+.kdoc-body .kdoc-details {
+  border: 1px solid var(--kdoc-border);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 1.25rem 0;
+}
+
+.kdoc-body .kdoc-details-summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.kdoc-body .kdoc-details > :last-child {
+  margin-bottom: 0;
+}
+
+/* ----------------------------------------------------------------- images */
+
+.kdoc-body .kdoc-image {
+  margin: 1.4rem 0;
+}
+
+.kdoc-body .kdoc-image-img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--kdoc-border);
+  border-radius: 6px;
+  background: var(--kdoc-page);
+}
+
+.kdoc-body .kdoc-image-caption {
+  font-size: 0.8125rem;
+  color: var(--kdoc-muted);
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------ attachments */
+
+.kdoc-body .kdoc-attachment {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  border: 1px solid var(--kdoc-border);
+  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  margin: 1rem 0;
+  background: var(--kdoc-container);
+  color: inherit;
+  text-decoration: none;
+  max-width: 560px;
+}
+
+.kdoc-body .kdoc-attachment:hover {
+  border-color: var(--kdoc-brand);
+  text-decoration: none;
+}
+
+.kdoc-body .kdoc-attachment-icon {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  background-color: var(--kdoc-brand);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.kdoc-body .kdoc-attachment-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.kdoc-body .kdoc-attachment-name {
+  font-weight: 600;
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kdoc-body .kdoc-attachment-meta {
+  font-size: 0.75rem;
+  color: var(--kdoc-muted);
+}
+
+/* ----------------------------------------------------------------- tables */
+
+.kdoc-body .kdoc-table-scroll,
+.kdoc-body .tableWrapper {
+  overflow-x: auto;
+  margin: 1.25rem 0;
+}
+
+.kdoc-body .kdoc-table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  min-width: 480px;
+  border: 1px solid var(--kdoc-border);
+  font-size: 0.875rem;
+}
+
+.kdoc-body .kdoc-th,
+.kdoc-body .kdoc-td {
+  border-right: 1px solid var(--kdoc-border);
+  border-bottom: 1px solid var(--kdoc-border);
+  padding: 0.55rem 0.8rem;
+  text-align: left;
+  vertical-align: top;
+  position: relative;
+}
+
+.kdoc-body .kdoc-td:last-child,
+.kdoc-body .kdoc-th:last-child {
+  border-right: none;
+}
+
+.kdoc-body .kdoc-tr:last-child > .kdoc-td,
+.kdoc-body .kdoc-tr:last-child > .kdoc-th {
+  border-bottom: none;
+}
+
+.kdoc-body .kdoc-th {
+  background: var(--kdoc-container);
+  font-weight: 600;
+}
+
+.kdoc-body .kdoc-td > .kdoc-p,
+.kdoc-body .kdoc-th > .kdoc-p {
+  margin: 0;
+}
+
+.kdoc-body .kdoc-td > .kdoc-list,
+.kdoc-body .kdoc-th > .kdoc-list {
+  margin-bottom: 0;
+}
+
+/* -------------------------------------------------------------- snippet */
+
+.kdoc-body .kdoc-snippet {
+  border: 1px solid var(--kdoc-border);
+  border-radius: 8px;
+  padding: 1rem 1.1rem;
+  margin: 1.25rem 0;
+  background: var(--kdoc-container);
+}
+
+.kdoc-body .kdoc-snippet-label {
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--kdoc-muted);
+  margin-bottom: 0.5rem;
+}
+
+.kdoc-body .kdoc-snippet-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* ------------------------------------------------------------ reference */
+
+.kdoc-body .kdoc-ref-card {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  border: 1px solid var(--kdoc-border);
+  border-radius: 6px;
+  padding: 0.8rem 1rem;
+  margin: 1.1rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.kdoc-body .kdoc-ref-card:hover {
+  border-color: var(--kdoc-brand);
+  text-decoration: none;
+}
+
+.kdoc-body .kdoc-ref-badge {
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  background: var(--kdoc-container);
+  color: var(--kdoc-muted);
+  border-radius: 4px;
+  padding: 0.12rem 0.45rem;
+}
+
+.kdoc-body .kdoc-ref-title {
+  font-weight: 600;
+  font-size: 0.875rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.kdoc-body .kdoc-ref-arrow {
+  color: var(--kdoc-muted);
+}
+
+.kdoc-body .kdoc-missing {
+  border: 1px dashed var(--kdoc-border);
+  border-radius: 6px;
+  padding: 0.7rem 1rem;
+  margin: 1rem 0;
+  font-size: 0.875rem;
+  color: var(--kdoc-muted);
+}
+
+/* Read-only surfaces must not expose interactive affordances that the shared
+ * markup only provides for the editor chrome. */
+.kdoc-body[contenteditable="false"] .kdoc-copy {
+  cursor: default;
+}

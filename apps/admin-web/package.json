@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@docfabric/core-client": "workspace:*",
+    "@docfabric/kdoc-renderer": "workspace:*",
     "@docfabric/kdoc-tiptap": "workspace:*",
     "@tiptap/core": "3.32.0",
     "@tiptap/pm": "3.32.0",

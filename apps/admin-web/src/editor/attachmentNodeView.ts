@@ -7,7 +7,6 @@
 // 不直接持有 service（与 imageDisplay/attachmentDisplay 的稳定引用模式一致）。
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import {
-  attachmentIconOf,
   formatByteSize,
   resolveAttachmentMeta,
   type AttachmentDisplayRef,
@@ -60,19 +59,18 @@ export class AttachmentNodeView {
   private render() {
     this.dom.textContent = "";
     const card = document.createElement("div");
-    card.className = "attachment-card";
+    card.className = "attachment-card kdoc-attachment";
     card.setAttribute("data-attachment-state", "loading");
     const icon = document.createElement("span");
-    icon.className = "attachment-icon material-symbols-outlined";
+    icon.className = "attachment-icon kdoc-attachment-icon";
     icon.setAttribute("aria-hidden", "true");
-    icon.textContent = "draft";
     const body = document.createElement("div");
-    body.className = "attachment-body";
+    body.className = "attachment-body kdoc-attachment-body";
     const name = document.createElement("span");
-    name.className = "attachment-name";
+    name.className = "attachment-name kdoc-attachment-name";
     name.textContent = "正在读取素材元数据…";
     const meta = document.createElement("span");
-    meta.className = "attachment-meta";
+    meta.className = "attachment-meta kdoc-attachment-meta";
     meta.textContent = `附件 Asset · ${this.node.attrs.assetId ?? ""}`;
     body.append(name, meta);
     const actions = document.createElement("div");
@@ -94,10 +92,14 @@ export class AttachmentNodeView {
     const actions = this.dom.querySelector<HTMLElement>(".attachment-actions");
     if (!card || !icon || !name || !metaEl || !actions) return;
     card.setAttribute("data-attachment-state", "ready");
-    icon.textContent = attachmentIconOf(meta.mediaType);
-    name.textContent = meta.name;
+    // P2-T034：可见主体与读者端一致。发布快照不携带素材库文件名，若此处显示
+    // 真实文件名，同一文档在编辑器/修订与预览/读者端就会长得不一样；可见标签
+    // 固定为「附件」，精确文件名只作为作者悬停提示（title），不改变排版。
+    icon.textContent = "";
+    name.textContent = "附件";
     name.title = meta.name;
-    metaEl.textContent = `${meta.mediaType} · ${formatByteSize(meta.byteSize)} · 显示素材最新版本 v${meta.version}`;
+    metaEl.textContent = meta.mediaType;
+    metaEl.title = `${formatByteSize(meta.byteSize)} · 显示素材最新版本 v${meta.version}`;
     actions.textContent = "";
     const assetId = String(this.node.attrs.assetId ?? "");
     const download = document.createElement("button");
@@ -129,8 +131,14 @@ export class AttachmentNodeView {
     const actions = this.dom.querySelector<HTMLElement>(".attachment-actions");
     if (!card || !name || !meta || !actions) return;
     card.setAttribute("data-attachment-state", "placeholder");
-    name.textContent = `附件无法显示：${reasonCopy[reason] ?? reason}`;
-    meta.textContent = `附件 Asset · ${this.node.attrs.assetId ?? ""}`;
+    // 只读预览与读者端使用同一句降级文案；编辑态保留可操作的诊断原因。
+    if (this.view.editable) {
+      name.textContent = `附件无法显示：${reasonCopy[reason] ?? reason}`;
+      meta.textContent = `附件 Asset · ${this.node.attrs.assetId ?? ""}`;
+    } else {
+      name.textContent = "此附件引用不可用。";
+      meta.textContent = "";
+    }
     actions.textContent = "";
   }
 

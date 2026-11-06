@@ -41,6 +41,7 @@ export const SnippetBodyPreview: React.FC<{
       enableContentCheck: true,
       editorProps: {
         attributes: {
+          class: "tiptap kdoc-body",
           "aria-label": ariaLabel,
           role: "article",
           spellcheck: "false",

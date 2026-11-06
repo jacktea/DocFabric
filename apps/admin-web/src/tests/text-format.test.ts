@@ -570,7 +570,7 @@ test("highlight schema：color/opacity attrs 已注册且编辑期渲染为受�
   })();
   assert.deepEqual(html, [
     "mark",
-    { style: "background-color: rgba(253, 230, 138, 0.6)" },
+    { class: "kdoc-mark", style: "background-color: rgba(253, 230, 138, 0.6)" },
     0,
   ]);
   assert.ok(doc);

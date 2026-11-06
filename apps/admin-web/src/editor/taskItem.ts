@@ -73,11 +73,13 @@ export class TaskItemNodeView {
     this.editor = props.editor;
     this.getPos = props.getPos;
     this.dom = document.createElement("li");
+    this.dom.className = "kdoc-task";
     this.dom.setAttribute("data-node", "taskItem");
     if (typeof this.node.attrs.id === "string")
       this.dom.setAttribute("data-block-id", this.node.attrs.id);
     this.checkbox = document.createElement("input");
     this.checkbox.type = "checkbox";
+    this.checkbox.className = "kdoc-task-checkbox";
     this.checkbox.setAttribute("contenteditable", "false");
     this.checkbox.tabIndex = -1;
     this.checkbox.setAttribute("aria-label", "切换任务勾选状态");
@@ -97,7 +99,7 @@ export class TaskItemNodeView {
       toggleTaskItem(this.editor.state, this.editor.view.dispatch, pos);
     });
     this.contentDOM = document.createElement("div");
-    this.contentDOM.className = "task-item-body";
+    this.contentDOM.className = "kdoc-task-body";
     this.dom.append(this.checkbox, this.contentDOM);
     this.sync();
   }

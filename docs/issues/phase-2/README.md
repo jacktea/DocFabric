@@ -96,6 +96,14 @@ Editor color/background/border contract extension (2026-11-05 user request)
 
 - [P2-T033 — 颜色/背景/边框合同扩展](P2-T033.md)
 
+## P2-E10
+
+Unified KDoc presentation — WYSIWYG across editor, revision, preview and reader (2026-11-06 user request)
+
+2026-11-06 用户报告：同一文档在编辑器编辑态、修订历史全文、站点草稿预览、发布站点读者端的样式不一致。根因不是解析（四端都用同一份 KDoc V1），而是四套独立渲染器 + 三套样式表；`packages/kdoc-renderer` 自 2026-10-19 起只有 README。本批次把内容渲染收敛为单一共享实现与单一规范样式表，编辑器保留 Tiptap 编校，但内容结构与只读表面一致。
+
+- [P2-T034 — KDoc 四端统一渲染（所见即所得）](P2-T034.md)
+
 ## Exit
 
 [P2-EXIT](../GATES.md#p2-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。
