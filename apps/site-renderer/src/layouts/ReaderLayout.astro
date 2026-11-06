@@ -161,9 +161,9 @@ const pageTitle = currentRoute
 
     <Footer manifest={manifest} />
     <script>
-      // First-party reader interactions: honest search note, nav/TOC drawers
-      // with focus return, Escape handling and code copy. No arbitrary content
-      // is ever interpreted; published text stays server-rendered HTML.
+      // First-party reader interactions: nav/TOC drawers with focus return,
+      // Escape handling and code copy. No arbitrary content is ever
+      // interpreted; published text stays server-rendered HTML.
       function closeLayer(layer: Element | null, opener: HTMLElement | null) {
         if (!layer || layer.getAttribute("hidden") !== null) return;
         layer.setAttribute("hidden", "");
@@ -184,21 +184,6 @@ const pageTitle = currentRoute
       }
       document.addEventListener("click", (event) => {
         const target = event.target as HTMLElement;
-        const searchOpen = target.closest("[data-search-open]");
-        if (searchOpen) {
-          const note = document.getElementById("search-note");
-          if (note) {
-            note.hidden = !note.hidden;
-            if (!note.hidden) note.querySelector("button")?.focus();
-          }
-          return;
-        }
-        if (target.closest("[data-search-close]")) {
-          const note = document.getElementById("search-note");
-          if (note) note.hidden = true;
-          document.querySelector<HTMLElement>("[data-search-open]")?.focus();
-          return;
-        }
         const drawerOpen = target.closest("[data-drawer-open]");
         if (drawerOpen) {
           openLayer(
@@ -261,12 +246,6 @@ const pageTitle = currentRoute
             toc,
             document.querySelector<HTMLElement>("[data-toc-open]"),
           );
-        } else {
-          const note = document.getElementById("search-note");
-          if (note && !note.hidden) {
-            note.hidden = true;
-            document.querySelector<HTMLElement>("[data-search-open]")?.focus();
-          }
         }
       });
     </script>

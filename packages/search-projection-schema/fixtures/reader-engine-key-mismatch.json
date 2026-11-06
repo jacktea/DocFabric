@@ -1,0 +1,19 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "reader",
+  "documentKey": "rdr:airplm-help-center:airplm-v1-normal:getting-started:en",
+  "indexId": "rdr-18-airplm-help-center-16-airplm-v1-normal-15-getting-started-fr",
+  "kind": "document",
+  "siteId": "airplm-help-center",
+  "publicationId": "airplm-v1-normal",
+  "documentId": "getting-started",
+  "revision": 4,
+  "locale": "en",
+  "localeFallback": false,
+  "title": "Getting Started",
+  "bodyText": "Install the AirPLM service and sign in for the first time.",
+  "route": "/en/v1/getting-started",
+  "audience": "Public",
+  "actualLocale": "en"
+}

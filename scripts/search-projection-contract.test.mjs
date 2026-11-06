@@ -14,6 +14,7 @@ import {
   searchProjectionFixtureFiles,
   validateBrowserIsolation,
   validateManifest,
+  readerEngineKey,
   comparePaths,
   sortIssues,
 } from "./search-projection-contract.mjs";
@@ -48,7 +49,11 @@ test("both projection schemas compile and accept their own documents", () => {
     const doc = read(name);
     assert.equal(admin(doc), true, name + ": " + JSON.stringify(admin.errors));
   }
-  for (const name of ["reader-published.json", "reader-fallback.json"]) {
+  for (const name of [
+    "reader-published.json",
+    "reader-fallback.json",
+    "reader-with-engine-key.json",
+  ]) {
     const doc = read(name);
     assert.equal(
       reader(doc),
@@ -271,6 +276,32 @@ test("a Locale fallback must be declared and never claimed for a translation", (
   );
 });
 
+test("the reader engine key is the canonical bijection of its logical key", () => {
+  const validator = createSearchProjectionValidator();
+  assert.equal(
+    readerEngineKey(
+      "rdr:airplm-help-center:airplm-v1-normal:getting-started:en",
+    ),
+    "rdr-18-airplm-help-center-16-airplm-v1-normal-15-getting-started-en",
+  );
+  assert.equal(
+    validator.validate(read("reader-with-engine-key.json"), "reader").verdict,
+    "valid",
+  );
+  const mismatch = validator.validate(
+    read("reader-engine-key-mismatch.json"),
+    "reader",
+  );
+  assert.equal(mismatch.verdict, "invalid");
+  assert.deepEqual(mismatch.issues, [
+    {
+      path: "/indexId",
+      code: "isolation",
+      message: "indexId must be the canonical engine key of documentKey",
+    },
+  ]);
+});
+
 test("validation reports exact boundary values and never mutates input", () => {
   const validator = createSearchProjectionValidator();
   for (const revision of [0, 9007199254740992, 1.5, "4"]) {
@@ -300,8 +331,8 @@ test("validation reports exact boundary values and never mutates input", () => {
 
 test("the shared fixture matrix pins every verdict on both projections", () => {
   const report = runMatrix();
-  assert.equal(report.entries, 15);
-  assert.deepEqual([report.admin, report.reader], [9, 6]);
+  assert.equal(report.entries, 17);
+  assert.deepEqual([report.admin, report.reader], [9, 8]);
   assert.equal(report.admin + report.reader, report.entries);
 });
 
@@ -386,9 +417,9 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   assert.deepEqual(first, second);
   assert.equal(first.coreKinds, 31);
   assert.equal(first.coreOperations, 40);
-  // 15 entries since P4-T002: the two additive engine-key cases extend the
-  // 13 frozen ones (7 admin + 6 reader + 2 admin engine-key).
-  assert.deepEqual(first.matrix, { entries: 15, admin: 9, reader: 6 });
+  // 17 entries since P4-T004: the frozen 13, the two admin engine-key cases
+  // and the two reader engine-key cases.
+  assert.deepEqual(first.matrix, { entries: 17, admin: 9, reader: 8 });
   // The Core event vocabulary is read from the frozen event contract.
   assert.equal(coreEventVocabulary().kinds.length, 31);
   // Every declared rebuild table exists in the frozen migrations.

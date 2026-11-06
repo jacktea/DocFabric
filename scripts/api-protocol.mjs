@@ -192,6 +192,16 @@ export function checkResponseSemantics(operation, status, input) {
       fail(Boolean(body.facets?.locales), "search facets must include locales");
       fail(Boolean(body.facets?.spaces), "search facets must include spaces");
     }
+    if (operation === "searchSite") {
+      fail(
+        body.total >= body.items.length,
+        "search total cannot be less than returned items count",
+      );
+      fail(body.offset >= 0, "search offset must be non-negative");
+      fail(body.limit >= 1, "search limit must be positive");
+      fail(Boolean(body.facets?.kinds), "search facets must include kinds");
+      fail(Boolean(body.facets?.locales), "search facets must include locales");
+    }
     return errors;
   }
   if (body.code === "PREVIEW_STALE")
@@ -238,7 +248,7 @@ export function checkResponseSemantics(operation, status, input) {
     );
   if (body.code === "SEARCH_UNAVAILABLE")
     fail(
-      operation === "searchProject",
+      operation === "searchProject" || operation === "searchSite",
       "search unavailable error on non-search operation",
     );
   if (body.code === "RESOURCE_CONFLICT")

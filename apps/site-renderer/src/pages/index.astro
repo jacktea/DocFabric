@@ -23,16 +23,10 @@ const versionLabel = manifest.productVersion?.label ?? null;
   <section class="reader-hero">
     <h1 class="hero-title">需要了解什么内容？</h1>
     <p class="hero-sub">浏览 {siteName} 的产品文档与使用指南。</p>
-    <button
-      type="button"
-      class="hero-search"
-      data-search-open
-      aria-haspopup="dialog"
-      aria-controls="search-note"
-    >
+    <a class="hero-search" href="/search" data-test="search-entry">
       <span aria-hidden="true">🔍</span>
-      <span>搜索文档…（暂未开放，Phase 4 开放）</span>
-    </button>
+      <span>搜索文档…</span>
+    </a>
     {versionLabel && (
       <p class="hero-version">
         当前发布适用版本：<strong>{versionLabel}</strong>
@@ -86,11 +80,6 @@ const versionLabel = manifest.productVersion?.label ?? null;
     class="home-section home-placeholder-row"
     aria-label="即将开放的能力"
   >
-    <div class="home-placeholder">
-      <h2>站内搜索</h2>
-      <p>读者端搜索只索引当前站点激活发布的内容，将在 Phase 4 开放。</p>
-      <span class="home-placeholder-badge">Phase 4 · 未开放</span>
-    </div>
     <div class="home-placeholder">
       <h2>常见问题 FAQ</h2>
       <p>FAQ 是 Project 级独立内容类型，其发布与检索将在 Phase 5 开放。</p>

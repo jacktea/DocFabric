@@ -61,6 +61,14 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		return invalid("/productVersionId"), nil
 	}
 
+	// The frozen rule-10 unit is a non-empty search term. A filter-only
+	// browse is answered honestly but is not a search, so it is not recorded
+	// and does not enter the zero-result-rate denominator (ADR-031).
+	qStr := ""
+	if r.Params.Q != nil {
+		qStr = strings.TrimSpace(*r.Params.Q)
+	}
+
 	// 3. Extract transport context & verify authentication
 	wire, ok := ctx.Value(projectWireKey{}).(*projectWire)
 	if !ok || wire.request == nil {
@@ -153,6 +161,20 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 			allowedSpaces = []string{targetSingleSpace}
 		} else if len(allowedSpaces) == 0 {
 			// Caller has no accessible space in this project -> zero results immediately
+			// This is an authorized search answered with an empty scope: it
+			// is a real zero-result search and enters the frozen rule-10
+			// denominator (ADR-031).
+			a.recordSearchMetric(ctx, search.SearchMetric{
+				Surface:              search.MetricSurfaceAdmin,
+				ProjectID:            r.ProjectId,
+				QueryText:            qStr,
+				LocaleFilter:         optionalMetricFilter(r.Params.Locale),
+				KindFilter:           optionalMetricFilter(r.Params.Kind),
+				EditorialStateFilter: optionalMetricFilter(r.Params.EditorialState),
+				SpaceFilter:          targetSingleSpace,
+				ProductVersionFilter: optionalMetricFilter(r.Params.ProductVersionId),
+				ResultTotal:          0,
+			})
 			return &projectResponse{
 				status: 200,
 				body: coreapi.ProjectSearchResult{
@@ -232,11 +254,6 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	}
 	if r.Params.ProductVersionId != nil {
 		filterClauses = append(filterClauses, fmt.Sprintf("applicableProductVersionIds = %q", string(*r.Params.ProductVersionId)))
-	}
-
-	qStr := ""
-	if r.Params.Q != nil {
-		qStr = strings.TrimSpace(*r.Params.Q)
 	}
 
 	// 7. Query Meilisearch
@@ -385,6 +402,20 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 			Spaces:          spacesMap,
 		},
 	}
+
+	// Record only the real answered search, after the response total is fixed.
+	// The write is best-effort and never changes this response (ADR-031).
+	a.recordSearchMetric(ctx, search.SearchMetric{
+		Surface:              search.MetricSurfaceAdmin,
+		ProjectID:            r.ProjectId,
+		QueryText:            qStr,
+		LocaleFilter:         optionalMetricFilter(r.Params.Locale),
+		KindFilter:           optionalMetricFilter(r.Params.Kind),
+		EditorialStateFilter: optionalMetricFilter(r.Params.EditorialState),
+		SpaceFilter:          targetSingleSpace,
+		ProductVersionFilter: optionalMetricFilter(r.Params.ProductVersionId),
+		ResultTotal:          total,
+	})
 
 	return &projectResponse{
 		status: 200,

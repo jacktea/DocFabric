@@ -1,5 +1,6 @@
 // P4-T001: contract-only isolation of the admin and reader search projections.
-// No index is written, no query is served and no Core/Meilisearch consumer exists.
+// P4-T002 adds the admin index write; P4-T003 the admin query handler; P4-T004
+// the reader index write, consumer and rebuild. The reader query stays P4-T005.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -63,7 +64,7 @@ const load = (/** @type {string} */ name) =>
  * @property {string} schema
  * @property {number} version
  * @property {string} description
- * @property {{indexWrite:{admin:boolean, reader:boolean}, queryHandler:{admin:boolean, reader:boolean}|boolean, consumers:string[], adminIndexWriteDeliveredIn:string, adminQueryHandlerDeliveredIn?:string, deferredTo:Record<string,string[]>}} delivery
+ * @property {{indexWrite:{admin:boolean, reader:boolean}, queryHandler:{admin:boolean, reader:boolean}|boolean, consumers:string[], adminIndexWriteDeliveredIn:string, adminQueryHandlerDeliveredIn?:string, readerIndexWriteDeliveredIn?:string, readerQueryHandlerDeliveredIn?:string, deferredTo:Record<string,string[]>}} delivery
  * @property {{sharedIndex:boolean, sharedDocumentSchema:boolean, sharedQueryEntry:boolean, crossIndexWrites:string, keyNamespaces:{admin:string, reader:string}}} isolation
  * @property {{direct:boolean, gateway:string, credentials:string, scannedRoots:string[], scannedExtensions:string[], forbiddenPatterns:string[], exemptPrefixes:string[]}} browserAccess
  * @property {ProjectionContract[]} projections
@@ -129,6 +130,17 @@ const escapeToken = (/** @type {string} */ token) =>
 export function adminEngineKey(documentKey) {
   const parts = String(documentKey).split(":");
   return `${parts[0]}-${parts[1].length}-${parts[1]}-${parts[2].length}-${parts[2]}-${parts[3]}`;
+}
+
+/**
+ * The reader engine key: the same bijective length-prefixed encoding over the
+ * five-segment reader identity (rdr:site:publication:document:locale). Shared
+ * by validator and tests; the logical documentKey stays byte-identical.
+ * @param {string} documentKey
+ */
+export function readerEngineKey(documentKey) {
+  const parts = String(documentKey).split(":");
+  return `${parts[0]}-${parts[1].length}-${parts[1]}-${parts[2].length}-${parts[2]}-${parts[3].length}-${parts[3]}-${parts[4]}`;
 }
 
 export function createSearchProjectionValidator() {
@@ -242,6 +254,16 @@ export function createSearchProjectionValidator() {
           "/localeFallback",
           "localeFallback must match whether the actual locale differs",
         );
+      // Same additive engine-key rule as the admin side: optional for the
+      // frozen V1 cases, canonical whenever present.
+      if (
+        doc.indexId !== undefined &&
+        doc.indexId !== readerEngineKey(doc.documentKey)
+      )
+        issue(
+          "/indexId",
+          "indexId must be the canonical engine key of documentKey",
+        );
     }
     return {
       verdict: issues.length ? "invalid" : "valid",
@@ -314,23 +336,29 @@ export function validateManifest() {
   assert.equal(manifest.isolation.sharedDocumentSchema, false);
   assert.equal(manifest.isolation.sharedQueryEntry, false);
   assert.equal(manifest.isolation.crossIndexWrites, "forbidden");
-  // Delivery facts are pinned, not free text: the admin index write and its
-  // consumer exist since P4-T002, the reader write and both query handlers
-  // do not. Rolling any of this back must fail validation.
+  // Delivery facts are pinned, not free text: both index writes and consumers
+  // exist since P4-T002/P4-T004, the admin query handler since P4-T003, and
+  // the reader query handler (searchSite) since P4-T005. Rolling any of this
+  // back must fail validation.
   assert.deepEqual(manifest.delivery.indexWrite, {
     admin: true,
-    reader: false,
+    reader: true,
   });
   assert.deepEqual(manifest.delivery.queryHandler, {
     admin: true,
-    reader: false,
+    reader: true,
   });
-  assert.deepEqual(manifest.delivery.consumers, ["admin-search-projection-v1"]);
+  assert.deepEqual(manifest.delivery.consumers, [
+    "admin-search-projection-v1",
+    "reader-search-projection-v1",
+  ]);
   assert.equal(manifest.delivery.adminIndexWriteDeliveredIn, "P4-T002");
   assert.equal(manifest.delivery.adminQueryHandlerDeliveredIn, "P4-T003");
+  assert.equal(manifest.delivery.readerIndexWriteDeliveredIn, "P4-T004");
+  assert.equal(manifest.delivery.readerQueryHandlerDeliveredIn, "P4-T005");
   assert.deepEqual(manifest.delivery.deferredTo, {
     admin: [],
-    reader: ["P4-T004", "P4-T005"],
+    reader: [],
   });
   assert.notEqual(
     admin.index.uid,
@@ -361,6 +389,36 @@ export function validateManifest() {
     "adm-6-airplm-15-getting-started-en",
     "engine key derivation drifted",
   );
+  // The reader primary key is the bijective encoding of the five-segment key.
+  assert.equal(reader.index.primaryKey, "indexId");
+  assert.equal(reader.index.logicalKey, "documentKey");
+  assert.equal(
+    typeof reader.index.engineKeyDerivation,
+    "string",
+    "the reader engine key derivation must stay documented",
+  );
+  assert.match(
+    String(reader.index.engineKeyDerivation),
+    /len\(siteId\)/,
+    "the reader engine key derivation must stay documented",
+  );
+  assert.equal(
+    readerEngineKey(
+      "rdr:airplm-help-center:airplm-v1-normal:getting-started:en",
+    ),
+    "rdr-18-airplm-help-center-16-airplm-v1-normal-15-getting-started-en",
+    "reader engine key derivation drifted",
+  );
+  // The contract text once said 'active'; the actual sites.serving_state
+  // vocabulary is 'serving'/'deactivated', and the gate must use the real one.
+  for (const gate of [
+    reader.sourceOfTruth.activationGate,
+    reader.accessContext.activationGate,
+    reader.accessContext.servingStateGate,
+  ]) {
+    assert.match(String(gate), /serving_state='serving'/);
+    assert.doesNotMatch(String(gate), /serving_state='active'/);
+  }
   assert.notDeepEqual(
     manifest.isolation.keyNamespaces.admin,
     manifest.isolation.keyNamespaces.reader,
@@ -380,8 +438,8 @@ export function validateManifest() {
   }
   assert.equal(admin.queryEntry.httpContract, "searchProject");
   assert.deepEqual(admin.queryEntry.deferredTo, []);
-  assert.equal(reader.queryEntry.httpContract, "not-delivered-in-p4-t001");
-  assert.deepEqual(reader.queryEntry.deferredTo, ["P4-T005"]);
+  assert.equal(reader.queryEntry.httpContract, "searchSite");
+  assert.deepEqual(reader.queryEntry.deferredTo, []);
   // Admin covers every editorial state and never becomes a publication reader.
   assert.deepEqual(admin.editorialStates, [
     "draft",

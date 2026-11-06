@@ -1,16 +1,18 @@
 {
   "schema": "search-projection",
   "version": 1,
-  "description": "Formal isolation contract for the two DocFabric search projections. Data only; normative rules live in scripts/search-projection-contract.mjs and docs/adr/ADR-030-search-projection-isolation.md. The contract was defined in P4-T001; P4-T002 delivers the admin index write and its consumer. No query handler and no reader-side delivery exist yet.",
+  "description": "Formal isolation contract for the two DocFabric search projections. Data only; normative rules live in scripts/search-projection-contract.mjs and docs/adr/ADR-030-search-projection-isolation.md. P4-T002 delivered the admin index write and consumer, P4-T003 the admin query handler, P4-T004 the reader index write, consumer and rebuild, and P4-T005 the reader query handler (searchSite).",
   "delivery": {
-    "indexWrite": { "admin": true, "reader": false },
-    "queryHandler": { "admin": true, "reader": false },
-    "consumers": ["admin-search-projection-v1"],
+    "indexWrite": { "admin": true, "reader": true },
+    "queryHandler": { "admin": true, "reader": true },
+    "consumers": ["admin-search-projection-v1", "reader-search-projection-v1"],
     "adminIndexWriteDeliveredIn": "P4-T002",
     "adminQueryHandlerDeliveredIn": "P4-T003",
+    "readerIndexWriteDeliveredIn": "P4-T004",
+    "readerQueryHandlerDeliveredIn": "P4-T005",
     "deferredTo": {
       "admin": [],
-      "reader": ["P4-T004", "P4-T005"]
+      "reader": []
     }
   },
   "isolation": {
@@ -292,14 +294,16 @@
       "projection": "reader",
       "index": {
         "uid": "docfabric_reader_v1",
-        "primaryKey": "documentKey",
+        "primaryKey": "indexId",
+        "logicalKey": "documentKey",
+        "engineKeyDerivation": "indexId = rdr-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<len(documentId)>-<documentId>-<locale>. Bijective encoding added in P4-T004 for the same reason as the admin side: a Meilisearch primary-key value may only contain [A-Za-z0-9_-], so the colon-namespace documentKey is stored unchanged as the logical identity and indexId is the engine primary key. The validator enforces the canonical derivation whenever indexId is present.",
         "documentSchema": "reader-document.schema.json"
       },
       "queryEntry": {
         "entryPoint": "core-server",
         "browserDirect": false,
-        "httpContract": "not-delivered-in-p4-t001",
-        "deferredTo": ["P4-T005"]
+        "httpContract": "searchSite",
+        "deferredTo": []
       },
       "sourceOfTruth": {
         "kind": "site-active-publication",
@@ -312,7 +316,7 @@
           "publication_builds",
           "publication_build_artifacts"
         ],
-        "activationGate": "site_activation_heads.build_id 属于 sites.current_publication_id 的精确快照，且 sites.serving_state='active'",
+        "activationGate": "site_activation_heads.build_id 属于 sites.current_publication_id 的精确快照，且 sites.serving_state='serving'",
         "neverReads": [
           "document_working_copies",
           "document_variants",
@@ -486,8 +490,8 @@
       "accessContext": {
         "kind": "site-active-publication",
         "resolvedAt": "query-time",
-        "activationGate": "site_activation_heads.build_id 属于 sites.current_publication_id 的精确快照，且 sites.serving_state='active'",
-        "servingStateGate": "sites.serving_state='active'",
+        "activationGate": "site_activation_heads.build_id 属于 sites.current_publication_id 的精确快照，且 sites.serving_state='serving'",
+        "servingStateGate": "sites.serving_state='serving'",
         "denialLeaksCounts": false,
         "staleIndexNeverAuthorizes": true,
         "audienceAuthorizes": false,

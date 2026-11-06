@@ -2046,6 +2046,21 @@ func (e SitePreviewSummaryStaleReasons) Valid() bool {
 	}
 }
 
+// Defines values for SiteSearchHitKind.
+const (
+	SiteSearchHitKindDocument SiteSearchHitKind = "document"
+)
+
+// Valid indicates whether the value is a known member of the SiteSearchHitKind enum.
+func (e SiteSearchHitKind) Valid() bool {
+	switch e {
+	case SiteSearchHitKindDocument:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SiteSourceKind.
 const (
 	SiteSourceKindCollection SiteSourceKind = "collection"
@@ -4476,6 +4491,55 @@ type SitePreviewSummaryList struct {
 	Items []SitePreviewSummary `json:"items"`
 }
 
+// SiteSearchFacets Facet counts over the exact queried publication family. kinds carries document only in V1; locales carries the target locales present in the family.
+type SiteSearchFacets struct {
+	Kinds   map[string]int `json:"kinds"`
+	Locales map[string]int `json:"locales"`
+}
+
+// SiteSearchHighlights Highlight snippets with <mark> tags; only these two tags are ever engine-inserted and clients must escape everything else before rendering.
+type SiteSearchHighlights struct {
+	BodyText string `json:"bodyText"`
+	Title    string `json:"title"`
+}
+
+// SiteSearchHit One reader search hit of the current active publication. Derived from the closed reader projection document; it carries no siteId/publicationId/engine key and no editorial state. localeFallback=true means the hit is served from a fallback locale and must never be presented as translated.
+type SiteSearchHit struct {
+	// ActualLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	ActualLocale Locale `json:"actualLocale"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience    Audience `json:"audience"`
+	BodySnippet string   `json:"bodySnippet"`
+	DocumentId  Id       `json:"documentId"`
+
+	// Highlights Highlight snippets with <mark> tags; only these two tags are ever engine-inserted and clients must escape everything else before rendering.
+	Highlights SiteSearchHighlights `json:"highlights"`
+
+	// Kind Documents only until FAQ (Phase 5) and API (Phase 6) join the reader projection additively.
+	Kind SiteSearchHitKind `json:"kind"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale         Locale          `json:"locale"`
+	LocaleFallback bool            `json:"localeFallback"`
+	Revision       RevisionNumber  `json:"revision"`
+	Route          NavigationRoute `json:"route"`
+	Title          string          `json:"title"`
+}
+
+// SiteSearchHitKind Documents only until FAQ (Phase 5) and API (Phase 6) join the reader projection additively.
+type SiteSearchHitKind string
+
+// SiteSearchResult Anonymous reader search result page over the exact current publication family of one Site. Denial never reaches this shape: unauthorized or unknown contexts answer the same 404 as the public reader reads, with no counts.
+type SiteSearchResult struct {
+	// Facets Facet counts over the exact queried publication family. kinds carries document only in V1; locales carries the target locales present in the family.
+	Facets SiteSearchFacets `json:"facets"`
+	Items  []SiteSearchHit  `json:"items"`
+	Limit  int              `json:"limit"`
+	Offset int              `json:"offset"`
+	Total  int              `json:"total"`
+}
+
 // SiteSource defines model for SiteSource.
 type SiteSource struct {
 	CollectionId nullable.Nullable[NullableId] `json:"collectionId"`
@@ -5198,6 +5262,16 @@ type CreateProjectVersionParams struct {
 type GetPublicSitePublicationResourceParams struct {
 	// Path Artifact-relative manifest resource path
 	Path string `form:"path" json:"path"`
+}
+
+// SearchSiteParams defines parameters for SearchSite.
+type SearchSiteParams struct {
+	Q string `form:"q" json:"q"`
+
+	// Locale Exact target-Locale filter over the reader projection
+	Locale *Locale `form:"locale,omitempty" json:"locale,omitempty"`
+	Offset *int    `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // UpdateSiteParams defines parameters for UpdateSite.
@@ -8094,6 +8168,9 @@ type ServerInterface interface {
 	// GetPublicSitePublicationResource Anonymous public reader fixed resource of the current active publication (P3-T010)
 	// (GET /public/sites/{siteId}/publication/resources)
 	GetPublicSitePublicationResource(w http.ResponseWriter, r *http.Request, siteId Id, params GetPublicSitePublicationResourceParams)
+	// SearchSite Anonymous reader search of the current active publication (P4-T005)
+	// (GET /public/sites/{siteId}/search)
+	SearchSite(w http.ResponseWriter, r *http.Request, siteId Id, params SearchSiteParams)
 	// GetSite getSite (P3-T001)
 	// (GET /sites/{siteId})
 	GetSite(w http.ResponseWriter, r *http.Request, siteId Id)
@@ -10350,6 +10427,87 @@ func (siw *ServerInterfaceWrapper) GetPublicSitePublicationResource(w http.Respo
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetPublicSitePublicationResource(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SearchSite operation middleware
+func (siw *ServerInterfaceWrapper) SearchSite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchSiteParams
+
+	// ------------- Required query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchSite(w, r, siteId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -12966,6 +13124,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/versions", wrapper.CreateProjectVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/public/sites/{siteId}/publication", wrapper.GetPublicSitePublication)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/public/sites/{siteId}/publication/resources", wrapper.GetPublicSitePublicationResource)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/public/sites/{siteId}/search", wrapper.SearchSite)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}", wrapper.GetSite)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/sites/{siteId}", wrapper.UpdateSite)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/audience-risk", wrapper.GetSiteAudienceRisk)
@@ -18319,6 +18478,93 @@ type GetPublicSitePublicationResource503ApplicationProblemPlusJSONResponse struc
 }
 
 func (response GetPublicSitePublicationResource503ApplicationProblemPlusJSONResponse) VisitGetPublicSitePublicationResourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchSiteRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params SearchSiteParams
+}
+
+type SearchSiteResponseObject interface {
+	VisitSearchSiteResponse(w http.ResponseWriter) error
+}
+
+type SearchSite200ResponseHeaders struct {
+	CacheControl string
+}
+
+type SearchSite200JSONResponse struct {
+	Body    SiteSearchResult
+	Headers SearchSite200ResponseHeaders
+}
+
+func (response SearchSite200JSONResponse) VisitSearchSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchSite400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SearchSite400ApplicationProblemPlusJSONResponse) VisitSearchSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchSite404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response SearchSite404ApplicationProblemPlusJSONResponse) VisitSearchSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchSite503ResponseHeaders struct {
+	CacheControl string
+}
+
+type SearchSite503ApplicationProblemPlusJSONResponse struct {
+	Body    SearchUnavailableProblem
+	Headers SearchSite503ResponseHeaders
+}
+
+func (response SearchSite503ApplicationProblemPlusJSONResponse) VisitSearchSiteResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -25510,6 +25756,9 @@ type StrictServerInterface interface {
 	// GetPublicSitePublicationResource Anonymous public reader fixed resource of the current active publication (P3-T010)
 	// (GET /public/sites/{siteId}/publication/resources)
 	GetPublicSitePublicationResource(ctx context.Context, request GetPublicSitePublicationResourceRequestObject) (GetPublicSitePublicationResourceResponseObject, error)
+	// SearchSite Anonymous reader search of the current active publication (P4-T005)
+	// (GET /public/sites/{siteId}/search)
+	SearchSite(ctx context.Context, request SearchSiteRequestObject) (SearchSiteResponseObject, error)
 	// GetSite getSite (P3-T001)
 	// (GET /sites/{siteId})
 	GetSite(ctx context.Context, request GetSiteRequestObject) (GetSiteResponseObject, error)
@@ -26854,6 +27103,33 @@ func (sh *strictHandler) GetPublicSitePublicationResource(w http.ResponseWriter,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetPublicSitePublicationResourceResponseObject); ok {
 		if err := validResponse.VisitGetPublicSitePublicationResourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SearchSite operation middleware
+func (sh *strictHandler) SearchSite(w http.ResponseWriter, r *http.Request, siteId Id, params SearchSiteParams) {
+	var request SearchSiteRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SearchSite(ctx, request.(SearchSiteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SearchSite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SearchSiteResponseObject); ok {
+		if err := validResponse.VisitSearchSiteResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

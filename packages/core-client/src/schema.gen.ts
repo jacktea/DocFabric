@@ -1301,6 +1301,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/public/sites/{siteId}/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Anonymous reader search of the current active publication (P4-T005)
+     * @description No bearer token. The exact serving gate is re-read from the database on every request (sites.serving_state='serving', non-null current_publication_id, an activation head whose succeeded build belongs to that Publication, and a Publication of the same Site) and the search-engine query is pinned to siteId AND that current publicationId, so a stale index family is never authorized and never served (ADR-030: permission and visibility are resolved at query time). Public access mode only; unknown Site, deactivated Site, absent head and restricted mode share the same 404 body as the public reader reads without existence disclosure. A search-engine failure or a half-set gate is an honest 503 SEARCH_UNAVAILABLE. Denial paths carry no titles, snippets, highlights, facets or counts. kind is document-only until FAQ (Phase 5) and API (Phase 6) join the reader projection additively; localeFallback marks content served from a fallback locale and must never be presented as translated.
+     */
+    get: operations["searchSite"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2636,6 +2658,46 @@ export interface components {
       limit: number;
       items: components["schemas"]["ProjectSearchHit"][];
       facets: components["schemas"]["ProjectSearchFacets"];
+    };
+    /** @description Highlight snippets with <mark> tags; only these two tags are ever engine-inserted and clients must escape everything else before rendering. */
+    SiteSearchHighlights: {
+      title: string;
+      bodyText: string;
+    };
+    /** @description One reader search hit of the current active publication. Derived from the closed reader projection document; it carries no siteId/publicationId/engine key and no editorial state. localeFallback=true means the hit is served from a fallback locale and must never be presented as translated. */
+    SiteSearchHit: {
+      documentId: components["schemas"]["Id"];
+      revision: components["schemas"]["RevisionNumber"];
+      /**
+       * @description Documents only until FAQ (Phase 5) and API (Phase 6) join the reader projection additively.
+       * @enum {string}
+       */
+      kind: "document";
+      locale: components["schemas"]["Locale"];
+      actualLocale: components["schemas"]["Locale"];
+      localeFallback: boolean;
+      title: string;
+      bodySnippet: string;
+      highlights: components["schemas"]["SiteSearchHighlights"];
+      route: components["schemas"]["NavigationRoute"];
+      audience: components["schemas"]["Audience"];
+    };
+    /** @description Facet counts over the exact queried publication family. kinds carries document only in V1; locales carries the target locales present in the family. */
+    SiteSearchFacets: {
+      kinds: {
+        [key: string]: number;
+      };
+      locales: {
+        [key: string]: number;
+      };
+    };
+    /** @description Anonymous reader search result page over the exact current publication family of one Site. Denial never reaches this shape: unauthorized or unknown contexts answer the same 404 as the public reader reads, with no counts. */
+    SiteSearchResult: {
+      total: number;
+      offset: number;
+      limit: number;
+      items: components["schemas"]["SiteSearchHit"][];
+      facets: components["schemas"]["SiteSearchFacets"];
     };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
@@ -6441,6 +6503,47 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       404: components["responses"]["NotFound"];
       503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  searchSite: {
+    parameters: {
+      query: {
+        q: string;
+        /** @description Exact target-Locale filter over the reader projection */
+        locale?: components["schemas"]["Locale"];
+        offset?: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SiteSearchResult over the current active publication */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteSearchResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      404: components["responses"]["NotFound"];
+      /** @description Search service unavailable or serving gate integrity failure */
+      503: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["SearchUnavailableProblem"];
+        };
+      };
     };
   };
 }

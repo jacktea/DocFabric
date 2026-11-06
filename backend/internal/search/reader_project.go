@@ -1,0 +1,203 @@
+package search
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sort"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// ReaderServing is one Site's current servable Publication: the activation
+// head and publication pointer agree, the head build succeeded, and the
+// manifest belongs to this Site. A nil value means the Site currently serves
+// no reader publication (deactivated, never activated, or missing).
+type ReaderServing struct {
+	SiteID        string
+	ProjectID     string
+	PublicationID string
+	BuildID       string
+	Manifest      []byte
+}
+
+// ResolveReaderSite locates the Site of one admitted reader trigger. The
+// core.change.v1 target id is the activation/rollback/deactivation record id,
+// never the Site id; the three record tables are immutable, so a redelivery
+// resolves identically. The record's project must match the event envelope.
+func ResolveReaderSite(ctx context.Context, q Queryer, envelope ChangeEnvelope) (string, string, error) {
+	rows, err := q.Query(ctx, `SELECT site_id,project_id FROM publication_activations WHERE id=$1
+ UNION ALL SELECT site_id,project_id FROM publication_rollbacks WHERE id=$1
+ UNION ALL SELECT site_id,project_id FROM site_deactivations WHERE id=$1`, envelope.Target.ID)
+	if err != nil {
+		return "", "", fmt.Errorf("resolve reader projection site: %w", err)
+	}
+	defer rows.Close()
+	type record struct{ siteID, projectID string }
+	var found []record
+	for rows.Next() {
+		var item record
+		if err := rows.Scan(&item.siteID, &item.projectID); err != nil {
+			return "", "", fmt.Errorf("resolve reader projection site: %w", err)
+		}
+		found = append(found, item)
+	}
+	if err := rows.Err(); err != nil {
+		return "", "", fmt.Errorf("resolve reader projection site: %w", err)
+	}
+	if len(found) != 1 {
+		return "", "", fmt.Errorf("reader event %s record %q located %d sites, want exactly 1", envelope.ID, envelope.Target.ID, len(found))
+	}
+	if found[0].projectID != envelope.ProjectID {
+		return "", "", fmt.Errorf("reader event %s project %q differs from record project %q", envelope.ID, envelope.ProjectID, found[0].projectID)
+	}
+	return found[0].siteID, found[0].projectID, nil
+}
+
+// LoadServingPublication reads the exact activation gate of one Site:
+// sites.serving_state='serving' (the actual 0026 vocabulary; the contract text
+// once said 'active'), a non-null current_publication_id, an activation head
+// whose succeeded build belongs to that Publication, and a Publication row of
+// the same Site. A nil result is an inactive Site and means "delete the Site's
+// reader family"; a half-set gate is an honest error (the old family is kept
+// and the event retries), because silently deleting cannot be distinguished
+// from a corrupted pointer.
+func LoadServingPublication(ctx context.Context, q Queryer, siteID string) (*ReaderServing, error) {
+	var projectID string
+	var publication *string
+	var serving string
+	err := q.QueryRow(ctx, `SELECT project_id,current_publication_id,serving_state FROM sites WHERE id=$1`, siteID).
+		Scan(&projectID, &publication, &serving)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("load reader serving gate: %w", err)
+	}
+	if serving != "serving" {
+		return nil, nil
+	}
+	var head *string
+	err = q.QueryRow(ctx, `SELECT build_id FROM site_activation_heads WHERE site_id=$1`, siteID).Scan(&head)
+	if errors.Is(err, pgx.ErrNoRows) {
+		head = nil
+	} else if err != nil {
+		return nil, fmt.Errorf("load reader activation head: %w", err)
+	}
+	if publication == nil {
+		if head != nil {
+			return nil, fmt.Errorf("site %s has an activation head without a current publication", siteID)
+		}
+		return nil, nil
+	}
+	if head == nil {
+		return nil, fmt.Errorf("site %s has current publication %s without an activation head", siteID, *publication)
+	}
+	var publicationProject string
+	var manifest []byte
+	err = q.QueryRow(ctx, `SELECT p.project_id,p.manifest
+ FROM publications p
+ JOIN publication_builds b ON b.id=$2 AND b.site_id=$1 AND b.publication_id=p.id AND b.state='succeeded'
+ WHERE p.id=$3 AND p.site_id=$1`, siteID, *head, *publication).Scan(&publicationProject, &manifest)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("site %s serving head %s is not a succeeded build of publication %s", siteID, *head, *publication)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("load reader serving publication: %w", err)
+	}
+	if publicationProject != projectID {
+		return nil, fmt.Errorf("site %s publication %s belongs to project %s, site project is %s", siteID, *publication, publicationProject, projectID)
+	}
+	return &ReaderServing{
+		SiteID:        siteID,
+		ProjectID:     projectID,
+		PublicationID: *publication,
+		BuildID:       *head,
+		Manifest:      manifest,
+	}, nil
+}
+
+// ApplyServingPublication converges one Site's reader index to the gate state:
+// a serving Publication is written in one atomic add-documents task and then
+// every other Publication family of the Site is removed; an inactive Site has
+// its whole Site family removed. Index failure leaves the previous family
+// intact for Outbox retry, and no query can see a mixed family because P4-T005
+// binds the DB head at query time.
+func ApplyServingPublication(ctx context.Context, engine *Meili, siteID string, serving *ReaderServing) (int, error) {
+	if serving == nil {
+		return 0, engine.DeleteReaderSiteFamily(ctx, siteID)
+	}
+	documents, err := BuildReaderDocuments(siteID, serving.PublicationID, serving.Manifest)
+	if err != nil {
+		return 0, err
+	}
+	if err := engine.AddReaderDocuments(ctx, documents); err != nil {
+		return 0, err
+	}
+	if err := engine.DeleteReaderOtherPublications(ctx, siteID, serving.PublicationID); err != nil {
+		return 0, err
+	}
+	return len(documents), nil
+}
+
+// ReconcileSite is the rebuild path for one Site. It writes the current
+// serving Publication (if any), then removes every indexed reader key of the
+// Site that no longer has truth — other Publication families and stale keys.
+// An inactive Site loses its whole Site family. The returned key sets are the
+// evidence of exact convergence.
+func ReconcileSite(ctx context.Context, q Queryer, engine *Meili, siteID string) (publicationID string, written []string, deleted []string, err error) {
+	if err = engine.EnsureReaderIndex(ctx); err != nil {
+		return "", nil, nil, fmt.Errorf("ensure reader index: %w", err)
+	}
+	serving, err := LoadServingPublication(ctx, q, siteID)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	indexed, err := engine.ListReaderSiteKeys(ctx, siteID)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	if serving == nil {
+		keys := make([]string, 0, len(indexed))
+		for key := range indexed {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		if len(keys) > 0 {
+			if err = engine.DeleteReaderSiteFamily(ctx, siteID); err != nil {
+				return "", nil, nil, err
+			}
+		}
+		return "", nil, keys, nil
+	}
+	documents, err := BuildReaderDocuments(siteID, serving.PublicationID, serving.Manifest)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	if err = engine.AddReaderDocuments(ctx, documents); err != nil {
+		return "", nil, nil, err
+	}
+	truth := make(map[string]bool, len(documents))
+	for _, document := range documents {
+		truth[document.DocumentKey] = true
+		written = append(written, document.DocumentKey)
+	}
+	stale := make([]string, 0)
+	for key := range indexed {
+		if !truth[key] {
+			stale = append(stale, key)
+		}
+	}
+	sort.Strings(stale)
+	for _, key := range stale {
+		indexID, ok := ReaderIndexKeyFromLogical(key)
+		if !ok {
+			return "", nil, nil, fmt.Errorf("stale index document key is not a reader documentKey: %q", key)
+		}
+		if err = engine.DeleteReaderDocument(ctx, indexID); err != nil {
+			return "", nil, nil, err
+		}
+		deleted = append(deleted, key)
+	}
+	return serving.PublicationID, written, deleted, nil
+}

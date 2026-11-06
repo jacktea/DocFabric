@@ -2706,3 +2706,24 @@ func (s *Server) GetPublicSitePublicationResource(ctx context.Context, request c
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) SearchSite(ctx context.Context, request coreapi.SearchSiteRequestObject) (coreapi.SearchSiteResponseObject, error) {
+	e, err := prepare(ctx, "searchSite", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.SearchSite200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.SearchSite400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.SearchSite404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.SearchSite503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}

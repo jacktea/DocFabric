@@ -26538,6 +26538,94 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "searchSite-400",
+      "operationId": "searchSite",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "query": {
+          "q": "SSO",
+          "limit": 0
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchSite-404",
+      "operationId": "searchSite",
+      "request": {
+        "path": {
+          "siteId": "site-missing"
+        },
+        "query": {
+          "q": "SSO"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchSite-503",
+      "operationId": "searchSite",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "query": {
+          "q": "SSO"
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:search-unavailable",
+            "title": "Search service unavailable",
+            "status": 503,
+            "code": "SEARCH_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

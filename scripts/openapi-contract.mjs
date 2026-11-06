@@ -155,6 +155,7 @@ export const routes = {
   getPermissions: ["/projects/{projectId}/permissions", "get"],
   updatePermissions: ["/projects/{projectId}/permissions", "put"],
   searchProject: ["/projects/{projectId}/search", "get"],
+  searchSite: ["/public/sites/{siteId}/search", "get"],
 };
 
 /** @param {any} value @param {(value:any)=>void} visit */
@@ -201,10 +202,14 @@ export async function loadOpenAPI(
       assert.equal(typeof op.operationId, "string");
       assert(!actual[op.operationId], "duplicate operationId");
       actual[op.operationId] = [pathName, method];
-      // The only anonymous operations are the P3-T010 public reader reads:
-      // an explicit empty security array on a getPublicSite-prefixed GET is a
-      // deliberate contract boundary (ADR-028), any other override is a mistake.
-      const publicReader = op.operationId.startsWith("getPublicSite");
+      // The only anonymous operations are the P3-T010 public reader reads and
+      // the P4-T005 reader search: an explicit empty security array on a
+      // getPublicSite-prefixed GET or on the /public/sites search GET is a
+      // deliberate contract boundary (ADR-028/ADR-030), any other override is
+      // a mistake.
+      const publicReader =
+        op.operationId.startsWith("getPublicSite") ||
+        op.operationId === "searchSite";
       if (publicReader) {
         // Anonymity must be contract-visible: exactly an empty security array.
         assert(

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -78,8 +79,30 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 	}); ok {
 		coreHandler = projects.ProjectHandler(coreHandler)
 	}
-	mux.Handle("/api/v1/", coreHandler)
+	mux.Handle("/api/v1/", publicReaderCORS(coreHandler))
 	return mux
+}
+
+// publicReaderCORS marks the anonymous /public/sites reads as consumable from
+// any origin (P4-T005): deployed reader sites are static exports on their own
+// origin and the reader search page is the first browser caller of the
+// gateway. Only the anonymous public GETs carry the wildcard header —
+// authenticated operations never do — and a simple GET with safelisted
+// headers never triggers a preflight, so answering OPTIONS keeps interactive
+// clients honest without widening anything.
+func publicReaderCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/v1/public/sites/") && (r.Method == http.MethodGet || r.Method == http.MethodOptions) {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+			if r.Method == http.MethodOptions {
+				w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+				w.Header().Set("Access-Control-Allow-Headers", "Accept, Content-Type")
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // newStore connects the Asset object store: it verifies the configured

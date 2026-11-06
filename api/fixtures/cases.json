@@ -8677,6 +8677,95 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "searchSite-request",
+      "operationId": "searchSite",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "query": {
+          "q": "SSO",
+          "offset": 0,
+          "limit": 20
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchSite-response",
+      "operationId": "searchSite",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "total": 1,
+          "offset": 0,
+          "limit": 20,
+          "items": [
+            {
+              "documentId": "doc-1",
+              "revision": 3,
+              "kind": "document",
+              "locale": "zh-CN",
+              "actualLocale": "zh-CN",
+              "localeFallback": false,
+              "title": "企业级单点登录接入规范",
+              "bodySnippet": "支持 SAML 2.0 与 OIDC 协议接入 SSO 企业身份源",
+              "highlights": {
+                "title": "企业级单点登录接入规范",
+                "bodyText": "支持 SAML 2.0 与 OIDC 协议接入 <mark>SSO</mark> 企业身份源"
+              },
+              "route": "/getting-started",
+              "audience": "Public"
+            }
+          ],
+          "facets": {
+            "kinds": {
+              "document": 1
+            },
+            "locales": {
+              "zh-CN": 1
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchSite-invalid-limit-request",
+      "operationId": "searchSite",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "query": {
+          "q": "SSO",
+          "limit": 999
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "searchSite-invalid-empty-q-request",
+      "operationId": "searchSite",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "query": {
+          "q": ""
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

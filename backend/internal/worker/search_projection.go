@@ -22,9 +22,9 @@ func IsPublicationBuildCommand(event Event) bool {
 // RouteCoreChange composes the selective Core change consumers. Delivery
 // stays at-least-once: every consumer is idempotent on its own inbox, so a
 // redelivery replays only what did not commit. An event kind outside the
-// Core Events V1 vocabulary fails honestly through the search consumer's
+// Core Events V1 vocabulary fails honestly through the search consumers'
 // classification and dead-letters after the bounded attempts.
-func RouteCoreChange(build, admin Handler) Handler {
+func RouteCoreChange(build, admin, reader Handler) Handler {
 	return func(ctx context.Context, event Event) error {
 		var failures []error
 		if IsPublicationBuildCommand(event) {
@@ -34,6 +34,9 @@ func RouteCoreChange(build, admin Handler) Handler {
 		}
 		if err := admin(ctx, event); err != nil {
 			failures = append(failures, fmt.Errorf("admin search projection: %w", err))
+		}
+		if err := reader(ctx, event); err != nil {
+			failures = append(failures, fmt.Errorf("reader search projection: %w", err))
 		}
 		return errors.Join(failures...)
 	}

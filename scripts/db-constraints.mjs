@@ -1081,7 +1081,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b72\b/, // Includes 0023 audience risk, 0026 deactivation and 0027 search projection inbox.
+      /\b73\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox and 0028 search metric detail.
     );
     assert.equal(
       query(
@@ -1134,8 +1134,35 @@ try {
       /Rollback pointer needs exact build head/,
     );
 
+    // P4-T006: search metric detail keeps the two query surfaces apart at the
+    // storage layer and derives the frozen rule-10 numerator from the total.
+    query(
+      db,
+      `INSERT INTO search_query_metrics(surface,project_id,query_text,result_total) VALUES ('admin','project','metric-zero',0),('admin','project','metric-hit',5);`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT zero_result FROM search_query_metrics WHERE project_id='project' AND query_text='metric-zero';
+SELECT zero_result FROM search_query_metrics WHERE project_id='project' AND query_text='metric-hit';`,
+      ),
+      "t\nf",
+    );
+    for (const invalid of [
+      `INSERT INTO search_query_metrics(surface,project_id,query_text,result_total) VALUES ('both','project','bad-surface',0)`,
+      `INSERT INTO search_query_metrics(surface,project_id,site_id,query_text,result_total) VALUES ('admin','project','site','admin-with-site',0)`,
+      `INSERT INTO search_query_metrics(surface,project_id,publication_id,query_text,result_total) VALUES ('admin','project','pub','admin-with-publication',0)`,
+      `INSERT INTO search_query_metrics(surface,query_text,result_total) VALUES ('admin','admin-without-project',0)`,
+      `INSERT INTO search_query_metrics(surface,project_id,site_id,publication_id,query_text,result_total) VALUES ('reader','project','site','pub','reader-with-project',0)`,
+      `INSERT INTO search_query_metrics(surface,site_id,publication_id,query_text,kind_filter,result_total) VALUES ('reader','site','pub','reader-with-filter','document',0)`,
+      `INSERT INTO search_query_metrics(surface,site_id,query_text,result_total) VALUES ('reader','site','reader-without-publication',0)`,
+      `INSERT INTO search_query_metrics(surface,project_id,query_text,result_total) VALUES ('admin','project','   ',0)`,
+      `INSERT INTO search_query_metrics(surface,project_id,query_text,result_total) VALUES ('admin','project','negative',-1)`,
+    ])
+      assert.match(query(db, invalid, false), /check constraint/);
+
     console.log(
-      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency.`,
+      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result.`,
     );
   }
   console.log(

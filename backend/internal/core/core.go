@@ -26,9 +26,12 @@ import (
 // yet. The HTTP layer maps it to 501; it is never a business response.
 var ErrNotImplemented = errors.New("core business operation not implemented")
 
-// SearchClient is the administrative search engine interface (P4-T003).
+// SearchClient is the search engine interface (P4-T003 admin query, P4-T005
+// reader query). Both methods hit physically isolated indexes; no shared
+// query path exists.
 type SearchClient interface {
 	SearchAdmin(ctx context.Context, params search.SearchQueryParams) (*search.AdminSearchResult, error)
+	SearchReader(ctx context.Context, params search.SearchQueryParams) (*search.ReaderSearchResult, error)
 }
 
 // API adapts the generated Core strict server interface to the Knowledge
@@ -38,6 +41,11 @@ type API struct {
 	db      *pgxpool.Pool
 	storage ObjectStore
 	search  SearchClient
+	// metrics records raw search detail for the two query surfaces
+	// (P4-T006/ADR-031). It is best-effort: a failed insert never changes a
+	// search response, and a nil writer (skeleton without a pool) records
+	// nothing.
+	metrics search.MetricWriter
 }
 
 // New uses the supplied real pool. With no pool it retains the P0 skeleton
@@ -47,6 +55,7 @@ func New(pools ...*pgxpool.Pool) *API {
 	api := &API{}
 	if len(pools) > 0 {
 		api.db = pools[0]
+		api.metrics = search.NewPostgresMetricWriter(pools[0])
 	}
 	return api
 }
@@ -54,12 +63,21 @@ func New(pools ...*pgxpool.Pool) *API {
 // NewWithStorage is the running server's constructor: real pool plus the
 // configured S3-compatible object store.
 func NewWithStorage(pool *pgxpool.Pool, store ObjectStore) *API {
-	return &API{db: pool, storage: store}
+	return &API{
+		db:      pool,
+		storage: store,
+		metrics: search.NewPostgresMetricWriter(pool),
+	}
 }
 
 // NewWithStorageAndSearch constructs the API with both storage and search engine clients.
 func NewWithStorageAndSearch(pool *pgxpool.Pool, store ObjectStore, searchClient SearchClient) *API {
-	return &API{db: pool, storage: store, search: searchClient}
+	return &API{
+		db:      pool,
+		storage: store,
+		search:  searchClient,
+		metrics: search.NewPostgresMetricWriter(pool),
+	}
 }
 
 // WithSearch attaches a search engine client to the API.

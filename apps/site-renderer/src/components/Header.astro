@@ -39,7 +39,7 @@ const homeHref = manifest.documents[0]?.route ?? "/";
       </a>
       <span
         class="nav-link nav-disabled"
-        title="站内搜索将在 Phase 4 开放，API 参考将在 Phase 6 开放"
+        title="文档可通过首页分类与左侧目录浏览，站内搜索已开放"
       >
         产品文档
       </span>
@@ -51,16 +51,10 @@ const homeHref = manifest.documents[0]?.route ?? "/";
       </span>
     </nav>
     <div class="header-actions">
-      <button
-        type="button"
-        class="search-box"
-        data-search-open
-        aria-haspopup="dialog"
-        aria-controls="search-note"
-      >
+      <a class="search-box" href="/search" data-test="search-entry">
         <span aria-hidden="true">🔍</span>
-        <span class="search-label">搜索文档…（暂未开放）</span>
-      </button>
+        <span class="search-label">搜索文档…</span>
+      </a>
       {versionLabel && (
         <span class="version-badge" title="适用版本由当前发布固定">
           {versionLabel}
@@ -110,18 +104,5 @@ const homeHref = manifest.documents[0]?.route ?? "/";
         ☰
       </button>
     </div>
-  </div>
-  <div
-    id="search-note"
-    class="search-note"
-    role="dialog"
-    aria-modal="false"
-    aria-label="站内搜索状态"
-    hidden
-  >
-    <p>站内搜索将在 Phase 4 开放。当前发布版本的内容可通过左侧目录浏览。</p>
-    <button type="button" data-search-close>
-      关闭
-    </button>
   </div>
 </header>

@@ -74,7 +74,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.match(tableCount, /\b72\b/); // Includes P3-T007 preview, P3-T011 audience confirmation, P3-T012 deactivation and the P4-T002 search projection inbox.
+  assert.match(tableCount, /\b73\b/); // Includes P3-T007 preview, P3-T011 audience confirmation, P3-T012 deactivation, the P4-T002 search projection inbox and the P4-T006 search metric detail.
   const expectedTables = [
     "site_deactivations",
     "site_deactivate_requests",
@@ -96,6 +96,7 @@ try {
     "publication_build_artifacts",
     "publication_build_inbox",
     "search_projection_inbox",
+    "search_query_metrics",
     "publication_build_requests",
     "publication_build_list_snapshots",
     "publications",
@@ -237,7 +238,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   );
   assert.match(query("SELECT count(*) FROM snippet_revisions;"), /\b3\b/);
   console.log(
-    `PASS: empty database, ${migrations.length} ordered versions, ${expectedTables.length - 1} tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.`,
+    `PASS: empty database, ${migrations.length} ordered versions, ${tableCount} tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.`,
   );
   console.log(
     "LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.",

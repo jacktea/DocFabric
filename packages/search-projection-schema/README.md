@@ -6,7 +6,7 @@
 - [manifest.json](manifest.json)：隔离元数据（索引身份、键命名空间、查询边界、事件分类、权限上下文、重建定位）
 - [admin-document.schema.json](admin-document.schema.json)：管理投影文档（`projection: "admin"`）
 - [reader-document.schema.json](reader-document.schema.json)：读者投影文档（`projection: "reader"`）
-- [fixtures/cases.json](fixtures/cases.json)：13 条共享用例（7 admin / 6 reader），每条钉住完整诊断
+- [fixtures/cases.json](fixtures/cases.json)：17 条共享用例（9 admin / 8 reader），每条钉住完整诊断
 
 契约背后的决策见 [ADR-030](../../docs/adr/ADR-030-search-projection-isolation.md)，
 上游冻结方向见 [ADR-005](../../docs/adr/ADR-005-search-projection.md) 与
@@ -14,21 +14,22 @@
 
 ## 交付边界
 
-本包**不**证明搜索已实现。以下内容全部未交付，由后续 Issue 承接：
+本包**不**证明搜索已实现。以下为逐项投递状态：
 
-| 内容                   | 状态                     | 承接    |
-| ---------------------- | ------------------------ | ------- |
-| Meilisearch 索引写入   | 未交付（无消费者）       | P4-T002 |
-| 管理端搜索 HTTP 操作   | 未交付（合同未预置占位） | P4-T003 |
-| 读者端索引与激活切换   | 未交付                   | P4-T004 |
-| 读者端搜索 HTTP 与 UI  | 未交付                   | P4-T005 |
-| 指标口径与实现         | 未交付                   | P4-T006 |
-| 重建/重试/权限变更矩阵 | 未交付                   | P4-T007 |
+| 内容                   | 状态                        | 承接              |
+| ---------------------- | --------------------------- | ----------------- |
+| Meilisearch 索引写入   | 已交付（管理 + 读者消费者） | P4-T002 / P4-T004 |
+| 管理端搜索 HTTP 操作   | 已交付                      | P4-T003           |
+| 读者端索引与激活切换   | 已交付                      | P4-T004           |
+| 读者端搜索 HTTP 与 UI  | 已交付（P4-T005）           | P4-T005           |
+| 指标口径与实现         | 未交付                      | P4-T006           |
+| 重建/重试/权限变更矩阵 | 未交付                      | P4-T007           |
 
 合同已冻结的运行时边界：`browserAccess.direct: false`（浏览器与静态渲染端只经
-Core 服务端入口，索引凭证 server-only）、两侧 `queryEntry.httpContract` 明确写为
-`not-delivered-in-p4-t001`。因此不能用本包或根 `validate-contracts` 通过来声称任何
-搜索行为可用。
+Core 服务端入口，索引凭证 server-only）、读者侧 `queryEntry.httpContract` 自
+P4-T005 起为匿名操作 `searchSite`（`GET /public/sites/{siteId}/search`）。读者
+查询的 head 绑定、404/503 同形与拒绝零泄露必须由 P4-T005 的真实集成运行证明，
+不能用本包或根 `validate-contracts` 通过来声称。
 
 ## 物理隔离
 
@@ -79,6 +80,12 @@ as 'reader'`，而不是一组互不相关的结构错误。
 `localeFallback` 必须等于 `actualLocale !== locale`：回退结果不得呈现为已翻译，
 已翻译结果也不得声称回退（与 Publication Manifest 的告警语义一致）。
 
+**引擎键（P4-T004 additive 扩展）**：与管理员侧同因同解。可选字段 `indexId` 是
+`documentKey` 的双射长度前缀编码
+（`rdr-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<len(documentId)>-<documentId>-<locale>`），
+读者索引的主键为 `indexId`；`documentKey` 保持逻辑身份，历史 V1 文档不携带
+`indexId` 依然合法，校验器在出现时强制规范派生。
+
 ## 事件分类（全量封闭）
 
 `manifest.json` 的 `eventClassification` 必须覆盖 Core Events V1 的**全部** 31 个
@@ -110,8 +117,9 @@ target kind，且每个 kind 恰好一个归属：
 包括未注册 fixture 必须失败、边界值（revision 0 / `9007199254740992` / 非整数）、空标题与
 空正文的差异、以及输入不可变。fixture 清单由 `searchProjectionFixtureFiles` 导出并被根 toolchain 的未认领内容检查使用：目录中多出一个未登记到 `cases.json` 的文件会直接失败，不存在目录豁免。
 
-本包不承诺与尚不存在的 Go 搜索投影 validator 等价；未来新增第二端须以同一共享用例
-比较完整输出（沿用 KDoc 双端矩阵的做法）。
+本包不承诺与 Go 搜索投影 validator 的完整输出等价；Go 端
+（`backend/internal/search`）已用同一 `cases.json` 矩阵运行 `ValidateAdmin` /
+`ValidateReader`，并以 `go test` 比较完整诊断。未来新增第三端须沿用同一做法。
 
 Schema 只证明结构与快照内部自洽。它不证明索引存在、不证明查询已实现、不证明权限已生效，
 也不证明任何计数不泄露——那些必须由 P4-T003/T005 的真实集成运行证明。

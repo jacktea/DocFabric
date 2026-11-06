@@ -1,12 +1,14 @@
 // Command worker runs the DocFabric outbox worker (P0-T015 skeleton,
-// P3-T006 Publication builder, P4-T002 admin search projection): it claims
-// outbox_events with FOR UPDATE SKIP LOCKED, records success and failure,
-// retries with a bounded exponential schedule and dead-letters events that
-// exhaust their attempts. Core changes route to the selective consumers: the
-// Publication builder owns admitted build commands, the admin projection
-// consumer owns the manifest's admin triggers, and classified permission or
-// irrelevant kinds are acknowledged without index effect. Event kinds outside
-// the Core Events V1 vocabulary still fail their attempts honestly.
+// P3-T006 Publication builder, P4-T002 admin search projection, P4-T004 reader
+// search projection): it claims outbox_events with FOR UPDATE SKIP LOCKED,
+// records success and failure, retries with a bounded exponential schedule and
+// dead-letters events that exhaust their attempts. Core changes route to the
+// selective consumers: the Publication builder owns admitted build commands,
+// the admin projection consumer owns the manifest's admin triggers, the reader
+// projection consumer owns activation/rollback/deactivation records, and
+// classified candidate/permission/irrelevant kinds are acknowledged without
+// index effect. Event kinds outside the Core Events V1 vocabulary still fail
+// their attempts honestly.
 //
 // Exit codes: 0 after a clean shutdown (the in-flight event finished); 1 for
 // a configuration, database or shutdown-timeout failure; 130/143 on a forced
@@ -63,6 +65,7 @@ func main() {
 		worker.CoreChangeEventType: worker.RouteCoreChange(
 			worker.PublicationBuildHandler(pool, store),
 			worker.AdminSearchProjectionHandler(pool, engine, logger),
+			worker.ReaderSearchProjectionHandler(pool, engine, logger),
 		),
 	})
 	done := make(chan struct{})

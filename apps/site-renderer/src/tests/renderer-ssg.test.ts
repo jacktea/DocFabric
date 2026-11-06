@@ -30,9 +30,14 @@ test("Static Site Generation (SSG) Output Verification", () => {
     indexHtml.includes("文档分类导航"),
     "home page must render the category card section",
   );
+  // P4-T005 delivered reader search: the hero entry links the search page.
   assert.ok(
-    indexHtml.includes("Phase 4"),
-    "home page must mark search as an explicit later-phase capability",
+    indexHtml.includes('href="/search"'),
+    "home page must link the reader search page",
+  );
+  assert.ok(
+    !indexHtml.includes("暂未开放"),
+    "home page must not claim search is unavailable any more",
   );
 
   // 2. Verify all 6 documents and 1 API page exist in normal build
@@ -108,10 +113,10 @@ test("Reader Layout, Branding & Navigation Invariants", () => {
     "Must mark active page in navigation",
   );
 
-  // Search box stays an honest, explicit unopened state (Phase 4).
+  // P4-T005: the header search entry links the delivered reader search page.
   assert.ok(
-    gsHtml.includes("暂未开放"),
-    "Must include explicit search-unavailable state",
+    gsHtml.includes('href="/search"'),
+    "Must link the reader search page from the header",
   );
 
   // Locale switcher
@@ -231,6 +236,37 @@ test("API Reference Page & Payload Rendering", () => {
     apiHtml.includes("Developer Portal 阶段开放"),
     "API page must mark the full Phase 6 reading surface as unopened",
   );
+});
+
+test("Reader Search Page: honest offline shell in fixture mode", () => {
+  // The /search page ships the real search shell in every mode. The offline
+  // demo has no search service, so the page must say so and must never fake
+  // results; a live deployment binds its gateway at build time only.
+  const searchPath = path.join(distDir, "search/index.html");
+  assert.ok(fs.existsSync(searchPath), "dist/search/index.html must exist");
+  const searchHtml = fs.readFileSync(searchPath, "utf8");
+  assert.ok(
+    searchHtml.includes('data-test="search-page"'),
+    "search page shell must render",
+  );
+  assert.ok(
+    searchHtml.includes('data-test="search-offline"'),
+    "fixture mode must state that the offline demo has no search service",
+  );
+  assert.ok(
+    !searchHtml.includes('data-test="search-hit"'),
+    "fixture mode must never render fake search hits",
+  );
+  // The search page is a reader surface: no internal identity is baked in.
+  // Engine-directive literals are already forbidden on the whole
+  // apps/packages tree by the browser-isolation scan, so they are not spelled
+  // out anywhere in this file.
+  for (const banned of ["documentId", "publicationId"]) {
+    assert.ok(
+      !searchHtml.includes(banned),
+      `search page must not contain ${banned}`,
+    );
+  }
 });
 
 test("Fallback and Hide Fixture SSG Verification", () => {

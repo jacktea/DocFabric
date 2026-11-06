@@ -1,0 +1,583 @@
+---
+// P4-T005 reader search page (prototype 814def0976a1498d853548dcf39cbefb,
+// corrected: query the current Publication only, no button wrapping). The
+// static shell ships the form, filter rail and state regions; results are
+// fetched at runtime from the anonymous Core gateway and bound to the exact
+// current publication head server-side. The offline fixture mode renders the
+// same shell with an honest "no search service" notice and never fakes
+// results. Internal identities (siteId, publicationId, documentId, revisions)
+// are never rendered; highlight markup is the fixed <mark> pair restored over
+// escaped text.
+import type { PublicationManifest } from "../types";
+import { loadReaderSource, remoteReaderConfig } from "../lib/loader";
+import ReaderLayout from "../layouts/ReaderLayout.astro";
+
+const source = loadReaderSource();
+const manifest: PublicationManifest = source.manifest;
+const targetLocale = manifest.locales.default;
+const siteName = manifest.site.name;
+const versionLabel = manifest.productVersion?.label ?? null;
+const remote = remoteReaderConfig();
+// DOCFABRIC_CORE_URL follows the reader-loader convention (it includes the
+// /api/v1 prefix for syncRemoteReader); the search page calls the same
+// gateway at its root, so normalize before baking the deployment constant.
+const config =
+  source.mode === "remote" && remote
+    ? {
+        siteId: remote.siteId,
+        coreBaseUrl: remote.coreBaseUrl.replace(/\/api\/v1\/?$/, ""),
+      }
+    : null;
+const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
+---
+
+<ReaderLayout
+  title="站内搜索"
+  manifest={manifest}
+  source={source}
+  currentLocale={targetLocale}
+  currentRoute={null}
+>
+  <div class="search-page" data-test="search-page">
+    <nav aria-label="面包屑" class="breadcrumbs">
+      <a href="/">帮助中心</a>
+      <span class="separator">/</span>
+      <span class="current">站内搜索</span>
+    </nav>
+
+    <form
+      class="search-form"
+      data-search-form
+      role="search"
+      aria-labelledby="search-form-label"
+    >
+      <span id="search-form-label" class="sr-only">
+        在 {siteName} 当前发布内容中搜索
+      </span>
+      <div class="search-input-wrap">
+        <span class="search-input-icon" aria-hidden="true">
+          🔍
+        </span>
+        <input
+          type="search"
+          name="q"
+          data-search-input
+          required
+          minlength="1"
+          maxlength="200"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder={`搜索 ${siteName} 的发布内容…`}
+          aria-label="搜索关键词"
+        />
+        <button
+          type="button"
+          class="search-clear"
+          data-search-clear
+          aria-label="清空搜索关键词"
+          hidden
+        >
+          ✕
+        </button>
+      </div>
+      <button type="submit" class="search-submit">
+        搜索
+      </button>
+    </form>
+
+    {!config && (
+      <div class="search-offline" data-test="search-offline" role="note">
+        <p class="search-offline-title">离线演示未接入搜索服务</p>
+        <p class="search-offline-desc">
+          当前为静态演示发布，未连接站点搜索服务。真实部署的读者站可在本页检索当前发布中的全部内容。
+        </p>
+      </div>
+    )}
+
+    <div class="search-layout" data-search-body>
+      <aside class="search-filters" aria-label="结果筛选">
+        <div class="search-filters-head">
+          <h2>结果筛选</h2>
+          <button type="button" class="search-filters-reset" data-search-reset>
+            重置条件
+          </button>
+        </div>
+
+        <section class="search-filter-group" aria-label="内容类型">
+          <h3>内容类型</h3>
+          <ul class="search-filter-list" data-filter-kinds>
+            <li class="search-filter-item active">
+              <span class="search-filter-label">
+                <span aria-hidden="true">📄</span> 全部类型
+              </span>
+              <span class="search-filter-count" data-kind-total>
+                –
+              </span>
+            </li>
+            <li class="search-filter-item">
+              <span class="search-filter-label">
+                <span aria-hidden="true">📄</span> 产品文档
+              </span>
+              <span class="search-filter-count" data-kind-document>
+                –
+              </span>
+            </li>
+            <li
+              class="search-filter-item search-filter-disabled"
+              title="FAQ 检索将在 Phase 5 随 FAQ 发布接入"
+            >
+              <span class="search-filter-label">
+                <span aria-hidden="true">❓</span> 常见问题 FAQ
+              </span>
+              <span class="search-filter-count">未接入</span>
+            </li>
+            <li
+              class="search-filter-item search-filter-disabled"
+              title="API 检索将在 Phase 6 随 Developer Portal 接入"
+            >
+              <span class="search-filter-label">
+                <span aria-hidden="true">🛠</span> API 契约
+              </span>
+              <span class="search-filter-count">未接入</span>
+            </li>
+          </ul>
+        </section>
+
+        <section class="search-filter-group" aria-label="语言范围">
+          <h3>语言范围</h3>
+          <ul class="search-filter-list" data-filter-locales>
+            <li class="search-filter-item search-filter-disabled">
+              <span class="search-filter-label">输入关键词后显示语言分布</span>
+            </li>
+          </ul>
+        </section>
+
+        <section class="search-filter-group" aria-label="排序方式">
+          <h3>排序方式</h3>
+          <ul class="search-filter-list">
+            <li class="search-filter-item active">
+              <span class="search-filter-label">按相关度最高</span>
+            </li>
+          </ul>
+        </section>
+
+        {versionLabel && (
+          <section class="search-filter-group" aria-label="适用版本">
+            <h3>适用版本</h3>
+            <p class="search-filter-note">
+              {versionLabel}
+              <span class="search-filter-version-note">（由当前发布固定）</span>
+            </p>
+          </section>
+        )}
+      </aside>
+
+      <section
+        class="search-results"
+        data-search-results
+        aria-live="polite"
+        aria-label="搜索结果"
+      >
+        <div
+          class="search-state"
+          data-state="loading"
+          data-search-loading
+          hidden
+        >
+          <p class="visually-hidden">正在加载搜索结果</p>
+          <div class="search-skeleton" aria-hidden="true">
+            <div class="search-skeleton-card"></div>
+            <div class="search-skeleton-card"></div>
+            <div class="search-skeleton-card"></div>
+          </div>
+        </div>
+
+        <div class="search-state" data-state="empty" data-search-empty hidden>
+          <p class="search-state-icon" aria-hidden="true">
+            🔍
+          </p>
+          <p class="search-state-title">未找到相关文档</p>
+          <p class="search-state-desc">请尝试更换关键词或清除筛选。</p>
+          <button type="button" class="search-state-action" data-search-reset>
+            重置所有筛选
+          </button>
+        </div>
+
+        <div class="search-state" data-state="error" data-search-error hidden>
+          <p class="search-state-icon" aria-hidden="true">
+            ⚠️
+          </p>
+          <p class="search-state-title" data-search-error-title>
+            未能加载搜索结果，请重试
+          </p>
+          <button type="button" class="search-state-action" data-search-retry>
+            重试加载
+          </button>
+        </div>
+
+        <div
+          class="search-state"
+          data-state="offline"
+          data-search-offline-state
+          hidden
+        >
+          <p class="search-state-icon" aria-hidden="true">
+            🔎
+          </p>
+          <p class="search-state-title">此演示发布未接入搜索服务</p>
+          <p class="search-state-desc">浏览左侧目录或首页分类查看发布内容。</p>
+        </div>
+
+        <div data-search-live hidden>
+          <div class="search-results-head" data-search-status></div>
+          <ol class="search-hit-list" data-search-list></ol>
+          <nav
+            class="search-pagination"
+            data-search-pagination
+            aria-label="搜索结果分页"
+          >
+            <span
+              class="search-pagination-caption"
+              data-pagination-caption
+            ></span>
+            <div class="search-pagination-pages" data-pagination-pages></div>
+          </nav>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="application/json" data-search-config set:html={configJson} />
+  <script>
+    import {
+      escapeHighlightHtml,
+      parseSearchUrl,
+      buildSearchUrl,
+      searchApiUrl,
+      paginationWindow,
+      pageCount,
+      localeFilterRows,
+      kindFilterRows,
+      READER_SEARCH_PAGE_SIZE,
+    } from "../lib/search";
+
+    type SearchHit = {
+      documentId: string;
+      revision: number;
+      kind: string;
+      locale: string;
+      actualLocale: string;
+      localeFallback: boolean;
+      title: string;
+      bodySnippet: string;
+      highlights: { title: string; bodyText: string };
+      route: string;
+      audience: string;
+    };
+    type SearchResponse = {
+      total: number;
+      offset: number;
+      limit: number;
+      items: SearchHit[];
+      facets: {
+        kinds: Record<string, number>;
+        locales: Record<string, number>;
+      };
+    };
+
+    const configElement = document.querySelector<HTMLScriptElement>(
+      "[data-search-config]",
+    );
+    let config: { siteId: string; coreBaseUrl: string } | null = null;
+    try {
+      config = JSON.parse(configElement?.textContent ?? "null");
+    } catch {
+      config = null;
+    }
+
+    const form = document.querySelector<HTMLFormElement>("[data-search-form]");
+    const input = document.querySelector<HTMLInputElement>(
+      "[data-search-input]",
+    );
+    const clear = document.querySelector<HTMLButtonElement>(
+      "[data-search-clear]",
+    );
+    const body = document.querySelector<HTMLElement>("[data-search-body]");
+    const regions: Record<string, HTMLElement | null> = {
+      loading: document.querySelector("[data-search-loading]"),
+      empty: document.querySelector("[data-search-empty]"),
+      error: document.querySelector("[data-search-error]"),
+      offline: document.querySelector("[data-search-offline-state]"),
+      live: document.querySelector("[data-search-live]"),
+    };
+    const status = document.querySelector<HTMLElement>("[data-search-status]");
+    const list = document.querySelector<HTMLElement>("[data-search-list]");
+    const pagination = document.querySelector<HTMLElement>(
+      "[data-search-pagination]",
+    );
+    const paginationCaption = document.querySelector<HTMLElement>(
+      "[data-pagination-caption]",
+    );
+    const paginationPages = document.querySelector<HTMLElement>(
+      "[data-pagination-pages]",
+    );
+    const filterLocales = document.querySelector<HTMLElement>(
+      "[data-filter-locales]",
+    );
+    const kindTotal = document.querySelector<HTMLElement>("[data-kind-total]");
+    const kindDocument = document.querySelector<HTMLElement>(
+      "[data-kind-document]",
+    );
+
+    let lastFacets: {
+      kinds: Record<string, number>;
+      locales: Record<string, number>;
+    } | null = null;
+
+    function setState(name: keyof typeof regions): void {
+      for (const [key, element] of Object.entries(regions)) {
+        if (element) element.hidden = key !== name;
+      }
+      if (body) body.classList.toggle("search-busy", name === "loading");
+    }
+
+    function renderFilters(): void {
+      if (!lastFacets) return;
+      const state = parseSearchUrl(window.location.search);
+      const localeRows = localeFilterRows(lastFacets, state.locale);
+      if (filterLocales) {
+        const rows = localeRows.map((row) => {
+          const item = document.createElement("li");
+          item.className = `search-filter-item${row.active ? " active" : ""}`;
+          const link = document.createElement("a");
+          link.href = buildSearchUrl(
+            state.query,
+            row.active ? null : row.locale,
+            0,
+          );
+          link.textContent = `${row.locale}（${row.count}）`;
+          if (row.active) link.setAttribute("aria-current", "true");
+          item.appendChild(link);
+          return item;
+        });
+        const all = document.createElement("li");
+        all.className = `search-filter-item${state.locale ? "" : " active"}`;
+        const allLink = document.createElement("a");
+        allLink.href = buildSearchUrl(state.query, null, 0);
+        allLink.textContent = `全部语言（${Object.values(lastFacets.locales).reduce((a, b) => a + b, 0)}）`;
+        if (!state.locale) allLink.setAttribute("aria-current", "true");
+        all.appendChild(allLink);
+        filterLocales.replaceChildren(all, ...rows);
+      }
+      const documentCount = lastFacets.kinds["document"] ?? 0;
+      if (kindTotal) kindTotal.textContent = String(documentCount);
+      if (kindDocument) kindDocument.textContent = String(documentCount);
+    }
+
+    function renderPagination(total: number, offset: number): void {
+      if (!pagination || !paginationCaption || !paginationPages) return;
+      if (total <= 0) {
+        pagination.hidden = true;
+        return;
+      }
+      pagination.hidden = false;
+      const state = parseSearchUrl(window.location.search);
+      // NOTE: never name a local `window` here — it would shadow the global
+      // inside this whole function scope and put the earlier
+      // `window.location.search` read in the temporal dead zone.
+      const range = paginationWindow(total, offset, READER_SEARCH_PAGE_SIZE);
+      paginationCaption.textContent = `显示第 ${range.from} 至 ${range.to} 条 / 共 ${total} 条结果`;
+      const pages = pageCount(total, READER_SEARCH_PAGE_SIZE);
+      const current = Math.floor(offset / READER_SEARCH_PAGE_SIZE);
+      const children: HTMLElement[] = [];
+      if (current > 0) {
+        const prev = document.createElement("a");
+        prev.className = "search-pagination-link";
+        prev.textContent = "‹ 上一页";
+        prev.href = buildSearchUrl(state.query, state.locale, current - 1);
+        children.push(prev);
+      }
+      for (let page = 0; page < pages; page += 1) {
+        const link = document.createElement("a");
+        link.className = `search-pagination-link${page === current ? " active" : ""}`;
+        link.textContent = String(page + 1);
+        link.href = buildSearchUrl(state.query, state.locale, page);
+        if (page === current) link.setAttribute("aria-current", "page");
+        children.push(link);
+      }
+      if (current + 1 < pages) {
+        const next = document.createElement("a");
+        next.className = "search-pagination-link";
+        next.textContent = "下一页 ›";
+        next.href = buildSearchUrl(state.query, state.locale, current + 1);
+        children.push(next);
+      }
+      paginationPages.replaceChildren(...children);
+    }
+
+    function renderResults(response: SearchResponse): void {
+      if (!status || !list) return;
+      if (!response.items.length) {
+        setState("empty");
+        return;
+      }
+      setState("live");
+      status.replaceChildren();
+      const heading = document.createElement("h2");
+      heading.className = "search-results-title";
+      heading.textContent = `为您找到 ${response.total} 条有效内容`;
+      status.appendChild(heading);
+      const cards = response.items.map((hit) => {
+        const item = document.createElement("li");
+        item.className = "search-hit";
+        item.setAttribute("data-test", "search-hit");
+        const badge = document.createElement("span");
+        badge.className = "search-hit-kind";
+        badge.textContent = "文档";
+        item.appendChild(badge);
+        const title = document.createElement("h3");
+        title.className = "search-hit-title";
+        const link = document.createElement("a");
+        link.href = hit.route;
+        link.innerHTML = escapeHighlightHtml(hit.highlights.title || hit.title);
+        title.appendChild(link);
+        item.appendChild(title);
+        const snippet = document.createElement("p");
+        snippet.className = "search-hit-snippet";
+        snippet.innerHTML = escapeHighlightHtml(
+          hit.highlights.bodyText || hit.bodySnippet,
+        );
+        item.appendChild(snippet);
+        const meta = document.createElement("p");
+        meta.className = "search-hit-meta";
+        const localeChip = document.createElement("span");
+        localeChip.className = "search-hit-locale";
+        localeChip.textContent = hit.localeFallback
+          ? `${hit.locale} · 回退呈现 ${hit.actualLocale}`
+          : hit.locale;
+        meta.appendChild(localeChip);
+        if (hit.localeFallback) {
+          const fallback = document.createElement("span");
+          fallback.className = "search-hit-fallback";
+          fallback.setAttribute("data-test", "search-hit-fallback");
+          fallback.title = `该内容在 ${hit.locale} 下暂无已批准翻译，已按站点语言策略显式回退至 ${hit.actualLocale} 呈现；这不是已翻译内容。`;
+          fallback.textContent = "未翻译 · 显式回退";
+          meta.appendChild(fallback);
+        }
+        item.appendChild(meta);
+        return item;
+      });
+      list.replaceChildren(...cards);
+      renderPagination(response.total, response.offset);
+    }
+
+    async function runSearch(
+      query: string,
+      locale: string | null,
+      offset: number,
+    ): Promise<void> {
+      if (!config || !form) return;
+      const trimmed = query.trim();
+      if (!trimmed) {
+        setState("live");
+        if (status) status.replaceChildren();
+        if (list) list.replaceChildren();
+        if (pagination) pagination.hidden = true;
+        return;
+      }
+      setState("loading");
+      try {
+        const response = await fetch(
+          searchApiUrl(config, trimmed, locale, offset),
+          {
+            headers: { accept: "application/json" },
+          },
+        );
+        if (!response.ok) {
+          // Unknown site, deactivation, restricted mode (404) and engine or
+          // gate failures (503) are one honest error state; the reader never
+          // learns which one it was.
+          setState("error");
+          const retry = document.querySelector<HTMLButtonElement>(
+            "[data-search-retry]",
+          );
+          retry?.focus();
+          return;
+        }
+        const payload = (await response.json()) as SearchResponse;
+        lastFacets = payload.facets;
+        renderFilters();
+        renderResults(payload);
+      } catch {
+        setState("error");
+        const retry = document.querySelector<HTMLButtonElement>(
+          "[data-search-retry]",
+        );
+        retry?.focus();
+      }
+    }
+
+    function syncFromUrl(): void {
+      const state = parseSearchUrl(window.location.search);
+      if (input) input.value = state.query;
+      if (clear) clear.hidden = !state.query;
+      if (!config) {
+        setState("offline");
+        return;
+      }
+      if (state.query) {
+        void runSearch(state.query, state.locale, state.offset);
+      } else {
+        setState("live");
+        if (status) status.replaceChildren();
+        if (list) list.replaceChildren();
+        if (pagination) pagination.hidden = true;
+        renderFilters();
+      }
+    }
+
+    if (form && input) {
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const query = input.value.trim();
+        window.history.pushState(null, "", buildSearchUrl(query, null, 0));
+        syncFromUrl();
+      });
+    }
+    clear?.addEventListener("click", () => {
+      if (input) input.value = "";
+      window.history.pushState(null, "", buildSearchUrl("", null, 0));
+      syncFromUrl();
+      input?.focus();
+    });
+    document.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement;
+      if (target.closest("[data-search-retry]")) {
+        const state = parseSearchUrl(window.location.search);
+        void runSearch(state.query, state.locale, state.offset);
+        return;
+      }
+      if (target.closest("[data-search-reset]")) {
+        window.history.pushState(null, "", buildSearchUrl("", null, 0));
+        syncFromUrl();
+        input?.focus();
+        return;
+      }
+      const filterLink = target.closest<HTMLAnchorElement>(
+        "[data-filter-locales] a, [data-pagination-pages] a",
+      );
+      if (filterLink) {
+        event.preventDefault();
+        window.history.pushState(null, "", filterLink.getAttribute("href"));
+        syncFromUrl();
+      }
+    });
+    window.addEventListener("popstate", () => syncFromUrl());
+
+    input?.addEventListener("input", () => {
+      if (clear) clear.hidden = !input.value;
+    });
+
+    syncFromUrl();
+  </script>
+</ReaderLayout>

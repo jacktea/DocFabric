@@ -1,7 +1,11 @@
 package search
 
 import (
+	"context"
 	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -21,9 +25,9 @@ func repoRoot(t *testing.T) string {
 	return filepath.Join(filepath.Dir(thisFile), "..", "..", "..")
 }
 
-// TestSharedFixtureMatrix pins the Go validator to the exact verdicts and
-// issue lists recorded in the shared isolation matrix; the Node validator
-// runs the same entries in scripts/search-projection-contract.mjs.
+// TestSharedFixtureMatrix pins both Go validators to the exact verdicts and
+// issue lists recorded in the shared isolation matrix; the Node validator runs
+// the same entries in scripts/search-projection-contract.mjs.
 func TestSharedFixtureMatrix(t *testing.T) {
 	root := repoRoot(t)
 	matrixBytes, err := os.ReadFile(filepath.Join(root, "packages", "search-projection-schema", "fixtures", "cases.json"))
@@ -41,12 +45,18 @@ func TestSharedFixtureMatrix(t *testing.T) {
 	if err := json.Unmarshal(matrixBytes, &matrix); err != nil {
 		t.Fatalf("parse cases.json: %v", err)
 	}
-	adminEntries := 0
+	adminEntries, readerEntries := 0, 0
 	for _, entry := range matrix.Entries {
-		if entry.Projection != "admin" {
-			continue
+		var verdict string
+		var issues []Issue
+		switch entry.Projection {
+		case "admin":
+			adminEntries++
+		case "reader":
+			readerEntries++
+		default:
+			t.Fatalf("%s: unknown projection %q", entry.File, entry.Projection)
 		}
-		adminEntries++
 		documentBytes, err := os.ReadFile(filepath.Join(root, "packages", "search-projection-schema", "fixtures", entry.File))
 		if err != nil {
 			t.Fatalf("read fixture %s: %v", entry.File, err)
@@ -55,9 +65,13 @@ func TestSharedFixtureMatrix(t *testing.T) {
 		if err := json.Unmarshal(documentBytes, &document); err != nil {
 			t.Fatalf("parse fixture %s: %v", entry.File, err)
 		}
-		verdict, issues := ValidateAdmin(document)
+		if entry.Projection == "admin" {
+			verdict, issues = ValidateAdmin(document)
+		} else {
+			verdict, issues = ValidateReader(document)
+		}
 		if verdict != entry.Expect {
-			t.Fatalf("%s as admin: verdict %s, want %s (%v)", entry.File, verdict, entry.Expect, issues)
+			t.Fatalf("%s as %s: verdict %s, want %s (%v)", entry.File, entry.Projection, verdict, entry.Expect, issues)
 		}
 		expected := entry.Issues
 		if expected == nil {
@@ -67,7 +81,7 @@ func TestSharedFixtureMatrix(t *testing.T) {
 			issues = []Issue{}
 		}
 		if !reflect.DeepEqual(issues, expected) {
-			t.Fatalf("%s as admin: issues\n got %v\nwant %v", entry.File, issues, expected)
+			t.Fatalf("%s as %s: issues\n got %v\nwant %v", entry.File, entry.Projection, issues, expected)
 		}
 		// Validation never mutates the input.
 		after, _ := json.Marshal(document)
@@ -78,8 +92,8 @@ func TestSharedFixtureMatrix(t *testing.T) {
 			t.Fatalf("%s: validation mutated the input", entry.File)
 		}
 	}
-	if adminEntries == 0 {
-		t.Fatal("no admin entries found in the shared matrix")
+	if adminEntries == 0 || readerEntries == 0 {
+		t.Fatalf("shared matrix must cover both projections: admin=%d reader=%d", adminEntries, readerEntries)
 	}
 }
 
@@ -172,8 +186,9 @@ func TestClassificationMatchesManifest(t *testing.T) {
 	if derived, ok := IndexKeyFromLogical("adm:airplm:getting-started:en"); !ok || derived != "adm-6-airplm-15-getting-started-en" {
 		t.Fatalf("logical→engine derivation drift: %s %v", derived, ok)
 	}
-	// The delivered consumer identity is pinned on both ends too.
-	if !manifest.Delivery.IndexWrite["admin"] || manifest.Delivery.IndexWrite["reader"] {
+	// The delivered consumer identities are pinned on both ends too: P4-T004
+	// added the reader write, which must not be rolled back here.
+	if !manifest.Delivery.IndexWrite["admin"] || !manifest.Delivery.IndexWrite["reader"] {
 		t.Fatalf("delivery indexWrite drift: %v", manifest.Delivery.IndexWrite)
 	}
 	consumerRegistered := false
@@ -303,5 +318,82 @@ func TestBuildAdminDocumentProjectsWorkingCopyTruth(t *testing.T) {
 		if _, ok := fields[field]; !ok {
 			t.Fatalf("projection is missing schema field %q", field)
 		}
+	}
+}
+
+// TestSearchReaderRequestShape pins the reader query path, the head-bound
+// filter and the shared <mark> highlight contract (P4-T005). The reader index
+// is never the admin index and the filter is built by the caller from the
+// database head, never from index content.
+func TestSearchReaderRequestShape(t *testing.T) {
+	var gotPath, gotMethod string
+	var gotBody map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath, gotMethod = r.URL.Path, r.Method
+		raw, _ := io.ReadAll(r.Body)
+		_ = r.Body.Close()
+		if err := json.Unmarshal(raw, &gotBody); err != nil {
+			t.Errorf("search request body is not JSON: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"hits": []map[string]any{
+				{
+					"documentKey":    "rdr:site-1:pub-1:doc-1:en",
+					"indexId":        "rdr-6-site-1-5-pub-1-5-doc-1-en",
+					"kind":           "document",
+					"siteId":         "site-1",
+					"publicationId":  "pub-1",
+					"documentId":     "doc-1",
+					"revision":       3,
+					"locale":         "en",
+					"actualLocale":   "en",
+					"localeFallback": false,
+					"title":          "Reader guide",
+					"bodyText":       "Version three body",
+					"route":          "/reader-guide",
+					"audience":       "Public",
+				},
+			},
+			"query":              "guide",
+			"offset":             0,
+			"limit":              20,
+			"estimatedTotalHits": 1,
+			"totalHits":          1,
+			"facetDistribution":  map[string]any{"kind": map[string]any{"document": 1}},
+		})
+	}))
+	defer server.Close()
+	engine, err := NewMeili(MeiliConfig{Endpoint: server.URL, APIKey: "unit-key"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := engine.SearchReader(context.Background(), SearchQueryParams{
+		Q:                     "guide",
+		Filter:                `siteId = "site-1" AND publicationId = "pub-1"`,
+		Offset:                0,
+		Limit:                 20,
+		Facets:                []string{"kind", "locale"},
+		AttributesToHighlight: []string{"title", "bodyText"},
+		AttributesToCrop:      []string{"bodyText"},
+		CropLength:            160,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotMethod != "POST" || gotPath != "/indexes/"+ReaderIndexUID+"/search" {
+		t.Fatalf("reader search must hit its own index search path: %s %s", gotMethod, gotPath)
+	}
+	if gotBody["filter"] != `siteId = "site-1" AND publicationId = "pub-1"` {
+		t.Fatalf("head-bound filter missing from request body: %v", gotBody["filter"])
+	}
+	if gotBody["highlightPreTag"] != "<mark>" || gotBody["highlightPostTag"] != "</mark>" {
+		t.Fatalf("highlight tags drifted: %v", gotBody)
+	}
+	if len(result.Hits) != 1 || result.Hits[0].DocumentID != "doc-1" || result.Hits[0].Revision != 3 {
+		t.Fatalf("unexpected reader hits: %+v", result.Hits)
+	}
+	if result.TotalHits != 1 || result.FacetDistribution["kind"]["document"] != 1 {
+		t.Fatalf("unexpected reader totals/facets: %d %v", result.TotalHits, result.FacetDistribution)
 	}
 }

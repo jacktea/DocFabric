@@ -131,6 +131,23 @@
           "message": "indexId must be the canonical engine key of documentKey"
         }
       ]
+    },
+    {
+      "file": "reader-with-engine-key.json",
+      "projection": "reader",
+      "expect": "valid"
+    },
+    {
+      "file": "reader-engine-key-mismatch.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/indexId",
+          "code": "isolation",
+          "message": "indexId must be the canonical engine key of documentKey"
+        }
+      ]
     }
   ]
 }

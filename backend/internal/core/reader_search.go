@@ -1,0 +1,224 @@
+package core
+
+// P4-T005 anonymous reader search (ADR-030). The serving gate is re-read from
+// the database on every request and the engine query is pinned to the Site and
+// the exact current publication id, so a stale index family is never
+// authorized and never served, no matter what a failed delete left behind.
+// Unknown Site, deactivated Site, absent head and restricted mode share the
+// public reader's 404 body without existence disclosure; engine and gate
+// integrity failures are the honest 503 SEARCH_UNAVAILABLE. Denial paths
+// carry no titles, snippets, highlights, facets or counts.
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/search"
+)
+
+// searchSiteCropLength mirrors the admin query: a bounded snippet keeps the
+// response small and the highlight window predictable.
+const searchSiteCropLength = 160
+
+func searchSiteNotFound() coreapi.SearchSite404ApplicationProblemPlusJSONResponse {
+	return coreapi.SearchSite404ApplicationProblemPlusJSONResponse{
+		NotFoundApplicationProblemPlusJSONResponse: coreapi.NotFoundApplicationProblemPlusJSONResponse{
+			Body:    *publicNotFoundProblem(),
+			Headers: coreapi.NotFoundResponseHeaders{CacheControl: "no-store"},
+		},
+	}
+}
+
+func searchSiteUnavailable() coreapi.SearchSite503ApplicationProblemPlusJSONResponse {
+	return coreapi.SearchSite503ApplicationProblemPlusJSONResponse{
+		Body: coreapi.SearchUnavailableProblem{
+			Code:    "SEARCH_UNAVAILABLE",
+			Status:  503,
+			Title:   "Search service unavailable",
+			TraceId: "t_" + randomToken(),
+			Type:    coreapi.UrnDocfabricProblemSearchUnavailable,
+		},
+		Headers: coreapi.SearchSite503ResponseHeaders{CacheControl: "no-store"},
+	}
+}
+
+func searchSiteInvalid() coreapi.SearchSite400ApplicationProblemPlusJSONResponse {
+	// The public reader family answers malformed input with the shared
+	// MALFORMED_REQUEST 400 (never a 401/403 and no field-level detail that
+	// could hint at existence).
+	return coreapi.SearchSite400ApplicationProblemPlusJSONResponse{
+		BadRequestApplicationProblemPlusJSONResponse: coreapi.BadRequestApplicationProblemPlusJSONResponse{
+			Body:    publicMalformedProblem(),
+			Headers: coreapi.BadRequestResponseHeaders{CacheControl: "no-store"},
+		},
+	}
+}
+
+func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject) (coreapi.SearchSiteResponseObject, error) {
+	if a.db == nil {
+		return nil, ErrNotImplemented
+	}
+	site := string(r.SiteId)
+	// A malformed id is exactly as invisible as an unknown Site (the public
+	// reader answers both with the same 404 and no existence disclosure).
+	if !idPattern.MatchString(site) {
+		return searchSiteNotFound(), nil
+	}
+
+	offset := 0
+	if r.Params.Offset != nil {
+		offset = *r.Params.Offset
+		if offset < 0 {
+			return searchSiteInvalid(), nil
+		}
+	}
+	limit := 20
+	if r.Params.Limit != nil {
+		limit = *r.Params.Limit
+		if limit < 1 || limit > 100 {
+			return searchSiteInvalid(), nil
+		}
+	}
+	if r.Params.Locale != nil && !localePattern.MatchString(string(*r.Params.Locale)) {
+		return searchSiteInvalid(), nil
+	}
+	q := strings.TrimSpace(r.Params.Q)
+	if q == "" || len(q) > 200 {
+		return searchSiteInvalid(), nil
+	}
+
+	// The query-time gate: the exact same activation gate the projection
+	// writer uses, re-read from the database right now. A half-set gate is an
+	// integrity failure and answers 503; a silent Site (deactivated, never
+	// activated, unknown) answers 404.
+	serving, err := search.LoadServingPublication(ctx, a.db, site)
+	if err != nil {
+		return searchSiteUnavailable(), nil
+	}
+	if serving == nil {
+		return searchSiteNotFound(), nil
+	}
+	var manifest struct {
+		Site struct {
+			Access struct {
+				Mode string `json:"mode"`
+			} `json:"access"`
+		} `json:"site"`
+	}
+	// Restricted runtime authorization does not exist until Phase 7, so a
+	// restricted-mode publication is exactly as invisible as an unknown one.
+	if json.Unmarshal(serving.Manifest, &manifest) != nil || manifest.Site.Access.Mode != "public" {
+		return searchSiteNotFound(), nil
+	}
+
+	if a.search == nil {
+		return searchSiteUnavailable(), nil
+	}
+
+	// The engine filter pins the database's current head; the index's own
+	// publicationId field is never trusted. A failed delete-others task may
+	// leave an old family behind, but it can never match this filter.
+	filter := fmt.Sprintf("siteId = %q AND publicationId = %q", site, serving.PublicationID)
+	if r.Params.Locale != nil {
+		filter += fmt.Sprintf(" AND locale = %q", string(*r.Params.Locale))
+	}
+
+	result, err := a.search.SearchReader(ctx, search.SearchQueryParams{
+		Q:                     q,
+		Filter:                filter,
+		Offset:                offset,
+		Limit:                 limit,
+		Facets:                []string{"kind", "locale"},
+		AttributesToHighlight: []string{"title", "bodyText"},
+		AttributesToCrop:      []string{"bodyText"},
+		CropLength:            searchSiteCropLength,
+	})
+	if err != nil {
+		return searchSiteUnavailable(), nil
+	}
+
+	items := make([]coreapi.SiteSearchHit, 0, len(result.Hits))
+	for _, hit := range result.Hits {
+		highTitle := hit.Title
+		highBody := ""
+		bodySnippet := hit.BodyText
+		if len(bodySnippet) > searchSiteCropLength {
+			bodySnippet = bodySnippet[:searchSiteCropLength] + "..."
+		}
+		if hit.Formatted != nil {
+			if hit.Formatted.Title != "" {
+				highTitle = hit.Formatted.Title
+			}
+			if hit.Formatted.BodyText != "" {
+				highBody = hit.Formatted.BodyText
+				bodySnippet = hit.Formatted.BodyText
+			}
+		}
+		items = append(items, coreapi.SiteSearchHit{
+			DocumentId:     coreapi.Id(hit.DocumentID),
+			Revision:       coreapi.RevisionNumber(hit.Revision),
+			Kind:           coreapi.SiteSearchHitKind(hit.Kind),
+			Locale:         coreapi.Locale(hit.Locale),
+			ActualLocale:   coreapi.Locale(hit.ActualLocale),
+			LocaleFallback: hit.LocaleFallback,
+			Title:          hit.Title,
+			BodySnippet:    bodySnippet,
+			Highlights: coreapi.SiteSearchHighlights{
+				Title:    highTitle,
+				BodyText: highBody,
+			},
+			Route:    coreapi.NavigationRoute(hit.Route),
+			Audience: coreapi.Audience(hit.Audience),
+		})
+	}
+
+	kindsMap := map[string]int{"document": 0}
+	if m, ok := result.FacetDistribution["kind"]; ok {
+		for k, v := range m {
+			kindsMap[k] = v
+		}
+	}
+	localesMap := map[string]int{}
+	if m, ok := result.FacetDistribution["locale"]; ok {
+		for k, v := range m {
+			localesMap[k] = v
+		}
+	}
+
+	total := result.TotalHits
+	if total == 0 && result.EstimatedTotalHits > 0 {
+		total = result.EstimatedTotalHits
+	}
+	if total < len(items) {
+		total = len(items)
+	}
+
+	// Record only the served query, after the response total is fixed. The
+	// reader row binds the database head observed by the query-time gate, not
+	// any index field; the write is best-effort and never changes the response
+	// (ADR-031).
+	a.recordSearchMetric(ctx, search.SearchMetric{
+		Surface:       search.MetricSurfaceReader,
+		SiteID:        site,
+		PublicationID: serving.PublicationID,
+		QueryText:     q,
+		LocaleFilter:  optionalMetricFilter(r.Params.Locale),
+		ResultTotal:   total,
+	})
+
+	return &coreapi.SearchSite200JSONResponse{
+		Headers: coreapi.SearchSite200ResponseHeaders{CacheControl: "no-store"},
+		Body: coreapi.SiteSearchResult{
+			Items:  items,
+			Total:  total,
+			Offset: offset,
+			Limit:  limit,
+			Facets: coreapi.SiteSearchFacets{
+				Kinds:   kindsMap,
+				Locales: localesMap,
+			},
+		},
+	}, nil
+}
