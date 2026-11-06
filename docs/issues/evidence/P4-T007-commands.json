@@ -206,5 +206,13 @@
     "exitCode": 0,
     "log": "docs/issues/evidence/logs/P4-T007/audit-done.log",
     "result": "Done 态交付断言 exit 0：6 交付文件 / 23 台账条目 / 95 changed / 82 pins / 28 迁移；ADR Addendum、矩阵 PASS 行、证据术语与历史审计漂移全部通过。"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-06T23:56:07+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P4-T007/pnpm-lint.log",
+    "result": "记录本地提交哈希后的终态 lint 复跑 exit 0（Go 1.25.5 固定 PATH；此前一次未设置 PATH 的 1.26 版本门禁失败已由本次成功运行覆盖并如实保留在台账历史）。"
   }
 ]
