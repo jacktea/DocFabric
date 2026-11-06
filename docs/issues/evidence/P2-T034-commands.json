@@ -118,5 +118,29 @@
     "exitCode": 0,
     "log": "logs/P2-T034/validate-final.log",
     "result": "最终复跑：KDoc 92 entries、migration 23 cases、OpenAPI 0.29.0 / 90 operations、codegen check reproducible"
+  },
+  {
+    "command": "git add -A -- . ':(exclude).zcode' && git commit",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": null,
+    "result": "P2-T034 本地提交 c703e7b（49 files，+9933/-2390）；未 push；.zcode/ 会话目录未纳入提交，并加入本地 .git/info/exclude"
+  },
+  {
+    "command": "node docs/issues/evidence/P4-T003-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 1,
+    "log": "logs/P2-T034/p4-t003-audit-premerge.log",
+    "result": "在合并前的 phase-4 tip 9902d6c 复跑：因该 tip 已含 P4-T003 关闭后的编辑器修复（DocumentEditor.tsx 等 5 文件）而失败；冻结白名单不覆盖这些文件。P4-T003 关闭时点的 exit 0 已记录在 P4-T003-commands.json，未放宽该历史审计"
+  },
+  {
+    "command": "git checkout codex/phase-4-search && git merge --ff-only codex/editor-absorption-batch2",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "date": "2026-11-06",
+    "exitCode": 0,
+    "log": null,
+    "result": "fast-forward 9902d6c → c703e7b；Phase 4 线纳入 P2-T033/P2-T034 编辑器与四端渲染交付，两分支同点，工作区干净；未 push/deploy"
   }
 ]
