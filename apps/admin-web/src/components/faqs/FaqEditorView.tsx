@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import type { JSONContent } from "@tiptap/core";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
@@ -15,15 +15,20 @@ import {
   type TiptapDocument,
 } from "@docfabric/kdoc-tiptap";
 import {
-  contentForEditor,
-  editorJSON,
+  createAttachmentDisplayRef,
+  createImageDisplayRef,
+  fileToCreateAssetInput,
   newBlockId,
-  createFaqEditorExtensions,
-} from "../../editor/extensions.ts";
-import { insertRangeAt } from "../../editor/insertAnchor.ts";
-import { convertBlock } from "../../editor/blockTransform.ts";
-import { createImageDisplayRef } from "../../editor/imageDisplay.ts";
-import type { KdocPreviewHostRef } from "../../editor/kdocPreview.ts";
+  FAQ_ANSWER_RESTRICTION,
+  type KdocPreviewHostRef,
+} from "@docfabric/kdoc-editor/core";
+import {
+  KdocEditor,
+  type KdocAssetRequest,
+  type KdocEditorHandle,
+} from "@docfabric/kdoc-editor";
+import { KdocDiffView } from "@docfabric/kdoc-editor/react";
+import { createPreviewHost } from "../../editor/previewHost.ts";
 import type { EditorService, Tagged } from "../../services/editorService.ts";
 import { HttpEditorService } from "../../services/editorService.ts";
 import type { AssetService } from "../../services/assetService.ts";
@@ -66,7 +71,7 @@ import {
   HttpProjectAdminService,
   type CoreProjectVersion,
 } from "../../services/projectAdminService.ts";
-import "./../editor/editor.css";
+import "@docfabric/kdoc-editor/styles.css";
 
 const AUDIENCES = [
   "Customer",
@@ -75,6 +80,22 @@ const AUDIENCES = [
   "Public",
   "Private",
 ] as const;
+
+/** FAQ 答案插入项：由 FAQ_ANSWER_RESTRICTION 推导，不放宽允许块集合。 */
+const FAQ_INSERT_KINDS = [
+  ["paragraph", "正文文本"],
+  ["bulletList", "无序列表"],
+  ["orderedList", "有序列表"],
+  ["blockquote", "引用"],
+  ["callout", "提示 Callout"],
+  ["codeBlock", "代码块"],
+  ["image", "图片引用 (Asset)"],
+  ["image-upload", "上传图片…"],
+] as const;
+
+type ParsedFaqAnswer =
+  | { ok: true; value: TiptapDocument }
+  | { ok: false; message: string };
 
 /** Adapter boundary: fail closed on unknown/invalid KDoc instead of rendering guesses. */
 function faqAnswerToTiptap(answer: FaqAnswer): TiptapDocument {
@@ -87,10 +108,13 @@ function faqAnswerToTiptap(answer: FaqAnswer): TiptapDocument {
   return r.value;
 }
 
-/** 当前顶层块位置（块级转换与插入锚点共用）。 */
-function selectionBlockPos(editor: Editor): number {
-  const { $from } = editor.state.selection;
-  return $from.depth > 0 ? $from.before(1) : $from.pos;
+/** 编辑器与预览共用：解析失败时不渲染猜测内容。 */
+function parseFaqAnswer(answer: FaqAnswer): ParsedFaqAnswer {
+  try {
+    return { ok: true, value: faqAnswerToTiptap(answer) };
+  } catch (e) {
+    return { ok: false, message: (e as Error).message };
+  }
 }
 
 interface FaqEditorViewProps {
@@ -162,6 +186,12 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   );
   const imageDisplay = useMemo(() => createImageDisplayRef(assetService), []);
   imageDisplay.current.assetService = assetService;
+  // 附件显示上下文：FAQ 限制集不含 attachment，仍按引擎契约传入同一适配器。
+  const attachmentDisplay = useMemo(
+    () => createAttachmentDisplayRef(assetService),
+    [],
+  );
+  attachmentDisplay.current.assetService = assetService;
 
   const adminService = useMemo(
     () =>
@@ -214,11 +244,12 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   const [returnReason, setReturnReason] = useState("");
   const [addLocaleOpen, setAddLocaleOpen] = useState(false);
   const [addLocaleTarget, setAddLocaleTarget] = useState<string | null>(null);
-  const [assetPickerOpen, setAssetPickerOpen] = useState(false);
+  const [assetPickerRequest, setAssetPickerRequest] =
+    useState<KdocAssetRequest | null>(null);
   const [documentPickerOpen, setDocumentPickerOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [conflict, setConflict] = useState<FaqConflictContext | null>(null);
-  /** 工具栏与插入流程共享的当前答案编辑器实例。 */
-  const toolbarApiRef = useRef<Editor | null>(null);
+  const kdocRef = useRef<KdocEditorHandle>(null);
 
   // 本地编辑态：question 独立轻字段；answer 为受限 KDoc。
   const [question, setQuestion] = useState("");
@@ -295,12 +326,12 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         draftTagged.value.answer,
       ]);
       setReloadToken((t) => t + 1);
-      previewHost.current = {
+      previewHost.current = createPreviewHost({
         locale,
         assetService,
         editorService,
         snippetService,
-      };
+      });
       void refreshDerived(locale);
     } catch (e) {
       setLoadErrorStatus(errorStatus(e));
@@ -677,16 +708,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     }
   };
 
-  // —— 编辑器操作（受限块集合；工具栏在 FaqEditorSurface 内持编辑器实例）——
-  const insertAnswerBlock = (
-    editor: Editor,
-    content: Record<string, unknown>,
-  ) => {
-    const pos = selectionBlockPos(editor);
-    const range = insertRangeAt(editor.state.doc, pos);
-    editor.chain().focus().insertContentAt(range, content).run();
-  };
-
   // 修订历史数据
   const reviewRevision = editorial?.value.reviewRevision ?? null;
   const approvedRevision = editorial?.value.approvedRevision ?? null;
@@ -736,6 +757,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         )}
       </div>
     );
+
+  const parsedAnswer = parseFaqAnswer(draft.answer);
 
   return (
     <div className="flex flex-col flex-1 h-full overflow-hidden bg-white">
@@ -879,7 +902,11 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       <div className="flex-1 flex overflow-hidden">
         {/* Editor canvas */}
         <div className="flex-1 overflow-y-auto min-w-0">
-          <div className="max-w-3xl mx-auto px-8 py-6">
+          {/* editor-page 提供块轨/菜单的定位舞台；左侧 64px 为块手柄槽，须与文档编辑器一致 */}
+          <div
+            className="editor-page max-w-3xl mx-auto py-6"
+            style={{ paddingLeft: 64, paddingRight: 32 }}
+          >
             {/* 问题：纯文本轻字段（冻结设计） */}
             <div className="mb-5">
               <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
@@ -897,7 +924,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               />
             </div>
 
-            {/* 答案：受限块工具行 + KDoc 编辑器（工具栏在 Surface 内持实例） */}
+            {/* 答案：共享 KdocEditor 外壳（受限块集合，编辑/预览同一内容） */}
             <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
               答案（ANSWER · 受限块集合）
             </div>
@@ -905,27 +932,86 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               可用块：段落、项目符号/编号列表、引用、提示块（callout）、相关文档、图片、代码块；不提供标题/表格/Tabs/API
               引用/步骤。
             </p>
-            {previewMode ? (
-              <div className="border border-slate-200 rounded-lg p-4 bg-slate-50/50">
-                <div className="text-[11px] font-semibold text-slate-500 mb-2">
-                  预览：当前编辑内容（未保存草稿也以同一渲染层呈现）
-                </div>
-                {answer && <FaqAnswerPreview answer={answer} />}
+            <div className="mb-2 flex items-center gap-2">
+              <button
+                type="button"
+                disabled={!writable || previewMode}
+                onClick={() => setDocumentPickerOpen(true)}
+                className="h-7 px-2 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-medium text-slate-600 disabled:opacity-40"
+              >
+                + 相关文档
+              </button>
+              <button
+                type="button"
+                disabled={approvedRevision === null || answer === null}
+                onClick={() => setCompareOpen(true)}
+                className="h-7 px-2 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-medium text-slate-600 disabled:opacity-40"
+              >
+                与已批准修订对比
+              </button>
+            </div>
+            {parsedAnswer.ok ? (
+              <div
+                className={
+                  previewMode
+                    ? "border border-slate-200 rounded-lg p-4 bg-slate-50/50"
+                    : undefined
+                }
+              >
+                {previewMode && (
+                  <div className="text-[11px] font-semibold text-slate-500 mb-2">
+                    预览：当前编辑内容（未保存草稿也以同一渲染层呈现）
+                  </div>
+                )}
+                <KdocEditor
+                  ref={kdocRef}
+                  value={parsedAnswer.value}
+                  onChange={(value) => {
+                    const result = tiptapToKdoc(value);
+                    if (!result.ok) {
+                      handleAnswerChange(
+                        null,
+                        "答案不符合 KDoc：" +
+                          result.issues
+                            .map((i) => i.path + " " + i.message)
+                            .join("; "),
+                      );
+                      return;
+                    }
+                    handleAnswerChange(result.value as FaqAnswer, "");
+                  }}
+                  editable={writable}
+                  mode={previewMode ? "preview" : "edit"}
+                  restriction={FAQ_ANSWER_RESTRICTION}
+                  insertKinds={FAQ_INSERT_KINDS}
+                  ariaLabel="FAQ 答案"
+                  locale={locale}
+                  resetKey={reloadToken}
+                  imageDisplay={imageDisplay}
+                  attachmentDisplay={attachmentDisplay}
+                  previewHost={previewHost}
+                  uploadImage={async (file) => {
+                    const input = await fileToCreateAssetInput(file);
+                    const asset = await assetService.createAsset(
+                      projectId,
+                      input,
+                    );
+                    return {
+                      assetId: asset.assetId,
+                      assetVersion: asset.currentVersion || 1,
+                    };
+                  }}
+                  onRequestAsset={(request) => setAssetPickerRequest(request)}
+                  onRequestDocumentRef={() => setDocumentPickerOpen(true)}
+                />
               </div>
             ) : (
-              <FaqEditorSurface
-                key={reloadToken}
-                draft={draft}
-                editable={writable}
-                previewHost={previewHost}
-                imageDisplay={imageDisplay}
-                onAnswerChange={handleAnswerChange}
-                onEditorReady={(editor) => {
-                  toolbarApiRef.current = editor;
-                }}
-                onPickImage={() => setAssetPickerOpen(true)}
-                onPickDocument={() => setDocumentPickerOpen(true)}
-              />
+              <div
+                role="alert"
+                className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-md p-2"
+              >
+                {parsedAnswer.message}
+              </div>
             )}
             <div className="mt-3 text-[10px] text-slate-400">
               保存仅更新当前语言工作副本，不生成修订；「提交审核」冻结精确不可变修订；审核中的后续保存不移动审核目标。
@@ -1187,7 +1273,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               <div className="text-[11px] text-slate-400 italic">解析中…</div>
             ) : relatedDocs.items.length === 0 ? (
               <div className="text-[11px] text-slate-400 italic">
-                答案中没有 documentRef 引用；使用工具栏「相关文档」插入。
+                答案中没有 documentRef 引用；使用答案上方「+ 相关文档」插入。
               </div>
             ) : (
               <ul className="space-y-1.5">
@@ -1244,6 +1330,69 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         </aside>
       </div>
 
+      {/* 内容对比：当前草稿 vs 最近已批准修订（宿主查询修订，引擎只做内容 diff） */}
+      {compareOpen &&
+        (() => {
+          const approved = revisions.find(
+            (r) => r.revision === approvedRevision,
+          );
+          const approvedAnswer = approved
+            ? parseFaqAnswer(approved.answer)
+            : null;
+          const currentAnswer = answer ? parseFaqAnswer(answer) : null;
+          return (
+            <OverlayDialog
+              label="与已批准修订对比"
+              onClose={() => setCompareOpen(false)}
+              panelClassName="w-full max-w-4xl max-h-[85vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col"
+            >
+              <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
+                <h3 className="font-semibold text-slate-800 text-sm">
+                  当前草稿 vs 已批准修订（{locale}）
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setCompareOpen(false)}
+                  className="text-slate-400 hover:text-slate-600"
+                  aria-label="关闭内容对比"
+                >
+                  <span className="material-symbols-outlined text-[18px]">
+                    close
+                  </span>
+                </button>
+              </div>
+              <div className="p-4 overflow-y-auto text-xs space-y-3">
+                {approvedRevision === null ? (
+                  <p className="text-slate-500">尚无已批准修订，无法对比。</p>
+                ) : !approved ? (
+                  <p role="alert" className="comparison-warning">
+                    修订 #{approvedRevision}{" "}
+                    不在当前已加载的修订列表中，无法对比。
+                  </p>
+                ) : !approvedAnswer?.ok || !currentAnswer?.ok ? (
+                  <p role="alert" className="comparison-warning">
+                    答案结构无法转换为编辑视图，请人工核对。
+                  </p>
+                ) : (
+                  <KdocDiffView
+                    left={{
+                      label: `已批准修订 #${approved.revision}`,
+                      blocks: (approvedAnswer.value.content ??
+                        []) as JSONContent[],
+                    }}
+                    right={{
+                      label: "当前草稿",
+                      blocks: (currentAnswer.value.content ??
+                        []) as JSONContent[],
+                    }}
+                    emptyCopy="当前草稿与已批准修订内容相同。"
+                  />
+                )}
+              </div>
+            </OverlayDialog>
+          );
+        })()}
+
       {/* 修订历史（只读全文 + 对审核目标显式批准/退回） */}
       {historyOpen && (
         <OverlayDialog
@@ -1275,6 +1424,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               revisions.map((rev) => {
                 const isApprovedPointer = approvedRevision === rev.revision;
                 const isReviewTarget = reviewRevision === rev.revision;
+                const parsedRevision = parseFaqAnswer(rev.answer);
                 return (
                   <div
                     key={rev.revision}
@@ -1309,10 +1459,25 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                       </span>
                     </div>
                     <div className="border border-slate-100 rounded-md p-2 bg-slate-50/50 max-h-40 overflow-y-auto">
-                      <FaqAnswerPreview
-                        answer={rev.answer}
-                        ariaLabel={`修订 #${rev.revision} 答案预览`}
-                      />
+                      {parsedRevision.ok ? (
+                        <KdocEditor
+                          value={parsedRevision.value}
+                          editable={false}
+                          mode="preview"
+                          restriction={FAQ_ANSWER_RESTRICTION}
+                          ariaLabel={`修订 #${rev.revision} 答案预览`}
+                          imageDisplay={imageDisplay}
+                          attachmentDisplay={attachmentDisplay}
+                          previewHost={previewHost}
+                        />
+                      ) : (
+                        <div
+                          role="alert"
+                          className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-md p-2"
+                        >
+                          {parsedRevision.message}
+                        </div>
+                      )}
                     </div>
                     <div className="text-[10px] text-slate-400">
                       冻结自工作副本版本 {rev.sourceWorkingCopyVersion}
@@ -1613,31 +1778,51 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         </OverlayDialog>
       )}
 
-      {/* 图片选择（复用素材库选择器） */}
-      {assetPickerOpen && (
+      {/* 图片选择（复用素材库选择器）；插入/更换结果经统一 handle 回填 */}
+      {assetPickerRequest && (
         <AssetPickerModal
           projectId={projectId}
           assetService={assetService}
           demo={demoMode}
+          initialAssetId={
+            assetPickerRequest.mode === "replace"
+              ? assetPickerRequest.assetId
+              : undefined
+          }
+          initialAltText={
+            assetPickerRequest.mode === "replace"
+              ? assetPickerRequest.altText
+              : undefined
+          }
           onSelect={(result) => {
-            setAssetPickerOpen(false);
-            const editor = toolbarApiRef.current;
-            if (editor) {
-              insertAnswerBlock(editor, {
-                type: "image",
-                attrs: {
-                  id: newBlockId(),
-                  assetId: result.assetId,
-                  altText: result.altText ?? "",
-                },
-              });
+            const request = assetPickerRequest;
+            setAssetPickerRequest(null);
+            const handle = kdocRef.current;
+            if (request.mode === "insert") {
+              if (request.kind === "image")
+                handle?.insertImage(
+                  result.assetId,
+                  result.altText,
+                  result.assetVersion,
+                );
+              else handle?.insertAttachment(result.assetId);
+              return;
             }
+            if (!request.blockId) return;
+            if (request.kind === "image")
+              handle?.replaceAsset(
+                request.blockId,
+                result.assetId,
+                result.altText,
+                result.assetVersion,
+              );
+            else handle?.replaceAsset(request.blockId, result.assetId);
           }}
-          onClose={() => setAssetPickerOpen(false)}
+          onClose={() => setAssetPickerRequest(null)}
         />
       )}
 
-      {/* 相关文档选择（同 Project 文档） */}
+      {/* 相关文档选择（同 Project 文档）；插入锚点由引擎 handle 保留 */}
       {documentPickerOpen && (
         <RelatedDocumentPicker
           projectId={projectId}
@@ -1645,14 +1830,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           demo={demoMode}
           onPick={(documentId) => {
             setDocumentPickerOpen(false);
-            const editor = toolbarApiRef.current;
-            if (editor) {
-              // KDoc id 定义不允许 null：blockId 省略而不是 null。
-              insertAnswerBlock(editor, {
-                type: "documentRef",
-                attrs: { id: newBlockId(), documentId },
-              });
-            }
+            kdocRef.current?.insertDocumentRef(documentId);
           }}
           onClose={() => setDocumentPickerOpen(false)}
         />
@@ -1668,227 +1846,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         />
       )}
     </div>
-  );
-};
-
-/** 受限答案编辑器表面：工具栏 + Tiptap（同一受限扩展集）。
- * 只在精确 WorkingCopy 载入后挂载（防 id-less 空壳）；块操作与
- * DocumentEditor 共用 convertBlock / insertRangeAt，语义一致。
- */
-const FaqEditorSurface: React.FC<{
-  draft: CoreFaqWorkingCopy;
-  editable: boolean;
-  previewHost: KdocPreviewHostRef;
-  imageDisplay: ReturnType<typeof createImageDisplayRef>;
-  onAnswerChange: (answer: FaqAnswer | null, invalid: string) => void;
-  onEditorReady: (editor: Editor | null) => void;
-  onPickImage: () => void;
-  onPickDocument: () => void;
-}> = ({
-  draft,
-  editable,
-  previewHost,
-  imageDisplay,
-  onAnswerChange,
-  onEditorReady,
-  onPickImage,
-  onPickDocument,
-}) => {
-  const initialContent = useMemo(() => {
-    try {
-      return contentForEditor(faqAnswerToTiptap(draft.answer));
-    } catch {
-      return {
-        type: "doc",
-        content: [{ type: "paragraph", attrs: { id: newBlockId() } }],
-      };
-    }
-    // Remount (keyed by reload token) is the only reload path.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const extensions = useMemo(
-    () =>
-      createFaqEditorExtensions({
-        previewHost,
-        imageDisplay,
-        hostHooks: {},
-      }),
-    [previewHost, imageDisplay],
-  );
-  const editor = useEditor({
-    extensions,
-    content: initialContent,
-    editable,
-    enableContentCheck: true,
-    editorProps: {
-      attributes: {
-        "aria-label": "FAQ 答案",
-        role: "textbox",
-        "aria-multiline": "true",
-        spellcheck: "false",
-      },
-    },
-    onUpdate: ({ editor: e }) => {
-      const result = tiptapToKdoc(editorJSON(e));
-      if (!result.ok) {
-        onAnswerChange(
-          null,
-          "答案不符合 KDoc：" +
-            result.issues.map((i) => i.path + " " + i.message).join("; "),
-        );
-        return;
-      }
-      onAnswerChange(result.value as FaqAnswer, "");
-    },
-  });
-  useEffect(() => {
-    editor?.setEditable(editable);
-  }, [editor, editable]);
-  useEffect(() => {
-    onEditorReady(editor ?? null);
-    return () => onEditorReady(null);
-  }, [editor, onEditorReady]);
-
-  /** 当前顶层块位置（块级转换与插入锚点共用）。 */
-  const convertTo = (target: Parameters<typeof convertBlock>[1]) => {
-    if (!editor) return;
-    const pos = selectionBlockPos(editor);
-    const node = editor.state.doc.nodeAt(pos);
-    if (!node) return;
-    const replacements = convertBlock(node.toJSON(), target);
-    editor.view.dispatch(
-      editor.state.tr.replaceWith(
-        pos,
-        pos + node.nodeSize,
-        replacements.map((replacement) =>
-          editor.schema.nodeFromJSON(replacement),
-        ),
-      ),
-    );
-  };
-
-  const insertBlock = (content: Record<string, unknown>) => {
-    if (!editor) return;
-    const pos = selectionBlockPos(editor);
-    const range = insertRangeAt(editor.state.doc, pos);
-    editor.chain().focus().insertContentAt(range, content).run();
-  };
-
-  if (!editor) return null;
-  const mark = (name: string, label: string) => (
-    <button
-      type="button"
-      key={name}
-      aria-label={label}
-      aria-pressed={editor.isActive(name)}
-      disabled={!editable}
-      onClick={() => editor.commands.toggleMark(name)}
-      className="h-7 min-w-7 px-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-medium text-slate-600 disabled:opacity-40"
-    >
-      {label}
-    </button>
-  );
-  const block = (label: string, title: string, run: () => void) => (
-    <button
-      type="button"
-      key={label}
-      aria-label={title}
-      disabled={!editable}
-      onClick={run}
-      className="h-7 px-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-medium text-slate-600 disabled:opacity-40"
-    >
-      {label}
-    </button>
-  );
-  return (
-    <div className="document-editor faq-editor">
-      <div
-        className="flex items-center gap-1 flex-wrap mb-2 p-1 border border-slate-200 rounded-md bg-slate-50/60"
-        role="toolbar"
-        aria-label="答案格式工具"
-      >
-        {mark("bold", "B")}
-        {mark("italic", "I")}
-        {mark("underline", "U")}
-        {mark("strike", "S")}
-        {mark("code", "</>")}
-        {mark("link", "链接")}
-        <span className="w-px h-4 bg-slate-200 mx-1" aria-hidden />
-        {block("段落", "转换为段落", () => convertTo("paragraph"))}
-        {block("• 列表", "转换为项目符号列表", () => convertTo("bulletList"))}
-        {block("1. 列表", "转换为编号列表", () => convertTo("orderedList"))}
-        {block("引用", "转换为引用块", () => convertTo("blockquote"))}
-        {block("提示", "转换为提示块（callout）", () => convertTo("callout"))}
-        {block("代码", "转换为代码块", () => convertTo("codeBlock"))}
-        <span className="w-px h-4 bg-slate-200 mx-1" aria-hidden />
-        {block("+ 相关文档", "插入相关文档引用", () => {
-          onPickDocument();
-        })}
-        {block("+ 图片", "插入图片（从素材库选择）", () => {
-          onPickImage();
-        })}
-        {block("+ 代码块", "插入代码块", () =>
-          insertBlock({
-            type: "codeBlock",
-            attrs: { id: newBlockId(), language: "" },
-            content: [{ type: "codeText", text: "" }],
-          }),
-        )}
-      </div>
-      <EditorContent editor={editor} />
-    </div>
-  );
-};
-
-/** 只读答案渲染：同一受限扩展集（editable=false），与编辑态/历史一致。 */
-export const FaqAnswerPreview: React.FC<{
-  answer: FaqAnswer;
-  ariaLabel?: string;
-}> = ({ answer, ariaLabel = "FAQ 答案预览" }) => {
-  const content = useMemo(() => {
-    try {
-      return {
-        ok: true as const,
-        value: contentForEditor(faqAnswerToTiptap(answer)),
-      };
-    } catch (e) {
-      return { ok: false as const, message: (e as Error).message };
-    }
-  }, [answer]);
-  const editor = useEditor(
-    {
-      extensions: useMemo(() => createFaqEditorExtensions(), []),
-      content: content.ok
-        ? content.value
-        : { type: "doc", content: [{ type: "paragraph" }] },
-      editable: false,
-      enableContentCheck: true,
-      editorProps: {
-        attributes: {
-          class: "tiptap kdoc-body",
-          "aria-label": ariaLabel,
-          role: "article",
-          spellcheck: "false",
-        },
-      },
-    },
-    [content],
-  );
-  useEffect(() => {
-    editor?.setEditable(false);
-  }, [editor]);
-  if (!content.ok)
-    return (
-      <div
-        role="alert"
-        className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-md p-2"
-      >
-        {content.message}
-      </div>
-    );
-  if (!editor) return null;
-  return (
-    <EditorContent editor={editor} className="faq-answer-preview select-text" />
   );
 };
 

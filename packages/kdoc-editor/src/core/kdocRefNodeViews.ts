@@ -78,7 +78,7 @@ export class SnippetRefNodeView {
       return;
     }
     try {
-      const snippet = await host.snippetService.getSnippetRevision(
+      const snippet = await host.snippets.getSnippetRevision(
         snippetId,
         host.locale,
         revision,
@@ -172,12 +172,12 @@ export class DocumentRefNodeView {
     this.title.textContent = documentId || "相关文档";
     if (!host || !documentId) return;
     try {
-      const document = (await host.editorService.getDocument(documentId)).value;
+      const resolved = await host.documentTitles.getDocumentTitle(
+        documentId,
+        host.locale,
+      );
       if (generation !== this.generation) return;
-      const variant =
-        document.variants.find((entry) => entry.locale === host.locale) ??
-        document.variants[0];
-      if (variant) this.title.textContent = variant.title;
+      if (resolved) this.title.textContent = resolved.title;
     } catch {
       // Keep the documentId fallback; the card frame stays canonical.
     }

@@ -11,8 +11,8 @@ import {
   createEditorExtensions,
   editorStatePlugins,
   toKdocInput,
-} from "../editor/extensions.ts";
-import { dragBlockRange } from "../editor/dragReorder.ts";
+} from "@docfabric/kdoc-editor/core";
+import { dragBlockRange } from "@docfabric/kdoc-editor/core";
 
 type AnyNode = {
   type: string;

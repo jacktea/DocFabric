@@ -3,12 +3,12 @@
 // 同源）与上下文气泡判定为 React/DOM 行为，由浏览器走查覆盖。
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { insertKinds } from "../editor/extensions.ts";
+import { insertKinds } from "@docfabric/kdoc-editor/core";
 import {
   filterSlashItems,
   moveSlashIndex,
   slashQueryFromParagraph,
-} from "../editor/slashMenu.ts";
+} from "@docfabric/kdoc-editor/core";
 
 const items = insertKinds.map(([kind, label]) => ({ kind, label }));
 

@@ -1,0 +1,24 @@
+{
+  "step": 2,
+  "package": "packages/kdoc-editor",
+  "commands": [
+    { "command": "pnpm --dir packages/kdoc-editor lint", "exitCode": 0 },
+    { "command": "pnpm --dir packages/kdoc-editor build", "exitCode": 0 },
+    { "command": "pnpm --dir packages/kdoc-editor test", "exitCode": 0, "result": "9 pass" },
+    { "command": "pnpm --dir apps/admin-web lint", "exitCode": 0 },
+    { "command": "pnpm --dir apps/admin-web test", "exitCode": 0, "result": "374 pass" },
+    { "command": "pnpm --dir apps/admin-web build", "exitCode": 0 }
+  ],
+  "browser": {
+    "url": "http://127.0.0.1:5199/#/project/project-airplm/documents?documentId=doc-1&locale=zh-CN&demo=editor",
+    "loaded": true,
+    "typing": true,
+    "blockHandle": true,
+    "blockMenuItems": 16,
+    "selectionBubble": true,
+    "previewReadOnly": true,
+    "consoleErrors": 0,
+    "screenshots": ["/tmp/kdoc-editor-doc-edit.png", "/tmp/kdoc-editor-doc-preview.png", "/tmp/kdoc-editor-block-menu.png"]
+  },
+  "unverified": ["Slash menu not triggered by Playwright at the document end; code path unchanged from baseline."]
+}

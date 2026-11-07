@@ -36,8 +36,9 @@ import {
   type SnippetService,
 } from "../../services/snippetService.ts";
 import type { KDocNode } from "@docfabric/kdoc-renderer";
-import { prepareKdocPreview } from "../../editor/kdocPreview.ts";
-import "./editor.css";
+import { prepareKdocPreview } from "@docfabric/kdoc-editor/core";
+import { createPreviewHost } from "../../editor/previewHost.ts";
+import "@docfabric/kdoc-editor/styles.css";
 
 export interface RevisionReviewProps {
   projectId: string;
@@ -281,12 +282,15 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     // 切换修订时先清空旧正文，避免异步解析期间继续显示上一修订的全文。
     setFullPreview(null);
     setFullPreviewError("");
-    prepareKdocPreview(targetRev.body.content as KDocNode[], {
-      locale,
-      assetService,
-      editorService: service,
-      snippetService,
-    })
+    prepareKdocPreview(
+      targetRev.body.content as KDocNode[],
+      createPreviewHost({
+        locale,
+        assetService,
+        editorService: service,
+        snippetService,
+      }),
+    )
       .then((prepared) => {
         if (canceled) {
           prepared.release();

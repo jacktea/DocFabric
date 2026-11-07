@@ -20,11 +20,8 @@
 // - 记录同时绑定 assetId：撤销/重做把节点换回另一素材时，旧版本记录
 //   不跨素材误用。
 
-import {
-  assetPreviews,
-  isImageMediaType,
-} from "../components/assets/assetPreview.ts";
-import type { AssetService } from "../services/assetService.ts";
+import { assetPreviews, isImageMediaType } from "./assetPreviewStore.ts";
+import type { KdocAssetService } from "./services.ts";
 
 /** <img alt> 的三种语义来源（素材默认值 / 文档覆写 / 显式空）。 */
 export type ImageAltSource = "default" | "override" | "explicit-empty";
@@ -93,7 +90,7 @@ export function createImageDisplayRecord(): ImageDisplayRecord {
  * 未接线（测试/离线路径）时 NodeView 不响应点击预览。
  */
 export interface ImageDisplayContext {
-  assetService: AssetService;
+  assetService: KdocAssetService;
   record: ImageDisplayRecord;
   onPreview?: (info: {
     assetId: string;
@@ -108,7 +105,7 @@ export interface ImageDisplayRef {
 }
 
 export function createImageDisplayRef(
-  assetService: AssetService,
+  assetService: KdocAssetService,
 ): ImageDisplayRef {
   return { current: { assetService, record: createImageDisplayRecord() } };
 }

@@ -17,8 +17,8 @@ import {
   imageAligns,
   resizeFromDrag,
   resizeFromCornerDrag,
-} from "../editor/imageResize.ts";
-import { toKdocInput } from "../editor/extensions.ts";
+} from "@docfabric/kdoc-editor/core";
+import { toKdocInput } from "@docfabric/kdoc-editor/core";
 
 test("ImageResize: align enum is the closed left/center/right with left as the default", () => {
   assert.deepEqual([...imageAligns], ["left", "center", "right"]);

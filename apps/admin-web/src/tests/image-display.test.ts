@@ -11,9 +11,9 @@ import {
   createImageDisplayRef,
   imageAltSemantics,
   resolveImageDisplay,
-} from "../editor/imageDisplay.ts";
-import { createEditorExtensions, leaves } from "../editor/extensions.ts";
-import { ImageNodeView } from "../editor/imageNodeView.ts";
+} from "@docfabric/kdoc-editor/core";
+import { createEditorExtensions, leaves } from "@docfabric/kdoc-editor/core";
+import { ImageNodeView } from "@docfabric/kdoc-editor/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { assetPreviews } from "../components/assets/assetPreview.ts";
 import type {

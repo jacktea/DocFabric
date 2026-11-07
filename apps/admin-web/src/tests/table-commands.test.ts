@@ -15,7 +15,7 @@ import {
   createTableContent,
   editorStatePlugins,
   toKdocInput,
-} from "../editor/extensions.ts";
+} from "@docfabric/kdoc-editor/core";
 import {
   insertTableRowBelow,
   tableMetrics,
@@ -36,7 +36,7 @@ import {
   moveTableRow,
   moveTableColumn,
   type EditorCommand,
-} from "../editor/tableCommands.ts";
+} from "@docfabric/kdoc-editor/core";
 
 type AnyNode = {
   type: string;

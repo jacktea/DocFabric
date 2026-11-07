@@ -9,7 +9,7 @@
 // undo 一步），版本记录留在会话级 Map 中。
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { EditorState, NodeSelection, type Transaction } from "@tiptap/pm/state";
-import { assetPreviews } from "../components/assets/assetPreview.ts";
+import { assetPreviews } from "./assetPreviewStore.ts";
 import {
   resolveImageDisplay,
   type ImageDisplayRef,

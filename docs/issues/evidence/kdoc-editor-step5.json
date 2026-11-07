@@ -1,0 +1,68 @@
+{
+  "step": 5,
+  "core": {
+    "file": "packages/kdoc-editor/src/core/diff.ts",
+    "api": [
+      "diffKdocBlocks(left, right) aligns by stable block id and reports added/removed/changed/moved",
+      "lineDiff(left, right) LCS line diff, null above 400x400 to bound cost",
+      "kdocBlockText(block) extracts comparable text"
+    ],
+    "generic": "accepts any two block arrays; not tied to draft/approved semantics"
+  },
+  "view": {
+    "file": "packages/kdoc-editor/src/react/chrome/KdocDiffView.tsx",
+    "props": "left/right {label, blocks}, emptyCopy",
+    "usedBy": [
+      "apps/admin-web/src/components/editor/DraftComparison.tsx",
+      "apps/admin-web/src/components/faqs/FaqEditorView.tsx"
+    ]
+  },
+  "documentCompare": {
+    "basis": "current draft body vs s.comparison?.draft.value.body (server WorkingCopy)",
+    "preserved": [
+      "approved-revision basis warning (s.comparable)",
+      "copy local full draft / clipboard fallback textarea",
+      "reload server draft",
+      "explicit overwrite only when comparable and writable"
+    ]
+  },
+  "faqCompare": {
+    "basis": "current draft answer vs the revision pointed to by approvedRevision",
+    "query": "host resolves revisions.find(r => r.revision === approvedRevision)",
+    "entry": "与已批准修订对比 button in the answer section (disabled when no approved revision or answer)",
+    "emptyCopy": "当前草稿与已批准修订内容相同。"
+  },
+  "tests": [
+    { "file": "packages/kdoc-editor/tests/core/diff.test.ts", "result": "4 pass" },
+    { "file": "packages/kdoc-editor/tests/boundary.test.ts", "result": "public entry only exposes KdocEditor" }
+  ],
+  "commands": [
+    { "command": "pnpm --dir packages/kdoc-editor test", "exitCode": 0, "result": "9 pass" },
+    { "command": "pnpm --dir apps/admin-web lint", "exitCode": 0 },
+    { "command": "pnpm --dir apps/admin-web test", "exitCode": 0, "result": "374 pass" },
+    { "command": "pnpm --dir apps/admin-web build", "exitCode": 0 }
+  ],
+  "browser": {
+    "faq": {
+      "url": "http://127.0.0.1:5199/#/project/airplm/faq?faqId=faq-sso-config&demo=fixture",
+      "dialogOpen": true,
+      "changedBlocks": 1,
+      "lineDiffRendered": true,
+      "screenshot": "/tmp/kdoc-faq-diff.png"
+    },
+    "document": {
+      "url": "http://127.0.0.1:5199/#/project/project-airplm/documents?documentId=doc-1&locale=zh-CN&demo=editor",
+      "flow": "edit -> reload before autosave -> 恢复并比较",
+      "dialogOpen": true,
+      "changedBlocks": 1,
+      "diffViewRendered": true,
+      "basisLine": "本地批准基准：17 · 服务器批准基准：17",
+      "screenshot": "/tmp/kdoc-doc-compare.png",
+      "consoleError": "net::ERR_NETWORK_CHANGED caused by the reload; no app-level error"
+    }
+  },
+  "unverified": [
+    "Slash menu at document end (pre-existing automation limitation)",
+    "Submission/approval workflows are unchanged host code covered by existing tests"
+  ]
+}

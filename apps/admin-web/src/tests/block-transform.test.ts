@@ -17,18 +17,18 @@ import {
   convertBlock,
   isConvertibleBlock,
   type BlockConvertTarget,
-} from "../editor/blockTransform.ts";
-import { buildBlockLink, parseBlockId } from "../editor/blockLink.ts";
+} from "@docfabric/kdoc-editor/core";
+import { buildBlockLink, parseBlockId } from "@docfabric/kdoc-editor/core";
 import {
   blockHighlightDecorations,
   blockHighlightKey,
-} from "../editor/blockHighlight.ts";
+} from "@docfabric/kdoc-editor/core";
 import {
   createEditorExtensions,
   editorStatePlugins,
   insertKinds,
   blockContent,
-} from "../editor/extensions.ts";
+} from "@docfabric/kdoc-editor/core";
 
 const schema = getSchema(createEditorExtensions());
 
@@ -577,6 +577,13 @@ test("Insert menu: the three heading levels are offered directly and map onto th
 
 test("UI pins: the block menu wires the convert submenu, the copy-link toast, the skip-disabled keyboard nav and the temporary highlight styles", () => {
   const editorSource = fs.readFileSync(
+    new URL(
+      "../../../../packages/kdoc-editor/src/react/KdocEditor.tsx",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const documentSource = fs.readFileSync(
     new URL("../components/editor/DocumentEditor.tsx", import.meta.url),
     "utf8",
   );
@@ -599,7 +606,10 @@ test("UI pins: the block menu wires the convert submenu, the copy-link toast, th
     "the bubble stays interactive during the pointer gesture that focuses it",
   );
   const editorCss = fs.readFileSync(
-    new URL("../components/editor/editor.css", import.meta.url),
+    new URL(
+      "../../../../packages/kdoc-editor/src/core/styles.css",
+      import.meta.url,
+    ),
     "utf8",
   );
   assert.match(
@@ -608,7 +618,10 @@ test("UI pins: the block menu wires the convert submenu, the copy-link toast, th
     "the bubble stays visible while keyboard focus is inside it",
   );
   const extensionsSource = fs.readFileSync(
-    new URL("../editor/extensions.ts", import.meta.url),
+    new URL(
+      "../../../../packages/kdoc-editor/src/core/extensions.ts",
+      import.meta.url,
+    ),
     "utf8",
   );
   for (const shortcut of ["Mod-b", "Mod-i", "Mod-u"])
@@ -623,7 +636,10 @@ test("UI pins: the block menu wires the convert submenu, the copy-link toast, th
     "the editor dispatches the highlight as an editor-state decoration",
   );
   const highlightSource = fs.readFileSync(
-    new URL("../editor/blockHighlight.ts", import.meta.url),
+    new URL(
+      "../../../../packages/kdoc-editor/src/core/blockHighlight.ts",
+      import.meta.url,
+    ),
     "utf8",
   );
   assert.match(
@@ -632,12 +648,15 @@ test("UI pins: the block menu wires the convert submenu, the copy-link toast, th
     "the decoration carries the temporary highlight class",
   );
   assert.match(
-    editorSource,
+    documentSource,
     /buildBlockLink\(/,
     "the link is built by the shared pure helper",
   );
   const css = fs.readFileSync(
-    new URL("../components/editor/editor.css", import.meta.url),
+    new URL(
+      "../../../../packages/kdoc-editor/src/core/styles.css",
+      import.meta.url,
+    ),
     "utf8",
   );
   assert.match(css, /\.block-highlight \{/);

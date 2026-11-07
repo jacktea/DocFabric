@@ -10,7 +10,10 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { CellSelection, TableMap } from "@tiptap/pm/tables";
 import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
-import { createEditorExtensions, toKdocInput } from "../editor/extensions.ts";
+import {
+  createEditorExtensions,
+  toKdocInput,
+} from "@docfabric/kdoc-editor/core";
 import {
   blockAlignOf,
   changeIndent,
@@ -18,7 +21,7 @@ import {
   normalizeIndent,
   selectionAlign,
   setAlign,
-} from "../editor/blockFormat.ts";
+} from "@docfabric/kdoc-editor/core";
 
 const schema = getSchema(createEditorExtensions());
 

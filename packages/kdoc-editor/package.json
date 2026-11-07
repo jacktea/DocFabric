@@ -1,0 +1,44 @@
+{
+  "name": "@docfabric/kdoc-editor",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
+    },
+    "./styles.css": "./src/core/styles.css"
+  },
+  "scripts": {
+    "lint": "prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit",
+    "format": "prettier --write package.json tsconfig.json src tests README.md",
+    "build": "tsc",
+    "test": "node --experimental-strip-types --test tests/*.test.ts tests/core/*.test.ts tests/react/*.test.ts"
+  },
+  "dependencies": {
+    "@docfabric/kdoc-renderer": "workspace:*",
+    "@docfabric/kdoc-tiptap": "workspace:*",
+    "@tiptap/core": "3.32.0",
+    "@tiptap/pm": "3.32.0",
+    "@tiptap/react": "3.32.0",
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "19.0.10",
+    "@types/react-dom": "19.0.4",
+    "prettier": "3.6.2",
+    "typescript": "5.9.3"
+  }
+}

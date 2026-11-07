@@ -9,7 +9,7 @@ import {
   createAttachmentDisplayRef,
   formatByteSize,
   resolveAttachmentMeta,
-} from "../editor/attachmentDisplay.ts";
+} from "@docfabric/kdoc-editor/core";
 
 test("resolveAttachmentMeta 读取素材库元数据（最新版本口径）", async () => {
   const service = new FixtureAssetService();

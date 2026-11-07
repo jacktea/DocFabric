@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { useDialogAccessibility } from "../common/dialogA11y.ts";
-import {
-  resolveImageDisplay,
-  type ImageDisplayRef,
-} from "../../editor/imageDisplay.ts";
-import { assetPreviews } from "../assets/assetPreview.ts";
+import { useDialogAccessibility } from "./dialogA11y.ts";
+import { resolveImageDisplay, type ImageDisplayRef } from "../../core/index.ts";
+import { assetPreviews } from "../../core/assetPreviewStore.ts";
 
 export interface ImageCropTarget {
   assetId: string;

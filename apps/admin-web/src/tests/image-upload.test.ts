@@ -10,8 +10,8 @@ import {
   fileToCreateAssetInput,
   imageFilesOf,
   validateUploadFile,
-} from "../editor/imageUpload.ts";
-import { toKdocInput } from "../editor/extensions.ts";
+} from "@docfabric/kdoc-editor/core";
+import { toKdocInput } from "@docfabric/kdoc-editor/core";
 
 const pngFile = (name = "shot.png", size = 1024, type = "image/png") =>
   new File([new Uint8Array(size)], name, { type });

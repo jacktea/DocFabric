@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
-import { EditorDialog } from "../editor/EditorDialog.tsx";
+import { EditorDialog } from "@docfabric/kdoc-editor/react";
 import {
   ViewEmptyState,
   ViewErrorState,

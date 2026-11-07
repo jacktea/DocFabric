@@ -94,7 +94,7 @@
 /* Empty-document hint rendered inside the first paragraph: zero-height float
    keeps the text from shifting the moment real content appears. */
 .editor-body[data-empty="true"] .tiptap > p:first-child::before {
-  content: "从这里开始。输入内容，或输入 “/” 插入内容…";
+  content: var(--kdoc-empty-hint, "从这里开始。输入内容，或输入 “/” 插入内容…");
   float: left;
   height: 0;
   pointer-events: none;

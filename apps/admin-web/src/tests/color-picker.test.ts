@@ -20,7 +20,7 @@ import {
   rgbToHex,
   rgbToHsv,
   textColorPresets,
-} from "../editor/color.ts";
+} from "@docfabric/kdoc-editor/core";
 
 test("normalizeHex：接受 #rgb/#rrggbb，省略 # 也可，输出小写 6 位", () => {
   assert.equal(normalizeHex("#abc"), "#aabbcc");

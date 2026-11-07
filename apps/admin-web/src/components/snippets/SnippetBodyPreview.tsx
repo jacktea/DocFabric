@@ -2,8 +2,11 @@ import { useEffect, useMemo } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { kdocToTiptap, type TiptapDocument } from "@docfabric/kdoc-tiptap";
 import type { SnippetBody } from "../../services/snippetService.ts";
-import { contentForEditor, editorExtensions } from "../../editor/extensions.ts";
-import "../editor/editor.css";
+import {
+  contentForEditor,
+  editorExtensions,
+} from "@docfabric/kdoc-editor/core";
+import "@docfabric/kdoc-editor/styles.css";
 
 /** Adapter boundary: fail closed on unknown/invalid KDoc instead of rendering guesses. */
 export function snippetBodyToTiptap(body: SnippetBody): TiptapDocument {

@@ -1,85 +1,29 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { JSONContent } from "@tiptap/core";
 import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { EditorContent, useEditor } from "@tiptap/react";
-import type { Editor, JSONContent } from "@tiptap/core";
-import { NodeSelection, TextSelection } from "@tiptap/pm/state";
-import type { EditorView } from "@tiptap/pm/view";
-import {
-  filterSlashItems,
-  moveSlashIndex,
-  slashQueryFromParagraph,
-} from "../../editor/slashMenu.ts";
-import { bubbleView } from "../../editor/bubbleContext.ts";
-import { insertRangeAt, slashInsertTarget } from "../../editor/insertAnchor.ts";
-import { undo, redo } from "@tiptap/pm/history";
-import { isCellSelection } from "../../editor/tableCommands.ts";
-import {
-  describeUploadFailure,
-  fileToCreateAssetInput,
-  validateUploadFile,
-} from "../../editor/imageUpload.ts";
-import { ImageLightbox } from "./ImageLightbox.tsx";
-import { EditorSession } from "../../editor/editorSession.ts";
-import {
-  createEditorExtensions,
-  editorJSON,
-  contentForEditor,
-  insertKinds,
-  blockContent,
-  createTableContent,
-  newBlockId,
-  fontSizeOptions,
-} from "../../editor/extensions.ts";
-import { TableGridPicker } from "./TableGridPicker.tsx";
-import { TableInsertGuide } from "./TableInsertGuide.tsx";
-import { TablePopToolbar } from "./TablePopToolbar.tsx";
-import { EditorIcon, type EditorIconName } from "./EditorIcon.tsx";
-import { IconButton } from "./IconButton.tsx";
-import { TextColorControl } from "./ColorPickerPanels.tsx";
-import { highlightColor, isContractOpacity } from "../../editor/color.ts";
-import { ImageCropModal, type ImageCropTarget } from "./ImageCropModal.tsx";
-import {
-  blockAlignLabels,
-  blockAlignOf,
-  blockAligns,
-  changeIndent,
-  MAX_INDENT,
-  normalizeIndent,
-  setAlign,
-  type BlockAlign,
-} from "../../editor/blockFormat.ts";
-import { createImageDisplayRef } from "../../editor/imageDisplay.ts";
-import type { KdocPreviewHostRef } from "../../editor/kdocPreview.ts";
-import {
-  imageAlignAttr,
-  imageAlignLabels,
-  imageAlignOf,
-  imageAligns,
-  type ImageAlign,
-} from "../../editor/imageResize.ts";
-import {
+  buildBlockLink,
   createAttachmentDisplayRef,
+  createImageDisplayRef,
   downloadAssetContent,
-} from "../../editor/attachmentDisplay.ts";
-import type { AttachmentActions } from "../../editor/attachmentNodeView.ts";
+  fileToCreateAssetInput,
+  insertKinds,
+  parseBlockId,
+  type AttachmentActions,
+  type KdocPreviewHostRef,
+} from "@docfabric/kdoc-editor/core";
 import {
-  beginBlockDrag,
-  dragBlockRange,
-  endBlockDrag,
-} from "../../editor/dragReorder.ts";
+  KdocEditor,
+  type KdocAssetRequest,
+  type KdocEditorHandle,
+} from "@docfabric/kdoc-editor";
 import {
-  convertBlock,
-  isConvertibleBlock,
-  type BlockConvertTarget,
-} from "../../editor/blockTransform.ts";
-import { buildBlockLink, parseBlockId } from "../../editor/blockLink.ts";
-import { blockHighlightKey } from "../../editor/blockHighlight.ts";
+  EditorDialog,
+  EditorIcon,
+  type EditorIconName,
+} from "@docfabric/kdoc-editor/react";
+import { EditorSession } from "../../editor/editorSession.ts";
+import { createPreviewHost } from "../../editor/previewHost.ts";
+
 import {
   HttpEditorService,
   type EditorService,
@@ -87,7 +31,6 @@ import {
   type SaveDraft,
 } from "../../services/editorService.ts";
 import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
-import { EditorDialog } from "./EditorDialog.tsx";
 import { DraftComparison } from "./DraftComparison.tsx";
 import { RevisionReview } from "./RevisionReview.tsx";
 import { reviewViewFromHash, type ReviewViewMode } from "./revisionFullText.ts";
@@ -115,7 +58,7 @@ import {
   coreHeaders,
   useCoreConnection,
 } from "../common/CoreConnection.tsx";
-import "./editor.css";
+import "@docfabric/kdoc-editor/styles.css";
 
 const stateNames = {
   draft: "草稿",
@@ -140,112 +83,6 @@ const externalReferenceMeta = {
   label: "外部引用",
 };
 
-/**
- * Geometry of one top-level block relative to the `.editor-page` box. The
- * floating handle, insert/block menu, contextual toolbar and bubble are all
- * anchored with these numbers; nothing is inserted into the document flow, so
- * showing them never shifts the text under the pointer.
- */
-interface BlockBox {
-  pos: number;
-  id: string | null;
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-  /** Offset from the block top to the centre of its first line box. */
-  line: number;
-}
-const HANDLE_SIZE = 24;
-/** Horizontal distance from a block's left edge back to the handle's left edge. */
-const HANDLE_OFFSET = 48;
-
-function measureBlock(
-  editor: Editor,
-  page: HTMLElement,
-  pos: number,
-): BlockBox | null {
-  const node = editor.state.doc.nodeAt(pos);
-  const dom = editor.view.nodeDOM(pos);
-  // The Tiptap React binding may create the view before EditorContent mounts
-  // it; rect reads on an unattached DOM are all zeros and would park the
-  // floating layer off-screen, so never measure until it is connected.
-  if (
-    !node ||
-    !(dom instanceof HTMLElement) ||
-    !editor.view.dom.isConnected ||
-    !page.isConnected
-  )
-    return null;
-  const pageRect = page.getBoundingClientRect();
-  const rect = dom.getBoundingClientRect();
-  // Lists and tables carry their first line inside a descendant box; measure
-  // that one so the handle lines up with the text, not the container border.
-  const probe = dom.matches("table, ul, ol")
-    ? (dom.querySelector("td, th, li") ?? dom)
-    : dom;
-  const probeRect = probe.getBoundingClientRect();
-  const style = getComputedStyle(probe);
-  const lineHeight = parseFloat(style.lineHeight);
-  const inset =
-    (parseFloat(style.paddingTop) || 0) +
-    (parseFloat(style.borderTopWidth) || 0);
-  const line = Number.isFinite(lineHeight)
-    ? Math.min(lineHeight, probeRect.height)
-    : probeRect.height;
-  return {
-    pos,
-    id: node.attrs.id ?? null,
-    top: rect.top - pageRect.top,
-    left: rect.left - pageRect.left,
-    width: rect.width,
-    height: rect.height,
-    line: probeRect.top - rect.top + inset + line / 2,
-  };
-}
-
-function sameBlock(a: BlockBox | null, b: BlockBox | null) {
-  return (
-    a === b ||
-    (!!a &&
-      !!b &&
-      a.pos === b.pos &&
-      a.id === b.id &&
-      a.top === b.top &&
-      a.left === b.left &&
-      a.width === b.width &&
-      a.height === b.height &&
-      a.line === b.line)
-  );
-}
-
-/** Top-level block that owns the current selection. */
-function selectionBlockPos(editor: Editor): number {
-  const { $from } = editor.state.selection;
-  return $from.depth > 0 ? $from.before(1) : $from.pos;
-}
-
-/** Top-level block nearest to a viewport Y, or null when the pointer is outside the body. */
-function blockPosAtY(editor: Editor, clientY: number): number | null {
-  let bestPos: number | null = null;
-  let bestDistance = Number.POSITIVE_INFINITY;
-  editor.state.doc.forEach((_node, offset) => {
-    const dom = editor.view.nodeDOM(offset);
-    if (!(dom instanceof HTMLElement)) return;
-    const rect = dom.getBoundingClientRect();
-    const distance =
-      clientY < rect.top
-        ? rect.top - clientY
-        : clientY > rect.bottom
-          ? clientY - rect.bottom
-          : 0;
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      bestPos = offset;
-    }
-  });
-  return bestDistance <= 24 ? bestPos : null;
-}
 export function DocumentEditor({
   documentId,
   locale = "zh-CN",
@@ -496,12 +333,12 @@ function EditorWorkspace({
     () => ({ current: null }),
     [],
   );
-  previewHost.current = {
+  previewHost.current = createPreviewHost({
     locale: s.snapshot.draft.value.locale,
     assetService,
     editorService: s.service,
     snippetService,
-  };
+  });
   const downloadAttachment = useCallback(
     async (assetId: string) => {
       try {
@@ -522,13 +359,9 @@ function EditorWorkspace({
       setAssetPickerMode("replace-attachment");
     },
   };
-  const attachmentActions = attachmentActionsRef;
   const [contextOpen, setContextOpen] = useState(false);
   const [propertiesOpen, setPropertiesOpen] = useState(true);
   const [focus, setFocus] = useState(false);
-  const [menu, setMenu] = useState<"insert" | "block" | "block-convert" | null>(
-    null,
-  );
   const [modal, setModal] = useState<
     | "submit"
     | "archive"
@@ -543,52 +376,6 @@ function EditorWorkspace({
   const [assetPickerMode, setAssetPickerMode] = useState<
     "insert" | "replace" | "insert-attachment" | "replace-attachment" | null
   >(null);
-  // P2-T025: 编辑器内直传的浮层状态。上传期不产生任何文档节点（KDoc 封闭
-  // 合同不允许 uploading/progress 这类瞬态 attrs，air-editor 的占位节点做法
-  // 会被适配器 fail-closed 拒绝）——上传成功才 insertImageAsset，失败零文档
-  // 残留，浮层卡片承担 air-editor 占位节点的用户反馈职责。
-  const [uploads, setUploads] = useState<
-    {
-      id: string;
-      name: string;
-      status: "uploading" | "failed";
-      error?: string;
-    }[]
-  >([]);
-  const uploadInputRef = useRef<HTMLInputElement>(null);
-  // useEditor 的 editorProps 闭包只捕获首帧函数；经稳定 ref 转发，粘贴/拖入
-  // 始终调用最新的上传流程（与 imageDisplay ref 同款模式）。
-  const startImageUploadsRef = useRef<(files: File[]) => void>(() => {});
-  // P2-T025: 只读态点击图片的 lightbox 目标（经 imageDisplay ref 回调）。
-  const [lightbox, setLightbox] = useState<{
-    assetId: string;
-    altText?: string;
-    blockId: string;
-  } | null>(null);
-  // P2-T028: 斜杠面板（过滤态的 Insert Menu；条目与 `+` 菜单同一来源）。
-  const slashItems = useMemo(
-    () => insertKinds.map(([kind, label]) => ({ kind, label })),
-    [],
-  );
-  const [slash, setSlash] = useState<{ open: boolean; index: number } | null>(
-    null,
-  );
-  const slashRef = useRef(slash);
-  slashRef.current = slash;
-  const [slashAnchor, setSlashAnchor] = useState<{
-    top: number;
-    left: number;
-    flipTop: number;
-  } | null>(null);
-  const slashKeyRef = useRef<
-    (view: EditorView, event: KeyboardEvent) => boolean
-  >(() => false);
-  const slashInsertRef = useRef<(kind: string) => void>(() => {});
-  /**
-   * P2-T032 F5：斜杠插入的待用锚点。素材库选取/直传是异步落点，锚点必须
-   * 在斜杠提交时捕获并在结果返回时消费；普通 + 菜单插入保持顶层块锚点。
-   */
-  const pendingInsertAnchor = useRef<number | null>(null);
   const [selectedRef, setSelectedRef] = useState<{
     type: string;
     id?: string;
@@ -646,40 +433,11 @@ function EditorWorkspace({
   const [revisions, setRevisions] = useState<Revision[]>([]);
   const [historyError, setHistoryError] = useState("");
   const [comparison, setComparison] = useState("");
-  const [selection, setSelection] = useState(false);
   const [notice, setNotice] = useState("");
-  const [linkOpen, setLinkOpen] = useState(false);
-  // 取色浮层渲染在 body portal 上：打开期间气泡不能进入 idle（否则触发按钮消失）。
-  const [colorPickerOpen, setColorPickerOpen] = useState(false);
-  // P2-T021 block link: transient confirmation after copying (never an alert —
-  // copying is not an error) and the deep-link block id to highlight on open.
-  const [blockLinkCopied, setBlockLinkCopied] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
-  // Floating block UI: everything is anchored to these boxes relative to the
-  // `.editor-page` containing block, never inserted into the text flow.
-  const pageRef = useRef<HTMLDivElement>(null);
-  const handleRef = useRef<HTMLDivElement>(null);
-  const bubbleRef = useRef<HTMLDivElement>(null);
-  const [cropTarget, setCropTarget] = useState<ImageCropTarget | null>(null);
-  const [tablePicker, setTablePicker] = useState<{
-    top: number;
-    left: number;
-    anchorPos?: number | null;
-  } | null>(null);
-  const [hoverBlock, setHoverBlock] = useState<BlockBox | null>(null);
-  const [selectionBlock, setSelectionBlock] = useState<BlockBox | null>(null);
-  const [editorFocused, setEditorFocused] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const [menuAnchor, setMenuAnchor] = useState<{
-    top: number;
-    left: number;
-    flipTop: number;
-  } | null>(null);
-  const [bubbleAnchor, setBubbleAnchor] = useState<{
-    top: number;
-    left: number;
-  } | null>(null);
+  const kdocRef = useRef<KdocEditorHandle>(null);
+  const latestValueRef = useRef<JSONContent>(s.content());
+  const [resetGeneration, setResetGeneration] = useState(0);
   const documentReferences = useMemo(() => {
     const refs: {
       type: string;
@@ -765,197 +523,6 @@ function EditorWorkspace({
       );
     }
   }, [documentReferences, s.snapshot.draft.value.locale, snippetService]);
-  const initialContent = useMemo(() => contentForEditor(s.content()), [s]);
-  /**
-   * P2-T028: 斜杠面板随文档/选区同步——锚段落离开斜杠形态（删除斜杠、
-   * 移出、含空格的查询）即关闭；查询变化时把键盘下标夹紧到过滤结果内。
-   */
-  const syncSlash = useCallback(
-    (e: Editor) => {
-      setSlash((prev) => {
-        if (!prev?.open) return prev;
-        const parent = e.state.selection.$from.parent;
-        const query = slashQueryFromParagraph(
-          parent.type.name === "paragraph" ? parent.textContent : null,
-        );
-        if (query === null) return null;
-        const count = filterSlashItems(slashItems, query).length;
-        return {
-          open: true,
-          index: Math.min(prev.index, Math.max(0, count - 1)),
-        };
-      });
-    },
-    [slashItems],
-  );
-  /** Re-measure the selection's block and the bubble anchor after any change. */
-  const syncFloating = useCallback((e: Editor) => {
-    const page = pageRef.current;
-    if (!page) return;
-    const next = measureBlock(e, page, selectionBlockPos(e));
-    if (next)
-      setSelectionBlock((prev) => (sameBlock(prev, next) ? prev : next));
-    const sel = e.state.selection;
-    if (sel instanceof NodeSelection) {
-      // P2-T028: image/attachment 的 NodeSelection 给上下文气泡（吸附块顶），
-      // 其余原子引用（snippetRef 等）保持无气泡（卡片自带操作）。
-      const name = sel.node.type.name;
-      if (name !== "image" && name !== "attachment") {
-        setBubbleAnchor(null);
-        return;
-      }
-      try {
-        const pageRect = page.getBoundingClientRect();
-        const start = e.view.coordsAtPos(sel.from);
-        setBubbleAnchor({
-          top: start.top - pageRect.top,
-          left: start.left + 24 - pageRect.left,
-        });
-      } catch {
-        setBubbleAnchor(null);
-      }
-      return;
-    }
-    const isCell = isCellSelection(sel);
-    if (!isCell && sel.empty) {
-      setBubbleAnchor(null);
-      return;
-    }
-    if (isCell) {
-      try {
-        const pageRect = page.getBoundingClientRect();
-        let tableDOM: HTMLElement | null = null;
-        try {
-          const domAtPos = e.view.domAtPos(sel.from);
-          tableDOM =
-            (domAtPos.node instanceof HTMLElement
-              ? domAtPos.node
-              : domAtPos.node.parentElement
-            )?.closest("table") ?? null;
-        } catch {
-          // ignore
-        }
-        if (tableDOM) {
-          const tableRect = tableDOM.getBoundingClientRect();
-          const start = e.view.coordsAtPos(sel.from);
-          const end = e.view.coordsAtPos(sel.to);
-          const centerX = (start.left + end.left) / 2;
-          const clampedX = Math.min(
-            Math.max(centerX, tableRect.left + 160),
-            tableRect.right - 160,
-          );
-          setBubbleAnchor({
-            top: tableRect.top - pageRect.top - 8,
-            left: clampedX - pageRect.left,
-          });
-          return;
-        }
-      } catch {
-        // fallback
-      }
-    }
-    try {
-      const pageRect = page.getBoundingClientRect();
-      const start = e.view.coordsAtPos(sel.from);
-      const end = e.view.coordsAtPos(sel.to);
-      const sameLine = Math.abs(start.top - end.top) < 4;
-      setBubbleAnchor({
-        top: start.top - pageRect.top,
-        left:
-          (sameLine ? (start.left + end.left) / 2 : start.left + 24) -
-          pageRect.left,
-      });
-    } catch {
-      setBubbleAnchor(null);
-    }
-  }, []);
-  const editor = useEditor(
-    {
-      extensions: createEditorExtensions({
-        imageDisplay,
-        attachmentDisplay,
-        attachmentActions,
-        previewHost,
-        hostHooks: {
-          // 经稳定 ref 转发（见 startImageUploadsRef），闭包不随渲染过期。
-          onImageFiles: (files: File[]) => startImageUploadsRef.current(files),
-        },
-      }),
-      content: initialContent,
-      editable: s.writable && !previewMode,
-      enableContentCheck: true,
-      editorProps: {
-        attributes: {
-          class: "tiptap kdoc-body",
-          "aria-label": "文档正文",
-          role: "textbox",
-          "aria-multiline": "true",
-          spellcheck: "false",
-        },
-        handleKeyDown: (view, event) => {
-          // P2-T028: 斜杠面板开启时的键盘接管（↑↓ 选择、Enter 插入、Esc
-          // 关闭——文本保留）。经稳定 ref 转发到最新处理函数。
-          if (slashKeyRef.current(view, event)) return true;
-          if (
-            event.key === "/" &&
-            !event.isComposing &&
-            view.state.selection.$from.parent.textContent === ""
-          ) {
-            // P2-T028: "/" 不再拦截——字符照常入文，段落进入斜杠形态，
-            // 面板以过滤形态呈现同一 Insert Menu 条目（冻结规则的过滤态）。
-            const page = pageRef.current;
-            if (page) {
-              const pageRect = page.getBoundingClientRect();
-              const caret = view.coordsAtPos(view.state.selection.from);
-              setSlashAnchor({
-                top: caret.bottom - pageRect.top + 6,
-                left: caret.left - pageRect.left,
-                flipTop: caret.top - pageRect.top - 6,
-              });
-            }
-            setSlash({ open: true, index: 0 });
-            return false;
-          }
-          return false;
-        },
-      },
-      onCreate: ({ editor: e }) => syncFloating(e),
-      onUpdate: ({ editor: e, transaction }) => {
-        // setEditable emits an update with an empty transaction too, and a
-        // non-editable view cannot hold user content input: only a real doc
-        // change marks the draft dirty (the P2-T018 read-only preview must
-        // never write a recovery cache or trigger an autosave).
-        if (!transaction.docChanged || !e.isEditable) return;
-        try {
-          s.change(s.draft.title, editorJSON(e));
-        } catch {
-          /* validation banner retains input */
-        }
-        syncSlash(e);
-        syncFloating(e);
-        refresh();
-      },
-      onSelectionUpdate: ({ editor: e }) => {
-        setSelection(!e.state.selection.empty);
-        syncSlash(e);
-        syncFloating(e);
-        refresh();
-      },
-      onFocus: ({ editor: e }) => {
-        setEditorFocused(true);
-        syncFloating(e);
-      },
-      onBlur: ({ event }) => {
-        // 焦点从编辑器移到气泡按钮上不算“离开编辑”：否则气泡会瞬间进入
-        // idle（pointer-events:none），把 mousedown→mouseup→click 之间的
-        // 第一次点击吞掉（合并、文本类型、对齐等按钮均受影响）。
-        const next = event.relatedTarget as Node | null;
-        if (next && bubbleRef.current?.contains(next)) return;
-        setEditorFocused(false);
-      },
-    },
-    [s],
-  );
   const run = useCallback(
     async (operation: () => Promise<unknown>) => {
       try {
@@ -989,67 +556,6 @@ function EditorWorkspace({
       window.removeEventListener("offline", offline);
     };
   }, [s, refresh]);
-  useEffect(() => {
-    editor?.setEditable(
-      !previewMode &&
-        s.writable &&
-        !s.busy &&
-        !s.pendingOperation &&
-        !s.recoveryPending,
-    );
-  }, [
-    editor,
-    s,
-    s.busy,
-    s.pendingOperation,
-    s.writable,
-    s.recoveryPending,
-    previewMode,
-  ]);
-  // P2-T021: a block link opened this editor — scroll to the block and flash
-  // a temporary highlight. The flash is a node decoration in the editor state
-  // (blockHighlight.ts), so ProseMirror redraws re-apply it by construction
-  // and nothing is written into the document. Works in the working editor and
-  // the read-only preview alike.
-  useEffect(() => {
-    if (!editor || !highlightBlockId) return;
-    const blockId = highlightBlockId;
-    const selector = `[data-block-id="${CSS.escape(blockId)}"]`;
-    const clear = () => {
-      if (editor.isDestroyed) return;
-      editor.view.dispatch(
-        editor.view.state.tr.setMeta(blockHighlightKey, { blockId: null }),
-      );
-    };
-    editor.view.dispatch(
-      editor.view.state.tr.setMeta(blockHighlightKey, { blockId }),
-    );
-    // The decoration is state, so the DOM class appears with the next render;
-    // only the scroll needs the connected element (pre-attach DOM matches are
-    // skipped — same zero-geometry class of problem as measureBlock).
-    let raf = 0;
-    let tries = 0;
-    const scroll = () => {
-      const el = editor.view.dom.querySelector<HTMLElement>(selector);
-      if (el && el.isConnected) {
-        el.scrollIntoView({ block: "center" });
-        return;
-      }
-      if (tries++ < 180) raf = requestAnimationFrame(scroll);
-    };
-    scroll();
-    const timer = window.setTimeout(clear, 2600);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
-      clear();
-    };
-  }, [editor, highlightBlockId]);
-  useEffect(() => {
-    if (!blockLinkCopied) return;
-    const timer = window.setTimeout(() => setBlockLinkCopied(false), 2600);
-    return () => window.clearTimeout(timer);
-  }, [blockLinkCopied]);
   useEffect(() => {
     if (
       previewMode ||
@@ -1116,251 +622,71 @@ function EditorWorkspace({
       window.removeEventListener("keydown", keyboard);
     };
   }, [s, run, previewMode, exitPreview]);
-  useEffect(() => {
-    if (menu)
-      menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
-  }, [menu]);
-  // Initial measure once EditorContent has attached the view (it may lag the
-  // first commit), then keep up with window resizes.
-  useEffect(() => {
-    if (!editor) return;
-    let raf = 0;
-    const measure = () => {
-      if (!editor.view.dom.isConnected) {
-        raf = requestAnimationFrame(measure);
-        return;
-      }
-      syncFloating(editor);
-    };
-    measure();
-    const resize = () => syncFloating(editor);
-    window.addEventListener("resize", resize);
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
-    };
-  }, [editor, syncFloating, viewMode]);
-  // Hover tracking: the handle follows the block nearest to the pointer
-  // (by Y only, so moving sideways onto the handle keeps the same block).
-  useEffect(() => {
-    const page = pageRef.current;
-    if (!editor || !page) return;
-    let frame = 0;
-    const move = (event: MouseEvent) => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        const pos = blockPosAtY(editor, event.clientY);
-        const next = pos === null ? null : measureBlock(editor, page, pos);
-        setHoverBlock((prev) => (sameBlock(prev, next) ? prev : next));
-      });
-    };
-    const leave = () => {
-      if (frame) cancelAnimationFrame(frame);
-      frame = 0;
-      setHoverBlock(null);
-    };
-    page.addEventListener("mousemove", move);
-    page.addEventListener("mouseleave", leave);
-    return () => {
-      page.removeEventListener("mousemove", move);
-      page.removeEventListener("mouseleave", leave);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [editor, viewMode]);
-  // A mouse selection in progress must not pop the bubble under the pointer.
-  useEffect(() => {
-    if (!editor) return;
-    const dom = editor.view.dom;
-    const down = (event: MouseEvent) => {
-      if (event.button === 0) setDragging(true);
-    };
-    const up = () => setDragging(false);
-    dom.addEventListener("mousedown", down);
-    document.addEventListener("mouseup", up);
-    return () => {
-      dom.removeEventListener("mousedown", down);
-      document.removeEventListener("mouseup", up);
-    };
-  }, [editor]);
-  // Pointer-down anywhere outside the menu or its handle closes the menu.
-  // P2-T028: 斜杠面板同规则（menuRef 由两个浮层复用——二者互斥挂载）。
-  useEffect(() => {
-    if (!menu && !slash?.open) return;
-    const down = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (
-        !target ||
-        menuRef.current?.contains(target) ||
-        handleRef.current?.contains(target)
-      )
-        return;
-      setMenu(null);
-      setSlash(null);
-      setSlashAnchor(null);
-    };
-    document.addEventListener("pointerdown", down, true);
-    return () => document.removeEventListener("pointerdown", down, true);
-  }, [menu, slash?.open]);
-  // Keep the menu inside the scrolling canvas: flip above the anchor when it
-  // would run past the bottom, pull it left when it would run past the right.
-  useLayoutEffect(() => {
-    const el = menuRef.current;
-    if (!menu || !el || !menuAnchor) return;
-    const bounds = el
-      .closest<HTMLElement>(".editor-canvas")
-      ?.getBoundingClientRect();
-    if (!bounds) return;
-    const rect = el.getBoundingClientRect();
-    const spaceBelow = bounds.bottom - rect.top;
-    const anchorTop = rect.top - (menuAnchor.top - menuAnchor.flipTop);
-    const spaceAbove = anchorTop - bounds.top;
-    if (rect.height > spaceBelow && spaceAbove > spaceBelow)
-      el.style.top = `${menuAnchor.flipTop - rect.height}px`;
-    if (rect.right > bounds.right)
-      el.style.left = `${Math.max(0, menuAnchor.left - (rect.right - bounds.right) - 8)}px`;
-  }, [menu, menuAnchor]);
-  // Preview disables every editing affordance: title input, floating handle,
-  // contextual toolbar, insert/block menus and the bubble all key off this.
+  // Preview disables every editing affordance: title input and the engine's
+  // editing chrome all key off this single flag.
   const disabled =
     previewMode ||
     !s.writable ||
     s.busy ||
     s.pendingOperation ||
     s.recoveryPending;
-  // P2-T021 walkthrough fix: the bubble must stay MOUNTED for as long as the
-  // selection exists — unmounting it on editor blur (the old visibility rule)
-  // removed it before the browser could move keyboard focus into it, so
-  // inline formatting was mouse-only. While the editor is not focused (and
-  // the link dialog is closed) the mounted bubble is visually idle and inert
-  // until focus re-enters it.
-  const bubbleMounted =
-    !!bubbleAnchor && selection && !dragging && !menu && !disabled;
-  const bubbleIdle = !(editorFocused || linkOpen || colorPickerOpen);
-  // While a menu is open the handle stays on its block; otherwise it follows
-  // hover, falling back to the selection's block (hidden but measurable).
-  const handleBlock = (menu ? null : hoverBlock) ?? selectionBlock;
-  const handleVisible =
-    !!handleBlock && (hoverBlock !== null || editorFocused || menu !== null);
-  const contextual =
-    editor.isActive("codeBlock") ||
-    editor.isActive("callout") ||
-    editor.isActive("attachment") ||
-    editor.isActive("snippetRef");
-  // Centre the bubble on the selection but keep it inside the page. 工具栏
-  // 宽度会随上下文变化（链接态、表格/图片菜单），ResizeObserver 保证重新
-  // 夹取位置，不会在内容变化后越出页面。
-  useLayoutEffect(() => {
-    const el = bubbleRef.current;
-    const page = pageRef.current;
-    if (!el || !page || !bubbleAnchor) return;
-    const place = () => {
-      const half = el.offsetWidth / 2;
-      const min = half + 4;
-      const max = Math.max(min, page.clientWidth - half - 4);
-      el.style.left = `${Math.min(Math.max(bubbleAnchor.left, min), max)}px`;
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [bubbleAnchor, bubbleMounted]);
-  if (!editor) return null;
   const d = s.snapshot.draft.value;
-  const closeMenu = () => {
-    setMenu(null);
-    setTablePicker(null);
-    editor.commands.focus();
-  };
-  /** Move the selection into `block` (as the old per-block rail did) and open the menu under the handle. */
-  const openMenuAt = (kind: "insert" | "block", block: BlockBox) => {
-    const node = editor.state.doc.nodeAt(block.pos);
-    if (!node) return;
-    const target = node.isAtom
-      ? NodeSelection.create(editor.state.doc, block.pos)
-      : TextSelection.near(editor.state.doc.resolve(block.pos + 1));
-    if (!editor.state.selection.eq(target))
-      editor.view.dispatch(editor.state.tr.setSelection(target));
-    setMenuAnchor({
-      top: block.top + block.line + HANDLE_SIZE / 2 + 4,
-      left: block.left - HANDLE_OFFSET,
-      flipTop: block.top + block.line - HANDLE_SIZE / 2 - 4,
-    });
-    setMenu(kind);
-  };
-  /**
-   * 插入锚点（P2-T032 F5）：斜杠来源传入斜杠段落自身的位置（可位于列表项/
-   * 单元格/callout 内）；其余入口沿用顶层块锚点（P2-T021 原子块语义）。
-   */
-  const insertAnchorPos = (anchor?: number | null) =>
-    anchor ?? selectionBlockPos(editor);
-  /** 统一插入落点：空段落原位替换，否则插到锚块之后（同一父容器内）。 */
-  const insertBlockAt = (pos: number, content: JSONContent) => {
-    editor
-      .chain()
-      .focus()
-      .insertContentAt(insertRangeAt(editor.state.doc, pos), content)
-      .run();
-  };
-  const insert = (kind: string, anchor?: number | null) => {
-    if (kind === "image") {
-      closeMenu();
-      pendingInsertAnchor.current = anchor ?? null;
-      setAssetPickerMode("insert");
-      return;
-    }
-    if (kind === "attachment") {
-      // P2-T026：附件插入同样走素材库选取（assetId 引用；无 AltText 语义）。
-      closeMenu();
-      pendingInsertAnchor.current = anchor ?? null;
-      setAssetPickerMode("insert-attachment");
-      return;
-    }
-    if (kind === "image-upload") {
-      // P2-T025: 直传入口（与素材库选取并列；file input 的 onChange 派发
-      // 到 startImageUploads）。
-      closeMenu();
-      pendingInsertAnchor.current = anchor ?? null;
-      uploadInputRef.current?.click();
-      return;
-    }
-    if (kind === "snippetRef") {
-      closeMenu();
-      insertSnippetRef(anchor ?? null);
-      return;
-    }
-    if (kind === "table") {
-      const menuEl = menuRef.current;
-      const pageEl = pageRef.current;
-      if (pageEl) {
-        const pageRect = pageEl.getBoundingClientRect();
-        if (menuEl) {
-          const menuRect = menuEl.getBoundingClientRect();
-          setTablePicker({
-            top: Math.max(0, menuRect.top - pageRect.top),
-            left: Math.max(0, menuRect.right - pageRect.left + 8),
-            anchorPos: anchor ?? null,
-          });
-          return;
-        }
-        if (slashAnchor) {
-          setTablePicker({
-            top: Math.max(0, slashAnchor.top),
-            left: Math.max(0, slashAnchor.left + 160),
-            anchorPos: anchor ?? null,
-          });
-          return;
+  const copyBlockLink = (blockId: string) => {
+    const link = new URL(
+      buildBlockLink({
+        projectId: s.snapshot.document.projectId,
+        documentId: s.snapshot.document.documentId,
+        locale: s.snapshot.draft.value.locale,
+        blockId,
+        demo: s.service.demo,
+      }),
+      window.location.href,
+    ).toString();
+    void (async () => {
+      try {
+        await navigator.clipboard.writeText(link);
+      } catch {
+        // Clipboard API can be unavailable (insecure context): fall back to a
+        // transient textarea + execCommand copy, same as browsers' legacy path.
+        const helper = document.createElement("textarea");
+        helper.value = link;
+        document.body.appendChild(helper);
+        helper.select();
+        try {
+          document.execCommand("copy");
+        } finally {
+          helper.remove();
         }
       }
-    }
-    // P2-T021 walkthrough fix: with an atom block selected (NodeSelection,
-    // depth 0) the old `: 0` fallback anchored the insertion at the FIRST
-    // block; insertAnchorPos resolves the selected block in every case.
-    insertBlockAt(insertAnchorPos(anchor), blockContent(kind));
-    closeMenu();
+    })();
   };
-  /** Insert a snippetRef pinned to an exact approved revision — never a placeholder or floating latest. */
-  const insertSnippetRef = (anchor: number | null = null) => {
+  const handleAssetPicked = ({
+    assetId,
+    altText,
+    assetVersion,
+  }: AssetPickerResult) => {
+    const handle = kdocRef.current;
+    if (assetPickerMode === "insert") {
+      handle?.insertImage(assetId, altText, assetVersion);
+    } else if (assetPickerMode === "insert-attachment") {
+      handle?.insertAttachment(assetId);
+    } else if (
+      assetPickerMode === "replace-attachment" &&
+      selectedRef &&
+      typeof selectedRef.id === "string"
+    ) {
+      handle?.replaceAsset(selectedRef.id, assetId);
+    } else if (
+      assetPickerMode === "replace" &&
+      selectedRef &&
+      typeof selectedRef.id === "string"
+    ) {
+      handle?.replaceAsset(selectedRef.id, assetId, altText, assetVersion);
+    }
+    setAssetPickerMode(null);
+  };
+  /** 引用片段：项目内取第一个带已批准修订的片段，固定到精确修订。 */
+  const pickSnippetRef = () => {
     void (async () => {
       let chosen: { snippetId: string; revision: number } | null = null;
       try {
@@ -1391,415 +717,29 @@ function EditorWorkspace({
         setNotice("项目中暂无可引用的复用内容（需要至少一个已批准修订）");
         return;
       }
-      // Same atom-block anchoring rule as insert() (P2-T021/P2-T032).
-      insertBlockAt(insertAnchorPos(anchor), {
-        type: "snippetRef",
-        attrs: {
-          id: newBlockId(),
-          snippetId: chosen.snippetId,
-          revision: chosen.revision,
-        },
-      });
+      kdocRef.current?.insertSnippetRef(chosen.snippetId, chosen.revision);
     })();
   };
-  /** Explicit upgrade: rewrite one snippetRef node attr in this WorkingCopy only. */
+  /** 显式升级：只改本 WorkingCopy 内该 snippetRef 的修订号。 */
   const updateSnippetRefRevision = (blockId: unknown, revision: number) => {
-    let targetPos: number | null = null;
-    let targetAttrs: any = null;
-    editor.state.doc.descendants((node, pos) => {
-      if (node.type.name === "snippetRef" && node.attrs?.id === blockId) {
-        targetPos = pos;
-        targetAttrs = node.attrs;
-        return false;
-      }
-      return true;
+    kdocRef.current?.updateSnippetRevision(blockId, revision);
+  };
+  const requestAsset = (request: KdocAssetRequest) => {
+    if (request.mode === "insert") {
+      setAssetPickerMode(
+        request.kind === "image" ? "insert" : "insert-attachment",
+      );
+      return;
+    }
+    setSelectedRef({
+      type: request.kind,
+      id: request.blockId ?? undefined,
+      assetId: request.assetId,
+      altText: request.altText,
     });
-    if (targetPos !== null && targetAttrs) {
-      editor.view.dispatch(
-        editor.state.tr.setNodeMarkup(targetPos, undefined, {
-          ...targetAttrs,
-          revision,
-        }),
-      );
-    }
-  };
-  /**
-   * 图片引用插入的唯一落点（素材库选取与编辑器内直传共用，P2-T025）。
-   * assetVersion 只作会话内显示口径记录（P2-T017），绝不进入节点 attrs。
-   */
-  const insertImageAsset = (
-    assetId: string,
-    altText: string | undefined,
-    assetVersion: number,
-    anchor?: number | null,
-  ) => {
-    // Same atom-block anchoring rule as insert() (P2-T021/P2-T032).
-    const attrs: Record<string, any> = {
-      id: newBlockId(),
-      assetId,
-    };
-    if (altText !== undefined) {
-      attrs.altText = altText;
-    }
-    imageDisplay.current.record.pin(attrs.id, assetId, assetVersion);
-    insertBlockAt(insertAnchorPos(anchor), {
-      type: "image",
-      attrs,
-    });
-  };
-  /**
-   * P2-T025: 编辑器内直传（粘贴/拖入/按钮三入口共用）。先校验后上传
-   * （air-editor checkFile 语义）；createAsset 走 assetService（fixture/真实
-   * 双路径）；成功即按当前选区插入 image 引用并记录会话显示版本；失败卡片
-   * 保留错误原因、文档零残留。
-   */
-  const startImageUploads = async (
-    files: File[],
-    anchor: number | null = null,
-  ) => {
-    const batch = files.map((file) => ({
-      id: crypto.randomUUID(),
-      name: file.name || "pasted-image",
-      file,
-    }));
-    setUploads((prev) => [
-      ...prev,
-      ...batch.map(({ id, name }) => ({
-        id,
-        name,
-        status: "uploading" as const,
-      })),
-    ]);
-    for (const item of batch) {
-      try {
-        const validation = validateUploadFile(item.file);
-        if (!validation.ok) {
-          throw new Error(
-            validation.reason === "too-large"
-              ? "图片超过 8 MiB 上限"
-              : validation.reason === "empty"
-                ? "空文件无法上传"
-                : "不是可显示的图片文件",
-          );
-        }
-        const input = await fileToCreateAssetInput(item.file);
-        const asset = await assetService.createAsset(
-          s.snapshot.document.projectId,
-          input,
-        );
-        insertImageAsset(
-          asset.assetId,
-          undefined,
-          asset.currentVersion || 1,
-          anchor,
-        );
-        setUploads((prev) => prev.filter((u) => u.id !== item.id));
-      } catch (err) {
-        setUploads((prev) =>
-          prev.map((u) =>
-            u.id === item.id
-              ? {
-                  ...u,
-                  status: "failed" as const,
-                  error: describeUploadFailure(err),
-                }
-              : u,
-          ),
-        );
-      }
-    }
-  };
-  startImageUploadsRef.current = startImageUploads;
-  /**
-   * P2-T028: 斜杠面板键盘接管（↑↓ 循环、Enter 插入、Esc 关闭且保留文本）。
-   * 查询串从 view.state 实时读取（不依赖 React 态）；下标经 slashRef 读最新。
-   */
-  slashKeyRef.current = (view, event) => {
-    const current = slashRef.current;
-    if (!current?.open) return false;
-    const parent = view.state.selection.$from.parent;
-    const query = slashQueryFromParagraph(
-      parent.type.name === "paragraph" ? parent.textContent : null,
+    setAssetPickerMode(
+      request.kind === "image" ? "replace" : "replace-attachment",
     );
-    if (query === null) {
-      setSlash(null);
-      return false;
-    }
-    const items = filterSlashItems(slashItems, query);
-    if (items.length === 0) return false;
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      setSlash({
-        open: true,
-        index: moveSlashIndex(
-          current.index,
-          event.key === "ArrowDown" ? 1 : -1,
-          items.length,
-        ),
-      });
-      return true;
-    }
-    if (event.key === "Enter") {
-      event.preventDefault();
-      const item = items[Math.min(current.index, items.length - 1)];
-      if (item) slashInsertRef.current(item.kind);
-      return true;
-    }
-    if (event.key === "Escape") {
-      event.preventDefault();
-      setSlash(null);
-      return true;
-    }
-    return false;
-  };
-  /**
-   * 插入前清空锚段落的斜杠文本，再走通用 insert（空段落会被原位替换）。
-   * P2-T032 F5：锚点取斜杠段落自身（列表项/单元格/callout 内不再越过容器
-   * 挂到顶层块之后），清空区间同样以该段落为准——斜杠文本零残留。
-   */
-  slashInsertRef.current = (kind: string) => {
-    setSlash(null);
-    setSlashAnchor(null);
-    const target = slashInsertTarget(
-      editor.state.doc,
-      editor.state.selection.$from,
-    );
-    if (target.textRange)
-      editor.view.dispatch(
-        editor.state.tr.delete(target.textRange.from, target.textRange.to),
-      );
-    insert(kind, target.anchor.pos);
-  };
-  // 只读态图片点击 → lightbox（经 imageDisplay ref 回调，NodeView 侧只依赖
-  // 稳定引用）。setState 稳定，effect 只需挂载一次。
-  useEffect(() => {
-    imageDisplay.current.onPreview = (info) => setLightbox(info);
-    return () => {
-      imageDisplay.current.onPreview = undefined;
-    };
-  }, [imageDisplay]);
-  const handleAssetPicked = ({
-    assetId,
-    altText,
-    assetVersion,
-  }: AssetPickerResult) => {
-    // P2-T032 F5：斜杠来源的锚点在这里消费（异步选取返回后仍落在原段落）。
-    const anchor = pendingInsertAnchor.current;
-    pendingInsertAnchor.current = null;
-    if (assetPickerMode === "insert") {
-      insertImageAsset(assetId, altText, assetVersion, anchor);
-    } else if (assetPickerMode === "insert-attachment") {
-      // P2-T026：附件节点只携带 assetId（下载/卡片元数据运行期解析）。
-      insertBlockAt(insertAnchorPos(anchor), {
-        type: "attachment",
-        attrs: { id: newBlockId(), assetId },
-      });
-    } else if (assetPickerMode === "replace-attachment" && selectedRef) {
-      let targetPos: number | null = null;
-      let targetAttrs: any = null;
-      editor.state.doc.descendants((node, pos) => {
-        if (node.attrs?.id === selectedRef.id) {
-          targetPos = pos;
-          targetAttrs = node.attrs;
-          return false;
-        }
-      });
-      if (targetPos !== null && targetAttrs) {
-        editor.view.dispatch(
-          editor.state.tr.setNodeMarkup(targetPos, undefined, {
-            ...targetAttrs,
-            assetId,
-          }),
-        );
-      }
-    } else if (assetPickerMode === "replace" && selectedRef) {
-      let targetPos: number | null = null;
-      let targetAttrs: any = null;
-      editor.state.doc.descendants((node, pos) => {
-        if (node.attrs?.id === selectedRef.id) {
-          targetPos = pos;
-          targetAttrs = node.attrs;
-          return false;
-        }
-      });
-      if (targetPos !== null && targetAttrs) {
-        const nextAttrs: Record<string, any> = {
-          ...targetAttrs,
-          assetId,
-        };
-        if (altText !== undefined) {
-          nextAttrs.altText = altText;
-        } else {
-          delete nextAttrs.altText;
-        }
-        if (typeof selectedRef.id === "string")
-          imageDisplay.current.record.pin(
-            selectedRef.id,
-            assetId,
-            assetVersion,
-          );
-        editor.view.dispatch(
-          editor.state.tr.setNodeMarkup(targetPos, undefined, nextAttrs),
-        );
-      }
-    }
-    setAssetPickerMode(null);
-  };
-  const blockAction = (action: "duplicate" | "delete" | "up" | "down") => {
-    const { $from } = editor.state.selection,
-      index = $from.index(0);
-    if (index >= editor.state.doc.childCount) {
-      closeMenu();
-      return;
-    }
-    // P2-T021 walkthrough fix: an atom block (image/snippetRef/rule) is
-    // selected as a NodeSelection whose $from sits at depth 0 — the old
-    // `: 0` fallback deleted/moved the FIRST block instead of the selected
-    // one. $from.pos IS the selected block's start position in that case.
-    const pos = $from.depth ? $from.before(1) : $from.pos,
-      node = editor.state.doc.child(index);
-    const tr = editor.state.tr;
-    if (action === "delete") tr.delete(pos, pos + node.nodeSize);
-    if (action === "duplicate") {
-      const fresh = (value: JSONContent): JSONContent => ({
-        ...value,
-        ...(value.attrs?.id
-          ? { attrs: { ...value.attrs, id: newBlockId() } }
-          : {}),
-        ...(value.content ? { content: value.content.map(fresh) } : {}),
-      });
-      tr.insert(
-        pos + node.nodeSize,
-        editor.schema.nodeFromJSON(fresh(node.toJSON())),
-      );
-    }
-    if (action === "up" && index > 0)
-      tr.delete(pos, pos + node.nodeSize).insert(
-        pos - editor.state.doc.child(index - 1).nodeSize,
-        node,
-      );
-    if (action === "down" && index < editor.state.doc.childCount - 1)
-      tr.delete(pos, pos + node.nodeSize).insert(
-        pos + editor.state.doc.child(index + 1).nodeSize,
-        node,
-      );
-    editor.view.dispatch(tr);
-    closeMenu();
-  };
-  /** The top-level block the menu is anchored to (selection was moved there on open). */
-  const currentBlock = () => editor.state.doc.nodeAt(selectionBlockPos(editor));
-  // P2-T029：块级对齐/缩进只对段落与标题生效（KDoc block attrs），
-  // 纯逻辑在 editor/blockFormat.ts；缺省值（左对齐/零缩进）不落盘。
-  const blockFormattable = () => {
-    const type = currentBlock()?.type.name;
-    return type === "paragraph" || type === "heading";
-  };
-  const currentAlign = (): BlockAlign =>
-    blockAlignOf(currentBlock()?.attrs.align);
-  const currentIndent = (): number =>
-    normalizeIndent(currentBlock()?.attrs.indent);
-  const applyBlockAlign = (align: BlockAlign) => {
-    const tr = setAlign(editor.state, align);
-    if (tr) editor.view.dispatch(tr);
-    closeMenu();
-  };
-  const adjustBlockIndent = (delta: number) => {
-    const tr = changeIndent(editor.state, delta);
-    if (tr) editor.view.dispatch(tr);
-  };
-  // P2-T021: the block menu's 转换 submenu covers the ten KDoc block kinds of
-  // the frozen baseline; the current shape is offered disabled.
-  const convertTargets: [BlockConvertTarget, string][] = [
-    ["paragraph", "段落"],
-    ["heading-1", "标题 1"],
-    ["heading-2", "标题 2"],
-    ["heading-3", "标题 3"],
-    ["orderedList", "有序列表"],
-    ["bulletList", "无序列表"],
-    ["taskList", "任务列表"],
-    ["codeBlock", "代码块"],
-    ["blockquote", "引用"],
-    ["callout", "提示 Callout"],
-  ];
-  const isCurrentConvertTarget = (target: BlockConvertTarget) => {
-    const node = currentBlock();
-    if (!node) return true;
-    const [type, level] = target.startsWith("heading-")
-      ? (["heading", Number(target.slice(8))] as const)
-      : ([target, undefined] as const);
-    return (
-      node.type.name === type &&
-      (type !== "heading" || node.attrs.level === level)
-    );
-  };
-  /**
-   * Block conversion keeps the ORIGINAL block id (frozen rule) — convertBlock
-   * hands it to the first replacement; the existing id appendTransaction
-   * assigns fresh stable ids to brand-new inner nodes. The dispatch is one
-   * transaction, so the autosave gate and undo history behave as for typing.
-   */
-  const convertBlockTo = (target: BlockConvertTarget) => {
-    const pos = selectionBlockPos(editor);
-    const node = editor.state.doc.nodeAt(pos);
-    if (!node || !isConvertibleBlock(node.type.name)) {
-      closeMenu();
-      return;
-    }
-    const replacements = convertBlock(node.toJSON(), target);
-    editor.view.dispatch(
-      editor.state.tr.replaceWith(
-        pos,
-        pos + node.nodeSize,
-        replacements.map((replacement) =>
-          editor.schema.nodeFromJSON(replacement),
-        ),
-      ),
-    );
-    closeMenu();
-  };
-  /**
-   * Copy a block link anchored at the stable block id
-   * (#/project/{id}/documents?documentId=..&locale=..&blockId=..; demo=editor
-   * only from a fixture session, P2-T018 precedent — real-mode links are
-   * never polluted with the demo switch). Opening the link scrolls to the
-   * block and flashes a temporary highlight — in the working editor and the
-   * read-only preview alike.
-   */
-  const copyBlockLink = (blockIdOverride?: string) => {
-    const blockId = blockIdOverride ?? currentBlock()?.attrs?.id;
-    if (typeof blockId !== "string" || !blockId) {
-      closeMenu();
-      return;
-    }
-    const link = new URL(
-      buildBlockLink({
-        projectId: s.snapshot.document.projectId,
-        documentId: s.snapshot.document.documentId,
-        locale: s.snapshot.draft.value.locale,
-        blockId,
-        demo: s.service.demo,
-      }),
-      window.location.href,
-    ).toString();
-    void (async () => {
-      try {
-        await navigator.clipboard.writeText(link);
-      } catch {
-        // Clipboard API can be unavailable (insecure context): fall back to a
-        // transient textarea + execCommand copy, same as browsers' legacy path.
-        const helper = document.createElement("textarea");
-        helper.value = link;
-        document.body.appendChild(helper);
-        helper.select();
-        try {
-          document.execCommand("copy");
-        } finally {
-          helper.remove();
-        }
-      }
-      setBlockLinkCopied(true);
-    })();
-    closeMenu();
   };
   const historyOpen = async () => {
     setModal("history");
@@ -1864,16 +804,16 @@ function EditorWorkspace({
             <button
               className={actionClass}
               aria-label="撤销"
-              disabled={disabled || !undo(editor.state)}
-              onClick={() => undo(editor.state, editor.view.dispatch)}
+              disabled={disabled || !kdocRef.current?.canUndo()}
+              onClick={() => kdocRef.current?.undo()}
             >
               ↶
             </button>
             <button
               className={actionClass}
               aria-label="重做"
-              disabled={disabled || !redo(editor.state)}
-              onClick={() => redo(editor.state, editor.view.dispatch)}
+              disabled={disabled || !kdocRef.current?.canRedo()}
+              onClick={() => kdocRef.current?.redo()}
             >
               ↷
             </button>
@@ -1990,9 +930,8 @@ function EditorWorkspace({
                 disabled={!s.writable}
                 onClick={() => {
                   s.restore(r);
-                  editor.commands.setContent(contentForEditor(s.content()), {
-                    emitUpdate: false,
-                  });
+                  latestValueRef.current = s.content();
+                  setResetGeneration((value) => value + 1);
                   refresh();
                   void compare();
                 }}
@@ -2132,10 +1071,7 @@ function EditorWorkspace({
           className="editor-canvas flex-1 min-w-0 overflow-y-auto"
           aria-label="文档编辑区域"
         >
-          <div
-            className="editor-page mx-auto max-w-[924px] px-10 py-9"
-            ref={pageRef}
-          >
+          <div className="editor-page mx-auto max-w-[924px] px-10 py-9">
             <header className="mb-8 border-b pb-6">
               <div
                 className="flex flex-wrap gap-2 text-xs text-slate-500 mb-4"
@@ -2193,7 +1129,7 @@ function EditorWorkspace({
                 disabled={disabled}
                 onChange={(e) => {
                   try {
-                    s.change(e.target.value, editorJSON(editor));
+                    s.change(e.target.value, latestValueRef.current);
                   } catch {
                     /* report inline */
                   }
@@ -2210,936 +1146,47 @@ function EditorWorkspace({
                     : "Space 根节点")}
               </p>
             </header>
-            {!disabled && handleBlock && (
-              <div
-                ref={handleRef}
-                className={`block-handle${handleVisible ? " is-visible" : ""}`}
-                aria-label="当前块操作"
-                style={{
-                  top: handleBlock.top + handleBlock.line - HANDLE_SIZE / 2,
-                  left: handleBlock.left - HANDLE_OFFSET,
-                }}
-              >
-                <button
-                  type="button"
-                  aria-label="插入内容块"
-                  aria-expanded={menu === "insert"}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() =>
-                    menu === "insert"
-                      ? closeMenu()
-                      : openMenuAt("insert", handleBlock)
-                  }
-                >
-                  <EditorIcon name="plus" size={14} />
-                </button>
-                <button
-                  type="button"
-                  aria-label="块菜单"
-                  aria-expanded={menu === "block"}
-                  title="点击弹出块菜单；按住拖动可移动该块（P2-T027）"
-                  // P2-T027: 手柄拖拽排序——点击仍弹块菜单（冻结交互不变），
-                  // 拖动进入原生 DnD：载荷经 dragReorder 挂到 view.dragging，
-                  // 由 PM 原生 drop 处理移动（单事务，块 ID 随节点保留）。
-                  // 菜单打开时 handleBlock 为 null（上方计算），拖拽天然互斥。
-                  draggable
-                  onDragStart={(e) => {
-                    const range = dragBlockRange(
-                      editor.state.doc,
-                      editor.state.selection.from,
-                      editor.state.selection.to,
-                      handleBlock.pos,
-                    );
-                    if (!range) {
-                      e.preventDefault();
-                      return;
-                    }
-                    if (!beginBlockDrag(editor, range, e.nativeEvent))
-                      e.preventDefault();
-                  }}
-                  onDragEnd={() => endBlockDrag(editor)}
-                  // 注意：此处不能 preventDefault mousedown——Chrome 里压制
-                  // mousedown 默认行为会连带抑制 draggable 的原生 dragstart
-                  // （T027 旅程实测）。点击后的焦点管理交给菜单打开时的
-                  // autoFocus 效果（menu effect 聚焦首个菜单项）。
-                  onClick={() =>
-                    menu === "block"
-                      ? closeMenu()
-                      : openMenuAt("block", handleBlock)
-                  }
-                >
-                  <EditorIcon name="grip-vertical" size={14} />
-                </button>
-              </div>
-            )}
-            {!disabled && contextual && selectionBlock && (
-              <div
-                className="block-toolbar"
-                role="toolbar"
-                aria-label="当前块设置"
-                style={{
-                  top: selectionBlock.top - 6,
-                  left: selectionBlock.left,
-                }}
-              >
-                {editor.isActive("codeBlock") && (
-                  <label className="text-xs">
-                    代码语言{" "}
-                    <select
-                      aria-label="代码语言"
-                      value={editor.getAttributes("codeBlock").language ?? ""}
-                      onChange={(e) =>
-                        editor.commands.updateAttributes("codeBlock", {
-                          language: e.target.value || undefined,
-                        })
-                      }
-                    >
-                      <option value="">纯文本</option>
-                      <option>shell</option>
-                      <option>javascript</option>
-                      <option>json</option>
-                    </select>
-                  </label>
-                )}
-                {editor.isActive("callout") && (
-                  <label className="text-xs">
-                    提示类型{" "}
-                    <select
-                      aria-label="提示类型"
-                      value={editor.getAttributes("callout").kind}
-                      onChange={(e) =>
-                        editor.commands.updateAttributes("callout", {
-                          kind: e.target.value,
-                        })
-                      }
-                    >
-                      <option value="info">信息</option>
-                      <option value="tip">建议</option>
-                      <option value="warning">警告</option>
-                      <option value="danger">危险</option>
-                    </select>
-                  </label>
-                )}
-                {editor.isActive("attachment") && (
-                  <div
-                    className="flex items-center space-x-2 text-xs"
-                    data-testid="attachment-toolbar"
-                  >
-                    <span className="font-semibold text-slate-700">
-                      附件 Asset:
-                    </span>
-                    <span className="font-mono text-slate-500">
-                      {editor.getAttributes("attachment").assetId}
-                    </span>
-                    <IconButton
-                      icon="download"
-                      label="下载"
-                      title="下载素材当前版本字节（P2-T026）"
-                      onClick={() => {
-                        const attrs = editor.getAttributes("attachment");
-                        if (typeof attrs.assetId === "string" && attrs.assetId)
-                          void downloadAttachment(attrs.assetId);
-                      }}
-                    />
-                    <IconButton
-                      icon="replace"
-                      label="更换素材"
-                      title="重选附件素材（仅改 assetId）"
-                      onClick={() => {
-                        const attrs = editor.getAttributes("attachment");
-                        setSelectedRef({
-                          type: "attachment",
-                          id: attrs.id,
-                          assetId: attrs.assetId,
-                        });
-                        setAssetPickerMode("replace-attachment");
-                      }}
-                    />
-                    <span className="text-slate-400">
-                      显示素材最新版本（重开后口径）
-                    </span>
-                  </div>
-                )}
-                {editor.isActive("snippetRef") && (
-                  <div className="flex items-center space-x-2 text-xs">
-                    <span className="font-semibold text-slate-700">
-                      复用片段:
-                    </span>
-                    <span className="font-mono text-slate-500">
-                      {editor.getAttributes("snippetRef").snippetId}
-                    </span>
-                    {(() => {
-                      const snippetId = editor.getAttributes("snippetRef")
-                        .snippetId as string | undefined;
-                      const approved = snippetId
-                        ? snippetApproved[snippetId]
-                        : undefined;
-                      const current =
-                        (editor.getAttributes("snippetRef").revision as
-                          | number
-                          | undefined) ?? 1;
-                      if (approved && approved.length > 0)
-                        return (
-                          <label className="text-slate-600 ml-1">
-                            已批准修订:{" "}
-                            <select
-                              aria-label="片段修订号"
-                              className="border rounded px-1.5 py-0.5 text-xs"
-                              value={approved.includes(current) ? current : ""}
-                              onChange={(e) => {
-                                const num = parseInt(e.target.value, 10);
-                                if (Number.isSafeInteger(num) && num >= 1)
-                                  editor.commands.updateAttributes(
-                                    "snippetRef",
-                                    { revision: num },
-                                  );
-                              }}
-                            >
-                              {!approved.includes(current) && (
-                                <option value="" disabled>
-                                  #{current} (未批准/不存在)
-                                </option>
-                              )}
-                              {approved.map((rev) => (
-                                <option key={rev} value={rev}>
-                                  #{rev}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        );
-                      return (
-                        <span className="text-slate-400">
-                          修订 #{current}（已批准修订列表不可用）
-                        </span>
-                      );
-                    })()}
-                  </div>
-                )}
-              </div>
-            )}
-            {menu && !disabled && (
-              <div
-                className="editor-menu"
-                ref={menuRef}
-                role="menu"
-                aria-label={
-                  menu === "insert"
-                    ? "插入内容"
-                    : menu === "block"
-                      ? "块操作"
-                      : "块转换"
+            <KdocEditor
+              ref={kdocRef}
+              value={s.content()}
+              onChange={(value) => {
+                latestValueRef.current = value;
+                try {
+                  s.change(s.draft.title, value);
+                } catch {
+                  /* report inline */
                 }
-                style={{
-                  top: menuAnchor?.top ?? 0,
-                  left: menuAnchor?.left ?? 0,
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    closeMenu();
-                  }
-                  if (["ArrowDown", "ArrowUp"].includes(e.key)) {
-                    e.preventDefault();
-                    // Disabled items (the convert submenu always carries the
-                    // current shape as one) are skipped — arrow navigation
-                    // must never park the focus on a button that cannot take
-                    // it (keyboard-only walkthrough fix, P2-T021).
-                    const buttons = [
-                      ...e.currentTarget.querySelectorAll<HTMLButtonElement>(
-                        "button:not([disabled])",
-                      ),
-                    ];
-                    const index = buttons.indexOf(
-                      document.activeElement as HTMLButtonElement,
-                    );
-                    buttons[
-                      (index +
-                        (e.key === "ArrowDown" ? 1 : buttons.length - 1)) %
-                        buttons.length
-                    ]?.focus();
-                  }
-                }}
-              >
-                {menu === "insert" ? (
-                  insertKinds.map(([kind, label]) => (
-                    <button
-                      role="menuitem"
-                      key={kind}
-                      onClick={() => insert(kind)}
-                    >
-                      {label}
-                    </button>
-                  ))
-                ) : menu === "block-convert" ? (
-                  <>
-                    <button role="menuitem" onClick={() => setMenu("block")}>
-                      ‹ 返回块操作
-                    </button>
-                    {convertTargets.map(([target, label]) => (
-                      <button
-                        role="menuitem"
-                        key={target}
-                        disabled={isCurrentConvertTarget(target)}
-                        onClick={() => convertBlockTo(target)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </>
-                ) : (
-                  <>
-                    {isConvertibleBlock(currentBlock()?.type.name ?? "") && (
-                      <button
-                        role="menuitem"
-                        onClick={() => setMenu("block-convert")}
-                      >
-                        转换为…
-                      </button>
-                    )}
-                    {blockFormattable() && (
-                      <>
-                        <span
-                          className="text-slate-400 text-xs px-1"
-                          role="presentation"
-                        >
-                          对齐与缩进
-                        </span>
-                        {blockAligns.map((align) => (
-                          <button
-                            role="menuitem"
-                            key={align}
-                            aria-pressed={currentAlign() === align}
-                            onClick={() => applyBlockAlign(align)}
-                          >
-                            {blockAlignLabels[align]}
-                          </button>
-                        ))}
-                        <button
-                          role="menuitem"
-                          disabled={currentIndent() >= MAX_INDENT}
-                          onClick={() => adjustBlockIndent(1)}
-                        >
-                          增加缩进
-                        </button>
-                        <button
-                          role="menuitem"
-                          disabled={currentIndent() <= 0}
-                          onClick={() => adjustBlockIndent(-1)}
-                        >
-                          减少缩进
-                        </button>
-                      </>
-                    )}
-                    <button
-                      role="menuitem"
-                      onClick={() => blockAction("duplicate")}
-                    >
-                      复制块
-                    </button>
-                    <button role="menuitem" onClick={() => blockAction("up")}>
-                      上移
-                    </button>
-                    <button role="menuitem" onClick={() => blockAction("down")}>
-                      下移
-                    </button>
-                    <button role="menuitem" onClick={() => copyBlockLink()}>
-                      复制块链接
-                    </button>
-                    <button
-                      role="menuitem"
-                      onClick={() => blockAction("delete")}
-                    >
-                      删除块
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-            {slash?.open &&
-              !disabled &&
-              slashAnchor &&
-              (() => {
-                // P2-T028: 斜杠面板——过滤形态的 Insert Menu（条目同源）。
-                // 键盘导航由 slashKeyRef 接管；点击/Enter 走 slashInsertRef
-                // （先清空斜杠文本，再走通用 insert，空段落被替换）。
-                const parent = editor.state.selection.$from.parent;
-                const query = slashQueryFromParagraph(
-                  parent.type.name === "paragraph" ? parent.textContent : null,
+                refresh();
+              }}
+              editable={!disabled}
+              mode={previewMode ? "preview" : "edit"}
+              resetKey={resetGeneration}
+              imageDisplay={imageDisplay}
+              attachmentDisplay={attachmentDisplay}
+              attachmentActions={attachmentActionsRef}
+              previewHost={previewHost}
+              insertKinds={insertKinds}
+              snippetApproved={snippetApproved}
+              ariaLabel="文档正文"
+              locale={s.snapshot.draft.value.locale}
+              uploadImage={async (file) => {
+                const input = await fileToCreateAssetInput(file);
+                const asset = await assetService.createAsset(
+                  s.snapshot.document.projectId,
+                  input,
                 );
-                if (query === null) return null;
-                const items = filterSlashItems(slashItems, query);
-                if (items.length === 0)
-                  return (
-                    <div
-                      className="editor-menu"
-                      data-testid="slash-menu"
-                      style={{
-                        top: slashAnchor.top,
-                        left: slashAnchor.left,
-                      }}
-                    >
-                      <span className="text-slate-400 text-xs px-1 py-0.5">
-                        无匹配的插入项（Esc 关闭）
-                      </span>
-                    </div>
-                  );
-                const index = Math.min(slash.index, items.length - 1);
-                return (
-                  <div
-                    className="editor-menu slash-menu"
-                    ref={menuRef}
-                    role="listbox"
-                    aria-label="斜杠插入面板"
-                    data-testid="slash-menu"
-                    data-slash-query={query}
-                    style={{ top: slashAnchor.top, left: slashAnchor.left }}
-                  >
-                    {items.map((item, i) => (
-                      <button
-                        key={item.kind}
-                        role="option"
-                        aria-selected={i === index}
-                        className={i === index ? "is-active" : undefined}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => slashInsertRef.current(item.kind)}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                );
-              })()}
-            {!disabled && (
-              <TableInsertGuide
-                editor={editor}
-                editorElement={pageRef.current}
-                onCopyBlockLink={copyBlockLink}
-              />
-            )}
-            {tablePicker && !disabled && (
-              <div
-                className="absolute z-50"
-                style={{ top: tablePicker.top, left: tablePicker.left }}
-              >
-                <TableGridPicker
-                  onSelect={(rows, cols) => {
-                    insertBlockAt(
-                      insertAnchorPos(tablePicker.anchorPos),
-                      createTableContent(rows, cols),
-                    );
-                    setTablePicker(null);
-                    closeMenu();
-                  }}
-                  onClose={() => setTablePicker(null)}
-                />
-              </div>
-            )}
-            {blockLinkCopied && !disabled && (
-              <div
-                role="status"
-                data-testid="block-link-copied"
-                className="block-link-toast"
-              >
-                已复制块链接 · 打开链接将定位并高亮该块
-              </div>
-            )}
-            {uploads.length > 0 && (
-              <div
-                className="editor-upload-cards"
-                role="status"
-                aria-label="图片上传进度"
-                data-testid="editor-uploads"
-              >
-                {uploads.map((upload) => (
-                  <div
-                    key={upload.id}
-                    className="editor-upload-card"
-                    data-upload-status={upload.status}
-                  >
-                    <span className="editor-upload-name">{upload.name}</span>
-                    {upload.status === "uploading" ? (
-                      <span className="editor-upload-state">上传中…</span>
-                    ) : (
-                      <>
-                        <span
-                          className="editor-upload-error"
-                          data-testid="upload-error"
-                        >
-                          {upload.error}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={`移除失败记录 ${upload.name}`}
-                          onClick={() =>
-                            setUploads((prev) =>
-                              prev.filter((u) => u.id !== upload.id),
-                            )
-                          }
-                        >
-                          <EditorIcon name="x" size={12} />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-            {bubbleMounted &&
-              (() => {
-                // P2-T028: 上下文分发（air-editor SmartBubbleMenu 模型的
-                // DocFabric 子集）：CellSelection 或表格内选区 → 表格菜单；
-                // image/attachment 的 NodeSelection → 各自菜单；其余文本
-                // 选区 → 文本格式（含高亮与链接操作）。
-                // P2-T032 F4: 表格内文本选区并列行内格式组（分发见
-                // editor/bubbleContext.ts，纯逻辑单测覆盖）。
-                const sel = editor.state.selection;
-                const view = bubbleView(sel, editor.isActive("table"));
-                const bubbleContext = view.context;
-                const inlineMarks = view.inlineMarks;
-                const labels = {
-                  text: "文本格式",
-                  table: "表格操作",
-                  image: "图片操作",
-                  attachment: "附件操作",
-                } as const;
-                const attrsOf = () => {
-                  const node = sel instanceof NodeSelection ? sel.node : null;
-                  return {
-                    id: node?.attrs?.id,
-                    assetId: node?.attrs?.assetId,
-                    altText: node?.attrs?.altText,
-                    // P2-T030：image 显示 attrs（bubble 对齐三值读取）。
-                    align: node?.attrs?.align,
-                  };
+                return {
+                  assetId: asset.assetId,
+                  assetVersion: asset.currentVersion || 1,
                 };
-                const deleteBlock = () => blockAction("delete");
-                // P2-T029：textStyle（颜色/字号）。封闭色板 + 预设字号，不用
-                // 系统自由拾色器；未设置的属性由保存边界剥离，不会以 null 进
-                // KDoc。改一项时保留另一项当前值（PM 同类型 mark 会被替换）。
-                const textStyleNow = () =>
-                  editor.getAttributes("textStyle") as {
-                    color?: unknown;
-                    fontSize?: unknown;
-                  };
-                const currentTextColor = () => {
-                  const color = textStyleNow().color;
-                  return typeof color === "string" ? color : "";
-                };
-                const currentFontSize = () => {
-                  const size = textStyleNow().fontSize;
-                  return typeof size === "number" ? String(size) : "";
-                };
-                const currentHighlight = () => {
-                  const attrs = editor.getAttributes("highlight");
-                  return {
-                    color:
-                      typeof attrs.color === "string"
-                        ? attrs.color
-                        : highlightColor,
-                    opacity: isContractOpacity(attrs.opacity)
-                      ? attrs.opacity
-                      : 100,
-                  };
-                };
-                const setHighlight = (hex: string, opacity: number) => {
-                  editor
-                    .chain()
-                    .setMark("highlight", {
-                      color: hex,
-                      ...(opacity < 100 ? { opacity } : {}),
-                    })
-                    .run();
-                };
-                const applyTextStyle = (
-                  patch: {
-                    color?: string | null;
-                    fontSize?: number | null;
-                  },
-                  options: { focus?: boolean } = {},
-                ) => {
-                  const current = textStyleNow();
-                  const next: Record<string, unknown> = {
-                    ...(typeof current.color === "string"
-                      ? { color: current.color }
-                      : {}),
-                    ...(typeof current.fontSize === "number"
-                      ? { fontSize: current.fontSize }
-                      : {}),
-                    ...patch,
-                  };
-                  for (const key of Object.keys(next))
-                    if (next[key] === null) delete next[key];
-                  const chain = editor.chain();
-                  if (options.focus !== false) chain.focus();
-                  if (Object.keys(next).length === 0)
-                    chain.unsetMark("textStyle").run();
-                  else chain.setMark("textStyle", next).run();
-                };
-                const textTools = (
-                  <>
-                    {(
-                      [
-                        ["bold", "bold", "加粗", "加粗 (Ctrl+B)"],
-                        ["italic", "italic", "倾斜", "倾斜 (Ctrl+I)"],
-                        ["underline", "underline", "下划线", "下划线 (Ctrl+U)"],
-                        ["strike", "strikethrough", "中划线", "中划线"],
-                        ["code", "code", "行内代码", "行内代码"],
-                        ["highlight", "highlight", "高亮", "文字高亮"],
-                      ] as const
-                    ).map(([mark, icon, label, title]) => (
-                      <IconButton
-                        key={mark}
-                        icon={icon}
-                        label={label}
-                        title={title}
-                        pressed={editor.isActive(mark)}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() =>
-                          editor.chain().focus().toggleMark(mark).run()
-                        }
-                      />
-                    ))}
-                    <span className="editor-bubble-sep" />
-                    <IconButton
-                      icon="link"
-                      label="链接"
-                      title="添加或编辑链接"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => setLinkOpen(true)}
-                    />
-                    <span className="editor-bubble-sep" />
-                    {/* 统一取色器（预设字母色板 + 自定义面板 + 受控黄色高亮），
-                        与表格气泡共用同一组件；透明度待合同扩展。 */}
-                    <TextColorControl
-                      color={currentTextColor()}
-                      onColor={(hex) =>
-                        applyTextStyle({ color: hex }, { focus: false })
-                      }
-                      highlight={{
-                        active: editor.isActive("highlight"),
-                        ...currentHighlight(),
-                        onColor: setHighlight,
-                        onOpacity: (opacity) => {
-                          const current = currentHighlight();
-                          setHighlight(current.color, opacity);
-                        },
-                        onToggle: () =>
-                          editor.chain().toggleMark("highlight").run(),
-                        onClear: () =>
-                          editor.chain().unsetMark("highlight").run(),
-                      }}
-                      onOpenChange={setColorPickerOpen}
-                    />
-                    <select
-                      aria-label="字号"
-                      className="editor-bubble-select"
-                      value={currentFontSize()}
-                      onChange={(e) =>
-                        applyTextStyle({
-                          fontSize: e.target.value
-                            ? Number(e.target.value)
-                            : null,
-                        })
-                      }
-                    >
-                      <option value="">默认字号</option>
-                      {fontSizeOptions.map((size) => (
-                        <option key={size} value={size}>
-                          {size}
-                        </option>
-                      ))}
-                    </select>
-                    {editor.isActive("link") && (
-                      <>
-                        <span className="editor-bubble-sep" />
-                        <span
-                          className="editor-bubble-href"
-                          data-testid="bubble-link-href"
-                        >
-                          {editor.getAttributes("link").href}
-                        </span>
-                        <IconButton
-                          icon="unlink"
-                          label="移除链接"
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() =>
-                            editor.chain().focus().unsetMark("link").run()
-                          }
-                        />
-                        <IconButton
-                          icon="copy"
-                          label="复制链接"
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => {
-                            const href = String(
-                              editor.getAttributes("link").href ?? "",
-                            );
-                            void navigator.clipboard
-                              ?.writeText(href)
-                              .catch(() => {});
-                          }}
-                        />
-                      </>
-                    )}
-                  </>
-                );
-                return (
-                  <div
-                    className={`editor-bubble${bubbleIdle ? " is-idle" : ""}`}
-                    ref={bubbleRef}
-                    role="toolbar"
-                    aria-label={labels[bubbleContext]}
-                    data-bubble-context={bubbleContext}
-                    data-inline-marks={inlineMarks ? "true" : "false"}
-                    style={{ top: bubbleAnchor?.top ?? 0, left: 0 }}
-                    // 失焦瞬间气泡会进入 idle；用 DOM 属性（不是 React state，
-                    // 避免重渲染吞掉第一次 click）让本次指针交互保持可点。
-                    onPointerDownCapture={(e) => {
-                      const el = e.currentTarget;
-                      el.dataset.pointerActive = "true";
-                      const release = () => {
-                        // click 可能排在 pointerup 之后的下一个任务里；
-                        // 延迟释放，避免 pointer-events 在 click 前恢复 none。
-                        window.setTimeout(() => {
-                          delete el.dataset.pointerActive;
-                        }, 300);
-                        window.removeEventListener(
-                          "pointercancel",
-                          release,
-                          true,
-                        );
-                      };
-                      window.addEventListener("pointerup", release, {
-                        capture: true,
-                        once: true,
-                      });
-                      window.addEventListener("pointercancel", release, {
-                        capture: true,
-                        once: true,
-                      });
-                    }}
-                    onKeyDown={(e) => {
-                      // Escape returns the focus to the text, closing the loop.
-                      // view.focus() (synchronous) — the focus() COMMAND defers
-                      // through requestAnimationFrame and would race callers.
-                      if (e.key === "Escape") {
-                        e.preventDefault();
-                        editor.view.focus();
-                      }
-                    }}
-                    onBlur={(e) => {
-                      // 焦点离开气泡且没有回到编辑区时，恢复 idle；否则上面
-                      // 为“焦点进入气泡”跳过的 editor blur 会让气泡一直可见。
-                      const next = e.relatedTarget as Node | null;
-                      if (
-                        next &&
-                        (bubbleRef.current?.contains(next) ||
-                          pageRef.current?.contains(next))
-                      )
-                        return;
-                      setEditorFocused(false);
-                    }}
-                  >
-                    {bubbleContext !== "table" && inlineMarks && textTools}
-                    {bubbleContext === "table" && (
-                      <TablePopToolbar
-                        editor={editor}
-                        onDone={() => editor.commands.focus()}
-                        onPickerOpenChange={setColorPickerOpen}
-                      />
-                    )}
-                    {bubbleContext === "image" &&
-                      (() => {
-                        const attrs = attrsOf();
-                        const current = imageAlignOf(attrs.align);
-                        return (
-                          <div className="flex items-center space-x-1 py-1 px-2 text-slate-700 bg-white border border-slate-200/90 rounded-xl shadow-xl select-none z-30 whitespace-nowrap">
-                            <IconButton
-                              icon="crop"
-                              label="裁剪"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => {
-                                if (attrs.assetId) {
-                                  setCropTarget({
-                                    assetId: attrs.assetId,
-                                    altText: attrs.altText,
-                                    blockId: String(attrs.id ?? ""),
-                                  });
-                                }
-                              }}
-                            />
-
-                            <IconButton
-                              icon="edit"
-                              label="编辑描述"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => {
-                                const { state } = editor;
-                                const { selection } = state;
-                                let dispatched = false;
-                                if (
-                                  selection instanceof NodeSelection &&
-                                  selection.node.type.name === "image"
-                                ) {
-                                  const nodeDOM = editor.view.nodeDOM(
-                                    selection.from,
-                                  ) as HTMLElement | null;
-                                  if (nodeDOM) {
-                                    nodeDOM.dispatchEvent(
-                                      new CustomEvent("start-edit-caption"),
-                                    );
-                                    dispatched = true;
-                                  }
-                                }
-                                if (
-                                  !dispatched &&
-                                  attrs.id &&
-                                  pageRef.current
-                                ) {
-                                  const blockEl =
-                                    pageRef.current.querySelector<HTMLElement>(
-                                      `.tiptap .image-block[data-block-id="${attrs.id}"]`,
-                                    );
-                                  blockEl?.dispatchEvent(
-                                    new CustomEvent("start-edit-caption"),
-                                  );
-                                }
-                              }}
-                            />
-
-                            <span className="w-px h-4 bg-slate-200 mx-0.5" />
-
-                            <div
-                              className="flex items-center space-x-0.5 bg-slate-100/90 p-0.5 rounded-lg"
-                              data-image-align-group=""
-                            >
-                              {imageAligns.map((align: ImageAlign) => (
-                                <button
-                                  key={align}
-                                  type="button"
-                                  onMouseDown={(e) => e.preventDefault()}
-                                  aria-pressed={current === align}
-                                  data-image-align={align}
-                                  title={`图片${imageAlignLabels[align]}`}
-                                  aria-label={imageAlignLabels[align]}
-                                  className={`w-6 h-6 flex items-center justify-center rounded-md text-xs transition-colors cursor-pointer ${
-                                    current === align
-                                      ? "bg-white text-indigo-600 shadow-sm font-semibold"
-                                      : "text-slate-500 hover:text-slate-900"
-                                  }`}
-                                  onClick={() =>
-                                    editor.commands.updateAttributes("image", {
-                                      align: imageAlignAttr(align),
-                                    })
-                                  }
-                                >
-                                  <EditorIcon
-                                    name={`align-${align}`}
-                                    size={14}
-                                  />
-                                </button>
-                              ))}
-                            </div>
-
-                            <span className="w-px h-4 bg-slate-200 mx-0.5" />
-
-                            <IconButton
-                              icon="copy"
-                              label="复制链接"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => {
-                                const imgEl =
-                                  pageRef.current?.querySelector<HTMLImageElement>(
-                                    `.tiptap .image-block[data-block-id="${attrs.id}"] img`,
-                                  );
-                                const url =
-                                  imgEl?.src ||
-                                  `${window.location.origin}/assets/${attrs.assetId}`;
-                                void navigator.clipboard
-                                  .writeText(url)
-                                  .then(() => {
-                                    setNotice("图片链接已复制到剪贴板");
-                                    setTimeout(() => setNotice(""), 2500);
-                                  });
-                              }}
-                            />
-
-                            <IconButton
-                              icon="replace"
-                              label="更换素材"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => {
-                                setSelectedRef({
-                                  type: "image",
-                                  id: attrs.id,
-                                  assetId: attrs.assetId,
-                                  altText: attrs.altText,
-                                });
-                                setAssetPickerMode("replace");
-                              }}
-                            />
-
-                            <IconButton
-                              icon="trash"
-                              label="删除图片"
-                              tone="danger"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={deleteBlock}
-                            />
-                          </div>
-                        );
-                      })()}
-                    {bubbleContext === "attachment" &&
-                      (() => {
-                        const attrs = attrsOf();
-                        return (
-                          <>
-                            <span className="editor-bubble-href">
-                              附件 · {attrs.assetId}
-                            </span>
-                            <IconButton
-                              icon="download"
-                              label="下载"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => {
-                                if (typeof attrs.assetId === "string")
-                                  void downloadAttachment(attrs.assetId);
-                              }}
-                            />
-                            <IconButton
-                              icon="replace"
-                              label="更换"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => {
-                                setSelectedRef({
-                                  type: "attachment",
-                                  id: attrs.id,
-                                  assetId: attrs.assetId,
-                                });
-                                setAssetPickerMode("replace-attachment");
-                              }}
-                            />
-                            <IconButton
-                              icon="trash"
-                              label="删除"
-                              tone="danger"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={deleteBlock}
-                            />
-                          </>
-                        );
-                      })()}
-                  </div>
-                );
-              })()}
-            <div
-              className="editor-body"
-              data-empty={editor.isEmpty ? "true" : undefined}
-            >
-              <EditorContent editor={editor} />
-            </div>
+              }}
+              onRequestAsset={requestAsset}
+              onRequestSnippetRef={() => pickSnippetRef()}
+              onCopyBlockLink={copyBlockLink}
+              onDownloadAttachment={downloadAttachment}
+              highlightBlockId={highlightBlockId}
+              emptyHint="从这里开始。输入内容，或输入 “/” 插入内容…"
+            />
           </div>
         </section>
         {propertiesOpen && !focus && (
@@ -3744,30 +1791,6 @@ function EditorWorkspace({
           }}
         />
       )}
-      {linkOpen && (
-        <EditorDialog title="插入链接" onClose={() => setLinkOpen(false)}>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const href = String(new FormData(e.currentTarget).get("href"));
-              if (
-                /^(https?:\/\/[^\s<>"\\]+|mailto:[^\s<>"\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$/.test(
-                  href,
-                )
-              ) {
-                editor.chain().focus().setMark("link", { href }).run();
-                setLinkOpen(false);
-              } else setNotice("链接仅支持 http、https、mailto 与块锚点");
-            }}
-          >
-            <label>
-              链接地址
-              <input name="href" autoFocus required className="editor-input" />
-            </label>
-            <button className="editor-primary mt-4">确认链接</button>
-          </form>
-        </EditorDialog>
-      )}
       {modal === "add_locale_gap" && (
         <EditorDialog title="添加语言变体" onClose={() => setModal(null)}>
           <div className="space-y-3 text-xs text-slate-700">
@@ -3939,45 +1962,18 @@ function EditorWorkspace({
                     : altChoice === "empty"
                       ? ""
                       : altCustom;
-                let targetPos: number | null = null;
-                let targetAttrs: any = null;
-                editor.state.doc.descendants((node, pos) => {
-                  if (node.attrs?.id === selectedRef.id) {
-                    targetPos = pos;
-                    targetAttrs = node.attrs;
-                    return false;
-                  }
-                });
-                if (targetPos !== null && targetAttrs) {
-                  editor.view.dispatch(
-                    editor.state.tr.setNodeMarkup(targetPos, undefined, {
-                      ...targetAttrs,
-                      altText,
-                    }),
+                if (typeof selectedRef.id === "string")
+                  kdocRef.current?.replaceAsset(
+                    selectedRef.id,
+                    selectedRef.assetId ?? "",
+                    altText,
                   );
-                }
               } else if (selectedRef.type === "snippetRef") {
                 const rawRev = form.get("revision") as string;
                 const parsed = parseInt(rawRev, 10);
                 const rev =
                   Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : 1;
-                let targetPos: number | null = null;
-                let targetAttrs: any = null;
-                editor.state.doc.descendants((node, pos) => {
-                  if (node.attrs?.id === selectedRef.id) {
-                    targetPos = pos;
-                    targetAttrs = node.attrs;
-                    return false;
-                  }
-                });
-                if (targetPos !== null && targetAttrs) {
-                  editor.view.dispatch(
-                    editor.state.tr.setNodeMarkup(targetPos, undefined, {
-                      ...targetAttrs,
-                      revision: rev,
-                    }),
-                  );
-                }
+                kdocRef.current?.updateSnippetRevision(selectedRef.id, rev);
               }
               setModal(null);
               setSelectedRef(null);
@@ -4135,74 +2131,7 @@ function EditorWorkspace({
             assetPickerMode === "replace" ? selectedRef?.altText : undefined
           }
           onSelect={handleAssetPicked}
-          onClose={() => {
-            pendingInsertAnchor.current = null;
-            setAssetPickerMode(null);
-          }}
-        />
-      )}
-      {/* P2-T025: 直传的文件选择器（插入菜单"上传图片…"触发；多选）。 */}
-      <input
-        ref={uploadInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        className="editor-hidden-file-input"
-        aria-hidden="true"
-        tabIndex={-1}
-        onChange={(e) => {
-          const files = e.target.files;
-          if (files && files.length > 0) {
-            // P2-T032 F5：斜杠 → 上传图片的异步落点同样使用捕获的锚点。
-            const anchor = pendingInsertAnchor.current;
-            pendingInsertAnchor.current = null;
-            void startImageUploads(Array.from(files), anchor);
-          }
-          e.target.value = "";
-        }}
-      />
-      {lightbox && (
-        <ImageLightbox
-          target={lightbox}
-          imageDisplay={imageDisplay}
-          onClose={() => setLightbox(null)}
-        />
-      )}
-      {cropTarget && (
-        <ImageCropModal
-          target={cropTarget}
-          imageDisplay={imageDisplay}
-          onClose={() => setCropTarget(null)}
-          onCropComplete={(dataUrl) => {
-            void (async () => {
-              try {
-                const res = await fetch(dataUrl);
-                const blob = await res.blob();
-                const file = new File([blob], "cropped-image.png", {
-                  type: "image/png",
-                });
-                const input = await fileToCreateAssetInput(file);
-                const created = await assetService.createAsset(
-                  s.snapshot.document.projectId,
-                  input,
-                );
-                if (created) {
-                  editor.commands.updateAttributes("image", {
-                    assetId: created.assetId,
-                  });
-                  imageDisplay.current.record.pin(
-                    cropTarget.blockId,
-                    created.assetId,
-                    1,
-                  );
-                  setNotice("图片裁剪完成并已更新");
-                  setTimeout(() => setNotice(""), 2500);
-                }
-              } catch {
-                setNotice("图片裁剪应用失败");
-              }
-            })();
-          }}
+          onClose={() => setAssetPickerMode(null)}
         />
       )}
     </>

@@ -13,7 +13,7 @@ import {
   createEditorExtensions,
   editorStatePlugins,
   toKdocInput,
-} from "../editor/extensions.ts";
+} from "@docfabric/kdoc-editor/core";
 import {
   mergeTableCells,
   splitTableCells,
@@ -27,8 +27,8 @@ import {
   canMergeTableCells,
   canSplitTableCells,
   type EditorCommand,
-} from "../editor/tableCommands.ts";
-import { UNSET_BORDER } from "../editor/border.ts";
+} from "@docfabric/kdoc-editor/core";
+import { UNSET_BORDER } from "@docfabric/kdoc-editor/core";
 import {
   EDITOR_DRAG_MIN_WIDTH,
   cellBackgroundStyle,
@@ -37,7 +37,7 @@ import {
   isContractWidth,
   isResolvedColwidth,
   isUnsetOrPartialColwidth,
-} from "../editor/tableDisplay.ts";
+} from "@docfabric/kdoc-editor/core";
 
 type AnyNode = {
   type: string;

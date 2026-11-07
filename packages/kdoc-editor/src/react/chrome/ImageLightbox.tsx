@@ -5,12 +5,9 @@
 // release，绝不把端点 URL 直接塞进 <img src>。解析逻辑复用 imageDisplay
 // 的 resolveImageDisplay（会话 pin 版本口径与 NodeView 一致）。
 import { useEffect, useState } from "react";
-import { useDialogAccessibility } from "../common/dialogA11y.ts";
-import { assetPreviews } from "../assets/assetPreview.ts";
-import {
-  resolveImageDisplay,
-  type ImageDisplayRef,
-} from "../../editor/imageDisplay.ts";
+import { useDialogAccessibility } from "./dialogA11y.ts";
+import { assetPreviews } from "../../core/assetPreviewStore.ts";
+import { resolveImageDisplay, type ImageDisplayRef } from "../../core/index.ts";
 
 export interface ImageLightboxTarget {
   assetId: string;

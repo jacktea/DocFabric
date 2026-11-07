@@ -1,0 +1,76 @@
+{
+  "step": 4,
+  "file": "apps/admin-web/src/components/faqs/FaqEditorView.tsx",
+  "diffStat": "+177 / -298",
+  "removed": [
+    "FaqEditorSurface",
+    "答案格式工具 private toolbar",
+    "FaqAnswerPreview private instance",
+    "toolbarApiRef / onEditorReady bridge",
+    "private convert/insert pipelines (insertAnswerBlock, convertTo, insertBlock)",
+    "FAQ-local ImageLightbox/onPreview wiring"
+  ],
+  "grep": {
+    "pattern": "FaqEditorSurface|答案格式工具|FaqAnswerPreview|toolbarApiRef|onEditorReady",
+    "scope": "apps/admin-web/src",
+    "matches": 0
+  },
+  "editorWiring": {
+    "component": "@docfabric/kdoc-editor KdocEditor",
+    "restriction": "FAQ_ANSWER_RESTRICTION",
+    "insertKinds": [
+      "paragraph",
+      "bulletList",
+      "orderedList",
+      "blockquote",
+      "callout",
+      "codeBlock",
+      "image",
+      "image-upload"
+    ],
+    "mode": "edit | preview (same instance)",
+    "revisionPreview": "KdocEditor editable=false mode=preview with the same restriction/display refs"
+  },
+  "hostAdapters": [
+    "uploadImage via assetService.createAsset",
+    "onRequestAsset via AssetPickerModal (insert and replace)",
+    "onRequestDocumentRef via RelatedDocumentPicker",
+    "previewHost / imageDisplay / attachmentDisplay are host-injected"
+  ],
+  "businessSemantics": [
+    "FAQ autosave saves working copy only (no revision)",
+    "submit freezes an immutable revision and enters review",
+    "approve/return target the exact review revision",
+    "no document submit/archive API calls in FaqEditorView"
+  ],
+  "commands": [
+    { "command": "pnpm --dir packages/kdoc-editor build", "exitCode": 0 },
+    { "command": "pnpm --dir apps/admin-web lint", "exitCode": 0 },
+    { "command": "pnpm --dir apps/admin-web test", "exitCode": 0, "result": "374 pass" },
+    { "command": "pnpm --dir apps/admin-web build", "exitCode": 0 }
+  ],
+  "browser": {
+    "url": "http://127.0.0.1:5199/#/project/airplm/faq?faqId=faq-sso-config&demo=fixture",
+    "sharedShell": true,
+    "editableBodies": 1,
+    "blockHandle": true,
+    "insertMenuItems": 8,
+    "restrictedKindsEnforced": true,
+    "imageInserted": 1,
+    "imagePreviewBlobUrl": true,
+    "typingAfterImage": true,
+    "previewReadOnly": true,
+    "previewHandlesHidden": true,
+    "backToEditable": true,
+    "consoleErrors": 0,
+    "screenshots": [
+      "/tmp/kdoc-faq-insert-menu.png",
+      "/tmp/kdoc-faq-preview.png",
+      "/tmp/kdoc-faq-image.png"
+    ]
+  },
+  "unverified": [
+    "Slash menu did not open in the automated pass at the FAQ document end; the same limitation was observed in the step-2 document pass and the slash handler is unchanged.",
+    "Save / submit-review / approve were not exercised in the browser pass; they are covered by existing FAQ tests and unchanged host code."
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "title": "FAQ editor block rail / paragraph insertion fix (step 4 follow-up)",
+  "date": "2026-11-07",
+  "branch": "codex/phase-5-faq",
+  "workingDirectory": "/Users/xiaogang/github/jacktea/DocFabric",
+  "surface": {
+    "url": "http://127.0.0.1:5199/#/project/airplm/faq?faqId=faq-sso-config&demo=fixture",
+    "documentUrl": "http://127.0.0.1:5199/#/project/project-airplm/documents?documentId=doc-1&locale=zh-CN&demo=editor",
+    "server": "Vite dev server (admin-web source served by Vite; @docfabric/kdoc-editor resolved to its dist build, rebuilt 22:01)",
+    "demo": "demo=fixture",
+    "verifier": "Playwright 1.64.1 (root devDependency), Chromium, viewport 1440x1000"
+  },
+  "diagnosisBeforeFix": {
+    "renderedComponent": {
+      "kdocEditorRoots": 1,
+      "legacyFaqSurface": 0,
+      "legacyAnswerPreview": 0,
+      "editorPageStage": 0,
+      "editorCanvasStage": 0,
+      "conclusion": "FAQ renders the new KdocEditor, but the host mount lacks the .editor-page coordinate stage that the shared shell requires."
+    },
+    "blockRail": {
+      "handleLeft": "-48px",
+      "handleTop": "2px",
+      "blockTop": "approx. 1074",
+      "elementFromPoint": "null",
+      "conclusion": "Handle was positioned against the viewport instead of the content block and sat outside the clickable area."
+    },
+    "rootCause": "KdocEditor positions the block rail, insert menu, block menu, slash menu and selection bubble against the nearest .editor-page ancestor (stageOf = closest('.editor-page') ?? root). The document host wraps the editor in .editor-canvas > .editor-page (position: relative, 64px left gutter). FaqEditorView mounted the editor directly in a flex container with no .editor-page, so the stage fell back to the editor root whose origin is not the page origin; the rail was drawn 48px left of the block and off-screen, and all floating chrome shared the same offset.",
+    "restrictionAudit": "FAQ_ANSWER_RESTRICTION (packages/kdoc-editor/src/core/extensions.ts) already allows paragraph, blockquote, bulletList, orderedList, listItem, callout and codeBlock; it only filters the schema container set and does not disable paragraph creation or base editing. The empty rail was therefore a host-layout defect, not a restriction defect. A secondary restriction leak existed: the block convert menu still listed heading and taskList even though the FAQ schema does not contain them."
+  },
+  "changes": [
+    {
+      "file": "apps/admin-web/src/components/faqs/FaqEditorView.tsx",
+      "change": "Mount the answer editor inside `<div className=\"editor-page max-w-3xl mx-auto py-6\" style={{paddingLeft:64, paddingRight:32}}>` per the host layout contract.",
+      "reason": "Provide the .editor-page positioning stage and the 64px block-handle gutter used by the document editor.",
+      "notes": "`.editor-canvas` was intentionally not added: the legacy @media(max-width:1000px) rule `.editor-canvas { order: 1 }` would move the FAQ property panel. Tailwind `pl-16` resolves to 24px in this project and `pl-[64px]` was not emitted, so the gutter uses an inline style."
+    },
+    {
+      "file": "packages/kdoc-editor/src/react/KdocEditor.tsx",
+      "change": "Filter block convert targets by restriction.containers (heading groups to `heading`, taskList requires `taskList` + `taskItem`).",
+      "reason": "Restriction semantics must only narrow the selectable block types; the FAQ menu must not offer blocks the schema cannot hold. Paragraph remains available."
+    },
+    {
+      "file": "packages/kdoc-editor/README.md",
+      "change": "Document the Host layout contract: mount inside `.editor-page` with a >=48px left gutter, otherwise floating chrome is positioned against the viewport.",
+      "reason": "Prevent the host-layout omission from recurring."
+    }
+  ],
+  "verificationAfterFix": {
+    "faq": {
+      "layout": {
+        "stagePosition": "relative",
+        "stagePadLeft": "64px",
+        "handleLeft": 322,
+        "handleTop": 275,
+        "handleWidth": 46,
+        "buttonWidth": 22,
+        "hitTest": "插入内容块"
+      },
+      "railVisible": {
+        "class": "block-handle is-visible",
+        "buttons": ["插入内容块", "块菜单"]
+      },
+      "insertMenuItems": 8,
+      "insertMenuLabels": ["正文文本", "无序列表", "有序列表", "引用", "提示 Callout", "代码块", "图片引用 (Asset)", "上传图片…"],
+      "paragraphInsert": { "before": 2, "after": 3, "typedTextPresent": true },
+      "slashMenuItems": 8,
+      "selectionBubble": { "context": "text", "idle": false },
+      "imageThenType": { "images": 1, "typed": true },
+      "preview": { "contenteditable": "false", "handles": 0, "interactiveEditable": 0, "backToEditable": true },
+      "compareDialog": { "open": true, "head": "当前草稿 vs 已批准修订（zh-CN）" },
+      "consoleErrors": 0
+    },
+    "faqCodeBlockOnly": {
+      "purpose": "Reproduce the screenshot shape (answer containing only code blocks, no paragraph) and verify paragraph insertion still works.",
+      "convertMenuLabels": ["‹ 返回块操作", "段落", "有序列表", "无序列表", "代码块", "引用", "提示 Callout"],
+      "before": { "tags": ["FIGURE(kdoc-code)", "FIGURE(kdoc-code)"], "paragraphs": 0 },
+      "after": { "tags": ["FIGURE", "P", "FIGURE"], "typedTextPresent": true },
+      "consoleErrors": 0
+    },
+    "documentRegression": {
+      "stage": { "position": "relative", "padLeft": "64px" },
+      "handle": { "left": 259, "top": 316.39, "width": 46 },
+      "hitTest": "插入内容块",
+      "insertMenuItems": 16,
+      "paragraphInsert": { "before": 8, "after": 9, "typedTextPresent": true },
+      "slashMenuIncludesHeadings": true,
+      "convertMenuItems": 11,
+      "consoleErrors": 0
+    },
+    "screenshot": "docs/issues/evidence/screenshots/kdoc-editor-step4-faq-rail-fixed.png"
+  },
+  "commands": [
+    { "command": "pnpm --dir packages/kdoc-editor build", "exitCode": 0 },
+    { "command": "pnpm --dir packages/kdoc-editor lint", "exitCode": 0 },
+    { "command": "pnpm --dir packages/kdoc-editor test", "exitCode": 0, "result": "9 pass / 0 fail" },
+    { "command": "pnpm --dir apps/admin-web lint", "exitCode": 0 },
+    { "command": "pnpm --dir apps/admin-web test", "exitCode": 0, "result": "374 pass / 0 fail" },
+    { "command": "pnpm --dir apps/admin-web build", "exitCode": 0, "result": "Vite build succeeded; only chunk-size warnings" }
+  ],
+  "previousVerificationAudit": {
+    "step4": "Asserted only that a `.block-handle` element existed, counted 8 insert-menu items, and confirmed restricted kinds; it never checked handle geometry, opacity, viewport intersection or elementFromPoint hit testing, and took no rail screenshot. The slash-menu failure was filed as an automation limitation instead of a layout symptom. Admin tests are pure-logic and do not mount the host layout, so a missing .editor-page could not surface.",
+    "step5": "Covered only the diff dialog. It re-reported the same slash-menu limitation and did not re-check the rail or paragraph insertion.",
+    "gap": "No acceptance criterion required visible, clickable chrome (rail geometry + hit test) or a screenshot of the rail. Future verification must assert real visible interaction, not DOM presence."
+  },
+  "knownPreExistingIssues": [
+    "Real mouse clicks on the block-handle grip button did not open the block menu in automation; the same behaviour reproduces in the document editor and was not introduced by this change. Not fixed here (out of scope)."
+  ],
+  "unverified": [
+    "The FAQ route backed by the real HTTP services (port 8080) was not opened directly; verification used the fixture-backed admin page at 5199, which renders the same FaqEditorView/KdocEditor host code.",
+    "Slash menu at the very end of a non-empty document still depends on an empty inserted paragraph; the fixture pass inserted a paragraph first, matching the product flow."
+  ],
+  "preservedUncommittedWork": "No reset, overwrite, commit, push or deploy was performed. 119 files remain modified/untracked in the working tree, including other authors' changes."
+}

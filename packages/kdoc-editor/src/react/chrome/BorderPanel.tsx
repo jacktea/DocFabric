@@ -11,14 +11,14 @@ import {
   DEFAULT_BORDER_COLOR,
   type BorderState,
   type BorderStyle,
-} from "../../editor/border.ts";
+} from "../../core/index.ts";
 import {
   colorWithOpacity,
   fillDarkPresets,
   fillLightPresets,
   isContractOpacity,
   normalizeHex,
-} from "../../editor/color.ts";
+} from "../../core/index.ts";
 import { CustomColorPanel, FloatingCards } from "./ColorPickerPanels.tsx";
 import { EditorIcon } from "./EditorIcon.tsx";
 

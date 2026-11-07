@@ -9,9 +9,9 @@ import { getSchema } from "@tiptap/core";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { history, undo, redo } from "@tiptap/pm/history";
 import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
-import { createEditorExtensions } from "../editor/extensions.ts";
-import { MAX_INDENT, normalizeIndent } from "../editor/blockFormat.ts";
-import { toggleTaskItem } from "../editor/taskItem.ts";
+import { createEditorExtensions } from "@docfabric/kdoc-editor/core";
+import { MAX_INDENT, normalizeIndent } from "@docfabric/kdoc-editor/core";
+import { toggleTaskItem } from "@docfabric/kdoc-editor/core";
 
 type AnyNode = {
   type: string;

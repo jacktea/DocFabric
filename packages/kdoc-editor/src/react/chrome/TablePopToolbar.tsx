@@ -14,16 +14,12 @@ import {
   deleteTableColumn,
   removeTable,
   tableSelectionKind,
-} from "../../editor/tableCommands.ts";
-import { UNSET_BORDER } from "../../editor/border.ts";
-import { highlightColor, isContractOpacity } from "../../editor/color.ts";
-import {
-  selectionAlign,
-  setAlign,
-  type BlockAlign,
-} from "../../editor/blockFormat.ts";
-import { convertSelectedBlocks } from "../../editor/tableTextCommands.ts";
-import type { BlockConvertTarget } from "../../editor/blockTransform.ts";
+} from "../../core/index.ts";
+import { UNSET_BORDER } from "../../core/index.ts";
+import { highlightColor, isContractOpacity } from "../../core/index.ts";
+import { selectionAlign, setAlign, type BlockAlign } from "../../core/index.ts";
+import { convertSelectedBlocks } from "../../core/index.ts";
+import type { BlockConvertTarget } from "../../core/index.ts";
 import { FillColorControl, TextColorControl } from "./ColorPickerPanels.tsx";
 import { BorderControl } from "./BorderPanel.tsx";
 import { EditorIcon } from "./EditorIcon.tsx";

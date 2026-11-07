@@ -15,17 +15,17 @@ import {
   createEditorExtensions,
   editorStatePlugins,
   toKdocInput,
-} from "../editor/extensions.ts";
+} from "@docfabric/kdoc-editor/core";
 import {
   selectAllTable,
   selectTableRow,
   selectedCellPositions,
   toggleTableHeaderRow,
-} from "../editor/tableCommands.ts";
+} from "@docfabric/kdoc-editor/core";
 import {
   convertibleBlocksInSelection,
   convertSelectedBlocks,
-} from "../editor/tableTextCommands.ts";
+} from "@docfabric/kdoc-editor/core";
 
 type AnyNode = {
   type: string;

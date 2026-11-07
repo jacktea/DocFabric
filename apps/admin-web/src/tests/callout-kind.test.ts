@@ -13,7 +13,7 @@ import fs from "node:fs";
 import { getSchema } from "@tiptap/core";
 import { EditorState } from "@tiptap/pm/state";
 import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
-import { createEditorExtensions } from "../editor/extensions.ts";
+import { createEditorExtensions } from "@docfabric/kdoc-editor/core";
 
 const kinds = ["info", "tip", "warning", "danger"] as const;
 
@@ -179,7 +179,10 @@ test("Callout: shared stylesheet covers all four kinds and the quote stands alon
   // P2-T034：callout/引用样式从 editor.css 收敛到共享渲染包；编辑器只
   // 保留 @import。四端（编辑/修订/预览/读者）读同一份规则。
   const editorCss = fs.readFileSync(
-    new URL("../components/editor/editor.css", import.meta.url),
+    new URL(
+      "../../../../packages/kdoc-editor/src/core/styles.css",
+      import.meta.url,
+    ),
     "utf8",
   );
   assert.match(

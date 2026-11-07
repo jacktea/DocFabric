@@ -13,10 +13,7 @@ import {
   type KDocNode,
   type KdocRenderContext,
 } from "@docfabric/kdoc-renderer";
-import { assetPreviews } from "../components/assets/assetPreview.ts";
-import type { AssetService } from "../services/assetService.ts";
-import type { EditorService } from "../services/editorService.ts";
-import type { SnippetService } from "../services/snippetService.ts";
+import { assetPreviews } from "./assetPreviewStore.ts";
 import {
   createAttachmentDisplayContext,
   resolveAttachmentMeta,
@@ -26,18 +23,9 @@ import {
   resolveImageDisplay,
   type ImageDisplayContext,
 } from "./imageDisplay.ts";
+import type { KdocPreviewHost } from "./services.ts";
 
-export interface KdocPreviewHost {
-  locale: string;
-  assetService: AssetService;
-  editorService: EditorService;
-  snippetService: SnippetService;
-}
-
-/** Stable ref so NodeView closures always read the current connection. */
-export interface KdocPreviewHostRef {
-  current: KdocPreviewHost | null;
-}
+export type { KdocPreviewHost, KdocPreviewHostRef } from "./services.ts";
 
 const MAX_SNIPPET_DEPTH = 32;
 
@@ -126,7 +114,7 @@ async function buildContext(
       const revision = attrNumber(node.attrs, "revision");
       if (!blockId || !snippetId || revision === null) return;
       if (depth >= MAX_SNIPPET_DEPTH) return;
-      const snippet = await host.snippetService.getSnippetRevision(
+      const snippet = await host.snippets.getSnippetRevision(
         snippetId,
         host.locale,
         revision,
@@ -141,14 +129,13 @@ async function buildContext(
       const documentId = attrString(node.attrs, "documentId");
       if (!blockId || !documentId) return;
       try {
-        const document = (await host.editorService.getDocument(documentId))
-          .value;
-        const variant =
-          document.variants.find((entry) => entry.locale === host.locale) ??
-          document.variants[0];
-        if (!variant) return;
+        const resolved = await host.documentTitles.getDocumentTitle(
+          documentId,
+          host.locale,
+        );
         // The editor has no site route; the card is a stable visual reference.
-        documents.set(blockId, { href: "#", title: variant.title });
+        if (resolved)
+          documents.set(blockId, { href: "#", title: resolved.title });
       } catch {
         // Unauthorized/missing targets render the shared missing card.
       }

@@ -6,8 +6,8 @@ import { getSchema } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { CellSelection } from "@tiptap/pm/tables";
-import { createEditorExtensions } from "../editor/extensions.ts";
-import { bubbleView } from "../editor/bubbleContext.ts";
+import { createEditorExtensions } from "@docfabric/kdoc-editor/core";
+import { bubbleView } from "@docfabric/kdoc-editor/core";
 
 const schema = getSchema(createEditorExtensions());
 

@@ -12,7 +12,7 @@ import {
   isContractBorderWidth,
   isUnsetBorder,
   readBorder,
-} from "../editor/border.ts";
+} from "@docfabric/kdoc-editor/core";
 
 test("合同边框样式：none/solid/dashed/dotted，其余拒绝", () => {
   for (const style of ["none", "solid", "dashed", "dotted"])

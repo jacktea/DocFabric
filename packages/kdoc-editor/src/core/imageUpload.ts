@@ -8,7 +8,7 @@
 // 直传产物 = 标准 createAsset（name + mediaType + base64 content，
 // Idempotency-Key 由 HttpAssetService 缺省补 crypto.randomUUID()），素材
 // 终身归属当前 Project（ADR-017），插入的 image 节点只携带 assetId。
-import type { CoreCreateAsset } from "../services/assetService.ts";
+import type { KdocCreateAssetInput } from "./services.ts";
 
 /** 契约上限：CreateAsset content 为标准 base64，字节上限与内容端点一致
  * （8 MiB，openapi AssetVersionContent/资产写入描述）。 */
@@ -45,7 +45,7 @@ const base64Of = (bytes: Uint8Array): string => {
 /** File → CreateAsset 请求体（标准 base64，byteSize/sha256 由服务端推导）。 */
 export async function fileToCreateAssetInput(
   file: File,
-): Promise<CoreCreateAsset> {
+): Promise<KdocCreateAssetInput> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   return {
     name: file.name || "pasted-image",

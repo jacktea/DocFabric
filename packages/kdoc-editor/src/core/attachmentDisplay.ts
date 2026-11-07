@@ -10,7 +10,7 @@
 // 与 air-editor attachment 的差异：air-editor 在节点 attrs 里存 fileName/
 // fileSize（其 schema 允许）；KDoc 封闭合同不允许，因此卡片元数据全部来自
 // 素材库实时读取，文档 JSON 保持只有 id/assetId。
-import type { AssetService, AssetVersion } from "../services/assetService.ts";
+import type { KdocAssetService, KdocAssetVersion } from "./services.ts";
 
 export interface AttachmentMeta {
   name: string;
@@ -45,13 +45,13 @@ export function attachmentPlaceholderReason(err: unknown) {
 }
 
 export interface AttachmentDisplayContext {
-  assetService: AssetService;
+  assetService: KdocAssetService;
   /** assetId → 元数据（会话缓存；只有 ready 态入缓存）。 */
   cache: Map<string, AttachmentMeta>;
 }
 
 export function createAttachmentDisplayContext(
-  assetService: AssetService,
+  assetService: KdocAssetService,
 ): AttachmentDisplayContext {
   return { assetService, cache: new Map() };
 }
@@ -62,7 +62,7 @@ export interface AttachmentDisplayRef {
 }
 
 export function createAttachmentDisplayRef(
-  assetService: AssetService,
+  assetService: KdocAssetService,
 ): AttachmentDisplayRef {
   return { current: createAttachmentDisplayContext(assetService) };
 }
@@ -76,7 +76,7 @@ export async function resolveAttachmentMeta(
   try {
     const asset = (await context.assetService.getAsset(assetId)).value;
     const version: number = asset.currentVersion;
-    let detail: AssetVersion | undefined;
+    let detail: KdocAssetVersion | undefined;
     try {
       detail = await context.assetService.getAssetVersion(assetId, version);
     } catch {
@@ -129,7 +129,7 @@ export function attachmentIconOf(mediaType: string): string {
  * 扩展名时按 mediaType 补全常见后缀）。
  */
 export async function downloadAssetContent(
-  service: AssetService,
+  service: KdocAssetService,
   assetId: string,
 ): Promise<void> {
   const asset = (await service.getAsset(assetId)).value;

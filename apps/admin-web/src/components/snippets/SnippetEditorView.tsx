@@ -14,7 +14,7 @@ import {
   contentForEditor,
   editorExtensions,
   editorJSON,
-} from "../../editor/extensions.ts";
+} from "@docfabric/kdoc-editor/core";
 import type {
   CoreSnippet,
   CoreSnippetDraft,
@@ -35,7 +35,7 @@ import {
 } from "./SnippetBodyPreview.tsx";
 import { StatusChip } from "./SnippetManagementView.tsx";
 import { FIXTURE_DOCUMENTS } from "../../fixtures/mockData.ts";
-import "./../editor/editor.css";
+import "@docfabric/kdoc-editor/styles.css";
 
 const resolveDocumentTitle = (documentId: string): string | null =>
   FIXTURE_DOCUMENTS.find((d) => d.id === documentId)?.title ?? null;

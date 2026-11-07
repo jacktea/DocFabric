@@ -1,38 +1,14 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import type { JSONContent } from "@tiptap/core";
+import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
 import type { EditorSession } from "../../editor/editorSession.ts";
-import { compareDrafts, lineDiff } from "../../editor/draftRecovery.ts";
-import { EditorDialog } from "./EditorDialog.tsx";
+import { EditorDialog, KdocDiffView } from "@docfabric/kdoc-editor/react";
 
-function preview(value: string) {
-  try {
-    const node: unknown = JSON.parse(value);
-    const text = (n: unknown): string => {
-      if (typeof n === "string") return n;
-      if (!n || typeof n !== "object") return "";
-      const b = n as {
-        text?: string;
-        type?: string;
-        content?: unknown[];
-        attrs?: Record<string, unknown>;
-      };
-      if (typeof b.text === "string") return b.text;
-      if (b.content)
-        return b.content
-          .map(text)
-          .join(
-            b.type === "codeBlock" ||
-              b.type === "paragraph" ||
-              b.type === "heading"
-              ? ""
-              : "\n",
-          );
-      if (b.attrs) return JSON.stringify(b.attrs, null, 2);
-      return JSON.stringify(n, null, 2);
-    };
-    return text(node);
-  } catch {
-    return value;
-  }
+/** KDoc 正文转编辑视图块数组；失败时返回 null，由调用方提示改用完整草稿核对。 */
+function blocksOf(body: unknown): JSONContent[] | null {
+  const converted = kdocToTiptap(body);
+  if (!converted.ok) return null;
+  return (converted.value.content ?? []) as JSONContent[];
 }
 
 export function DraftComparison({
@@ -51,13 +27,13 @@ export function DraftComparison({
   const [copy, setCopy] = useState("");
   const [fallback, setFallback] = useState(false);
   const server = s.comparison?.draft.value;
-  const changes =
-    server && s.comparable
-      ? compareDrafts(s.draft, {
-          ...server,
-          expectedApprovedRevision: server.approvedRevision,
-        })
-      : [];
+  // 引擎差异视图只接收两侧块数据；比较哪两版由宿主决定（此处为本地输入
+  // 与服务器最新 WorkingCopy，同一文档、同一语言、同一批准基准）。
+  const localBlocks = useMemo(() => blocksOf(s.draft.body), [s.draft]);
+  const serverBlocks = useMemo(
+    () => (server ? blocksOf(server.body) : null),
+    [server],
+  );
   const localJSON = JSON.stringify(s.draft, null, 2);
   return (
     <EditorDialog wide title="当前草稿已更新，本地输入已保留" onClose={onClose}>
@@ -78,8 +54,7 @@ export function DraftComparison({
       {server && s.comparable && (
         <>
           <p className="text-sm">
-            草稿差异概览 · {changes.length} 项变更（相对服务器）。保存不会生成
-            Revision。
+            草稿差异概览（相对服务器）。保存不会生成 Revision。
           </p>
           <div className="comparison-grid">
             <section className="comparison-card comparison-local">
@@ -97,62 +72,17 @@ export function DraftComparison({
               </p>
             </section>
           </div>
-          <div className="comparison-changes">
-            {changes.map((c) => (
-              <details key={c.id} open className="comparison-change">
-                <summary>
-                  {
-                    {
-                      added: "新增",
-                      removed: "删除",
-                      changed: "修改",
-                      moved: "顺序变化",
-                    }[c.kind]
-                  }{" "}
-                  · {c.id}
-                </summary>
-                <div className="comparison-grid">
-                  <pre
-                    aria-label={`本地 ${c.id}`}
-                    className="comparison-code comparison-local"
-                  >
-                    {preview(c.local) || "（本地已删除）"}
-                  </pre>
-                  <pre
-                    aria-label={`服务器 ${c.id}`}
-                    className="comparison-code comparison-server"
-                  >
-                    {preview(c.server) || "（服务器无此块）"}
-                  </pre>
-                </div>
-                {c.local !== c.server &&
-                  preview(c.local) === preview(c.server) && (
-                    <p className="text-xs">
-                      正文相同，格式或引用属性有变化，请展开行级差异核对。
-                    </p>
-                  )}
-                <details>
-                  <summary>查看行级差异（+ 本地 / − 服务器）</summary>
-                  <pre className="comparison-lines">
-                    {lineDiff(c.local, c.server)?.map((line, i) => (
-                      <span key={i} className={`diff-${line.kind}`}>
-                        {line.kind === "local"
-                          ? "+ "
-                          : line.kind === "server"
-                            ? "− "
-                            : "  "}
-                        {line.text}
-                        {"\n"}
-                      </span>
-                    )) ?? "内容较长，请使用上方完整双栏核对。"}
-                  </pre>
-                </details>
-              </details>
-            ))}
-            {changes.length === 0 && (
-              <p>本地内容与服务器草稿相同，可核对后保存以确认当前基准。</p>
-            )}
-          </div>
+          {localBlocks && serverBlocks ? (
+            <KdocDiffView
+              left={{ label: "当前草稿", blocks: localBlocks }}
+              right={{ label: "服务器最新草稿", blocks: serverBlocks }}
+              emptyCopy="本地内容与服务器草稿相同，可核对后保存以确认当前基准。"
+            />
+          ) : (
+            <p role="alert" className="comparison-warning">
+              正文结构无法转换为编辑视图，请复制本地完整草稿人工核对。
+            </p>
+          )}
         </>
       )}
       <p className="comparison-warning">

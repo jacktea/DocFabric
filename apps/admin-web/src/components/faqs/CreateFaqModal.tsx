@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
-import { newBlockId } from "../../editor/extensions.ts";
+import { newBlockId } from "@docfabric/kdoc-editor/core";
 import type { FaqAnswer } from "../../services/faqService.ts";
 import type { CoreCreateFaq } from "../../services/faqService.ts";
 

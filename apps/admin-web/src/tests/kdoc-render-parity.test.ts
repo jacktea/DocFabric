@@ -13,7 +13,7 @@ import { getSchema } from "@tiptap/core";
 import type { Node as ProseMirrorNode, DOMOutputSpec } from "@tiptap/pm/model";
 import { kdocToTiptap, type KDocNode } from "@docfabric/kdoc-tiptap";
 import { renderKdocHtml } from "@docfabric/kdoc-renderer";
-import { createEditorExtensions } from "../editor/extensions.ts";
+import { createEditorExtensions } from "@docfabric/kdoc-editor/core";
 
 const schema = getSchema(createEditorExtensions());
 

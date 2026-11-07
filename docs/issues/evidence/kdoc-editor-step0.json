@@ -1,0 +1,24 @@
+{
+  "step": 0,
+  "branch": "codex/phase-5-faq",
+  "head": "e9c1193",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "commands": [
+    {
+      "command": "pnpm --dir apps/admin-web lint",
+      "exitCode": 0,
+      "result": "Prettier check passed; tsc --noEmit passed"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "374 pass, 0 fail"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web build",
+      "exitCode": 0,
+      "result": "built successfully in 1.97s"
+    }
+  ],
+  "notes": "Baseline frozen before extracting packages/kdoc-editor. Existing uncommitted changes preserved."
+}

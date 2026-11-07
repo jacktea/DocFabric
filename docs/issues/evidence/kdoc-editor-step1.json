@@ -1,0 +1,49 @@
+{
+  "step": 1,
+  "package": "packages/kdoc-editor",
+  "movedModules": [
+    "extensions",
+    "blockInsert",
+    "blockTransform",
+    "insertAnchor",
+    "dragReorder",
+    "slashMenu",
+    "bubbleContext",
+    "blockFormat",
+    "blockLink",
+    "blockHighlight",
+    "border",
+    "color",
+    "tableDisplay",
+    "tableCommands",
+    "tableColumnResize",
+    "tableTextCommands",
+    "taskItem",
+    "imageResize",
+    "imageUpload",
+    "imageDisplay",
+    "attachmentDisplay",
+    "kdocPreview",
+    "kdocRefNodeViews",
+    "imageNodeView",
+    "attachmentNodeView"
+  ],
+  "decoupling": [
+    "core/services.ts defines host-injected KdocAssetService/KdocDocumentTitleResolver/KdocSnippetResolver/KdocPreviewHost",
+    "core/assetPreviewStore.ts owns the asset preview cache; admin-web re-exports it",
+    "core/styles.css replaces apps/admin-web/src/editor/editor.css",
+    "pure-logic tests stay in admin-web and import @docfabric/kdoc-editor/core; package adds core tests"
+  ],
+  "commands": [
+    { "command": "pnpm --dir packages/kdoc-editor lint", "exitCode": 0 },
+    { "command": "pnpm --dir packages/kdoc-editor test", "exitCode": 0, "result": "9 pass" },
+    { "command": "pnpm --dir packages/kdoc-editor build", "exitCode": 0 },
+    { "command": "pnpm --dir apps/admin-web lint", "exitCode": 0 },
+    { "command": "pnpm --dir apps/admin-web test", "exitCode": 0, "result": "374 pass" },
+    { "command": "pnpm --dir apps/admin-web build", "exitCode": 0 }
+  ],
+  "notes": [
+    "pnpm install rewrote pnpm-lock.yaml quote style and added the new workspace importer; left as-is, not reverted",
+    "package dist is generated but not committed"
+  ]
+}

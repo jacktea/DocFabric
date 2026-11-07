@@ -16,11 +16,11 @@ import {
   moveTableColumn,
   currentTableBorder,
   setTableBorder,
-} from "../../editor/tableCommands.ts";
-import { UNSET_BORDER } from "../../editor/border.ts";
+} from "../../core/index.ts";
+import { UNSET_BORDER } from "../../core/index.ts";
 import { BorderPanelContent } from "./BorderPanel.tsx";
 import { EditorIcon } from "./EditorIcon.tsx";
-import { newBlockId } from "../../editor/extensions.ts";
+import { newBlockId } from "../../core/index.ts";
 
 interface TableInsertGuideProps {
   editor: Editor;

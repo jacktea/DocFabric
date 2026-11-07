@@ -1,0 +1,2125 @@
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
+import { EditorContent } from "@tiptap/react";
+import type { Editor, JSONContent } from "@tiptap/core";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
+import { undo, redo } from "@tiptap/pm/history";
+import {
+  blockAlignLabels,
+  blockAlignOf,
+  blockAligns,
+  blockContent,
+  blockHighlightKey,
+  blockPosAtY,
+  beginBlockDrag,
+  bubbleView,
+  changeIndent,
+  contentForEditor,
+  convertBlock,
+  createTableContent,
+  describeUploadFailure,
+  dragBlockRange,
+  editorJSON,
+  endBlockDrag,
+  filterSlashItems,
+  fontSizeOptions,
+  HANDLE_OFFSET,
+  HANDLE_SIZE,
+  highlightColor,
+  imageAlignAttr,
+  imageAlignLabels,
+  imageAlignOf,
+  imageAligns,
+  insertKdocBlock,
+  insertKinds as coreInsertKinds,
+  isCellSelection,
+  isContractOpacity,
+  isConvertibleBlock,
+  MAX_INDENT,
+  measureBlock,
+  moveSlashIndex,
+  newBlockId,
+  normalizeIndent,
+  sameBlock,
+  selectionBlockPos,
+  setAlign,
+  slashInsertTarget,
+  slashQueryFromParagraph,
+  validateUploadFile,
+  type AttachmentActions,
+  type AttachmentDisplayRef,
+  type BlockAlign,
+  type BlockBox,
+  type BlockConvertTarget,
+  type EditorBlockRestriction,
+  type ImageAlign,
+  type ImageDisplayRef,
+  type KdocPreviewHostRef,
+} from "../core/index.ts";
+import { EditorDialog } from "./chrome/EditorDialog.tsx";
+import { EditorIcon } from "./chrome/EditorIcon.tsx";
+import { IconButton } from "./chrome/IconButton.tsx";
+import {
+  ImageCropModal,
+  type ImageCropTarget,
+} from "./chrome/ImageCropModal.tsx";
+import {
+  ImageLightbox,
+  type ImageLightboxTarget,
+} from "./chrome/ImageLightbox.tsx";
+import { TableGridPicker } from "./chrome/TableGridPicker.tsx";
+import { TableInsertGuide } from "./chrome/TableInsertGuide.tsx";
+import { TablePopToolbar } from "./chrome/TablePopToolbar.tsx";
+import { TextColorControl } from "./chrome/ColorPickerPanels.tsx";
+import { useKdocEditor } from "./useKdocEditor.ts";
+
+export type KdocEditorMode = "edit" | "preview";
+
+/** 插入菜单条目：与核心 `insertKinds` 同构，宿主可传入受限集合。 */
+export type KdocInsertKind = readonly [kind: string, label: string];
+
+export interface KdocEditorChrome {
+  blockRail?: boolean;
+  blockMenu?: boolean;
+  slashMenu?: boolean;
+  selectionBubble?: boolean;
+  drag?: boolean;
+  uploadOverlay?: boolean;
+  imageLightbox?: boolean;
+  imageCrop?: boolean;
+}
+
+/** 宿主选择器请求：引擎只发请求并保留插入锚点，结果经 handle 回填。 */
+export interface KdocAssetRequest {
+  kind: "image" | "attachment";
+  mode: "insert" | "replace";
+  /** 当前锚块 ID；replace 时为被替换块的 ID。 */
+  blockId: string | null;
+  assetId?: string;
+  altText?: string;
+}
+
+export interface KdocEditorProps {
+  /** 已由宿主经 Adapter 转换的 Tiptap JSON。 */
+  value: JSONContent;
+  onChange?: (value: JSONContent) => void;
+  editable?: boolean;
+  mode?: KdocEditorMode;
+  restriction?: EditorBlockRestriction;
+  ariaLabel?: string;
+  /** 空文档提示文案的 i18n 兜底；缺省按 locale 使用中文。 */
+  locale?: string;
+
+  imageDisplay: ImageDisplayRef;
+  attachmentDisplay: AttachmentDisplayRef;
+  attachmentActions?: { current: AttachmentActions | null };
+  previewHost: KdocPreviewHostRef;
+
+  insertKinds?: readonly KdocInsertKind[];
+  snippetApproved?: Record<string, number[] | null>;
+  /** 粘贴/拖入/上传按钮的直传入口；未接线时隐藏上传菜单项。 */
+  uploadImage?: (
+    file: File,
+  ) => Promise<{ assetId: string; assetVersion: number }>;
+
+  onRequestAsset?: (request: KdocAssetRequest) => void;
+  onRequestDocumentRef?: (blockId: string) => void;
+  onRequestSnippetRef?: (blockId: string) => void;
+  onCopyBlockLink?: (blockId: string) => void;
+  onDownloadAttachment?: (assetId: string) => void;
+
+  /** 内容重建依赖：宿主恢复缓存/重载时变更即可重建编辑器。 */
+  resetKey?: unknown;
+  chrome?: KdocEditorChrome;
+  className?: string;
+  emptyHint?: string;
+  /** 显示期定位（宿主从 URL 解析）；引擎不读取浏览器地址栏状态。 */
+  highlightBlockId?: string | null;
+}
+
+export interface KdocEditorHandle {
+  insertImage(assetId: string, altText?: string, assetVersion?: number): void;
+  insertAttachment(assetId: string): void;
+  replaceAsset(
+    blockId: string,
+    assetId: string,
+    altText?: string,
+    assetVersion?: number,
+  ): void;
+  insertSnippetRef(snippetId: string, revision: number): void;
+  insertDocumentRef(documentId: string, blockId?: string): void;
+  updateSnippetRevision(blockId: unknown, revision: number): void;
+  focus(): void;
+  undo(): void;
+  redo(): void;
+  canUndo(): boolean;
+  canRedo(): boolean;
+}
+
+interface UploadCard {
+  id: string;
+  name: string;
+  status: "uploading" | "failed";
+  error?: string;
+}
+
+const defaultEmptyHint = "从这里开始。输入内容，或输入 “/” 插入内容…";
+
+/**
+ * KDoc 内容编辑外壳：块轨/菜单/斜杠面板/选区气泡/拖拽/上传浮层/表格面板/
+ * 图片灯箱与裁剪。文档与 FAQ 工作流（标题、保存、提审、属性、历史）全部
+ * 留在宿主，引擎只经 props 与 handle 交互。
+ */
+export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
+  function KdocEditor(
+    {
+      value,
+      onChange,
+      editable = true,
+      mode = "edit",
+      restriction,
+      ariaLabel = "正文",
+      locale,
+      imageDisplay,
+      attachmentDisplay,
+      attachmentActions,
+      previewHost,
+      insertKinds,
+      snippetApproved,
+      uploadImage,
+      onRequestAsset,
+      onRequestDocumentRef,
+      onRequestSnippetRef,
+      onCopyBlockLink,
+      onDownloadAttachment,
+      resetKey,
+      chrome,
+      className,
+      emptyHint,
+      highlightBlockId,
+    },
+    ref,
+  ) {
+    const chromeOptions = {
+      blockRail: true,
+      blockMenu: true,
+      slashMenu: true,
+      selectionBubble: true,
+      drag: true,
+      uploadOverlay: true,
+      imageLightbox: true,
+      imageCrop: true,
+      ...chrome,
+    };
+    const preview = mode === "preview";
+    const disabled = preview || !editable;
+
+    const callbacksRef = useRef({
+      onChange,
+      onRequestAsset,
+      onRequestDocumentRef,
+      onRequestSnippetRef,
+      onCopyBlockLink,
+      onDownloadAttachment,
+    });
+    callbacksRef.current = {
+      onChange,
+      onRequestAsset,
+      onRequestDocumentRef,
+      onRequestSnippetRef,
+      onCopyBlockLink,
+      onDownloadAttachment,
+    };
+    const uploadRef = useRef(uploadImage);
+    uploadRef.current = uploadImage;
+
+    const [menu, setMenu] = useState<
+      "insert" | "block" | "block-convert" | null
+    >(null);
+    const [uploads, setUploads] = useState<UploadCard[]>([]);
+    const uploadInputRef = useRef<HTMLInputElement>(null);
+    const [lightbox, setLightbox] = useState<ImageLightboxTarget | null>(null);
+    const [cropTarget, setCropTarget] = useState<ImageCropTarget | null>(null);
+    const [notice, setNotice] = useState("");
+    const [linkOpen, setLinkOpen] = useState(false);
+    const [selection, setSelection] = useState(false);
+    const [colorPickerOpen, setColorPickerOpen] = useState(false);
+    const [blockLinkCopied, setBlockLinkCopied] = useState(false);
+    const [slash, setSlash] = useState<{ open: boolean; index: number } | null>(
+      null,
+    );
+    const slashRef = useRef(slash);
+    slashRef.current = slash;
+    const [slashAnchor, setSlashAnchor] = useState<{
+      top: number;
+      left: number;
+      flipTop: number;
+    } | null>(null);
+    const [tablePicker, setTablePicker] = useState<{
+      top: number;
+      left: number;
+      anchorPos?: number | null;
+    } | null>(null);
+    const [hoverBlock, setHoverBlock] = useState<BlockBox | null>(null);
+    const [selectionBlock, setSelectionBlock] = useState<BlockBox | null>(null);
+    const [editorFocused, setEditorFocused] = useState(false);
+    const [dragging, setDragging] = useState(false);
+    const [menuAnchor, setMenuAnchor] = useState<{
+      top: number;
+      left: number;
+      flipTop: number;
+    } | null>(null);
+    const [bubbleAnchor, setBubbleAnchor] = useState<{
+      top: number;
+      left: number;
+    } | null>(null);
+    const rootRef = useRef<HTMLDivElement>(null);
+    const menuRef = useRef<HTMLDivElement>(null);
+    const bubbleRef = useRef<HTMLDivElement>(null);
+    const pendingInsertAnchor = useRef<number | null>(null);
+    const startImageUploadsRef = useRef<(files: File[]) => void>(() => {});
+    const slashKeyRef = useRef<
+      (view: EditorView, event: KeyboardEvent) => boolean
+    >(() => false);
+    const slashInsertRef = useRef<(kind: string) => void>(() => {});
+
+    const menuItems = useMemo(
+      () =>
+        (insertKinds ?? coreInsertKinds).filter(
+          ([kind]) => kind !== "image-upload" || !!uploadImage,
+        ),
+      [insertKinds, uploadImage],
+    );
+    const slashItems = useMemo(
+      () => menuItems.map(([kind, label]) => ({ kind, label })),
+      [menuItems],
+    );
+
+    const initialContent = useMemo(() => contentForEditor(value), [resetKey]);
+
+    const stageOf = (el: HTMLElement | null) =>
+      el?.closest<HTMLElement>(".editor-page") ?? el;
+
+    /** P2-T028: 斜杠面板随文档/选区同步。 */
+    const syncSlash = useCallback(
+      (e: Editor) => {
+        setSlash((prev) => {
+          if (!prev?.open) return prev;
+          const parent = e.state.selection.$from.parent;
+          const query = slashQueryFromParagraph(
+            parent.type.name === "paragraph" ? parent.textContent : null,
+          );
+          if (query === null) return null;
+          const count = filterSlashItems(slashItems, query).length;
+          return {
+            open: true,
+            index: Math.min(prev.index, Math.max(0, count - 1)),
+          };
+        });
+      },
+      [slashItems],
+    );
+
+    /** Re-measure the selection's block and the bubble anchor after any change. */
+    const syncFloating = useCallback((e: Editor) => {
+      const page = stageOf(rootRef.current);
+      if (!page) return;
+      const next = measureBlock(e, page, selectionBlockPos(e));
+      if (next)
+        setSelectionBlock((prev) => (sameBlock(prev, next) ? prev : next));
+      const sel = e.state.selection;
+      if (sel instanceof NodeSelection) {
+        const name = sel.node.type.name;
+        if (name !== "image" && name !== "attachment") {
+          setBubbleAnchor(null);
+          return;
+        }
+        try {
+          const pageRect = page.getBoundingClientRect();
+          const start = e.view.coordsAtPos(sel.from);
+          setBubbleAnchor({
+            top: start.top - pageRect.top,
+            left: start.left + 24 - pageRect.left,
+          });
+        } catch {
+          setBubbleAnchor(null);
+        }
+        return;
+      }
+      const isCell = isCellSelection(sel);
+      if (!isCell && sel.empty) {
+        setBubbleAnchor(null);
+        return;
+      }
+      if (isCell) {
+        try {
+          const pageRect = page.getBoundingClientRect();
+          let tableDOM: HTMLElement | null = null;
+          try {
+            const domAtPos = e.view.domAtPos(sel.from);
+            tableDOM =
+              (domAtPos.node instanceof HTMLElement
+                ? domAtPos.node
+                : domAtPos.node.parentElement
+              )?.closest("table") ?? null;
+          } catch {
+            // ignore
+          }
+          if (tableDOM) {
+            const tableRect = tableDOM.getBoundingClientRect();
+            const start = e.view.coordsAtPos(sel.from);
+            const end = e.view.coordsAtPos(sel.to);
+            const centerX = (start.left + end.left) / 2;
+            const clampedX = Math.min(
+              Math.max(centerX, tableRect.left + 160),
+              tableRect.right - 160,
+            );
+            setBubbleAnchor({
+              top: tableRect.top - pageRect.top - 8,
+              left: clampedX - pageRect.left,
+            });
+            return;
+          }
+        } catch {
+          // fallback
+        }
+      }
+      try {
+        const pageRect = page.getBoundingClientRect();
+        const start = e.view.coordsAtPos(sel.from);
+        const end = e.view.coordsAtPos(sel.to);
+        const sameLine = Math.abs(start.top - end.top) < 4;
+        setBubbleAnchor({
+          top: start.top - pageRect.top,
+          left:
+            (sameLine ? (start.left + end.left) / 2 : start.left + 24) -
+            pageRect.left,
+        });
+      } catch {
+        setBubbleAnchor(null);
+      }
+    }, []);
+
+    const editor = useKdocEditor({
+      content: initialContent,
+      editable: editable && !preview,
+      extensionOptions: {
+        imageDisplay,
+        attachmentDisplay,
+        attachmentActions,
+        previewHost,
+        restriction,
+        hostHooks: {
+          onImageFiles: (files: File[]) => startImageUploadsRef.current(files),
+        },
+      },
+      ariaLabel,
+      role: "textbox",
+      editorProps: {
+        handleKeyDown: (view, event) => {
+          if (slashKeyRef.current(view, event)) return true;
+          if (
+            event.key === "/" &&
+            !event.isComposing &&
+            view.state.selection.$from.parent.textContent === ""
+          ) {
+            const page = stageOf(rootRef.current);
+            if (page) {
+              const pageRect = page.getBoundingClientRect();
+              const caret = view.coordsAtPos(view.state.selection.from);
+              setSlashAnchor({
+                top: caret.bottom - pageRect.top + 6,
+                left: caret.left - pageRect.left,
+                flipTop: caret.top - pageRect.top - 6,
+              });
+            }
+            setSlash({ open: true, index: 0 });
+            return false;
+          }
+          return false;
+        },
+      },
+      callbacks: {
+        onCreate: ({ editor: e }) => syncFloating(e),
+        onUpdate: ({ editor: e, transaction }) => {
+          if (!transaction.docChanged || !e.isEditable) return;
+          callbacksRef.current.onChange?.(editorJSON(e));
+          syncSlash(e);
+          syncFloating(e);
+        },
+        onSelectionUpdate: ({ editor: e }) => {
+          setSelection(!e.state.selection.empty);
+          syncSlash(e);
+          syncFloating(e);
+        },
+        onFocus: ({ editor: e }) => {
+          setEditorFocused(true);
+          syncFloating(e);
+        },
+        onBlur: ({ event }) => {
+          const next = event.relatedTarget as Node | null;
+          if (next && bubbleRef.current?.contains(next)) return;
+          setEditorFocused(false);
+        },
+      },
+      deps: [resetKey],
+    });
+
+    useEffect(() => {
+      editor?.setEditable(editable && !preview);
+    }, [editor, editable, preview]);
+
+    // P2-T021: block link highlight — a node decoration in editor state, never
+    // written into the document. Works in the working editor and preview.
+    useEffect(() => {
+      if (!editor || !highlightBlockId) return;
+      const blockId = highlightBlockId;
+      const selector = `[data-block-id="${CSS.escape(blockId)}"]`;
+      const clear = () => {
+        if (editor.isDestroyed) return;
+        editor.view.dispatch(
+          editor.view.state.tr.setMeta(blockHighlightKey, { blockId: null }),
+        );
+      };
+      editor.view.dispatch(
+        editor.view.state.tr.setMeta(blockHighlightKey, { blockId }),
+      );
+      let raf = 0;
+      let tries = 0;
+      const scroll = () => {
+        const el = editor.view.dom.querySelector<HTMLElement>(selector);
+        if (el && el.isConnected) {
+          el.scrollIntoView({ block: "center" });
+          return;
+        }
+        if (tries++ < 180) raf = requestAnimationFrame(scroll);
+      };
+      scroll();
+      const timer = window.setTimeout(clear, 2600);
+      return () => {
+        cancelAnimationFrame(raf);
+        window.clearTimeout(timer);
+        clear();
+      };
+    }, [editor, highlightBlockId]);
+
+    useEffect(() => {
+      if (!blockLinkCopied) return;
+      const timer = window.setTimeout(() => setBlockLinkCopied(false), 2600);
+      return () => window.clearTimeout(timer);
+    }, [blockLinkCopied]);
+
+    useEffect(() => {
+      if (menu)
+        menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    }, [menu]);
+
+    // Initial measure once EditorContent has attached the view, then keep up
+    // with window resizes.
+    useEffect(() => {
+      if (!editor) return;
+      let raf = 0;
+      const measure = () => {
+        if (!editor.view.dom.isConnected) {
+          raf = requestAnimationFrame(measure);
+          return;
+        }
+        syncFloating(editor);
+      };
+      measure();
+      const resize = () => syncFloating(editor);
+      window.addEventListener("resize", resize);
+      return () => {
+        if (raf) cancelAnimationFrame(raf);
+        window.removeEventListener("resize", resize);
+      };
+    }, [editor, syncFloating]);
+
+    // Hover tracking: the handle follows the block nearest to the pointer.
+    useEffect(() => {
+      const page = stageOf(rootRef.current);
+      if (!editor || !page) return;
+      let frame = 0;
+      const move = (event: MouseEvent) => {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          const pos = blockPosAtY(editor, event.clientY);
+          const next = pos === null ? null : measureBlock(editor, page, pos);
+          setHoverBlock((prev) => (sameBlock(prev, next) ? prev : next));
+        });
+      };
+      const leave = () => {
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+        setHoverBlock(null);
+      };
+      page.addEventListener("mousemove", move);
+      page.addEventListener("mouseleave", leave);
+      return () => {
+        page.removeEventListener("mousemove", move);
+        page.removeEventListener("mouseleave", leave);
+        if (frame) cancelAnimationFrame(frame);
+      };
+    }, [editor]);
+
+    // A mouse selection in progress must not pop the bubble under the pointer.
+    useEffect(() => {
+      if (!editor) return;
+      const dom = editor.view.dom;
+      const down = (event: MouseEvent) => {
+        if (event.button === 0) setDragging(true);
+      };
+      const up = () => setDragging(false);
+      dom.addEventListener("mousedown", down);
+      document.addEventListener("mouseup", up);
+      return () => {
+        dom.removeEventListener("mousedown", down);
+        document.removeEventListener("mouseup", up);
+      };
+    }, [editor]);
+
+    // Pointer-down anywhere outside the floating layer closes it.
+    useEffect(() => {
+      if (!menu && !slash?.open) return;
+      const down = (event: PointerEvent) => {
+        const target = event.target as Node | null;
+        if (
+          !target ||
+          menuRef.current?.contains(target) ||
+          rootRef.current?.querySelector(".block-handle")?.contains(target)
+        )
+          return;
+        setMenu(null);
+        setSlash(null);
+        setSlashAnchor(null);
+      };
+      document.addEventListener("pointerdown", down, true);
+      return () => document.removeEventListener("pointerdown", down, true);
+    }, [menu, slash?.open]);
+
+    // Keep the menu inside the scrolling canvas.
+    useLayoutEffect(() => {
+      const el = menuRef.current;
+      if (!menu || !el || !menuAnchor) return;
+      const bounds = el
+        .closest<HTMLElement>(".editor-canvas")
+        ?.getBoundingClientRect();
+      if (!bounds) return;
+      const rect = el.getBoundingClientRect();
+      const spaceBelow = bounds.bottom - rect.top;
+      const anchorTop = rect.top - (menuAnchor.top - menuAnchor.flipTop);
+      const spaceAbove = anchorTop - bounds.top;
+      if (rect.height > spaceBelow && spaceAbove > spaceBelow)
+        el.style.top = `${menuAnchor.flipTop - rect.height}px`;
+      if (rect.right > bounds.right)
+        el.style.left = `${Math.max(0, menuAnchor.left - (rect.right - bounds.right) - 8)}px`;
+    }, [menu, menuAnchor]);
+
+    // Centre the bubble on the selection but keep it inside the page.
+    useLayoutEffect(() => {
+      const el = bubbleRef.current;
+      const page = stageOf(rootRef.current);
+      if (!el || !page || !bubbleAnchor) return;
+      const place = () => {
+        const half = el.offsetWidth / 2;
+        const min = half + 4;
+        const max = Math.max(min, page.clientWidth - half - 4);
+        el.style.left = `${Math.min(Math.max(bubbleAnchor.left, min), max)}px`;
+      };
+      place();
+      const observer = new ResizeObserver(place);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }, [bubbleAnchor, menu]);
+
+    // Read-only image click → lightbox (via the stable imageDisplay ref).
+    useEffect(() => {
+      imageDisplay.current.onPreview = (info) => setLightbox(info);
+      return () => {
+        imageDisplay.current.onPreview = undefined;
+      };
+    }, [imageDisplay]);
+
+    const insertAnchorPos = (anchor?: number | null) =>
+      anchor ?? selectionBlockPos(editor);
+
+    const insertBlockAt = (pos: number, content: JSONContent) => {
+      insertKdocBlock(editor, content, pos);
+    };
+
+    const insertImageAsset = (
+      assetId: string,
+      altText: string | undefined,
+      assetVersion: number,
+      anchor?: number | null,
+    ) => {
+      const attrs: Record<string, unknown> = {
+        id: newBlockId(),
+        assetId,
+      };
+      if (altText !== undefined) attrs.altText = altText;
+      imageDisplay.current.record.pin(
+        attrs.id as string,
+        assetId,
+        assetVersion,
+      );
+      insertBlockAt(insertAnchorPos(anchor), {
+        type: "image",
+        attrs,
+      });
+    };
+
+    const runImageUploads = async (
+      files: File[],
+      anchor: number | null = null,
+    ) => {
+      const batch = files.map((file) => ({
+        id: crypto.randomUUID(),
+        name: file.name || "pasted-image",
+        file,
+      }));
+      setUploads((prev) => [
+        ...prev,
+        ...batch.map(({ id, name }) => ({
+          id,
+          name,
+          status: "uploading" as const,
+        })),
+      ]);
+      for (const item of batch) {
+        try {
+          const validation = validateUploadFile(item.file);
+          if (!validation.ok) {
+            throw new Error(
+              validation.reason === "too-large"
+                ? "图片超过 8 MiB 上限"
+                : validation.reason === "empty"
+                  ? "空文件无法上传"
+                  : "不是可显示的图片文件",
+            );
+          }
+          if (!uploadRef.current) throw new Error("未配置图片上传");
+          const uploaded = await uploadRef.current(item.file);
+          insertImageAsset(
+            uploaded.assetId,
+            undefined,
+            uploaded.assetVersion,
+            anchor,
+          );
+          setUploads((prev) => prev.filter((u) => u.id !== item.id));
+        } catch (err) {
+          setUploads((prev) =>
+            prev.map((u) =>
+              u.id === item.id
+                ? {
+                    ...u,
+                    status: "failed" as const,
+                    error: describeUploadFailure(err),
+                  }
+                : u,
+            ),
+          );
+        }
+      }
+    };
+    startImageUploadsRef.current = (files) => void runImageUploads(files);
+
+    const openMenuAt = (kind: "insert" | "block", block: BlockBox) => {
+      const node = editor.state.doc.nodeAt(block.pos);
+      if (!node) return;
+      const target = node.isAtom
+        ? NodeSelection.create(editor.state.doc, block.pos)
+        : TextSelection.near(editor.state.doc.resolve(block.pos + 1));
+      if (!editor.state.selection.eq(target))
+        editor.view.dispatch(editor.state.tr.setSelection(target));
+      setMenuAnchor({
+        top: block.top + block.line + HANDLE_SIZE / 2 + 4,
+        left: block.left - HANDLE_OFFSET,
+        flipTop: block.top + block.line - HANDLE_SIZE / 2 - 4,
+      });
+      setMenu(kind);
+    };
+
+    const closeMenu = () => {
+      setMenu(null);
+      setTablePicker(null);
+      editor.commands.focus();
+    };
+
+    const blockIdAt = (pos: number): string | null => {
+      const id = editor.state.doc.nodeAt(pos)?.attrs?.id;
+      return typeof id === "string" ? id : null;
+    };
+
+    const insert = (kind: string, anchor?: number | null) => {
+      if (kind === "image") {
+        closeMenu();
+        pendingInsertAnchor.current = anchor ?? null;
+        callbacksRef.current.onRequestAsset?.({
+          kind: "image",
+          mode: "insert",
+          blockId: blockIdAt(insertAnchorPos(anchor)),
+        });
+        return;
+      }
+      if (kind === "attachment") {
+        closeMenu();
+        pendingInsertAnchor.current = anchor ?? null;
+        callbacksRef.current.onRequestAsset?.({
+          kind: "attachment",
+          mode: "insert",
+          blockId: blockIdAt(insertAnchorPos(anchor)),
+        });
+        return;
+      }
+      if (kind === "image-upload") {
+        closeMenu();
+        pendingInsertAnchor.current = anchor ?? null;
+        uploadInputRef.current?.click();
+        return;
+      }
+      if (kind === "snippetRef") {
+        closeMenu();
+        pendingInsertAnchor.current = anchor ?? null;
+        callbacksRef.current.onRequestSnippetRef?.(
+          blockIdAt(insertAnchorPos(anchor)) ?? "",
+        );
+        return;
+      }
+      if (kind === "table") {
+        const menuEl = menuRef.current;
+        const pageEl = stageOf(rootRef.current);
+        if (pageEl) {
+          const pageRect = pageEl.getBoundingClientRect();
+          if (menuEl) {
+            const menuRect = menuEl.getBoundingClientRect();
+            setTablePicker({
+              top: Math.max(0, menuRect.top - pageRect.top),
+              left: Math.max(0, menuRect.right - pageRect.left + 8),
+              anchorPos: anchor ?? null,
+            });
+            return;
+          }
+          if (slashAnchor) {
+            setTablePicker({
+              top: Math.max(0, slashAnchor.top),
+              left: Math.max(0, slashAnchor.left + 160),
+              anchorPos: anchor ?? null,
+            });
+            return;
+          }
+        }
+      }
+      insertBlockAt(insertAnchorPos(anchor), blockContent(kind));
+      closeMenu();
+    };
+
+    slashKeyRef.current = (view, event) => {
+      const current = slashRef.current;
+      if (!current?.open) return false;
+      const parent = view.state.selection.$from.parent;
+      const query = slashQueryFromParagraph(
+        parent.type.name === "paragraph" ? parent.textContent : null,
+      );
+      if (query === null) {
+        setSlash(null);
+        return false;
+      }
+      const items = filterSlashItems(slashItems, query);
+      if (items.length === 0) return false;
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        setSlash({
+          open: true,
+          index: moveSlashIndex(
+            current.index,
+            event.key === "ArrowDown" ? 1 : -1,
+            items.length,
+          ),
+        });
+        return true;
+      }
+      if (event.key === "Enter") {
+        event.preventDefault();
+        const item = items[Math.min(current.index, items.length - 1)];
+        if (item) slashInsertRef.current(item.kind);
+        return true;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setSlash(null);
+        return true;
+      }
+      return false;
+    };
+
+    slashInsertRef.current = (kind: string) => {
+      setSlash(null);
+      setSlashAnchor(null);
+      const target = slashInsertTarget(
+        editor.state.doc,
+        editor.state.selection.$from,
+      );
+      if (target.textRange)
+        editor.view.dispatch(
+          editor.state.tr.delete(target.textRange.from, target.textRange.to),
+        );
+      insert(kind, target.anchor.pos);
+    };
+
+    const currentBlock = () =>
+      editor.state.doc.nodeAt(selectionBlockPos(editor));
+    const blockFormattable = () => {
+      const type = currentBlock()?.type.name;
+      return type === "paragraph" || type === "heading";
+    };
+    const currentAlign = (): BlockAlign =>
+      blockAlignOf(currentBlock()?.attrs.align);
+    const currentIndent = (): number =>
+      normalizeIndent(currentBlock()?.attrs.indent);
+    const applyBlockAlign = (align: BlockAlign) => {
+      const tr = setAlign(editor.state, align);
+      if (tr) editor.view.dispatch(tr);
+      closeMenu();
+    };
+    const adjustBlockIndent = (delta: number) => {
+      const tr = changeIndent(editor.state, delta);
+      if (tr) editor.view.dispatch(tr);
+    };
+
+    const blockAction = (action: "duplicate" | "delete" | "up" | "down") => {
+      const { $from } = editor.state.selection,
+        index = $from.index(0);
+      if (index >= editor.state.doc.childCount) {
+        closeMenu();
+        return;
+      }
+      const pos = $from.depth ? $from.before(1) : $from.pos,
+        node = editor.state.doc.child(index);
+      const tr = editor.state.tr;
+      if (action === "delete") tr.delete(pos, pos + node.nodeSize);
+      if (action === "duplicate") {
+        const fresh = (value: JSONContent): JSONContent => ({
+          ...value,
+          ...(value.attrs?.id
+            ? { attrs: { ...value.attrs, id: newBlockId() } }
+            : {}),
+          ...(value.content ? { content: value.content.map(fresh) } : {}),
+        });
+        tr.insert(
+          pos + node.nodeSize,
+          editor.schema.nodeFromJSON(fresh(node.toJSON())),
+        );
+      }
+      if (action === "up" && index > 0)
+        tr.delete(pos, pos + node.nodeSize).insert(
+          pos - editor.state.doc.child(index - 1).nodeSize,
+          node,
+        );
+      if (action === "down" && index < editor.state.doc.childCount - 1)
+        tr.delete(pos, pos + node.nodeSize).insert(
+          pos + editor.state.doc.child(index + 1).nodeSize,
+          node,
+        );
+      editor.view.dispatch(tr);
+      closeMenu();
+    };
+
+    const allowsContainer = (name: string) =>
+      !restriction?.containers || restriction.containers.includes(name);
+    const convertTargets: [BlockConvertTarget, string][] = (
+      [
+        ["paragraph", "段落"],
+        ["heading-1", "标题 1"],
+        ["heading-2", "标题 2"],
+        ["heading-3", "标题 3"],
+        ["orderedList", "有序列表"],
+        ["bulletList", "无序列表"],
+        ["taskList", "任务列表"],
+        ["codeBlock", "代码块"],
+        ["blockquote", "引用"],
+        ["callout", "提示 Callout"],
+      ] as [BlockConvertTarget, string][]
+    ).filter(([target]) =>
+      target === "taskList"
+        ? allowsContainer("taskList") && allowsContainer("taskItem")
+        : target.startsWith("heading-")
+          ? allowsContainer("heading")
+          : allowsContainer(target),
+    );
+    const isCurrentConvertTarget = (target: BlockConvertTarget) => {
+      const node = currentBlock();
+      if (!node) return true;
+      const [type, level] = target.startsWith("heading-")
+        ? (["heading", Number(target.slice(8))] as const)
+        : ([target, undefined] as const);
+      return (
+        node.type.name === type &&
+        (type !== "heading" || node.attrs.level === level)
+      );
+    };
+    const convertBlockTo = (target: BlockConvertTarget) => {
+      const pos = selectionBlockPos(editor);
+      const node = editor.state.doc.nodeAt(pos);
+      if (!node || !isConvertibleBlock(node.type.name)) {
+        closeMenu();
+        return;
+      }
+      const replacements = convertBlock(node.toJSON(), target);
+      editor.view.dispatch(
+        editor.state.tr.replaceWith(
+          pos,
+          pos + node.nodeSize,
+          replacements.map((replacement) =>
+            editor.schema.nodeFromJSON(replacement),
+          ),
+        ),
+      );
+      closeMenu();
+    };
+
+    const copyBlockLink = (blockIdOverride?: string) => {
+      const blockId = blockIdOverride ?? currentBlock()?.attrs?.id;
+      if (typeof blockId !== "string" || !blockId) {
+        closeMenu();
+        return;
+      }
+      callbacksRef.current.onCopyBlockLink?.(blockId);
+      setBlockLinkCopied(true);
+      closeMenu();
+    };
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        insertImage(assetId, altText, assetVersion = 1) {
+          if (!editor) return;
+          const anchor = pendingInsertAnchor.current;
+          pendingInsertAnchor.current = null;
+          insertImageAsset(assetId, altText, assetVersion, anchor);
+        },
+        insertAttachment(assetId) {
+          if (!editor) return;
+          const anchor = pendingInsertAnchor.current;
+          pendingInsertAnchor.current = null;
+          insertBlockAt(insertAnchorPos(anchor), {
+            type: "attachment",
+            attrs: { id: newBlockId(), assetId },
+          });
+        },
+        replaceAsset(blockId, assetId, altText, assetVersion) {
+          if (!editor) return;
+          let targetPos: number | null = null;
+          let targetAttrs: Record<string, unknown> | null = null;
+          editor.state.doc.descendants((node, pos) => {
+            if (node.attrs?.id === blockId) {
+              targetPos = pos;
+              targetAttrs = node.attrs as Record<string, unknown>;
+              return false;
+            }
+            return true;
+          });
+          if (targetPos === null || !targetAttrs) return;
+          const targetNode = editor.state.doc.nodeAt(targetPos);
+          const nextAttrs: Record<string, unknown> = {
+            ...(targetAttrs as Record<string, unknown>),
+            assetId,
+          };
+          if (targetNode?.type.name === "image") {
+            if (altText !== undefined) nextAttrs.altText = altText;
+            else delete nextAttrs.altText;
+            if (assetVersion !== undefined)
+              imageDisplay.current.record.pin(blockId, assetId, assetVersion);
+          }
+          editor.view.dispatch(
+            editor.state.tr.setNodeMarkup(targetPos, undefined, nextAttrs),
+          );
+        },
+        insertSnippetRef(snippetId, revision) {
+          if (!editor) return;
+          const anchor = pendingInsertAnchor.current;
+          pendingInsertAnchor.current = null;
+          insertBlockAt(insertAnchorPos(anchor), {
+            type: "snippetRef",
+            attrs: { id: newBlockId(), snippetId, revision },
+          });
+        },
+        insertDocumentRef(documentId, blockId) {
+          if (!editor) return;
+          const anchor = pendingInsertAnchor.current;
+          pendingInsertAnchor.current = null;
+          insertBlockAt(insertAnchorPos(anchor), {
+            type: "documentRef",
+            attrs: {
+              id: newBlockId(),
+              documentId,
+              ...(blockId ? { blockId } : {}),
+            },
+          });
+        },
+        updateSnippetRevision(blockId, revision) {
+          if (!editor) return;
+          let targetPos: number | null = null;
+          let targetAttrs: Record<string, unknown> | null = null;
+          editor.state.doc.descendants((node, pos) => {
+            if (node.type.name === "snippetRef" && node.attrs?.id === blockId) {
+              targetPos = pos;
+              targetAttrs = node.attrs as Record<string, unknown>;
+              return false;
+            }
+            return true;
+          });
+          if (targetPos !== null && targetAttrs) {
+            editor.view.dispatch(
+              editor.state.tr.setNodeMarkup(targetPos, undefined, {
+                ...(targetAttrs as Record<string, unknown>),
+                revision,
+              }),
+            );
+          }
+        },
+        focus() {
+          editor?.chain().focus().run();
+        },
+        undo() {
+          if (editor) undo(editor.state, editor.view.dispatch);
+        },
+        redo() {
+          if (editor) redo(editor.state, editor.view.dispatch);
+        },
+        canUndo() {
+          return editor ? undo(editor.state) : false;
+        },
+        canRedo() {
+          return editor ? redo(editor.state) : false;
+        },
+      }),
+      // All handle methods read the live editor; the callbacks go through
+      // callbacksRef / uploadRef, so the handle itself never goes stale.
+      [editor],
+    );
+
+    if (!editor) return null;
+
+    const bubbleMounted =
+      !!bubbleAnchor && selection && !dragging && !menu && !disabled;
+    const bubbleIdle = !(editorFocused || linkOpen || colorPickerOpen);
+    const handleBlock = (menu ? null : hoverBlock) ?? selectionBlock;
+    const handleVisible =
+      !!handleBlock && (hoverBlock !== null || editorFocused || menu !== null);
+    const contextual =
+      editor.isActive("codeBlock") ||
+      editor.isActive("callout") ||
+      editor.isActive("attachment") ||
+      editor.isActive("snippetRef");
+
+    const hint =
+      emptyHint ??
+      (locale?.toLowerCase().startsWith("en")
+        ? "Start writing, or type “/” to insert content…"
+        : defaultEmptyHint);
+    const bodyStyle = { "--kdoc-empty-hint": JSON.stringify(hint) } as
+      | CSSProperties
+      | undefined;
+
+    return (
+      <div className={className} ref={rootRef} data-kdoc-editor="">
+        {!disabled && chromeOptions.blockRail && handleBlock && (
+          <div
+            className={`block-handle${handleVisible ? " is-visible" : ""}`}
+            aria-label="当前块操作"
+            style={{
+              top: handleBlock.top + handleBlock.line - HANDLE_SIZE / 2,
+              left: handleBlock.left - HANDLE_OFFSET,
+            }}
+          >
+            <button
+              type="button"
+              aria-label="插入内容块"
+              aria-expanded={menu === "insert"}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() =>
+                menu === "insert"
+                  ? closeMenu()
+                  : openMenuAt("insert", handleBlock)
+              }
+            >
+              <EditorIcon name="plus" size={14} />
+            </button>
+            <button
+              type="button"
+              aria-label="块菜单"
+              aria-expanded={menu === "block"}
+              title="点击弹出块菜单；按住拖动可移动该块（P2-T027）"
+              draggable={chromeOptions.drag}
+              // 与“插入内容块”一致：mousedown 阻止默认聚焦，避免编辑器在
+              // mousedown 与 click 之间因失焦重渲染而吞掉第一次点击。
+              onMouseDown={(e) => e.preventDefault()}
+              onDragStart={(e) => {
+                const range = dragBlockRange(
+                  editor.state.doc,
+                  editor.state.selection.from,
+                  editor.state.selection.to,
+                  handleBlock.pos,
+                );
+                if (!range) {
+                  e.preventDefault();
+                  return;
+                }
+                if (!beginBlockDrag(editor, range, e.nativeEvent))
+                  e.preventDefault();
+              }}
+              onDragEnd={() => endBlockDrag(editor)}
+              onClick={() =>
+                menu === "block"
+                  ? closeMenu()
+                  : openMenuAt("block", handleBlock)
+              }
+            >
+              <EditorIcon name="grip-vertical" size={14} />
+            </button>
+          </div>
+        )}
+        {!disabled &&
+          chromeOptions.blockMenu &&
+          contextual &&
+          selectionBlock && (
+            <div
+              className="block-toolbar"
+              role="toolbar"
+              aria-label="当前块设置"
+              style={{
+                top: selectionBlock.top - 6,
+                left: selectionBlock.left,
+              }}
+            >
+              {editor.isActive("codeBlock") && (
+                <label className="text-xs">
+                  代码语言{" "}
+                  <select
+                    aria-label="代码语言"
+                    value={editor.getAttributes("codeBlock").language ?? ""}
+                    onChange={(e) =>
+                      editor.commands.updateAttributes("codeBlock", {
+                        language: e.target.value || undefined,
+                      })
+                    }
+                  >
+                    <option value="">纯文本</option>
+                    <option>shell</option>
+                    <option>javascript</option>
+                    <option>json</option>
+                  </select>
+                </label>
+              )}
+              {editor.isActive("callout") && (
+                <label className="text-xs">
+                  提示类型{" "}
+                  <select
+                    aria-label="提示类型"
+                    value={editor.getAttributes("callout").kind}
+                    onChange={(e) =>
+                      editor.commands.updateAttributes("callout", {
+                        kind: e.target.value,
+                      })
+                    }
+                  >
+                    <option value="info">信息</option>
+                    <option value="tip">建议</option>
+                    <option value="warning">警告</option>
+                    <option value="danger">危险</option>
+                  </select>
+                </label>
+              )}
+              {editor.isActive("attachment") && (
+                <div
+                  className="flex items-center space-x-2 text-xs"
+                  data-testid="attachment-toolbar"
+                >
+                  <span className="font-semibold text-slate-700">
+                    附件 Asset:
+                  </span>
+                  <span className="font-mono text-slate-500">
+                    {editor.getAttributes("attachment").assetId}
+                  </span>
+                  <IconButton
+                    icon="download"
+                    label="下载"
+                    title="下载素材当前版本字节（P2-T026）"
+                    onClick={() => {
+                      const attrs = editor.getAttributes("attachment");
+                      if (typeof attrs.assetId === "string" && attrs.assetId)
+                        callbacksRef.current.onDownloadAttachment?.(
+                          attrs.assetId,
+                        );
+                    }}
+                  />
+                  <IconButton
+                    icon="replace"
+                    label="更换素材"
+                    title="重选附件素材（仅改 assetId）"
+                    onClick={() => {
+                      const attrs = editor.getAttributes("attachment");
+                      callbacksRef.current.onRequestAsset?.({
+                        kind: "attachment",
+                        mode: "replace",
+                        blockId: typeof attrs.id === "string" ? attrs.id : null,
+                        assetId:
+                          typeof attrs.assetId === "string"
+                            ? attrs.assetId
+                            : undefined,
+                      });
+                    }}
+                  />
+                  <span className="text-slate-400">
+                    显示素材最新版本（重开后口径）
+                  </span>
+                </div>
+              )}
+              {editor.isActive("snippetRef") && (
+                <div className="flex items-center space-x-2 text-xs">
+                  <span className="font-semibold text-slate-700">
+                    复用片段:
+                  </span>
+                  <span className="font-mono text-slate-500">
+                    {editor.getAttributes("snippetRef").snippetId}
+                  </span>
+                  {(() => {
+                    const snippetId = editor.getAttributes("snippetRef")
+                      .snippetId as string | undefined;
+                    const approved = snippetId
+                      ? snippetApproved?.[snippetId]
+                      : undefined;
+                    const current =
+                      (editor.getAttributes("snippetRef").revision as
+                        | number
+                        | undefined) ?? 1;
+                    if (approved && approved.length > 0)
+                      return (
+                        <label className="text-slate-600 ml-1">
+                          已批准修订:{" "}
+                          <select
+                            aria-label="片段修订号"
+                            className="border rounded px-1.5 py-0.5 text-xs"
+                            value={approved.includes(current) ? current : ""}
+                            onChange={(e) => {
+                              const num = parseInt(e.target.value, 10);
+                              if (Number.isSafeInteger(num) && num >= 1)
+                                editor.commands.updateAttributes("snippetRef", {
+                                  revision: num,
+                                });
+                            }}
+                          >
+                            {!approved.includes(current) && (
+                              <option value="" disabled>
+                                #{current} (未批准/不存在)
+                              </option>
+                            )}
+                            {approved.map((rev) => (
+                              <option key={rev} value={rev}>
+                                #{rev}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      );
+                    return (
+                      <span className="text-slate-400">
+                        修订 #{current}（已批准修订列表不可用）
+                      </span>
+                    );
+                  })()}
+                </div>
+              )}
+            </div>
+          )}
+        {menu && !disabled && chromeOptions.blockMenu && (
+          <div
+            className="editor-menu"
+            ref={menuRef}
+            role="menu"
+            aria-label={
+              menu === "insert"
+                ? "插入内容"
+                : menu === "block"
+                  ? "块操作"
+                  : "块转换"
+            }
+            style={{
+              top: menuAnchor?.top ?? 0,
+              left: menuAnchor?.left ?? 0,
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                closeMenu();
+              }
+              if (["ArrowDown", "ArrowUp"].includes(e.key)) {
+                e.preventDefault();
+                const buttons = [
+                  ...e.currentTarget.querySelectorAll<HTMLButtonElement>(
+                    "button:not([disabled])",
+                  ),
+                ];
+                const index = buttons.indexOf(
+                  document.activeElement as HTMLButtonElement,
+                );
+                buttons[
+                  (index + (e.key === "ArrowDown" ? 1 : buttons.length - 1)) %
+                    buttons.length
+                ]?.focus();
+              }
+            }}
+          >
+            {menu === "insert" ? (
+              menuItems.map(([kind, label]) => (
+                <button role="menuitem" key={kind} onClick={() => insert(kind)}>
+                  {label}
+                </button>
+              ))
+            ) : menu === "block-convert" ? (
+              <>
+                <button role="menuitem" onClick={() => setMenu("block")}>
+                  ‹ 返回块操作
+                </button>
+                {convertTargets.map(([target, label]) => (
+                  <button
+                    role="menuitem"
+                    key={target}
+                    disabled={isCurrentConvertTarget(target)}
+                    onClick={() => convertBlockTo(target)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </>
+            ) : (
+              <>
+                {isConvertibleBlock(currentBlock()?.type.name ?? "") && (
+                  <button
+                    role="menuitem"
+                    onClick={() => setMenu("block-convert")}
+                  >
+                    转换为…
+                  </button>
+                )}
+                {blockFormattable() && (
+                  <>
+                    <span
+                      className="text-slate-400 text-xs px-1"
+                      role="presentation"
+                    >
+                      对齐与缩进
+                    </span>
+                    {blockAligns.map((align) => (
+                      <button
+                        role="menuitem"
+                        key={align}
+                        aria-pressed={currentAlign() === align}
+                        onClick={() => applyBlockAlign(align)}
+                      >
+                        {blockAlignLabels[align]}
+                      </button>
+                    ))}
+                    <button
+                      role="menuitem"
+                      disabled={currentIndent() >= MAX_INDENT}
+                      onClick={() => adjustBlockIndent(1)}
+                    >
+                      增加缩进
+                    </button>
+                    <button
+                      role="menuitem"
+                      disabled={currentIndent() <= 0}
+                      onClick={() => adjustBlockIndent(-1)}
+                    >
+                      减少缩进
+                    </button>
+                  </>
+                )}
+                <button
+                  role="menuitem"
+                  onClick={() => blockAction("duplicate")}
+                >
+                  复制块
+                </button>
+                <button role="menuitem" onClick={() => blockAction("up")}>
+                  上移
+                </button>
+                <button role="menuitem" onClick={() => blockAction("down")}>
+                  下移
+                </button>
+                <button role="menuitem" onClick={() => copyBlockLink()}>
+                  复制块链接
+                </button>
+                <button role="menuitem" onClick={() => blockAction("delete")}>
+                  删除块
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        {slash?.open &&
+          !disabled &&
+          chromeOptions.slashMenu &&
+          slashAnchor &&
+          (() => {
+            const parent = editor.state.selection.$from.parent;
+            const query = slashQueryFromParagraph(
+              parent.type.name === "paragraph" ? parent.textContent : null,
+            );
+            if (query === null) return null;
+            const items = filterSlashItems(slashItems, query);
+            if (items.length === 0)
+              return (
+                <div
+                  className="editor-menu"
+                  data-testid="slash-menu"
+                  style={{
+                    top: slashAnchor.top,
+                    left: slashAnchor.left,
+                  }}
+                >
+                  <span className="text-slate-400 text-xs px-1 py-0.5">
+                    无匹配的插入项（Esc 关闭）
+                  </span>
+                </div>
+              );
+            const index = Math.min(slash.index, items.length - 1);
+            return (
+              <div
+                className="editor-menu slash-menu"
+                ref={menuRef}
+                role="listbox"
+                aria-label="斜杠插入面板"
+                data-testid="slash-menu"
+                data-slash-query={query}
+                style={{ top: slashAnchor.top, left: slashAnchor.left }}
+              >
+                {items.map((item, i) => (
+                  <button
+                    key={item.kind}
+                    role="option"
+                    aria-selected={i === index}
+                    className={i === index ? "is-active" : undefined}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => slashInsertRef.current(item.kind)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            );
+          })()}
+        {!disabled && chromeOptions.blockMenu && (
+          <TableInsertGuide
+            editor={editor}
+            editorElement={stageOf(rootRef.current)}
+            onCopyBlockLink={copyBlockLink}
+          />
+        )}
+        {tablePicker && !disabled && (
+          <div
+            className="absolute z-50"
+            style={{ top: tablePicker.top, left: tablePicker.left }}
+          >
+            <TableGridPicker
+              onSelect={(rows, cols) => {
+                insertBlockAt(
+                  insertAnchorPos(tablePicker.anchorPos),
+                  createTableContent(rows, cols),
+                );
+                setTablePicker(null);
+                closeMenu();
+              }}
+              onClose={() => setTablePicker(null)}
+            />
+          </div>
+        )}
+        {blockLinkCopied && !disabled && (
+          <div
+            role="status"
+            data-testid="block-link-copied"
+            className="block-link-toast"
+          >
+            已复制块链接 · 打开链接将定位并高亮该块
+          </div>
+        )}
+        {uploads.length > 0 && chromeOptions.uploadOverlay && (
+          <div
+            className="editor-upload-cards"
+            role="status"
+            aria-label="图片上传进度"
+            data-testid="editor-uploads"
+          >
+            {uploads.map((upload) => (
+              <div
+                key={upload.id}
+                className="editor-upload-card"
+                data-upload-status={upload.status}
+              >
+                <span className="editor-upload-name">{upload.name}</span>
+                {upload.status === "uploading" ? (
+                  <span className="editor-upload-state">上传中…</span>
+                ) : (
+                  <>
+                    <span
+                      className="editor-upload-error"
+                      data-testid="upload-error"
+                    >
+                      {upload.error}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`移除失败记录 ${upload.name}`}
+                      onClick={() =>
+                        setUploads((prev) =>
+                          prev.filter((u) => u.id !== upload.id),
+                        )
+                      }
+                    >
+                      <EditorIcon name="x" size={12} />
+                    </button>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {notice && (
+          <div
+            role="status"
+            className="text-xs text-slate-600 bg-slate-100 px-2 py-1 rounded mt-2"
+          >
+            {notice}
+          </div>
+        )}
+        {bubbleMounted &&
+          chromeOptions.selectionBubble &&
+          (() => {
+            const sel = editor.state.selection;
+            const view = bubbleView(sel, editor.isActive("table"));
+            const bubbleContext = view.context;
+            const inlineMarks = view.inlineMarks;
+            const labels = {
+              text: "文本格式",
+              table: "表格操作",
+              image: "图片操作",
+              attachment: "附件操作",
+            } as const;
+            const attrsOf = () => {
+              const node = sel instanceof NodeSelection ? sel.node : null;
+              return {
+                id: node?.attrs?.id,
+                assetId: node?.attrs?.assetId,
+                altText: node?.attrs?.altText,
+                align: node?.attrs?.align,
+              };
+            };
+            const deleteBlock = () => blockAction("delete");
+            const textStyleNow = () =>
+              editor.getAttributes("textStyle") as {
+                color?: unknown;
+                fontSize?: unknown;
+              };
+            const currentTextColor = () => {
+              const color = textStyleNow().color;
+              return typeof color === "string" ? color : "";
+            };
+            const currentFontSize = () => {
+              const size = textStyleNow().fontSize;
+              return typeof size === "number" ? String(size) : "";
+            };
+            const currentHighlight = () => {
+              const attrs = editor.getAttributes("highlight");
+              return {
+                color:
+                  typeof attrs.color === "string"
+                    ? attrs.color
+                    : highlightColor,
+                opacity: isContractOpacity(attrs.opacity) ? attrs.opacity : 100,
+              };
+            };
+            const setHighlight = (hex: string, opacity: number) => {
+              editor
+                .chain()
+                .setMark("highlight", {
+                  color: hex,
+                  ...(opacity < 100 ? { opacity } : {}),
+                })
+                .run();
+            };
+            const applyTextStyle = (
+              patch: {
+                color?: string | null;
+                fontSize?: number | null;
+              },
+              options: { focus?: boolean } = {},
+            ) => {
+              const current = textStyleNow();
+              const next: Record<string, unknown> = {
+                ...(typeof current.color === "string"
+                  ? { color: current.color }
+                  : {}),
+                ...(typeof current.fontSize === "number"
+                  ? { fontSize: current.fontSize }
+                  : {}),
+                ...patch,
+              };
+              for (const key of Object.keys(next))
+                if (next[key] === null) delete next[key];
+              const chain = editor.chain();
+              if (options.focus !== false) chain.focus();
+              if (Object.keys(next).length === 0)
+                chain.unsetMark("textStyle").run();
+              else chain.setMark("textStyle", next).run();
+            };
+            const textTools = (
+              <>
+                {(
+                  [
+                    ["bold", "bold", "加粗", "加粗 (Ctrl+B)"],
+                    ["italic", "italic", "倾斜", "倾斜 (Ctrl+I)"],
+                    ["underline", "underline", "下划线", "下划线 (Ctrl+U)"],
+                    ["strike", "strikethrough", "中划线", "中划线"],
+                    ["code", "code", "行内代码", "行内代码"],
+                    ["highlight", "highlight", "高亮", "文字高亮"],
+                  ] as const
+                ).map(([mark, icon, label, title]) => (
+                  <IconButton
+                    key={mark}
+                    icon={icon}
+                    label={label}
+                    title={title}
+                    pressed={editor.isActive(mark)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() =>
+                      editor.chain().focus().toggleMark(mark).run()
+                    }
+                  />
+                ))}
+                <span className="editor-bubble-sep" />
+                <IconButton
+                  icon="link"
+                  label="链接"
+                  title="添加或编辑链接"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setLinkOpen(true)}
+                />
+                <span className="editor-bubble-sep" />
+                <TextColorControl
+                  color={currentTextColor()}
+                  onColor={(hex) =>
+                    applyTextStyle({ color: hex }, { focus: false })
+                  }
+                  highlight={{
+                    active: editor.isActive("highlight"),
+                    ...currentHighlight(),
+                    onColor: setHighlight,
+                    onOpacity: (opacity) => {
+                      const current = currentHighlight();
+                      setHighlight(current.color, opacity);
+                    },
+                    onToggle: () =>
+                      editor.chain().toggleMark("highlight").run(),
+                    onClear: () => editor.chain().unsetMark("highlight").run(),
+                  }}
+                  onOpenChange={setColorPickerOpen}
+                />
+                <select
+                  aria-label="字号"
+                  className="editor-bubble-select"
+                  value={currentFontSize()}
+                  onChange={(e) =>
+                    applyTextStyle({
+                      fontSize: e.target.value ? Number(e.target.value) : null,
+                    })
+                  }
+                >
+                  <option value="">默认字号</option>
+                  {fontSizeOptions.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+                {editor.isActive("link") && (
+                  <>
+                    <span className="editor-bubble-sep" />
+                    <span
+                      className="editor-bubble-href"
+                      data-testid="bubble-link-href"
+                    >
+                      {editor.getAttributes("link").href}
+                    </span>
+                    <IconButton
+                      icon="unlink"
+                      label="移除链接"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() =>
+                        editor.chain().focus().unsetMark("link").run()
+                      }
+                    />
+                    <IconButton
+                      icon="copy"
+                      label="复制链接"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        const href = String(
+                          editor.getAttributes("link").href ?? "",
+                        );
+                        void navigator.clipboard
+                          ?.writeText(href)
+                          .catch(() => {});
+                      }}
+                    />
+                  </>
+                )}
+              </>
+            );
+            return (
+              <div
+                className={`editor-bubble${bubbleIdle ? " is-idle" : ""}`}
+                ref={bubbleRef}
+                role="toolbar"
+                aria-label={labels[bubbleContext]}
+                data-bubble-context={bubbleContext}
+                data-inline-marks={inlineMarks ? "true" : "false"}
+                style={{ top: bubbleAnchor?.top ?? 0, left: 0 }}
+                onPointerDownCapture={(e) => {
+                  const el = e.currentTarget;
+                  el.dataset.pointerActive = "true";
+                  const release = () => {
+                    window.setTimeout(() => {
+                      delete el.dataset.pointerActive;
+                    }, 300);
+                    window.removeEventListener("pointercancel", release, true);
+                  };
+                  window.addEventListener("pointerup", release, {
+                    capture: true,
+                    once: true,
+                  });
+                  window.addEventListener("pointercancel", release, {
+                    capture: true,
+                    once: true,
+                  });
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    editor.view.focus();
+                  }
+                }}
+                onBlur={(e) => {
+                  const next = e.relatedTarget as Node | null;
+                  if (
+                    next &&
+                    (bubbleRef.current?.contains(next) ||
+                      stageOf(rootRef.current)?.contains(next))
+                  )
+                    return;
+                  setEditorFocused(false);
+                }}
+              >
+                {bubbleContext !== "table" && inlineMarks && textTools}
+                {bubbleContext === "table" && (
+                  <TablePopToolbar
+                    editor={editor}
+                    onDone={() => editor.commands.focus()}
+                    onPickerOpenChange={setColorPickerOpen}
+                  />
+                )}
+                {bubbleContext === "image" &&
+                  (() => {
+                    const attrs = attrsOf();
+                    const current = imageAlignOf(attrs.align);
+                    return (
+                      <div className="flex items-center space-x-1 py-1 px-2 text-slate-700 bg-white border border-slate-200/90 rounded-xl shadow-xl select-none z-30 whitespace-nowrap">
+                        {chromeOptions.imageCrop && (
+                          <IconButton
+                            icon="crop"
+                            label="裁剪"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              if (attrs.assetId) {
+                                setCropTarget({
+                                  assetId: attrs.assetId,
+                                  altText: attrs.altText,
+                                  blockId: String(attrs.id ?? ""),
+                                });
+                              }
+                            }}
+                          />
+                        )}
+                        <IconButton
+                          icon="edit"
+                          label="编辑描述"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            const { state } = editor;
+                            const { selection: currentSelection } = state;
+                            let dispatched = false;
+                            if (
+                              currentSelection instanceof NodeSelection &&
+                              currentSelection.node.type.name === "image"
+                            ) {
+                              const nodeDOM = editor.view.nodeDOM(
+                                currentSelection.from,
+                              ) as HTMLElement | null;
+                              if (nodeDOM) {
+                                nodeDOM.dispatchEvent(
+                                  new CustomEvent("start-edit-caption"),
+                                );
+                                dispatched = true;
+                              }
+                            }
+                            const page = stageOf(rootRef.current);
+                            if (!dispatched && attrs.id && page) {
+                              const blockEl = page.querySelector<HTMLElement>(
+                                `.tiptap .image-block[data-block-id="${attrs.id}"]`,
+                              );
+                              blockEl?.dispatchEvent(
+                                new CustomEvent("start-edit-caption"),
+                              );
+                            }
+                          }}
+                        />
+                        <span className="w-px h-4 bg-slate-200 mx-0.5" />
+                        <div
+                          className="flex items-center space-x-0.5 bg-slate-100/90 p-0.5 rounded-lg"
+                          data-image-align-group=""
+                        >
+                          {imageAligns.map((align: ImageAlign) => (
+                            <button
+                              key={align}
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              aria-pressed={current === align}
+                              data-image-align={align}
+                              title={`图片${imageAlignLabels[align]}`}
+                              aria-label={imageAlignLabels[align]}
+                              className={`w-6 h-6 flex items-center justify-center rounded-md text-xs transition-colors cursor-pointer ${
+                                current === align
+                                  ? "bg-white text-indigo-600 shadow-sm font-semibold"
+                                  : "text-slate-500 hover:text-slate-900"
+                              }`}
+                              onClick={() =>
+                                editor.commands.updateAttributes("image", {
+                                  align: imageAlignAttr(align),
+                                })
+                              }
+                            >
+                              <EditorIcon name={`align-${align}`} size={14} />
+                            </button>
+                          ))}
+                        </div>
+                        <span className="w-px h-4 bg-slate-200 mx-0.5" />
+                        <IconButton
+                          icon="copy"
+                          label="复制链接"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            const page = stageOf(rootRef.current);
+                            const imgEl = page?.querySelector<HTMLImageElement>(
+                              `.tiptap .image-block[data-block-id="${attrs.id}"] img`,
+                            );
+                            const url =
+                              imgEl?.src ||
+                              `${window.location.origin}/assets/${attrs.assetId}`;
+                            void navigator.clipboard.writeText(url).then(() => {
+                              setNotice("图片链接已复制到剪贴板");
+                              setTimeout(() => setNotice(""), 2500);
+                            });
+                          }}
+                        />
+                        <IconButton
+                          icon="replace"
+                          label="更换素材"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            callbacksRef.current.onRequestAsset?.({
+                              kind: "image",
+                              mode: "replace",
+                              blockId:
+                                typeof attrs.id === "string" ? attrs.id : null,
+                              assetId:
+                                typeof attrs.assetId === "string"
+                                  ? attrs.assetId
+                                  : undefined,
+                              altText:
+                                typeof attrs.altText === "string"
+                                  ? attrs.altText
+                                  : undefined,
+                            });
+                          }}
+                        />
+                        <IconButton
+                          icon="trash"
+                          label="删除图片"
+                          tone="danger"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={deleteBlock}
+                        />
+                      </div>
+                    );
+                  })()}
+                {bubbleContext === "attachment" &&
+                  (() => {
+                    const attrs = attrsOf();
+                    return (
+                      <>
+                        <span className="editor-bubble-href">
+                          附件 · {attrs.assetId}
+                        </span>
+                        <IconButton
+                          icon="download"
+                          label="下载"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            if (typeof attrs.assetId === "string")
+                              callbacksRef.current.onDownloadAttachment?.(
+                                attrs.assetId,
+                              );
+                          }}
+                        />
+                        <IconButton
+                          icon="replace"
+                          label="更换"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            callbacksRef.current.onRequestAsset?.({
+                              kind: "attachment",
+                              mode: "replace",
+                              blockId:
+                                typeof attrs.id === "string" ? attrs.id : null,
+                              assetId:
+                                typeof attrs.assetId === "string"
+                                  ? attrs.assetId
+                                  : undefined,
+                            });
+                          }}
+                        />
+                        <IconButton
+                          icon="trash"
+                          label="删除"
+                          tone="danger"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={deleteBlock}
+                        />
+                      </>
+                    );
+                  })()}
+              </div>
+            );
+          })()}
+        <div
+          className="editor-body"
+          data-empty={editor.isEmpty ? "true" : undefined}
+          style={bodyStyle}
+        >
+          <EditorContent editor={editor} />
+        </div>
+        {!disabled && (
+          <input
+            ref={uploadInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="editor-hidden-file-input"
+            aria-hidden="true"
+            tabIndex={-1}
+            onChange={(e) => {
+              const files = e.target.files;
+              if (files && files.length > 0) {
+                const anchor = pendingInsertAnchor.current;
+                pendingInsertAnchor.current = null;
+                void runImageUploads(Array.from(files), anchor);
+              }
+              e.target.value = "";
+            }}
+          />
+        )}
+        {linkOpen && (
+          <EditorDialog title="插入链接" onClose={() => setLinkOpen(false)}>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const href = String(new FormData(e.currentTarget).get("href"));
+                if (
+                  /^(https?:\/\/[^\s<>"\\]+|mailto:[^\s<>"\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$/.test(
+                    href,
+                  )
+                ) {
+                  editor.chain().focus().setMark("link", { href }).run();
+                  setLinkOpen(false);
+                } else setNotice("链接仅支持 http、https、mailto 与块锚点");
+              }}
+            >
+              <label>
+                链接地址
+                <input
+                  name="href"
+                  autoFocus
+                  required
+                  className="editor-input"
+                />
+              </label>
+              <button className="editor-primary mt-4">确认链接</button>
+            </form>
+          </EditorDialog>
+        )}
+        {lightbox && chromeOptions.imageLightbox && (
+          <ImageLightbox
+            target={lightbox}
+            imageDisplay={imageDisplay}
+            onClose={() => setLightbox(null)}
+          />
+        )}
+        {cropTarget && chromeOptions.imageCrop && (
+          <ImageCropModal
+            target={cropTarget}
+            imageDisplay={imageDisplay}
+            onClose={() => setCropTarget(null)}
+            onCropComplete={(dataUrl) => {
+              void (async () => {
+                try {
+                  if (!uploadRef.current) throw new Error("未配置图片上传");
+                  const res = await fetch(dataUrl);
+                  const blob = await res.blob();
+                  const file = new File([blob], "cropped-image.png", {
+                    type: "image/png",
+                  });
+                  const uploaded = await uploadRef.current(file);
+                  editor.commands.updateAttributes("image", {
+                    assetId: uploaded.assetId,
+                  });
+                  imageDisplay.current.record.pin(
+                    cropTarget.blockId,
+                    uploaded.assetId,
+                    uploaded.assetVersion,
+                  );
+                  setNotice("图片裁剪完成并已更新");
+                  setTimeout(() => setNotice(""), 2500);
+                } catch {
+                  setNotice("图片裁剪应用失败");
+                }
+              })();
+            }}
+          />
+        )}
+      </div>
+    );
+  },
+);

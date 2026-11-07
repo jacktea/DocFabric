@@ -1,0 +1,17 @@
+{
+  "step": 3,
+  "boundaryTest": "packages/kdoc-editor/tests/boundary.test.ts",
+  "checks": [
+    "no import specifier references admin-web",
+    "no import of host ../services",
+    "no window.location.hash read in engine code",
+    "no concrete EditorService/AssetService/SnippetService type imports"
+  ],
+  "commands": [
+    { "command": "pnpm --dir packages/kdoc-editor lint", "exitCode": 0 },
+    { "command": "pnpm --dir packages/kdoc-editor test", "exitCode": 0, "result": "9 pass" },
+    { "command": "pnpm --dir packages/kdoc-editor build", "exitCode": 0 },
+    { "command": "pnpm --dir apps/admin-web lint", "exitCode": 0 },
+    { "command": "pnpm --dir apps/admin-web test", "exitCode": 0, "result": "374 pass" }
+  ]
+}
