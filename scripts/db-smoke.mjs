@@ -74,7 +74,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.match(tableCount, /\b82\b/); // Includes P3-T007 preview, P3-T011 audience confirmation, P3-T012 deactivation, the P4-T002 search projection inbox, the P4-T006 search metric detail and the P5-T001 FAQ editorial set.
+  assert.match(tableCount, /\b84\b/); // Includes P3-T007 preview, P3-T011 audience confirmation, P3-T012 deactivation, the P4-T002 search projection inbox, the P4-T006 search metric detail, the P5-T001 FAQ editorial set and the P5-T002 FAQ categories/memberships.
   const expectedTables = [
     "site_deactivations",
     "site_deactivate_requests",
@@ -158,6 +158,8 @@ try {
     "faq_revision_list_snapshots",
     "faq_requests",
     "faq_list_snapshots",
+    "faq_categories",
+    "faq_category_assignments",
   ];
   assert.deepEqual(
     query(

@@ -1436,11 +1436,11 @@
       "phase": 5,
       "epic": "P5-E01",
       "title": "普通多分类与关联文档",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P4-EXIT", "P5-T001"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (deepseek-v4.1-flash-eco)",
+      "review": "self_review_passed",
       "path": "phase-5/P5-T002.md"
     },
     {

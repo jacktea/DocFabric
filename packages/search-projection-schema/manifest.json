@@ -1,7 +1,7 @@
 {
   "schema": "search-projection",
   "version": 1,
-  "description": "Formal isolation contract for the two DocFabric search projections. Data only; normative rules live in scripts/search-projection-contract.mjs and docs/adr/ADR-030-search-projection-isolation.md. P4-T002 delivered the admin index write and consumer, P4-T003 the admin query handler, P4-T004 the reader index write, consumer and rebuild, and P4-T005 the reader query handler (searchSite).",
+  "description": "Formal isolation contract for the two DocFabric search projections. Data only; normative rules live in scripts/search-projection-contract.mjs and docs/adr/ADR-030-search-projection-isolation.md. P4-T002 delivered the admin index write and consumer, P4-T003 the admin query handler, P4-T004 the reader index write, consumer and rebuild, and P4-T005 the reader query handler (searchSite). P5-T002 adds faq_category and faq_category_assignment as explicitly irrelevant to both projections; FAQ indexing remains P5-T005.",
   "delivery": {
     "indexWrite": {
       "admin": true,
@@ -276,6 +276,16 @@
           "kind": "faq_editorial_decision",
           "role": "irrelevant",
           "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+        },
+        {
+          "kind": "faq_category",
+          "role": "irrelevant",
+          "reason": "P5-T002 organization metadata only; FAQ indexing is P5-T005."
+        },
+        {
+          "kind": "faq_category_assignment",
+          "role": "irrelevant",
+          "reason": "P5-T002 organization metadata only; FAQ indexing is P5-T005."
         }
       ],
       "accessContext": {
@@ -541,6 +551,16 @@
           "kind": "faq_editorial_decision",
           "role": "irrelevant",
           "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+        },
+        {
+          "kind": "faq_category",
+          "role": "irrelevant",
+          "reason": "P5-T002 organization metadata only; FAQ indexing is P5-T005."
+        },
+        {
+          "kind": "faq_category_assignment",
+          "role": "irrelevant",
+          "reason": "P5-T002 organization metadata only; FAQ indexing is P5-T005."
         }
       ],
       "accessContext": {

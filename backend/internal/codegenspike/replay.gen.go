@@ -3024,3 +3024,243 @@ func (s *Server) ApplyFaqEditorialAction(ctx context.Context, request coreapi.Ap
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) ListFaqCategories(ctx context.Context, request coreapi.ListFaqCategoriesRequestObject) (coreapi.ListFaqCategoriesResponseObject, error) {
+	e, err := prepare(ctx, "listFaqCategories", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListFaqCategories200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListFaqCategories400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListFaqCategories401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListFaqCategories403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListFaqCategories404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListFaqCategories422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateFaqCategory(ctx context.Context, request coreapi.CreateFaqCategoryRequestObject) (coreapi.CreateFaqCategoryResponseObject, error) {
+	e, err := prepare(ctx, "createFaqCategory", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateFaqCategory201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateFaqCategory400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateFaqCategory401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateFaqCategory403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateFaqCategory404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateFaqCategory409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateFaqCategory422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetFaqCategory(ctx context.Context, request coreapi.GetFaqCategoryRequestObject) (coreapi.GetFaqCategoryResponseObject, error) {
+	e, err := prepare(ctx, "getFaqCategory", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetFaqCategory200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetFaqCategory400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetFaqCategory401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetFaqCategory403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetFaqCategory404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetFaqCategory422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) UpdateFaqCategory(ctx context.Context, request coreapi.UpdateFaqCategoryRequestObject) (coreapi.UpdateFaqCategoryResponseObject, error) {
+	e, err := prepare(ctx, "updateFaqCategory", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.UpdateFaqCategory200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.UpdateFaqCategory400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UpdateFaqCategory401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UpdateFaqCategory403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UpdateFaqCategory404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.UpdateFaqCategory409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.UpdateFaqCategory412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UpdateFaqCategory422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.UpdateFaqCategory428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
+}
+func (s *Server) ArchiveFaqCategory(ctx context.Context, request coreapi.ArchiveFaqCategoryRequestObject) (coreapi.ArchiveFaqCategoryResponseObject, error) {
+	e, err := prepare(ctx, "archiveFaqCategory", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ArchiveFaqCategory200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ArchiveFaqCategory400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ArchiveFaqCategory401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ArchiveFaqCategory403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ArchiveFaqCategory404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ArchiveFaqCategory409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ArchiveFaqCategory422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetFaqCategoryAssignments(ctx context.Context, request coreapi.GetFaqCategoryAssignmentsRequestObject) (coreapi.GetFaqCategoryAssignmentsResponseObject, error) {
+	e, err := prepare(ctx, "getFaqCategoryAssignments", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetFaqCategoryAssignments200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetFaqCategoryAssignments400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetFaqCategoryAssignments401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetFaqCategoryAssignments403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetFaqCategoryAssignments404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetFaqCategoryAssignments422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ReplaceFaqCategoryAssignments(ctx context.Context, request coreapi.ReplaceFaqCategoryAssignmentsRequestObject) (coreapi.ReplaceFaqCategoryAssignmentsResponseObject, error) {
+	e, err := prepare(ctx, "replaceFaqCategoryAssignments", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ReplaceFaqCategoryAssignments200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ReplaceFaqCategoryAssignments400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ReplaceFaqCategoryAssignments401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ReplaceFaqCategoryAssignments403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ReplaceFaqCategoryAssignments404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ReplaceFaqCategoryAssignments409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ReplaceFaqCategoryAssignments412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ReplaceFaqCategoryAssignments422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.ReplaceFaqCategoryAssignments428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetFaqRelatedDocuments(ctx context.Context, request coreapi.GetFaqRelatedDocumentsRequestObject) (coreapi.GetFaqRelatedDocumentsResponseObject, error) {
+	e, err := prepare(ctx, "getFaqRelatedDocuments", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetFaqRelatedDocuments200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetFaqRelatedDocuments400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetFaqRelatedDocuments401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetFaqRelatedDocuments403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetFaqRelatedDocuments404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetFaqRelatedDocuments422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}

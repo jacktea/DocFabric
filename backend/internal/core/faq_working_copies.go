@@ -121,7 +121,7 @@ func (s *projectSession) faqWorkingCopy(id, locale string, write bool) (*project
 		}
 		return s.faqDraftConflict(current, in.ExpectedApprovedRevision, comparable, status)
 	}
-	if reject, err = s.validateSnippetRefs(project, locale, in.Answer); reject != nil || err != nil {
+	if reject, err = s.validateFaqAnswerRefs(project, locale, in.Answer); reject != nil || err != nil {
 		return reject, err
 	}
 	versions, _ := json.Marshal(in.ApplicableProductVersionIds)

@@ -41,7 +41,12 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		faqDraft := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "draft" && (r.Method == "GET" || r.Method == "PUT")
 		faqRevisions := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "revisions" && (r.Method == "GET" || r.Method == "POST")
 		faqEditorial := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "editorial" && (r.Method == "GET" || r.Method == "POST")
-		faqRoute := faqProject || faqSingle || faqLocale || faqDraft || faqRevisions || faqEditorial
+		faqCategories := len(segment) == 3 && segment[0] == "projects" && segment[2] == "faq-categories" && (r.Method == "GET" || r.Method == "POST")
+		faqCategory := strings.HasPrefix(path, "/faq-categories/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
+		faqCategoryArchive := len(segment) == 3 && segment[0] == "faq-categories" && segment[2] == "archive" && r.Method == "POST"
+		faqCategoryAssignments := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "categories" && (r.Method == "GET" || r.Method == "POST")
+		faqRelatedDocuments := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "related-documents" && r.Method == "GET"
+		faqRoute := faqProject || faqSingle || faqLocale || faqDraft || faqRevisions || faqEditorial || faqCategories || faqCategory || faqCategoryArchive || faqCategoryAssignments || faqRelatedDocuments
 		history := len(segment) == 3 && segment[0] == "sites" && segment[2] == "history" && r.Method == "GET"
 		rollback := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "rollback" && (r.Method == "GET" || r.Method == "POST")
 		activation := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "activation" && (r.Method == "GET" || r.Method == "POST")
@@ -114,7 +119,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		// uploads carry base64 content, so their transport cap sits above the
 		// contract's 8 MiB decoded maximum; every other body stays at 1 MiB.
 		if r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
-			if projectArchive || spaceArchive || snippetArchive {
+			if projectArchive || spaceArchive || snippetArchive || faqCategoryArchive {
 				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
@@ -293,6 +298,25 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				if r.Method == "POST" {
 					op = "faq-editorial-action"
 				}
+			case faqCategories:
+				op = "faq-category-list"
+				if r.Method == "POST" {
+					op = "faq-category-create"
+				}
+			case faqCategory:
+				op = "faq-category-get"
+				if r.Method == "PATCH" {
+					op = "faq-category-update"
+				}
+			case faqCategoryArchive:
+				op = "faq-category-archive"
+			case faqCategoryAssignments:
+				op = "faq-category-assignments-get"
+				if r.Method == "POST" {
+					op = "faq-category-assign"
+				}
+			case faqRelatedDocuments:
+				op = "faq-related-documents"
 			}
 			var response *projectResponse
 			response, err = a.projectOperation(ctx, op, segment[1], nil)

@@ -1332,7 +1332,7 @@ export interface paths {
     };
     /**
      * listFaqs
-     * @description Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.
+     * @description Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. Optional categoryId selects active-category members; uncategorized=true selects FAQs with zero memberships. The two filters are mutually exclusive and a continuation fixes the original filter. ADR-032/033.
      */
     get: operations["listFaqs"];
     put?: never;
@@ -1453,6 +1453,118 @@ export interface paths {
      * @description Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.
      */
     post: operations["applyFaqEditorialAction"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/faq-categories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Project FAQ categories
+     * @description Project-owned organization metadata with no Space, Primary or category ACL. Project membership reads. Active categories are returned unless includeArchived=true; items are ordered by categoryId ascending, the stable cursor identity, while sortOrder remains a persisted presentation hint maintained by updateFaqCategory. Cursor snapshots bind principal, Project, filter, limit and permission generation. ADR-033.
+     */
+    get: operations["listFaqCategories"];
+    put?: never;
+    /**
+     * Create a Project FAQ category
+     * @description Requires the effective Project edit action and an unarchived Project. Name is trimmed, 1..200 characters and unique per Project case-insensitively across active and archived categories. sortOrder defaults to 0 and must be non-negative. Idempotency-Key replays the exact 201 for 24 hours after current authorization and archive checks. ADR-033.
+     */
+    post: operations["createFaqCategory"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/faq-categories/{categoryId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read one Project FAQ category
+     * @description Authenticated Project membership read; unknown and cross-Project identities share one masked 404. ETag is the If-Match basis for updateFaqCategory. ADR-033.
+     */
+    get: operations["getFaqCategory"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Rename or reorder a Project FAQ category
+     * @description Partial update of name and/or sortOrder with the strong ETag of this exact category. Requires the effective Project edit action, an unarchived Project and an active category; an archived category is frozen. A duplicate Project name or a non-negative sortOrder violation is 422. ADR-033.
+     */
+    patch: operations["updateFaqCategory"];
+    trace?: never;
+  };
+  "/faq-categories/{categoryId}/archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Archive a Project FAQ category
+     * @description One-way terminal archive. Requires the effective Project edit action, an unarchived Project and an Idempotency-Key; the command carries no body. Archiving detaches every FAQ membership of this category in the same transaction and emits transactional events and audits; no FAQ content or Revision changes. Archiving an already archived category with a fresh key is the authorized no-op returning the current representation. No restore or permanent delete exists in V1. ADR-033.
+     */
+    post: operations["archiveFaqCategory"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/faqs/{faqId}/categories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read the ordinary category memberships of one FAQ
+     * @description FAQ identity categories are ordinary 0..N organization metadata (never per-Locale, Primary, ACL or a duplicate FAQ). Requires current Project membership; unknown and cross-Project identities are masked 404. ETag is the If-Match basis for replaceFaqCategoryAssignments. ADR-033.
+     */
+    get: operations["getFaqCategoryAssignments"];
+    put?: never;
+    /**
+     * Replace the ordinary category memberships of one FAQ
+     * @description Full replacement of the 0..N member set; an empty array is the explicit uncategorized state. Requires the effective Project edit action, an unarchived Project, a FAQ with at least one non-archived Locale, and the strong ETag of the current membership view. Every categoryId must be an active category of the same Project; duplicates, unknown, cross-Project or archived categories are 422 without existence details. Idempotency-Key replays the exact successful response for 24 hours after current authorization and archive checks. Never copies FAQ content or creates a second identity. ADR-033.
+     */
+    post: operations["replaceFaqCategoryAssignments"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/faqs/{faqId}/related-documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Resolve typed related Documents in an FAQ answer
+     * @description Read-only resolution of documentRef nodes already present in the answer KDoc; it never stores a second copy or changes the referenced Document's Space. Defaults to the current WorkingCopy of the required Locale; revision selects an exact immutable Revision answer. Each occurrence reports documentId, referenceId and targetBlockId with state available|archived|unavailable|missing. unavailable and missing share the masked Document 404 caliber and return no title, summary or spaceId. Document editorial state never gates the FAQ. ADR-033.
+     */
+    get: operations["getFaqRelatedDocuments"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -2916,6 +3028,65 @@ export interface components {
       projectId: components["schemas"]["Id"];
       locales: components["schemas"]["Locale"][];
       authorization: components["schemas"]["AuthorizationContext"];
+      /** @description Active ordinary category memberships in (sortOrder, name, categoryId) order. Additive optional field; zero items is the explicit uncategorized state and never a Primary category. */
+      categories?: components["schemas"]["FaqCategorySummary"][];
+    };
+    /** @description Project-owned FAQ organization metadata. Never a Collection, ACL, Publication selector or permission boundary. */
+    FaqCategorySummary: {
+      categoryId: components["schemas"]["Id"];
+      name: components["schemas"]["Name"];
+      sortOrder: number;
+    };
+    /** @description One Project-owned ordinary FAQ category. lifecycle=archived is terminal, read-only and cannot receive memberships. */
+    FaqCategory: {
+      categoryId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      name: components["schemas"]["Name"];
+      sortOrder: number;
+      /** @enum {string} */
+      lifecycle: "active" | "archived";
+      authorization: components["schemas"]["AuthorizationContext"];
+    };
+    CreateFaqCategory: {
+      name: components["schemas"]["Name"];
+      sortOrder?: number;
+    };
+    UpdateFaqCategory: {
+      name?: components["schemas"]["Name"];
+      sortOrder?: number;
+    };
+    FaqCategoryList: {
+      items: components["schemas"]["FaqCategory"][];
+      nextCursor: components["schemas"]["CursorToken"] | null;
+    };
+    /** @description Current ordinary memberships of one FAQ identity (0..N). version is an opaque concurrency basis; ETag is its quoted digest bound to the actor, role and complete representation. */
+    FaqCategoryAssignments: {
+      faqId: components["schemas"]["Id"];
+      /** @description Ordered (sortOrder, name, categoryId); zero items means uncategorized. No Primary field exists. */
+      categories: components["schemas"]["FaqCategorySummary"][];
+      version: components["schemas"]["VersionToken"];
+    };
+    ReplaceFaqCategoryAssignments: {
+      categoryIds: components["schemas"]["Id"][];
+    };
+    /** @description One documentRef occurrence resolved against the same Project. available and archived expose display metadata; unavailable and missing expose neither title, summary nor spaceId. Document editorial state does not gate this resolution. */
+    FaqRelatedDocument: {
+      referenceId: components["schemas"]["Id"];
+      documentId: components["schemas"]["Id"];
+      targetBlockId?: components["schemas"]["Id"] | null;
+      /** @enum {string} */
+      state: "available" | "archived" | "unavailable" | "missing";
+      title?: components["schemas"]["Name"] | null;
+      summary?: string;
+      spaceId?: components["schemas"]["Id"] | null;
+    };
+    FaqRelatedDocuments: {
+      faqId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      /** @enum {string} */
+      source: "working_copy" | "revision";
+      revision: components["schemas"]["NullableRevisionNumber"];
+      items: components["schemas"]["FaqRelatedDocument"][];
     };
     CreateFaq: {
       locale: components["schemas"]["Locale"];
@@ -6788,6 +6959,8 @@ export interface operations {
         limit?: components["parameters"]["Limit"];
         /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
+        categoryId?: components["schemas"]["Id"];
+        uncategorized?: true;
       };
       header?: never;
       path: {
@@ -7230,6 +7403,339 @@ export interface operations {
       };
       422: components["responses"]["Invalid"];
       428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listFaqCategories: {
+    parameters: {
+      query?: {
+        limit?: components["parameters"]["Limit"];
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        includeArchived?: boolean;
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Project FAQ categories */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqCategoryList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createFaqCategory: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateFaqCategory"];
+      };
+    };
+    responses: {
+      /** @description Created category; ETag is the If-Match basis for updateFaqCategory */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqCategory"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project or idempotency rejection; no mutation */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["IdempotencyProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getFaqCategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        categoryId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description FAQ category */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqCategory"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateFaqCategory: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        categoryId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateFaqCategory"];
+      };
+    };
+    responses: {
+      /** @description Updated category */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqCategory"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project or archived category; no mutation */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ArchivedProblem"];
+        };
+      };
+      /** @description Stale If-Match; no mutation */
+      412: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ResourcePreconditionProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  archiveFaqCategory: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        categoryId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Archived category representation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqCategory"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project or idempotency rejection; no mutation */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["IdempotencyProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getFaqCategoryAssignments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        faqId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Current category memberships */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqCategoryAssignments"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  replaceFaqCategoryAssignments: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        faqId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplaceFaqCategoryAssignments"];
+      };
+    };
+    responses: {
+      /** @description Replaced memberships */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqCategoryAssignments"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project, archived FAQ or idempotency rejection; no mutation */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["IdempotencyProblem"];
+        };
+      };
+      /** @description Stale If-Match; no mutation */
+      412: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ResourcePreconditionProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  getFaqRelatedDocuments: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+        revision?: components["schemas"]["RevisionNumber"];
+      };
+      header?: never;
+      path: {
+        faqId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Resolved related Document occurrences */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqRelatedDocuments"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
     };
   };
 }

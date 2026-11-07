@@ -1,0 +1,128 @@
+
+> @docfabric/workspace@ test /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/toolchain.mjs test
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN node --test /Users/xiaogang/github/jacktea/DocFabric/scripts/api-codegen.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/api-protocol.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/contract-compatibility.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/core-events-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/db-migrate.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-migration.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/kdoc-validator.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/openapi-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/publication-fixture.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/search-projection-contract.test.mjs /Users/xiaogang/github/jacktea/DocFabric/scripts/toolchain.test.mjs (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+Codegen check: 0.32.0, 109 operations, Go interface / TS paths / manifest reproducible
+✔ KDoc relocation retains every definition/assertion; stale generation and missing input fail (2071.392458ms)
+HTTP strict adapter: 974 complete exchanges, all 109 operations; fixture replay only
+✔ TS fetch client and generated Go strict HTTP binding preserve complete shared exchanges (5597.493667ms)
+✔ Document filters cannot certify a success outside the selected Space or Collection (1173.58125ms)
+✔ complete protocol exchanges and sequences preserve inputs and reject unsafe output (2653.219125ms)
+✔ protocol unknown expectations, missing failures, duplicate IDs and extra input cannot bypass validation (2628.477166ms)
+✔ one write version, case-insensitive header fields, strict conditions and cursor limits (392.321ms)
+✔ activation comparisons reject mixed or unsuccessful candidates and missing active theme (491.712708ms)
+✔ rollback protocol rejects a rebound target, hidden policy delta and unavailable history eligibility (353.511584ms)
+Publication KDoc: 69 TS/Go validation + migration comparisons
+✔ Publication KDoc bodies and corrupted versions agree in TS/Go validation and migration (1894.42375ms)
+✔ Renderer consumes the complete Publication oracle and selects exact dependencies despite newer decoys (117.40075ms)
+Cross-contract HTTP: 21 complete exchanges (Publication bodies + four conflict contexts); fixture-only
+✔ Publication bodies survive generated TS client / Go strict binding; conflict recovery context survives the wire (6032.335959ms)
+✔ private event/audit contract rejects secrets, incomplete identities and unsupported versions (52.004917ms)
+✔ migration inputs reject missing/unowned/empty/transaction-control SQL (3.302666ms)
+✔ migration plan discovers exact files and uses version/checksum transaction guards (3.021417ms)
+KDoc valid.json: expected valid, confirmed
+KDoc invalid.json: expected invalid, confirmed
+KDoc V1: strict 2020-12 schema compiled; minimal examples checked.
+✔ strict schema compiles and committed positive/negative examples are checked (118.539083ms)
+✔ all 30 planned node kinds work in their actual parent contexts (9.919458ms)
+✔ all seven marks accept explicit text; unsupported marks/attrs/unsafe links fail (1.505167ms)
+✔ root/body metadata, unknown properties, raw HTML and illegal parents fail closed (4.5285ms)
+✔ every block definition requires an ID and a closed property set (0.624417ms)
+✔ image AltText omission, empty override and exact override remain distinct; storage URLs/versions are rejected (28.312625ms)
+✔ references require IDs, snippet exact integer revision and no caller approval claim (0.538625ms)
+✔ embeds accept only enumerated providers and resource IDs, never arbitrary URLs/HTML (0.205917ms)
+KDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.
+✔ migration constant matches formal schema and configuration drift fails closed (103.976792ms)
+✔ shared migration fixture pins exact status, output, issues and input purity on both ends (814.398667ms)
+✔ all 92 validator fixtures keep diagnostics or preserve every current JSON value (6202.345916ms)
+✔ current output has no mutable aliases to source even deep inside marks/attrs (160.394292ms)
+✔ missing, empty or duplicate migration fixtures cannot become green evidence (37.631583ms)
+✔ shared fixture matrix matches cases.json on the TS side (4265.086208ms)
+✔ baseline fixtures keep their planned verdicts (347.951833ms)
+✔ duplicate block IDs locate every repeat occurrence (15.02825ms)
+✔ structure failures suppress the semantic layer and locate problems (133.134833ms)
+✔ oneOf noise reduction keeps the discriminated branch's errors (116.90925ms)
+✔ unknown fixture files cannot silently join the matrix (15.583208ms)
+✔ paths sort by numeric segments then content order (0.127583ms)
+✔ Go validator reproduces every TS verdict and issue exactly (2821.154916ms)
+✖ real OpenAPI validator, local KDoc reference and all 332 request/response cases (13305.722875ms)
+✔ real validator rejects malformed OAS metadata and unresolved formal refs (135.597959ms)
+✔ route, auth failure and strict schema drift fail closed (183.5685ms)
+✔ fixture expectations, coverage and identities cannot silently drift (710.345084ms)
+✔ API embeds the complete existing KDoc acceptance language without a private copy (4234.103875ms)
+Publication valid: valid
+Publication fallback: valid
+Publication invalid: invalid
+Publication invalid-reference: invalid
+✔ Publication strict 2020-12 plus fixed examples and KDoc external ref compile offline (164.623ms)
+✔ Manifest rejects mutable lifecycle state, unsafe theme/resource and floating dependencies (20.359292ms)
+✔ Locale outputs and hidden warnings cannot silently represent a translation (79.65275ms)
+✔ Project FAQ/API independence, single-Space identities, archive exclusion and Audience/access boundary (7.473041ms)
+✔ Snapshot identities, routes, navigation, resource metadata and nested KDoc are checked (34.684ms)
+✔ Every body reference has one matching exact binding and preserves effective AltText (19.681333ms)
+✔ Publication diagnostic pointers retain KDoc escaping and numeric/UTF-8 ordering (3.083666ms)
+✔ AirPLM three complete offline packages reproduce exact expected inputs and warnings (588.064916ms)
+✔ all AirPLM embedded KDoc bodies retain exact TS/Go validator agreement (332.646167ms)
+✔ fixture validation fails for missing inputs, altered bytes, wrong expectations and orphan content (778.088083ms)
+✔ empty/duplicate indexes, traversal and symlinks cannot bypass fixture ownership (322.516292ms)
+Search projection isolation: {"projections":["admin","reader"],"indexes":["docfabric_admin_v1","docfabric_reader_v1"],"coreKinds":38,"coreOperations":49,"adminTables":9,"readerTables":5,"browser":{"scannedRoots":["apps","packages"],"violations":0},"matrix":{"entries":17,"admin":9,"reader":8}}
+Search projection isolation: {"projections":["admin","reader"],"indexes":["docfabric_admin_v1","docfabric_reader_v1"],"coreKinds":38,"coreOperations":49,"adminTables":9,"readerTables":5,"browser":{"scannedRoots":["apps","packages"],"violations":0},"matrix":{"entries":17,"admin":9,"reader":8}}
+✔ both projection schemas compile and accept their own documents (40.187125ms)
+✔ the contract is closed against unknown fields in both projections (21.62575ms)
+✔ a document bound to one projection is rejected by the other (32.421125ms)
+✔ admin keeps every editorial state and the exact pointers it implies (31.031166ms)
+✔ reader rejects anything that is not an exact active Publication result (19.430833ms)
+✔ a key from the other namespace or segment count fails the schema (20.620667ms)
+✔ keys embed the exact identity of the document body (8.3355ms)
+✔ a Locale fallback must be declared and never claimed for a translation (6.844792ms)
+✔ the reader engine key is the canonical bijection of its logical key (24.415333ms)
+✔ validation reports exact boundary values and never mutates input (8.674667ms)
+✔ the shared fixture matrix pins every verdict on both projections (21.118834ms)
+✔ an unregistered fixture file fails instead of being silently ignored (8.74275ms)
+✔ the isolation manifest keeps two physically separate projections (1.774084ms)
+✔ browser-side code never reaches the index directly (50.013709ms)
+✔ the manifest and the fixtures are the only owned contract content (0.359042ms)
+✔ root validate-contracts dispatches the real search projection validator (11.391875ms)
+✔ the contract check is idempotent and keeps the frozen counts (197.696459ms)
+✔ JSON Pointer ordering treats array tokens numerically (0.163125ms)
+RUN /Users/xiaogang/.nvm/versions/node/v24.12.0/bin/node -e process.exit(7) (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-TmNysS)
+RUN /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-TmNysS/missing-executable  (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-TmNysS)
+✔ metadata-only workspace reports build and contracts as not applicable (2.854792ms)
+✔ new contract content cannot silently retain the bootstrap skip (7.599959ms)
+✔ KDoc checks dispatch only with every real input; new contracts cannot piggyback (140.748084ms)
+✔ workspace source without manifest and packages missing checks fail closed (2.637666ms)
+✔ CI workflow stays inside the root lint/format scope (1.301375ms)
+✔ Go source activates actual formatter, vet, test and build commands (2.5685ms)
+✔ command failures propagate and prevent subsequent commands (32.714792ms)
+✔ runtime version drift is rejected (1.251875ms)
+✔ missing toolchain tests and unknown actions cannot succeed (0.606666ms)
+ℹ tests 78
+ℹ suites 0
+ℹ pass 77
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18735.856125
+
+✖ failing tests:
+
+test at scripts/openapi-contract.test.mjs:19:1
+✖ real OpenAPI validator, local KDoc reference and all 332 request/response cases (13305.722875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  101 !== 96
+  
+      at TestContext.<anonymous> (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/openapi-contract.test.mjs:24:10)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 101,
+    expected: 96,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Test failed. See above for more details.

@@ -1,0 +1,258 @@
+[
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:15:48+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/db-smoke-01.log",
+    "result": "首轮失败：backend/migrations/manifest.json 未登记 0030，loadMigrations 报 Missing, unordered or unowned SQL migration。补登记后复跑。"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:16:12+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/db-smoke-02.log",
+    "result": "第二轮失败：0030 三个 PL/pgSQL 函数把 BEGIN 放在行首，迁移加载器按事务控制拒绝（Empty migration or forbidden transaction/psql control）；改为 /* Core trigger body */ BEGIN 同列后复跑。"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:16:38+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/db-smoke-03.log",
+    "result": "30 ordered versions / 84 tables / replay / drift rejection / transactional DDL rollback 通过。"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:16:53+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/db-constraints-01.log",
+    "result": "首轮失败：分类种子插入了已归档 project2，被 faq_category_write_guard 拒绝；改用 project3/project4 独立活动 Project 后复跑。"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:17:58+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/db-constraints-02.log",
+    "result": "fresh+upgrade：分类命名/身份/归档终态/同 Project/归档分类/归档 FAQ/Project 冻结全部行为断言通过，84 表 / 38 z_core_change 触发器。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:22:43+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/core-integration-01.log",
+    "result": "首轮失败：新 8 个操作缺 live HTTP 覆盖；TestFaqClassificationIntegration 未被 -run 正则匹配（Faq 与 Integration 之间多了 Classification）。补 FaqClassification 分支。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:23:40+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/core-integration-02.log",
+    "result": "测试执行后 Project transport context missing：新路由未在 projects_http.go 谓词/分发中注册；补 5 条路径与操作映射。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:25:34+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/core-integration-03.log",
+    "result": "未知 body 字段测试期望 400，实际既有 FAQ 约定为 422 VALIDATION_FAILED pointer \"\"；按既有契约修正测试期望。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:26:32+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/core-integration-04.log",
+    "result": "分类列表同 filter continuation 400 INVALID_CURSOR：快照 SELECT filter_key,items 与 Scan data,savedFilter 顺序错位。修正列序。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:28:07+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/core-integration-05.log",
+    "result": "诊断轮：快照行 kind/scope/filter/limit/gen 全部匹配但 continuation 仍失败；定位到 Scan 顺序问题（下一轮修复）。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:29:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/core-integration-06.log",
+    "result": "分类 PATCH 使用 viewer ETag → 412：ETag 摘要包含 authorization.role，测试改为 editor 读取 ETag。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:29:52+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/core-integration-07.log",
+    "result": "统一列表语义：duplicate list identity（listIdentity 不识别 categoryId，回退 projectId）且 sortOrder 排序非 identity 升序。补 categoryId 并改为 categoryId 升序。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:30:37+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/core-integration-08.log",
+    "result": "跨 Project documentRef 仍被保存 200：faqDocumentRefsIn 直接对 coreapi.KDoc 做 map[string]any 断言失败；改为 JSON 归一化后遍历。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:33:06+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/core-integration-09.log",
+    "result": "复验轮：确认 KDoc 归一化缺失（fail 于 reference to zfcother was not masked: 200），下一轮修复 walker。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:34:39+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/core-integration-10.log",
+    "result": "诊断轮：加入 STEP 标记定位到 related-docs 保存段；失败原因仍是 walker 未归一化。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:35:24+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/core-integration-11.log",
+    "result": "诊断轮：确认失败点为 cross-project ref 保存返回 200；walk 仍使用原始 body。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:36:32+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/core-integration-12.log",
+    "result": "TestFaqClassificationIntegration PASS；2180 响应 / 109 操作全覆盖 / 937 事件 / 38 来源 / 49 写操作 / 82 manifest / 66 search-joint。"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:38:39+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/lint-01.log",
+    "result": "首轮失败：scripts/db-constraints.mjs Prettier 格式；prettier --write 后复跑。"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:39:01+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/lint-02.log",
+    "result": "Prettier + tsc + KDoc 适配器静态校验 + gofmt/go vet 全部通过。"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:39:29+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T002/test-01.log",
+    "result": "首轮失败：openapi-contract.test.mjs 的 invalid 用例计数 96 未随 +5 negative 更新为 101。更新计数后复跑。"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:40:11+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/test-02.log",
+    "result": "Node 测试（109 操作 / 332 cases / 833 protocol）与 go test ./... 全部通过。"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:40:31+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/build-01.log",
+    "result": "TypeScript 与 Go 全量构建通过。"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:40:56+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/validate-contracts-01.log",
+    "result": "OpenAPI 0.32.0 / 109 操作 / 332 cases / 833 protocol / codegen 复现全部通过。"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:41:12+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/codegen-check-01.log",
+    "result": "0.32.0 / 109 操作，Go interface / TS paths / manifest 可复现。"
+  },
+  {
+    "command": "pnpm toolchain:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:41:13+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/toolchain-01.log",
+    "result": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TypeScript 5.9.3 版本门禁通过。"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:41:23+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/db-smoke-final.log",
+    "result": "最终复跑：30 ordered versions / 84 tables 通过。"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:41:44+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/db-constraints-final.log",
+    "result": "最终复跑：fresh+upgrade 分类存储块通过。"
+  },
+  {
+    "command": "pnpm server:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:42:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/server-smoke.log",
+    "result": "启动/身份 smoke 通过。"
+  },
+  {
+    "command": "pnpm worker:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:42:08+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/worker-smoke.log",
+    "result": "claim-loop smoke 通过。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:42:40+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/core-integration-final.log",
+    "result": "最终复跑：TestFaqClassificationIntegration PASS；2180 响应 / 109 操作 / 937 事件 / 38 来源 / 49 写操作 / 82 manifest / 66 search-joint。"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:47:47+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/test-final.log",
+    "result": "sortOrder 上限 2147483647 与 +1 负例 fixture 后最终复跑：Node 测试与 go test ./... 全部通过。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T10:48:17+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T002/core-integration-final2.log",
+    "result": "最终复跑：TestFaqClassificationIntegration PASS；2181 响应 / 109 操作 / 937 事件 / 38 来源 / 49 写操作 / 82 manifest / 66 search-joint。"
+  }
+]

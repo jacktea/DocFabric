@@ -123,3 +123,4 @@ Follow-ups
 - [ADR-031 — 基础搜索指标的口径、记录与保留边界](ADR-031-search-metrics.md) — P4-T006 / additive 迁移 0028 / 无 OpenAPI、无事件变更；聚合、PV/UV 与展示留 Phase 8。
 
 - [ADR-032 — Project FAQ and exact editorial revisions](ADR-032-project-faq-editorial.md) — P5-T001.
+- [ADR-033 — Project FAQ categories and typed related Documents](ADR-033-faq-categories-related-documents.md) — P5-T002 / OpenAPI 0.32.0 / forward 0030.

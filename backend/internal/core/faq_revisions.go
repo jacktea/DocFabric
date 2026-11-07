@@ -201,7 +201,7 @@ func (s *projectSession) createFaqRevision(id, locale, role string) (*projectRes
 	if token != w.WorkingCopyVersion || !comparable {
 		return s.faqDraftConflict(w, expected, comparable, 409)
 	}
-	if reject, err := s.validateFaqSnippetRefs(id, locale, w.Answer); reject != nil || err != nil {
+	if reject, err := s.validateFaqAnswerRefsByID(id, locale, w.Answer); reject != nil || err != nil {
 		return reject, err
 	}
 	var n int
@@ -288,7 +288,7 @@ func (s *projectSession) faqEditorialAction(e coreapi.FaqEditorial, tag, role st
 		if err := json.Unmarshal(raw, &body); err != nil {
 			return nil, err
 		}
-		if reject, err := s.validateFaqSnippetRefs(e.FaqId, e.Locale, body); reject != nil || err != nil {
+		if reject, err := s.validateFaqAnswerRefsByID(e.FaqId, e.Locale, body); reject != nil || err != nil {
 			return reject, err
 		}
 	}

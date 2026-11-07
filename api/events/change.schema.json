@@ -84,7 +84,11 @@
         "faq-locale-create",
         "faq-draft-save",
         "faq-revision-create",
-        "faq-editorial-action"
+        "faq-editorial-action",
+        "faq-category-create",
+        "faq-category-update",
+        "faq-category-archive",
+        "faq-category-assign"
       ]
     },
     "occurredAt": {
@@ -135,7 +139,9 @@
             "faq_variant",
             "faq_working_copy",
             "faq_revision",
-            "faq_editorial_decision"
+            "faq_editorial_decision",
+            "faq_category",
+            "faq_category_assignment"
           ]
         },
         "id": {
@@ -561,6 +567,54 @@
           "versions": {
             "required": ["sequence", "revision"],
             "maxProperties": 2
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {
+                "const": "faq_category"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "maxProperties": 2
+          },
+          "versions": {
+            "required": ["metadataVersion"],
+            "maxProperties": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {
+                "const": "faq_category_assignment"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "required": ["relatedId"],
+            "maxProperties": 3
+          },
+          "versions": {
+            "maxProperties": 0
           }
         }
       }

@@ -50,7 +50,7 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
     before = structuredClone(m);
   const report = checkProtocolCases(api, m);
   // P4-T005 adds the three searchSite denial exchanges.
-  assert.equal(report.cases, 775);
+  assert.equal(report.cases, 833);
   assert.equal(report.sequences, 43);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

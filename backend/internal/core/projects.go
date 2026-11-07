@@ -158,13 +158,19 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 
 	if strings.HasPrefix(operation, "faq-") {
 		if operation == "faq-list" {
-			allowed = map[string]bool{"limit": true, "cursor": true}
+			allowed = map[string]bool{"limit": true, "cursor": true, "categoryId": true, "uncategorized": true}
 		}
 		if operation == "faq-draft-get" || operation == "faq-draft-save" || operation == "faq-revision-create" || operation == "faq-revision-list" || operation == "faq-editorial-get" || operation == "faq-editorial-action" {
 			allowed["locale"] = true
 		}
 		if operation == "faq-revision-list" {
 			allowed["limit"], allowed["cursor"], allowed["revision"] = true, true, true
+		}
+		if operation == "faq-category-list" {
+			allowed = map[string]bool{"limit": true, "cursor": true, "includeArchived": true}
+		}
+		if operation == "faq-related-documents" {
+			allowed = map[string]bool{"locale": true, "revision": true}
 		}
 	}
 	query, err := url.ParseQuery(wire.request.URL.RawQuery)
@@ -180,6 +186,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	switch operation {
 	case "faq-create", "faq-list", "faq-get", "faq-locale-create":
 		response, err = s.faqOperation(id, query, operation)
+	case "faq-category-list", "faq-category-create", "faq-category-get", "faq-category-update", "faq-category-archive":
+		response, err = s.faqCategoryOperation(id, query, operation)
+	case "faq-category-assignments-get", "faq-category-assign":
+		response, err = s.faqCategoryAssignmentsOperation(id, operation)
+	case "faq-related-documents":
+		response, err = s.faqRelatedDocuments(id, query)
 	case "faq-draft-get", "faq-draft-save":
 		response, err = s.faqWorkingCopy(id, query.Get("locale"), operation == "faq-draft-save")
 	case "faq-revision-create", "faq-revision-list", "faq-editorial-get", "faq-editorial-action":

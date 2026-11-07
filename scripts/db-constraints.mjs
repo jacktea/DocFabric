@@ -60,6 +60,9 @@ const guards = [
   "faq_revisions_immutable",
   "faq_revisions_monotonic_insert",
   "faq_identity_guard",
+  "faq_category_identity_guard",
+  "faq_category_write_guard",
+  "faq_category_assignment_guard",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -1089,14 +1092,14 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b82\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail and the 0029 FAQ editorial set.
+      /\b84\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set and the 0030 FAQ categories/memberships.
     );
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "36",
+      "38",
     );
     suite(db);
     // P3-T009: run after every predecessor assertion; no old fixture is weakened.
@@ -1259,8 +1262,136 @@ SELECT version FROM faq_working_copies WHERE faq_id='faq' AND locale='en-US';`,
       /Archived Project freezes FAQ/,
     );
 
+    // P5-T002: Project-owned FAQ categories and ordinary 0..N memberships.
+    // No Primary column, no ACL column and no per-category FAQ copy exists.
+    query(
+      db,
+      `INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES
+ ('project3','org','Project 3','en-US','meta_3'),('project4','org','Project 4','en-US','meta_4');
+INSERT INTO faq_categories(id,project_id,name,sort_order,metadata_version) VALUES
+ ('fcat1','project','Security',1,'fc1'),('fcat2','project','Access',2,'fc2'),
+ ('fcat_p3','project3','Only',4,'fc4'),
+ ('fcat_p4a','project4','First',5,'fc5'),('fcat_p4b','project4','Second',6,'fc6');
+INSERT INTO faqs(id,project_id,metadata_version) VALUES
+ ('faq_new','project','fq_n'),('faq_p3','project3','fq_p3'),('faq_p4','project4','fq_p4');
+INSERT INTO faq_variants(faq_id,locale) VALUES
+ ('faq_new','en-US'),('faq_p3','en-US'),('faq_p4','en-US');
+INSERT INTO faq_category_assignments(faq_id,category_id) VALUES
+ ('faq_new','fcat2'),('faq_p3','fcat_p3'),('faq_p4','fcat_p4a');`,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO faq_categories(id,project_id,name,metadata_version) VALUES ('fcat_dup','project','security','fc5')`,
+        false,
+      ),
+      /duplicate key value violates unique constraint/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO faq_categories(id,project_id,name,metadata_version) VALUES ('fcat_space','project',' padded ','fc6')`,
+        false,
+      ),
+      /check constraint/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO faq_categories(id,project_id,name,sort_order,metadata_version) VALUES ('fcat_neg','project','Negative',-1,'fc7')`,
+        false,
+      ),
+      /check constraint/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE faq_categories SET project_id='project3' WHERE id='fcat1'`,
+        false,
+      ),
+      /FAQ category identity is immutable/,
+    );
+    query(
+      db,
+      `UPDATE faq_categories SET lifecycle='archived',archived_at=clock_timestamp() WHERE id='fcat1'`,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE faq_categories SET name='Reopened' WHERE id='fcat1'`,
+        false,
+      ),
+      /Archived FAQ category is frozen/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE faq_categories SET lifecycle='active',archived_at=NULL WHERE id='fcat1'`,
+        false,
+      ),
+      /FAQ category archive is terminal/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO faq_category_assignments(faq_id,category_id) VALUES ('faq_new','fcat_p3')`,
+        false,
+      ),
+      /FAQ category must belong to the same Project/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO faq_category_assignments(faq_id,category_id) VALUES ('faq_new','fcat1')`,
+        false,
+      ),
+      /Archived FAQ category cannot be assigned/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO faq_category_assignments(faq_id,category_id) VALUES ('faq','fcat2')`,
+        false,
+      ),
+      /Archived FAQ cannot be assigned categories/,
+    );
+    query(db, `UPDATE projects SET lifecycle='archived' WHERE id='project3'`);
+    assert.match(
+      query(
+        db,
+        `UPDATE faq_categories SET name='Renamed' WHERE id='fcat_p3'`,
+        false,
+      ),
+      /Archived Project freezes FAQ categories/,
+    );
+    assert.match(
+      query(
+        db,
+        `DELETE FROM faq_category_assignments WHERE faq_id='faq_p3'`,
+        false,
+      ),
+      /Archived Project freezes FAQ categories/,
+    );
+    query(db, `UPDATE projects SET lifecycle='archived' WHERE id='project4'`);
+    assert.match(
+      query(
+        db,
+        `INSERT INTO faq_category_assignments(faq_id,category_id) VALUES ('faq_p4','fcat_p4b')`,
+        false,
+      ),
+      /Archived Project freezes FAQ categories/,
+    );
+    assert.match(
+      query(
+        db,
+        `DELETE FROM faq_category_assignments WHERE faq_id='faq_p4'`,
+        false,
+      ),
+      /Archived Project freezes FAQ categories/,
+    );
+
     console.log(
-      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes.`,
+      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards.`,
     );
   }
   console.log(

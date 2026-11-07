@@ -19,6 +19,7 @@ function listIdentity(item) {
     item.assetId ??
     item.snippetId ??
     item.faqId ??
+    item.categoryId ??
     item.documentId ??
     item.collectionId ??
     item.versionId ??
@@ -221,6 +222,7 @@ export function checkResponseSemantics(operation, status, input) {
         operation === "applyEditorialAction" ||
         operation === "applyFaqEditorialAction" ||
         operation === "replaceAsset" ||
+        operation === "replaceFaqCategoryAssignments" ||
         operation === "approveSnippetRevision" ||
         operation === "confirmSiteAudienceRisk" ||
         operation === "activateSitePublication" ||
@@ -266,6 +268,8 @@ export function checkResponseSemantics(operation, status, input) {
         "updateSpace",
         "updateCollection",
         "updateDocument",
+        "updateFaqCategory",
+        "replaceFaqCategoryAssignments",
         "updatePermissions",
         "updateProjectVersion",
         "updateAsset",

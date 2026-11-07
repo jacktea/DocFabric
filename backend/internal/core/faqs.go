@@ -53,7 +53,7 @@ func (s *projectSession) faqOperation(id string, q url.Values, op string) (*proj
 	}
 }
 func (s *projectSession) faqRepresentation(id string, p coreapi.Project) (coreapi.Faq, error) {
-	f := coreapi.Faq{FaqId: id, ProjectId: p.ProjectId, Authorization: p.Authorization, Locales: []string{}}
+	f := coreapi.Faq{FaqId: id, ProjectId: p.ProjectId, Authorization: p.Authorization, Locales: []string{}, Categories: &[]coreapi.FaqCategorySummary{}}
 	rows, err := s.tx.Query(s.ctx, "SELECT locale FROM faq_variants WHERE faq_id=$1 ORDER BY locale COLLATE \"C\"", id)
 	if err != nil {
 		return f, err
@@ -66,7 +66,28 @@ func (s *projectSession) faqRepresentation(id string, p coreapi.Project) (coreap
 		}
 		f.Locales = append(f.Locales, locale)
 	}
-	return f, rows.Err()
+	if err = rows.Err(); err != nil {
+		return f, err
+	}
+	rows.Close()
+	categories := []coreapi.FaqCategorySummary{}
+	crows, err := s.tx.Query(s.ctx, `SELECT c.id,c.name,c.sort_order FROM faq_category_assignments a
+ JOIN faq_categories c ON c.id=a.category_id
+ WHERE a.faq_id=$1 AND c.lifecycle='active'
+ ORDER BY c.sort_order, c.name COLLATE "C", c.id COLLATE "C"`, id)
+	if err != nil {
+		return f, err
+	}
+	defer crows.Close()
+	for crows.Next() {
+		var item coreapi.FaqCategorySummary
+		if err = crows.Scan(&item.CategoryId, &item.Name, &item.SortOrder); err != nil {
+			return f, err
+		}
+		categories = append(categories, item)
+	}
+	f.Categories = &categories
+	return f, crows.Err()
 }
 func (s *projectSession) createFaq(p coreapi.Project, id, op string) (*projectResponse, error) {
 	locale := field(s.wire.body, "locale")
@@ -104,7 +125,7 @@ func (s *projectSession) createFaq(p coreapi.Project, id, op string) (*projectRe
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	if reject, err = s.validateSnippetRefs(p.ProjectId, locale, in.Answer); reject != nil || err != nil {
+	if reject, err = s.validateFaqAnswerRefs(p.ProjectId, locale, in.Answer); reject != nil || err != nil {
 		return reject, err
 	}
 	scope := id
@@ -163,13 +184,6 @@ func (s *projectSession) createFaq(p coreapi.Project, id, op string) (*projectRe
 	}
 	return s.rememberFaq(scope, op, key, fp, &projectResponse{status: 201, body: f})
 }
-func (s *projectSession) validateFaqSnippetRefs(id, locale string, answer any) (*projectResponse, error) {
-	var project string
-	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1", id).Scan(&project); err != nil {
-		return nil, err
-	}
-	return s.validateSnippetRefs(project, locale, answer)
-}
 func (s *projectSession) listFaqs(p coreapi.Project, q url.Values) (*projectResponse, error) {
 	limit := 50
 	var err error
@@ -179,6 +193,29 @@ func (s *projectSession) listFaqs(p coreapi.Project, q url.Values) (*projectResp
 			return invalid("/limit"), nil
 		}
 	}
+	categoryID := ""
+	if q.Has("categoryId") {
+		if q.Has("uncategorized") {
+			return invalid("/categoryId"), nil
+		}
+		categoryID = q.Get("categoryId")
+		if !idPattern.MatchString(categoryID) {
+			return invalid("/categoryId"), nil
+		}
+	}
+	uncategorized := false
+	if q.Has("uncategorized") {
+		if q.Get("uncategorized") != "true" {
+			return invalid("/uncategorized"), nil
+		}
+		uncategorized = true
+	}
+	filterKey := ""
+	if categoryID != "" {
+		filterKey = "category:" + categoryID
+	} else if uncategorized {
+		filterKey = "uncategorized"
+	}
 	var generation int64
 	if err = s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", p.OrganizationId).Scan(&generation); err != nil {
 		return nil, err
@@ -187,27 +224,54 @@ func (s *projectSession) listFaqs(p coreapi.Project, q url.Values) (*projectResp
 	offset := 0
 	expiry := time.Now().Add(15 * time.Minute)
 	if q.Has("cursor") {
-		var actor, scope, kind string
+		var actor, scope, kind, savedFilter string
 		var savedLimit int
 		var gen int64
 		var data []byte
-		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,scope,kind,page_limit,permission_generation,items,page_offset,expires_at FROM faq_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, q.Get("cursor")).Scan(&actor, &scope, &kind, &savedLimit, &gen, &data, &offset, &expiry)
+		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,scope,kind,page_limit,permission_generation,filter_key,items,page_offset,expires_at FROM faq_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, q.Get("cursor")).Scan(&actor, &scope, &kind, &savedLimit, &gen, &savedFilter, &data, &offset, &expiry)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return problem("INVALID_CURSOR"), nil
 		}
 		if err != nil {
 			return nil, err
 		}
-		if actor != s.principal || scope != p.ProjectId || kind != "faq" || savedLimit != limit || gen != generation {
+		if actor != s.principal || scope != p.ProjectId || kind != "faq" || savedLimit != limit || gen != generation || savedFilter != filterKey {
 			return problem("INVALID_CURSOR"), nil
 		}
 		if err = json.Unmarshal(data, &items); err != nil {
 			return nil, err
 		}
 	} else {
-		rows, e := s.tx.Query(s.ctx, "SELECT id FROM faqs WHERE project_id=$1 ORDER BY id COLLATE \"C\"", p.ProjectId)
-		if e != nil {
-			return nil, e
+		// A fresh page validates the filter; a continuation is decided entirely
+		// by the saved scope and filter, even if the category no longer exists.
+		if categoryID != "" {
+			var active bool
+			if err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM faq_categories WHERE id=$1 AND project_id=$2 AND lifecycle='active')", categoryID, p.ProjectId).Scan(&active); err != nil {
+				return nil, err
+			}
+			if !active {
+				return invalid("/categoryId"), nil
+			}
+		}
+		var rows pgx.Rows
+		switch {
+		case categoryID != "":
+			rows, err = s.tx.Query(s.ctx, `SELECT f.id FROM faqs f
+ JOIN faq_category_assignments a ON a.faq_id=f.id
+ JOIN faq_categories c ON c.id=a.category_id
+ WHERE f.project_id=$1 AND a.category_id=$2 AND c.lifecycle='active'
+ ORDER BY f.id COLLATE "C"`, p.ProjectId, categoryID)
+		case uncategorized:
+			rows, err = s.tx.Query(s.ctx, `SELECT f.id FROM faqs f
+ WHERE f.project_id=$1 AND NOT EXISTS (
+   SELECT 1 FROM faq_category_assignments a JOIN faq_categories c ON c.id=a.category_id
+   WHERE a.faq_id=f.id AND c.lifecycle='active')
+ ORDER BY f.id COLLATE "C"`, p.ProjectId)
+		default:
+			rows, err = s.tx.Query(s.ctx, "SELECT id FROM faqs WHERE project_id=$1 ORDER BY id COLLATE \"C\"", p.ProjectId)
+		}
+		if err != nil {
+			return nil, err
 		}
 		ids := []string{}
 		for rows.Next() {
@@ -240,7 +304,7 @@ func (s *projectSession) listFaqs(p coreapi.Project, q url.Values) (*projectResp
 	if end < len(items) {
 		handle := randomToken()
 		data, _ := json.Marshal(items)
-		_, err = s.tx.Exec(s.ctx, `INSERT INTO faq_list_snapshots(handle,principal_id,scope,kind,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, handle, s.principal, p.ProjectId, "faq", limit, generation, data, end, expiry)
+		_, err = s.tx.Exec(s.ctx, `INSERT INTO faq_list_snapshots(handle,principal_id,scope,kind,page_limit,permission_generation,filter_key,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, handle, s.principal, p.ProjectId, "faq", limit, generation, filterKey, data, end, expiry)
 		if err != nil {
 			return nil, err
 		}
