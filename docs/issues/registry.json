@@ -1520,11 +1520,11 @@
       "phase": 6,
       "epic": "P6-E02",
       "title": "接口/模型/安全契约阅读",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P4-EXIT", "P6-T002"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex (DeepSeek-V4.1-Flash)",
+      "review": "self_review_passed",
       "path": "phase-6/P6-T004.md"
     },
     {

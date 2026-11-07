@@ -47,6 +47,10 @@ export const routes = {
     "/api-definitions/{apiDefinitionId}/revisions/{revision}",
     "get",
   ],
+  getApiDefinitionContract: [
+    "/api-definitions/{apiDefinitionId}/revisions/{revision}/contract",
+    "get",
+  ],
   createFaq: ["/projects/{projectId}/faqs", "post"],
   listFaqs: ["/projects/{projectId}/faqs", "get"],
   getFaq: ["/faqs/{faqId}", "get"],

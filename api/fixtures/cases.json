@@ -10686,6 +10686,158 @@
       "expect": "valid"
     },
     {
+      "id": "getApiDefinitionContract-request",
+      "operationId": "getApiDefinitionContract",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getApiDefinitionContract-response",
+      "operationId": "getApiDefinitionContract",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "apiDefinitionId": "api-1",
+          "revision": 3,
+          "apiVersion": "3.2.0",
+          "openapiVersion": "3.1.0",
+          "tags": [
+            {
+              "name": "pets",
+              "description": "Pet operations",
+              "operationCount": 1
+            }
+          ],
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/pets",
+              "operationId": "listPets",
+              "summary": "List pets",
+              "description": null,
+              "deprecated": false,
+              "tags": ["pets"],
+              "parameters": [
+                {
+                  "name": "limit",
+                  "in": "query",
+                  "required": false,
+                  "deprecated": false,
+                  "description": null,
+                  "schema": {
+                    "type": "integer",
+                    "format": null,
+                    "nullable": true,
+                    "ref": null,
+                    "items": null
+                  }
+                }
+              ],
+              "requestBody": null,
+              "responses": [
+                {
+                  "status": "200",
+                  "description": "ok",
+                  "contentTypes": ["application/json"],
+                  "schema": {
+                    "type": "array",
+                    "format": null,
+                    "nullable": false,
+                    "ref": null,
+                    "items": {
+                      "type": "object",
+                      "format": null,
+                      "nullable": false,
+                      "ref": "Pet",
+                      "items": null
+                    }
+                  }
+                }
+              ],
+              "security": null,
+              "securityExplicit": false
+            }
+          ],
+          "schemas": [
+            {
+              "name": "Pet",
+              "type": "object",
+              "format": null,
+              "nullable": false,
+              "description": "A pet",
+              "deprecated": false,
+              "required": ["id"],
+              "properties": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "format": "int64",
+                  "nullable": false,
+                  "ref": null,
+                  "required": true,
+                  "readOnly": true,
+                  "deprecated": false,
+                  "description": null,
+                  "enum": [],
+                  "constraints": {
+                    "minLength": null,
+                    "maxLength": null,
+                    "minimum": null,
+                    "maximum": null,
+                    "pattern": null,
+                    "default": null
+                  },
+                  "cycle": false
+                }
+              ],
+              "allOf": [],
+              "oneOf": [],
+              "anyOf": [],
+              "cycle": false
+            }
+          ],
+          "securitySchemes": [
+            {
+              "name": "bearerAuth",
+              "type": "http",
+              "description": null,
+              "deprecated": false,
+              "scheme": "bearer",
+              "bearerFormat": "JWT",
+              "in": null,
+              "paramName": null,
+              "flows": [],
+              "openIdConnectUrl": null
+            }
+          ],
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "servers": [
+            {
+              "url": "https://api.example.com",
+              "description": null
+            }
+          ],
+          "unresolvedReferences": []
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "importApiDefinitionRevision-request",
       "operationId": "importApiDefinitionRevision",
       "direction": "request",

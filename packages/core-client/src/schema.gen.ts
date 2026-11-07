@@ -1703,6 +1703,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api-definitions/{apiDefinitionId}/revisions/{revision}/contract": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * getApiDefinitionContract
+     * @description Reads the normalized, read-only view of one exact immutable definition revision. The model is derived from the stored document on every read; it is not persisted, cached as a resource, published or indexed, and it never guarantees runtime authentication behavior. OpenAPI 3.1 type arrays containing null are reported as type plus nullable, root security OR semantics are kept, a literal empty security array closes authentication at the operation, and an omitted operation security inherits the root value. P6-T004.
+     */
+    get: operations["getApiDefinitionContract"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3426,6 +3446,155 @@ export interface components {
     ApiDefinitionRevisionList: {
       items: components["schemas"]["ApiDefinitionRevisionSummary"][];
       nextCursor: components["schemas"]["CursorToken"] | null;
+    };
+    ApiContractTag: {
+      name: string;
+      description: string | null;
+      operationCount: number;
+    };
+    ApiContractConstraints: {
+      minLength: number | null;
+      maxLength: number | null;
+      minimum: number | null;
+      maximum: number | null;
+      pattern: string | null;
+      default: string | null;
+    };
+    /** @description Normalized JSON Schema reference. A 3.1 type array containing "null" becomes type plus nullable=true; the string "null" is never a type. Unresolved references keep ref and type "unknown". */
+    ApiContractTypeRef: {
+      type: string;
+      format: string | null;
+      nullable: boolean;
+      ref: string | null;
+      items: components["schemas"]["ApiContractTypeRef"] | null;
+    };
+    ApiContractSchemaProperty: {
+      name: string;
+      type: string;
+      format: string | null;
+      nullable: boolean;
+      ref: string | null;
+      required: boolean;
+      readOnly: boolean;
+      deprecated: boolean;
+      description: string | null;
+      enum: string[];
+      constraints: components["schemas"]["ApiContractConstraints"];
+      cycle: boolean;
+    };
+    ApiContractSchema: {
+      name: string;
+      type: string;
+      format: string | null;
+      nullable: boolean;
+      description: string | null;
+      deprecated: boolean;
+      required: string[];
+      properties: components["schemas"]["ApiContractSchemaProperty"][];
+      allOf: string[];
+      oneOf: string[];
+      anyOf: string[];
+      /** @description True when this schema reachably references itself. Cyclic property references are collapsed in the reader and never expanded infinitely. */
+      cycle: boolean;
+    };
+    ApiContractParameter: {
+      name: string;
+      /** @enum {string} */
+      in: "path" | "query" | "header" | "cookie";
+      required: boolean;
+      deprecated: boolean;
+      description: string | null;
+      schema: components["schemas"]["ApiContractTypeRef"];
+    };
+    ApiContractRequestBody: {
+      required: boolean;
+      description: string | null;
+      contentTypes: string[];
+      schema: components["schemas"]["ApiContractTypeRef"];
+    };
+    ApiContractResponse: {
+      status: string;
+      description: string | null;
+      contentTypes: string[];
+      schema: components["schemas"]["ApiContractTypeRef"];
+    };
+    /** @description One security requirement object. Schemes inside this object are ANDed; sibling requirement objects are ORed. An empty object means anonymous. */
+    ApiContractSecurityRequirement: {
+      [key: string]: string[];
+    };
+    ApiContractOperation: {
+      method: string;
+      path: string;
+      operationId: string | null;
+      summary: string | null;
+      description: string | null;
+      deprecated: boolean;
+      tags: string[];
+      parameters: components["schemas"]["ApiContractParameter"][];
+      requestBody: components["schemas"]["ApiContractRequestBody"] | null;
+      responses: components["schemas"]["ApiContractResponse"][];
+      /** @description Null means the operation omitted security and inherits the root. An empty array is an explicit "no authentication" override. */
+      security:
+        | components["schemas"]["ApiContractSecurityRequirement"][]
+        | null;
+      /** @description True when the operation declared security itself. */
+      securityExplicit: boolean;
+    };
+    ApiContractSecurityScope: {
+      name: string;
+      description: string | null;
+    };
+    ApiContractSecurityFlow: {
+      /** @enum {string} */
+      name: "implicit" | "password" | "clientCredentials" | "authorizationCode";
+      authorizationUrl: string | null;
+      tokenUrl: string | null;
+      refreshUrl: string | null;
+      scopes: components["schemas"]["ApiContractSecurityScope"][];
+    };
+    ApiContractSecurityScheme: {
+      name: string;
+      /**
+       * @description Unknown is used only for a retained revision whose declared type is outside the OpenAPI set; the reader must not infer a scheme. P6-T004.
+       * @enum {string}
+       */
+      type:
+        | "http"
+        | "apiKey"
+        | "oauth2"
+        | "openIdConnect"
+        | "mutualTLS"
+        | "unknown";
+      description: string | null;
+      deprecated: boolean;
+      scheme: string | null;
+      bearerFormat: string | null;
+      in: ("query" | "header" | "cookie") | null;
+      paramName: string | null;
+      flows: components["schemas"]["ApiContractSecurityFlow"][];
+      openIdConnectUrl: string | null;
+    };
+    ApiContractServer: {
+      url: string;
+      description: string | null;
+    };
+    ApiContractUnresolvedReference: {
+      path: string;
+      ref: string;
+    };
+    /** @description Derived read-only view of one exact revision. It is never persisted, published, indexed or used as a runtime authentication promise, and it has no Publication, approval or WorkingCopy fields. P6-T004. */
+    ApiDefinitionContract: {
+      apiDefinitionId: components["schemas"]["Id"];
+      revision: components["schemas"]["RevisionNumber"];
+      apiVersion: string;
+      openapiVersion: string;
+      tags: components["schemas"]["ApiContractTag"][];
+      operations: components["schemas"]["ApiContractOperation"][];
+      schemas: components["schemas"]["ApiContractSchema"][];
+      securitySchemes: components["schemas"]["ApiContractSecurityScheme"][];
+      security: components["schemas"]["ApiContractSecurityRequirement"][];
+      servers: components["schemas"]["ApiContractServer"][];
+      unresolvedReferences: components["schemas"]["ApiContractUnresolvedReference"][];
     };
     /** @description One OpenAPI 3.0.x/3.1.x document as UTF-8 text. sourceFormat is detected server-side, never asserted by the client. The document must be 1 to 8,388,608 bytes; an empty or oversized value is rejected with 422 before parsing. P6-T002. */
     ImportApiDefinitionRevision: {
@@ -8474,6 +8643,35 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ApiDefinitionRevision"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getApiDefinitionContract: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        apiDefinitionId: components["schemas"]["Id"];
+        revision: components["schemas"]["RevisionNumber"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiDefinitionContract"];
         };
       };
       400: components["responses"]["BadRequest"];

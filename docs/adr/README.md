@@ -127,3 +127,4 @@ Follow-ups
 - [ADR-034 — FAQ publication sources, pinned payloads and reader pages](ADR-034-faq-publication-sources-and-reader.md) — P5-T004 / OpenAPI 0.34.0 additive / forward 0031 / Publication V1 zero change.
 - [ADR-035 — Project API Definitions, immutable Definition Revisions and API versions](ADR-035-api-definitions-and-immutable-revisions.md) — P6-T001 / OpenAPI 0.36.0 additive / forward 0032 / import、验证与发布留 P6-T002/T005。
 - [ADR-036 — OpenAPI 导入边界、阻塞语义与 Normalized API Model 落点](ADR-036-openapi-import-validation.md) — P6-T002 / OpenAPI 0.37.0 additive / forward 0033 / 规范化阅读留 P6-T004，发布固定留 P6-T005。
+- [ADR-037 — 只读派生契约阅读端点](ADR-037-read-only-derived-contract.md) — P6-T004 / OpenAPI 0.38.0 additive / 无迁移 / 无持久化 / 发布固定留 P6-T005、读者页留 P6-T006、搜索留 P6-T007。

@@ -83,6 +83,11 @@ func (s *projectSession) apiDefinitionOperation(id string, q url.Values, op stri
 			return invalid("/revision"), nil
 		}
 		return s.getApiDefinitionRevision(id, target)
+	case "api-definition-revision-contract":
+		if target < 1 || target > 9007199254740991 {
+			return invalid("/revision"), nil
+		}
+		return s.getApiDefinitionContract(id, target)
 	case "api-definition-revision-preflight":
 		return s.preflightApiDefinitionRevision(id, p)
 	case "api-definition-revision-import":
@@ -501,6 +506,33 @@ func (s *projectSession) getApiDefinitionRevision(id string, revision int) (*pro
 		return nil, err
 	}
 	return &projectResponse{status: 200, body: r}, nil
+}
+
+// P6-T004: derived read model of one exact revision. Nothing is persisted or
+// cached; the stored document remains the only source of truth.
+func (s *projectSession) getApiDefinitionContract(id string, revision int) (*projectResponse, error) {
+	var document, apiVersion, openapiVersion string
+	err := s.tx.QueryRow(s.ctx, `SELECT document,api_version,openapi_version FROM api_definition_revisions
+ WHERE api_definition_id=$1 AND revision_no=$2`, id, revision).Scan(&document, &apiVersion, &openapiVersion)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	contract, err := openapiimport.Contract(document)
+	if err != nil {
+		return nil, err
+	}
+	contract.ApiDefinitionId = coreapi.Id(id)
+	contract.Revision = coreapi.RevisionNumber(revision)
+	if apiVersion != "" {
+		contract.ApiVersion = apiVersion
+	}
+	if openapiVersion != "" {
+		contract.OpenapiVersion = openapiVersion
+	}
+	return &projectResponse{status: 200, body: *contract}, nil
 }
 
 // P6-T002: OpenAPI import. Preflight is strictly read-only; import re-parses

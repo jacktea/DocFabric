@@ -111,6 +111,105 @@ func (e ActivationConflictProblemType) Valid() bool {
 	}
 }
 
+// Defines values for ApiContractParameterIn.
+const (
+	ApiContractParameterInCookie ApiContractParameterIn = "cookie"
+	ApiContractParameterInHeader ApiContractParameterIn = "header"
+	ApiContractParameterInPath   ApiContractParameterIn = "path"
+	ApiContractParameterInQuery  ApiContractParameterIn = "query"
+)
+
+// Valid indicates whether the value is a known member of the ApiContractParameterIn enum.
+func (e ApiContractParameterIn) Valid() bool {
+	switch e {
+	case ApiContractParameterInCookie:
+		return true
+	case ApiContractParameterInHeader:
+		return true
+	case ApiContractParameterInPath:
+		return true
+	case ApiContractParameterInQuery:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApiContractSecurityFlowName.
+const (
+	AuthorizationCode ApiContractSecurityFlowName = "authorizationCode"
+	ClientCredentials ApiContractSecurityFlowName = "clientCredentials"
+	Implicit          ApiContractSecurityFlowName = "implicit"
+	Password          ApiContractSecurityFlowName = "password"
+)
+
+// Valid indicates whether the value is a known member of the ApiContractSecurityFlowName enum.
+func (e ApiContractSecurityFlowName) Valid() bool {
+	switch e {
+	case AuthorizationCode:
+		return true
+	case ClientCredentials:
+		return true
+	case Implicit:
+		return true
+	case Password:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApiContractSecuritySchemeIn.
+const (
+	ApiContractSecuritySchemeInCookie ApiContractSecuritySchemeIn = "cookie"
+	ApiContractSecuritySchemeInHeader ApiContractSecuritySchemeIn = "header"
+	ApiContractSecuritySchemeInQuery  ApiContractSecuritySchemeIn = "query"
+)
+
+// Valid indicates whether the value is a known member of the ApiContractSecuritySchemeIn enum.
+func (e ApiContractSecuritySchemeIn) Valid() bool {
+	switch e {
+	case ApiContractSecuritySchemeInCookie:
+		return true
+	case ApiContractSecuritySchemeInHeader:
+		return true
+	case ApiContractSecuritySchemeInQuery:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApiContractSecuritySchemeType.
+const (
+	ApiKey        ApiContractSecuritySchemeType = "apiKey"
+	Http          ApiContractSecuritySchemeType = "http"
+	MutualTLS     ApiContractSecuritySchemeType = "mutualTLS"
+	Oauth2        ApiContractSecuritySchemeType = "oauth2"
+	OpenIdConnect ApiContractSecuritySchemeType = "openIdConnect"
+	Unknown       ApiContractSecuritySchemeType = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ApiContractSecuritySchemeType enum.
+func (e ApiContractSecuritySchemeType) Valid() bool {
+	switch e {
+	case ApiKey:
+		return true
+	case Http:
+		return true
+	case MutualTLS:
+		return true
+	case Oauth2:
+		return true
+	case OpenIdConnect:
+		return true
+	case Unknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApiDefinitionImportBlockedProblemCode.
 const (
 	APIDEFINITIONIMPORTBLOCKED ApiDefinitionImportBlockedProblemCode = "API_DEFINITION_IMPORT_BLOCKED"
@@ -3049,6 +3148,176 @@ type ActivationConflictProblemType string
 // AltText Library default AltText; empty means no default. A Document image node may override it per reference.
 type AltText = string
 
+// ApiContractConstraints defines model for ApiContractConstraints.
+type ApiContractConstraints struct {
+	Default   nullable.Nullable[string]  `json:"default"`
+	MaxLength nullable.Nullable[int]     `json:"maxLength"`
+	Maximum   nullable.Nullable[float32] `json:"maximum"`
+	MinLength nullable.Nullable[int]     `json:"minLength"`
+	Minimum   nullable.Nullable[float32] `json:"minimum"`
+	Pattern   nullable.Nullable[string]  `json:"pattern"`
+}
+
+// ApiContractOperation defines model for ApiContractOperation.
+type ApiContractOperation struct {
+	Deprecated  bool                                      `json:"deprecated"`
+	Description nullable.Nullable[string]                 `json:"description"`
+	Method      string                                    `json:"method"`
+	OperationId nullable.Nullable[string]                 `json:"operationId"`
+	Parameters  []ApiContractParameter                    `json:"parameters"`
+	Path        string                                    `json:"path"`
+	RequestBody nullable.Nullable[ApiContractRequestBody] `json:"requestBody"`
+	Responses   []ApiContractResponse                     `json:"responses"`
+
+	// Security Null means the operation omitted security and inherits the root. An empty array is an explicit "no authentication" override.
+	Security nullable.Nullable[[]ApiContractSecurityRequirement] `json:"security"`
+
+	// SecurityExplicit True when the operation declared security itself.
+	SecurityExplicit bool                      `json:"securityExplicit"`
+	Summary          nullable.Nullable[string] `json:"summary"`
+	Tags             []string                  `json:"tags"`
+}
+
+// ApiContractParameter defines model for ApiContractParameter.
+type ApiContractParameter struct {
+	Deprecated  bool                      `json:"deprecated"`
+	Description nullable.Nullable[string] `json:"description"`
+	In          ApiContractParameterIn    `json:"in"`
+	Name        string                    `json:"name"`
+	Required    bool                      `json:"required"`
+
+	// Schema Normalized JSON Schema reference. A 3.1 type array containing "null" becomes type plus nullable=true; the string "null" is never a type. Unresolved references keep ref and type "unknown".
+	Schema ApiContractTypeRef `json:"schema"`
+}
+
+// ApiContractParameterIn defines model for ApiContractParameter.In.
+type ApiContractParameterIn string
+
+// ApiContractRequestBody defines model for ApiContractRequestBody.
+type ApiContractRequestBody struct {
+	ContentTypes []string                  `json:"contentTypes"`
+	Description  nullable.Nullable[string] `json:"description"`
+	Required     bool                      `json:"required"`
+
+	// Schema Normalized JSON Schema reference. A 3.1 type array containing "null" becomes type plus nullable=true; the string "null" is never a type. Unresolved references keep ref and type "unknown".
+	Schema ApiContractTypeRef `json:"schema"`
+}
+
+// ApiContractResponse defines model for ApiContractResponse.
+type ApiContractResponse struct {
+	ContentTypes []string                  `json:"contentTypes"`
+	Description  nullable.Nullable[string] `json:"description"`
+
+	// Schema Normalized JSON Schema reference. A 3.1 type array containing "null" becomes type plus nullable=true; the string "null" is never a type. Unresolved references keep ref and type "unknown".
+	Schema ApiContractTypeRef `json:"schema"`
+	Status string             `json:"status"`
+}
+
+// ApiContractSchema defines model for ApiContractSchema.
+type ApiContractSchema struct {
+	AllOf []string `json:"allOf"`
+	AnyOf []string `json:"anyOf"`
+
+	// Cycle True when this schema reachably references itself. Cyclic property references are collapsed in the reader and never expanded infinitely.
+	Cycle       bool                        `json:"cycle"`
+	Deprecated  bool                        `json:"deprecated"`
+	Description nullable.Nullable[string]   `json:"description"`
+	Format      nullable.Nullable[string]   `json:"format"`
+	Name        string                      `json:"name"`
+	Nullable    bool                        `json:"nullable"`
+	OneOf       []string                    `json:"oneOf"`
+	Properties  []ApiContractSchemaProperty `json:"properties"`
+	Required    []string                    `json:"required"`
+	Type        string                      `json:"type"`
+}
+
+// ApiContractSchemaProperty defines model for ApiContractSchemaProperty.
+type ApiContractSchemaProperty struct {
+	Constraints ApiContractConstraints    `json:"constraints"`
+	Cycle       bool                      `json:"cycle"`
+	Deprecated  bool                      `json:"deprecated"`
+	Description nullable.Nullable[string] `json:"description"`
+	Enum        []string                  `json:"enum"`
+	Format      nullable.Nullable[string] `json:"format"`
+	Name        string                    `json:"name"`
+	Nullable    bool                      `json:"nullable"`
+	ReadOnly    bool                      `json:"readOnly"`
+	Ref         nullable.Nullable[string] `json:"ref"`
+	Required    bool                      `json:"required"`
+	Type        string                    `json:"type"`
+}
+
+// ApiContractSecurityFlow defines model for ApiContractSecurityFlow.
+type ApiContractSecurityFlow struct {
+	AuthorizationUrl nullable.Nullable[string]   `json:"authorizationUrl"`
+	Name             ApiContractSecurityFlowName `json:"name"`
+	RefreshUrl       nullable.Nullable[string]   `json:"refreshUrl"`
+	Scopes           []ApiContractSecurityScope  `json:"scopes"`
+	TokenUrl         nullable.Nullable[string]   `json:"tokenUrl"`
+}
+
+// ApiContractSecurityFlowName defines model for ApiContractSecurityFlow.Name.
+type ApiContractSecurityFlowName string
+
+// ApiContractSecurityRequirement One security requirement object. Schemes inside this object are ANDed; sibling requirement objects are ORed. An empty object means anonymous.
+type ApiContractSecurityRequirement map[string][]string
+
+// ApiContractSecurityScheme defines model for ApiContractSecurityScheme.
+type ApiContractSecurityScheme struct {
+	BearerFormat     nullable.Nullable[string]                      `json:"bearerFormat"`
+	Deprecated       bool                                           `json:"deprecated"`
+	Description      nullable.Nullable[string]                      `json:"description"`
+	Flows            []ApiContractSecurityFlow                      `json:"flows"`
+	In               nullable.Nullable[ApiContractSecuritySchemeIn] `json:"in"`
+	Name             string                                         `json:"name"`
+	OpenIdConnectUrl nullable.Nullable[string]                      `json:"openIdConnectUrl"`
+	ParamName        nullable.Nullable[string]                      `json:"paramName"`
+	Scheme           nullable.Nullable[string]                      `json:"scheme"`
+
+	// Type Unknown is used only for a retained revision whose declared type is outside the OpenAPI set; the reader must not infer a scheme. P6-T004.
+	Type ApiContractSecuritySchemeType `json:"type"`
+}
+
+// ApiContractSecuritySchemeIn defines model for ApiContractSecurityScheme.In.
+type ApiContractSecuritySchemeIn string
+
+// ApiContractSecuritySchemeType Unknown is used only for a retained revision whose declared type is outside the OpenAPI set; the reader must not infer a scheme. P6-T004.
+type ApiContractSecuritySchemeType string
+
+// ApiContractSecurityScope defines model for ApiContractSecurityScope.
+type ApiContractSecurityScope struct {
+	Description nullable.Nullable[string] `json:"description"`
+	Name        string                    `json:"name"`
+}
+
+// ApiContractServer defines model for ApiContractServer.
+type ApiContractServer struct {
+	Description nullable.Nullable[string] `json:"description"`
+	Url         string                    `json:"url"`
+}
+
+// ApiContractTag defines model for ApiContractTag.
+type ApiContractTag struct {
+	Description    nullable.Nullable[string] `json:"description"`
+	Name           string                    `json:"name"`
+	OperationCount int                       `json:"operationCount"`
+}
+
+// ApiContractTypeRef Normalized JSON Schema reference. A 3.1 type array containing "null" becomes type plus nullable=true; the string "null" is never a type. Unresolved references keep ref and type "unknown".
+type ApiContractTypeRef struct {
+	Format   nullable.Nullable[string]             `json:"format"`
+	Items    nullable.Nullable[ApiContractTypeRef] `json:"items"`
+	Nullable bool                                  `json:"nullable"`
+	Ref      nullable.Nullable[string]             `json:"ref"`
+	Type     string                                `json:"type"`
+}
+
+// ApiContractUnresolvedReference defines model for ApiContractUnresolvedReference.
+type ApiContractUnresolvedReference struct {
+	Path string `json:"path"`
+	Ref  string `json:"ref"`
+}
+
 // ApiDefinition Project-level API identity. No spaceId, owner, editorial state, publication state, indexed state or category ACL exists.
 type ApiDefinition struct {
 	ApiDefinitionId Id `json:"apiDefinitionId"`
@@ -3069,6 +3338,21 @@ type ApiDefinition struct {
 	// Slug Project-unique, immutable API definition identifier. Never a Space id, route, Publication selector or editable display name.
 	Slug      ApiDefinitionSlug `json:"slug"`
 	UpdatedAt time.Time         `json:"updatedAt"`
+}
+
+// ApiDefinitionContract Derived read-only view of one exact revision. It is never persisted, published, indexed or used as a runtime authentication promise, and it has no Publication, approval or WorkingCopy fields. P6-T004.
+type ApiDefinitionContract struct {
+	ApiDefinitionId      Id                               `json:"apiDefinitionId"`
+	ApiVersion           string                           `json:"apiVersion"`
+	OpenapiVersion       string                           `json:"openapiVersion"`
+	Operations           []ApiContractOperation           `json:"operations"`
+	Revision             RevisionNumber                   `json:"revision"`
+	Schemas              []ApiContractSchema              `json:"schemas"`
+	Security             []ApiContractSecurityRequirement `json:"security"`
+	SecuritySchemes      []ApiContractSecurityScheme      `json:"securitySchemes"`
+	Servers              []ApiContractServer              `json:"servers"`
+	Tags                 []ApiContractTag                 `json:"tags"`
+	UnresolvedReferences []ApiContractUnresolvedReference `json:"unresolvedReferences"`
 }
 
 // ApiDefinitionImportBlockedProblem defines model for ApiDefinitionImportBlockedProblem.
@@ -11089,6 +11373,9 @@ type ServerInterface interface {
 	// GetApiDefinitionRevision getApiDefinitionRevision
 	// (GET /api-definitions/{apiDefinitionId}/revisions/{revision})
 	GetApiDefinitionRevision(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, revision RevisionNumber)
+	// GetApiDefinitionContract getApiDefinitionContract
+	// (GET /api-definitions/{apiDefinitionId}/revisions/{revision}/contract)
+	GetApiDefinitionContract(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, revision RevisionNumber)
 	// GetAsset Read one visible Asset identity and library default AltText
 	// (GET /assets/{assetId})
 	GetAsset(w http.ResponseWriter, r *http.Request, assetId AssetId)
@@ -11728,6 +12015,41 @@ func (siw *ServerInterfaceWrapper) GetApiDefinitionRevision(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetApiDefinitionRevision(w, r, apiDefinitionId, revision)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetApiDefinitionContract operation middleware
+func (siw *ServerInterfaceWrapper) GetApiDefinitionContract(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apiDefinitionId" -------------
+	var apiDefinitionId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apiDefinitionId", r.PathValue("apiDefinitionId"), &apiDefinitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apiDefinitionId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "revision" -------------
+	var revision RevisionNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "revision", r.PathValue("revision"), &revision, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revision", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetApiDefinitionContract(w, r, apiDefinitionId, revision)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17673,6 +17995,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions", wrapper.ImportApiDefinitionRevision)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/preflight", wrapper.PreflightApiDefinitionRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/{revision}", wrapper.GetApiDefinitionRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/{revision}/contract", wrapper.GetApiDefinitionContract)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets/{assetId}", wrapper.GetAsset)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/assets/{assetId}", wrapper.UpdateAsset)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets/{assetId}/versions", wrapper.ListAssetVersions)
@@ -18831,6 +19154,123 @@ type GetApiDefinitionRevision422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetApiDefinitionRevision422ApplicationProblemPlusJSONResponse) VisitGetApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiDefinitionContractRequestObject struct {
+	ApiDefinitionId Id             `json:"apiDefinitionId"`
+	Revision        RevisionNumber `json:"revision"`
+}
+
+type GetApiDefinitionContractResponseObject interface {
+	VisitGetApiDefinitionContractResponse(w http.ResponseWriter) error
+}
+
+type GetApiDefinitionContract200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetApiDefinitionContract200JSONResponse struct {
+	Body    ApiDefinitionContract
+	Headers GetApiDefinitionContract200ResponseHeaders
+}
+
+func (response GetApiDefinitionContract200JSONResponse) VisitGetApiDefinitionContractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiDefinitionContract400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetApiDefinitionContract400ApplicationProblemPlusJSONResponse) VisitGetApiDefinitionContractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiDefinitionContract401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetApiDefinitionContract401ApplicationProblemPlusJSONResponse) VisitGetApiDefinitionContractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiDefinitionContract403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetApiDefinitionContract403ApplicationProblemPlusJSONResponse) VisitGetApiDefinitionContractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiDefinitionContract404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetApiDefinitionContract404ApplicationProblemPlusJSONResponse) VisitGetApiDefinitionContractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiDefinitionContract422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetApiDefinitionContract422ApplicationProblemPlusJSONResponse) VisitGetApiDefinitionContractResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -33914,6 +34354,9 @@ type StrictServerInterface interface {
 	// GetApiDefinitionRevision getApiDefinitionRevision
 	// (GET /api-definitions/{apiDefinitionId}/revisions/{revision})
 	GetApiDefinitionRevision(ctx context.Context, request GetApiDefinitionRevisionRequestObject) (GetApiDefinitionRevisionResponseObject, error)
+	// GetApiDefinitionContract getApiDefinitionContract
+	// (GET /api-definitions/{apiDefinitionId}/revisions/{revision}/contract)
+	GetApiDefinitionContract(ctx context.Context, request GetApiDefinitionContractRequestObject) (GetApiDefinitionContractResponseObject, error)
 	// GetAsset Read one visible Asset identity and library default AltText
 	// (GET /assets/{assetId})
 	GetAsset(ctx context.Context, request GetAssetRequestObject) (GetAssetResponseObject, error)
@@ -34489,6 +34932,33 @@ func (sh *strictHandler) GetApiDefinitionRevision(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetApiDefinitionRevisionResponseObject); ok {
 		if err := validResponse.VisitGetApiDefinitionRevisionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetApiDefinitionContract operation middleware
+func (sh *strictHandler) GetApiDefinitionContract(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, revision RevisionNumber) {
+	var request GetApiDefinitionContractRequestObject
+
+	request.ApiDefinitionId = apiDefinitionId
+	request.Revision = revision
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetApiDefinitionContract(ctx, request.(GetApiDefinitionContractRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetApiDefinitionContract")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetApiDefinitionContractResponseObject); ok {
+		if err := validResponse.VisitGetApiDefinitionContractResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

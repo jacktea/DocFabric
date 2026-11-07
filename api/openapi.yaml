@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.37.0
+  version: 0.38.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -43,7 +43,9 @@ info:
     definition identity and immutable DefinitionRevision storage/read contracts;
     API version is a revision attribute distinct from Document revisions,
     product versions and Publications, and no revision import endpoint exists
-    yet. See api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035
+    yet. P6-T002 adds validation/import and P6-T003 adds management reads;
+    P6-T004 adds the read-only derived contract for one exact revision. See
+    api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035/036/037
     for implemented scope and initial bearer identity.
 servers:
   - url: /api/v1
@@ -5624,6 +5626,42 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Invalid" }
+  "/api-definitions/{apiDefinitionId}/revisions/{revision}/contract":
+    get:
+      operationId: getApiDefinitionContract
+      tags: [API Definitions]
+      summary: getApiDefinitionContract
+      description: >-
+        Reads the normalized, read-only view of one exact immutable definition
+        revision. The model is derived from the stored document on every read;
+        it is not persisted, cached as a resource, published or indexed, and it
+        never guarantees runtime authentication behavior. OpenAPI 3.1
+        type arrays containing null are reported as type plus nullable, root
+        security OR semantics are kept, a literal empty security array closes
+        authentication at the operation, and an omitted operation security
+        inherits the root value. P6-T004.
+      parameters:
+        - name: apiDefinitionId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+        - name: revision
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/RevisionNumber" }
+      responses:
+        "200":
+          description: Success
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiDefinitionContract" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
 components:
   securitySchemes:
     bearerAuth:
@@ -10374,6 +10412,443 @@ components:
           anyOf:
             - { $ref: "#/components/schemas/CursorToken" }
             - { type: "null" }
+    ApiContractTag:
+      type: object
+      additionalProperties: false
+      required: [name, description, operationCount]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 128 }
+        description:
+          anyOf:
+            - { type: string, maxLength: 4096 }
+            - { type: "null" }
+        operationCount: { type: integer, minimum: 0, maximum: 2147483647 }
+    ApiContractConstraints:
+      type: object
+      additionalProperties: false
+      required: [minLength, maxLength, minimum, maximum, pattern, default]
+      properties:
+        minLength:
+          anyOf:
+            - { type: integer, minimum: 0, maximum: 2147483647 }
+            - { type: "null" }
+        maxLength:
+          anyOf:
+            - { type: integer, minimum: 0, maximum: 2147483647 }
+            - { type: "null" }
+        minimum:
+          anyOf:
+            - { type: number }
+            - { type: "null" }
+        maximum:
+          anyOf:
+            - { type: number }
+            - { type: "null" }
+        pattern:
+          anyOf:
+            - { type: string, maxLength: 1024 }
+            - { type: "null" }
+        default:
+          anyOf:
+            - { type: string, maxLength: 1024 }
+            - { type: "null" }
+    ApiContractTypeRef:
+      type: object
+      additionalProperties: false
+      required: [type, format, nullable, ref, items]
+      description: >-
+        Normalized JSON Schema reference. A 3.1 type array containing "null"
+        becomes type plus nullable=true; the string "null" is never a type.
+        Unresolved references keep ref and type "unknown".
+      properties:
+        type: { type: string, minLength: 1, maxLength: 64 }
+        format:
+          anyOf:
+            - { type: string, maxLength: 64 }
+            - { type: "null" }
+        nullable: { type: boolean }
+        ref:
+          anyOf:
+            - { type: string, maxLength: 1024 }
+            - { type: "null" }
+        items:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiContractTypeRef" }
+            - { type: "null" }
+    ApiContractSchemaProperty:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          name,
+          type,
+          format,
+          nullable,
+          ref,
+          required,
+          readOnly,
+          deprecated,
+          description,
+          enum,
+          constraints,
+          cycle,
+        ]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 256 }
+        type: { type: string, minLength: 1, maxLength: 64 }
+        format:
+          anyOf:
+            - { type: string, maxLength: 64 }
+            - { type: "null" }
+        nullable: { type: boolean }
+        ref:
+          anyOf:
+            - { type: string, maxLength: 1024 }
+            - { type: "null" }
+        required: { type: boolean }
+        readOnly: { type: boolean }
+        deprecated: { type: boolean }
+        description:
+          anyOf:
+            - { type: string, maxLength: 4096 }
+            - { type: "null" }
+        enum:
+          type: array
+          maxItems: 100
+          items: { type: string, maxLength: 512 }
+        constraints: { $ref: "#/components/schemas/ApiContractConstraints" }
+        cycle: { type: boolean }
+    ApiContractSchema:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          name,
+          type,
+          format,
+          nullable,
+          description,
+          deprecated,
+          required,
+          properties,
+          allOf,
+          oneOf,
+          anyOf,
+          cycle,
+        ]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 256 }
+        type: { type: string, minLength: 1, maxLength: 64 }
+        format:
+          anyOf:
+            - { type: string, maxLength: 64 }
+            - { type: "null" }
+        nullable: { type: boolean }
+        description:
+          anyOf:
+            - { type: string, maxLength: 4096 }
+            - { type: "null" }
+        deprecated: { type: boolean }
+        required:
+          type: array
+          maxItems: 200
+          items: { type: string, minLength: 1, maxLength: 256 }
+        properties:
+          type: array
+          maxItems: 500
+          items: { $ref: "#/components/schemas/ApiContractSchemaProperty" }
+        allOf:
+          type: array
+          maxItems: 100
+          items: { type: string, maxLength: 1024 }
+        oneOf:
+          type: array
+          maxItems: 100
+          items: { type: string, maxLength: 1024 }
+        anyOf:
+          type: array
+          maxItems: 100
+          items: { type: string, maxLength: 1024 }
+        cycle:
+          type: boolean
+          description: >-
+            True when this schema reachably references itself. Cyclic property
+            references are collapsed in the reader and never expanded infinitely.
+    ApiContractParameter:
+      type: object
+      additionalProperties: false
+      required: [name, in, required, deprecated, description, schema]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 256 }
+        in:
+          type: string
+          enum: [path, query, header, cookie]
+        required: { type: boolean }
+        deprecated: { type: boolean }
+        description:
+          anyOf:
+            - { type: string, maxLength: 4096 }
+            - { type: "null" }
+        schema: { $ref: "#/components/schemas/ApiContractTypeRef" }
+    ApiContractRequestBody:
+      type: object
+      additionalProperties: false
+      required: [required, description, contentTypes, schema]
+      properties:
+        required: { type: boolean }
+        description:
+          anyOf:
+            - { type: string, maxLength: 4096 }
+            - { type: "null" }
+        contentTypes:
+          type: array
+          maxItems: 50
+          items: { type: string, minLength: 1, maxLength: 256 }
+        schema: { $ref: "#/components/schemas/ApiContractTypeRef" }
+    ApiContractResponse:
+      type: object
+      additionalProperties: false
+      required: [status, description, contentTypes, schema]
+      properties:
+        status: { type: string, minLength: 1, maxLength: 16 }
+        description:
+          anyOf:
+            - { type: string, maxLength: 4096 }
+            - { type: "null" }
+        contentTypes:
+          type: array
+          maxItems: 50
+          items: { type: string, minLength: 1, maxLength: 256 }
+        schema: { $ref: "#/components/schemas/ApiContractTypeRef" }
+    ApiContractSecurityRequirement:
+      type: object
+      description: >-
+        One security requirement object. Schemes inside this object are ANDed;
+        sibling requirement objects are ORed. An empty object means anonymous.
+      additionalProperties:
+        type: array
+        items: { type: string, minLength: 1, maxLength: 256 }
+    ApiContractOperation:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          method,
+          path,
+          operationId,
+          summary,
+          description,
+          deprecated,
+          tags,
+          parameters,
+          requestBody,
+          responses,
+          security,
+          securityExplicit,
+        ]
+      properties:
+        method: { type: string, minLength: 1, maxLength: 16 }
+        path: { type: string, minLength: 1, maxLength: 2048 }
+        operationId:
+          anyOf:
+            - { type: string, maxLength: 256 }
+            - { type: "null" }
+        summary:
+          anyOf:
+            - { type: string, maxLength: 1024 }
+            - { type: "null" }
+        description:
+          anyOf:
+            - { type: string, maxLength: 4096 }
+            - { type: "null" }
+        deprecated: { type: boolean }
+        tags:
+          type: array
+          maxItems: 50
+          items: { type: string, minLength: 1, maxLength: 128 }
+        parameters:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/ApiContractParameter" }
+        requestBody:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiContractRequestBody" }
+            - { type: "null" }
+        responses:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/ApiContractResponse" }
+        security:
+          anyOf:
+            - type: array
+              maxItems: 50
+              items:
+                { $ref: "#/components/schemas/ApiContractSecurityRequirement" }
+            - { type: "null" }
+          description: >-
+            Null means the operation omitted security and inherits the root.
+            An empty array is an explicit "no authentication" override.
+        securityExplicit:
+          type: boolean
+          description: True when the operation declared security itself.
+    ApiContractSecurityScope:
+      type: object
+      additionalProperties: false
+      required: [name, description]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 256 }
+        description:
+          anyOf:
+            - { type: string, maxLength: 4096 }
+            - { type: "null" }
+    ApiContractSecurityFlow:
+      type: object
+      additionalProperties: false
+      required: [name, authorizationUrl, tokenUrl, refreshUrl, scopes]
+      properties:
+        name:
+          type: string
+          enum: [implicit, password, clientCredentials, authorizationCode]
+        authorizationUrl:
+          anyOf:
+            - { type: string, maxLength: 1024 }
+            - { type: "null" }
+        tokenUrl:
+          anyOf:
+            - { type: string, maxLength: 1024 }
+            - { type: "null" }
+        refreshUrl:
+          anyOf:
+            - { type: string, maxLength: 1024 }
+            - { type: "null" }
+        scopes:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/ApiContractSecurityScope" }
+    ApiContractSecurityScheme:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          name,
+          type,
+          description,
+          deprecated,
+          scheme,
+          bearerFormat,
+          in,
+          paramName,
+          flows,
+          openIdConnectUrl,
+        ]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 256 }
+        type:
+          type: string
+          enum: [http, apiKey, oauth2, openIdConnect, mutualTLS, unknown]
+          description: >-
+            Unknown is used only for a retained revision whose declared type is
+            outside the OpenAPI set; the reader must not infer a scheme. P6-T004.
+        description:
+          anyOf:
+            - { type: string, maxLength: 4096 }
+            - { type: "null" }
+        deprecated: { type: boolean }
+        scheme:
+          anyOf:
+            - { type: string, maxLength: 64 }
+            - { type: "null" }
+        bearerFormat:
+          anyOf:
+            - { type: string, maxLength: 64 }
+            - { type: "null" }
+        in:
+          anyOf:
+            - { type: string, enum: [query, header, cookie] }
+            - { type: "null" }
+        paramName:
+          anyOf:
+            - { type: string, maxLength: 256 }
+            - { type: "null" }
+        flows:
+          type: array
+          maxItems: 10
+          items: { $ref: "#/components/schemas/ApiContractSecurityFlow" }
+        openIdConnectUrl:
+          anyOf:
+            - { type: string, maxLength: 1024 }
+            - { type: "null" }
+    ApiContractServer:
+      type: object
+      additionalProperties: false
+      required: [url, description]
+      properties:
+        url: { type: string, minLength: 1, maxLength: 1024 }
+        description:
+          anyOf:
+            - { type: string, maxLength: 2048 }
+            - { type: "null" }
+    ApiContractUnresolvedReference:
+      type: object
+      additionalProperties: false
+      required: [path, ref]
+      properties:
+        path: { type: string, minLength: 1, maxLength: 1024 }
+        ref: { type: string, minLength: 1, maxLength: 1024 }
+    ApiDefinitionContract:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          apiDefinitionId,
+          revision,
+          apiVersion,
+          openapiVersion,
+          tags,
+          operations,
+          schemas,
+          securitySchemes,
+          security,
+          servers,
+          unresolvedReferences,
+        ]
+      description: >-
+        Derived read-only view of one exact revision. It is never persisted,
+        published, indexed or used as a runtime authentication promise, and it
+        has no Publication, approval or WorkingCopy fields. P6-T004.
+      properties:
+        apiDefinitionId: { $ref: "#/components/schemas/Id" }
+        revision: { $ref: "#/components/schemas/RevisionNumber" }
+        apiVersion: { type: string, minLength: 1, maxLength: 128 }
+        openapiVersion: { type: string, minLength: 1, maxLength: 32 }
+        tags:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/ApiContractTag" }
+        operations:
+          type: array
+          maxItems: 2000
+          items: { $ref: "#/components/schemas/ApiContractOperation" }
+        schemas:
+          type: array
+          maxItems: 2000
+          items: { $ref: "#/components/schemas/ApiContractSchema" }
+        securitySchemes:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/ApiContractSecurityScheme" }
+        security:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/ApiContractSecurityRequirement" }
+        servers:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/ApiContractServer" }
+        unresolvedReferences:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/ApiContractUnresolvedReference" }
     ImportApiDefinitionRevision:
       type: object
       additionalProperties: false

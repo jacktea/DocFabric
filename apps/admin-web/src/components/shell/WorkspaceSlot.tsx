@@ -401,9 +401,15 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
             initialTab={
               editorParams.get("apiTab") === "revisions"
                 ? "revisions"
-                : editorParams.get("apiTab") === "settings"
-                  ? "settings"
-                  : "overview"
+                : editorParams.get("apiTab") === "interfaces"
+                  ? "interfaces"
+                  : editorParams.get("apiTab") === "models"
+                    ? "models"
+                    : editorParams.get("apiTab") === "security"
+                      ? "security"
+                      : editorParams.get("apiTab") === "settings"
+                        ? "settings"
+                        : "overview"
             }
             onBack={() => {
               window.location.hash = withQuery();

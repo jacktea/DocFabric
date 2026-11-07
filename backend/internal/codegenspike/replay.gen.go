@@ -3519,3 +3519,30 @@ func (s *Server) GetApiDefinitionRevision(ctx context.Context, request coreapi.G
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) GetApiDefinitionContract(ctx context.Context, request coreapi.GetApiDefinitionContractRequestObject) (coreapi.GetApiDefinitionContractResponseObject, error) {
+	e, err := prepare(ctx, "getApiDefinitionContract", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetApiDefinitionContract200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetApiDefinitionContract400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetApiDefinitionContract401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetApiDefinitionContract403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetApiDefinitionContract404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetApiDefinitionContract422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}

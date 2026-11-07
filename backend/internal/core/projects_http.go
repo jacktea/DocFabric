@@ -53,7 +53,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		apiDefinitionRevisions := len(segment) == 3 && segment[0] == "api-definitions" && segment[2] == "revisions" && (r.Method == "GET" || r.Method == "POST")
 		apiDefinitionRevision := len(segment) == 4 && segment[0] == "api-definitions" && segment[2] == "revisions" && r.Method == "GET"
 		apiDefinitionPreflight := len(segment) == 4 && segment[0] == "api-definitions" && segment[2] == "revisions" && segment[3] == "preflight" && r.Method == "POST"
-		apiDefinitionRoute := projectApiDefinitions || apiDefinitionSingle || apiDefinitionArchive || apiDefinitionRevisions || apiDefinitionRevision || apiDefinitionPreflight
+		apiDefinitionContract := len(segment) == 5 && segment[0] == "api-definitions" && segment[2] == "revisions" && segment[4] == "contract" && r.Method == "GET"
+		apiDefinitionRoute := projectApiDefinitions || apiDefinitionSingle || apiDefinitionArchive || apiDefinitionRevisions || apiDefinitionRevision || apiDefinitionPreflight || apiDefinitionContract
 		history := len(segment) == 3 && segment[0] == "sites" && segment[2] == "history" && r.Method == "GET"
 		rollback := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "rollback" && (r.Method == "GET" || r.Method == "POST")
 		activation := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "activation" && (r.Method == "GET" || r.Method == "POST")
@@ -305,6 +306,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				op = "api-definition-revision-preflight"
 			case apiDefinitionRevision:
 				op = "api-definition-revision-get"
+				target = assetVersionNumber(segment[3])
+			case apiDefinitionContract:
+				op = "api-definition-revision-contract"
 				target = assetVersionNumber(segment[3])
 			}
 			var response *projectResponse
@@ -759,6 +763,9 @@ func (p *projectResponse) VisitPreflightApiDefinitionRevisionResponse(w http.Res
 	return p.write(w)
 }
 func (p *projectResponse) VisitImportApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetApiDefinitionContractResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 

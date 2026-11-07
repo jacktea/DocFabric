@@ -150,6 +150,10 @@ func (a *API) GetApiDefinitionRevision(ctx context.Context, r coreapi.GetApiDefi
 	return a.projectOperation(ctx, "api-definition-revision-get", r.ApiDefinitionId, r.Revision)
 }
 
+func (a *API) GetApiDefinitionContract(ctx context.Context, r coreapi.GetApiDefinitionContractRequestObject) (coreapi.GetApiDefinitionContractResponseObject, error) {
+	return a.projectOperation(ctx, "api-definition-revision-contract", r.ApiDefinitionId, r.Revision)
+}
+
 func (a *API) PreflightApiDefinitionRevision(ctx context.Context, r coreapi.PreflightApiDefinitionRevisionRequestObject) (coreapi.PreflightApiDefinitionRevisionResponseObject, error) {
 	return a.projectOperation(ctx, "api-definition-revision-preflight", r.ApiDefinitionId, r)
 }

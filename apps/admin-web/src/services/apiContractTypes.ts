@@ -1,0 +1,16 @@
+import type { components } from "@docfabric/core-client";
+
+/** P6-T004 只读派生契约类型，严格来自 api/openapi.yaml 0.38.0。 */
+export type ApiDefinitionContract =
+  components["schemas"]["ApiDefinitionContract"];
+export type ApiContractOperation =
+  components["schemas"]["ApiContractOperation"];
+export type ApiContractTag = components["schemas"]["ApiContractTag"];
+export type ApiContractSchema = components["schemas"]["ApiContractSchema"];
+export type ApiContractSchemaProperty =
+  components["schemas"]["ApiContractSchemaProperty"];
+export type ApiContractSecurityScheme =
+  components["schemas"]["ApiContractSecurityScheme"];
+export type ApiContractSecurityRequirement =
+  components["schemas"]["ApiContractSecurityRequirement"];
+export type ApiContractTypeRef = components["schemas"]["ApiContractTypeRef"];

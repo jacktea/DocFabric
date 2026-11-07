@@ -196,6 +196,104 @@ func TestApiDefinitionIntegration(t *testing.T) {
 	}
 	want(request(0, "getApiDefinitionRevision", "GET", detail+"/revisions/99", "zapiv", "", nil), 404, "NOT_FOUND")
 	want(request(0, "getApiDefinitionRevision", "GET", detail+"/revisions/0", "zapiv", "", nil), 422, "VALIDATION_FAILED")
+	// P6-T004: the derived contract is read from the exact stored revision and
+	// never persisted.
+	contractDocument := `openapi: 3.1.0
+info: { title: Contract, version: 3.3.0 }
+tags:
+  - { name: pets, description: Pets }
+security:
+  - { bearerAuth: [] }
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      tags: [pets]
+      parameters:
+        - { name: limit, in: query, schema: { type: [integer, "null"] } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Pet" } }
+    post:
+      operationId: createPet
+      deprecated: true
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Pet" }
+      responses:
+        "201": { description: created }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    Pet:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer, readOnly: true }
+        name: { type: [string, "null"] }
+        owner: { $ref: "#/components/schemas/Owner" }
+    Owner:
+      type: object
+      properties:
+        pet: { $ref: "#/components/schemas/Pet" }
+`
+	exec(`INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,byte_size,sha256,stats,validation,imported_by) VALUES
+ ($1,3,'3.3.0','3.1.0','yaml',$2,length($2),repeat('c',64),'{"operations":2,"tags":1,"schemas":2}','{"state":"valid","errorCount":0,"warningCount":0,"suggestionCount":0,"diagnostics":[]}','zapie')`, id, contractDocument)
+	contract := request(0, "getApiDefinitionContract", "GET", detail+"/revisions/3/contract", "zapiv", "", nil)
+	want(contract, 200, "")
+	if contract.body["apiVersion"] != "3.3.0" || contract.body["openapiVersion"] != "3.1.0" {
+		t.Fatalf("contract versions: %s", contract.raw)
+	}
+	if len(contract.body["operations"].([]any)) != 2 || len(contract.body["securitySchemes"].([]any)) != 1 || len(contract.body["security"].([]any)) != 1 {
+		t.Fatalf("contract shape: %s", contract.raw)
+	}
+	operationByID := map[string]map[string]any{}
+	for _, entry := range contract.body["operations"].([]any) {
+		operation := entry.(map[string]any)
+		operationByID[fmt.Sprint(operation["operationId"])] = operation
+	}
+	createdAt := operationByID["createPet"]
+	if createdAt["deprecated"] != true || fmt.Sprint(createdAt["security"]) != "[]" || createdAt["securityExplicit"] != true {
+		t.Fatalf("explicit security override lost: %v", createdAt)
+	}
+	listed := operationByID["listPets"]
+	param := listed["parameters"].([]any)[0].(map[string]any)["schema"].(map[string]any)
+	if param["type"] != "integer" || param["nullable"] != true || param["ref"] != nil {
+		t.Fatalf("3.1 null type lost: %v", param)
+	}
+	inherited := listed["security"]
+	if inherited != nil || listed["securityExplicit"] != false {
+		t.Fatalf("omitted security must inherit: %v", listed)
+	}
+	schemaByID := map[string]map[string]any{}
+	for _, entry := range contract.body["schemas"].([]any) {
+		schema := entry.(map[string]any)
+		schemaByID[fmt.Sprint(schema["name"])] = schema
+	}
+	if schemaByID["Pet"]["cycle"] != true || schemaByID["Owner"]["cycle"] != true {
+		t.Fatalf("cycle detection missing: %s", contract.raw)
+	}
+	// Reading the contract emits no Core Event and leaves the definition ETag alone.
+	beforeRead := scalar("SELECT metadata_version FROM api_definitions WHERE id=$1", id)
+	want(request(1, "getApiDefinitionContract", "GET", detail+"/revisions/3/contract", "zapiv", "", nil), 200, "")
+	want(request(0, "getApiDefinitionContract", "GET", detail+"/revisions/99/contract", "zapiv", "", nil), 404, "NOT_FOUND")
+	want(request(0, "getApiDefinitionContract", "GET", detail+"/revisions/0/contract", "zapiv", "", nil), 422, "VALIDATION_FAILED")
+	want(request(0, "getApiDefinitionContract", "GET", detail+"/revisions/3/contract", "", "", nil), 401, "UNAUTHENTICATED")
+	want(request(0, "getApiDefinitionContract", "GET", detail+"/revisions/3/contract", "zapig", "", nil), 404, "NOT_FOUND")
+	want(request(0, "getApiDefinitionContract", "GET", detail+"/revisions/3/contract", "zapif", "", nil), 404, "NOT_FOUND")
+	if scalar("SELECT metadata_version FROM api_definitions WHERE id=$1", id) != beforeRead {
+		t.Fatal("contract read rotated the definition ETag")
+	}
+	if n := scalar("SELECT count(*)::text FROM outbox_events WHERE payload->>'operation'='api-definition-revision-contract'"); n != "0" {
+		t.Fatal("contract read emitted a Core Event")
+	}
 	want(request(0, "listApiDefinitionRevisions", "GET", detail+"/revisions?limit=1", "zapiv", "", nil), 200, "")
 	revPage := request(0, "listApiDefinitionRevisions", "GET", detail+"/revisions?limit=1", "zapiv", "", nil)
 	if revPage.body["items"].([]any)[0].(map[string]any)["document"] != nil {
@@ -211,6 +309,8 @@ func TestApiDefinitionIntegration(t *testing.T) {
 	want(request(0, "archiveApiDefinition", "POST", detail+"/archive", "zapie", "", archiveKey), 200, "")
 	want(request(0, "updateApiDefinition", "PATCH", detail, "zapie", jsonOf(map[string]any{"name": "After Archive"}), map[string]string{"If-Match": current.etag}), 409, "ARCHIVED")
 	want(request(0, "getApiDefinition", "GET", detail, "zapiv", "", nil), 200, "")
+	// Archived definitions keep the read-only contract available.
+	want(request(0, "getApiDefinitionContract", "GET", detail+"/revisions/3/contract", "zapiv", "", nil), 200, "")
 	// Archived Project freezes writes but keeps reads available.
 	frozen := request(0, "createApiDefinition", "POST", "/projects/zapip2/api-definitions", "zapia", createInput("frozen-api"), key())
 	want(frozen, 201, "")

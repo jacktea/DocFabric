@@ -54,8 +54,16 @@ import {
   useCoreConnection,
 } from "../common/CoreConnection.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
+import { ApiContractReader } from "./ApiContractReader.tsx";
 
-const TAB_KEYS = ["overview", "revisions", "settings"] as const;
+const TAB_KEYS = [
+  "overview",
+  "revisions",
+  "interfaces",
+  "models",
+  "security",
+  "settings",
+] as const;
 type DetailTab = (typeof TAB_KEYS)[number];
 
 interface ApiDefinitionDetailViewProps {
@@ -70,8 +78,9 @@ interface ApiDefinitionDetailViewProps {
 
 /**
  * P6-T003 API 定义概览 / 修订 / 设置（原型 33fdcd0a6b354a5a99cd40169e3b8a08、
- * af237d437d9c4e8eab235e17cafc5371、cf08eb88ee664609b5e4f7f599868ea5）。
- * 不读取 Publication、运行指标或接口规范化模型；这些分别属于 P6-T005 与 P6-T004。
+ * af237d437d9c4e8eab235e17cafc5371、cf08eb88ee664609b5e4f7f599868ea5）
+ * 与 P6-T004 只读契约阅读（接口 / 数据模型 / 安全方案）。
+ * 不读取 Publication 或运行指标；这些属于 P6-T005。
  */
 export function ApiDefinitionDetailView({
   currentProject,
@@ -109,8 +118,8 @@ export function ApiDefinitionDetailView({
   }, [demoMode, demoRole, connection]);
 
   const [tab, setTab] = useState<DetailTab>(
-    initialTab === "revisions" || initialTab === "settings"
-      ? initialTab
+    TAB_KEYS.includes(initialTab as DetailTab)
+      ? (initialTab as DetailTab)
       : "overview",
   );
   const [definition, setDefinition] =
@@ -352,10 +361,10 @@ export function ApiDefinitionDetailView({
                 `修订记录 ${definitionValue.revisionCount}`,
                 undefined,
               ],
+              ["interfaces", "接口", undefined],
+              ["models", "数据模型", undefined],
+              ["security", "安全方案", undefined],
               ["settings", "设置", undefined],
-              ["interfaces", "接口", "P6-T004"],
-              ["models", "数据模型", "P6-T004"],
-              ["security", "安全方案", "P6-T004"],
             ] as const
           ).map(([key, label, pending]) => {
             const active = tab === key;
@@ -375,11 +384,6 @@ export function ApiDefinitionDetailView({
                 onClick={() => setTab(key as DetailTab)}
               >
                 {label}
-                {pending && (
-                  <span className="ml-1 text-[9px] text-slate-400">
-                    {pending}
-                  </span>
-                )}
               </button>
             );
           })}
@@ -411,6 +415,20 @@ export function ApiDefinitionDetailView({
               writable={writable}
               refreshToken={refreshToken}
               onImportRequested={() => setImportOpen(true)}
+            />
+          )}
+          {(tab === "interfaces" || tab === "models" || tab === "security") && (
+            <ApiContractReader
+              service={service}
+              apiDefinitionId={apiDefinitionId}
+              tab={
+                tab === "interfaces"
+                  ? "operations"
+                  : tab === "models"
+                    ? "schemas"
+                    : "security"
+              }
+              latestRevision={definitionValue.latestRevision?.revision ?? null}
             />
           )}
           {tab === "settings" && (
@@ -622,8 +640,8 @@ function OverviewTab({
                     </div>
                     <p className="text-[10px] text-slate-400">
                       差异来自存储的
-                      RevisionSummary，不重新解析文档；端点级与破坏性 变更需要
-                      P6-T004 的规范化模型。
+                      RevisionSummary，不重新解析文档；端点级差异与
+                      破坏性判定不在本页计算，请到「接口」页查看只读规范化快照。
                     </p>
                   </>
                 ) : (
@@ -641,9 +659,8 @@ function OverviewTab({
                 接口分组与代表性端点
               </h2>
               <p className="text-[11px] text-slate-500 mt-1">
-                接口、数据模型与安全方案的规范化阅读由 P6-T004
-                交付；本页不重新解析
-                原始文档，避免与冻结的存储统计产生第二套计数。
+                接口、数据模型与安全方案的只读规范化阅读见「接口」「数据模型」「安全方案」页；
+                本页不重新解析原始文档，避免与冻结的存储统计产生第二套计数。
               </p>
             </section>
           </div>

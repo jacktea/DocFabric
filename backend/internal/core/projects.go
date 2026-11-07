@@ -261,9 +261,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.listPublications(id, query)
 	case "publication-get":
 		response, err = s.getPublication(id, request.(string))
-	case "api-definition-list", "api-definition-create", "api-definition-get", "api-definition-update", "api-definition-archive", "api-definition-revision-list", "api-definition-revision-get", "api-definition-revision-preflight", "api-definition-revision-import":
+	case "api-definition-list", "api-definition-create", "api-definition-get", "api-definition-update", "api-definition-archive", "api-definition-revision-list", "api-definition-revision-get", "api-definition-revision-contract", "api-definition-revision-preflight", "api-definition-revision-import":
 		target := 0
-		if operation == "api-definition-revision-get" {
+		if operation == "api-definition-revision-get" || operation == "api-definition-revision-contract" {
 			target = request.(int)
 		}
 		response, err = s.apiDefinitionOperation(id, query, operation, target)

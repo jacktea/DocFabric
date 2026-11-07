@@ -1,5 +1,7 @@
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
+import type { ApiDefinitionContract } from "./apiContractTypes.ts";
+import { fixtureApiContract } from "./apiContractFixture.ts";
 
 /**
  * P6-T003: API Definition 管理、概览、修订与设置/导入的服务层。
@@ -69,6 +71,10 @@ export interface ApiDefinitionService {
     apiDefinitionId: string,
     revision: number,
   ): Promise<CoreApiDefinitionRevision>;
+  getApiDefinitionContract(
+    apiDefinitionId: string,
+    revision: number,
+  ): Promise<ApiDefinitionContract>;
   preflightApiDefinitionRevision(
     apiDefinitionId: string,
     document: string,
@@ -308,6 +314,16 @@ export class HttpApiDefinitionService implements ApiDefinitionService {
   ): Promise<CoreApiDefinitionRevision> {
     const { data } = await this.request<CoreApiDefinitionRevision>(
       `/api-definitions/${apiDefinitionId}/revisions/${revision}`,
+    );
+    return data;
+  }
+
+  async getApiDefinitionContract(
+    apiDefinitionId: string,
+    revision: number,
+  ): Promise<ApiDefinitionContract> {
+    const { data } = await this.request<ApiDefinitionContract>(
+      `/api-definitions/${apiDefinitionId}/revisions/${revision}/contract`,
     );
     return data;
   }
@@ -952,6 +968,148 @@ paths:
           description: OK
 `;
 
+const DOC_CONTRACT = `openapi: 3.1.0
+info:
+  title: AirPLM Public API
+  version: 2.1.0
+  description: 对外公开的宠物与管理接口。
+servers:
+  - url: https://api.airplm.example.com/v1
+    description: 演示环境
+tags:
+  - name: pets
+    description: 宠物资源接口。
+  - name: admin
+security:
+  - bearerAuth: []
+  - oauth2:
+      - read
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      tags: [pets]
+      summary: 列出宠物
+      description: 支持按名称过滤。
+      parameters:
+        - name: limit
+          in: query
+          description: 可选；OpenAPI 3.1 可空整数。
+          schema:
+            type: [integer, "null"]
+            format: int32
+      responses:
+        "200":
+          description: 宠物列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pet"
+    post:
+      operationId: createPet
+      tags: [pets, admin]
+      summary: 创建宠物
+      deprecated: true
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Pet"
+      responses:
+        "201":
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pet"
+  /admin:
+    get:
+      operationId: adminInfo
+      summary: 管理信息
+      responses:
+        "200":
+          description: OK
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 标准 Bearer 令牌。
+    oauth2:
+      type: oauth2
+      description: 授权码流程。
+      flows:
+        authorizationCode:
+          authorizationUrl: https://auth.example.com/authorize
+          tokenUrl: https://auth.example.com/token
+          scopes:
+            read: 读取宠物
+            write: 写入宠物
+  schemas:
+    Pet:
+      type: object
+      description: 宠物实体。
+      required: [id]
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        name:
+          type: [string, "null"]
+          maxLength: 120
+          description: 显示名称。
+          enum: [dog, cat]
+        owner:
+          $ref: "#/components/schemas/Owner"
+    Owner:
+      type: object
+      description: 归属人；与 Pet 形成循环引用。
+      properties:
+        pet:
+          $ref: "#/components/schemas/Pet"
+    AuditEvent:
+      type: object
+      deprecated: true
+      description: 已弃用的审计事件。
+      properties:
+        kind:
+          type: [string, "null"]
+          deprecated: true
+          description: 旧字段。
+`;
+
+const DOC_CONTRACT_LEGACY = `openapi: 3.1.0
+info:
+  title: AirPLM Public API
+  version: 2.0.0
+tags:
+  - name: legacy
+paths:
+  /legacy/export:
+    get:
+      operationId: legacyExport
+      tags: [legacy]
+      summary: 旧版导出
+      deprecated: true
+      responses:
+        "200":
+          description: OK
+components:
+  schemas:
+    ExportJob:
+      type: object
+      description: 导出任务。
+      properties:
+        result:
+          $ref: "#/components/schemas/Missing"
+`;
+
 const FIXTURE_TIMESTAMP = "2026-11-01T08:00:00Z";
 
 function fixtureRevision(
@@ -1118,6 +1276,43 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
           { operations: 3, tags: 3, schemas: 3 },
           validation("valid", []),
           "2026-11-01T08:00:00Z",
+        ),
+      ],
+    );
+    this.addDefinition(
+      "api-airplm-contract",
+      "airplm-public-api",
+      "AirPLM Public API",
+      "P6-T004 只读契约阅读的演示定义：接口、数据模型与安全方案。",
+      ["version-airplm-v30"],
+      "active",
+      [
+        fixtureRevision(
+          "api-airplm-contract",
+          1,
+          "2.0.0",
+          "3.1.0",
+          DOC_CONTRACT_LEGACY,
+          { operations: 1, tags: 1, schemas: 1 },
+          validation("invalid", [
+            {
+              severity: "error",
+              path: "/components/schemas/ExportJob/properties/result",
+              message: "存在未解析引用，修订不可导入；仍可查看只读契约。",
+              blocking: true,
+            },
+          ]),
+          "2026-10-28T08:00:00Z",
+        ),
+        fixtureRevision(
+          "api-airplm-contract",
+          2,
+          "2.1.0",
+          "3.1.0",
+          DOC_CONTRACT,
+          { operations: 3, tags: 2, schemas: 3 },
+          validation("valid", []),
+          "2026-11-05T08:00:00Z",
         ),
       ],
     );
@@ -1450,6 +1645,19 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
     if (!found)
       throw apiDefinitionHttpError(404, { code: "NOT_FOUND" }, "revision");
     return structuredClone(found);
+  }
+
+  async getApiDefinitionContract(
+    apiDefinitionId: string,
+    revision: number,
+  ): Promise<ApiDefinitionContract> {
+    this.guardRead();
+    const found = this.entry(apiDefinitionId).revisions.find(
+      (r) => r.revision === revision,
+    );
+    if (!found)
+      throw apiDefinitionHttpError(404, { code: "NOT_FOUND" }, "revision");
+    return structuredClone(fixtureApiContract(found));
   }
 
   async preflightApiDefinitionRevision(
