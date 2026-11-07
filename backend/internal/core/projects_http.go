@@ -30,8 +30,18 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		return fallback
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+
+		// All FAQ paths share the existing authenticated transport and transaction boundary.
 		path := strings.TrimPrefix(r.URL.Path, "/api/v1")
 		segment := strings.Split(strings.Trim(path, "/"), "/")
+
+		faqProject := len(segment) == 3 && segment[0] == "projects" && segment[2] == "faqs" && (r.Method == "GET" || r.Method == "POST")
+		faqSingle := len(segment) == 2 && segment[0] == "faqs" && r.Method == "GET"
+		faqLocale := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "locales" && r.Method == "POST"
+		faqDraft := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "draft" && (r.Method == "GET" || r.Method == "PUT")
+		faqRevisions := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "revisions" && (r.Method == "GET" || r.Method == "POST")
+		faqEditorial := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "editorial" && (r.Method == "GET" || r.Method == "POST")
+		faqRoute := faqProject || faqSingle || faqLocale || faqDraft || faqRevisions || faqEditorial
 		history := len(segment) == 3 && segment[0] == "sites" && segment[2] == "history" && r.Method == "GET"
 		rollback := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "rollback" && (r.Method == "GET" || r.Method == "POST")
 		activation := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "activation" && (r.Method == "GET" || r.Method == "POST")
@@ -88,7 +98,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
 		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
-		if !(history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
+		if !(faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
@@ -255,6 +265,37 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			}
 			var response *projectResponse
 			response, err = a.projectOperation(ctx, op, segment[1], extra)
+			if err == nil {
+				err = response.write(w)
+			}
+		case faqRoute:
+			op := "faq-get"
+			switch {
+			case faqProject:
+				op = "faq-list"
+				if r.Method == "POST" {
+					op = "faq-create"
+				}
+			case faqLocale:
+				op = "faq-locale-create"
+			case faqDraft:
+				op = "faq-draft-get"
+				if r.Method == "PUT" {
+					op = "faq-draft-save"
+				}
+			case faqRevisions:
+				op = "faq-revision-list"
+				if r.Method == "POST" {
+					op = "faq-revision-create"
+				}
+			case faqEditorial:
+				op = "faq-editorial-get"
+				if r.Method == "POST" {
+					op = "faq-editorial-action"
+				}
+			}
+			var response *projectResponse
+			response, err = a.projectOperation(ctx, op, segment[1], nil)
 			if err == nil {
 				err = response.write(w)
 			}

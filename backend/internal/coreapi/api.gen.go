@@ -681,6 +681,150 @@ func (e EditorialProblemType) Valid() bool {
 	}
 }
 
+// Defines values for FaqConflictCode.
+const (
+	FaqConflictCodeFAQCONFLICT FaqConflictCode = "FAQ_CONFLICT"
+)
+
+// Valid indicates whether the value is a known member of the FaqConflictCode enum.
+func (e FaqConflictCode) Valid() bool {
+	switch e {
+	case FaqConflictCodeFAQCONFLICT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FaqConflictStatus.
+const (
+	FaqConflictStatusN409 FaqConflictStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the FaqConflictStatus enum.
+func (e FaqConflictStatus) Valid() bool {
+	switch e {
+	case FaqConflictStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FaqConflictTitle.
+const (
+	FaqConflictTitleFAQChanged FaqConflictTitle = "FAQ changed"
+)
+
+// Valid indicates whether the value is a known member of the FaqConflictTitle enum.
+func (e FaqConflictTitle) Valid() bool {
+	switch e {
+	case FaqConflictTitleFAQChanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FaqConflictType.
+const (
+	FaqConflictTypeUrnDocfabricProblemFaqConflict FaqConflictType = "urn:docfabric:problem:faq-conflict"
+)
+
+// Valid indicates whether the value is a known member of the FaqConflictType enum.
+func (e FaqConflictType) Valid() bool {
+	switch e {
+	case FaqConflictTypeUrnDocfabricProblemFaqConflict:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FaqEditorialEditorialState.
+const (
+	FaqEditorialEditorialStateApproved FaqEditorialEditorialState = "approved"
+	FaqEditorialEditorialStateArchived FaqEditorialEditorialState = "archived"
+	FaqEditorialEditorialStateDraft    FaqEditorialEditorialState = "draft"
+	FaqEditorialEditorialStateInReview FaqEditorialEditorialState = "in_review"
+)
+
+// Valid indicates whether the value is a known member of the FaqEditorialEditorialState enum.
+func (e FaqEditorialEditorialState) Valid() bool {
+	switch e {
+	case FaqEditorialEditorialStateApproved:
+		return true
+	case FaqEditorialEditorialStateArchived:
+		return true
+	case FaqEditorialEditorialStateDraft:
+		return true
+	case FaqEditorialEditorialStateInReview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FaqPreconditionCode.
+const (
+	FaqPreconditionCodeFAQCONFLICT FaqPreconditionCode = "FAQ_CONFLICT"
+)
+
+// Valid indicates whether the value is a known member of the FaqPreconditionCode enum.
+func (e FaqPreconditionCode) Valid() bool {
+	switch e {
+	case FaqPreconditionCodeFAQCONFLICT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FaqPreconditionStatus.
+const (
+	FaqPreconditionStatusN412 FaqPreconditionStatus = 412
+)
+
+// Valid indicates whether the value is a known member of the FaqPreconditionStatus enum.
+func (e FaqPreconditionStatus) Valid() bool {
+	switch e {
+	case FaqPreconditionStatusN412:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FaqPreconditionTitle.
+const (
+	FaqPreconditionTitleFAQChanged FaqPreconditionTitle = "FAQ changed"
+)
+
+// Valid indicates whether the value is a known member of the FaqPreconditionTitle enum.
+func (e FaqPreconditionTitle) Valid() bool {
+	switch e {
+	case FaqPreconditionTitleFAQChanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FaqPreconditionType.
+const (
+	FaqPreconditionTypeUrnDocfabricProblemFaqConflict FaqPreconditionType = "urn:docfabric:problem:faq-conflict"
+)
+
+// Valid indicates whether the value is a known member of the FaqPreconditionType enum.
+func (e FaqPreconditionType) Valid() bool {
+	switch e {
+	case FaqPreconditionTypeUrnDocfabricProblemFaqConflict:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ForbiddenProblemCode.
 const (
 	FORBIDDEN ForbiddenProblemCode = "FORBIDDEN"
@@ -2773,6 +2917,38 @@ type CreateDocument struct {
 	Title       Name                          `json:"title"`
 }
 
+// CreateFaq defines model for CreateFaq.
+type CreateFaq struct {
+	// Answer Editor-independent document body. Closed nodes/attrs; references use IDs, not storage URLs. See README for semantic validation boundaries.
+	Answer KDoc `json:"answer"`
+
+	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
+	ApplicableProductVersionIds *ProductVersionIds `json:"applicableProductVersionIds,omitempty"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience Audience `json:"audience"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale   Locale `json:"locale"`
+	Question Name   `json:"question"`
+}
+
+// CreateFaqLocale defines model for CreateFaqLocale.
+type CreateFaqLocale struct {
+	// Answer Editor-independent document body. Closed nodes/attrs; references use IDs, not storage URLs. See README for semantic validation boundaries.
+	Answer KDoc `json:"answer"`
+
+	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
+	ApplicableProductVersionIds ProductVersionIds `json:"applicableProductVersionIds"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience Audience `json:"audience"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale   Locale `json:"locale"`
+	Question Name   `json:"question"`
+}
+
 // CreateProject defines model for CreateProject.
 type CreateProject struct {
 	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -3005,6 +3181,162 @@ type EditorialProblemTitle string
 
 // EditorialProblemType defines model for EditorialProblem.Type.
 type EditorialProblemType string
+
+// Faq defines model for Faq.
+type Faq struct {
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
+	Authorization AuthorizationContext `json:"authorization"`
+	FaqId         Id                   `json:"faqId"`
+	Locales       []Locale             `json:"locales"`
+	ProjectId     Id                   `json:"projectId"`
+}
+
+// FaqConflict defines model for FaqConflict.
+type FaqConflict struct {
+	Code     FaqConflictCode    `json:"code"`
+	Conflict FaqConflictContext `json:"conflict"`
+	Status   FaqConflictStatus  `json:"status"`
+	Title    FaqConflictTitle   `json:"title"`
+	TraceId  Id                 `json:"traceId"`
+	Type     FaqConflictType    `json:"type"`
+}
+
+// FaqConflictCode defines model for FaqConflict.Code.
+type FaqConflictCode string
+
+// FaqConflictStatus defines model for FaqConflict.Status.
+type FaqConflictStatus int
+
+// FaqConflictTitle defines model for FaqConflict.Title.
+type FaqConflictTitle string
+
+// FaqConflictType defines model for FaqConflict.Type.
+type FaqConflictType string
+
+// FaqConflictContext defines model for FaqConflictContext.
+type FaqConflictContext struct {
+	ApprovedBase nullable.Nullable[FaqRevision] `json:"approvedBase"`
+	Comparable   bool                           `json:"comparable"`
+
+	// ExpectedApprovedRevision Exact revision for this Document/Locale, or null when none
+	ExpectedApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedRevision"`
+	FaqId                    Id                                        `json:"faqId"`
+	LatestETag               StrongETag                                `json:"latestETag"`
+
+	// LatestWorkingCopy Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this FAQ/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy.
+	LatestWorkingCopy FaqWorkingCopy `json:"latestWorkingCopy"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale Locale `json:"locale"`
+}
+
+// FaqEditorial defines model for FaqEditorial.
+type FaqEditorial struct {
+	// ApprovedRevision Exact revision for this Document/Locale, or null when none
+	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
+	Decisions        []EditorialDecision                       `json:"decisions"`
+	EditorialState   FaqEditorialEditorialState                `json:"editorialState"`
+	FaqId            Id                                        `json:"faqId"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale Locale `json:"locale"`
+
+	// ReviewRevision Exact revision for this Document/Locale, or null when none
+	ReviewRevision nullable.Nullable[NullableRevisionNumber] `json:"reviewRevision"`
+}
+
+// FaqEditorialEditorialState defines model for FaqEditorial.EditorialState.
+type FaqEditorialEditorialState string
+
+// FaqList defines model for FaqList.
+type FaqList struct {
+	Items      []Faq                          `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+}
+
+// FaqPrecondition defines model for FaqPrecondition.
+type FaqPrecondition struct {
+	Code     FaqPreconditionCode   `json:"code"`
+	Conflict FaqConflictContext    `json:"conflict"`
+	Status   FaqPreconditionStatus `json:"status"`
+	Title    FaqPreconditionTitle  `json:"title"`
+	TraceId  Id                    `json:"traceId"`
+	Type     FaqPreconditionType   `json:"type"`
+}
+
+// FaqPreconditionCode defines model for FaqPrecondition.Code.
+type FaqPreconditionCode string
+
+// FaqPreconditionStatus defines model for FaqPrecondition.Status.
+type FaqPreconditionStatus int
+
+// FaqPreconditionTitle defines model for FaqPrecondition.Title.
+type FaqPreconditionTitle string
+
+// FaqPreconditionType defines model for FaqPrecondition.Type.
+type FaqPreconditionType string
+
+// FaqRevision Immutable content snapshot at faqId/locale/revision. Review and approval decisions bind this exact tuple separately. Neither current WorkingCopy nor Site Active pointer can replace it. Body, metadata, applicable versions and fixed Snippet revisions remain immutable.
+type FaqRevision struct {
+	// Answer Editor-independent document body. Closed nodes/attrs; references use IDs, not storage URLs. See README for semantic validation boundaries.
+	Answer KDoc `json:"answer"`
+
+	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
+	ApplicableProductVersionIds ProductVersionIds `json:"applicableProductVersionIds"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience Audience `json:"audience"`
+	FaqId    Id       `json:"faqId"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale                   Locale         `json:"locale"`
+	Question                 Name           `json:"question"`
+	Revision                 RevisionNumber `json:"revision"`
+	SourceWorkingCopyVersion VersionToken   `json:"sourceWorkingCopyVersion"`
+}
+
+// FaqRevisionList defines model for FaqRevisionList.
+type FaqRevisionList struct {
+	Items      []FaqRevision                  `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+}
+
+// FaqSaveWorkingCopy Full content replacement for the path FAQ and query Locale. Client retains its unsaved input, faqId/locale and approved basis on any failure. Expected approval basis identifies comparison context and is never a substitute for the independently checked WorkingCopy version. If-Match replaces the former expectedWorkingCopyVersion body field.
+type FaqSaveWorkingCopy struct {
+	// Answer Editor-independent document body. Closed nodes/attrs; references use IDs, not storage URLs. See README for semantic validation boundaries.
+	Answer KDoc `json:"answer"`
+
+	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
+	ApplicableProductVersionIds ProductVersionIds `json:"applicableProductVersionIds"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience Audience `json:"audience"`
+
+	// ExpectedApprovedRevision Exact revision for this Document/Locale, or null when none
+	ExpectedApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedRevision"`
+	Question                 Name                                      `json:"question"`
+}
+
+// FaqWorkingCopy Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this FAQ/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy.
+type FaqWorkingCopy struct {
+	// Answer Editor-independent document body. Closed nodes/attrs; references use IDs, not storage URLs. See README for semantic validation boundaries.
+	Answer KDoc `json:"answer"`
+
+	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
+	ApplicableProductVersionIds ProductVersionIds `json:"applicableProductVersionIds"`
+
+	// ApprovedRevision Exact revision for this Document/Locale, or null when none
+	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience Audience `json:"audience"`
+	FaqId    Id       `json:"faqId"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale             Locale       `json:"locale"`
+	Question           Name         `json:"question"`
+	WorkingCopyVersion VersionToken `json:"workingCopyVersion"`
+}
 
 // ForbiddenProblem defines model for ForbiddenProblem.
 type ForbiddenProblem struct {
@@ -5109,6 +5441,95 @@ type CreateRevisionParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// GetFaqWorkingCopyParams defines parameters for GetFaqWorkingCopy.
+type GetFaqWorkingCopyParams struct {
+	// Locale Exact Locale variant; never silently fall back to a different variant
+	Locale Locale `form:"locale" json:"locale"`
+}
+
+// SaveFaqWorkingCopyParams defines parameters for SaveFaqWorkingCopy.
+type SaveFaqWorkingCopyParams struct {
+	// Locale Exact Locale variant; never silently fall back to a different variant
+	Locale Locale `form:"locale" json:"locale"`
+
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody defines parameters for SaveFaqWorkingCopy.
+type SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody defines parameters for SaveFaqWorkingCopy.
+type SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// GetFaqEditorialParams defines parameters for GetFaqEditorial.
+type GetFaqEditorialParams struct {
+	// Locale Exact Locale variant; never silently fall back to a different variant
+	Locale Locale `form:"locale" json:"locale"`
+}
+
+// ApplyFaqEditorialActionParams defines parameters for ApplyFaqEditorialAction.
+type ApplyFaqEditorialActionParams struct {
+	// Locale Exact Locale variant; never silently fall back to a different variant
+	Locale Locale `form:"locale" json:"locale"`
+
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody defines parameters for ApplyFaqEditorialAction.
+type ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody defines parameters for ApplyFaqEditorialAction.
+type ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// CreateFaqLocaleParams defines parameters for CreateFaqLocale.
+type CreateFaqLocaleParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateFaqLocale409ApplicationProblemPlusJSONResponseBody defines parameters for CreateFaqLocale.
+type CreateFaqLocale409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// ListFaqRevisionsParams defines parameters for ListFaqRevisions.
+type ListFaqRevisionsParams struct {
+	// Locale Exact Locale variant; never silently fall back to a different variant
+	Locale Locale `form:"locale" json:"locale"`
+	Limit  *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor   *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Revision *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
+}
+
+// CreateFaqRevisionParams defines parameters for CreateFaqRevision.
+type CreateFaqRevisionParams struct {
+	// Locale Exact Locale variant; never silently fall back to a different variant
+	Locale Locale `form:"locale" json:"locale"`
+
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateFaqRevision409ApplicationProblemPlusJSONResponseBody defines parameters for CreateFaqRevision.
+type CreateFaqRevision409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
 // ListProjectsParams defines parameters for ListProjects.
 type ListProjectsParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
@@ -5159,6 +5580,25 @@ type ListProjectDocumentsParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListFaqsParams defines parameters for ListFaqs.
+type ListFaqsParams struct {
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// CreateFaqParams defines parameters for CreateFaq.
+type CreateFaqParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateFaq409ApplicationProblemPlusJSONResponseBody defines parameters for CreateFaq.
+type CreateFaq409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
 }
 
 // GetPermissionsParams defines parameters for GetPermissions.
@@ -5555,6 +5995,18 @@ type ApplyEditorialActionJSONRequestBody = EditorialAction
 // CreateRevisionJSONRequestBody defines body for CreateRevision for application/json ContentType.
 type CreateRevisionJSONRequestBody = CreateRevision
 
+// SaveFaqWorkingCopyJSONRequestBody defines body for SaveFaqWorkingCopy for application/json ContentType.
+type SaveFaqWorkingCopyJSONRequestBody = FaqSaveWorkingCopy
+
+// ApplyFaqEditorialActionJSONRequestBody defines body for ApplyFaqEditorialAction for application/json ContentType.
+type ApplyFaqEditorialActionJSONRequestBody = EditorialAction
+
+// CreateFaqLocaleJSONRequestBody defines body for CreateFaqLocale for application/json ContentType.
+type CreateFaqLocaleJSONRequestBody = CreateFaqLocale
+
+// CreateFaqRevisionJSONRequestBody defines body for CreateFaqRevision for application/json ContentType.
+type CreateFaqRevisionJSONRequestBody = CreateRevision
+
 // CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
 type CreateProjectJSONRequestBody = CreateProject
 
@@ -5563,6 +6015,9 @@ type UpdateProjectJSONRequestBody = UpdateProject
 
 // CreateAssetJSONRequestBody defines body for CreateAsset for application/json ContentType.
 type CreateAssetJSONRequestBody = CreateAsset
+
+// CreateFaqJSONRequestBody defines body for CreateFaq for application/json ContentType.
+type CreateFaqJSONRequestBody = CreateFaq
 
 // UpdatePermissionsJSONRequestBody defines body for UpdatePermissions for application/json ContentType.
 type UpdatePermissionsJSONRequestBody = PermissionUpdate
@@ -7221,6 +7676,882 @@ func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) Unmarsha
 	return err
 }
 
+// AsFaqConflict returns the union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody as a FaqConflict
+func (t SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) AsFaqConflict() (FaqConflict, error) {
+	var body FaqConflict
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFaqConflict overwrites any union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody as the provided FaqConflict
+func (t *SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) FromFaqConflict(v FaqConflict) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFaqConflict performs a merge with any union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody, using the provided FaqConflict
+func (t *SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) MergeFaqConflict(v FaqConflict) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEditorialProblem returns the union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody as a EditorialProblem
+func (t SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) AsEditorialProblem() (EditorialProblem, error) {
+	var body EditorialProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEditorialProblem overwrites any union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody as the provided EditorialProblem
+func (t *SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) FromEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEditorialProblem performs a merge with any union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody, using the provided EditorialProblem
+func (t *SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) MergeEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIdempotencyProblem returns the union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody as a IdempotencyProblem
+func (t SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) AsIdempotencyProblem() (IdempotencyProblem, error) {
+	var body IdempotencyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIdempotencyProblem overwrites any union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody as the provided IdempotencyProblem
+func (t *SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) FromIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIdempotencyProblem performs a merge with any union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody, using the provided IdempotencyProblem
+func (t *SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) MergeIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsResourcePreconditionProblem returns the union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody as a ResourcePreconditionProblem
+func (t SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) AsResourcePreconditionProblem() (ResourcePreconditionProblem, error) {
+	var body ResourcePreconditionProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromResourcePreconditionProblem overwrites any union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody as the provided ResourcePreconditionProblem
+func (t *SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) FromResourcePreconditionProblem(v ResourcePreconditionProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeResourcePreconditionProblem performs a merge with any union data inside the SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody, using the provided ResourcePreconditionProblem
+func (t *SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) MergeResourcePreconditionProblem(v ResourcePreconditionProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsFaqPrecondition returns the union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody as a FaqPrecondition
+func (t SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) AsFaqPrecondition() (FaqPrecondition, error) {
+	var body FaqPrecondition
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFaqPrecondition overwrites any union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody as the provided FaqPrecondition
+func (t *SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) FromFaqPrecondition(v FaqPrecondition) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFaqPrecondition performs a merge with any union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody, using the provided FaqPrecondition
+func (t *SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) MergeFaqPrecondition(v FaqPrecondition) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEditorialProblem returns the union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody as a EditorialProblem
+func (t SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) AsEditorialProblem() (EditorialProblem, error) {
+	var body EditorialProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEditorialProblem overwrites any union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody as the provided EditorialProblem
+func (t *SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) FromEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEditorialProblem performs a merge with any union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody, using the provided EditorialProblem
+func (t *SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) MergeEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIdempotencyProblem returns the union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody as a IdempotencyProblem
+func (t SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) AsIdempotencyProblem() (IdempotencyProblem, error) {
+	var body IdempotencyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIdempotencyProblem overwrites any union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody as the provided IdempotencyProblem
+func (t *SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) FromIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIdempotencyProblem performs a merge with any union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody, using the provided IdempotencyProblem
+func (t *SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) MergeIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsResourcePreconditionProblem returns the union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody as a ResourcePreconditionProblem
+func (t SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) AsResourcePreconditionProblem() (ResourcePreconditionProblem, error) {
+	var body ResourcePreconditionProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromResourcePreconditionProblem overwrites any union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody as the provided ResourcePreconditionProblem
+func (t *SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) FromResourcePreconditionProblem(v ResourcePreconditionProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeResourcePreconditionProblem performs a merge with any union data inside the SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody, using the provided ResourcePreconditionProblem
+func (t *SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) MergeResourcePreconditionProblem(v ResourcePreconditionProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsEditorialProblem returns the union data inside the ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody as a EditorialProblem
+func (t ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody) AsEditorialProblem() (EditorialProblem, error) {
+	var body EditorialProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEditorialProblem overwrites any union data inside the ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody as the provided EditorialProblem
+func (t *ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody) FromEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEditorialProblem performs a merge with any union data inside the ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody, using the provided EditorialProblem
+func (t *ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody) MergeEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIdempotencyProblem returns the union data inside the ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody as a IdempotencyProblem
+func (t ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody) AsIdempotencyProblem() (IdempotencyProblem, error) {
+	var body IdempotencyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIdempotencyProblem overwrites any union data inside the ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody as the provided IdempotencyProblem
+func (t *ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody) FromIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIdempotencyProblem performs a merge with any union data inside the ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody, using the provided IdempotencyProblem
+func (t *ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody) MergeIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsResourcePreconditionProblem returns the union data inside the ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody as a ResourcePreconditionProblem
+func (t ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody) AsResourcePreconditionProblem() (ResourcePreconditionProblem, error) {
+	var body ResourcePreconditionProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromResourcePreconditionProblem overwrites any union data inside the ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody as the provided ResourcePreconditionProblem
+func (t *ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody) FromResourcePreconditionProblem(v ResourcePreconditionProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeResourcePreconditionProblem performs a merge with any union data inside the ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody, using the provided ResourcePreconditionProblem
+func (t *ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody) MergeResourcePreconditionProblem(v ResourcePreconditionProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsEditorialProblem returns the union data inside the ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody as a EditorialProblem
+func (t ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody) AsEditorialProblem() (EditorialProblem, error) {
+	var body EditorialProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEditorialProblem overwrites any union data inside the ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody as the provided EditorialProblem
+func (t *ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody) FromEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEditorialProblem performs a merge with any union data inside the ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody, using the provided EditorialProblem
+func (t *ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody) MergeEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIdempotencyProblem returns the union data inside the ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody as a IdempotencyProblem
+func (t ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody) AsIdempotencyProblem() (IdempotencyProblem, error) {
+	var body IdempotencyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIdempotencyProblem overwrites any union data inside the ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody as the provided IdempotencyProblem
+func (t *ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody) FromIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIdempotencyProblem performs a merge with any union data inside the ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody, using the provided IdempotencyProblem
+func (t *ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody) MergeIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsResourcePreconditionProblem returns the union data inside the ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody as a ResourcePreconditionProblem
+func (t ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody) AsResourcePreconditionProblem() (ResourcePreconditionProblem, error) {
+	var body ResourcePreconditionProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromResourcePreconditionProblem overwrites any union data inside the ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody as the provided ResourcePreconditionProblem
+func (t *ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody) FromResourcePreconditionProblem(v ResourcePreconditionProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeResourcePreconditionProblem performs a merge with any union data inside the ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody, using the provided ResourcePreconditionProblem
+func (t *ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody) MergeResourcePreconditionProblem(v ResourcePreconditionProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsEditorialProblem returns the union data inside the CreateFaqLocale409ApplicationProblemPlusJSONResponseBody as a EditorialProblem
+func (t CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) AsEditorialProblem() (EditorialProblem, error) {
+	var body EditorialProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEditorialProblem overwrites any union data inside the CreateFaqLocale409ApplicationProblemPlusJSONResponseBody as the provided EditorialProblem
+func (t *CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) FromEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEditorialProblem performs a merge with any union data inside the CreateFaqLocale409ApplicationProblemPlusJSONResponseBody, using the provided EditorialProblem
+func (t *CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) MergeEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIdempotencyProblem returns the union data inside the CreateFaqLocale409ApplicationProblemPlusJSONResponseBody as a IdempotencyProblem
+func (t CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) AsIdempotencyProblem() (IdempotencyProblem, error) {
+	var body IdempotencyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIdempotencyProblem overwrites any union data inside the CreateFaqLocale409ApplicationProblemPlusJSONResponseBody as the provided IdempotencyProblem
+func (t *CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) FromIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIdempotencyProblem performs a merge with any union data inside the CreateFaqLocale409ApplicationProblemPlusJSONResponseBody, using the provided IdempotencyProblem
+func (t *CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) MergeIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the CreateFaqLocale409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the CreateFaqLocale409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the CreateFaqLocale409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsResourcePreconditionProblem returns the union data inside the CreateFaqLocale409ApplicationProblemPlusJSONResponseBody as a ResourcePreconditionProblem
+func (t CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) AsResourcePreconditionProblem() (ResourcePreconditionProblem, error) {
+	var body ResourcePreconditionProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromResourcePreconditionProblem overwrites any union data inside the CreateFaqLocale409ApplicationProblemPlusJSONResponseBody as the provided ResourcePreconditionProblem
+func (t *CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) FromResourcePreconditionProblem(v ResourcePreconditionProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeResourcePreconditionProblem performs a merge with any union data inside the CreateFaqLocale409ApplicationProblemPlusJSONResponseBody, using the provided ResourcePreconditionProblem
+func (t *CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) MergeResourcePreconditionProblem(v ResourcePreconditionProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsFaqConflict returns the union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody as a FaqConflict
+func (t CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) AsFaqConflict() (FaqConflict, error) {
+	var body FaqConflict
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFaqConflict overwrites any union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody as the provided FaqConflict
+func (t *CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) FromFaqConflict(v FaqConflict) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFaqConflict performs a merge with any union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody, using the provided FaqConflict
+func (t *CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) MergeFaqConflict(v FaqConflict) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEditorialProblem returns the union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody as a EditorialProblem
+func (t CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) AsEditorialProblem() (EditorialProblem, error) {
+	var body EditorialProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEditorialProblem overwrites any union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody as the provided EditorialProblem
+func (t *CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) FromEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEditorialProblem performs a merge with any union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody, using the provided EditorialProblem
+func (t *CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) MergeEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIdempotencyProblem returns the union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody as a IdempotencyProblem
+func (t CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) AsIdempotencyProblem() (IdempotencyProblem, error) {
+	var body IdempotencyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIdempotencyProblem overwrites any union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody as the provided IdempotencyProblem
+func (t *CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) FromIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIdempotencyProblem performs a merge with any union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody, using the provided IdempotencyProblem
+func (t *CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) MergeIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsResourcePreconditionProblem returns the union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody as a ResourcePreconditionProblem
+func (t CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) AsResourcePreconditionProblem() (ResourcePreconditionProblem, error) {
+	var body ResourcePreconditionProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromResourcePreconditionProblem overwrites any union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody as the provided ResourcePreconditionProblem
+func (t *CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) FromResourcePreconditionProblem(v ResourcePreconditionProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeResourcePreconditionProblem performs a merge with any union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody, using the provided ResourcePreconditionProblem
+func (t *CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) MergeResourcePreconditionProblem(v ResourcePreconditionProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsEditorialProblem returns the union data inside the CreateFaq409ApplicationProblemPlusJSONResponseBody as a EditorialProblem
+func (t CreateFaq409ApplicationProblemPlusJSONResponseBody) AsEditorialProblem() (EditorialProblem, error) {
+	var body EditorialProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEditorialProblem overwrites any union data inside the CreateFaq409ApplicationProblemPlusJSONResponseBody as the provided EditorialProblem
+func (t *CreateFaq409ApplicationProblemPlusJSONResponseBody) FromEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEditorialProblem performs a merge with any union data inside the CreateFaq409ApplicationProblemPlusJSONResponseBody, using the provided EditorialProblem
+func (t *CreateFaq409ApplicationProblemPlusJSONResponseBody) MergeEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIdempotencyProblem returns the union data inside the CreateFaq409ApplicationProblemPlusJSONResponseBody as a IdempotencyProblem
+func (t CreateFaq409ApplicationProblemPlusJSONResponseBody) AsIdempotencyProblem() (IdempotencyProblem, error) {
+	var body IdempotencyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIdempotencyProblem overwrites any union data inside the CreateFaq409ApplicationProblemPlusJSONResponseBody as the provided IdempotencyProblem
+func (t *CreateFaq409ApplicationProblemPlusJSONResponseBody) FromIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIdempotencyProblem performs a merge with any union data inside the CreateFaq409ApplicationProblemPlusJSONResponseBody, using the provided IdempotencyProblem
+func (t *CreateFaq409ApplicationProblemPlusJSONResponseBody) MergeIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the CreateFaq409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t CreateFaq409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the CreateFaq409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *CreateFaq409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the CreateFaq409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *CreateFaq409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsResourcePreconditionProblem returns the union data inside the CreateFaq409ApplicationProblemPlusJSONResponseBody as a ResourcePreconditionProblem
+func (t CreateFaq409ApplicationProblemPlusJSONResponseBody) AsResourcePreconditionProblem() (ResourcePreconditionProblem, error) {
+	var body ResourcePreconditionProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromResourcePreconditionProblem overwrites any union data inside the CreateFaq409ApplicationProblemPlusJSONResponseBody as the provided ResourcePreconditionProblem
+func (t *CreateFaq409ApplicationProblemPlusJSONResponseBody) FromResourcePreconditionProblem(v ResourcePreconditionProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeResourcePreconditionProblem performs a merge with any union data inside the CreateFaq409ApplicationProblemPlusJSONResponseBody, using the provided ResourcePreconditionProblem
+func (t *CreateFaq409ApplicationProblemPlusJSONResponseBody) MergeResourcePreconditionProblem(v ResourcePreconditionProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t CreateFaq409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *CreateFaq409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the UpdatePermissions409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
 func (t UpdatePermissions409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -8099,6 +9430,30 @@ type ServerInterface interface {
 	// CreateRevision Freeze an exact saved WorkingCopy as an immutable Locale Revision
 	// (POST /documents/{documentId}/revisions)
 	CreateRevision(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateRevisionParams)
+	// GetFaq getFaq
+	// (GET /faqs/{faqId})
+	GetFaq(w http.ResponseWriter, r *http.Request, faqId Id)
+	// GetFaqWorkingCopy getFaqWorkingCopy
+	// (GET /faqs/{faqId}/draft)
+	GetFaqWorkingCopy(w http.ResponseWriter, r *http.Request, faqId Id, params GetFaqWorkingCopyParams)
+	// SaveFaqWorkingCopy saveFaqWorkingCopy
+	// (PUT /faqs/{faqId}/draft)
+	SaveFaqWorkingCopy(w http.ResponseWriter, r *http.Request, faqId Id, params SaveFaqWorkingCopyParams)
+	// GetFaqEditorial getFaqEditorial
+	// (GET /faqs/{faqId}/editorial)
+	GetFaqEditorial(w http.ResponseWriter, r *http.Request, faqId Id, params GetFaqEditorialParams)
+	// ApplyFaqEditorialAction applyFaqEditorialAction
+	// (POST /faqs/{faqId}/editorial)
+	ApplyFaqEditorialAction(w http.ResponseWriter, r *http.Request, faqId Id, params ApplyFaqEditorialActionParams)
+	// CreateFaqLocale createFaqLocale
+	// (POST /faqs/{faqId}/locales)
+	CreateFaqLocale(w http.ResponseWriter, r *http.Request, faqId Id, params CreateFaqLocaleParams)
+	// ListFaqRevisions listFaqRevisions
+	// (GET /faqs/{faqId}/revisions)
+	ListFaqRevisions(w http.ResponseWriter, r *http.Request, faqId Id, params ListFaqRevisionsParams)
+	// CreateFaqRevision createFaqRevision
+	// (POST /faqs/{faqId}/revisions)
+	CreateFaqRevision(w http.ResponseWriter, r *http.Request, faqId Id, params CreateFaqRevisionParams)
 	// ListProjects List visible Projects in an Organization
 	// (GET /projects)
 	ListProjects(w http.ResponseWriter, r *http.Request, params ListProjectsParams)
@@ -8123,6 +9478,12 @@ type ServerInterface interface {
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectDocumentsParams)
+	// ListFaqs listFaqs
+	// (GET /projects/{projectId}/faqs)
+	ListFaqs(w http.ResponseWriter, r *http.Request, projectId Id, params ListFaqsParams)
+	// CreateFaq createFaq
+	// (POST /projects/{projectId}/faqs)
+	CreateFaq(w http.ResponseWriter, r *http.Request, projectId Id, params CreateFaqParams)
 	// GetPermissions Explain the current principal's effective permissions
 	// (GET /projects/{projectId}/permissions)
 	GetPermissions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params GetPermissionsParams)
@@ -9143,6 +10504,475 @@ func (siw *ServerInterfaceWrapper) CreateRevision(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetFaq operation middleware
+func (siw *ServerInterfaceWrapper) GetFaq(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFaq(w, r, faqId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetFaqWorkingCopy operation middleware
+func (siw *ServerInterfaceWrapper) GetFaqWorkingCopy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetFaqWorkingCopyParams
+
+	// ------------- Required query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFaqWorkingCopy(w, r, faqId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveFaqWorkingCopy operation middleware
+func (siw *ServerInterfaceWrapper) SaveFaqWorkingCopy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SaveFaqWorkingCopyParams
+
+	// ------------- Required query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveFaqWorkingCopy(w, r, faqId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetFaqEditorial operation middleware
+func (siw *ServerInterfaceWrapper) GetFaqEditorial(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetFaqEditorialParams
+
+	// ------------- Required query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFaqEditorial(w, r, faqId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyFaqEditorialAction operation middleware
+func (siw *ServerInterfaceWrapper) ApplyFaqEditorialAction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ApplyFaqEditorialActionParams
+
+	// ------------- Required query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyFaqEditorialAction(w, r, faqId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateFaqLocale operation middleware
+func (siw *ServerInterfaceWrapper) CreateFaqLocale(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateFaqLocaleParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateFaqLocale(w, r, faqId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListFaqRevisions operation middleware
+func (siw *ServerInterfaceWrapper) ListFaqRevisions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListFaqRevisionsParams
+
+	// ------------- Required query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "revision" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "revision", r.URL.Query(), &params.Revision, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "revision"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revision", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFaqRevisions(w, r, faqId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateFaqRevision operation middleware
+func (siw *ServerInterfaceWrapper) CreateFaqRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateFaqRevisionParams
+
+	// ------------- Required query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateFaqRevision(w, r, faqId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListProjects operation middleware
 func (siw *ServerInterfaceWrapper) ListProjects(w http.ResponseWriter, r *http.Request) {
 
@@ -9562,6 +11392,115 @@ func (siw *ServerInterfaceWrapper) ListProjectDocuments(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListProjectDocuments(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListFaqs operation middleware
+func (siw *ServerInterfaceWrapper) ListFaqs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListFaqsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFaqs(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateFaq operation middleware
+func (siw *ServerInterfaceWrapper) CreateFaq(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateFaqParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateFaq(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13101,6 +15040,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/editorial", wrapper.ApplyEditorialAction)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.ListRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.CreateRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}", wrapper.GetFaq)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/draft", wrapper.GetFaqWorkingCopy)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/faqs/{faqId}/draft", wrapper.SaveFaqWorkingCopy)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/editorial", wrapper.GetFaqEditorial)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faqs/{faqId}/editorial", wrapper.ApplyFaqEditorialAction)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faqs/{faqId}/locales", wrapper.CreateFaqLocale)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/revisions", wrapper.ListFaqRevisions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faqs/{faqId}/revisions", wrapper.CreateFaqRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects", wrapper.ListProjects)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects", wrapper.CreateProject)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}", wrapper.GetProject)
@@ -13109,6 +15056,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets", wrapper.ListAssets)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets", wrapper.CreateAsset)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/documents", wrapper.ListProjectDocuments)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/faqs", wrapper.ListFaqs)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/faqs", wrapper.CreateFaq)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/permissions", wrapper.GetPermissions)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/permissions", wrapper.UpdatePermissions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/search", wrapper.SearchProject)
@@ -15540,6 +17489,1119 @@ func (response CreateRevision422ApplicationProblemPlusJSONResponse) VisitCreateR
 	return err
 }
 
+type GetFaqRequestObject struct {
+	FaqId Id `json:"faqId"`
+}
+
+type GetFaqResponseObject interface {
+	VisitGetFaqResponse(w http.ResponseWriter) error
+}
+
+type GetFaq200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetFaq200JSONResponse struct {
+	Body    Faq
+	Headers GetFaq200ResponseHeaders
+}
+
+func (response GetFaq200JSONResponse) VisitGetFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaq400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaq400ApplicationProblemPlusJSONResponse) VisitGetFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaq401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaq401ApplicationProblemPlusJSONResponse) VisitGetFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaq403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaq403ApplicationProblemPlusJSONResponse) VisitGetFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaq404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaq404ApplicationProblemPlusJSONResponse) VisitGetFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaq422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaq422ApplicationProblemPlusJSONResponse) VisitGetFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaqWorkingCopyRequestObject struct {
+	FaqId  Id `json:"faqId"`
+	Params GetFaqWorkingCopyParams
+}
+
+type GetFaqWorkingCopyResponseObject interface {
+	VisitGetFaqWorkingCopyResponse(w http.ResponseWriter) error
+}
+
+type GetFaqWorkingCopy200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetFaqWorkingCopy200JSONResponse struct {
+	Body    FaqWorkingCopy
+	Headers GetFaqWorkingCopy200ResponseHeaders
+}
+
+func (response GetFaqWorkingCopy200JSONResponse) VisitGetFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaqWorkingCopy400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaqWorkingCopy400ApplicationProblemPlusJSONResponse) VisitGetFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaqWorkingCopy401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaqWorkingCopy401ApplicationProblemPlusJSONResponse) VisitGetFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaqWorkingCopy403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaqWorkingCopy403ApplicationProblemPlusJSONResponse) VisitGetFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaqWorkingCopy404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaqWorkingCopy404ApplicationProblemPlusJSONResponse) VisitGetFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaqWorkingCopy422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaqWorkingCopy422ApplicationProblemPlusJSONResponse) VisitGetFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveFaqWorkingCopyRequestObject struct {
+	FaqId  Id `json:"faqId"`
+	Params SaveFaqWorkingCopyParams
+	Body   *SaveFaqWorkingCopyJSONRequestBody
+}
+
+type SaveFaqWorkingCopyResponseObject interface {
+	VisitSaveFaqWorkingCopyResponse(w http.ResponseWriter) error
+}
+
+type SaveFaqWorkingCopy200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type SaveFaqWorkingCopy200JSONResponse struct {
+	Body    FaqWorkingCopy
+	Headers SaveFaqWorkingCopy200ResponseHeaders
+}
+
+func (response SaveFaqWorkingCopy200JSONResponse) VisitSaveFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveFaqWorkingCopy400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SaveFaqWorkingCopy400ApplicationProblemPlusJSONResponse) VisitSaveFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveFaqWorkingCopy401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response SaveFaqWorkingCopy401ApplicationProblemPlusJSONResponse) VisitSaveFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveFaqWorkingCopy403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SaveFaqWorkingCopy403ApplicationProblemPlusJSONResponse) VisitSaveFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveFaqWorkingCopy404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response SaveFaqWorkingCopy404ApplicationProblemPlusJSONResponse) VisitSaveFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveFaqWorkingCopy409ResponseHeaders struct {
+	CacheControl string
+}
+
+type SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponse struct {
+	Body    SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponseBody
+	Headers SaveFaqWorkingCopy409ResponseHeaders
+}
+
+func (response SaveFaqWorkingCopy409ApplicationProblemPlusJSONResponse) VisitSaveFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveFaqWorkingCopy412ResponseHeaders struct {
+	CacheControl string
+}
+
+type SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponse struct {
+	Body    SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody
+	Headers SaveFaqWorkingCopy412ResponseHeaders
+}
+
+func (response SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponse) VisitSaveFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveFaqWorkingCopy422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response SaveFaqWorkingCopy422ApplicationProblemPlusJSONResponse) VisitSaveFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveFaqWorkingCopy428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response SaveFaqWorkingCopy428ApplicationProblemPlusJSONResponse) VisitSaveFaqWorkingCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaqEditorialRequestObject struct {
+	FaqId  Id `json:"faqId"`
+	Params GetFaqEditorialParams
+}
+
+type GetFaqEditorialResponseObject interface {
+	VisitGetFaqEditorialResponse(w http.ResponseWriter) error
+}
+
+type GetFaqEditorial200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetFaqEditorial200JSONResponse struct {
+	Body    FaqEditorial
+	Headers GetFaqEditorial200ResponseHeaders
+}
+
+func (response GetFaqEditorial200JSONResponse) VisitGetFaqEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaqEditorial400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaqEditorial400ApplicationProblemPlusJSONResponse) VisitGetFaqEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaqEditorial401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaqEditorial401ApplicationProblemPlusJSONResponse) VisitGetFaqEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaqEditorial403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaqEditorial403ApplicationProblemPlusJSONResponse) VisitGetFaqEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaqEditorial404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaqEditorial404ApplicationProblemPlusJSONResponse) VisitGetFaqEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFaqEditorial422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetFaqEditorial422ApplicationProblemPlusJSONResponse) VisitGetFaqEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyFaqEditorialActionRequestObject struct {
+	FaqId  Id `json:"faqId"`
+	Params ApplyFaqEditorialActionParams
+	Body   *ApplyFaqEditorialActionJSONRequestBody
+}
+
+type ApplyFaqEditorialActionResponseObject interface {
+	VisitApplyFaqEditorialActionResponse(w http.ResponseWriter) error
+}
+
+type ApplyFaqEditorialAction200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ApplyFaqEditorialAction200JSONResponse struct {
+	Body    FaqEditorial
+	Headers ApplyFaqEditorialAction200ResponseHeaders
+}
+
+func (response ApplyFaqEditorialAction200JSONResponse) VisitApplyFaqEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyFaqEditorialAction400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyFaqEditorialAction400ApplicationProblemPlusJSONResponse) VisitApplyFaqEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyFaqEditorialAction401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyFaqEditorialAction401ApplicationProblemPlusJSONResponse) VisitApplyFaqEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyFaqEditorialAction403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyFaqEditorialAction403ApplicationProblemPlusJSONResponse) VisitApplyFaqEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyFaqEditorialAction404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyFaqEditorialAction404ApplicationProblemPlusJSONResponse) VisitApplyFaqEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyFaqEditorialAction409ResponseHeaders struct {
+	CacheControl string
+}
+
+type ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponse struct {
+	Body    ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponseBody
+	Headers ApplyFaqEditorialAction409ResponseHeaders
+}
+
+func (response ApplyFaqEditorialAction409ApplicationProblemPlusJSONResponse) VisitApplyFaqEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyFaqEditorialAction412ResponseHeaders struct {
+	CacheControl string
+}
+
+type ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponse struct {
+	Body    ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponseBody
+	Headers ApplyFaqEditorialAction412ResponseHeaders
+}
+
+func (response ApplyFaqEditorialAction412ApplicationProblemPlusJSONResponse) VisitApplyFaqEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyFaqEditorialAction422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyFaqEditorialAction422ApplicationProblemPlusJSONResponse) VisitApplyFaqEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyFaqEditorialAction428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyFaqEditorialAction428ApplicationProblemPlusJSONResponse) VisitApplyFaqEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqLocaleRequestObject struct {
+	FaqId  Id `json:"faqId"`
+	Params CreateFaqLocaleParams
+	Body   *CreateFaqLocaleJSONRequestBody
+}
+
+type CreateFaqLocaleResponseObject interface {
+	VisitCreateFaqLocaleResponse(w http.ResponseWriter) error
+}
+
+type CreateFaqLocale201ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateFaqLocale201JSONResponse struct {
+	Body    Faq
+	Headers CreateFaqLocale201ResponseHeaders
+}
+
+func (response CreateFaqLocale201JSONResponse) VisitCreateFaqLocaleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqLocale400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqLocale400ApplicationProblemPlusJSONResponse) VisitCreateFaqLocaleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqLocale401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqLocale401ApplicationProblemPlusJSONResponse) VisitCreateFaqLocaleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqLocale403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqLocale403ApplicationProblemPlusJSONResponse) VisitCreateFaqLocaleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqLocale404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqLocale404ApplicationProblemPlusJSONResponse) VisitCreateFaqLocaleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqLocale409ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateFaqLocale409ApplicationProblemPlusJSONResponse struct {
+	Body    CreateFaqLocale409ApplicationProblemPlusJSONResponseBody
+	Headers CreateFaqLocale409ResponseHeaders
+}
+
+func (response CreateFaqLocale409ApplicationProblemPlusJSONResponse) VisitCreateFaqLocaleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqLocale422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqLocale422ApplicationProblemPlusJSONResponse) VisitCreateFaqLocaleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFaqRevisionsRequestObject struct {
+	FaqId  Id `json:"faqId"`
+	Params ListFaqRevisionsParams
+}
+
+type ListFaqRevisionsResponseObject interface {
+	VisitListFaqRevisionsResponse(w http.ResponseWriter) error
+}
+
+type ListFaqRevisions200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListFaqRevisions200JSONResponse struct {
+	Body    FaqRevisionList
+	Headers ListFaqRevisions200ResponseHeaders
+}
+
+func (response ListFaqRevisions200JSONResponse) VisitListFaqRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFaqRevisions400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListFaqRevisions400ApplicationProblemPlusJSONResponse) VisitListFaqRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFaqRevisions401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListFaqRevisions401ApplicationProblemPlusJSONResponse) VisitListFaqRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFaqRevisions403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListFaqRevisions403ApplicationProblemPlusJSONResponse) VisitListFaqRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFaqRevisions404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListFaqRevisions404ApplicationProblemPlusJSONResponse) VisitListFaqRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFaqRevisions422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListFaqRevisions422ApplicationProblemPlusJSONResponse) VisitListFaqRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqRevisionRequestObject struct {
+	FaqId  Id `json:"faqId"`
+	Params CreateFaqRevisionParams
+	Body   *CreateFaqRevisionJSONRequestBody
+}
+
+type CreateFaqRevisionResponseObject interface {
+	VisitCreateFaqRevisionResponse(w http.ResponseWriter) error
+}
+
+type CreateFaqRevision201ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateFaqRevision201JSONResponse struct {
+	Body    FaqRevision
+	Headers CreateFaqRevision201ResponseHeaders
+}
+
+func (response CreateFaqRevision201JSONResponse) VisitCreateFaqRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqRevision400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqRevision400ApplicationProblemPlusJSONResponse) VisitCreateFaqRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqRevision401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqRevision401ApplicationProblemPlusJSONResponse) VisitCreateFaqRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqRevision403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqRevision403ApplicationProblemPlusJSONResponse) VisitCreateFaqRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqRevision404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqRevision404ApplicationProblemPlusJSONResponse) VisitCreateFaqRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqRevision409ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateFaqRevision409ApplicationProblemPlusJSONResponse struct {
+	Body    CreateFaqRevision409ApplicationProblemPlusJSONResponseBody
+	Headers CreateFaqRevision409ResponseHeaders
+}
+
+func (response CreateFaqRevision409ApplicationProblemPlusJSONResponse) VisitCreateFaqRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqRevision422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqRevision422ApplicationProblemPlusJSONResponse) VisitCreateFaqRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListProjectsRequestObject struct {
 	Params ListProjectsParams
 }
@@ -16593,6 +19655,263 @@ type ListProjectDocuments422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ListProjectDocuments422ApplicationProblemPlusJSONResponse) VisitListProjectDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFaqsRequestObject struct {
+	ProjectId Id `json:"projectId"`
+	Params    ListFaqsParams
+}
+
+type ListFaqsResponseObject interface {
+	VisitListFaqsResponse(w http.ResponseWriter) error
+}
+
+type ListFaqs200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListFaqs200JSONResponse struct {
+	Body    FaqList
+	Headers ListFaqs200ResponseHeaders
+}
+
+func (response ListFaqs200JSONResponse) VisitListFaqsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFaqs400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListFaqs400ApplicationProblemPlusJSONResponse) VisitListFaqsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFaqs401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListFaqs401ApplicationProblemPlusJSONResponse) VisitListFaqsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFaqs403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListFaqs403ApplicationProblemPlusJSONResponse) VisitListFaqsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFaqs404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListFaqs404ApplicationProblemPlusJSONResponse) VisitListFaqsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFaqs422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListFaqs422ApplicationProblemPlusJSONResponse) VisitListFaqsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqRequestObject struct {
+	ProjectId Id `json:"projectId"`
+	Params    CreateFaqParams
+	Body      *CreateFaqJSONRequestBody
+}
+
+type CreateFaqResponseObject interface {
+	VisitCreateFaqResponse(w http.ResponseWriter) error
+}
+
+type CreateFaq201ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateFaq201JSONResponse struct {
+	Body    Faq
+	Headers CreateFaq201ResponseHeaders
+}
+
+func (response CreateFaq201JSONResponse) VisitCreateFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaq400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaq400ApplicationProblemPlusJSONResponse) VisitCreateFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaq401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaq401ApplicationProblemPlusJSONResponse) VisitCreateFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaq403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaq403ApplicationProblemPlusJSONResponse) VisitCreateFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaq404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaq404ApplicationProblemPlusJSONResponse) VisitCreateFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaq409ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateFaq409ApplicationProblemPlusJSONResponse struct {
+	Body    CreateFaq409ApplicationProblemPlusJSONResponseBody
+	Headers CreateFaq409ResponseHeaders
+}
+
+func (response CreateFaq409ApplicationProblemPlusJSONResponse) VisitCreateFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaq422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaq422ApplicationProblemPlusJSONResponse) VisitCreateFaqResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -25687,6 +29006,30 @@ type StrictServerInterface interface {
 	// CreateRevision Freeze an exact saved WorkingCopy as an immutable Locale Revision
 	// (POST /documents/{documentId}/revisions)
 	CreateRevision(ctx context.Context, request CreateRevisionRequestObject) (CreateRevisionResponseObject, error)
+	// GetFaq getFaq
+	// (GET /faqs/{faqId})
+	GetFaq(ctx context.Context, request GetFaqRequestObject) (GetFaqResponseObject, error)
+	// GetFaqWorkingCopy getFaqWorkingCopy
+	// (GET /faqs/{faqId}/draft)
+	GetFaqWorkingCopy(ctx context.Context, request GetFaqWorkingCopyRequestObject) (GetFaqWorkingCopyResponseObject, error)
+	// SaveFaqWorkingCopy saveFaqWorkingCopy
+	// (PUT /faqs/{faqId}/draft)
+	SaveFaqWorkingCopy(ctx context.Context, request SaveFaqWorkingCopyRequestObject) (SaveFaqWorkingCopyResponseObject, error)
+	// GetFaqEditorial getFaqEditorial
+	// (GET /faqs/{faqId}/editorial)
+	GetFaqEditorial(ctx context.Context, request GetFaqEditorialRequestObject) (GetFaqEditorialResponseObject, error)
+	// ApplyFaqEditorialAction applyFaqEditorialAction
+	// (POST /faqs/{faqId}/editorial)
+	ApplyFaqEditorialAction(ctx context.Context, request ApplyFaqEditorialActionRequestObject) (ApplyFaqEditorialActionResponseObject, error)
+	// CreateFaqLocale createFaqLocale
+	// (POST /faqs/{faqId}/locales)
+	CreateFaqLocale(ctx context.Context, request CreateFaqLocaleRequestObject) (CreateFaqLocaleResponseObject, error)
+	// ListFaqRevisions listFaqRevisions
+	// (GET /faqs/{faqId}/revisions)
+	ListFaqRevisions(ctx context.Context, request ListFaqRevisionsRequestObject) (ListFaqRevisionsResponseObject, error)
+	// CreateFaqRevision createFaqRevision
+	// (POST /faqs/{faqId}/revisions)
+	CreateFaqRevision(ctx context.Context, request CreateFaqRevisionRequestObject) (CreateFaqRevisionResponseObject, error)
 	// ListProjects List visible Projects in an Organization
 	// (GET /projects)
 	ListProjects(ctx context.Context, request ListProjectsRequestObject) (ListProjectsResponseObject, error)
@@ -25711,6 +29054,12 @@ type StrictServerInterface interface {
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(ctx context.Context, request ListProjectDocumentsRequestObject) (ListProjectDocumentsResponseObject, error)
+	// ListFaqs listFaqs
+	// (GET /projects/{projectId}/faqs)
+	ListFaqs(ctx context.Context, request ListFaqsRequestObject) (ListFaqsResponseObject, error)
+	// CreateFaq createFaq
+	// (POST /projects/{projectId}/faqs)
+	CreateFaq(ctx context.Context, request CreateFaqRequestObject) (CreateFaqResponseObject, error)
 	// GetPermissions Explain the current principal's effective permissions
 	// (GET /projects/{projectId}/permissions)
 	GetPermissions(ctx context.Context, request GetPermissionsRequestObject) (GetPermissionsResponseObject, error)
@@ -26431,6 +29780,249 @@ func (sh *strictHandler) CreateRevision(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// GetFaq operation middleware
+func (sh *strictHandler) GetFaq(w http.ResponseWriter, r *http.Request, faqId Id) {
+	var request GetFaqRequestObject
+
+	request.FaqId = faqId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetFaq(ctx, request.(GetFaqRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFaq")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFaqResponseObject); ok {
+		if err := validResponse.VisitGetFaqResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetFaqWorkingCopy operation middleware
+func (sh *strictHandler) GetFaqWorkingCopy(w http.ResponseWriter, r *http.Request, faqId Id, params GetFaqWorkingCopyParams) {
+	var request GetFaqWorkingCopyRequestObject
+
+	request.FaqId = faqId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetFaqWorkingCopy(ctx, request.(GetFaqWorkingCopyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFaqWorkingCopy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFaqWorkingCopyResponseObject); ok {
+		if err := validResponse.VisitGetFaqWorkingCopyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SaveFaqWorkingCopy operation middleware
+func (sh *strictHandler) SaveFaqWorkingCopy(w http.ResponseWriter, r *http.Request, faqId Id, params SaveFaqWorkingCopyParams) {
+	var request SaveFaqWorkingCopyRequestObject
+
+	request.FaqId = faqId
+	request.Params = params
+
+	var body SaveFaqWorkingCopyJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SaveFaqWorkingCopy(ctx, request.(SaveFaqWorkingCopyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SaveFaqWorkingCopy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SaveFaqWorkingCopyResponseObject); ok {
+		if err := validResponse.VisitSaveFaqWorkingCopyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetFaqEditorial operation middleware
+func (sh *strictHandler) GetFaqEditorial(w http.ResponseWriter, r *http.Request, faqId Id, params GetFaqEditorialParams) {
+	var request GetFaqEditorialRequestObject
+
+	request.FaqId = faqId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetFaqEditorial(ctx, request.(GetFaqEditorialRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFaqEditorial")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFaqEditorialResponseObject); ok {
+		if err := validResponse.VisitGetFaqEditorialResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyFaqEditorialAction operation middleware
+func (sh *strictHandler) ApplyFaqEditorialAction(w http.ResponseWriter, r *http.Request, faqId Id, params ApplyFaqEditorialActionParams) {
+	var request ApplyFaqEditorialActionRequestObject
+
+	request.FaqId = faqId
+	request.Params = params
+
+	var body ApplyFaqEditorialActionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ApplyFaqEditorialAction(ctx, request.(ApplyFaqEditorialActionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyFaqEditorialAction")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyFaqEditorialActionResponseObject); ok {
+		if err := validResponse.VisitApplyFaqEditorialActionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateFaqLocale operation middleware
+func (sh *strictHandler) CreateFaqLocale(w http.ResponseWriter, r *http.Request, faqId Id, params CreateFaqLocaleParams) {
+	var request CreateFaqLocaleRequestObject
+
+	request.FaqId = faqId
+	request.Params = params
+
+	var body CreateFaqLocaleJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateFaqLocale(ctx, request.(CreateFaqLocaleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateFaqLocale")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateFaqLocaleResponseObject); ok {
+		if err := validResponse.VisitCreateFaqLocaleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListFaqRevisions operation middleware
+func (sh *strictHandler) ListFaqRevisions(w http.ResponseWriter, r *http.Request, faqId Id, params ListFaqRevisionsParams) {
+	var request ListFaqRevisionsRequestObject
+
+	request.FaqId = faqId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListFaqRevisions(ctx, request.(ListFaqRevisionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListFaqRevisions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListFaqRevisionsResponseObject); ok {
+		if err := validResponse.VisitListFaqRevisionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateFaqRevision operation middleware
+func (sh *strictHandler) CreateFaqRevision(w http.ResponseWriter, r *http.Request, faqId Id, params CreateFaqRevisionParams) {
+	var request CreateFaqRevisionRequestObject
+
+	request.FaqId = faqId
+	request.Params = params
+
+	var body CreateFaqRevisionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateFaqRevision(ctx, request.(CreateFaqRevisionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateFaqRevision")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateFaqRevisionResponseObject); ok {
+		if err := validResponse.VisitCreateFaqRevisionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListProjects operation middleware
 func (sh *strictHandler) ListProjects(w http.ResponseWriter, r *http.Request, params ListProjectsParams) {
 	var request ListProjectsRequestObject
@@ -26658,6 +30250,67 @@ func (sh *strictHandler) ListProjectDocuments(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListProjectDocumentsResponseObject); ok {
 		if err := validResponse.VisitListProjectDocumentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListFaqs operation middleware
+func (sh *strictHandler) ListFaqs(w http.ResponseWriter, r *http.Request, projectId Id, params ListFaqsParams) {
+	var request ListFaqsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListFaqs(ctx, request.(ListFaqsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListFaqs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListFaqsResponseObject); ok {
+		if err := validResponse.VisitListFaqsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateFaq operation middleware
+func (sh *strictHandler) CreateFaq(w http.ResponseWriter, r *http.Request, projectId Id, params CreateFaqParams) {
+	var request CreateFaqRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	var body CreateFaqJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateFaq(ctx, request.(CreateFaqRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateFaq")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateFaqResponseObject); ok {
+		if err := validResponse.VisitCreateFaqResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -220,7 +220,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Faq|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -229,6 +229,13 @@ try {
       maxBuffer: 64 << 20,
     },
   );
+  if (tests.status !== 0)
+    console.error(
+      tests.stdout
+        .split("\n")
+        .filter((line) => /FAIL|faq_integration_test.go|ERROR/.test(line))
+        .join("\n"),
+    );
   const validator = compileAPI(await loadOpenAPI());
   // The frozen Publication manifest validator (schema + snapshot-integrity
   // checks incl. embedded KDoc) judges every real generated manifest that the

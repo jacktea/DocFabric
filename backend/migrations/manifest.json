@@ -29,6 +29,7 @@
     "0025_publication_rollback.sql",
     "0026_site_deactivation.sql",
     "0027_admin_search_projection.sql",
-    "0028_search_query_metrics.sql"
+    "0028_search_query_metrics.sql",
+    "0029_faq_editorial.sql"
   ]
 }

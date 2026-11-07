@@ -8766,6 +8766,550 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "getFaqEditorial-request",
+      "operationId": "getFaqEditorial",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getFaqEditorial-response",
+      "operationId": "getFaqEditorial",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"editorial-1\""
+        },
+        "body": {
+          "faqId": "document-1",
+          "locale": "en",
+          "editorialState": "draft",
+          "reviewRevision": null,
+          "approvedRevision": null,
+          "decisions": []
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyFaqEditorialAction-request",
+      "operationId": "applyFaqEditorialAction",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "submit",
+          "revision": 1,
+          "expectedApprovedRevision": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyFaqEditorialAction-response",
+      "operationId": "applyFaqEditorialAction",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"editorial-1\""
+        },
+        "body": {
+          "faqId": "document-1",
+          "locale": "en",
+          "editorialState": "in_review",
+          "reviewRevision": 1,
+          "approvedRevision": null,
+          "decisions": [
+            {
+              "sequence": 1,
+              "action": "submit",
+              "revision": 1,
+              "actorId": "editor-1",
+              "reason": null,
+              "createdAt": "2026-10-20T00:00:00Z"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listFaqs-request",
+      "operationId": "listFaqs",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listFaqs-response",
+      "operationId": "listFaqs",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "faqId": "doc-1",
+              "projectId": "project-1",
+              "locales": ["en"],
+              "authorization": {
+                "principalId": "user-1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "spaceId": "space-1",
+                "role": "administrator"
+              }
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaq-request",
+      "operationId": "createFaq",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaq-response",
+      "operationId": "createFaq",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "faqId": "doc-1",
+          "projectId": "project-1",
+          "locales": ["en"],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getFaq-request",
+      "operationId": "getFaq",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getFaq-response",
+      "operationId": "getFaq",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "faqId": "doc-1",
+          "projectId": "project-1",
+          "locales": ["en"],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getFaqWorkingCopy-request",
+      "operationId": "getFaqWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getFaqWorkingCopy-response",
+      "operationId": "getFaqWorkingCopy",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"wc-8\""
+        },
+        "body": {
+          "faqId": "doc-1",
+          "locale": "en",
+          "workingCopyVersion": "wc-8",
+          "approvedRevision": 3,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveFaqWorkingCopy-request",
+      "operationId": "saveFaqWorkingCopy",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 3,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveFaqWorkingCopy-response",
+      "operationId": "saveFaqWorkingCopy",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"wc-8\""
+        },
+        "body": {
+          "faqId": "doc-1",
+          "locale": "en",
+          "workingCopyVersion": "wc-8",
+          "approvedRevision": 3,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqRevision-request",
+      "operationId": "createFaqRevision",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-8",
+          "expectedApprovedRevision": 3
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqRevision-response",
+      "operationId": "createFaqRevision",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "faqId": "doc-1",
+          "locale": "en",
+          "revision": 4,
+          "sourceWorkingCopyVersion": "wc-8",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listFaqRevisions-request",
+      "operationId": "listFaqRevisions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en",
+          "revision": 4
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listFaqRevisions-response",
+      "operationId": "listFaqRevisions",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "faqId": "doc-1",
+              "locale": "en",
+              "revision": 4,
+              "sourceWorkingCopyVersion": "wc-8",
+              "question": "User guide",
+              "audience": "Customer",
+              "applicableProductVersionIds": ["version-1"],
+              "answer": {
+                "schema": "kdoc",
+                "version": 1,
+                "type": "document",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "intro",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "AirPLM guide"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqLocale-request",
+      "operationId": "createFaqLocale",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqLocale-response",
+      "operationId": "createFaqLocale",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "faqId": "doc-1",
+          "projectId": "project-1",
+          "locales": ["en"],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

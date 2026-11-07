@@ -1,0 +1,10 @@
+HTTP strict adapter: 910 complete exchanges, all 101 operations; fixture replay only
+✔ TS fetch client and generated Go strict HTTP binding preserve complete shared exchanges (3581.242417ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3944.965417

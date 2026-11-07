@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.30.0
+  version: 0.31.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -4167,6 +4167,749 @@ paths:
             },
         },
     }
+  "/projects/{projectId}/faqs":
+    {
+      "get":
+        {
+          "operationId": "listFaqs",
+          "tags": ["FAQ"],
+          "summary": "listFaqs",
+          "description": "Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.",
+          "parameters":
+            [
+              {
+                "name": "projectId",
+                "in": "path",
+                "required": true,
+                "schema": { "$ref": "#/components/schemas/Id" },
+              },
+              { "$ref": "#/components/parameters/Limit" },
+              { "$ref": "#/components/parameters/Cursor" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Success",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema": { "$ref": "#/components/schemas/FaqList" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "post":
+        {
+          "operationId": "createFaq",
+          "tags": ["FAQ"],
+          "summary": "createFaq",
+          "description": "Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.",
+          "parameters":
+            [
+              {
+                "name": "projectId",
+                "in": "path",
+                "required": true,
+                "schema": { "$ref": "#/components/schemas/Id" },
+              },
+              { "$ref": "#/components/parameters/IdempotencyKey" },
+            ],
+          "responses":
+            {
+              "201":
+                {
+                  "description": "Success",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        { "schema": { "$ref": "#/components/schemas/Faq" } },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "FAQ concurrency, lifecycle or idempotency rejection",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "anyOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/EditorialProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/IdempotencyProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ArchivedProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ResourcePreconditionProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    { "schema": { "$ref": "#/components/schemas/CreateFaq" } },
+                },
+            },
+        },
+    }
+  "/faqs/{faqId}":
+    {
+      "get":
+        {
+          "operationId": "getFaq",
+          "tags": ["FAQ"],
+          "summary": "getFaq",
+          "description": "Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.",
+          "parameters":
+            [
+              {
+                "name": "faqId",
+                "in": "path",
+                "required": true,
+                "schema": { "$ref": "#/components/schemas/Id" },
+              },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Success",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        { "schema": { "$ref": "#/components/schemas/Faq" } },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+    }
+  "/faqs/{faqId}/locales":
+    {
+      "post":
+        {
+          "operationId": "createFaqLocale",
+          "tags": ["FAQ"],
+          "summary": "createFaqLocale",
+          "description": "Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.",
+          "parameters":
+            [
+              {
+                "name": "faqId",
+                "in": "path",
+                "required": true,
+                "schema": { "$ref": "#/components/schemas/Id" },
+              },
+              { "$ref": "#/components/parameters/IdempotencyKey" },
+            ],
+          "responses":
+            {
+              "201":
+                {
+                  "description": "Success",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        { "schema": { "$ref": "#/components/schemas/Faq" } },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "FAQ concurrency, lifecycle or idempotency rejection",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "anyOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/EditorialProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/IdempotencyProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ArchivedProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ResourcePreconditionProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/CreateFaqLocale" },
+                    },
+                },
+            },
+        },
+    }
+  "/faqs/{faqId}/draft":
+    {
+      "get":
+        {
+          "operationId": "getFaqWorkingCopy",
+          "tags": ["FAQ"],
+          "summary": "getFaqWorkingCopy",
+          "description": "Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.",
+          "parameters":
+            [
+              {
+                "name": "faqId",
+                "in": "path",
+                "required": true,
+                "schema": { "$ref": "#/components/schemas/Id" },
+              },
+              { "$ref": "#/components/parameters/Locale" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Success",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/FaqWorkingCopy" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "put":
+        {
+          "operationId": "saveFaqWorkingCopy",
+          "tags": ["FAQ"],
+          "summary": "saveFaqWorkingCopy",
+          "description": "Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.",
+          "parameters":
+            [
+              {
+                "name": "faqId",
+                "in": "path",
+                "required": true,
+                "schema": { "$ref": "#/components/schemas/Id" },
+              },
+              { "$ref": "#/components/parameters/Locale" },
+              { "$ref": "#/components/parameters/IfMatch" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Success",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/FaqWorkingCopy" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "FAQ concurrency, lifecycle or idempotency rejection",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "anyOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/FaqConflict",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/EditorialProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/IdempotencyProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ArchivedProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ResourcePreconditionProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "412":
+                {
+                  "description": "FAQ concurrency, lifecycle or idempotency rejection",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "anyOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/FaqPrecondition",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/EditorialProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/IdempotencyProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ArchivedProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ResourcePreconditionProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "428": { "$ref": "#/components/responses/PreconditionRequired" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/FaqSaveWorkingCopy" },
+                    },
+                },
+            },
+        },
+    }
+  "/faqs/{faqId}/revisions":
+    {
+      "get":
+        {
+          "operationId": "listFaqRevisions",
+          "tags": ["FAQ"],
+          "summary": "listFaqRevisions",
+          "description": "Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.",
+          "parameters":
+            [
+              {
+                "name": "faqId",
+                "in": "path",
+                "required": true,
+                "schema": { "$ref": "#/components/schemas/Id" },
+              },
+              { "$ref": "#/components/parameters/Locale" },
+              { "$ref": "#/components/parameters/Limit" },
+              { "$ref": "#/components/parameters/Cursor" },
+              {
+                "name": "revision",
+                "in": "query",
+                "required": false,
+                "schema": { "$ref": "#/components/schemas/RevisionNumber" },
+              },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Success",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/FaqRevisionList" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "post":
+        {
+          "operationId": "createFaqRevision",
+          "tags": ["FAQ"],
+          "summary": "createFaqRevision",
+          "description": "Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.",
+          "parameters":
+            [
+              {
+                "name": "faqId",
+                "in": "path",
+                "required": true,
+                "schema": { "$ref": "#/components/schemas/Id" },
+              },
+              { "$ref": "#/components/parameters/Locale" },
+              { "$ref": "#/components/parameters/IdempotencyKey" },
+            ],
+          "responses":
+            {
+              "201":
+                {
+                  "description": "Success",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/FaqRevision" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "FAQ concurrency, lifecycle or idempotency rejection",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "anyOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/FaqConflict",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/EditorialProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/IdempotencyProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ArchivedProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ResourcePreconditionProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/CreateRevision" },
+                    },
+                },
+            },
+        },
+    }
+  "/faqs/{faqId}/editorial":
+    {
+      "get":
+        {
+          "operationId": "getFaqEditorial",
+          "tags": ["FAQ"],
+          "summary": "getFaqEditorial",
+          "description": "Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.",
+          "parameters":
+            [
+              {
+                "name": "faqId",
+                "in": "path",
+                "required": true,
+                "schema": { "$ref": "#/components/schemas/Id" },
+              },
+              { "$ref": "#/components/parameters/Locale" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Success",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/FaqEditorial" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "post":
+        {
+          "operationId": "applyFaqEditorialAction",
+          "tags": ["FAQ"],
+          "summary": "applyFaqEditorialAction",
+          "description": "Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.",
+          "parameters":
+            [
+              {
+                "name": "faqId",
+                "in": "path",
+                "required": true,
+                "schema": { "$ref": "#/components/schemas/Id" },
+              },
+              { "$ref": "#/components/parameters/Locale" },
+              { "$ref": "#/components/parameters/IdempotencyKey" },
+              { "$ref": "#/components/parameters/IfMatch" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "Success",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/FaqEditorial" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "FAQ concurrency, lifecycle or idempotency rejection",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "anyOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/EditorialProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/IdempotencyProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ArchivedProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ResourcePreconditionProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "412":
+                {
+                  "description": "FAQ concurrency, lifecycle or idempotency rejection",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "anyOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/EditorialProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/IdempotencyProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ArchivedProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ResourcePreconditionProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "428": { "$ref": "#/components/responses/PreconditionRequired" },
+            },
+          "requestBody":
+            {
+              "required": true,
+              "content":
+                {
+                  "application/json":
+                    {
+                      "schema":
+                        { "$ref": "#/components/schemas/EditorialAction" },
+                    },
+                },
+            },
+        },
+    }
 components:
   securitySchemes:
     bearerAuth:
@@ -7917,5 +8660,297 @@ components:
                 "items": { "$ref": "#/components/schemas/SiteSearchHit" },
               },
             "facets": { "$ref": "#/components/schemas/SiteSearchFacets" },
+          },
+      }
+
+    FaqWorkingCopy:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "faqId",
+            "locale",
+            "workingCopyVersion",
+            "approvedRevision",
+            "question",
+            "audience",
+            "applicableProductVersionIds",
+            "answer",
+          ],
+        "description": "Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this FAQ/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy.",
+        "properties":
+          {
+            "faqId": { "$ref": "#/components/schemas/Id" },
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "workingCopyVersion":
+              { "$ref": "#/components/schemas/VersionToken" },
+            "approvedRevision":
+              { "$ref": "#/components/schemas/NullableRevisionNumber" },
+            "question": { "$ref": "#/components/schemas/Name" },
+            "audience": { "$ref": "#/components/schemas/Audience" },
+            "applicableProductVersionIds":
+              { "$ref": "#/components/schemas/ProductVersionIds" },
+            "answer": { "$ref": "#/components/schemas/KDoc" },
+          },
+      }
+    FaqSaveWorkingCopy:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "expectedApprovedRevision",
+            "question",
+            "audience",
+            "applicableProductVersionIds",
+            "answer",
+          ],
+        "description": "Full content replacement for the path FAQ and query Locale. Client retains its unsaved input, faqId/locale and approved basis on any failure. Expected approval basis identifies comparison context and is never a substitute for the independently checked WorkingCopy version. If-Match replaces the former expectedWorkingCopyVersion body field.",
+        "properties":
+          {
+            "expectedApprovedRevision":
+              { "$ref": "#/components/schemas/NullableRevisionNumber" },
+            "question": { "$ref": "#/components/schemas/Name" },
+            "audience": { "$ref": "#/components/schemas/Audience" },
+            "applicableProductVersionIds":
+              { "$ref": "#/components/schemas/ProductVersionIds" },
+            "answer": { "$ref": "#/components/schemas/KDoc" },
+          },
+      }
+    FaqRevision:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "faqId",
+            "locale",
+            "revision",
+            "sourceWorkingCopyVersion",
+            "question",
+            "audience",
+            "applicableProductVersionIds",
+            "answer",
+          ],
+        "description": "Immutable content snapshot at faqId/locale/revision. Review and approval decisions bind this exact tuple separately. Neither current WorkingCopy nor Site Active pointer can replace it. Body, metadata, applicable versions and fixed Snippet revisions remain immutable.",
+        "properties":
+          {
+            "faqId": { "$ref": "#/components/schemas/Id" },
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "revision": { "$ref": "#/components/schemas/RevisionNumber" },
+            "sourceWorkingCopyVersion":
+              { "$ref": "#/components/schemas/VersionToken" },
+            "question": { "$ref": "#/components/schemas/Name" },
+            "audience": { "$ref": "#/components/schemas/Audience" },
+            "applicableProductVersionIds":
+              { "$ref": "#/components/schemas/ProductVersionIds" },
+            "answer": { "$ref": "#/components/schemas/KDoc" },
+          },
+      }
+    FaqRevisionList:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "nextCursor"],
+        "properties":
+          {
+            "nextCursor":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/CursorToken" },
+                    { "type": "null" },
+                  ],
+              },
+            "items":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/FaqRevision" },
+              },
+          },
+      }
+    FaqEditorial:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "faqId",
+            "locale",
+            "editorialState",
+            "reviewRevision",
+            "approvedRevision",
+            "decisions",
+          ],
+        "properties":
+          {
+            "faqId": { "$ref": "#/components/schemas/Id" },
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "editorialState":
+              {
+                "type": "string",
+                "enum": ["draft", "in_review", "approved", "archived"],
+              },
+            "reviewRevision":
+              { "$ref": "#/components/schemas/NullableRevisionNumber" },
+            "approvedRevision":
+              { "$ref": "#/components/schemas/NullableRevisionNumber" },
+            "decisions":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/EditorialDecision" },
+              },
+          },
+      }
+    FaqConflictContext:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "faqId",
+            "locale",
+            "expectedApprovedRevision",
+            "latestWorkingCopy",
+            "latestETag",
+            "approvedBase",
+            "comparable",
+          ],
+        "properties":
+          {
+            "faqId": { "$ref": "#/components/schemas/Id" },
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "expectedApprovedRevision":
+              { "$ref": "#/components/schemas/NullableRevisionNumber" },
+            "latestWorkingCopy":
+              { "$ref": "#/components/schemas/FaqWorkingCopy" },
+            "latestETag": { "$ref": "#/components/schemas/StrongETag" },
+            "approvedBase":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/FaqRevision" },
+                    { "type": "null" },
+                  ],
+              },
+            "comparable": { "type": "boolean" },
+          },
+      }
+    FaqConflict:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId", "conflict"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:faq-conflict",
+              },
+            "title": { "type": "string", "const": "FAQ changed" },
+            "status": { "type": "integer", "const": 409 },
+            "code": { "type": "string", "const": "FAQ_CONFLICT" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+            "conflict": { "$ref": "#/components/schemas/FaqConflictContext" },
+          },
+      }
+    FaqPrecondition:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId", "conflict"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:faq-conflict",
+              },
+            "title": { "type": "string", "const": "FAQ changed" },
+            "status": { "type": "integer", "const": 412 },
+            "code": { "type": "string", "const": "FAQ_CONFLICT" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+            "conflict": { "$ref": "#/components/schemas/FaqConflictContext" },
+          },
+      }
+    Faq:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["faqId", "projectId", "locales", "authorization"],
+        "properties":
+          {
+            "faqId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "locales":
+              {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": { "$ref": "#/components/schemas/Locale" },
+              },
+            "authorization":
+              { "$ref": "#/components/schemas/AuthorizationContext" },
+          },
+      }
+    CreateFaq:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["locale", "question", "audience", "answer"],
+        "properties":
+          {
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "question": { "$ref": "#/components/schemas/Name" },
+            "audience": { "$ref": "#/components/schemas/Audience" },
+            "answer": { "$ref": "#/components/schemas/KDoc" },
+            "applicableProductVersionIds":
+              { "$ref": "#/components/schemas/ProductVersionIds" },
+          },
+      }
+    CreateFaqLocale:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "locale",
+            "question",
+            "audience",
+            "answer",
+            "applicableProductVersionIds",
+          ],
+        "properties":
+          {
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "question": { "$ref": "#/components/schemas/Name" },
+            "audience": { "$ref": "#/components/schemas/Audience" },
+            "answer": { "$ref": "#/components/schemas/KDoc" },
+            "applicableProductVersionIds":
+              { "$ref": "#/components/schemas/ProductVersionIds" },
+          },
+      }
+    FaqList:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "nextCursor"],
+        "properties":
+          {
+            "items":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/Faq" },
+              },
+            "nextCursor":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/CursorToken" },
+                    { "type": "null" },
+                  ],
+              },
           },
       }

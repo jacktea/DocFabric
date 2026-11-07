@@ -3,8 +3,14 @@
   "version": 1,
   "description": "Formal isolation contract for the two DocFabric search projections. Data only; normative rules live in scripts/search-projection-contract.mjs and docs/adr/ADR-030-search-projection-isolation.md. P4-T002 delivered the admin index write and consumer, P4-T003 the admin query handler, P4-T004 the reader index write, consumer and rebuild, and P4-T005 the reader query handler (searchSite).",
   "delivery": {
-    "indexWrite": { "admin": true, "reader": true },
-    "queryHandler": { "admin": true, "reader": true },
+    "indexWrite": {
+      "admin": true,
+      "reader": true
+    },
+    "queryHandler": {
+      "admin": true,
+      "reader": true
+    },
     "consumers": ["admin-search-projection-v1", "reader-search-projection-v1"],
     "adminIndexWriteDeliveredIn": "P4-T002",
     "adminQueryHandlerDeliveredIn": "P4-T003",
@@ -245,6 +251,31 @@
           "kind": "site_deactivation",
           "role": "irrelevant",
           "reason": "停用只改变读者可访问性；管理检索仍按 Space 权限覆盖全部编校态。"
+        },
+        {
+          "kind": "faq",
+          "role": "irrelevant",
+          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+        },
+        {
+          "kind": "faq_variant",
+          "role": "irrelevant",
+          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+        },
+        {
+          "kind": "faq_working_copy",
+          "role": "irrelevant",
+          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+        },
+        {
+          "kind": "faq_revision",
+          "role": "irrelevant",
+          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+        },
+        {
+          "kind": "faq_editorial_decision",
+          "role": "irrelevant",
+          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
         }
       ],
       "accessContext": {
@@ -485,6 +516,31 @@
           "kind": "site_theme",
           "role": "irrelevant",
           "reason": "主题不影响检索内容。"
+        },
+        {
+          "kind": "faq",
+          "role": "irrelevant",
+          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+        },
+        {
+          "kind": "faq_variant",
+          "role": "irrelevant",
+          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+        },
+        {
+          "kind": "faq_working_copy",
+          "role": "irrelevant",
+          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+        },
+        {
+          "kind": "faq_revision",
+          "role": "irrelevant",
+          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+        },
+        {
+          "kind": "faq_editorial_decision",
+          "role": "irrelevant",
+          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
         }
       ],
       "accessContext": {

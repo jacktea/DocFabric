@@ -18,6 +18,7 @@ function listIdentity(item) {
     item.siteId ??
     item.assetId ??
     item.snippetId ??
+    item.faqId ??
     item.documentId ??
     item.collectionId ??
     item.versionId ??
@@ -218,6 +219,7 @@ export function checkResponseSemantics(operation, status, input) {
       operation.startsWith("create") ||
         operation.startsWith("archive") ||
         operation === "applyEditorialAction" ||
+        operation === "applyFaqEditorialAction" ||
         operation === "replaceAsset" ||
         operation === "approveSnippetRevision" ||
         operation === "confirmSiteAudienceRisk" ||
@@ -268,22 +270,29 @@ export function checkResponseSemantics(operation, status, input) {
         "updateProjectVersion",
         "updateAsset",
         "applyEditorialAction",
+        "applyFaqEditorialAction",
         "saveSnippetDraft",
         "approveSnippetRevision",
         "archiveSnippet",
       ].includes(operation),
       "metadata conflict on wrong operation",
     );
-  if (body.code === "DOCUMENT_CONFLICT") {
+  if (["DOCUMENT_CONFLICT", "FAQ_CONFLICT"].includes(body.code)) {
     fail(
-      ["saveWorkingCopy", "createRevision"].includes(operation),
+      [
+        "saveWorkingCopy",
+        "createRevision",
+        "saveFaqWorkingCopy",
+        "createFaqRevision",
+      ].includes(operation),
       "document conflict on wrong operation",
     );
     const c = body.conflict,
       latest = c.latestWorkingCopy,
       base = c.approvedBase;
     fail(
-      c.documentId === latest.documentId && c.locale === latest.locale,
+      (c.documentId ?? c.faqId) === (latest.documentId ?? latest.faqId) &&
+        c.locale === latest.locale,
       "latest identity/Locale mismatch",
     );
     fail(
@@ -298,7 +307,7 @@ export function checkResponseSemantics(operation, status, input) {
       latest.approvedRevision === null
         ? base === null
         : base !== null &&
-            base.documentId === c.documentId &&
+            (base.documentId ?? base.faqId) === (c.documentId ?? c.faqId) &&
             base.locale === c.locale &&
             base.revision === latest.approvedRevision,
       "approved snapshot is not exact current basis",
@@ -403,22 +412,24 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
   const c = body.conflict;
   if (c) {
     if (
-      request.path?.documentId !== c.documentId ||
+      (request.path?.documentId ?? request.path?.faqId) !==
+        (c.documentId ?? c.faqId) ||
       request.query?.locale !== c.locale
     )
       errors.push("conflict differs from requested identity/Locale");
     if (request.body?.expectedApprovedRevision !== c.expectedApprovedRevision)
       errors.push("conflict does not echo request approval basis");
-    const versionMatches =
-      operationId === "saveWorkingCopy"
-        ? request.headers?.["if-match"] === c.latestETag
-        : request.body?.expectedWorkingCopyVersion ===
-          c.latestWorkingCopy.workingCopyVersion;
+    const versionMatches = ["saveWorkingCopy", "saveFaqWorkingCopy"].includes(
+      operationId,
+    )
+      ? request.headers?.["if-match"] === c.latestETag
+      : request.body?.expectedWorkingCopyVersion ===
+        c.latestWorkingCopy.workingCopyVersion;
     if (response.status === 412 && versionMatches)
       errors.push("412 requires false If-Match");
     if (
       response.status === 409 &&
-      operationId === "saveWorkingCopy" &&
+      ["saveWorkingCopy", "saveFaqWorkingCopy"].includes(operationId) &&
       (!versionMatches || c.comparable)
     )
       errors.push(
@@ -426,7 +437,7 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
       );
     if (
       response.status === 409 &&
-      operationId === "createRevision" &&
+      ["createRevision", "createFaqRevision"].includes(operationId) &&
       versionMatches &&
       c.comparable
     )
@@ -435,6 +446,42 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
   if (response.status === 428 && request.headers?.["if-match"] !== undefined)
     errors.push("428 requires missing If-Match");
   if (response.status < 400) {
+    if (
+      [
+        "getFaq",
+        "createFaqLocale",
+        "getFaqWorkingCopy",
+        "saveFaqWorkingCopy",
+        "createFaqRevision",
+      ].includes(operationId) &&
+      body.faqId !== request.path?.faqId
+    )
+      errors.push("FAQ identity mismatch");
+    if (
+      ["getFaqWorkingCopy", "saveFaqWorkingCopy", "createFaqRevision"].includes(
+        operationId,
+      ) &&
+      body.locale !== request.query?.locale
+    )
+      errors.push("FAQ Locale mismatch");
+    if (
+      operationId === "createFaq" &&
+      body.projectId !== request.path?.projectId
+    )
+      errors.push("FAQ Project mismatch");
+    if (operationId === "listFaqs")
+      for (const item of body.items)
+        if (item.projectId !== request.path?.projectId)
+          errors.push("FAQ list Project mismatch");
+    if (operationId === "listFaqRevisions")
+      for (const item of body.items)
+        if (
+          item.faqId !== request.path?.faqId ||
+          item.locale !== request.query?.locale ||
+          (request.query?.revision !== undefined &&
+            item.revision !== request.query.revision)
+        )
+          errors.push("FAQ revision scope mismatch");
     if (
       [
         "getSite",
@@ -546,9 +593,17 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
         )
           errors.push("Snippet revision filter mismatch");
       }
-    if (["getEditorial", "applyEditorialAction"].includes(operationId)) {
+    if (
+      [
+        "getEditorial",
+        "applyEditorialAction",
+        "getFaqEditorial",
+        "applyFaqEditorialAction",
+      ].includes(operationId)
+    ) {
       if (
-        body.documentId !== request.path?.documentId ||
+        (body.documentId ?? body.faqId) !==
+          (request.path?.documentId ?? request.path?.faqId) ||
         body.locale !== request.query?.locale
       )
         errors.push("editorial identity/Locale mismatch");
@@ -565,7 +620,11 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
         )
       )
         errors.push("editorial decision order mismatch");
-      if (operationId === "applyEditorialAction") {
+      if (
+        ["applyEditorialAction", "applyFaqEditorialAction"].includes(
+          operationId,
+        )
+      ) {
         const d = body.decisions.at(-1),
           action = request.body?.action;
         if (
@@ -602,16 +661,16 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
     )
       errors.push("Collection filter requires a Space");
     if (
-      operationId === "createRevision" &&
+      ["createRevision", "createFaqRevision"].includes(operationId) &&
       body.sourceWorkingCopyVersion !== request.body.expectedWorkingCopyVersion
     )
       errors.push("Revision source is not the requested saved version");
-    if (operationId === "saveWorkingCopy") {
+    if (["saveWorkingCopy", "saveFaqWorkingCopy"].includes(operationId)) {
       for (const key of [
-        "title",
+        operationId === "saveFaqWorkingCopy" ? "question" : "title",
         "audience",
         "applicableProductVersionIds",
-        "body",
+        operationId === "saveFaqWorkingCopy" ? "answer" : "body",
       ])
         if (canonical(body[key]) !== canonical(request.body[key]))
           errors.push("saved content differs from request: " + key);
@@ -724,7 +783,8 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
       ["saveWorkingCopy", "getWorkingCopy", "createRevision"].includes(
         operationId,
       ) &&
-      (body.documentId !== request.path?.documentId ||
+      ((body.documentId ?? body.faqId) !==
+        (request.path?.documentId ?? request.path?.faqId) ||
         body.locale !== request.query?.locale)
     )
       errors.push("success differs from requested identity/Locale");

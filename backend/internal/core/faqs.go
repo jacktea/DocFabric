@@ -1,0 +1,345 @@
+package core
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/oapi-codegen/nullable"
+)
+
+// FAQ authorization is Project-scoped; neither Space nor Audience grants access.
+func (s *projectSession) faqOperation(id string, q url.Values, op string) (*projectResponse, error) {
+	project := id
+	if op != "faq-create" && op != "faq-list" {
+		if !idPattern.MatchString(id) {
+			return invalid("/faqId"), nil
+		}
+		err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1", id).Scan(&project)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	p, _, reject, err := s.loadProject(project, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	write := op == "faq-create" || op == "faq-locale-create"
+	if write && !slices.Contains(actionsFor(string(p.Authorization.Role)), coreapi.PermissionAction("edit")) {
+		return problem("FORBIDDEN"), nil
+	}
+	if write && p.Lifecycle == "archived" {
+		return problem("ARCHIVED"), nil
+	}
+	switch op {
+	case "faq-create", "faq-locale-create":
+		return s.createFaq(p, id, op)
+	case "faq-list":
+		return s.listFaqs(p, q)
+	default:
+		f, err := s.faqRepresentation(id, p)
+		return &projectResponse{status: 200, body: f}, err
+	}
+}
+func (s *projectSession) faqRepresentation(id string, p coreapi.Project) (coreapi.Faq, error) {
+	f := coreapi.Faq{FaqId: id, ProjectId: p.ProjectId, Authorization: p.Authorization, Locales: []string{}}
+	rows, err := s.tx.Query(s.ctx, "SELECT locale FROM faq_variants WHERE faq_id=$1 ORDER BY locale COLLATE \"C\"", id)
+	if err != nil {
+		return f, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var locale string
+		if err = rows.Scan(&locale); err != nil {
+			return f, err
+		}
+		f.Locales = append(f.Locales, locale)
+	}
+	return f, rows.Err()
+}
+func (s *projectSession) createFaq(p coreapi.Project, id, op string) (*projectResponse, error) {
+	locale := field(s.wire.body, "locale")
+	if !localePattern.MatchString(locale) {
+		return invalid("/locale"), nil
+	}
+	for k := range s.wire.body {
+		if !slices.Contains([]string{"locale", "question", "answer", "audience", "applicableProductVersionIds"}, k) {
+			return invalid(""), nil
+		}
+	}
+	// Explicit versions are required for additional locales; Project defaults only initialize new identities.
+	original := s.wire.body
+	input := map[string]json.RawMessage{}
+	for k, v := range original {
+		if k != "locale" {
+			input[k] = v
+		}
+	}
+	if _, ok := input["applicableProductVersionIds"]; !ok {
+		if op == "faq-locale-create" {
+			return invalid("/applicableProductVersionIds"), nil
+		}
+		versions := []string{}
+		if !p.DefaultProductVersionId.IsNull() {
+			v, _ := p.DefaultProductVersionId.Get()
+			versions = append(versions, v)
+		}
+		input["applicableProductVersionIds"], _ = json.Marshal(versions)
+	}
+	input["expectedApprovedRevision"] = json.RawMessage("null")
+	s.wire.body = input
+	in, reject, err := s.faqSaveInput(p.ProjectId)
+	s.wire.body = original
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if reject, err = s.validateSnippetRefs(p.ProjectId, locale, in.Answer); reject != nil || err != nil {
+		return reject, err
+	}
+	scope := id
+	if op == "faq-locale-create" {
+		scope += "|" + locale
+	}
+	replay, key, fp, err := s.faqReplay(scope, op)
+	if err != nil {
+		return nil, err
+	}
+	if replay != nil {
+		if replay.status == 201 {
+			raw, _ := json.Marshal(replay.body)
+			var old coreapi.Faq
+			if err = json.Unmarshal(raw, &old); err != nil {
+				return nil, err
+			}
+			var state string
+			err = s.tx.QueryRow(s.ctx, "SELECT editorial_state FROM faq_variants WHERE faq_id=$1 AND locale=$2", old.FaqId, locale).Scan(&state)
+			if err != nil {
+				return nil, err
+			}
+			if state == "archived" {
+				return problem("ARCHIVED"), nil
+			}
+			old.Authorization = p.Authorization
+			replay.body = old
+		}
+		return replay, nil
+	}
+	if op == "faq-create" {
+		id = "faq_" + randomToken()
+		if _, err = s.tx.Exec(s.ctx, "INSERT INTO faqs(id,project_id,metadata_version) VALUES($1,$2,$3)", id, p.ProjectId, randomToken()); err != nil {
+			return nil, err
+		}
+	} else {
+		var exists bool
+		if err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM faq_variants WHERE faq_id=$1 AND locale=$2)", id, locale).Scan(&exists); err != nil {
+			return nil, err
+		}
+		if exists {
+			return problem("EDITORIAL_CONFLICT"), nil
+		}
+	}
+	if _, err = s.tx.Exec(s.ctx, "INSERT INTO faq_variants(faq_id,locale) VALUES($1,$2)", id, locale); err != nil {
+		return nil, err
+	}
+	versions, _ := json.Marshal(in.ApplicableProductVersionIds)
+	answer, _ := json.Marshal(in.Answer)
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,applicable_product_version_ids,answer) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, locale, randomToken(), in.Question, in.Audience, versions, answer); err != nil {
+		return nil, err
+	}
+	f, err := s.faqRepresentation(id, p)
+	if err != nil {
+		return nil, err
+	}
+	return s.rememberFaq(scope, op, key, fp, &projectResponse{status: 201, body: f})
+}
+func (s *projectSession) validateFaqSnippetRefs(id, locale string, answer any) (*projectResponse, error) {
+	var project string
+	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1", id).Scan(&project); err != nil {
+		return nil, err
+	}
+	return s.validateSnippetRefs(project, locale, answer)
+}
+func (s *projectSession) listFaqs(p coreapi.Project, q url.Values) (*projectResponse, error) {
+	limit := 50
+	var err error
+	if q.Has("limit") {
+		limit, err = strconv.Atoi(q.Get("limit"))
+		if err != nil || limit < 1 || limit > 100 {
+			return invalid("/limit"), nil
+		}
+	}
+	var generation int64
+	if err = s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", p.OrganizationId).Scan(&generation); err != nil {
+		return nil, err
+	}
+	items := []coreapi.Faq{}
+	offset := 0
+	expiry := time.Now().Add(15 * time.Minute)
+	if q.Has("cursor") {
+		var actor, scope, kind string
+		var savedLimit int
+		var gen int64
+		var data []byte
+		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,scope,kind,page_limit,permission_generation,items,page_offset,expires_at FROM faq_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, q.Get("cursor")).Scan(&actor, &scope, &kind, &savedLimit, &gen, &data, &offset, &expiry)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("INVALID_CURSOR"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if actor != s.principal || scope != p.ProjectId || kind != "faq" || savedLimit != limit || gen != generation {
+			return problem("INVALID_CURSOR"), nil
+		}
+		if err = json.Unmarshal(data, &items); err != nil {
+			return nil, err
+		}
+	} else {
+		rows, e := s.tx.Query(s.ctx, "SELECT id FROM faqs WHERE project_id=$1 ORDER BY id COLLATE \"C\"", p.ProjectId)
+		if e != nil {
+			return nil, e
+		}
+		ids := []string{}
+		for rows.Next() {
+			var id string
+			if err = rows.Scan(&id); err != nil {
+				break
+			}
+			ids = append(ids, id)
+		}
+		if err == nil {
+			err = rows.Err()
+		}
+		rows.Close()
+		if err != nil {
+			return nil, err
+		}
+		for _, id := range ids {
+			f, e := s.faqRepresentation(id, p)
+			if e != nil {
+				return nil, e
+			}
+			items = append(items, f)
+		}
+	}
+	if offset < 0 || offset > len(items) {
+		return problem("INVALID_CURSOR"), nil
+	}
+	end := min(offset+limit, len(items))
+	result := coreapi.FaqList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
+	if end < len(items) {
+		handle := randomToken()
+		data, _ := json.Marshal(items)
+		_, err = s.tx.Exec(s.ctx, `INSERT INTO faq_list_snapshots(handle,principal_id,scope,kind,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, handle, s.principal, p.ProjectId, "faq", limit, generation, data, end, expiry)
+		if err != nil {
+			return nil, err
+		}
+		result.NextCursor = nullable.NewNullableWithValue(handle)
+	}
+	return &projectResponse{status: 200, body: result}, nil
+}
+func (p *projectResponse) VisitCreateFaqResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitCreateFaqLocaleResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetFaqResponse(w http.ResponseWriter) error   { return p.write(w) }
+func (p *projectResponse) VisitListFaqsResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitGetFaqWorkingCopyResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitSaveFaqWorkingCopyResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+// Prevent accidental acceptance of a blank question despite valid JSON type.
+func faqQuestionValid(question string) bool { return strings.TrimSpace(question) != "" }
+func (s *projectSession) faqReplay(scope, op string) (*projectResponse, string, string, error) {
+	keys := s.wire.request.Header.Values("Idempotency-Key")
+	if len(keys) != 1 || !keyPattern.MatchString(keys[0]) {
+		return problem("MALFORMED_REQUEST"), "", "", nil
+	}
+	key := keys[0]
+	var locked bool
+	err := s.tx.QueryRow(s.ctx, "SELECT pg_try_advisory_xact_lock(hashtextextended($1,0))", s.principal+"|"+scope+"|"+op+"|"+key).Scan(&locked)
+	if err != nil {
+		return nil, "", "", err
+	}
+	if !locked {
+		return problem("IDEMPOTENCY_IN_PROGRESS"), "", "", nil
+	}
+	fp := digest(canonicalFingerprint(s.wire.body) + "|" + s.wire.request.Header.Get("If-Match"))
+	var old, tag string
+	var data []byte
+	var status int
+	err = s.tx.QueryRow(s.ctx, "SELECT fingerprint,response_body,response_etag,response_status FROM faq_requests WHERE principal_id=$1 AND scope=$2 AND operation=$3 AND request_key=$4 AND completed_at>clock_timestamp()-interval '24 hours'", s.principal, scope, op, key).Scan(&old, &data, &tag, &status)
+	if err == nil {
+		if old != fp {
+			return problem("IDEMPOTENCY_KEY_REUSED"), "", "", nil
+		}
+		var body any
+		if err = json.Unmarshal(data, &body); err != nil {
+			return nil, "", "", err
+		}
+		return &projectResponse{status: status, body: body, etag: tag}, "", "", nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, "", "", err
+	}
+	_, err = s.tx.Exec(s.ctx, "DELETE FROM faq_requests WHERE principal_id=$1 AND scope=$2 AND operation=$3 AND request_key=$4", s.principal, scope, op, key)
+	return nil, key, fp, err
+}
+func (s *projectSession) rememberFaq(scope, op, key, fp string, r *projectResponse) (*projectResponse, error) {
+	raw, _ := json.Marshal(r.body)
+	_, err := s.tx.Exec(s.ctx, "INSERT INTO faq_requests(principal_id,scope,operation,request_key,fingerprint,response_body,response_etag,response_status) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", s.principal, scope, op, key, fp, raw, r.etag, r.status)
+	return r, err
+}
+
+func (a *API) CreateFaq(ctx context.Context, r coreapi.CreateFaqRequestObject) (coreapi.CreateFaqResponseObject, error) {
+	return a.projectOperation(ctx, "faq-create", r.ProjectId, r)
+}
+
+func (a *API) ListFaqs(ctx context.Context, r coreapi.ListFaqsRequestObject) (coreapi.ListFaqsResponseObject, error) {
+	return a.projectOperation(ctx, "faq-list", r.ProjectId, r)
+}
+
+func (a *API) GetFaq(ctx context.Context, r coreapi.GetFaqRequestObject) (coreapi.GetFaqResponseObject, error) {
+	return a.projectOperation(ctx, "faq-get", r.FaqId, r)
+}
+
+func (a *API) CreateFaqLocale(ctx context.Context, r coreapi.CreateFaqLocaleRequestObject) (coreapi.CreateFaqLocaleResponseObject, error) {
+	return a.projectOperation(ctx, "faq-locale-create", r.FaqId, r)
+}
+
+func (a *API) GetFaqWorkingCopy(ctx context.Context, r coreapi.GetFaqWorkingCopyRequestObject) (coreapi.GetFaqWorkingCopyResponseObject, error) {
+	return a.projectOperation(ctx, "faq-draft-get", r.FaqId, r)
+}
+
+func (a *API) SaveFaqWorkingCopy(ctx context.Context, r coreapi.SaveFaqWorkingCopyRequestObject) (coreapi.SaveFaqWorkingCopyResponseObject, error) {
+	return a.projectOperation(ctx, "faq-draft-save", r.FaqId, r)
+}
+
+func (a *API) CreateFaqRevision(ctx context.Context, r coreapi.CreateFaqRevisionRequestObject) (coreapi.CreateFaqRevisionResponseObject, error) {
+	return a.projectOperation(ctx, "faq-revision-create", r.FaqId, r)
+}
+
+func (a *API) ListFaqRevisions(ctx context.Context, r coreapi.ListFaqRevisionsRequestObject) (coreapi.ListFaqRevisionsResponseObject, error) {
+	return a.projectOperation(ctx, "faq-revision-list", r.FaqId, r)
+}
+
+func (a *API) GetFaqEditorial(ctx context.Context, r coreapi.GetFaqEditorialRequestObject) (coreapi.GetFaqEditorialResponseObject, error) {
+	return a.projectOperation(ctx, "faq-editorial-get", r.FaqId, r)
+}
+
+func (a *API) ApplyFaqEditorialAction(ctx context.Context, r coreapi.ApplyFaqEditorialActionRequestObject) (coreapi.ApplyFaqEditorialActionResponseObject, error) {
+	return a.projectOperation(ctx, "faq-editorial-action", r.FaqId, r)
+}

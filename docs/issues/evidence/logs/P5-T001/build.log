@@ -1,0 +1,100 @@
+
+> @docfabric/workspace@ build /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/toolchain.mjs build
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+vite v6.2.0 building for production...
+transforming...
+✓ 243 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                   0.98 kB │ gzip:   0.52 kB
+dist/assets/SiteManagementView-CABgItGV.css      12.01 kB │ gzip:   2.83 kB
+dist/assets/editor-C3eW0V3W.css                  25.67 kB │ gzip:   5.98 kB
+dist/assets/index-C58XRo1b.css                   60.85 kB │ gzip:  10.45 kB
+dist/assets/siteService-1v1Sw7iD.js               6.11 kB │ gzip:   2.17 kB
+dist/assets/projectAdminService-CysWJhqd.js       8.73 kB │ gzip:   3.28 kB
+dist/assets/render-CRSV68C6.js                   10.37 kB │ gzip:   4.03 kB
+dist/assets/ProjectSettingsView-CiscA9p8.js      13.83 kB │ gzip:   4.80 kB
+dist/assets/EditorDialog-CUEmE_pP.js             16.01 kB │ gzip:   3.11 kB
+dist/assets/VersionManagementView-BOI_Gsw4.js    16.46 kB │ gzip:   5.80 kB
+dist/assets/MembersPermissionsView-BVajpoUj.js   17.40 kB │ gzip:   6.29 kB
+dist/assets/ProjectSearchView-DIOWWJyt.js        17.72 kB │ gzip:   5.93 kB
+dist/assets/SnippetEditorView-C9svjSZ5.js        18.49 kB │ gzip:   6.46 kB
+dist/assets/SnippetManagementView-BneqSblj.js    22.65 kB │ gzip:   7.41 kB
+dist/assets/ProjectOverviewView-D4YmfgnN.js      36.50 kB │ gzip:  11.69 kB
+dist/assets/SiteManagementView-S5lOzdu1.js      114.46 kB │ gzip:  35.04 kB
+dist/assets/DocumentEditor-DfT4Yisw.js          190.30 kB │ gzip:  57.64 kB
+dist/assets/index-Ce2wqNLC.js                   536.31 kB │ gzip: 149.91 kB
+dist/assets/editor-C7otwKMy.js                  576.90 kB │ gzip: 139.86 kB
+✓ built in 1.70s
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/site-renderer@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer
+> astro build
+
+09:32:16 [content] Syncing content
+09:32:16 [content] Synced content
+09:32:16 [types] Generated 12ms
+09:32:16 [build] output: "static"
+09:32:16 [build] mode: "static"
+09:32:16 [build] directory: /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer/dist/
+09:32:16 [build] Collecting build info...
+09:32:16 [build] ✓ Completed in 18ms.
+09:32:16 [build] Building static entrypoints...
+09:32:17 [vite] ✓ built in 313ms
+09:32:17 [build] ✓ Completed in 325ms.
+
+ building client (vite) 
+09:32:17 [vite] transforming...
+09:32:17 [vite] ✓ 3 modules transformed.
+09:32:17 [vite] rendering chunks...
+09:32:17 [vite] computing gzip size...
+09:32:17 [vite] dist/_astro/search.astro_astro_type_script_index_0_lang.BsqteRrv.js  6.66 kB │ gzip: 2.53 kB
+09:32:17 [vite] ✓ built in 19ms
+
+ generating static routes 
+09:32:17 ▶ src/pages/404.astro
+09:32:17   └─ /404.html (+3ms) 
+09:32:17 ▶ src/pages/[...slug].astro
+09:32:17   ├─ /en/v1/getting-started/index.html (+2ms) 
+09:32:17   ├─ /en/v1/user-guide/index.html (+1ms) 
+09:32:17   ├─ /en/v1/create-user/index.html (+1ms) 
+09:32:17   ├─ /zh-CN/v1/getting-started/index.html (+1ms) 
+09:32:17   ├─ /zh-CN/v1/user-guide/index.html (+1ms) 
+09:32:17   ├─ /zh-CN/v1/create-user/index.html (+1ms) 
+09:32:17   └─ /en/v1/api-users/index.html (+1ms) 
+09:32:17 ▶ src/pages/index.astro
+09:32:17   └─ /index.html (+1ms) 
+09:32:17 ▶ src/pages/search.astro
+09:32:17   └─ /search/index.html (+1ms) 
+09:32:17 ✓ Completed in 15ms.
+
+09:32:17 [build] 10 page(s) built in 383ms
+09:32:17 [build] Complete!
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/core-client run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/core-client@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/packages/core-client
+> tsc
+
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-renderer run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/kdoc-renderer@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-renderer
+> tsc
+
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-tiptap run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/kdoc-tiptap@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-tiptap
+> tsc
+
+RUN go build ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)

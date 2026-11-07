@@ -114,12 +114,21 @@ func prepare(ctx context.Context, operation string, typed interface{}) (Exchange
 }
 
 // Every generated status uses its generated response model and HTTP visitor.
+// Responses without declared headers generate a bare body alias instead of an
+// envelope struct, so populate decodes into the response value itself there.
 func populate(response interface{}, e Exchange) error {
 	v := reflect.ValueOf(response).Elem()
-	if err := json.Unmarshal(e.Response.Input.Body, v.FieldByName("Body").Addr().Interface()); err != nil {
+	body := v.FieldByName("Body")
+	if !body.IsValid() {
+		return json.Unmarshal(e.Response.Input.Body, response)
+	}
+	if err := json.Unmarshal(e.Response.Input.Body, body.Addr().Interface()); err != nil {
 		return err
 	}
 	headers := v.FieldByName("Headers")
+	if !headers.IsValid() {
+		return nil
+	}
 	for i := 0; i < headers.NumField(); i++ {
 		field := headers.Type().Field(i).Name
 		for name, value := range e.Response.Input.Headers {

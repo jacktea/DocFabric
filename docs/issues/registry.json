@@ -1424,11 +1424,11 @@
       "phase": 5,
       "epic": "P5-E01",
       "title": "Project 级 FAQ 与编校修订",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P4-EXIT"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex",
+      "review": "self_review_passed",
       "path": "phase-5/P5-T001.md"
     },
     {

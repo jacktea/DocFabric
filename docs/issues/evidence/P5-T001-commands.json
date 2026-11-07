@@ -1,0 +1,130 @@
+[
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:19:36+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T001/lint-1794014374218071000.log",
+    "result": "首轮诊断失败：新增手写 fixture 条目中短数组为展开形式，Prettier check 报 api/fixtures/cases.json 与 protocol.json。已 prettier --write（历史条目 0 删除）后复跑通过。"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:20:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T001/test-1794014376888131000.log",
+    "result": "首轮诊断失败：api-codegen 交换测试的 spike 探针在 FAQ 409 响应上 panic（响应未声明 headers → 生成裸 body 别名，populate 假定 .Body）。修复契约与 populate 后复跑通过。"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:20:06+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T001/db-smoke-1794014403597367000.log",
+    "result": "首轮诊断失败：表计数断言仍为 73，0029 实测 82（+9 FAQ 表）。更新计数与逐名清单后复跑通过。"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:20:10+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T001/db-constraints-1794014406356490000.log",
+    "result": "首轮诊断失败：表计数与 z_core_change 触发器计数仍为 73/31，0029 实测 82/36。更新计数并补 FAQ 存储验收块后复跑通过。"
+  },
+  {
+    "command": "pnpm toolchain:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:31:28+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T001/toolchain-check.log",
+    "result": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TypeScript 5.9.3 版本门禁通过。"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:31:43+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T001/lint.log",
+    "result": "Prettier + tsc + KDoc 适配器静态校验 + gofmt/go vet 全部通过。"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:32:08+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T001/test.log",
+    "result": "Node 78 测试全部通过（含 910 complete exchanges / 101 operations 的 TS client+Go strict binding 往返）；go test ./... 全部 ok。"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:32:20+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T001/build.log",
+    "result": "TypeScript 与 Go 全量构建通过。"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:32:34+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T001/validate-contracts.log",
+    "result": "OpenAPI 0.31.0 / 101 操作 / cases 309 / protocol 775 校验通过；搜索隔离 36 kinds、45 操作、17 条矩阵；codegen 0.31.0 / 101 操作可复现。"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:32:35+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T001/codegen-check.log",
+    "result": "Codegen check: 0.31.0, 101 operations, Go interface / TS paths / manifest reproducible。"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:33:01+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T001/db-smoke.log",
+    "result": "空库 29 个有序迁移 / 82 表、replay、漂移拒绝、事务 DDL 回滚、KDoc 往返、精确审核目标、future-only 默认版本通过。"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:33:19+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T001/db-constraints.log",
+    "result": "fresh+upgrade 两条路径 82 表 / 36 个 z_core_change 触发器；新增 FAQ 存储块通过：identity 不可变、精确状态目标、max+1、revision/decision 不可变、批准上下文轮换、Locale/Project 归档冻结。"
+  },
+  {
+    "command": "pnpm server:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:33:26+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T001/server-smoke.log",
+    "result": "真实 PostgreSQL/RustFS 容器启动、身份与鉴权 smoke 通过（范围仅启动/身份，不声称业务集成）。"
+  },
+  {
+    "command": "pnpm worker:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:33:35+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T001/worker-smoke.log",
+    "result": "真实数据库 worker claim/success、retry+backoff、dead letter、并发 exactly-once claim 通过。"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:34:05+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T001/core-integration.log",
+    "result": "TestFaqIntegration PASS（Project 隔离、精确审核、保存/Revision 分离、归档、默认值、撤权）。全量：2099 HTTP 响应 / 101 操作全覆盖 / 916 事件 / 36 来源 / 45 写操作 / 82 Publication manifest / 66 search-joint；FAQ live 响应经正式 OpenAPI schema+header 校验。"
+  },
+  {
+    "command": "node --test --test-name-pattern=\"TS fetch client\" scripts/api-codegen.test.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T09:38:53+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T001/api-codegen-exchanges.log",
+    "result": "修复后独立复跑：910 complete exchanges、101 operations 全部经真实 TS fetch client 与生成 Go strict HTTP binding 往返通过。"
+  }
+]

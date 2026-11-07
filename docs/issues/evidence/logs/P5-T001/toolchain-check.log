@@ -1,0 +1,5 @@
+
+> @docfabric/workspace@ toolchain:check /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/toolchain.mjs versions
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3

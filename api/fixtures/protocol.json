@@ -26626,6 +26626,3667 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "p5-getEditorial-200",
+      "operationId": "getFaqEditorial",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"editorial-1\""
+          },
+          "body": {
+            "faqId": "document-1",
+            "locale": "en",
+            "editorialState": "draft",
+            "reviewRevision": null,
+            "approvedRevision": null,
+            "decisions": []
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getEditorial-400",
+      "operationId": "getFaqEditorial",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getEditorial-401",
+      "operationId": "getFaqEditorial",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getEditorial-403",
+      "operationId": "getFaqEditorial",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getEditorial-404",
+      "operationId": "getFaqEditorial",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getEditorial-422",
+      "operationId": "getFaqEditorial",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/revision",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-applyEditorialAction-200",
+      "operationId": "applyFaqEditorialAction",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "submit",
+          "revision": 1,
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"editorial-1\""
+          },
+          "body": {
+            "faqId": "document-1",
+            "locale": "en",
+            "editorialState": "in_review",
+            "reviewRevision": 1,
+            "approvedRevision": null,
+            "decisions": [
+              {
+                "sequence": 1,
+                "action": "submit",
+                "revision": 1,
+                "actorId": "editor-1",
+                "reason": null,
+                "createdAt": "2026-10-20T00:00:00Z"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-applyEditorialAction-400",
+      "operationId": "applyFaqEditorialAction",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "submit",
+          "revision": 1,
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-applyEditorialAction-401",
+      "operationId": "applyFaqEditorialAction",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "submit",
+          "revision": 1,
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-applyEditorialAction-403",
+      "operationId": "applyFaqEditorialAction",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "submit",
+          "revision": 1,
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-applyEditorialAction-404",
+      "operationId": "applyFaqEditorialAction",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "submit",
+          "revision": 1,
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-applyEditorialAction-409",
+      "operationId": "applyFaqEditorialAction",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "submit",
+          "revision": 1,
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:editorial-conflict",
+            "title": "Editorial context changed",
+            "status": 409,
+            "code": "EDITORIAL_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-applyEditorialAction-412",
+      "operationId": "applyFaqEditorialAction",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "submit",
+          "revision": 1,
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-applyEditorialAction-422",
+      "operationId": "applyFaqEditorialAction",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "submit",
+          "revision": 1,
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/revision",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-applyEditorialAction-428",
+      "operationId": "applyFaqEditorialAction",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "editorial-fixture-key-01"
+        },
+        "body": {
+          "action": "submit",
+          "revision": 1,
+          "expectedApprovedRevision": null
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-p1-t004-filter-needs-space",
+      "operationId": "listFaqs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {}
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/collectionId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-listProjectDocuments-400",
+      "operationId": "listFaqs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-listProjectDocuments-401",
+      "operationId": "listFaqs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-listProjectDocuments-403",
+      "operationId": "listFaqs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-listProjectDocuments-422",
+      "operationId": "listFaqs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/title",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-listProjectDocuments-masked-404",
+      "operationId": "listFaqs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-listProjectDocuments-invalid-cursor",
+      "operationId": "listFaqs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:invalid-cursor",
+            "title": "Cursor unavailable",
+            "status": 400,
+            "code": "INVALID_CURSOR",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-400",
+      "operationId": "createFaq",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-401",
+      "operationId": "createFaq",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-403",
+      "operationId": "createFaq",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-422",
+      "operationId": "createFaq",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/title",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-masked-404",
+      "operationId": "createFaq",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-archive",
+      "operationId": "createFaq",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-key-reused",
+      "operationId": "createFaq",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-key-pending",
+      "operationId": "createFaq",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-missing-key",
+      "operationId": "createFaq",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getDocument-400",
+      "operationId": "getFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getDocument-401",
+      "operationId": "getFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getDocument-403",
+      "operationId": "getFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getDocument-422",
+      "operationId": "getFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/title",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getDocument-masked-404",
+      "operationId": "getFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getWorkingCopy-400",
+      "operationId": "getFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getWorkingCopy-401",
+      "operationId": "getFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getWorkingCopy-403",
+      "operationId": "getFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getWorkingCopy-422",
+      "operationId": "getFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/title",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-getWorkingCopy-masked-404",
+      "operationId": "getFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-saveWorkingCopy-400",
+      "operationId": "saveFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 3,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-saveWorkingCopy-401",
+      "operationId": "saveFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 3,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-saveWorkingCopy-403",
+      "operationId": "saveFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 3,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-saveWorkingCopy-422",
+      "operationId": "saveFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 3,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/title",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-saveWorkingCopy-masked-404",
+      "operationId": "saveFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 3,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-saveWorkingCopy-archive",
+      "operationId": "saveFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 3,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-saveWorkingCopy-missing-condition",
+      "operationId": "saveFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 3,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-saveWorkingCopy-bad-condition-0",
+      "operationId": "saveFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 3,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "if-match": "W/\"v1\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-saveWorkingCopy-bad-condition-1",
+      "operationId": "saveFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 3,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "if-match": "*"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-saveWorkingCopy-bad-condition-2",
+      "operationId": "saveFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 3,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "if-match": "\"v1\", \"v2\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createRevision-400",
+      "operationId": "createFaqRevision",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-8",
+          "expectedApprovedRevision": 3
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createRevision-401",
+      "operationId": "createFaqRevision",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-8",
+          "expectedApprovedRevision": 3
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createRevision-403",
+      "operationId": "createFaqRevision",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-8",
+          "expectedApprovedRevision": 3
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createRevision-422",
+      "operationId": "createFaqRevision",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-8",
+          "expectedApprovedRevision": 3
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/title",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createRevision-masked-404",
+      "operationId": "createFaqRevision",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-8",
+          "expectedApprovedRevision": 3
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createRevision-archive",
+      "operationId": "createFaqRevision",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-8",
+          "expectedApprovedRevision": 3
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createRevision-key-reused",
+      "operationId": "createFaqRevision",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-8",
+          "expectedApprovedRevision": 3
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createRevision-key-pending",
+      "operationId": "createFaqRevision",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-8",
+          "expectedApprovedRevision": 3
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createRevision-missing-key",
+      "operationId": "createFaqRevision",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-8",
+          "expectedApprovedRevision": 3
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-listRevisions-400",
+      "operationId": "listFaqRevisions",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en",
+          "revision": 4
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-listRevisions-401",
+      "operationId": "listFaqRevisions",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en",
+          "revision": 4
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-listRevisions-403",
+      "operationId": "listFaqRevisions",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en",
+          "revision": 4
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-listRevisions-422",
+      "operationId": "listFaqRevisions",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en",
+          "revision": 4
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/title",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-listRevisions-masked-404",
+      "operationId": "listFaqRevisions",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en",
+          "revision": 4
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-listRevisions-invalid-cursor",
+      "operationId": "listFaqRevisions",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en",
+          "revision": 4
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:invalid-cursor",
+            "title": "Cursor unavailable",
+            "status": 400,
+            "code": "INVALID_CURSOR",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-draft-stale-same-approved",
+      "operationId": "saveFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 17,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "if-match": "\"wc-old\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:faq-conflict",
+            "title": "FAQ changed",
+            "status": 412,
+            "code": "FAQ_CONFLICT",
+            "traceId": "trace-1",
+            "conflict": {
+              "faqId": "doc-1",
+              "locale": "en",
+              "expectedApprovedRevision": 17,
+              "latestWorkingCopy": {
+                "faqId": "doc-1",
+                "locale": "en",
+                "workingCopyVersion": "wc-current",
+                "approvedRevision": 17,
+                "question": "User guide",
+                "audience": "Customer",
+                "applicableProductVersionIds": ["version-1"],
+                "answer": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "intro",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "AirPLM guide"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "latestETag": "\"wc-current\"",
+              "approvedBase": {
+                "faqId": "doc-1",
+                "locale": "en",
+                "revision": 17,
+                "sourceWorkingCopyVersion": "wc-8",
+                "question": "User guide",
+                "audience": "Customer",
+                "applicableProductVersionIds": ["version-1"],
+                "answer": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "intro",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "AirPLM guide"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "comparable": true
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-draft-stale-null-approved",
+      "operationId": "saveFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": null,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "if-match": "\"wc-old\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:faq-conflict",
+            "title": "FAQ changed",
+            "status": 412,
+            "code": "FAQ_CONFLICT",
+            "traceId": "trace-1",
+            "conflict": {
+              "faqId": "doc-1",
+              "locale": "en",
+              "expectedApprovedRevision": null,
+              "latestWorkingCopy": {
+                "faqId": "doc-1",
+                "locale": "en",
+                "workingCopyVersion": "wc-current",
+                "approvedRevision": null,
+                "question": "User guide",
+                "audience": "Customer",
+                "applicableProductVersionIds": ["version-1"],
+                "answer": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "intro",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "AirPLM guide"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "latestETag": "\"wc-current\"",
+              "approvedBase": null,
+              "comparable": true
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-draft-stale-and-approval-changed",
+      "operationId": "saveFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 16,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "if-match": "\"wc-old\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:faq-conflict",
+            "title": "FAQ changed",
+            "status": 412,
+            "code": "FAQ_CONFLICT",
+            "traceId": "trace-1",
+            "conflict": {
+              "faqId": "doc-1",
+              "locale": "en",
+              "expectedApprovedRevision": 16,
+              "latestWorkingCopy": {
+                "faqId": "doc-1",
+                "locale": "en",
+                "workingCopyVersion": "wc-current",
+                "approvedRevision": 17,
+                "question": "User guide",
+                "audience": "Customer",
+                "applicableProductVersionIds": ["version-1"],
+                "answer": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "intro",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "AirPLM guide"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "latestETag": "\"wc-current\"",
+              "approvedBase": {
+                "faqId": "doc-1",
+                "locale": "en",
+                "revision": 17,
+                "sourceWorkingCopyVersion": "wc-8",
+                "question": "User guide",
+                "audience": "Customer",
+                "applicableProductVersionIds": ["version-1"],
+                "answer": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "intro",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "AirPLM guide"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "comparable": false
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-draft-approval-changed",
+      "operationId": "saveFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedApprovedRevision": 16,
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "if-match": "\"wc-current\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:faq-conflict",
+            "title": "FAQ changed",
+            "status": 409,
+            "code": "FAQ_CONFLICT",
+            "traceId": "trace-1",
+            "conflict": {
+              "faqId": "doc-1",
+              "locale": "en",
+              "expectedApprovedRevision": 16,
+              "latestWorkingCopy": {
+                "faqId": "doc-1",
+                "locale": "en",
+                "workingCopyVersion": "wc-current",
+                "approvedRevision": 17,
+                "question": "User guide",
+                "audience": "Customer",
+                "applicableProductVersionIds": ["version-1"],
+                "answer": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "intro",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "AirPLM guide"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "latestETag": "\"wc-current\"",
+              "approvedBase": {
+                "faqId": "doc-1",
+                "locale": "en",
+                "revision": 17,
+                "sourceWorkingCopyVersion": "wc-8",
+                "question": "User guide",
+                "audience": "Customer",
+                "applicableProductVersionIds": ["version-1"],
+                "answer": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "intro",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "AirPLM guide"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "comparable": false
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-revision-stale-saved-version",
+      "operationId": "createFaqRevision",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-old",
+          "expectedApprovedRevision": 17
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:faq-conflict",
+            "title": "FAQ changed",
+            "status": 409,
+            "code": "FAQ_CONFLICT",
+            "traceId": "trace-1",
+            "conflict": {
+              "faqId": "doc-1",
+              "locale": "en",
+              "expectedApprovedRevision": 17,
+              "latestWorkingCopy": {
+                "faqId": "doc-1",
+                "locale": "en",
+                "workingCopyVersion": "wc-current",
+                "approvedRevision": 17,
+                "question": "User guide",
+                "audience": "Customer",
+                "applicableProductVersionIds": ["version-1"],
+                "answer": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "intro",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "AirPLM guide"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "latestETag": "\"wc-current\"",
+              "approvedBase": {
+                "faqId": "doc-1",
+                "locale": "en",
+                "revision": 17,
+                "sourceWorkingCopyVersion": "wc-8",
+                "question": "User guide",
+                "audience": "Customer",
+                "applicableProductVersionIds": ["version-1"],
+                "answer": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "intro",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "AirPLM guide"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "comparable": true
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-revision-first-approval",
+      "operationId": "createFaqRevision",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "body": {
+          "expectedWorkingCopyVersion": "wc-old",
+          "expectedApprovedRevision": null
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:faq-conflict",
+            "title": "FAQ changed",
+            "status": 409,
+            "code": "FAQ_CONFLICT",
+            "traceId": "trace-1",
+            "conflict": {
+              "faqId": "doc-1",
+              "locale": "en",
+              "expectedApprovedRevision": null,
+              "latestWorkingCopy": {
+                "faqId": "doc-1",
+                "locale": "en",
+                "workingCopyVersion": "wc-current",
+                "approvedRevision": 17,
+                "question": "User guide",
+                "audience": "Customer",
+                "applicableProductVersionIds": ["version-1"],
+                "answer": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "intro",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "AirPLM guide"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "latestETag": "\"wc-current\"",
+              "approvedBase": {
+                "faqId": "doc-1",
+                "locale": "en",
+                "revision": 17,
+                "sourceWorkingCopyVersion": "wc-8",
+                "question": "User guide",
+                "audience": "Customer",
+                "applicableProductVersionIds": ["version-1"],
+                "answer": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "intro",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "AirPLM guide"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "comparable": false
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-400-locale",
+      "operationId": "createFaqLocale",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-401-locale",
+      "operationId": "createFaqLocale",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-403-locale",
+      "operationId": "createFaqLocale",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-422-locale",
+      "operationId": "createFaqLocale",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/title",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-masked-404-locale",
+      "operationId": "createFaqLocale",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-archive-locale",
+      "operationId": "createFaqLocale",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-key-reused-locale",
+      "operationId": "createFaqLocale",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-key-pending-locale",
+      "operationId": "createFaqLocale",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-createDocument-missing-key-locale",
+      "operationId": "createFaqLocale",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "body": {
+          "locale": "en",
+          "question": "User guide",
+          "audience": "Customer",
+          "applicableProductVersionIds": ["version-1"],
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

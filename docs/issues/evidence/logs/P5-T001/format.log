@@ -1,0 +1,12 @@
+api/openapi.yaml 260ms
+backend/migrations/manifest.json 11ms (unchanged)
+api/events/change.schema.json 8ms
+packages/search-projection-schema/manifest.json 5ms
+scripts/api-protocol.mjs 34ms
+scripts/openapi-contract.mjs 14ms (unchanged)
+scripts/core-integration.mjs 8ms
+scripts/openapi-contract.test.mjs 3ms (unchanged)
+scripts/api-protocol.test.mjs 5ms (unchanged)
+scripts/search-projection-contract.test.mjs 7ms (unchanged)
+scripts/db-migrate.test.mjs 1ms (unchanged)
+docs/adr/ADR-032-project-faq-editorial.md 12ms (unchanged)

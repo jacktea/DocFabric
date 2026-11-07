@@ -22,11 +22,17 @@ var ReaderSearchableAttributes = []string{
 }
 
 // ReaderClassification mirrors manifest.json projections[projection=reader].
-// eventClassification: every Core Events V1 kind exactly once (31 kinds). Only
+// eventClassification: every Core Events V1 kind exactly once (36 kinds). Only
 // an exact activation, rollback or deactivation record may re-project a Site;
 // every candidate kind is acknowledged with zero index effect, so an
 // unactivated snapshot/build can never become searchable.
 var ReaderClassification = []KindRule{
+	{Kind: "faq", Role: RoleIrrelevant},
+	{Kind: "faq_variant", Role: RoleIrrelevant},
+	{Kind: "faq_working_copy", Role: RoleIrrelevant},
+	{Kind: "faq_revision", Role: RoleIrrelevant},
+	{Kind: "faq_editorial_decision", Role: RoleIrrelevant},
+
 	{Kind: "publication_activation", Role: RoleTrigger, Operations: []string{"publication-activate", "publication-auto-activate"}},
 	{Kind: "publication_rollback", Role: RoleTrigger, Operations: []string{"publication-rollback"}},
 	{Kind: "site_deactivation", Role: RoleTrigger, Operations: []string{"site-deactivate"}},

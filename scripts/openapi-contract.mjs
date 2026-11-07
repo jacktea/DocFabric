@@ -26,6 +26,16 @@ export const openapiFiles = [
 // P1-T003 Collection structure operations, the P1-T009 product versions and
 // the P1-T007 Project-owned Asset library with immutable versions.
 export const routes = {
+  createFaq: ["/projects/{projectId}/faqs", "post"],
+  listFaqs: ["/projects/{projectId}/faqs", "get"],
+  getFaq: ["/faqs/{faqId}", "get"],
+  createFaqLocale: ["/faqs/{faqId}/locales", "post"],
+  getFaqWorkingCopy: ["/faqs/{faqId}/draft", "get"],
+  saveFaqWorkingCopy: ["/faqs/{faqId}/draft", "put"],
+  createFaqRevision: ["/faqs/{faqId}/revisions", "post"],
+  listFaqRevisions: ["/faqs/{faqId}/revisions", "get"],
+  getFaqEditorial: ["/faqs/{faqId}/editorial", "get"],
+  applyFaqEditorialAction: ["/faqs/{faqId}/editorial", "post"],
   getPublicSitePublication: ["/public/sites/{siteId}/publication", "get"],
   getPublicSitePublicationResource: [
     "/public/sites/{siteId}/publication/resources",

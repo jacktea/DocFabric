@@ -79,7 +79,12 @@
         "publication-auto-activate",
         "publication-build-intent",
         "publication-rollback",
-        "site-deactivate"
+        "site-deactivate",
+        "faq-create",
+        "faq-locale-create",
+        "faq-draft-save",
+        "faq-revision-create",
+        "faq-editorial-action"
       ]
     },
     "occurredAt": {
@@ -125,7 +130,12 @@
             "publication_activation",
             "publication_build_intent",
             "publication_rollback",
-            "site_deactivation"
+            "site_deactivation",
+            "faq",
+            "faq_variant",
+            "faq_working_copy",
+            "faq_revision",
+            "faq_editorial_decision"
           ]
         },
         "id": {
@@ -442,6 +452,115 @@
                 "$ref": "#/$defs/revision"
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {
+                "const": "faq_variant"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "required": ["locale"],
+            "maxProperties": 3
+          },
+          "versions": {
+            "required": [
+              "editorialVersion",
+              "approvedRevision",
+              "reviewRevision"
+            ],
+            "maxProperties": 3
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {
+                "const": "faq_working_copy"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "required": ["locale"],
+            "maxProperties": 3
+          },
+          "versions": {
+            "required": ["workingCopyVersion"],
+            "maxProperties": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {
+                "const": "faq_revision"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "required": ["locale"],
+            "maxProperties": 3
+          },
+          "versions": {
+            "required": ["revision", "sourceWorkingCopyVersion"],
+            "maxProperties": 2,
+            "properties": {
+              "revision": {
+                "$ref": "#/$defs/revision"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {
+                "const": "faq_editorial_decision"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "required": ["locale", "relatedId"],
+            "maxProperties": 4
+          },
+          "versions": {
+            "required": ["sequence", "revision"],
+            "maxProperties": 2
           }
         }
       }

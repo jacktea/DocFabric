@@ -52,6 +52,14 @@ const guards = [
   "site_activation_head_scope",
   "publication_activation_scope",
   "site_activation_pointer_guard",
+  // Only single-trigger guard names: faq_archive_guard is installed on three
+  // tables and is asserted behaviorally in the FAQ block instead.
+  "faq_editorial_decisions_immutable",
+  "faq_editorial_context_changed",
+  "faq_approval_context_changed",
+  "faq_revisions_immutable",
+  "faq_revisions_monotonic_insert",
+  "faq_identity_guard",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -1081,14 +1089,14 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b73\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox and 0028 search metric detail.
+      /\b82\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail and the 0029 FAQ editorial set.
     );
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "31",
+      "36",
     );
     suite(db);
     // P3-T009: run after every predecessor assertion; no old fixture is weakened.
@@ -1161,8 +1169,98 @@ SELECT zero_result FROM search_query_metrics WHERE project_id='project' AND quer
     ])
       assert.match(query(db, invalid, false), /check constraint/);
 
+    // P5-T001: Project-owned FAQ identity, exact Revision allocation/immutability,
+    // append-only editorial decisions and the two archive freezes.
+    query(
+      db,
+      `INSERT INTO faqs(id,project_id,metadata_version) VALUES ('faq','project','fq_1'),('faq_arch','project2','fq_2');
+INSERT INTO faq_variants(faq_id,locale,editorial_version) VALUES ('faq','en-US','fv_1'),('faq_arch','en-US','fv_2');
+INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,applicable_product_version_ids,answer) VALUES ('faq','en-US','fq_1','Question','Public','["v1"]','${literal}'),('faq_arch','en-US','fq_2','Question','Public','["v1"]','${literal}');`,
+    );
+    assert.match(
+      query(db, `UPDATE faqs SET project_id='project2' WHERE id='faq'`, false),
+      /FAQ identity is immutable/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE faq_variants SET editorial_state='in_review' WHERE faq_id='faq' AND locale='en-US'`,
+        false,
+      ),
+      /faq_variants_review_state_target/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE faq_variants SET approved_revision=9 WHERE faq_id='faq' AND locale='en-US'`,
+        false,
+      ),
+      /foreign key/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,applicable_product_version_ids,answer) VALUES ('faq','en-US',2,'fq_1','Question','Public','["v1"]','${literal}')`,
+        false,
+      ),
+      /current maximum plus one/,
+    );
+    query(
+      db,
+      `INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,applicable_product_version_ids,answer) VALUES ('faq','en-US',1,'fq_1','Question','Public','["v1"]','${literal}')`,
+    );
+    for (const sql of [
+      `UPDATE faq_revisions SET question='Changed' WHERE faq_id='faq' AND locale='en-US' AND revision_no=1`,
+      `DELETE FROM faq_revisions WHERE faq_id='faq' AND locale='en-US' AND revision_no=1`,
+    ])
+      assert.match(query(db, sql, false), /immutable/);
+    for (const invalid of [
+      `INSERT INTO faq_editorial_decisions(id,faq_id,locale,sequence_no,action,revision_no,actor_id) VALUES ('fdec1','faq','en-US',1,'archive',1,'user')`,
+      `INSERT INTO faq_editorial_decisions(id,faq_id,locale,sequence_no,action,revision_no,actor_id) VALUES ('fdec2','faq','en-US',1,'return',1,'user')`,
+    ])
+      assert.match(query(db, invalid, false), /check constraint/);
+    query(
+      db,
+      `INSERT INTO faq_editorial_decisions(id,faq_id,locale,sequence_no,action,revision_no,actor_id,reason) VALUES ('fdec3','faq','en-US',1,'submit',1,'user','')`,
+    );
+    for (const sql of [
+      `UPDATE faq_editorial_decisions SET action='approve' WHERE id='fdec3'`,
+      `DELETE FROM faq_editorial_decisions WHERE id='fdec3'`,
+    ])
+      assert.match(query(db, sql, false), /editorial decisions are immutable/);
+    // Approving rotates both the exact editorial context and every draft token.
+    const rotated = query(
+      db,
+      `UPDATE faq_variants SET editorial_state='approved', approved_revision=1 WHERE faq_id='faq' AND locale='en-US';
+SELECT editorial_version FROM faq_variants WHERE faq_id='faq' AND locale='en-US';
+SELECT version FROM faq_working_copies WHERE faq_id='faq' AND locale='en-US';`,
+    ).split("\n");
+    assert.notEqual(rotated[0], "fv_1");
+    assert.notEqual(rotated[1], "fq_1");
+    query(
+      db,
+      `UPDATE faq_variants SET editorial_state='archived' WHERE faq_id='faq' AND locale='en-US'`,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE faq_working_copies SET version='fq_3' WHERE faq_id='faq' AND locale='en-US'`,
+        false,
+      ),
+      /Archived FAQ Locale is frozen/,
+    );
+    query(db, `UPDATE projects SET lifecycle='archived' WHERE id='project2'`);
+    assert.match(
+      query(
+        db,
+        `UPDATE faq_working_copies SET version='fq_4' WHERE faq_id='faq_arch' AND locale='en-US'`,
+        false,
+      ),
+      /Archived Project freezes FAQ/,
+    );
+
     console.log(
-      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result.`,
+      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes.`,
     );
   }
   console.log(

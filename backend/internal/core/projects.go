@@ -155,6 +155,18 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 			allowed["action"] = true
 		}
 	}
+
+	if strings.HasPrefix(operation, "faq-") {
+		if operation == "faq-list" {
+			allowed = map[string]bool{"limit": true, "cursor": true}
+		}
+		if operation == "faq-draft-get" || operation == "faq-draft-save" || operation == "faq-revision-create" || operation == "faq-revision-list" || operation == "faq-editorial-get" || operation == "faq-editorial-action" {
+			allowed["locale"] = true
+		}
+		if operation == "faq-revision-list" {
+			allowed["limit"], allowed["cursor"], allowed["revision"] = true, true, true
+		}
+	}
 	query, err := url.ParseQuery(wire.request.URL.RawQuery)
 	if err != nil {
 		return problem("MALFORMED_REQUEST"), nil
@@ -166,6 +178,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	}
 	var response *projectResponse
 	switch operation {
+	case "faq-create", "faq-list", "faq-get", "faq-locale-create":
+		response, err = s.faqOperation(id, query, operation)
+	case "faq-draft-get", "faq-draft-save":
+		response, err = s.faqWorkingCopy(id, query.Get("locale"), operation == "faq-draft-save")
+	case "faq-revision-create", "faq-revision-list", "faq-editorial-get", "faq-editorial-action":
+		response, err = s.faqRevisionOperation(id, query, strings.TrimPrefix(operation, "faq-"))
 	case "site-preview-create":
 		response, err = s.createPreview(id)
 	case "site-preview-list":

@@ -1323,6 +1323,142 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/faqs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * listFaqs
+     * @description Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.
+     */
+    get: operations["listFaqs"];
+    put?: never;
+    /**
+     * createFaq
+     * @description Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.
+     */
+    post: operations["createFaq"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/faqs/{faqId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * getFaq
+     * @description Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.
+     */
+    get: operations["getFaq"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/faqs/{faqId}/locales": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * createFaqLocale
+     * @description Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.
+     */
+    post: operations["createFaqLocale"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/faqs/{faqId}/draft": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * getFaqWorkingCopy
+     * @description Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.
+     */
+    get: operations["getFaqWorkingCopy"];
+    /**
+     * saveFaqWorkingCopy
+     * @description Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.
+     */
+    put: operations["saveFaqWorkingCopy"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/faqs/{faqId}/revisions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * listFaqRevisions
+     * @description Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.
+     */
+    get: operations["listFaqRevisions"];
+    put?: never;
+    /**
+     * createFaqRevision
+     * @description Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.
+     */
+    post: operations["createFaqRevision"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/faqs/{faqId}/editorial": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * getFaqEditorial
+     * @description Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.
+     */
+    get: operations["getFaqEditorial"];
+    put?: never;
+    /**
+     * applyFaqEditorialAction
+     * @description Project-scoped FAQ; no Space, category ACL, Publication or search writes. Current Project authorization and archive checks precede replay. ADR-032.
+     */
+    post: operations["applyFaqEditorialAction"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2698,6 +2834,106 @@ export interface components {
       limit: number;
       items: components["schemas"]["SiteSearchHit"][];
       facets: components["schemas"]["SiteSearchFacets"];
+    };
+    /** @description Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this FAQ/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy. */
+    FaqWorkingCopy: {
+      faqId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      workingCopyVersion: components["schemas"]["VersionToken"];
+      approvedRevision: components["schemas"]["NullableRevisionNumber"];
+      question: components["schemas"]["Name"];
+      audience: components["schemas"]["Audience"];
+      applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
+      answer: components["schemas"]["KDoc"];
+    };
+    /** @description Full content replacement for the path FAQ and query Locale. Client retains its unsaved input, faqId/locale and approved basis on any failure. Expected approval basis identifies comparison context and is never a substitute for the independently checked WorkingCopy version. If-Match replaces the former expectedWorkingCopyVersion body field. */
+    FaqSaveWorkingCopy: {
+      expectedApprovedRevision: components["schemas"]["NullableRevisionNumber"];
+      question: components["schemas"]["Name"];
+      audience: components["schemas"]["Audience"];
+      applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
+      answer: components["schemas"]["KDoc"];
+    };
+    /** @description Immutable content snapshot at faqId/locale/revision. Review and approval decisions bind this exact tuple separately. Neither current WorkingCopy nor Site Active pointer can replace it. Body, metadata, applicable versions and fixed Snippet revisions remain immutable. */
+    FaqRevision: {
+      faqId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      revision: components["schemas"]["RevisionNumber"];
+      sourceWorkingCopyVersion: components["schemas"]["VersionToken"];
+      question: components["schemas"]["Name"];
+      audience: components["schemas"]["Audience"];
+      applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
+      answer: components["schemas"]["KDoc"];
+    };
+    FaqRevisionList: {
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["FaqRevision"][];
+    };
+    FaqEditorial: {
+      faqId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      /** @enum {string} */
+      editorialState: "draft" | "in_review" | "approved" | "archived";
+      reviewRevision: components["schemas"]["NullableRevisionNumber"];
+      approvedRevision: components["schemas"]["NullableRevisionNumber"];
+      decisions: components["schemas"]["EditorialDecision"][];
+    };
+    FaqConflictContext: {
+      faqId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      expectedApprovedRevision: components["schemas"]["NullableRevisionNumber"];
+      latestWorkingCopy: components["schemas"]["FaqWorkingCopy"];
+      latestETag: components["schemas"]["StrongETag"];
+      approvedBase: components["schemas"]["FaqRevision"] | null;
+      comparable: boolean;
+    };
+    FaqConflict: {
+      /** @constant */
+      type: "urn:docfabric:problem:faq-conflict";
+      /** @constant */
+      title: "FAQ changed";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "FAQ_CONFLICT";
+      traceId: components["schemas"]["Id"];
+      conflict: components["schemas"]["FaqConflictContext"];
+    };
+    FaqPrecondition: {
+      /** @constant */
+      type: "urn:docfabric:problem:faq-conflict";
+      /** @constant */
+      title: "FAQ changed";
+      /** @constant */
+      status: 412;
+      /** @constant */
+      code: "FAQ_CONFLICT";
+      traceId: components["schemas"]["Id"];
+      conflict: components["schemas"]["FaqConflictContext"];
+    };
+    Faq: {
+      faqId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      locales: components["schemas"]["Locale"][];
+      authorization: components["schemas"]["AuthorizationContext"];
+    };
+    CreateFaq: {
+      locale: components["schemas"]["Locale"];
+      question: components["schemas"]["Name"];
+      audience: components["schemas"]["Audience"];
+      answer: components["schemas"]["KDoc"];
+      applicableProductVersionIds?: components["schemas"]["ProductVersionIds"];
+    };
+    CreateFaqLocale: {
+      locale: components["schemas"]["Locale"];
+      question: components["schemas"]["Name"];
+      audience: components["schemas"]["Audience"];
+      answer: components["schemas"]["KDoc"];
+      applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
+    };
+    FaqList: {
+      items: components["schemas"]["Faq"][];
+      nextCursor: components["schemas"]["CursorToken"] | null;
     };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
@@ -6544,6 +6780,456 @@ export interface operations {
           "application/problem+json": components["schemas"]["SearchUnavailableProblem"];
         };
       };
+    };
+  };
+  listFaqs: {
+    parameters: {
+      query?: {
+        limit?: components["parameters"]["Limit"];
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+      };
+      header?: never;
+      path: {
+        projectId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createFaq: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateFaq"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Faq"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description FAQ concurrency, lifecycle or idempotency rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["EditorialProblem"]
+            | components["schemas"]["IdempotencyProblem"]
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["ResourcePreconditionProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getFaq: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        faqId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Faq"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createFaqLocale: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        faqId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateFaqLocale"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Faq"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description FAQ concurrency, lifecycle or idempotency rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["EditorialProblem"]
+            | components["schemas"]["IdempotencyProblem"]
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["ResourcePreconditionProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getFaqWorkingCopy: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header?: never;
+      path: {
+        faqId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqWorkingCopy"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  saveFaqWorkingCopy: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        faqId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FaqSaveWorkingCopy"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqWorkingCopy"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description FAQ concurrency, lifecycle or idempotency rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["FaqConflict"]
+            | components["schemas"]["EditorialProblem"]
+            | components["schemas"]["IdempotencyProblem"]
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["ResourcePreconditionProblem"];
+        };
+      };
+      /** @description FAQ concurrency, lifecycle or idempotency rejection */
+      412: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["FaqPrecondition"]
+            | components["schemas"]["EditorialProblem"]
+            | components["schemas"]["IdempotencyProblem"]
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["ResourcePreconditionProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listFaqRevisions: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+        limit?: components["parameters"]["Limit"];
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        revision?: components["schemas"]["RevisionNumber"];
+      };
+      header?: never;
+      path: {
+        faqId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqRevisionList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createFaqRevision: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        faqId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateRevision"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqRevision"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description FAQ concurrency, lifecycle or idempotency rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["FaqConflict"]
+            | components["schemas"]["EditorialProblem"]
+            | components["schemas"]["IdempotencyProblem"]
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["ResourcePreconditionProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getFaqEditorial: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header?: never;
+      path: {
+        faqId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqEditorial"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  applyFaqEditorialAction: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        faqId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EditorialAction"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FaqEditorial"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description FAQ concurrency, lifecycle or idempotency rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["EditorialProblem"]
+            | components["schemas"]["IdempotencyProblem"]
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["ResourcePreconditionProblem"];
+        };
+      };
+      /** @description FAQ concurrency, lifecycle or idempotency rejection */
+      412: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["EditorialProblem"]
+            | components["schemas"]["IdempotencyProblem"]
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["ResourcePreconditionProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
 }

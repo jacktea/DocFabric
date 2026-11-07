@@ -121,3 +121,5 @@ Follow-ups
 - [ADR-029 — 站点显式停用与归档读者边界](ADR-029-site-deactivation-archive-reader.md) — P3-T012 / OpenAPI 0.23.0 / forward 0026。
 - [ADR-030 — 隔离的管理/读者搜索投影边界](ADR-030-search-projection-isolation.md) — P4-T001 / 无 OpenAPI、无迁移、无事件变更。
 - [ADR-031 — 基础搜索指标的口径、记录与保留边界](ADR-031-search-metrics.md) — P4-T006 / additive 迁移 0028 / 无 OpenAPI、无事件变更；聚合、PV/UV 与展示留 Phase 8。
+
+- [ADR-032 — Project FAQ and exact editorial revisions](ADR-032-project-faq-editorial.md) — P5-T001.
