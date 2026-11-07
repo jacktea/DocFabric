@@ -1,7 +1,10 @@
 // P1-T001 real PostgreSQL + real HTTP integration, isolated from application data.
 // P1-T007 adds a disposable RustFS container so Asset bytes hit a real
 // S3-compatible store under an isolated bucket/prefix.
+// P4-T008 adds the compose-pinned Meilisearch so the first-document closed
+// loop can prove both query surfaces against the real engine.
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import {
@@ -15,8 +18,18 @@ import { compileCoreEvents } from "./core-events-contract.mjs";
 const manifest = JSON.parse(
   readFileSync(`${migrationDirectory}/manifest.json`, "utf8"),
 );
+const meiliImage = (() => {
+  const compose = readFileSync("deploy/compose.yaml", "utf8");
+  const match = compose.match(
+    /image:\s*(getmeili\/meilisearch@sha256:[0-9a-f]+)/,
+  );
+  assert(match, "deploy/compose.yaml must pin the Meilisearch image by digest");
+  return match[1];
+})();
 const container = `docfabric-p1-t001-${process.pid}`;
 const objectContainer = `docfabric-p1-t007-${process.pid}`;
+const meiliContainer = `docfabric-p4-t008-${process.pid}`;
+const meiliKey = "core-integration-" + crypto.randomBytes(12).toString("hex");
 /** @param {string[]} args @param {import("node:child_process").SpawnSyncOptionsWithStringEncoding} [options] */
 function docker(args, options = { encoding: "utf8" }) {
   const r = spawnSync("docker", args, options);
@@ -118,6 +131,43 @@ try {
   console.log(
     `PASS: disposable RustFS (pinned digest) healthy at ${objectStorage.endpoint}; isolated bucket docfabric-core-integration, prefix core-integration/.`,
   );
+  // P4-T008: a disposable Meilisearch with the compose-pinned digest. The API
+  // key is a server-only credential and never enters a browser or a log line.
+  docker([
+    "run",
+    "-d",
+    "--name",
+    meiliContainer,
+    "--publish",
+    "127.0.0.1::7700",
+    "--env",
+    "MEILI_ENV=development",
+    "--env",
+    "MEILI_NO_ANALYTICS=true",
+    "--env",
+    `MEILI_MASTER_KEY=${meiliKey}`,
+    meiliImage,
+  ]);
+  const meiliPort = docker(["port", meiliContainer, "7700/tcp"])
+    .split(":")
+    .at(-1);
+  const meiliBase = `http://127.0.0.1:${meiliPort}`;
+  let meiliReady = false;
+  for (let i = 0; i < 200; i++) {
+    try {
+      if ((await fetch(`${meiliBase}/health`)).ok) {
+        meiliReady = true;
+        break;
+      }
+    } catch {
+      // not ready yet
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert(meiliReady, "Meilisearch did not become ready");
+  console.log(
+    `PASS: disposable Meilisearch (compose-pinned digest) healthy at ${meiliBase}; admin/reader indexes are created by the real consumers.`,
+  );
   const env = {
     ...process.env,
     PGHOST: "127.0.0.1",
@@ -126,6 +176,8 @@ try {
     PGDATABASE: "docfabric_core_integration",
     PGSSLMODE: "disable",
     DOCFABRIC_CORE_INTEGRATION: "1",
+    DOCFABRIC_MEILISEARCH_URL: meiliBase,
+    DOCFABRIC_MEILISEARCH_API_KEY: meiliKey,
     ...objectStorage.env,
     DOCFABRIC_S3_BUCKET: "docfabric-core-integration",
     DOCFABRIC_S3_PREFIX: "core-integration/",
@@ -168,7 +220,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|Events|KnowledgeCore)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -189,6 +241,7 @@ try {
   let captures = 0;
   let jointCaptures = 0;
   let publishingJointCaptures = 0;
+  let searchJointCaptures = 0;
   const coveredOperations = new Set();
   for (const line of tests.stdout.split("\n")) {
     const marker = line.indexOf("LIVE_CONTRACT ");
@@ -241,6 +294,7 @@ try {
     captures++;
     if (capture.suite === "knowledge-core") jointCaptures++;
     if (capture.suite === "publishing-joint") publishingJointCaptures++;
+    if (capture.suite === "search-joint") searchJointCaptures++;
     coveredOperations.add(capture.operationId);
   }
   assert.equal(tests.status, 0, tests.stderr);
@@ -254,6 +308,11 @@ try {
   assert(
     publishingJointCaptures > 0,
     "publishing joint acceptance journey was not executed",
+  );
+  // P4-T008: the first-document closed loop must run against the real engine.
+  assert(
+    searchJointCaptures > 0,
+    "search joint acceptance journey was not executed",
   );
   assert(
     validatedManifests > 0,
@@ -274,7 +333,7 @@ try {
     "missing live HTTP operation coverage",
   );
   console.log(
-    `PASS: ${captures} actual HTTP responses (${captures - jointCaptures} predecessor + ${jointCaptures} joint) validated against formal OpenAPI schemas and headers; all ${coveredOperations.size} operations covered; ${publishingJointCaptures} from the P3-T014 publishing joint acceptance suite.`,
+    `PASS: ${captures} actual HTTP responses (${captures - jointCaptures} predecessor + ${jointCaptures} joint) validated against formal OpenAPI schemas and headers; all ${coveredOperations.size} operations covered; ${publishingJointCaptures} from the P3-T014 publishing joint acceptance suite; ${searchJointCaptures} from the P4-T008 first-document closed-loop search-joint suite.`,
   );
   const events = compileCoreEvents();
   const payloads = query(
@@ -363,4 +422,5 @@ try {
 } finally {
   spawnSync("docker", ["rm", "-fv", container], { stdio: "ignore" });
   spawnSync("docker", ["rm", "-fv", objectContainer], { stdio: "ignore" });
+  spawnSync("docker", ["rm", "-fv", meiliContainer], { stdio: "ignore" });
 }

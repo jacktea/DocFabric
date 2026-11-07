@@ -81,17 +81,17 @@ Phase 4 — Search
 
 ### Exit Criteria
 
-- [ ] 管理全状态按权搜索与读者 Active Publication 搜索物理隔离，拒绝路径无标题/计数泄露。
-- [ ] 真实索引在编辑/授权变化/激活/回滚/重建后符合查询范围，中文与适用过滤/分页正确。
-- [ ] 创建 → 编辑保存 → 提审批准 → 构建预览 → 激活 → 读者检索联合通过；仅认定首个文档业务闭环。
+- [x] 管理全状态按权搜索与读者 Active Publication 搜索物理隔离，拒绝路径无标题/计数泄露。**Pass（2026-11-07）**：`search-projection-contract.mjs` 输出两索引 `docfabric_admin_v1`/`docfabric_reader_v1`、31/40、浏览器 0 违规、矩阵 17 条；`admin-search-core.mjs` 跨投影互拒；Worker 冻结时撤权/停用即时生效且索引逐字节不变（admin-query 14 PASS / reader-core 17 PASS / joint 12 PASS）；拒绝 body 恰 `code,status,title,traceId,type` 五字段零标题/片段/高亮/facets/计数（Go 联合套件 + Node `assertDenialShape`）。
+- [x] 真实索引在编辑/授权变化/激活/回滚/重建后符合查询范围，中文与适用过滤/分页正确。**Pass（2026-11-07）**：现场复跑 `admin-search-query-core.mjs`（中文 `<mark>`、四编校态、facets、分页、撤权/重授权、503、拒绝零指标）与 `reader-search-query-core.mjs`（英/中文精确修订、locale facets、查询期 head 绑定、回滚、WorkingCopy 零影响、404 同形、浏览器旅程）；`admin-search-core.mjs`/`reader-search-core.mjs` 重建幂等、失败不删除、陈旧键清理、跨投影不触碰；`worker:smoke` 复核 retry/死信/并发 claim。
+- [x] 创建 → 编辑保存 → 提审批准 → 构建预览 → 激活 → 读者检索联合通过；仅认定首个文档业务闭环。**Pass（2026-11-07）**：`scripts/search-joint-core.mjs` 12 条固定 PASS（真实 PG+RustFS+Meili+Core+Worker+Astro+Chrome，含第二修订/回滚/引擎停机/重建/读者 `/search`/撤权停用）；`TestSearchJointIntegration` 66 条 LIVE_CONTRACT 在同一闭环上断言；`pnpm core:integration` 2050 响应/91 操作/881 事件/82 manifest。
 
 ### Evidence Record
 
-- Owner / environment / baseline: 未开始
-- Completed dependencies and review: 未验证
-- Actual commands / cwd / exit codes: 未执行
-- Evidence paths / limitations: 未记录
-- Gate review: 未审查；复核通过后更新注册表，不自动部署/发布。
+- Owner / environment / baseline: ZCode (deepseek-v4.1-flash-eco)，2026-11-07；cwd `/Users/xiaogang/github/jacktea/DocFabric`；基线 `codex/phase-4-search@285fd790defe37ddb11d5f54782dffab3e2fe167`（P4-T004～T008 交付为本地工作树/本地提交）；Docker 一次性 PostgreSQL/RustFS/Meilisearch 由脚本自含（compose 固定 digest）；Go 固定 `$HOME/.go/go1.25.5/bin`。
+- Completed dependencies and review: `P4-T001`～`P4-T008` 全部 8 项 Done / self_review_passed，P3-EXIT Done（registry + 证据复核）；准入 `P4-EXIT-audit.mjs` Ready/In Progress 态 exit 0（19 changed / 2029 protected / 9 条 P4-T008 sha256 pin / 28 迁移 / 91 操作），P4-T008 交付按工作树 pin 冻结未改写；历史 `P4-T004`～`P4-T008-audit.mjs` exit 1 属冻结基线漂移，如实双录未放宽。
+- Actual commands / cwd / exit codes: 现场复跑全部通过——根六项（toolchain:check/lint/test/build/validate-contracts/codegen:check）、`search-projection-contract.mjs`、四 smoke（db 28 迁移/73 表、constraints fresh+upgrade、server、worker）、`core:integration`（2050 响应 / 91 操作 / 881 事件 / 82 manifest / 66 joint）、`cd backend && go test ./...`、五个真实栈脚本（joint 12 PASS、admin-core 12 PASS、reader-core 17 PASS、admin-query 14 PASS、reader-query 16 PASS）全部 exit 0；`P4-EXIT-audit.mjs` 四态加命令后复跑 exit 0。独立日志 `logs/P4-EXIT/`，完整账目见 [P4-EXIT-commands.json](evidence/P4-EXIT-commands.json)。
+- Evidence paths / limitations: [逐条判定证据](evidence/P4-EXIT.md)、[命令台账](evidence/P4-EXIT-commands.json)、[固定基线审计](evidence/P4-EXIT-audit.mjs)。如实登记限制：独立复核未发生（同模型自审）；FAQ/API/受限站点/治理/Phase 9 与完整 V1 不在本 Gate；并发重复投递、重建运行中写入、站点重新激活、完整视觉回归未验证；Go 联合套件不启动 claim 循环（由 worker:smoke 与真实 Worker 脚本覆盖）；截图不证明权限/原子性。
+- Gate review: **Done / self_review_passed（自审，非独立审查）**；退出标准 1/2/3 均 Pass。不自动启动 Phase 5，不 push/merge/deploy；下一候选仅准备 [P5-T001](handoffs/P5-T001-next-session.md)。
 
 ## P5-EXIT
 
