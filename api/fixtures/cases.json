@@ -10684,6 +10684,131 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "importApiDefinitionRevision-request",
+      "operationId": "importApiDefinitionRevision",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "idempotency-key": "api-definition-import-0001"
+        },
+        "body": {
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "importApiDefinitionRevision-response",
+      "operationId": "importApiDefinitionRevision",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "apiDefinitionId": "api-1",
+          "revision": 4,
+          "apiVersion": "3.2.0",
+          "openapiVersion": "3.1.0",
+          "sourceFormat": "yaml",
+          "stats": {
+            "operations": 0,
+            "tags": 0,
+            "schemas": 0
+          },
+          "byteSize": 64,
+          "sha256": "5b20c8f6638df4585841cf6d5687cb71af22e5c411cf340519a891034db315b4",
+          "importedBy": "user-1",
+          "createdAt": "2026-11-07T09:00:00Z",
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n",
+          "validation": {
+            "state": "warning",
+            "errorCount": 0,
+            "warningCount": 1,
+            "suggestionCount": 1,
+            "diagnostics": [
+              {
+                "severity": "warning",
+                "path": "/paths",
+                "message": "paths is empty",
+                "line": 5,
+                "column": 1
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "preflightApiDefinitionRevision-request",
+      "operationId": "preflightApiDefinitionRevision",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "body": {
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "preflightApiDefinitionRevision-response",
+      "operationId": "preflightApiDefinitionRevision",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "sourceFormat": "yaml",
+          "byteSize": 64,
+          "sha256": "5b20c8f6638df4585841cf6d5687cb71af22e5c411cf340519a891034db315b4",
+          "apiVersion": "3.2.0",
+          "openapiVersion": "3.1.0",
+          "stats": {
+            "operations": 0,
+            "tags": 0,
+            "schemas": 0
+          },
+          "validation": {
+            "state": "warning",
+            "errorCount": 0,
+            "warningCount": 1,
+            "suggestionCount": 1,
+            "diagnostics": [
+              {
+                "severity": "warning",
+                "path": "/paths",
+                "message": "paths is empty",
+                "line": 5,
+                "column": 1
+              }
+            ]
+          },
+          "blocking": 0,
+          "canImport": true,
+          "nextRevision": 4,
+          "comparison": {
+            "baseRevision": null,
+            "baseApiVersion": null,
+            "baseStats": null,
+            "statsDelta": null
+          }
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

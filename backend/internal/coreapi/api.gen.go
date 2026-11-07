@@ -111,6 +111,66 @@ func (e ActivationConflictProblemType) Valid() bool {
 	}
 }
 
+// Defines values for ApiDefinitionImportBlockedProblemCode.
+const (
+	APIDEFINITIONIMPORTBLOCKED ApiDefinitionImportBlockedProblemCode = "API_DEFINITION_IMPORT_BLOCKED"
+)
+
+// Valid indicates whether the value is a known member of the ApiDefinitionImportBlockedProblemCode enum.
+func (e ApiDefinitionImportBlockedProblemCode) Valid() bool {
+	switch e {
+	case APIDEFINITIONIMPORTBLOCKED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApiDefinitionImportBlockedProblemStatus.
+const (
+	ApiDefinitionImportBlockedProblemStatusN422 ApiDefinitionImportBlockedProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the ApiDefinitionImportBlockedProblemStatus enum.
+func (e ApiDefinitionImportBlockedProblemStatus) Valid() bool {
+	switch e {
+	case ApiDefinitionImportBlockedProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApiDefinitionImportBlockedProblemTitle.
+const (
+	APIDefinitionImportBlocked ApiDefinitionImportBlockedProblemTitle = "API definition import blocked"
+)
+
+// Valid indicates whether the value is a known member of the ApiDefinitionImportBlockedProblemTitle enum.
+func (e ApiDefinitionImportBlockedProblemTitle) Valid() bool {
+	switch e {
+	case APIDefinitionImportBlocked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApiDefinitionImportBlockedProblemType.
+const (
+	UrnDocfabricProblemApiDefinitionImportBlocked ApiDefinitionImportBlockedProblemType = "urn:docfabric:problem:api-definition-import-blocked"
+)
+
+// Valid indicates whether the value is a known member of the ApiDefinitionImportBlockedProblemType enum.
+func (e ApiDefinitionImportBlockedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemApiDefinitionImportBlocked:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApiDefinitionLatestRevisionValidationState.
 const (
 	ApiDefinitionLatestRevisionValidationStateInvalid ApiDefinitionLatestRevisionValidationState = "invalid"
@@ -1187,13 +1247,13 @@ func (e InvalidProblemCode) Valid() bool {
 
 // Defines values for InvalidProblemStatus.
 const (
-	N422 InvalidProblemStatus = 422
+	InvalidProblemStatusN422 InvalidProblemStatus = 422
 )
 
 // Valid indicates whether the value is a known member of the InvalidProblemStatus enum.
 func (e InvalidProblemStatus) Valid() bool {
 	switch e {
-	case N422:
+	case InvalidProblemStatusN422:
 		return true
 	default:
 		return false
@@ -3011,6 +3071,57 @@ type ApiDefinition struct {
 	UpdatedAt time.Time         `json:"updatedAt"`
 }
 
+// ApiDefinitionImportBlockedProblem defines model for ApiDefinitionImportBlockedProblem.
+type ApiDefinitionImportBlockedProblem struct {
+	Code    ApiDefinitionImportBlockedProblemCode   `json:"code"`
+	Status  ApiDefinitionImportBlockedProblemStatus `json:"status"`
+	Title   ApiDefinitionImportBlockedProblemTitle  `json:"title"`
+	TraceId Id                                      `json:"traceId"`
+	Type    ApiDefinitionImportBlockedProblemType   `json:"type"`
+
+	// Validation Frozen validation result shape. P6-T002 computes it; reading it does not imply publication, approval or index availability.
+	Validation ApiDefinitionValidation `json:"validation"`
+}
+
+// ApiDefinitionImportBlockedProblemCode defines model for ApiDefinitionImportBlockedProblem.Code.
+type ApiDefinitionImportBlockedProblemCode string
+
+// ApiDefinitionImportBlockedProblemStatus defines model for ApiDefinitionImportBlockedProblem.Status.
+type ApiDefinitionImportBlockedProblemStatus int
+
+// ApiDefinitionImportBlockedProblemTitle defines model for ApiDefinitionImportBlockedProblem.Title.
+type ApiDefinitionImportBlockedProblemTitle string
+
+// ApiDefinitionImportBlockedProblemType defines model for ApiDefinitionImportBlockedProblem.Type.
+type ApiDefinitionImportBlockedProblemType string
+
+// ApiDefinitionImportComparison Latest stored revision versus the candidate. Fields are null when no revision exists or the candidate cannot be normalized. P6-T002.
+type ApiDefinitionImportComparison struct {
+	BaseApiVersion nullable.Nullable[string]                  `json:"baseApiVersion"`
+	BaseRevision   nullable.Nullable[RevisionNumber]          `json:"baseRevision"`
+	BaseStats      nullable.Nullable[ApiDefinitionStats]      `json:"baseStats"`
+	StatsDelta     nullable.Nullable[ApiDefinitionStatsDelta] `json:"statsDelta"`
+}
+
+// ApiDefinitionImportPreflight Read-only pre-parse assessment. canImport is false only when blocking findings exist; non-blocking invalid documents remain importable as retained invalid revisions. P6-T002.
+type ApiDefinitionImportPreflight struct {
+	ApiVersion nullable.Nullable[string] `json:"apiVersion"`
+	Blocking   int                       `json:"blocking"`
+	ByteSize   int                       `json:"byteSize"`
+	CanImport  bool                      `json:"canImport"`
+
+	// Comparison Latest stored revision versus the candidate. Fields are null when no revision exists or the candidate cannot be normalized. P6-T002.
+	Comparison     ApiDefinitionImportComparison         `json:"comparison"`
+	NextRevision   RevisionNumber                        `json:"nextRevision"`
+	OpenapiVersion nullable.Nullable[string]             `json:"openapiVersion"`
+	Sha256         string                                `json:"sha256"`
+	SourceFormat   ApiDefinitionSourceFormat             `json:"sourceFormat"`
+	Stats          nullable.Nullable[ApiDefinitionStats] `json:"stats"`
+
+	// Validation Frozen validation result shape. P6-T002 computes it; reading it does not imply publication, approval or index availability.
+	Validation ApiDefinitionValidation `json:"validation"`
+}
+
 // ApiDefinitionLatestRevision defines model for ApiDefinitionLatestRevision.
 type ApiDefinitionLatestRevision struct {
 	ApiVersion      string                                     `json:"apiVersion"`
@@ -3110,6 +3221,13 @@ type ApiDefinitionStats struct {
 	Tags       int `json:"tags"`
 }
 
+// ApiDefinitionStatsDelta defines model for ApiDefinitionStatsDelta.
+type ApiDefinitionStatsDelta struct {
+	Operations int `json:"operations"`
+	Schemas    int `json:"schemas"`
+	Tags       int `json:"tags"`
+}
+
 // ApiDefinitionValidation Frozen validation result shape. P6-T002 computes it; reading it does not imply publication, approval or index availability.
 type ApiDefinitionValidation struct {
 	Diagnostics     []ApiDefinitionValidationDiagnostic `json:"diagnostics"`
@@ -3124,6 +3242,14 @@ type ApiDefinitionValidationState string
 
 // ApiDefinitionValidationDiagnostic defines model for ApiDefinitionValidationDiagnostic.
 type ApiDefinitionValidationDiagnostic struct {
+	// Blocking True only for findings that prevent a normalized snapshot; such a document can never be imported. P6-T002 additive field.
+	Blocking *bool `json:"blocking,omitempty"`
+
+	// Column 1-based column in the original document; P6-T002 additive.
+	Column *int `json:"column,omitempty"`
+
+	// Line 1-based line in the original document; P6-T002 additive.
+	Line    *int   `json:"line,omitempty"`
 	Message string `json:"message"`
 
 	// Path JSON Pointer or document location; never a hyperlink
@@ -3950,6 +4076,11 @@ type IdempotencyProblem struct {
 	union json.RawMessage
 }
 
+// ImportApiDefinitionRevision One OpenAPI 3.0.x/3.1.x document as UTF-8 text. sourceFormat is detected server-side, never asserted by the client. The document must be 1 to 8,388,608 bytes; an empty or oversized value is rejected with 422 before parsing. P6-T002.
+type ImportApiDefinitionRevision struct {
+	Document string `json:"document"`
+}
+
 // InputIssue defines model for InputIssue.
 type InputIssue struct {
 	Code    InputIssueCode `json:"code"`
@@ -4719,6 +4850,11 @@ type PreconditionRequiredProblemTitle string
 
 // PreconditionRequiredProblemType defines model for PreconditionRequiredProblem.Type.
 type PreconditionRequiredProblemType string
+
+// PreflightApiDefinitionRevision Same single-document payload as import, assessed without writing any revision, event or audit row. P6-T002.
+type PreflightApiDefinitionRevision struct {
+	Document string `json:"document"`
+}
 
 // PreviewStaleProblem defines model for PreviewStaleProblem.
 type PreviewStaleProblem struct {
@@ -6050,6 +6186,22 @@ type ListApiDefinitionRevisionsParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// ImportApiDefinitionRevisionParams defines parameters for ImportApiDefinitionRevision.
+type ImportApiDefinitionRevisionParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody defines parameters for ImportApiDefinitionRevision.
+type ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody defines parameters for ImportApiDefinitionRevision.
+type ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
 // UpdateAssetParams defines parameters for UpdateAsset.
 type UpdateAssetParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -6772,6 +6924,12 @@ type UpdateProjectVersionParams struct {
 
 // UpdateApiDefinitionJSONRequestBody defines body for UpdateApiDefinition for application/json ContentType.
 type UpdateApiDefinitionJSONRequestBody = UpdateApiDefinition
+
+// ImportApiDefinitionRevisionJSONRequestBody defines body for ImportApiDefinitionRevision for application/json ContentType.
+type ImportApiDefinitionRevisionJSONRequestBody = ImportApiDefinitionRevision
+
+// PreflightApiDefinitionRevisionJSONRequestBody defines body for PreflightApiDefinitionRevision for application/json ContentType.
+type PreflightApiDefinitionRevisionJSONRequestBody = PreflightApiDefinitionRevision
 
 // UpdateAssetJSONRequestBody defines body for UpdateAsset for application/json ContentType.
 type UpdateAssetJSONRequestBody = UpdateAsset
@@ -8688,6 +8846,130 @@ func (t ArchiveApiDefinition409ApplicationProblemPlusJSONResponseBody) MarshalJS
 }
 
 func (t *ArchiveApiDefinition409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIdempotencyProblem returns the union data inside the ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody as a IdempotencyProblem
+func (t ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody) AsIdempotencyProblem() (IdempotencyProblem, error) {
+	var body IdempotencyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIdempotencyProblem overwrites any union data inside the ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody as the provided IdempotencyProblem
+func (t *ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody) FromIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIdempotencyProblem performs a merge with any union data inside the ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody, using the provided IdempotencyProblem
+func (t *ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody) MergeIdempotencyProblem(v IdempotencyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsInvalidProblem returns the union data inside the ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody as a InvalidProblem
+func (t ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody) AsInvalidProblem() (InvalidProblem, error) {
+	var body InvalidProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidProblem overwrites any union data inside the ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody as the provided InvalidProblem
+func (t *ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody) FromInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidProblem performs a merge with any union data inside the ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody, using the provided InvalidProblem
+func (t *ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody) MergeInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsApiDefinitionImportBlockedProblem returns the union data inside the ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody as a ApiDefinitionImportBlockedProblem
+func (t ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody) AsApiDefinitionImportBlockedProblem() (ApiDefinitionImportBlockedProblem, error) {
+	var body ApiDefinitionImportBlockedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromApiDefinitionImportBlockedProblem overwrites any union data inside the ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody as the provided ApiDefinitionImportBlockedProblem
+func (t *ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody) FromApiDefinitionImportBlockedProblem(v ApiDefinitionImportBlockedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeApiDefinitionImportBlockedProblem performs a merge with any union data inside the ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody, using the provided ApiDefinitionImportBlockedProblem
+func (t *ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody) MergeApiDefinitionImportBlockedProblem(v ApiDefinitionImportBlockedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -10798,6 +11080,12 @@ type ServerInterface interface {
 	// ListApiDefinitionRevisions listApiDefinitionRevisions
 	// (GET /api-definitions/{apiDefinitionId}/revisions)
 	ListApiDefinitionRevisions(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, params ListApiDefinitionRevisionsParams)
+	// ImportApiDefinitionRevision importApiDefinitionRevision
+	// (POST /api-definitions/{apiDefinitionId}/revisions)
+	ImportApiDefinitionRevision(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, params ImportApiDefinitionRevisionParams)
+	// PreflightApiDefinitionRevision preflightApiDefinitionRevision
+	// (POST /api-definitions/{apiDefinitionId}/revisions/preflight)
+	PreflightApiDefinitionRevision(w http.ResponseWriter, r *http.Request, apiDefinitionId Id)
 	// GetApiDefinitionRevision getApiDefinitionRevision
 	// (GET /api-definitions/{apiDefinitionId}/revisions/{revision})
 	GetApiDefinitionRevision(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, revision RevisionNumber)
@@ -11325,6 +11613,86 @@ func (siw *ServerInterfaceWrapper) ListApiDefinitionRevisions(w http.ResponseWri
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListApiDefinitionRevisions(w, r, apiDefinitionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ImportApiDefinitionRevision operation middleware
+func (siw *ServerInterfaceWrapper) ImportApiDefinitionRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apiDefinitionId" -------------
+	var apiDefinitionId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apiDefinitionId", r.PathValue("apiDefinitionId"), &apiDefinitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apiDefinitionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ImportApiDefinitionRevisionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ImportApiDefinitionRevision(w, r, apiDefinitionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreflightApiDefinitionRevision operation middleware
+func (siw *ServerInterfaceWrapper) PreflightApiDefinitionRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apiDefinitionId" -------------
+	var apiDefinitionId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apiDefinitionId", r.PathValue("apiDefinitionId"), &apiDefinitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apiDefinitionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreflightApiDefinitionRevision(w, r, apiDefinitionId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17302,6 +17670,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}", wrapper.UpdateApiDefinition)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/archive", wrapper.ArchiveApiDefinition)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions", wrapper.ListApiDefinitionRevisions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions", wrapper.ImportApiDefinitionRevision)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/preflight", wrapper.PreflightApiDefinitionRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/{revision}", wrapper.GetApiDefinitionRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets/{assetId}", wrapper.GetAsset)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/assets/{assetId}", wrapper.UpdateAsset)
@@ -18068,6 +18438,290 @@ func (response ListApiDefinitionRevisions404ApplicationProblemPlusJSONResponse) 
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportApiDefinitionRevisionRequestObject struct {
+	ApiDefinitionId Id `json:"apiDefinitionId"`
+	Params          ImportApiDefinitionRevisionParams
+	Body            *ImportApiDefinitionRevisionJSONRequestBody
+}
+
+type ImportApiDefinitionRevisionResponseObject interface {
+	VisitImportApiDefinitionRevisionResponse(w http.ResponseWriter) error
+}
+
+type ImportApiDefinitionRevision201ResponseHeaders struct {
+	CacheControl string
+}
+
+type ImportApiDefinitionRevision201JSONResponse struct {
+	Body    ApiDefinitionRevision
+	Headers ImportApiDefinitionRevision201ResponseHeaders
+}
+
+func (response ImportApiDefinitionRevision201JSONResponse) VisitImportApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportApiDefinitionRevision400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ImportApiDefinitionRevision400ApplicationProblemPlusJSONResponse) VisitImportApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportApiDefinitionRevision401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ImportApiDefinitionRevision401ApplicationProblemPlusJSONResponse) VisitImportApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportApiDefinitionRevision403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ImportApiDefinitionRevision403ApplicationProblemPlusJSONResponse) VisitImportApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportApiDefinitionRevision404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ImportApiDefinitionRevision404ApplicationProblemPlusJSONResponse) VisitImportApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportApiDefinitionRevision409ResponseHeaders struct {
+	CacheControl string
+}
+
+type ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponse struct {
+	Body    ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody
+	Headers ImportApiDefinitionRevision409ResponseHeaders
+}
+
+func (response ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponse) VisitImportApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportApiDefinitionRevision422ResponseHeaders struct {
+	CacheControl string
+}
+
+type ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponse struct {
+	Body    ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody
+	Headers ImportApiDefinitionRevision422ResponseHeaders
+}
+
+func (response ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponse) VisitImportApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreflightApiDefinitionRevisionRequestObject struct {
+	ApiDefinitionId Id `json:"apiDefinitionId"`
+	Body            *PreflightApiDefinitionRevisionJSONRequestBody
+}
+
+type PreflightApiDefinitionRevisionResponseObject interface {
+	VisitPreflightApiDefinitionRevisionResponse(w http.ResponseWriter) error
+}
+
+type PreflightApiDefinitionRevision200ResponseHeaders struct {
+	CacheControl string
+}
+
+type PreflightApiDefinitionRevision200JSONResponse struct {
+	Body    ApiDefinitionImportPreflight
+	Headers PreflightApiDefinitionRevision200ResponseHeaders
+}
+
+func (response PreflightApiDefinitionRevision200JSONResponse) VisitPreflightApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreflightApiDefinitionRevision400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PreflightApiDefinitionRevision400ApplicationProblemPlusJSONResponse) VisitPreflightApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreflightApiDefinitionRevision401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response PreflightApiDefinitionRevision401ApplicationProblemPlusJSONResponse) VisitPreflightApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreflightApiDefinitionRevision403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PreflightApiDefinitionRevision403ApplicationProblemPlusJSONResponse) VisitPreflightApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreflightApiDefinitionRevision404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PreflightApiDefinitionRevision404ApplicationProblemPlusJSONResponse) VisitPreflightApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreflightApiDefinitionRevision409ResponseHeaders struct {
+	CacheControl string
+}
+
+type PreflightApiDefinitionRevision409ApplicationProblemPlusJSONResponse struct {
+	Body    ArchivedProblem
+	Headers PreflightApiDefinitionRevision409ResponseHeaders
+}
+
+func (response PreflightApiDefinitionRevision409ApplicationProblemPlusJSONResponse) VisitPreflightApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreflightApiDefinitionRevision422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response PreflightApiDefinitionRevision422ApplicationProblemPlusJSONResponse) VisitPreflightApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33251,6 +33905,12 @@ type StrictServerInterface interface {
 	// ListApiDefinitionRevisions listApiDefinitionRevisions
 	// (GET /api-definitions/{apiDefinitionId}/revisions)
 	ListApiDefinitionRevisions(ctx context.Context, request ListApiDefinitionRevisionsRequestObject) (ListApiDefinitionRevisionsResponseObject, error)
+	// ImportApiDefinitionRevision importApiDefinitionRevision
+	// (POST /api-definitions/{apiDefinitionId}/revisions)
+	ImportApiDefinitionRevision(ctx context.Context, request ImportApiDefinitionRevisionRequestObject) (ImportApiDefinitionRevisionResponseObject, error)
+	// PreflightApiDefinitionRevision preflightApiDefinitionRevision
+	// (POST /api-definitions/{apiDefinitionId}/revisions/preflight)
+	PreflightApiDefinitionRevision(ctx context.Context, request PreflightApiDefinitionRevisionRequestObject) (PreflightApiDefinitionRevisionResponseObject, error)
 	// GetApiDefinitionRevision getApiDefinitionRevision
 	// (GET /api-definitions/{apiDefinitionId}/revisions/{revision})
 	GetApiDefinitionRevision(ctx context.Context, request GetApiDefinitionRevisionRequestObject) (GetApiDefinitionRevisionResponseObject, error)
@@ -33735,6 +34395,73 @@ func (sh *strictHandler) ListApiDefinitionRevisions(w http.ResponseWriter, r *ht
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListApiDefinitionRevisionsResponseObject); ok {
 		if err := validResponse.VisitListApiDefinitionRevisionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ImportApiDefinitionRevision operation middleware
+func (sh *strictHandler) ImportApiDefinitionRevision(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, params ImportApiDefinitionRevisionParams) {
+	var request ImportApiDefinitionRevisionRequestObject
+
+	request.ApiDefinitionId = apiDefinitionId
+	request.Params = params
+
+	var body ImportApiDefinitionRevisionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ImportApiDefinitionRevision(ctx, request.(ImportApiDefinitionRevisionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ImportApiDefinitionRevision")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ImportApiDefinitionRevisionResponseObject); ok {
+		if err := validResponse.VisitImportApiDefinitionRevisionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreflightApiDefinitionRevision operation middleware
+func (sh *strictHandler) PreflightApiDefinitionRevision(w http.ResponseWriter, r *http.Request, apiDefinitionId Id) {
+	var request PreflightApiDefinitionRevisionRequestObject
+
+	request.ApiDefinitionId = apiDefinitionId
+
+	var body PreflightApiDefinitionRevisionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PreflightApiDefinitionRevision(ctx, request.(PreflightApiDefinitionRevisionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreflightApiDefinitionRevision")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreflightApiDefinitionRevisionResponseObject); ok {
+		if err := validResponse.VisitPreflightApiDefinitionRevisionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

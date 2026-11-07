@@ -50,9 +50,10 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		projectApiDefinitions := len(segment) == 3 && segment[0] == "projects" && segment[2] == "api-definitions" && (r.Method == "GET" || r.Method == "POST")
 		apiDefinitionSingle := len(segment) == 2 && segment[0] == "api-definitions" && (r.Method == "GET" || r.Method == "PATCH")
 		apiDefinitionArchive := len(segment) == 3 && segment[0] == "api-definitions" && segment[2] == "archive" && r.Method == "POST"
-		apiDefinitionRevisions := len(segment) == 3 && segment[0] == "api-definitions" && segment[2] == "revisions" && r.Method == "GET"
+		apiDefinitionRevisions := len(segment) == 3 && segment[0] == "api-definitions" && segment[2] == "revisions" && (r.Method == "GET" || r.Method == "POST")
 		apiDefinitionRevision := len(segment) == 4 && segment[0] == "api-definitions" && segment[2] == "revisions" && r.Method == "GET"
-		apiDefinitionRoute := projectApiDefinitions || apiDefinitionSingle || apiDefinitionArchive || apiDefinitionRevisions || apiDefinitionRevision
+		apiDefinitionPreflight := len(segment) == 4 && segment[0] == "api-definitions" && segment[2] == "revisions" && segment[3] == "preflight" && r.Method == "POST"
+		apiDefinitionRoute := projectApiDefinitions || apiDefinitionSingle || apiDefinitionArchive || apiDefinitionRevisions || apiDefinitionRevision || apiDefinitionPreflight
 		history := len(segment) == 3 && segment[0] == "sites" && segment[2] == "history" && r.Method == "GET"
 		rollback := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "rollback" && (r.Method == "GET" || r.Method == "POST")
 		activation := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "activation" && (r.Method == "GET" || r.Method == "POST")
@@ -138,6 +139,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				}
 				var limit int64 = 1 << 20
 				if (projectAssets || assetVersions) && r.Method == "POST" {
+					limit = 12 << 20
+				}
+				if (apiDefinitionRevisions && r.Method == "POST") || apiDefinitionPreflight {
 					limit = 12 << 20
 				}
 				decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
@@ -294,6 +298,11 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				op = "api-definition-archive"
 			case apiDefinitionRevisions:
 				op = "api-definition-revision-list"
+				if r.Method == "POST" {
+					op = "api-definition-revision-import"
+				}
+			case apiDefinitionPreflight:
+				op = "api-definition-revision-preflight"
 			case apiDefinitionRevision:
 				op = "api-definition-revision-get"
 				target = assetVersionNumber(segment[3])
@@ -744,6 +753,12 @@ func (p *projectResponse) VisitListApiDefinitionRevisionsResponse(w http.Respons
 	return p.write(w)
 }
 func (p *projectResponse) VisitGetApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitPreflightApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitImportApiDefinitionRevisionResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 

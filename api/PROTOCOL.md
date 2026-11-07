@@ -821,3 +821,50 @@ P6-T001 delivers no revision write endpoint: OpenAPI import, parsing and
 validation are P6-T002, management UI is P6-T003, normalized reading is P6-T004
 and exact Publication pinning is P6-T005. `kind=api_contract` search remains
 rejected until P6-T007.
+
+## OpenAPI import and preflight (P6-T002)
+
+OpenAPI 0.37.0 adds `preflightApiDefinitionRevision` (`POST
+/api-definitions/{id}/revisions/preflight`) and `importApiDefinitionRevision`
+(`POST /api-definitions/{id}/revisions`). Both accept exactly one
+`{document}` field holding one OpenAPI 3.0.x/3.1.x document as UTF-8 text; the
+server detects JSON versus YAML and never trusts a client-declared format. An
+empty, non-string, oversized or extra-key payload is `422 VALIDATION_FAILED` at
+`/document` and never reaches parsing. Invalid UTF-8, `swagger`, `openapi: 4.x`,
+external/relative `$ref`, unresolved local `$ref`, duplicate mapping keys and
+missing/invalid root structure are blocking errors: import returns `422
+API_DEFINITION_IMPORT_BLOCKED` with the full validation object and writes no
+revision, so revision numbers never develop gaps.
+
+Preflight is a read-only assessment without idempotency; cancelling an import
+is simply not calling import, and neither operation writes a revision, event,
+audit row or Publication change. Preflight returns the same
+`sourceFormat/byteSize/sha256/apiVersion/openapiVersion/stats/validation` shape
+plus a `comparison` against the latest stored revision (`baseRevision`,
+`baseApiVersion`, `baseStats`, `statsDelta`), all null when no revision exists.
+
+Semantic problems that still leave a normalizable document (for example a
+duplicate `operationId`, a missing response, or an unsatisfied path parameter)
+are non-blocking errors: import appends the immutable revision with
+`validation.state=invalid`, which no publication path may consume. Warnings and
+suggestions append `valid`/`warning` revisions. Diagnostics carry
+`severity/path/message` plus additive `blocking/line/column`; `line`/`column`
+are 1-based and resolve to the real source field, missing fields point at their
+parent object. The list is stably ordered by line, column, path, severity and
+message, capped at 200 entries, while the counts cover every diagnostic.
+`stats` counts operations under `paths` and `webhooks`, the union of root and
+operation tag names, and `components.schemas` members.
+
+Import requires `Idempotency-Key`; an exact replay returns the same 201
+representation, while reusing the key with different bytes is
+`409 IDEMPOTENCY_KEY_REUSED`. Both operations require the Project edit action:
+anonymous requests are 401, cross-Project or organization-only identities are
+masked 404, non-editors are 403, and archived definitions or Projects are 409
+without writes. Concurrent imports serialize on the definition row so revision
+numbers stay unique. Each appended revision emits a Core Event of kind
+`api_definition_revision` with `versions.revision`, and definition metadata
+rotation reuses operation `api-definition-revision-import`; both search
+projection manifests classify the new kind as `irrelevant`. Neither operation
+creates or destroys a build, activates, rolls back or otherwise touches an
+existing Publication. See
+[ADR-036](../docs/adr/ADR-036-openapi-import-validation.md).

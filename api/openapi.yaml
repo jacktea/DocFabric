@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.36.0
+  version: 0.37.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -5493,6 +5493,106 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: importApiDefinitionRevision
+      tags: [API Definitions]
+      summary: importApiDefinitionRevision
+      description: >-
+        Parses and validates one OpenAPI 3.0.x/3.1.x document and appends exactly
+        one immutable definition revision. Blocking findings return 422 without
+        creating a revision; non-blocking semantic errors create a retained
+        revision whose validation state is invalid and which is never usable for
+        publication. The latest revision and every Publication stay untouched.
+        Requires Idempotency-Key. P6-T002.
+      parameters:
+        - name: apiDefinitionId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ImportApiDefinitionRevision" }
+      responses:
+        "201":
+          description: Success
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiDefinitionRevision" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived target or idempotency rejection
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/IdempotencyProblem" }
+        "422":
+          description: Blocking import or request validation failure
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - { $ref: "#/components/schemas/InvalidProblem" }
+                  - {
+                      $ref: "#/components/schemas/ApiDefinitionImportBlockedProblem",
+                    }
+  "/api-definitions/{apiDefinitionId}/revisions/preflight":
+    post:
+      operationId: preflightApiDefinitionRevision
+      tags: [API Definitions]
+      summary: preflightApiDefinitionRevision
+      description: >-
+        Read-only pre-parse and validation of one OpenAPI 3.0.x/3.1.x document.
+        Returns the assessed format/version/stats, validation diagnostics with
+        real document line/column locations, whether the document can be
+        imported, the next revision number and the delta against the latest
+        stored revision. Writes no revision, event or audit row, so cancelling
+        after this call leaves history and Publications untouched. P6-T002.
+      parameters:
+        - name: apiDefinitionId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/PreflightApiDefinitionRevision" }
+      responses:
+        "200":
+          description: Success
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/ApiDefinitionImportPreflight" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived target rejection
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ArchivedProblem" }
+        "422": { $ref: "#/components/responses/Invalid" }
   "/api-definitions/{apiDefinitionId}/revisions/{revision}":
     get:
       operationId: getApiDefinitionRevision
@@ -10074,6 +10174,22 @@ components:
           maxLength: 1024
           description: JSON Pointer or document location; never a hyperlink
         message: { type: string, minLength: 1, maxLength: 1000 }
+        blocking:
+          type: boolean
+          default: false
+          description: >-
+            True only for findings that prevent a normalized snapshot; such a
+            document can never be imported. P6-T002 additive field.
+        line:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          description: 1-based line in the original document; P6-T002 additive.
+        column:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          description: 1-based column in the original document; P6-T002 additive.
     ApiDefinitionValidation:
       type: object
       additionalProperties: false
@@ -10258,6 +10374,120 @@ components:
           anyOf:
             - { $ref: "#/components/schemas/CursorToken" }
             - { type: "null" }
+    ImportApiDefinitionRevision:
+      type: object
+      additionalProperties: false
+      required: [document]
+      description: >-
+        One OpenAPI 3.0.x/3.1.x document as UTF-8 text. sourceFormat is detected
+        server-side, never asserted by the client. The document must be 1 to
+        8,388,608 bytes; an empty or oversized value is rejected with 422 before
+        parsing. P6-T002.
+      properties:
+        document:
+          type: string
+          maxLength: 8388608
+    PreflightApiDefinitionRevision:
+      type: object
+      additionalProperties: false
+      required: [document]
+      description: >-
+        Same single-document payload as import, assessed without writing any
+        revision, event or audit row. P6-T002.
+      properties:
+        document:
+          type: string
+          maxLength: 8388608
+    ApiDefinitionStatsDelta:
+      type: object
+      additionalProperties: false
+      required: [operations, tags, schemas]
+      properties:
+        operations: { type: integer }
+        tags: { type: integer }
+        schemas: { type: integer }
+    ApiDefinitionImportComparison:
+      type: object
+      additionalProperties: false
+      required: [baseRevision, baseApiVersion, baseStats, statsDelta]
+      description: >-
+        Latest stored revision versus the candidate. Fields are null when no
+        revision exists or the candidate cannot be normalized. P6-T002.
+      properties:
+        baseRevision:
+          anyOf:
+            - { $ref: "#/components/schemas/RevisionNumber" }
+            - { type: "null" }
+        baseApiVersion:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 128 }
+            - { type: "null" }
+        baseStats:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiDefinitionStats" }
+            - { type: "null" }
+        statsDelta:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiDefinitionStatsDelta" }
+            - { type: "null" }
+    ApiDefinitionImportPreflight:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          sourceFormat,
+          byteSize,
+          sha256,
+          apiVersion,
+          openapiVersion,
+          stats,
+          validation,
+          blocking,
+          canImport,
+          nextRevision,
+          comparison,
+        ]
+      description: >-
+        Read-only pre-parse assessment. canImport is false only when blocking
+        findings exist; non-blocking invalid documents remain importable as
+        retained invalid revisions. P6-T002.
+      properties:
+        sourceFormat: { $ref: "#/components/schemas/ApiDefinitionSourceFormat" }
+        byteSize: { type: integer, minimum: 1, maximum: 8388608 }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        apiVersion:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 128 }
+            - { type: "null" }
+        openapiVersion:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 32 }
+            - { type: "null" }
+        stats:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiDefinitionStats" }
+            - { type: "null" }
+        validation: { $ref: "#/components/schemas/ApiDefinitionValidation" }
+        blocking: { type: integer, minimum: 0, maximum: 2147483647 }
+        canImport: { type: boolean }
+        nextRevision: { $ref: "#/components/schemas/RevisionNumber" }
+        comparison:
+          { $ref: "#/components/schemas/ApiDefinitionImportComparison" }
+    ApiDefinitionImportBlockedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId, validation]
+      properties:
+        type:
+          type: string
+          const: urn:docfabric:problem:api-definition-import-blocked
+        title:
+          type: string
+          const: API definition import blocked
+        status: { type: integer, const: 422 }
+        code: { type: string, const: API_DEFINITION_IMPORT_BLOCKED }
+        traceId: { $ref: "#/components/schemas/Id" }
+        validation: { $ref: "#/components/schemas/ApiDefinitionValidation" }
     ApiDefinitionSlugProblem:
       type: object
       additionalProperties: false

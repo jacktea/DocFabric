@@ -308,6 +308,11 @@
           "kind": "api_definition",
           "role": "irrelevant",
           "reason": "P6-T001 API 定义身份与不可变修订不进入既有管理/读者搜索投影；API 目录与检索属于 P6-T007。"
+        },
+        {
+          "kind": "api_definition_revision",
+          "role": "irrelevant",
+          "reason": "P6-T002 导入产生的不可变修订不进入既有管理/读者搜索投影；API 目录与检索属于 P6-T007。"
         }
       ],
       "accessContext": {
@@ -600,6 +605,11 @@
           "kind": "api_definition",
           "role": "irrelevant",
           "reason": "P6-T001 API 定义身份与不可变修订不进入既有管理/读者搜索投影；API 目录与检索属于 P6-T007。"
+        },
+        {
+          "kind": "api_definition_revision",
+          "role": "irrelevant",
+          "reason": "P6-T002 导入产生的不可变修订不进入既有管理/读者搜索投影；API 目录与检索属于 P6-T007。"
         }
       ],
       "accessContext": {

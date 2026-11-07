@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/openapiimport"
 	"github.com/oapi-codegen/nullable"
 )
 
@@ -36,7 +37,8 @@ func (s *projectSession) apiDefinitionOperation(id string, q url.Values, op stri
 			return nil, err
 		}
 	}
-	write := op == "api-definition-create" || op == "api-definition-update" || op == "api-definition-archive"
+	write := op == "api-definition-create" || op == "api-definition-update" || op == "api-definition-archive" ||
+		op == "api-definition-revision-import" || op == "api-definition-revision-preflight"
 	p, _, reject, err := s.loadProject(project, write)
 	if reject != nil || err != nil {
 		return reject, err
@@ -81,6 +83,10 @@ func (s *projectSession) apiDefinitionOperation(id string, q url.Values, op stri
 			return invalid("/revision"), nil
 		}
 		return s.getApiDefinitionRevision(id, target)
+	case "api-definition-revision-preflight":
+		return s.preflightApiDefinitionRevision(id, p)
+	case "api-definition-revision-import":
+		return s.importApiDefinitionRevision(id, p)
 	}
 	return nil, errors.New("unknown API definition operation")
 }
@@ -495,4 +501,210 @@ func (s *projectSession) getApiDefinitionRevision(id string, revision int) (*pro
 		return nil, err
 	}
 	return &projectResponse{status: 200, body: r}, nil
+}
+
+// P6-T002: OpenAPI import. Preflight is strictly read-only; import re-parses
+// the same text inside one transaction and appends exactly one immutable
+// revision. Blocking findings never create a revision or leave a number gap.
+
+func (s *projectSession) preflightApiDefinitionRevision(id string, p coreapi.Project) (*projectResponse, error) {
+	document, reject := s.apiDefinitionImportDocument()
+	if reject != nil {
+		return reject, nil
+	}
+	assessment := openapiimport.Assess(document)
+	next, err := s.nextApiDefinitionRevision(id)
+	if err != nil {
+		return nil, err
+	}
+	comparison, err := s.apiDefinitionImportComparison(id, assessment.Stats)
+	if err != nil {
+		return nil, err
+	}
+	body := coreapi.ApiDefinitionImportPreflight{
+		SourceFormat:   coreapi.ApiDefinitionSourceFormat(assessment.SourceFormat),
+		ByteSize:       assessment.ByteSize,
+		Sha256:         assessment.Sha256,
+		ApiVersion:     nullableString(assessment.ApiVersion),
+		OpenapiVersion: nullableString(assessment.OpenapiVersion),
+		Stats:          nullableStats(assessment.Stats),
+		Validation:     apiDefinitionValidation(assessment.Validation),
+		Blocking:       assessment.Blocking,
+		CanImport:      assessment.CanImport,
+		NextRevision:   next,
+		Comparison:     comparison,
+	}
+	return &projectResponse{status: 200, body: body}, nil
+}
+
+func (s *projectSession) importApiDefinitionRevision(id string, p coreapi.Project) (*projectResponse, error) {
+	document, reject := s.apiDefinitionImportDocument()
+	if reject != nil {
+		return reject, nil
+	}
+	replay, key, fingerprint, err := s.apiDefinitionReplay(p.ProjectId, id, "api-definition-revision-import")
+	if err != nil {
+		return nil, err
+	}
+	if replay != nil {
+		return replay, nil
+	}
+	assessment := openapiimport.Assess(document)
+	if !assessment.CanImport {
+		return &projectResponse{status: 422, body: map[string]any{
+			"type":       "urn:docfabric:problem:api-definition-import-blocked",
+			"title":      "API definition import blocked",
+			"status":     422,
+			"code":       "API_DEFINITION_IMPORT_BLOCKED",
+			"traceId":    randomToken(),
+			"validation": apiDefinitionValidation(assessment.Validation),
+		}}, nil
+	}
+	var locked string
+	if err := s.tx.QueryRow(s.ctx, "SELECT id FROM api_definitions WHERE id=$1 FOR UPDATE", id).Scan(&locked); err != nil {
+		return nil, err
+	}
+	next, err := s.nextApiDefinitionRevision(id)
+	if err != nil {
+		return nil, err
+	}
+	stats, err := json.Marshal(apiDefinitionStatsValue(assessment.Stats))
+	if err != nil {
+		return nil, err
+	}
+	validation, err := json.Marshal(apiDefinitionValidation(assessment.Validation))
+	if err != nil {
+		return nil, err
+	}
+	_, err = s.tx.Exec(s.ctx, `INSERT INTO api_definition_revisions
+ (api_definition_id,revision_no,api_version,openapi_version,source_format,document,byte_size,sha256,stats,validation,imported_by)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+		id, next, assessment.ApiVersion, assessment.OpenapiVersion, assessment.SourceFormat,
+		document, assessment.ByteSize, assessment.Sha256, stats, validation, s.principal)
+	if err != nil {
+		return nil, err
+	}
+	stored, err := s.getApiDefinitionRevision(id, next)
+	if err != nil {
+		return nil, err
+	}
+	if stored.status != 200 {
+		return nil, errors.New("imported revision could not be read back")
+	}
+	revision := stored.body.(coreapi.ApiDefinitionRevision)
+	return s.rememberApiDefinition(p.ProjectId, id, "api-definition-revision-import", key, fingerprint,
+		&projectResponse{status: 201, body: revision})
+}
+
+func (s *projectSession) apiDefinitionImportDocument() (string, *projectResponse) {
+	if len(s.wire.body) != 1 {
+		return "", invalid("")
+	}
+	raw, ok := s.wire.body["document"]
+	if !ok || len(raw) == 0 {
+		return "", invalid("")
+	}
+	var document string
+	if err := json.Unmarshal(raw, &document); err != nil {
+		return "", invalid("/document")
+	}
+	if document == "" || len(document) > openapiimport.MaxDocumentBytes {
+		return "", invalid("/document")
+	}
+	return document, nil
+}
+
+func (s *projectSession) nextApiDefinitionRevision(id string) (int, error) {
+	var next int
+	err := s.tx.QueryRow(s.ctx,
+		"SELECT coalesce(max(revision_no),0)+1 FROM api_definition_revisions WHERE api_definition_id=$1", id).Scan(&next)
+	return next, err
+}
+
+func (s *projectSession) apiDefinitionImportComparison(id string, candidate *openapiimport.Stats) (coreapi.ApiDefinitionImportComparison, error) {
+	comparison := coreapi.ApiDefinitionImportComparison{
+		BaseRevision:   nullable.NewNullNullable[int](),
+		BaseApiVersion: nullable.NewNullNullable[string](),
+		BaseStats:      nullable.NewNullNullable[coreapi.ApiDefinitionStats](),
+		StatsDelta:     nullable.NewNullNullable[coreapi.ApiDefinitionStatsDelta](),
+	}
+	var revision int
+	var apiVersion string
+	var rawStats []byte
+	err := s.tx.QueryRow(s.ctx,
+		"SELECT revision_no,api_version,stats FROM api_definition_revisions WHERE api_definition_id=$1 ORDER BY revision_no DESC LIMIT 1",
+		id).Scan(&revision, &apiVersion, &rawStats)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return comparison, nil
+	}
+	if err != nil {
+		return comparison, err
+	}
+	var baseStats coreapi.ApiDefinitionStats
+	if err := json.Unmarshal(rawStats, &baseStats); err != nil {
+		return comparison, err
+	}
+	comparison.BaseRevision = nullable.NewNullableWithValue(revision)
+	comparison.BaseApiVersion = nullable.NewNullableWithValue(apiVersion)
+	comparison.BaseStats = nullable.NewNullableWithValue(baseStats)
+	if candidate != nil {
+		comparison.StatsDelta = nullable.NewNullableWithValue(coreapi.ApiDefinitionStatsDelta{
+			Operations: candidate.Operations - baseStats.Operations,
+			Tags:       candidate.Tags - baseStats.Tags,
+			Schemas:    candidate.Schemas - baseStats.Schemas,
+		})
+	}
+	return comparison, nil
+}
+
+func apiDefinitionValidation(v openapiimport.Validation) coreapi.ApiDefinitionValidation {
+	out := coreapi.ApiDefinitionValidation{
+		State:           coreapi.ApiDefinitionValidationState(v.State),
+		ErrorCount:      v.ErrorCount,
+		WarningCount:    v.WarningCount,
+		SuggestionCount: v.SuggestionCount,
+		Diagnostics:     make([]coreapi.ApiDefinitionValidationDiagnostic, 0, len(v.Diagnostics)),
+	}
+	for _, diag := range v.Diagnostics {
+		item := coreapi.ApiDefinitionValidationDiagnostic{
+			Severity: coreapi.ApiDefinitionValidationDiagnosticSeverity(diag.Severity),
+			Path:     diag.Path,
+			Message:  diag.Message,
+		}
+		if diag.Blocking {
+			blocking := true
+			item.Blocking = &blocking
+		}
+		if diag.Line > 0 {
+			line := diag.Line
+			item.Line = &line
+		}
+		if diag.Column > 0 {
+			column := diag.Column
+			item.Column = &column
+		}
+		out.Diagnostics = append(out.Diagnostics, item)
+	}
+	return out
+}
+
+func apiDefinitionStatsValue(stats *openapiimport.Stats) coreapi.ApiDefinitionStats {
+	if stats == nil {
+		return coreapi.ApiDefinitionStats{}
+	}
+	return coreapi.ApiDefinitionStats{Operations: stats.Operations, Tags: stats.Tags, Schemas: stats.Schemas}
+}
+
+func nullableStats(stats *openapiimport.Stats) nullable.Nullable[coreapi.ApiDefinitionStats] {
+	if stats == nil {
+		return nullable.NewNullNullable[coreapi.ApiDefinitionStats]()
+	}
+	return nullable.NewNullableWithValue(apiDefinitionStatsValue(stats))
+}
+
+func nullableString(value string) nullable.Nullable[string] {
+	if value == "" {
+		return nullable.NewNullNullable[string]()
+	}
+	return nullable.NewNullableWithValue(value)
 }

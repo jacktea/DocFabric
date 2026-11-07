@@ -3432,6 +3432,66 @@ func (s *Server) ListApiDefinitionRevisions(ctx context.Context, request coreapi
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) ImportApiDefinitionRevision(ctx context.Context, request coreapi.ImportApiDefinitionRevisionRequestObject) (coreapi.ImportApiDefinitionRevisionResponseObject, error) {
+	e, err := prepare(ctx, "importApiDefinitionRevision", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.ImportApiDefinitionRevision201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ImportApiDefinitionRevision400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ImportApiDefinitionRevision401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ImportApiDefinitionRevision403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ImportApiDefinitionRevision404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) PreflightApiDefinitionRevision(ctx context.Context, request coreapi.PreflightApiDefinitionRevisionRequestObject) (coreapi.PreflightApiDefinitionRevisionResponseObject, error) {
+	e, err := prepare(ctx, "preflightApiDefinitionRevision", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.PreflightApiDefinitionRevision200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.PreflightApiDefinitionRevision400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.PreflightApiDefinitionRevision401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.PreflightApiDefinitionRevision403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.PreflightApiDefinitionRevision404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.PreflightApiDefinitionRevision409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.PreflightApiDefinitionRevision422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) GetApiDefinitionRevision(ctx context.Context, request coreapi.GetApiDefinitionRevisionRequestObject) (coreapi.GetApiDefinitionRevisionResponseObject, error) {
 	e, err := prepare(ctx, "getApiDefinitionRevision", request)
 	if err != nil {

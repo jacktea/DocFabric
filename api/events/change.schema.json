@@ -91,7 +91,8 @@
         "faq-category-assign",
         "api-definition-create",
         "api-definition-update",
-        "api-definition-archive"
+        "api-definition-archive",
+        "api-definition-revision-import"
       ]
     },
     "occurredAt": {
@@ -145,7 +146,8 @@
             "faq_editorial_decision",
             "faq_category",
             "faq_category_assignment",
-            "api_definition"
+            "api_definition",
+            "api_definition_revision"
           ]
         },
         "id": {
@@ -643,6 +645,35 @@
           "versions": {
             "required": ["metadataVersion"],
             "maxProperties": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {
+                "const": "api_definition_revision"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "maxProperties": 2
+          },
+          "versions": {
+            "required": ["revision"],
+            "maxProperties": 1,
+            "properties": {
+              "revision": {
+                "$ref": "#/$defs/revision"
+              }
+            }
           }
         }
       }

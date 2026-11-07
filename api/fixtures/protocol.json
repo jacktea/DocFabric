@@ -33297,6 +33297,353 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "importApiDefinitionRevision-400-error",
+      "operationId": "importApiDefinitionRevision",
+      "request": {
+        "path": { "apiDefinitionId": "api-1" },
+        "headers": { "idempotency-key": "api-definition-import-0001" },
+        "body": {
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "importApiDefinitionRevision-401-error",
+      "operationId": "importApiDefinitionRevision",
+      "request": {
+        "path": { "apiDefinitionId": "api-1" },
+        "headers": { "idempotency-key": "api-definition-import-0001" },
+        "body": {
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "importApiDefinitionRevision-403-error",
+      "operationId": "importApiDefinitionRevision",
+      "request": {
+        "path": { "apiDefinitionId": "api-1" },
+        "headers": { "idempotency-key": "api-definition-import-0001" },
+        "body": {
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "importApiDefinitionRevision-404-error",
+      "operationId": "importApiDefinitionRevision",
+      "request": {
+        "path": { "apiDefinitionId": "api-1" },
+        "headers": { "idempotency-key": "api-definition-import-0001" },
+        "body": {
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "importApiDefinitionRevision-409-error",
+      "operationId": "importApiDefinitionRevision",
+      "request": {
+        "path": { "apiDefinitionId": "api-1" },
+        "headers": { "idempotency-key": "api-definition-import-0001" },
+        "body": {
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "importApiDefinitionRevision-422-error",
+      "operationId": "importApiDefinitionRevision",
+      "request": {
+        "path": { "apiDefinitionId": "api-1" },
+        "headers": { "idempotency-key": "api-definition-import-0001" },
+        "body": {
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:api-definition-import-blocked",
+            "title": "API definition import blocked",
+            "status": 422,
+            "code": "API_DEFINITION_IMPORT_BLOCKED",
+            "traceId": "trace-1",
+            "validation": {
+              "state": "invalid",
+              "errorCount": 1,
+              "warningCount": 0,
+              "suggestionCount": 0,
+              "diagnostics": [
+                {
+                  "severity": "error",
+                  "path": "/paths/~1pets/get/responses",
+                  "message": "responses is required",
+                  "blocking": true,
+                  "line": 9,
+                  "column": 5
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "preflightApiDefinitionRevision-400-error",
+      "operationId": "preflightApiDefinitionRevision",
+      "request": {
+        "path": { "apiDefinitionId": "api-1" },
+        "body": {
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "preflightApiDefinitionRevision-401-error",
+      "operationId": "preflightApiDefinitionRevision",
+      "request": {
+        "path": { "apiDefinitionId": "api-1" },
+        "body": {
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "preflightApiDefinitionRevision-403-error",
+      "operationId": "preflightApiDefinitionRevision",
+      "request": {
+        "path": { "apiDefinitionId": "api-1" },
+        "body": {
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "preflightApiDefinitionRevision-404-error",
+      "operationId": "preflightApiDefinitionRevision",
+      "request": {
+        "path": { "apiDefinitionId": "api-1" },
+        "body": {
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "preflightApiDefinitionRevision-409-error",
+      "operationId": "preflightApiDefinitionRevision",
+      "request": {
+        "path": { "apiDefinitionId": "api-1" },
+        "body": {
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "preflightApiDefinitionRevision-422-error",
+      "operationId": "preflightApiDefinitionRevision",
+      "request": {
+        "path": { "apiDefinitionId": "api-1" },
+        "body": { "document": "" }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [{ "pointer": "/document", "code": "invalid" }]
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

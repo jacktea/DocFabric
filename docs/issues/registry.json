@@ -1496,11 +1496,11 @@
       "phase": 6,
       "epic": "P6-E01",
       "title": "OpenAPI 导入与验证",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P4-EXIT", "P6-T001"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex",
+      "review": "self_review_passed",
       "path": "phase-6/P6-T002.md"
     },
     {

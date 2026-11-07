@@ -219,6 +219,7 @@ export function checkResponseSemantics(operation, status, input) {
     fail(
       operation.startsWith("create") ||
         operation.startsWith("archive") ||
+        operation === "importApiDefinitionRevision" ||
         operation === "applyEditorialAction" ||
         operation === "applyFaqEditorialAction" ||
         operation === "replaceAsset" ||

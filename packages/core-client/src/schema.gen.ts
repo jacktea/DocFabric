@@ -1652,7 +1652,31 @@ export interface paths {
      */
     get: operations["listApiDefinitionRevisions"];
     put?: never;
-    post?: never;
+    /**
+     * importApiDefinitionRevision
+     * @description Parses and validates one OpenAPI 3.0.x/3.1.x document and appends exactly one immutable definition revision. Blocking findings return 422 without creating a revision; non-blocking semantic errors create a retained revision whose validation state is invalid and which is never usable for publication. The latest revision and every Publication stay untouched. Requires Idempotency-Key. P6-T002.
+     */
+    post: operations["importApiDefinitionRevision"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api-definitions/{apiDefinitionId}/revisions/preflight": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * preflightApiDefinitionRevision
+     * @description Read-only pre-parse and validation of one OpenAPI 3.0.x/3.1.x document. Returns the assessed format/version/stats, validation diagnostics with real document line/column locations, whether the document can be imported, the next revision number and the delta against the latest stored revision. Writes no revision, event or audit row, so cancelling after this call leaves history and Publications untouched. P6-T002.
+     */
+    post: operations["preflightApiDefinitionRevision"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3303,6 +3327,15 @@ export interface components {
       /** @description JSON Pointer or document location; never a hyperlink */
       path: string;
       message: string;
+      /**
+       * @description True only for findings that prevent a normalized snapshot; such a document can never be imported. P6-T002 additive field.
+       * @default false
+       */
+      blocking: boolean;
+      /** @description 1-based line in the original document; P6-T002 additive. */
+      line?: number;
+      /** @description 1-based column in the original document; P6-T002 additive. */
+      column?: number;
     };
     /** @description Frozen validation result shape. P6-T002 computes it; reading it does not imply publication, approval or index availability. */
     ApiDefinitionValidation: {
@@ -3393,6 +3426,52 @@ export interface components {
     ApiDefinitionRevisionList: {
       items: components["schemas"]["ApiDefinitionRevisionSummary"][];
       nextCursor: components["schemas"]["CursorToken"] | null;
+    };
+    /** @description One OpenAPI 3.0.x/3.1.x document as UTF-8 text. sourceFormat is detected server-side, never asserted by the client. The document must be 1 to 8,388,608 bytes; an empty or oversized value is rejected with 422 before parsing. P6-T002. */
+    ImportApiDefinitionRevision: {
+      document: string;
+    };
+    /** @description Same single-document payload as import, assessed without writing any revision, event or audit row. P6-T002. */
+    PreflightApiDefinitionRevision: {
+      document: string;
+    };
+    ApiDefinitionStatsDelta: {
+      operations: number;
+      tags: number;
+      schemas: number;
+    };
+    /** @description Latest stored revision versus the candidate. Fields are null when no revision exists or the candidate cannot be normalized. P6-T002. */
+    ApiDefinitionImportComparison: {
+      baseRevision: components["schemas"]["RevisionNumber"] | null;
+      baseApiVersion: string | null;
+      baseStats: components["schemas"]["ApiDefinitionStats"] | null;
+      statsDelta: components["schemas"]["ApiDefinitionStatsDelta"] | null;
+    };
+    /** @description Read-only pre-parse assessment. canImport is false only when blocking findings exist; non-blocking invalid documents remain importable as retained invalid revisions. P6-T002. */
+    ApiDefinitionImportPreflight: {
+      sourceFormat: components["schemas"]["ApiDefinitionSourceFormat"];
+      byteSize: number;
+      sha256: string;
+      apiVersion: string | null;
+      openapiVersion: string | null;
+      stats: components["schemas"]["ApiDefinitionStats"] | null;
+      validation: components["schemas"]["ApiDefinitionValidation"];
+      blocking: number;
+      canImport: boolean;
+      nextRevision: components["schemas"]["RevisionNumber"];
+      comparison: components["schemas"]["ApiDefinitionImportComparison"];
+    };
+    ApiDefinitionImportBlockedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:api-definition-import-blocked";
+      /** @constant */
+      title: "API definition import blocked";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "API_DEFINITION_IMPORT_BLOCKED";
+      traceId: components["schemas"]["Id"];
+      validation: components["schemas"]["ApiDefinitionValidation"];
     };
     ApiDefinitionSlugProblem: {
       /** @constant */
@@ -8273,6 +8352,106 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  importApiDefinitionRevision: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        apiDefinitionId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportApiDefinitionRevision"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiDefinitionRevision"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived target or idempotency rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["IdempotencyProblem"];
+        };
+      };
+      /** @description Blocking import or request validation failure */
+      422: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["InvalidProblem"]
+            | components["schemas"]["ApiDefinitionImportBlockedProblem"];
+        };
+      };
+    };
+  };
+  preflightApiDefinitionRevision: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        apiDefinitionId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PreflightApiDefinitionRevision"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiDefinitionImportPreflight"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived target rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ArchivedProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
     };
   };
   getApiDefinitionRevision: {

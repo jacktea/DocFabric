@@ -360,8 +360,8 @@ test("the isolation manifest keeps two physically separate projections", () => {
     "docfabric_reader_v1",
   ]);
   assert.deepEqual(report.projections, ["admin", "reader"]);
-  assert.equal(report.coreKinds, 39);
-  assert.equal(report.coreOperations, 52);
+  assert.equal(report.coreKinds, 40);
+  assert.equal(report.coreOperations, 53);
 });
 
 test("browser-side code never reaches the index directly", () => {
@@ -417,14 +417,14 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   const first = checkSearchProjectionContract();
   const second = checkSearchProjectionContract();
   assert.deepEqual(first, second);
-  assert.equal(first.coreKinds, 39);
-  assert.equal(first.coreOperations, 52);
+  assert.equal(first.coreKinds, 40);
+  assert.equal(first.coreOperations, 53);
   // 29 entries since P5-T005: the frozen 17 plus four valid and eight invalid
   // FAQ document cases
   // and the two reader engine-key cases.
   assert.deepEqual(first.matrix, { entries: 29, admin: 15, reader: 14 });
   // The Core event vocabulary is read from the frozen event contract.
-  assert.equal(coreEventVocabulary().kinds.length, 39);
+  assert.equal(coreEventVocabulary().kinds.length, 40);
   // Every declared rebuild table exists in the frozen migrations.
   const tables = coreTables();
   assert(tables.has("document_working_copies"));

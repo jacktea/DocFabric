@@ -35,6 +35,14 @@ export const routes = {
     "/api-definitions/{apiDefinitionId}/revisions",
     "get",
   ],
+  importApiDefinitionRevision: [
+    "/api-definitions/{apiDefinitionId}/revisions",
+    "post",
+  ],
+  preflightApiDefinitionRevision: [
+    "/api-definitions/{apiDefinitionId}/revisions/preflight",
+    "post",
+  ],
   getApiDefinitionRevision: [
     "/api-definitions/{apiDefinitionId}/revisions/{revision}",
     "get",
