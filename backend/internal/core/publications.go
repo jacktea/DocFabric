@@ -66,6 +66,7 @@ type pinnedFunnel struct {
 	documents      []string // deduplicated identities, C-collation sorted
 	productVersion string
 	faqs           *faqFunnel
+	apis           *apiFunnel
 }
 
 func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi.SiteDraft) (*pinnedFunnel, error) {
@@ -155,6 +156,15 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 		f.productVersion, _ = draft.ProductVersionId.Get()
 	}
 	productVersion := f.productVersion
+	apiSet, err := s.apiSourceCandidates(project, entries, productVersion)
+	if err != nil {
+		return nil, err
+	}
+	if apiSet.present {
+		f.apis = s.resolveApiFunnel(apiSet, draft)
+		summary := f.apis.summary
+		f.summary.Apis = &summary
+	}
 
 	ids := make([]string, 0, len(identities))
 	for document := range identities {
@@ -533,6 +543,10 @@ func publicationBuildWarnings(raw []byte) ([]string, error) {
 		add(summary.Faqs.Fallback > 0, "locale_fallback")
 		add(len(summary.Faqs.ArchivedCategories) > 0, "archived_sources")
 	}
+	if summary.Apis != nil {
+		add(summary.Apis.NoUsableRevision > 0, "hidden_content")
+		add(len(summary.Apis.ArchivedDefinitions) > 0, "archived_sources")
+	}
 	seen := map[string]bool{}
 	unique := warnings[:0]
 	for _, warning := range warnings {
@@ -827,6 +841,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		bindAssets := []map[string]any{}
 		bindSnippets := []map[string]any{}
 		bindDocuments := []map[string]any{}
+		bindApis := []map[string]any{}
 		var walk func(blocks []map[string]any) *[2]string
 		walk = func(blocks []map[string]any) *[2]string {
 			for _, block := range blocks {
@@ -867,7 +882,28 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 				case "documentRef":
 					bindDocuments = append(bindDocuments, map[string]any{"blockId": blockId, "documentId": blockString(block, "documentId"), "targetLocale": targetLabel})
 				case "apiRef":
-					return &[2]string{pointer, "inconsistent"}
+					// ADR-038: an apiRef consumer binds the exact Revision the
+					// current API funnel froze for this target locale. A
+					// reference outside that fixed set (unknown, archived,
+					// unusable revision or product-version mismatch) is
+					// inconsistent instead of silently resolving "latest".
+					attrs, _ := block["attrs"].(map[string]any)
+					apiDefinitionId, _ := attrs["apiDefinitionId"].(string)
+					var definitionRevision int64
+					fixed := false
+					if apiDefinitionId != "" && funnel.apis != nil {
+						for _, ref := range funnel.apis.entries[normalizeLocale(targetLabel)] {
+							if ref.id == apiDefinitionId {
+								definitionRevision = ref.revision
+								fixed = true
+								break
+							}
+						}
+					}
+					if !fixed {
+						return &[2]string{pointer, "inconsistent"}
+					}
+					bindApis = append(bindApis, map[string]any{"blockId": blockId, "apiDefinitionId": apiDefinitionId, "definitionRevision": definitionRevision, "targetLocale": targetLabel})
 				}
 				if children, ok := block["content"].([]any); ok {
 					nested := make([]map[string]any, 0, len(children))
@@ -892,7 +928,8 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		sortByBlock(bindAssets)
 		sortByBlock(bindSnippets)
 		sortByBlock(bindDocuments)
-		return map[string]any{"assets": bindAssets, "snippets": bindSnippets, "documents": bindDocuments, "apis": []map[string]any{}}, nil
+		sortByBlock(bindApis)
+		return map[string]any{"assets": bindAssets, "snippets": bindSnippets, "documents": bindDocuments, "apis": bindApis}, nil
 	}
 
 	manifestDocuments := []map[string]any{}
@@ -1019,6 +1056,60 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					"locale":   map[string]any{"target": pin.target, "actual": pin.actual, "fallback": pin.fallback},
 					"audience": pin.audience, "title": pin.question, "route": pin.route,
 					"payload": map[string]any{"path": payloadPath, "sha256": payloadSHA, "mediaType": "application/json"},
+				})
+			}
+		}
+	}
+
+	// API entries consume the frozen DefinitionRevision (ADR-038). Routes stay
+	// reader-friendly via the Definition slug but remain globally claimed; the
+	// derived /api index route is reserved per target so no document, FAQ or
+	// navigation page can collide with the future API landing page. The payload
+	// keeps the revision bytes verbatim, so readers never see a later revision.
+	manifestApis := []map[string]any{}
+	apiPayloadRows := []apiPayloadRow{}
+	if funnel.apis != nil && len(funnel.apis.set.eligible) > 0 {
+		for _, target := range targets {
+			key := normalizeLocale(target)
+			indexRoute := manifestRoute(draft.BasePath, target, "api")
+			if _, taken := routeOwners[indexRoute]; taken {
+				return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
+			}
+			routeOwners[indexRoute] = "api-index@" + key
+		}
+		contracts := map[string]*coreapi.ApiDefinitionContract{}
+		for _, target := range targets {
+			key := normalizeLocale(target)
+			for _, ref := range funnel.apis.entries[key] {
+				contract, has := contracts[ref.id]
+				if !has {
+					parsed, err := apiContract(ref)
+					if err != nil {
+						return snapshotIssues([2]string{"/apis/" + ref.id, "inconsistent"}), nil
+					}
+					contract = parsed
+					contracts[ref.id] = contract
+				}
+				segment := ref.slug
+				if segment == "" {
+					segment = ref.id
+				}
+				route := manifestRoute(draft.BasePath, target, "api", segment)
+				if _, taken := routeOwners[route]; taken {
+					return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
+				}
+				routeOwners[route] = "api/" + ref.id + "@" + key
+				row, err := apiPayloadRowFor(project, ref, contract, target)
+				if err != nil {
+					return nil, err
+				}
+				apiPayloadRows = append(apiPayloadRows, row)
+				manifestApis = append(manifestApis, map[string]any{
+					"scope": "project", "projectId": project, "apiDefinitionId": ref.id,
+					"definitionRevision": ref.revision, "apiVersion": ref.apiVersion,
+					"locale":   map[string]any{"target": target, "actual": target, "fallback": false},
+					"audience": "Public", "title": ref.name, "route": route,
+					"payload": map[string]any{"path": row.path, "sha256": row.sha256, "mediaType": "application/json"},
 				})
 			}
 		}
@@ -1190,7 +1281,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		"documents":      manifestDocuments,
 		"snippets":       snippetList,
 		"faqs":           manifestFaqs,
-		"apis":           []map[string]any{},
+		"apis":           manifestApis,
 		"assets":         manifestAssets,
 		"resolution":     map[string]any{"hidden": hiddenList, "archivedSpaces": archivedOrder},
 	}
@@ -1207,6 +1298,12 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	for _, payload := range faqPayloadRows {
 		if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_faq_payloads(publication_id,faq_id,locale,path,sha256,media_type,byte_size,content) VALUES($1,$2,$3,$4,$5,'application/json',$6,$7)`,
 			publicationID, payload.faq, payload.locale, payload.path, payload.sha256, len(payload.content), payload.content); err != nil {
+			return nil, err
+		}
+	}
+	for _, payload := range apiPayloadRows {
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_api_payloads(publication_id,api_definition_id,definition_revision,locale,path,sha256,media_type,byte_size,content) VALUES($1,$2,$3,$4,$5,$6,'application/json',$7,$8)`,
+			publicationID, payload.definitionID, payload.revision, payload.locale, payload.path, payload.sha256, payload.byteSize, payload.content); err != nil {
 			return nil, err
 		}
 	}

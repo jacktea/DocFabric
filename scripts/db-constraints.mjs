@@ -1124,7 +1124,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b90\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set, the 0030 FAQ categories/memberships, the 0031 FAQ payload set and the 0032 API definition/revision set.
+      /\b91\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set, the 0030 FAQ categories/memberships, the 0031 FAQ payload set, the 0032 API definition/revision set and the 0034 API publication payload set.
     );
     // 0033 adds the api_definition_revision Core Event trigger.
     assert.equal(

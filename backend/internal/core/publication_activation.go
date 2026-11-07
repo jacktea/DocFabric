@@ -147,8 +147,14 @@ func (s *projectSession) activationCandidate(site, id string) (publicationRow, m
 				SHA  string `json:"sha256"`
 			} `json:"payload"`
 		} `json:"faqs"`
+		Apis []struct {
+			Payload struct {
+				Path string `json:"path"`
+				SHA  string `json:"sha256"`
+			} `json:"payload"`
+		} `json:"apis"`
 	}
-	if json.Unmarshal(row.manifest, &m) != nil || len(files) != len(m.Assets)+len(m.Faqs)+2 {
+	if json.Unmarshal(row.manifest, &m) != nil || len(files) != len(m.Assets)+len(m.Faqs)+len(m.Apis)+2 {
 		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
 	}
 	for _, a := range m.Assets {
@@ -160,6 +166,12 @@ func (s *projectSession) activationCandidate(site, id string) (publicationRow, m
 	for _, f := range m.Faqs {
 		b, ok := files[f.Payload.Path]
 		if !ok || digest(string(b)) != f.Payload.SHA {
+			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+		}
+	}
+	for _, a := range m.Apis {
+		b, ok := files[a.Payload.Path]
+		if !ok || digest(string(b)) != a.Payload.SHA {
 			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
 		}
 	}

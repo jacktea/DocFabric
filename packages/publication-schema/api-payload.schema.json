@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/publication-api-payload/v1/schema.json",
+  "title": "DocFabric Publication API Payload V1",
+  "description": "Immutable fixed resource referenced by one Publication V1 apis[] entry (P6-T005). The manifest carries Project scope, Definition identity, exact immutable DefinitionRevision, apiVersion, Locale result, Audience, title and route; this payload carries the revision's raw source bytes verbatim, their digest and size, and the parsed OpenAPI contract so a reader never re-resolves Core or a later revision. Consumers must verify the manifest payload sha256 and documentSha256 before use.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "projectId",
+    "apiDefinitionId",
+    "definitionRevision",
+    "apiVersion",
+    "openapiVersion",
+    "sourceFormat",
+    "title",
+    "description",
+    "locale",
+    "validationState",
+    "document",
+    "documentSha256",
+    "documentByteSize",
+    "contract"
+  ],
+  "properties": {
+    "schema": { "const": "api-payload" },
+    "version": { "const": 1 },
+    "projectId": { "$ref": "#/$defs/id" },
+    "apiDefinitionId": { "$ref": "#/$defs/id" },
+    "definitionRevision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "apiVersion": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "openapiVersion": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "sourceFormat": { "enum": ["yaml", "json"] },
+    "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "description": { "type": "string", "maxLength": 4000 },
+    "locale": { "$ref": "#/$defs/localeResult" },
+    "validationState": { "enum": ["valid", "warning"] },
+    "document": { "type": "string", "minLength": 1 },
+    "documentSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "documentByteSize": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "contract": {
+      "type": "object",
+      "description": "Normalized OpenAPI contract produced by openapiimport.Contract; shape is owned by the API contract, not duplicated here."
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "localeResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "actual", "fallback"],
+      "properties": {
+        "target": { "$ref": "#/$defs/locale" },
+        "actual": { "$ref": "#/$defs/locale" },
+        "fallback": { "type": "boolean" }
+      }
+    }
+  }
+}

@@ -23,6 +23,7 @@ const buildConsumer = "publication-builder-v1"
 
 var resourcePath = regexp.MustCompile(`^assets/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/v[1-9][0-9]*\.[a-z0-9]+$`)
 var faqResourcePath = regexp.MustCompile(`^faqs/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/r[1-9][0-9]*-[A-Za-z0-9-]+\.json$`)
+var apiResourcePath = regexp.MustCompile(`^apis/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/r[1-9][0-9]*-[A-Za-z0-9-]+\.json$`)
 var resourceHash = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
 type buildManifest struct {
@@ -42,7 +43,18 @@ type buildManifest struct {
 			MediaType string `json:"mediaType"`
 		} `json:"resource"`
 	} `json:"assets"`
-	APIs []json.RawMessage `json:"apis"`
+	APIs []struct {
+		ApiDefinitionID    string `json:"apiDefinitionId"`
+		DefinitionRevision int64  `json:"definitionRevision"`
+		Locale             struct {
+			Target string `json:"target"`
+		} `json:"locale"`
+		Payload struct {
+			Path      string `json:"path"`
+			SHA       string `json:"sha256"`
+			MediaType string `json:"mediaType"`
+		} `json:"payload"`
+	} `json:"apis"`
 	FAQs []struct {
 		FaqID  string `json:"faqId"`
 		Locale struct {
@@ -185,7 +197,7 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			return err
 		}
 		var m buildManifest
-		if json.Unmarshal(manifest, &m) != nil || m.Schema != "publication" || m.Version != 1 || m.PublicationID != publication || m.Site.SiteID != site || m.Site.ProjectID != project || m.Assets == nil || len(m.APIs) != 0 {
+		if json.Unmarshal(manifest, &m) != nil || m.Schema != "publication" || m.Version != 1 || m.PublicationID != publication || m.Site.SiteID != site || m.Site.ProjectID != project || m.Assets == nil {
 			return finish("SNAPSHOT_INVALID", "", "", 0)
 		}
 		if err = stage("validating"); err != nil {
@@ -243,6 +255,34 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 				return err
 			}
 			if sha != r.SHA || media != r.MediaType || size < 1 || size > 8<<20 || int64(len(content)) != size || total+len(content) > 128<<20 || files[r.Path] != nil {
+				return finish("RESOURCE_INTEGRITY", "", "", 0)
+			}
+			if buildDigest(content) != r.SHA {
+				return finish("RESOURCE_INTEGRITY", "", "", 0)
+			}
+			files[r.Path] = content
+			total += len(content)
+		}
+		for _, a := range m.APIs {
+			r := a.Payload
+			// The raw revision bytes plus the normalized contract can exceed
+			// the 8 MiB document ceiling; the archive total still bounds the
+			// whole build at 128 MiB.
+			if !apiResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "application/json" || a.ApiDefinitionID == "" || a.DefinitionRevision < 1 || a.Locale.Target == "" {
+				return finish("SNAPSHOT_INVALID", "", "", 0)
+			}
+			var sha, media string
+			var size int64
+			var content []byte
+			err = conn.QueryRow(ctx, `SELECT sha256,media_type,byte_size,content FROM publication_api_payloads
+ WHERE publication_id=$1 AND api_definition_id=$2 AND definition_revision=$3 AND locale=$4 AND path=$5`, publication, a.ApiDefinitionID, a.DefinitionRevision, a.Locale.Target, r.Path).Scan(&sha, &media, &size, &content)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+			}
+			if err != nil {
+				return err
+			}
+			if sha != r.SHA || media != r.MediaType || size < 1 || size > 16<<20 || int64(len(content)) != size || total+len(content) > 128<<20 || files[r.Path] != nil {
 				return finish("RESOURCE_INTEGRITY", "", "", 0)
 			}
 			if buildDigest(content) != r.SHA {

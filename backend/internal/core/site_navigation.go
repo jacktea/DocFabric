@@ -554,13 +554,13 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 		}
 		switch {
 		case !has:
-			return unusable(coreapi.MissingApprovedTranslation)
+			return unusable(coreapi.NavigationUnusableReasonMissingApprovedTranslation)
 		case fact.state == "archived":
-			return unusable(coreapi.ArchivedVariant)
+			return unusable(coreapi.NavigationUnusableReasonArchivedVariant)
 		case !fact.approved:
-			return unusable(coreapi.NoApprovedRevision)
+			return unusable(coreapi.NavigationUnusableReasonNoApprovedRevision)
 		default:
-			return unusable(coreapi.VersionMismatch)
+			return unusable(coreapi.NavigationUnusableReasonVersionMismatch)
 		}
 	}
 	// Label cascade: the exact approved revision title that would publish,

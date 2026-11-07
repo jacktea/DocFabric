@@ -75,8 +75,35 @@ func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSour
 		if len(label) < 1 || len(label) > 200 {
 			return nil, invalid("/sources"), nil
 		}
-		if e.Kind != "space" && e.Kind != "collection" && e.Kind != "faq_category" {
+		if e.Kind != "space" && e.Kind != "collection" && e.Kind != "faq_category" && e.Kind != "api_definition" {
 			return nil, invalid("/sources"), nil
+		}
+		if _, hasApi := sourceApiDefinitionID(e); hasApi && e.Kind != "api_definition" {
+			return nil, invalid("/sources"), nil
+		}
+		if e.Kind == "api_definition" {
+			// API Definitions are Project-owned independent sources: no Space,
+			// no Collection and no FAQ category (ADR-038).
+			if !e.SpaceId.IsNull() || !e.CollectionId.IsNull() || !e.CategoryId.IsNull() {
+				return nil, invalid("/sources"), nil
+			}
+			definition, hasDefinition := sourceApiDefinitionID(e)
+			if !hasDefinition || !idPattern.MatchString(definition) {
+				return nil, invalid("/sources"), nil
+			}
+			scope := "api_definition:" + definition
+			if seen[scope] {
+				return nil, invalid("/sources"), nil
+			}
+			seen[scope] = true
+			var exists bool
+			if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM api_definitions WHERE id=$1 AND project_id=$2)", definition, project).Scan(&exists); err != nil {
+				return nil, nil, err
+			}
+			if !exists {
+				return nil, invalid("/sources"), nil
+			}
+			continue
 		}
 		if e.Kind == "faq_category" {
 			// FAQ categories are Project-owned independent sources: no Space,
@@ -251,6 +278,10 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 	if err != nil {
 		return nil, err
 	}
+	apiSet, err := s.apiSourceCandidates(project, entries, productVersion)
+	if err != nil {
+		return nil, err
+	}
 	identities := map[string]bool{}
 	archived := map[string]bool{}
 	for i := range entries {
@@ -259,6 +290,17 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 			Kind: coreapi.SiteSourceResolutionEntryKind(e.Kind), Label: e.Label,
 			SpaceId: e.SpaceId, CollectionId: e.CollectionId, CategoryId: e.CategoryId,
 			Candidates: 0, ArchivedSpace: false,
+		}
+		if e.Kind == "api_definition" {
+			item.ApiDefinitionId = e.ApiDefinitionId
+			item.Candidates = apiSet.perEntry[i]
+			if definition, ok := sourceApiDefinitionID(e); ok {
+				if ref, exists := apiSet.refs[definition]; exists {
+					item.Api = s.apiEntry(ref, apiSet.exclusions[definition])
+				}
+			}
+			result.Sources = append(result.Sources, item)
+			continue
 		}
 		if e.Kind == "faq_category" {
 			item.Candidates = faqSet.perEntry[i]
@@ -333,6 +375,7 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 		summary := faqSourceResolution(funnel.summary)
 		result.Faq = &summary
 	}
+	result.Apis = s.apiSourceResolution(apiSet, len(enabledLocales))
 	if len(identities) == 0 {
 		for _, locale := range enabledLocales {
 			result.Locales = append(result.Locales, coreapi.LocaleResolution{Target: locale})

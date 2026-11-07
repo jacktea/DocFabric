@@ -2780,6 +2780,17 @@ export interface components {
       snippets: number;
       assets: number;
       faqs?: components["schemas"]["PublicationSnapshotFaqSummary"];
+      apis?: components["schemas"]["PublicationSnapshotApiSummary"];
+    };
+    PublicationSnapshotApiSummary: {
+      definitions: number;
+      published: number;
+      noUsableRevision: number;
+      excludedInvalidRevision: number;
+      excludedVersionMismatch: number;
+      excludedMissingRevision: number;
+      archivedDefinitions: components["schemas"]["Id"][];
+      entries: number;
     };
     PublicationSnapshotFaqSummary: {
       rawReferences: number;
@@ -2840,12 +2851,13 @@ export interface components {
     };
     SiteSource: {
       /** @enum {string} */
-      kind: "space" | "collection" | "faq_category";
+      kind: "space" | "collection" | "faq_category" | "api_definition";
       label: string;
       spaceId: components["schemas"]["Id"] | null;
       collectionId: components["schemas"]["NullableId"];
       categoryId?: components["schemas"]["NullableId"];
-    } & (unknown & unknown & unknown);
+      apiDefinitionId?: components["schemas"]["NullableId"];
+    } & (unknown & unknown & unknown & unknown);
     SiteSources: {
       siteId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
@@ -2856,14 +2868,31 @@ export interface components {
     };
     SiteSourceResolutionEntry: {
       /** @enum {string} */
-      kind: "space" | "collection" | "faq_category";
+      kind: "space" | "collection" | "faq_category" | "api_definition";
       label: string;
       spaceId: components["schemas"]["Id"] | null;
       collectionId: components["schemas"]["NullableId"];
       categoryId?: components["schemas"]["NullableId"];
+      apiDefinitionId?: components["schemas"]["NullableId"];
       candidates: number;
       archivedSpace: boolean;
       archivedCategory?: boolean;
+      api?: components["schemas"]["SiteSourceApiEntry"] | null;
+    };
+    SiteSourceApiEntry: {
+      definitionRevision: number | null;
+      apiVersion: string | null;
+      validationState: ("valid" | "warning" | "invalid") | null;
+      archivedDefinition: boolean;
+      noUsableRevision: boolean;
+      excludedReason:
+        | (
+            | "archived_definition"
+            | "version_mismatch"
+            | "missing_revision"
+            | "invalid_revision"
+          )
+        | null;
     };
     LocaleResolution: {
       target: components["schemas"]["Locale"];
@@ -2888,6 +2917,17 @@ export interface components {
       sources: components["schemas"]["SiteSourceResolutionEntry"][];
       locales: components["schemas"]["LocaleResolution"][];
       faq?: components["schemas"]["SiteSourceFaqResolution"];
+      apis: components["schemas"]["SiteSourceApiResolution"];
+    };
+    SiteSourceApiResolution: {
+      definitions: number;
+      candidates: number;
+      noUsableRevision: number;
+      excludedInvalidRevision: number;
+      excludedVersionMismatch: number;
+      excludedMissingRevision: number;
+      archivedDefinitions: components["schemas"]["Id"][];
+      publishedRevisions: number;
     };
     SiteSourceFaqResolution: {
       rawReferences: number;

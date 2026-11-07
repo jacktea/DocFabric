@@ -18301,7 +18301,17 @@
                 "excludedVersionMismatch": 0,
                 "excludedArchivedVariant": 0
               }
-            ]
+            ],
+            "apis": {
+              "definitions": 0,
+              "candidates": 0,
+              "noUsableRevision": 0,
+              "excludedInvalidRevision": 0,
+              "excludedVersionMismatch": 0,
+              "excludedMissingRevision": 0,
+              "archivedDefinitions": [],
+              "publishedRevisions": 0
+            }
           }
         }
       },

@@ -110,6 +110,12 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 				SHA  string `json:"sha256"`
 			} `json:"payload"`
 		} `json:"faqs"`
+		Apis []struct {
+			Payload struct {
+				Path string `json:"path"`
+				SHA  string `json:"sha256"`
+			} `json:"payload"`
+		} `json:"apis"`
 	}
 	// Restricted runtime authorization does not exist until Phase 7, so a
 	// restricted-mode publication is exactly as invisible as an unknown one.
@@ -154,7 +160,7 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 		}
 		files[f.Name] = b
 	}
-	if !jsonEqual(files["manifest.json"], manifest) || !jsonEqual(files["effective-theme.json"], theme) || len(files) != len(m.Assets)+len(m.Faqs)+2 {
+	if !jsonEqual(files["manifest.json"], manifest) || !jsonEqual(files["effective-theme.json"], theme) || len(files) != len(m.Assets)+len(m.Faqs)+len(m.Apis)+2 {
 		return nil, publicStorageProblem()
 	}
 	for _, pin := range m.Assets {
@@ -164,6 +170,12 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 		}
 	}
 	for _, pin := range m.Faqs {
+		b, ok := files[pin.Payload.Path]
+		if !ok || digest(string(b)) != pin.Payload.SHA {
+			return nil, publicStorageProblem()
+		}
+	}
+	for _, pin := range m.Apis {
 		b, ok := files[pin.Payload.Path]
 		if !ok || digest(string(b)) != pin.Payload.SHA {
 			return nil, publicStorageProblem()
@@ -245,6 +257,13 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 				MediaType string `json:"mediaType"`
 			} `json:"payload"`
 		} `json:"faqs"`
+		Apis []struct {
+			Payload struct {
+				Path      string `json:"path"`
+				SHA       string `json:"sha256"`
+				MediaType string `json:"mediaType"`
+			} `json:"payload"`
+		} `json:"apis"`
 	}
 	if json.Unmarshal(head.manifest, &pins) != nil {
 		return nil, errors.New("publication manifest is not a JSON object")
@@ -254,6 +273,9 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 		published = append(published, resourcePin{pin.Resource.Path, pin.Resource.SHA, pin.Resource.MediaType})
 	}
 	for _, pin := range pins.Faqs {
+		published = append(published, resourcePin{pin.Payload.Path, pin.Payload.SHA, pin.Payload.MediaType})
+	}
+	for _, pin := range pins.Apis {
 		published = append(published, resourcePin{pin.Payload.Path, pin.Payload.SHA, pin.Payload.MediaType})
 	}
 	for _, pin := range published {

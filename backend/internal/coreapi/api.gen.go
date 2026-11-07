@@ -1688,22 +1688,22 @@ func (e NavigationLostSourceReason) Valid() bool {
 
 // Defines values for NavigationUnusableReason.
 const (
-	ArchivedVariant            NavigationUnusableReason = "archived_variant"
-	MissingApprovedTranslation NavigationUnusableReason = "missing_approved_translation"
-	NoApprovedRevision         NavigationUnusableReason = "no_approved_revision"
-	VersionMismatch            NavigationUnusableReason = "version_mismatch"
+	NavigationUnusableReasonArchivedVariant            NavigationUnusableReason = "archived_variant"
+	NavigationUnusableReasonMissingApprovedTranslation NavigationUnusableReason = "missing_approved_translation"
+	NavigationUnusableReasonNoApprovedRevision         NavigationUnusableReason = "no_approved_revision"
+	NavigationUnusableReasonVersionMismatch            NavigationUnusableReason = "version_mismatch"
 )
 
 // Valid indicates whether the value is a known member of the NavigationUnusableReason enum.
 func (e NavigationUnusableReason) Valid() bool {
 	switch e {
-	case ArchivedVariant:
+	case NavigationUnusableReasonArchivedVariant:
 		return true
-	case MissingApprovedTranslation:
+	case NavigationUnusableReasonMissingApprovedTranslation:
 		return true
-	case NoApprovedRevision:
+	case NavigationUnusableReasonNoApprovedRevision:
 		return true
-	case VersionMismatch:
+	case NavigationUnusableReasonVersionMismatch:
 		return true
 	default:
 		return false
@@ -2633,19 +2633,67 @@ func (e SiteSearchHitKind) Valid() bool {
 
 // Defines values for SiteSourceKind.
 const (
-	SiteSourceKindCollection  SiteSourceKind = "collection"
-	SiteSourceKindFaqCategory SiteSourceKind = "faq_category"
-	SiteSourceKindSpace       SiteSourceKind = "space"
+	SiteSourceKindApiDefinition SiteSourceKind = "api_definition"
+	SiteSourceKindCollection    SiteSourceKind = "collection"
+	SiteSourceKindFaqCategory   SiteSourceKind = "faq_category"
+	SiteSourceKindSpace         SiteSourceKind = "space"
 )
 
 // Valid indicates whether the value is a known member of the SiteSourceKind enum.
 func (e SiteSourceKind) Valid() bool {
 	switch e {
+	case SiteSourceKindApiDefinition:
+		return true
 	case SiteSourceKindCollection:
 		return true
 	case SiteSourceKindFaqCategory:
 		return true
 	case SiteSourceKindSpace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteSourceApiEntryExcludedReason.
+const (
+	SiteSourceApiEntryExcludedReasonArchivedDefinition SiteSourceApiEntryExcludedReason = "archived_definition"
+	SiteSourceApiEntryExcludedReasonInvalidRevision    SiteSourceApiEntryExcludedReason = "invalid_revision"
+	SiteSourceApiEntryExcludedReasonMissingRevision    SiteSourceApiEntryExcludedReason = "missing_revision"
+	SiteSourceApiEntryExcludedReasonVersionMismatch    SiteSourceApiEntryExcludedReason = "version_mismatch"
+)
+
+// Valid indicates whether the value is a known member of the SiteSourceApiEntryExcludedReason enum.
+func (e SiteSourceApiEntryExcludedReason) Valid() bool {
+	switch e {
+	case SiteSourceApiEntryExcludedReasonArchivedDefinition:
+		return true
+	case SiteSourceApiEntryExcludedReasonInvalidRevision:
+		return true
+	case SiteSourceApiEntryExcludedReasonMissingRevision:
+		return true
+	case SiteSourceApiEntryExcludedReasonVersionMismatch:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteSourceApiEntryValidationState.
+const (
+	SiteSourceApiEntryValidationStateInvalid SiteSourceApiEntryValidationState = "invalid"
+	SiteSourceApiEntryValidationStateValid   SiteSourceApiEntryValidationState = "valid"
+	SiteSourceApiEntryValidationStateWarning SiteSourceApiEntryValidationState = "warning"
+)
+
+// Valid indicates whether the value is a known member of the SiteSourceApiEntryValidationState enum.
+func (e SiteSourceApiEntryValidationState) Valid() bool {
+	switch e {
+	case SiteSourceApiEntryValidationStateInvalid:
+		return true
+	case SiteSourceApiEntryValidationStateValid:
+		return true
+	case SiteSourceApiEntryValidationStateWarning:
 		return true
 	default:
 		return false
@@ -2672,14 +2720,17 @@ func (e SiteSourceResolutionMissingLocalePolicy) Valid() bool {
 
 // Defines values for SiteSourceResolutionEntryKind.
 const (
-	SiteSourceResolutionEntryKindCollection  SiteSourceResolutionEntryKind = "collection"
-	SiteSourceResolutionEntryKindFaqCategory SiteSourceResolutionEntryKind = "faq_category"
-	SiteSourceResolutionEntryKindSpace       SiteSourceResolutionEntryKind = "space"
+	SiteSourceResolutionEntryKindApiDefinition SiteSourceResolutionEntryKind = "api_definition"
+	SiteSourceResolutionEntryKindCollection    SiteSourceResolutionEntryKind = "collection"
+	SiteSourceResolutionEntryKindFaqCategory   SiteSourceResolutionEntryKind = "faq_category"
+	SiteSourceResolutionEntryKindSpace         SiteSourceResolutionEntryKind = "space"
 )
 
 // Valid indicates whether the value is a known member of the SiteSourceResolutionEntryKind enum.
 func (e SiteSourceResolutionEntryKind) Valid() bool {
 	switch e {
+	case SiteSourceResolutionEntryKindApiDefinition:
+		return true
 	case SiteSourceResolutionEntryKindCollection:
 		return true
 	case SiteSourceResolutionEntryKindFaqCategory:
@@ -5432,6 +5483,18 @@ type PublicationSnapshot struct {
 	Summary         PublicationSnapshotSummary `json:"summary"`
 }
 
+// PublicationSnapshotApiSummary defines model for PublicationSnapshotApiSummary.
+type PublicationSnapshotApiSummary struct {
+	ArchivedDefinitions     []Id `json:"archivedDefinitions"`
+	Definitions             int  `json:"definitions"`
+	Entries                 int  `json:"entries"`
+	ExcludedInvalidRevision int  `json:"excludedInvalidRevision"`
+	ExcludedMissingRevision int  `json:"excludedMissingRevision"`
+	ExcludedVersionMismatch int  `json:"excludedVersionMismatch"`
+	NoUsableRevision        int  `json:"noUsableRevision"`
+	Published               int  `json:"published"`
+}
+
 // PublicationSnapshotDetail defines model for PublicationSnapshotDetail.
 type PublicationSnapshotDetail struct {
 	CreatedAt       time.Time     `json:"createdAt"`
@@ -5462,6 +5525,7 @@ type PublicationSnapshotFaqSummary struct {
 
 // PublicationSnapshotSummary defines model for PublicationSnapshotSummary.
 type PublicationSnapshotSummary struct {
+	Apis                     *PublicationSnapshotApiSummary `json:"apis,omitempty"`
 	ArchivedSpaces           int                            `json:"archivedSpaces"`
 	Assets                   int                            `json:"assets"`
 	DedupedCandidates        int                            `json:"dedupedCandidates"`
@@ -5935,15 +5999,44 @@ type SiteSearchResult struct {
 
 // SiteSource defines model for SiteSource.
 type SiteSource struct {
-	CategoryId   nullable.Nullable[NullableId] `json:"categoryId,omitempty"`
-	CollectionId nullable.Nullable[NullableId] `json:"collectionId"`
-	Kind         SiteSourceKind                `json:"kind"`
-	Label        string                        `json:"label"`
-	SpaceId      nullable.Nullable[Id]         `json:"spaceId"`
+	ApiDefinitionId nullable.Nullable[NullableId] `json:"apiDefinitionId,omitempty"`
+	CategoryId      nullable.Nullable[NullableId] `json:"categoryId,omitempty"`
+	CollectionId    nullable.Nullable[NullableId] `json:"collectionId"`
+	Kind            SiteSourceKind                `json:"kind"`
+	Label           string                        `json:"label"`
+	SpaceId         nullable.Nullable[Id]         `json:"spaceId"`
 }
 
 // SiteSourceKind defines model for SiteSource.Kind.
 type SiteSourceKind string
+
+// SiteSourceApiEntry defines model for SiteSourceApiEntry.
+type SiteSourceApiEntry struct {
+	ApiVersion         nullable.Nullable[string]                            `json:"apiVersion"`
+	ArchivedDefinition bool                                                 `json:"archivedDefinition"`
+	DefinitionRevision nullable.Nullable[int]                               `json:"definitionRevision"`
+	ExcludedReason     nullable.Nullable[SiteSourceApiEntryExcludedReason]  `json:"excludedReason"`
+	NoUsableRevision   bool                                                 `json:"noUsableRevision"`
+	ValidationState    nullable.Nullable[SiteSourceApiEntryValidationState] `json:"validationState"`
+}
+
+// SiteSourceApiEntryExcludedReason defines model for SiteSourceApiEntry.ExcludedReason.
+type SiteSourceApiEntryExcludedReason string
+
+// SiteSourceApiEntryValidationState defines model for SiteSourceApiEntry.ValidationState.
+type SiteSourceApiEntryValidationState string
+
+// SiteSourceApiResolution defines model for SiteSourceApiResolution.
+type SiteSourceApiResolution struct {
+	ArchivedDefinitions     []Id `json:"archivedDefinitions"`
+	Candidates              int  `json:"candidates"`
+	Definitions             int  `json:"definitions"`
+	ExcludedInvalidRevision int  `json:"excludedInvalidRevision"`
+	ExcludedMissingRevision int  `json:"excludedMissingRevision"`
+	ExcludedVersionMismatch int  `json:"excludedVersionMismatch"`
+	NoUsableRevision        int  `json:"noUsableRevision"`
+	PublishedRevisions      int  `json:"publishedRevisions"`
+}
 
 // SiteSourceFaqResolution defines model for SiteSourceFaqResolution.
 type SiteSourceFaqResolution struct {
@@ -5961,8 +6054,9 @@ type SiteSourceFaqResolution struct {
 
 // SiteSourceResolution defines model for SiteSourceResolution.
 type SiteSourceResolution struct {
-	ArchivedSpaces    []Id `json:"archivedSpaces"`
-	DedupedCandidates int  `json:"dedupedCandidates"`
+	Apis              SiteSourceApiResolution `json:"apis"`
+	ArchivedSpaces    []Id                    `json:"archivedSpaces"`
+	DedupedCandidates int                     `json:"dedupedCandidates"`
 
 	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	DefaultLocale       Locale                                  `json:"defaultLocale"`
@@ -5982,14 +6076,16 @@ type SiteSourceResolutionMissingLocalePolicy string
 
 // SiteSourceResolutionEntry defines model for SiteSourceResolutionEntry.
 type SiteSourceResolutionEntry struct {
-	ArchivedCategory *bool                         `json:"archivedCategory,omitempty"`
-	ArchivedSpace    bool                          `json:"archivedSpace"`
-	Candidates       int                           `json:"candidates"`
-	CategoryId       nullable.Nullable[NullableId] `json:"categoryId,omitempty"`
-	CollectionId     nullable.Nullable[NullableId] `json:"collectionId"`
-	Kind             SiteSourceResolutionEntryKind `json:"kind"`
-	Label            string                        `json:"label"`
-	SpaceId          nullable.Nullable[Id]         `json:"spaceId"`
+	Api              nullable.Nullable[SiteSourceApiEntry] `json:"api,omitempty"`
+	ApiDefinitionId  nullable.Nullable[NullableId]         `json:"apiDefinitionId,omitempty"`
+	ArchivedCategory *bool                                 `json:"archivedCategory,omitempty"`
+	ArchivedSpace    bool                                  `json:"archivedSpace"`
+	Candidates       int                                   `json:"candidates"`
+	CategoryId       nullable.Nullable[NullableId]         `json:"categoryId,omitempty"`
+	CollectionId     nullable.Nullable[NullableId]         `json:"collectionId"`
+	Kind             SiteSourceResolutionEntryKind         `json:"kind"`
+	Label            string                                `json:"label"`
+	SpaceId          nullable.Nullable[Id]                 `json:"spaceId"`
 }
 
 // SiteSourceResolutionEntryKind defines model for SiteSourceResolutionEntry.Kind.

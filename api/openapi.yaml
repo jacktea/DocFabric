@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.38.0
+  version: 0.39.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -8344,6 +8344,47 @@ components:
             "assets": { "type": "integer", "minimum": 0 },
             "faqs":
               { "$ref": "#/components/schemas/PublicationSnapshotFaqSummary" },
+            "apis":
+              { "$ref": "#/components/schemas/PublicationSnapshotApiSummary" },
+          },
+      }
+    PublicationSnapshotApiSummary:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "definitions",
+            "published",
+            "noUsableRevision",
+            "excludedInvalidRevision",
+            "excludedVersionMismatch",
+            "excludedMissingRevision",
+            "archivedDefinitions",
+            "entries",
+          ],
+        "properties":
+          {
+            "definitions":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "published":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "noUsableRevision":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "excludedInvalidRevision":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "excludedVersionMismatch":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "excludedMissingRevision":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "archivedDefinitions":
+              {
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "$ref": "#/components/schemas/Id" },
+              },
+            "entries":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
           },
       }
     PublicationSnapshotFaqSummary:
@@ -8523,7 +8564,8 @@ components:
           {
             "kind":
               {
-                "enum": ["space", "collection", "faq_category"],
+                "enum":
+                  ["space", "collection", "faq_category", "api_definition"],
                 "type": "string",
               },
             "label": { "type": "string", "minLength": 1, "maxLength": 200 },
@@ -8534,6 +8576,7 @@ components:
               },
             "collectionId": { "$ref": "#/components/schemas/NullableId" },
             "categoryId": { "$ref": "#/components/schemas/NullableId" },
+            "apiDefinitionId": { "$ref": "#/components/schemas/NullableId" },
           },
         "allOf":
           [
@@ -8546,6 +8589,7 @@ components:
                       "spaceId": { "$ref": "#/components/schemas/Id" },
                       "collectionId": { "type": "null" },
                       "categoryId": { "type": "null" },
+                      "apiDefinitionId": { "type": "null" },
                     },
                 },
             },
@@ -8558,6 +8602,7 @@ components:
                       "spaceId": { "$ref": "#/components/schemas/Id" },
                       "collectionId": { "$ref": "#/components/schemas/Id" },
                       "categoryId": { "type": "null" },
+                      "apiDefinitionId": { "type": "null" },
                     },
                 },
             },
@@ -8571,6 +8616,21 @@ components:
                       "spaceId": { "type": "null" },
                       "collectionId": { "type": "null" },
                       "categoryId": { "$ref": "#/components/schemas/Id" },
+                      "apiDefinitionId": { "type": "null" },
+                    },
+                },
+            },
+            {
+              "if": { "properties": { "kind": { "const": "api_definition" } } },
+              "then":
+                {
+                  "required": ["apiDefinitionId"],
+                  "properties":
+                    {
+                      "spaceId": { "type": "null" },
+                      "collectionId": { "type": "null" },
+                      "categoryId": { "type": "null" },
+                      "apiDefinitionId": { "$ref": "#/components/schemas/Id" },
                     },
                 },
             },
@@ -8627,7 +8687,8 @@ components:
           {
             "kind":
               {
-                "enum": ["space", "collection", "faq_category"],
+                "enum":
+                  ["space", "collection", "faq_category", "api_definition"],
                 "type": "string",
               },
             "label": { "type": "string", "minLength": 1, "maxLength": 200 },
@@ -8638,10 +8699,86 @@ components:
               },
             "collectionId": { "$ref": "#/components/schemas/NullableId" },
             "categoryId": { "$ref": "#/components/schemas/NullableId" },
+            "apiDefinitionId": { "$ref": "#/components/schemas/NullableId" },
             "candidates":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
             "archivedSpace": { "type": "boolean" },
             "archivedCategory": { "type": "boolean" },
+            "api":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/SiteSourceApiEntry" },
+                    { "type": "null" },
+                  ],
+              },
+          },
+      }
+    SiteSourceApiEntry:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "definitionRevision",
+            "apiVersion",
+            "validationState",
+            "archivedDefinition",
+            "noUsableRevision",
+            "excludedReason",
+          ],
+        "properties":
+          {
+            "definitionRevision":
+              {
+                "anyOf":
+                  [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991,
+                    },
+                    { "type": "null" },
+                  ],
+              },
+            "apiVersion":
+              {
+                "anyOf":
+                  [
+                    { "type": "string", "minLength": 1, "maxLength": 200 },
+                    { "type": "null" },
+                  ],
+              },
+            "validationState":
+              {
+                "anyOf":
+                  [
+                    {
+                      "enum": ["valid", "warning", "invalid"],
+                      "type": "string",
+                    },
+                    { "type": "null" },
+                  ],
+              },
+            "archivedDefinition": { "type": "boolean" },
+            "noUsableRevision": { "type": "boolean" },
+            "excludedReason":
+              {
+                "anyOf":
+                  [
+                    {
+                      "enum":
+                        [
+                          "archived_definition",
+                          "version_mismatch",
+                          "missing_revision",
+                          "invalid_revision",
+                        ],
+                      "type": "string",
+                    },
+                    { "type": "null" },
+                  ],
+              },
           },
       }
     LocaleResolution:
@@ -8692,6 +8829,7 @@ components:
             "archivedSpaces",
             "sources",
             "locales",
+            "apis",
           ],
         "properties":
           {
@@ -8731,6 +8869,46 @@ components:
                 "items": { "$ref": "#/components/schemas/LocaleResolution" },
               },
             "faq": { "$ref": "#/components/schemas/SiteSourceFaqResolution" },
+            "apis": { "$ref": "#/components/schemas/SiteSourceApiResolution" },
+          },
+      }
+    SiteSourceApiResolution:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "definitions",
+            "candidates",
+            "noUsableRevision",
+            "excludedInvalidRevision",
+            "excludedVersionMismatch",
+            "excludedMissingRevision",
+            "archivedDefinitions",
+            "publishedRevisions",
+          ],
+        "properties":
+          {
+            "definitions":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "candidates":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "noUsableRevision":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "excludedInvalidRevision":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "excludedVersionMismatch":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "excludedMissingRevision":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "archivedDefinitions":
+              {
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "$ref": "#/components/schemas/Id" },
+              },
+            "publishedRevisions":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
           },
       }
     SiteSourceFaqResolution:

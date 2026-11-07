@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  CLOSED_SOURCE_KINDS,
   SOURCE_KINDS,
   funnelRows,
   kindLabel,
@@ -29,17 +28,80 @@ function entry(
   };
 }
 
-test("P5-T004: FAQ categories are an independent source; API stays closed", () => {
+test("P6-T005: API definitions open as an independent source kind", () => {
   assert.deepEqual(
     SOURCE_KINDS.map((k) => k.kind),
-    ["space", "collection", "faq_category"],
+    ["space", "collection", "faq_category", "api_definition"],
   );
-  assert.deepEqual(CLOSED_SOURCE_KINDS, [
-    { label: "API 定义", note: "Phase 6 开放" },
-  ]);
   assert.equal(kindLabel("space"), "知识空间");
   assert.equal(kindLabel("collection"), "空间内集合");
   assert.equal(kindLabel("faq_category"), "FAQ 分类");
+  assert.equal(kindLabel("api_definition"), "API 定义");
+});
+
+test("P6-T005: API scope never renders as a Space or FAQ scope", () => {
+  const label = scopeLabel(
+    {
+      kind: "api_definition",
+      spaceId: null,
+      collectionId: null,
+      apiDefinitionId: "api-1",
+    },
+    () => undefined,
+    () => undefined,
+    () => undefined,
+    (id) => (id === "api-1" ? "AirPLM 平台 API" : undefined),
+  );
+  assert.equal(label, "API 定义 · AirPLM 平台 API");
+
+  const pinned = entry({
+    kind: "api_definition",
+    spaceId: null,
+    apiDefinitionId: "api-1",
+    api: {
+      definitionRevision: 3,
+      apiVersion: "1.2.0",
+      validationState: "warning",
+      archivedDefinition: false,
+      noUsableRevision: false,
+      excludedReason: null,
+    },
+  });
+  assert.equal(sourceRowSummary(pinned), "r3 · 1.2.0 · warning");
+  assert.equal(
+    sourceRowSummary(
+      entry({
+        kind: "api_definition",
+        spaceId: null,
+        api: {
+          definitionRevision: 4,
+          apiVersion: null,
+          validationState: "invalid",
+          archivedDefinition: false,
+          noUsableRevision: true,
+          excludedReason: "invalid_revision",
+        },
+      }),
+    ),
+    "最新修订 r4 无效 · 不可发布",
+  );
+  assert.equal(
+    sourceRowSummary(
+      entry({
+        kind: "api_definition",
+        spaceId: null,
+        api: {
+          definitionRevision: 2,
+          apiVersion: "2.0.0",
+          validationState: "valid",
+          archivedDefinition: true,
+          noUsableRevision: false,
+          excludedReason: "archived_definition",
+        },
+      }),
+    ),
+    "归档 Definition · 已从解析排除",
+  );
 });
 
 test("P5-T004: FAQ category scope is never rendered as a Space scope", () => {
@@ -121,6 +183,16 @@ function resolution(over: Partial<SiteSourceResolution>): SiteSourceResolution {
     rawReferences: 5,
     dedupedCandidates: 4,
     archivedSpaces: [],
+    apis: {
+      definitions: 0,
+      candidates: 0,
+      noUsableRevision: 0,
+      excludedInvalidRevision: 0,
+      excludedVersionMismatch: 0,
+      excludedMissingRevision: 0,
+      archivedDefinitions: [],
+      publishedRevisions: 0,
+    },
     sources: [
       entry({ candidates: 4 }),
       entry({ kind: "collection", collectionId: "col-1", candidates: 1 }),

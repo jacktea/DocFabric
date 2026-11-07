@@ -5,32 +5,35 @@ export type SiteSource = Schemas["SiteSource"];
 export type SiteSourceResolutionEntry = Schemas["SiteSourceResolutionEntry"];
 export type SiteSourceResolution = Schemas["SiteSourceResolution"];
 
-/** Open source kinds; API definitions stay an explicit closed entry. */
+/** Open source kinds (P6-T005 opens the Project-owned API Definition family). */
 export const SOURCE_KINDS: { kind: SiteSource["kind"]; label: string }[] = [
   { kind: "space", label: "知识空间" },
   { kind: "collection", label: "空间内集合" },
   { kind: "faq_category", label: "FAQ 分类" },
-];
-
-/** Explicitly unopened source families — displayed, never mocked. */
-export const CLOSED_SOURCE_KINDS: { label: string; note: string }[] = [
-  { label: "API 定义", note: "Phase 6 开放" },
+  { kind: "api_definition", label: "API 定义" },
 ];
 
 export function kindLabel(kind: SiteSource["kind"]): string {
   if (kind === "space") return "知识空间";
   if (kind === "collection") return "空间内集合";
+  if (kind === "api_definition") return "API 定义";
   return "FAQ 分类";
 }
 
 export function scopeLabel(
   source: Pick<SiteSource, "kind" | "spaceId" | "collectionId"> & {
     categoryId?: string | null;
+    apiDefinitionId?: string | null;
   },
   spaceName: (id: string) => string | undefined,
   collectionName: (id: string) => string | undefined,
   categoryName?: (id: string) => string | undefined,
+  definitionName?: (id: string) => string | undefined,
 ): string {
+  if (source.kind === "api_definition") {
+    const id = source.apiDefinitionId ?? "";
+    return `API 定义 · ${definitionName?.(id) ?? (id || "未选择定义")}`;
+  }
   if (source.kind === "faq_category") {
     return `独立 FAQ 分类 · ${categoryName?.(source.categoryId ?? "") ?? source.categoryId ?? "未选择分类"}`;
   }
@@ -41,6 +44,21 @@ export function scopeLabel(
 
 /** Per-source one-line resolution note; archived sources are excluded loudly. */
 export function sourceRowSummary(entry: SiteSourceResolutionEntry): string {
+  if (entry.kind === "api_definition") {
+    const api = entry.api;
+    if (!api) return "保存后更新";
+    if (api.archivedDefinition) return "归档 Definition · 已从解析排除";
+    if (api.noUsableRevision) {
+      if (api.excludedReason === "missing_revision")
+        return "尚无修订 · 不可发布";
+      if (api.excludedReason === "invalid_revision")
+        return `最新修订 r${api.definitionRevision ?? "?"} 无效 · 不可发布`;
+      if (api.excludedReason === "version_mismatch")
+        return "产品版本不适用 · 已排除";
+      return "无可用修订 · 不可发布";
+    }
+    return `r${api.definitionRevision} · ${api.apiVersion ?? ""} · ${api.validationState ?? ""}`;
+  }
   if (entry.archivedSpace) return "归档空间 · 已从解析排除";
   if (entry.archivedCategory) return "归档 FAQ 分类 · 已从解析排除";
   return `${entry.candidates} 候选`;

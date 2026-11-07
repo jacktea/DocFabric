@@ -10,6 +10,7 @@ import { chromium } from "playwright";
 import { loadMigrations, migrationSQL } from "./db-migrate.mjs";
 import { startObjectStorage } from "./object-storage.mjs";
 import { loadOpenAPI, compileAPI } from "./openapi-contract.mjs";
+import { createHash } from "node:crypto";
 const root = process.cwd(),
   container = `docfabric-sites-${process.pid}`,
   storageContainer = `${container}-storage`;
@@ -145,6 +146,7 @@ async function contractFetch(input, init = {}) {
   captures++;
   return response;
 }
+let p6uiPassed = false;
 try {
   docker(
     "run",
@@ -198,6 +200,12 @@ try {
     ...storage.env,
     DOCFABRIC_S3_BUCKET: "editor-test",
     DOCFABRIC_S3_PREFIX: "editor-test/",
+    // The Worker rejects an empty search configuration; this journey does not
+    // exercise reader search, so a local unreachable endpoint is sufficient.
+    DOCFABRIC_MEILISEARCH_URL:
+      process.env.DOCFABRIC_MEILISEARCH_URL ?? "http://127.0.0.1:1",
+    DOCFABRIC_MEILISEARCH_API_KEY:
+      process.env.DOCFABRIC_MEILISEARCH_API_KEY ?? "browser-harness",
   };
   const credential = JSON.parse(
     command(
@@ -339,7 +347,7 @@ try {
     await page.screenshot({
       path: path.join(
         output,
-        `${name.startsWith("onboard-") ? "P3-T013" : name.startsWith("rollback-") ? "P3-T009" : name.startsWith("activate-") ? "P3-T008" : name.startsWith("preview-") ? "P3-T007" : name.startsWith("build-") ? "P3-T006" : name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : name.startsWith("access-") ? "P3-T011" : "P3-T001"}-${name}.png`,
+        `${name.startsWith("api-") ? "P6-T005" : name.startsWith("onboard-") ? "P3-T013" : name.startsWith("rollback-") ? "P3-T009" : name.startsWith("activate-") ? "P3-T008" : name.startsWith("preview-") ? "P3-T007" : name.startsWith("build-") ? "P3-T006" : name.startsWith("sources-") ? "P3-T002" : name.startsWith("nav-") ? "P3-T003" : name.startsWith("theme-") ? "P3-T004" : name.startsWith("snap-") ? "P3-T005" : name.startsWith("access-") ? "P3-T011" : "P3-T001"}-${name}.png`,
       ),
       fullPage: true,
     });
@@ -828,6 +836,115 @@ try {
     await screenshot("sources-" + width);
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
+  // P6-T005: the API definition is an independent Project-level Site source.
+  // UI_ONLY=1 runs just this check after the shared sources journey so it does
+  // not depend on later P3 segments; the full journey is left P3-ordered.
+  async function apiSourceCheck() {
+    const apiDocument =
+      "openapi: 3.0.3\ninfo:\n  title: Accounts API\n  version: 1.0.0\npaths: {}\n";
+    const apiSha = createHash("sha256").update(apiDocument).digest("hex");
+    query(
+      `INSERT INTO api_definitions(id,project_id,slug,name,description,applicable_product_version_ids,lifecycle,metadata_version)
+       VALUES('p6api','project-airplm','accounts-api','账户 API','账户与余额接口。','[]','active','p6api-ad1');
+       INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,stats,validation,imported_by,byte_size,sha256,created_at)
+       VALUES('p6api',1,'1.0.0','3.0.3','yaml','${apiDocument}','{}','{"state":"valid"}','editor-user',${apiDocument.length},'${apiSha}',clock_timestamp())`,
+    );
+    await openAs("sites?siteId=" + site.siteId);
+    await page
+      .getByRole("heading", { name: "P3 真实帮助中心", exact: true })
+      .waitFor();
+    await page.getByRole("button", { name: "内容来源", exact: true }).click();
+    const newRow = await page.locator('[id^="source-kind-"]').count();
+    await page
+      .getByRole("button", { name: "＋ 添加内容来源", exact: true })
+      .click();
+    await page.locator(`#source-label-${newRow}`).fill("账户 API");
+    await page.locator(`#source-kind-${newRow}`).selectOption("api_definition");
+    await page.locator(`#source-api-${newRow}`).selectOption({
+      label: "账户 API",
+    });
+    await page
+      .getByText("项目级独立来源；固定最新可发布修订", { exact: false })
+      .waitFor();
+    await page
+      .getByRole("button", { name: "保存来源草稿", exact: true })
+      .click();
+    await page
+      .getByText("内容来源已保存到站点草稿；当前 Publication 保持不变。", {
+        exact: true,
+      })
+      .waitFor();
+    await page.getByText("API 草稿解析", { exact: true }).waitFor();
+    await page.getByText("选中的定义 1", { exact: true }).waitFor();
+    await page.getByText("可发布 1", { exact: true }).waitFor();
+    await page.getByText("固定条目 2", { exact: true }).waitFor();
+    await screenshot("api-sources");
+    // A real 412 keeps the local label and requires an explicit reload.
+    await page.locator(`#source-label-${newRow}`).fill("本地冲突 API 来源");
+    const apiSourcesNow = await contractFetch(
+      base + "/sites/" + site.siteId + "/sources",
+      { headers: auth },
+    );
+    const apiRemote = (await apiSourcesNow.json()).sources;
+    const apiRemoteRow = apiRemote.find(
+      (/** @type {any} */ row) => row.kind === "api_definition",
+    );
+    apiRemoteRow.label = "其他页面保存 API";
+    assert.equal(
+      (
+        await contractFetch(base + "/sites/" + site.siteId + "/sources", {
+          method: "PUT",
+          headers: {
+            ...auth,
+            "If-Match": apiSourcesNow.headers.get("etag") ?? "",
+          },
+          body: JSON.stringify({ sources: apiRemote }),
+        })
+      ).status,
+      200,
+    );
+    await page
+      .getByRole("button", { name: "保存来源草稿", exact: true })
+      .click();
+    await page
+      .getByText("服务器上的来源配置已变化，本地输入已保留。", {
+        exact: false,
+      })
+      .waitFor();
+    assert.equal(
+      await page.locator(`#source-label-${newRow}`).inputValue(),
+      "本地冲突 API 来源",
+    );
+    await screenshot("api-conflict");
+    await page.getByRole("button", { name: "重新加载", exact: true }).click();
+    await page.locator(`#source-api-${newRow}`).waitFor();
+    assert.equal(
+      await page.locator(`#source-api-${newRow}`).inputValue(),
+      "p6api",
+    );
+    await page.locator(`#source-kind-${newRow}`).focus();
+    await page.keyboard.press("Tab");
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.id),
+      `source-api-${newRow}`,
+    );
+    for (const width of [1024, 768]) {
+      await page.setViewportSize({ width, height: 1000 });
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await screenshot("api-" + width);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
+  if (process.env.DOCFABRIC_P6_T005_UI_ONLY === "1") {
+    await apiSourceCheck();
+    console.log("PASS: P6-T005 API source UI-only journey");
+    p6uiPassed = true;
+    throw new Error("P6-T005 UI-only stop");
+  }
   // P3-T003: draft navigation builder — manual nodes, read-only generated
   // children, write-time route blocking, convert-to-manual, 412 retention,
   // lost-source states and zero Space-structure mutation, all on real Core.
@@ -1321,11 +1438,15 @@ try {
   buildWorker.stderr?.on("data", (chunk) => {
     workerError += chunk;
   });
-  await buildPanel
-    .getByRole("status")
-    .filter({ hasText: "构建成功 · 请核对激活状态" })
-    .waitFor({ timeout: 30000 });
-  assert.equal(buildWorker.exitCode, null, workerError);
+  const buildOutcome = await Promise.race([
+    buildPanel
+      .getByRole("status")
+      .filter({ hasText: "构建成功 · 请核对激活状态" })
+      .waitFor({ timeout: 30000 })
+      .then(() => "built"),
+    once(buildWorker, "exit").then(([code]) => "worker exit " + code),
+  ]);
+  assert.equal(buildOutcome, "built", workerError);
   await screenshot("build-success");
   await page.route(buildPattern, (route) => route.abort(), { times: 1 });
   await buildPanel
@@ -3073,22 +3194,27 @@ try {
     `PASS: P3-T001+P3-T002 real browser create/template/save, owner and revoked-owner 403, retained 412, pins capped at three, Project Overview/deep link, auth/empty/loading/no-results/404/network/archive, focus restore, three responsive widths; P3-T002 sources configure/save, dedup 5→4 vs archived 4→3, zh hide/no-approval and en explicit fallback 2, sources 412 retention, viewer sources 403; P3-T003 navigation build/save, dynamic read-only children, convert-to-manual, draft route-conflict blocking, 412 retention, lost-source state on uncovered references, viewer 403 and zero Space-structure mutation; P3-T004 theme token overrides with follow-brand link resolution, advisory contrast hints, desktop/mobile previews, saved with zero Site-draft/Publication mutation, 412 retention, unpublished null baseline before activation and viewer 403; P3-T005 snapshot generation with restricted-draft rejection, immutable storage (Ajv-validated manifest), zero Site-draft/pointer mutation, byte-stable under later approvals and viewer 403; P3-T011 audience risk confirmation with exposure report, exact acknowledgment dialog, administrator-only confirm, live gate relaxation and staleness re-422, non-admin owner read-only and viewer 403; P3-T013 onboarding derived step statuses cross-checked against an independent same-contract re-derivation on the established project (entry hidden exactly when ten real steps are done), fresh-project takeover with 3/10 derived progress, honest skip (marked, not counted, survives reload, unskippable back), pause to the overview entry and resume, keyboard step selection, git/deploy-free copy scan, 768 responsive, deactivated-site reflection without any recovery entry, partial activation wording after one snapshot, and the exact publication-tab deep link; ${captures} formal request/response exchanges; credentials omitted.`,
   );
 } catch (error) {
-  const failedPage = browser?.contexts()[0]?.pages()[0];
-  if (failedPage) {
-    console.error("PAGE URL", failedPage.url());
-    console.error(
-      "PAGE TEXT",
-      (await failedPage.locator("body").innerText()).slice(-4500),
-    );
-    await failedPage.screenshot({
-      path: path.join(
-        root,
-        "node_modules/.cache/docfabric-p3/browser-failure.png",
-      ),
-      fullPage: true,
-    });
+  if (p6uiPassed) {
+    // Expected stop after the P6-T005 UI-only check; the finally block still
+    // closes the browser, server, Worker and containers.
+  } else {
+    const failedPage = browser?.contexts()[0]?.pages()[0];
+    if (failedPage) {
+      console.error("PAGE URL", failedPage.url());
+      console.error(
+        "PAGE TEXT",
+        (await failedPage.locator("body").innerText()).slice(-4500),
+      );
+      await failedPage.screenshot({
+        path: path.join(
+          root,
+          "node_modules/.cache/docfabric-p3/browser-failure.png",
+        ),
+        fullPage: true,
+      });
+    }
+    throw error;
   }
-  throw error;
 } finally {
   if (buildWorker && buildWorker.exitCode === null) {
     buildWorker.kill("SIGTERM");

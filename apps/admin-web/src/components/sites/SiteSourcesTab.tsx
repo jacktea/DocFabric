@@ -19,7 +19,10 @@ import {
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
-  CLOSED_SOURCE_KINDS,
+  HttpApiDefinitionService,
+  type CoreApiDefinition,
+} from "../../services/apiDefinitionService.ts";
+import {
   SOURCE_KINDS,
   sourceRowSummary,
   funnelRows,
@@ -37,6 +40,7 @@ type Row = {
   spaceId: string;
   collectionId: string | null;
   categoryId: string | null;
+  apiDefinitionId: string | null;
 };
 
 const faqCategoryKinds = new Set<SiteSource["kind"]>(["faq_category"]);
@@ -59,6 +63,14 @@ export function SiteSourcesTab({
     () => new HttpFaqService(coreBaseUrl(connection), coreHeaders(connection)),
     [connection],
   );
+  const apiClient = useMemo(
+    () =>
+      new HttpApiDefinitionService(
+        coreBaseUrl(connection),
+        coreHeaders(connection),
+      ),
+    [connection],
+  );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -76,6 +88,7 @@ export function SiteSourcesTab({
     Record<string, { id: string; name: string }[]>
   >({});
   const [faqCategories, setFaqCategories] = useState<CoreFaqCategory[]>([]);
+  const [apiDefinitions, setApiDefinitions] = useState<CoreApiDefinition[]>([]);
   const seq = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const load = useCallback(async () => {
@@ -83,14 +96,19 @@ export function SiteSourcesTab({
     setLoading(true);
     setError(null);
     try {
-      const [saved, preview, spaceList, categoryList] = await Promise.all([
-        client.sources(site.value.siteId),
-        client.resolution(site.value.siteId),
-        client.spaces(projectId),
-        faqClient
-          .listFaqCategories(projectId, { includeArchived: true })
-          .catch(() => []),
-      ]);
+      const [saved, preview, spaceList, categoryList, definitionList] =
+        await Promise.all([
+          client.sources(site.value.siteId),
+          client.resolution(site.value.siteId),
+          client.spaces(projectId),
+          faqClient
+            .listFaqCategories(projectId, { includeArchived: true })
+            .catch(() => []),
+          apiClient
+            .listApiDefinitions(projectId, { lifecycle: "all", limit: 100 })
+            .then((page) => page.items)
+            .catch(() => []),
+        ]);
       const needed = new Set(
         saved.value.sources.flatMap((s) =>
           s.kind !== "faq_category" && s.spaceId ? [s.spaceId] : [],
@@ -110,6 +128,7 @@ export function SiteSourcesTab({
           spaceId: s.spaceId ?? "",
           collectionId: s.collectionId ?? null,
           categoryId: s.categoryId ?? null,
+          apiDefinitionId: s.apiDefinitionId ?? null,
         })),
       );
       setEtag(saved.etag);
@@ -122,6 +141,7 @@ export function SiteSourcesTab({
         })),
       );
       setFaqCategories(categoryList);
+      setApiDefinitions(definitionList);
       setCollections(
         Object.fromEntries(
           perSpace.map(([id, list]) => [
@@ -136,7 +156,7 @@ export function SiteSourcesTab({
     } finally {
       if (n === seq.current) setLoading(false);
     }
-  }, [client, faqClient, projectId, site.value.siteId]);
+  }, [client, faqClient, apiClient, projectId, site.value.siteId]);
   useEffect(() => {
     heading.current?.focus();
     void load();
@@ -171,8 +191,18 @@ export function SiteSourcesTab({
         .catch(() => undefined);
   };
   const payload = (list: Row[]): SiteSource[] =>
-    list.map((r) =>
-      faqCategoryKinds.has(r.kind)
+    list.map((r) => {
+      if (r.kind === "api_definition") {
+        return {
+          kind: "api_definition",
+          label: r.label,
+          spaceId: null,
+          collectionId: null,
+          categoryId: null,
+          apiDefinitionId: r.apiDefinitionId,
+        };
+      }
+      return faqCategoryKinds.has(r.kind)
         ? {
             kind: "faq_category",
             label: r.label,
@@ -185,8 +215,8 @@ export function SiteSourcesTab({
             label: r.label,
             spaceId: r.spaceId,
             collectionId: r.collectionId,
-          },
-    );
+          };
+    });
 
   const dirty = useMemo(
     () => !sourcesEqual(payload(rows), saved),
@@ -233,6 +263,7 @@ export function SiteSourcesTab({
             spaceId: s.spaceId ?? "",
             collectionId: s.collectionId ?? null,
             categoryId: s.categoryId ?? null,
+            apiDefinitionId: s.apiDefinitionId ?? null,
           })),
         );
         setResolution(preview.value);
@@ -247,8 +278,10 @@ export function SiteSourcesTab({
     <div className="space-y-5">
       <div className="rounded-lg bg-brand-50 p-3 text-xs leading-relaxed text-brand-800">
         来源配置属于站点草稿。解析预览按当前状态重算：同实体跨来源去重，归档
-        Space / FAQ 分类默认排除并提示；FAQ 分类是独立来源，不进入 Space
-        文档池、 不复制 FAQ。解析只消费精确已批准修订，不修改源内容、不发布。
+        Space / FAQ 分类 / API 定义默认排除并提示；FAQ 分类与 API
+        定义是独立来源， 不进入 Space
+        文档池、不复制内容。解析只消费精确已批准修订或精确 API
+        修订，不修改源内容、不发布。
       </div>
       {message && (
         <p
@@ -295,17 +328,32 @@ export function SiteSourcesTab({
           <div className="flex gap-2">
             <button
               className={buttonClass}
-              disabled={busy || spaces.length === 0 || rows.length >= 20}
+              disabled={
+                busy ||
+                (spaces.length === 0 && apiDefinitions.length === 0) ||
+                rows.length >= 20
+              }
               onClick={() =>
                 setRows((list) => [
                   ...list,
-                  {
-                    kind: "space",
-                    label: spaces[0]?.name ?? "来源",
-                    spaceId: spaces[0]?.id ?? "",
-                    collectionId: null,
-                    categoryId: null,
-                  },
+                  spaces.length > 0
+                    ? {
+                        kind: "space",
+                        label: spaces[0]?.name ?? "来源",
+                        spaceId: spaces[0]?.id ?? "",
+                        collectionId: null,
+                        categoryId: null,
+                        apiDefinitionId: null,
+                      }
+                    : {
+                        kind: "api_definition",
+                        label: apiDefinitions[0]?.name ?? "API 定义",
+                        spaceId: "",
+                        collectionId: null,
+                        categoryId: null,
+                        apiDefinitionId:
+                          apiDefinitions[0]?.apiDefinitionId ?? null,
+                      },
                 ])
               }
             >
@@ -365,6 +413,21 @@ export function SiteSourcesTab({
                     onChange={(e) => {
                       const kind = e.target.value as SiteSource["kind"];
                       if (kind === "collection") ensureCollections(row.spaceId);
+                      if (kind === "api_definition") {
+                        const chosen =
+                          apiDefinitions.find(
+                            (d) => d.apiDefinitionId === row.apiDefinitionId,
+                          ) ?? apiDefinitions[0];
+                        patch(i, {
+                          kind,
+                          label: chosen?.name ?? row.label,
+                          spaceId: "",
+                          collectionId: null,
+                          categoryId: null,
+                          apiDefinitionId: chosen?.apiDefinitionId ?? null,
+                        });
+                        return;
+                      }
                       if (kind === "faq_category") {
                         patch(i, {
                           kind,
@@ -387,6 +450,7 @@ export function SiteSourcesTab({
                         collectionId:
                           kind === "space" ? null : row.collectionId,
                         categoryId: null,
+                        apiDefinitionId: null,
                       });
                     }}
                   >
@@ -398,7 +462,42 @@ export function SiteSourcesTab({
                   </select>
                 </td>
                 <td className="py-3 pr-3">
-                  {row.kind === "faq_category" ? (
+                  {row.kind === "api_definition" ? (
+                    <>
+                      <label className="sr-only" htmlFor={`source-api-${i}`}>
+                        API 定义
+                      </label>
+                      <select
+                        id={`source-api-${i}`}
+                        className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                        value={row.apiDefinitionId ?? ""}
+                        disabled={busy}
+                        onChange={(e) => {
+                          const selected = apiDefinitions.find(
+                            (d) => d.apiDefinitionId === e.target.value,
+                          );
+                          patch(i, {
+                            apiDefinitionId: e.target.value || null,
+                            label: selected?.name ?? row.label,
+                          });
+                        }}
+                      >
+                        <option value="">选择 API 定义…</option>
+                        {apiDefinitions.map((d) => (
+                          <option
+                            key={d.apiDefinitionId}
+                            value={d.apiDefinitionId}
+                          >
+                            {d.name}
+                            {d.lifecycle === "archived" ? "（已归档）" : ""}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="mt-1 text-xs text-slate-400">
+                        项目级独立来源；固定最新可发布修订，不替代产品版本。
+                      </p>
+                    </>
+                  ) : row.kind === "faq_category" ? (
                     <>
                       <label
                         className="sr-only"
@@ -504,9 +603,9 @@ export function SiteSourcesTab({
           </tbody>
         </table>
         <p className="mt-3 text-xs text-slate-400">
-          未开放来源：
-          {CLOSED_SOURCE_KINDS.map((k) => `${k.label}（${k.note}）`).join("、")}
-          ，均为独立来源，不在本页模拟。
+          API 定义是项目级独立来源：不进入 Space
+          文档池、不复制内容；解析固定其最新
+          可发布修订，归档或最新修订无效时不会回退到旧修订。
         </p>
       </section>
       <section className="rounded-xl border border-slate-200 bg-white p-5">
@@ -579,6 +678,44 @@ export function SiteSourcesTab({
                     (id) =>
                       faqCategories.find((c) => c.categoryId === id)?.name ??
                       id,
+                  )
+                  .join("、")}
+              </p>
+            )}
+          </div>
+        )}
+        {resolution.apis && (
+          <div className="mt-4 rounded-lg border border-slate-200 p-4">
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <span className="font-medium text-slate-700">API 草稿解析</span>
+              <span className="rounded-lg bg-slate-50 px-3 py-2">
+                选中的定义 {resolution.apis.definitions}
+              </span>
+              <span className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">
+                可发布 {resolution.apis.candidates}
+              </span>
+              <span className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
+                固定条目 {resolution.apis.publishedRevisions}
+              </span>
+            </div>
+            <p className="mt-2 text-xs text-slate-500">
+              无可用修订 {resolution.apis.noUsableRevision}（缺少修订
+              {resolution.apis.excludedMissingRevision}、最新修订无效
+              {resolution.apis.excludedInvalidRevision}）、产品版本不符
+              {resolution.apis.excludedVersionMismatch}。 API
+              版本不替代产品版本，最新修订无效时不回退旧修订。
+            </p>
+            {resolution.apis.archivedDefinitions.length > 0 && (
+              <p
+                role="status"
+                className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800"
+              >
+                已归档 API 定义默认从解析排除：
+                {resolution.apis.archivedDefinitions
+                  .map(
+                    (id) =>
+                      apiDefinitions.find((d) => d.apiDefinitionId === id)
+                        ?.name ?? id,
                   )
                   .join("、")}
               </p>
