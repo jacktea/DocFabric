@@ -1508,11 +1508,11 @@
       "phase": 6,
       "epic": "P6-E01",
       "title": "API 管理、概览、设置与修订",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P4-EXIT", "P6-T002"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex (DeepSeek-V4.1-Flash)",
+      "review": "self_review_passed",
       "path": "phase-6/P6-T003.md"
     },
     {

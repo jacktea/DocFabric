@@ -1,0 +1,93 @@
+{
+  "issue": "P6-T003",
+  "generatedAt": "2026-11-07T17:53:20.599Z",
+  "target": "http://localhost:5199 fixture demo (admin-web)",
+  "mode": "playwright chromium headless",
+  "summary": "20/20 checks passed",
+  "checks": [
+    {
+      "name": "概览：真实修订/统计与非发布说明",
+      "ok": true,
+      "detail": "展示存储统计与 P6-T004/T005 占位"
+    },
+    {
+      "name": "概览：负责人/团队明确待决且无自由文本",
+      "ok": true
+    },
+    {
+      "name": "修订页：精确验证结果与摘要一致性",
+      "ok": true
+    },
+    {
+      "name": "修订页：摘要级差异并声明端点级差异属 P6-T004",
+      "ok": true
+    },
+    {
+      "name": "导入：演示样例入口可见",
+      "ok": true
+    },
+    {
+      "name": "键盘：打开对话框后焦点移入",
+      "ok": true
+    },
+    {
+      "name": "导入：有效文档预解析可导入且声明不改变激活 Publication",
+      "ok": true
+    },
+    {
+      "name": "键盘：Esc/关闭后焦点恢复到触发按钮",
+      "ok": true
+    },
+    {
+      "name": "导入：阻塞文档禁用导入并说明不写入",
+      "ok": true
+    },
+    {
+      "name": "导入成功：创建修订且明确未发布",
+      "ok": true,
+      "detail": "已创建定义修订 #3（有效）。既有修订与当前激活 Publication 未改变。 关闭"
+    },
+    {
+      "name": "设置：ETag 保存成功",
+      "ok": true
+    },
+    {
+      "name": "设置：412 冲突可见且提供重新载入",
+      "ok": true
+    },
+    {
+      "name": "权限：viewer 只读横幅且无导入入口",
+      "ok": true
+    },
+    {
+      "name": "权限：viewer 设置表单禁用",
+      "ok": true
+    },
+    {
+      "name": "鉴权：401 需登录状态",
+      "ok": true
+    },
+    {
+      "name": "权限：403 不泄露名称/计数",
+      "ok": true
+    },
+    {
+      "name": "空态：列表首次空态",
+      "ok": true
+    },
+    {
+      "name": "响应式：768 列表页无整页横向溢出",
+      "ok": true
+    },
+    {
+      "name": "响应式：390 详情单栏无整页横向溢出",
+      "ok": true
+    },
+    {
+      "name": "浏览器控制台无错误",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": []
+}

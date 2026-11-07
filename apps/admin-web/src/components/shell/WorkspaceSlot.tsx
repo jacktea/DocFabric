@@ -7,6 +7,8 @@ import { DocumentManagementView } from "../documents/DocumentManagementView.tsx"
 import { SpaceListView } from "../spaces/SpaceListView.tsx";
 import { SpaceDetailView } from "../spaces/SpaceDetailView.tsx";
 import { AssetManagementView } from "../assets/AssetManagementView.tsx";
+import type { FixtureApiDefinitionScenario } from "../../services/apiDefinitionService.ts";
+import type { ApiDefinitionRole } from "../api/apiDefinitionList.ts";
 const SiteManagementView = React.lazy(() =>
   import("../sites/SiteManagementView.tsx").then((m) => ({
     default: m.SiteManagementView,
@@ -55,6 +57,16 @@ const ProjectSearchView = React.lazy(() =>
 const FaqManagementView = React.lazy(() =>
   import("../faqs/FaqManagementView.tsx").then((module) => ({
     default: module.FaqManagementView,
+  })),
+);
+const ApiDefinitionManagementView = React.lazy(() =>
+  import("../api/ApiDefinitionManagementView.tsx").then((module) => ({
+    default: module.ApiDefinitionManagementView,
+  })),
+);
+const ApiDefinitionDetailView = React.lazy(() =>
+  import("../api/ApiDefinitionDetailView.tsx").then((module) => ({
+    default: module.ApiDefinitionDetailView,
   })),
 );
 const FaqEditorView = React.lazy(() =>
@@ -332,6 +344,88 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           initialSearchTerm={initialTerm}
           onNavigateToFaq={(faqId) => {
             window.location.hash = `/project/${currentProject.name.toLowerCase()}/faq?faqId=${faqId}${demo ? "&demo=fixture" : ""}`;
+          }}
+        />
+      </React.Suspense>
+    );
+  }
+
+  // P6-T003 API 定义管理、概览、修订与设置/导入
+  // (对应选定原型 a44b3ca3… / 33fdcd0a… / af237d43… / cf08eb88…)。
+  // ?apiDefinitionId= 进入详情；?demo=fixture 保留离线旅程。
+  if (activeRoute === "api") {
+    const apiDemo = editorParams.get("demo") === "fixture";
+    const apiDefinitionId = editorParams.get("apiDefinitionId");
+    const roleParam = editorParams.get("role");
+    const scenarioParam = editorParams.get("scenario");
+    const demoRole =
+      roleParam === "administrator" ||
+      roleParam === "editor" ||
+      roleParam === "reviewer" ||
+      roleParam === "viewer"
+        ? (roleParam as ApiDefinitionRole)
+        : undefined;
+    const demoScenario =
+      scenarioParam === "auth" ||
+      scenarioParam === "forbidden" ||
+      scenarioParam === "empty" ||
+      scenarioParam === "conflict"
+        ? (scenarioParam as FixtureApiDefinitionScenario)
+        : "";
+    const basePath = `/project/${currentProject.name.toLowerCase()}/api`;
+    const baseParams = new URLSearchParams();
+    if (apiDemo) baseParams.set("demo", "fixture");
+    if (demoRole) baseParams.set("role", demoRole);
+    if (demoScenario) baseParams.set("scenario", demoScenario);
+    const baseQuery = baseParams.toString();
+    const withQuery = (extra: Record<string, string> = {}) => {
+      const params = new URLSearchParams(baseQuery);
+      for (const [key, value] of Object.entries(extra)) params.set(key, value);
+      const query = params.toString();
+      return `${basePath}${query ? `?${query}` : ""}`;
+    };
+    if (apiDefinitionId)
+      return (
+        <React.Suspense
+          fallback={
+            <ViewSkeleton variant="compact" label="正在加载 API 定义详情…" />
+          }
+        >
+          <ApiDefinitionDetailView
+            key={`${currentProject.id}/${apiDefinitionId}/${apiDemo}/${demoRole ?? ""}/${demoScenario}`}
+            currentProject={currentProject}
+            apiDefinitionId={apiDefinitionId}
+            demo={apiDemo}
+            demoRole={demoRole}
+            demoScenario={demoScenario}
+            initialTab={
+              editorParams.get("apiTab") === "revisions"
+                ? "revisions"
+                : editorParams.get("apiTab") === "settings"
+                  ? "settings"
+                  : "overview"
+            }
+            onBack={() => {
+              window.location.hash = withQuery();
+            }}
+          />
+        </React.Suspense>
+      );
+    return (
+      <React.Suspense
+        fallback={<ViewSkeleton variant="compact" label="正在加载 API 定义…" />}
+      >
+        <ApiDefinitionManagementView
+          key={`${currentProject.id}/${apiDemo}/${demoRole ?? ""}/${demoScenario}`}
+          currentProject={currentProject}
+          demo={apiDemo}
+          demoRole={demoRole}
+          demoScenario={demoScenario}
+          onOpenDefinition={(id, tab) => {
+            window.location.hash = withQuery({
+              apiDefinitionId: id,
+              ...(tab ? { apiTab: tab } : {}),
+            });
           }}
         />
       </React.Suspense>
