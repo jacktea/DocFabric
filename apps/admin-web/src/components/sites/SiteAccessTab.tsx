@@ -19,6 +19,8 @@ import {
   ACCESS_POLICY_MODES,
   audienceLabel,
   coverageFromFlagged,
+  exposureIdentity,
+  exposureKey,
   formatConfirmedAt,
   riskState,
 } from "./siteAccess.ts";
@@ -40,15 +42,15 @@ function ExposureTable({
       <caption className="sr-only">{caption}</caption>
       <thead>
         <tr className="border-b border-slate-200 text-xs text-slate-400">
-          <th className="py-2 pr-3">文档标题</th>
+          <th className="py-2 pr-3">内容标题</th>
           <th className="py-2 pr-3">受众分类</th>
-          <th className="py-2">文档标识</th>
+          <th className="py-2">内容标识</th>
         </tr>
       </thead>
       <tbody>
         {risk.flagged.map((entry) => (
           <tr
-            key={`${entry.documentId}/${entry.audience}`}
+            key={`${exposureKey(entry)}/${entry.audience}`}
             className="border-b border-slate-100"
           >
             <td className="py-2 pr-3 font-medium text-slate-700">
@@ -60,7 +62,7 @@ function ExposureTable({
               </span>
             </td>
             <td className="py-2 text-xs text-slate-400 break-all">
-              {entry.documentId}
+              {exposureIdentity(entry)}
             </td>
           </tr>
         ))}
@@ -297,15 +299,15 @@ export function SiteAccessTab({ site }: { site: Tagged<Site> }) {
               <caption className="sr-only">未覆盖的新增匿名可读内容</caption>
               <thead>
                 <tr className="border-b border-rose-200 text-xs text-rose-400">
-                  <th className="py-2 pr-3">文档标题</th>
+                  <th className="py-2 pr-3">内容标题</th>
                   <th className="py-2 pr-3">受众分类</th>
-                  <th className="py-2">文档标识</th>
+                  <th className="py-2">内容标识</th>
                 </tr>
               </thead>
               <tbody>
                 {state.uncovered.map((entry) => (
                   <tr
-                    key={`${entry.documentId}/${entry.audience}`}
+                    key={`${exposureKey(entry)}/${entry.audience}`}
                     className="border-b border-rose-100"
                   >
                     <td className="py-2 pr-3 font-medium text-slate-700">
@@ -317,7 +319,7 @@ export function SiteAccessTab({ site }: { site: Tagged<Site> }) {
                       </span>
                     </td>
                     <td className="py-2 text-xs text-slate-400 break-all">
-                      {entry.documentId}
+                      {exposureIdentity(entry)}
                     </td>
                   </tr>
                 ))}
@@ -349,10 +351,10 @@ export function SiteAccessTab({ site }: { site: Tagged<Site> }) {
             <ul className="mt-2 space-y-1 text-xs text-emerald-900">
               {risk.confirmation.covered.map((pair) => (
                 <li
-                  key={`${pair.documentId}/${pair.audience}`}
+                  key={`${exposureKey(pair)}/${pair.audience}`}
                   className="break-all"
                 >
-                  {pair.documentId} · {audienceLabel(pair.audience)}
+                  {exposureIdentity(pair)} · {audienceLabel(pair.audience)}
                 </li>
               ))}
             </ul>
@@ -380,7 +382,7 @@ export function SiteAccessTab({ site }: { site: Tagged<Site> }) {
             <ul className="mt-3 max-h-48 space-y-1 overflow-auto rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
               {risk.flagged.map((entry) => (
                 <li
-                  key={`${entry.documentId}/${entry.audience}`}
+                  key={`${exposureKey(entry)}/${entry.audience}`}
                   className="break-all"
                 >
                   {entry.title} · {audienceLabel(entry.audience)}

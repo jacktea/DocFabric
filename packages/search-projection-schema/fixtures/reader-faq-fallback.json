@@ -1,0 +1,20 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "reader",
+  "documentKey": "rdrf:airplm-help-center:airplm-v1-normal:faq-billing:zh-CN",
+  "indexId": "rdrf-18-airplm-help-center-16-airplm-v1-normal-11-faq-billing-zh-CN",
+  "kind": "faq",
+  "siteId": "airplm-help-center",
+  "publicationId": "airplm-v1-normal",
+  "faqId": "faq-billing",
+  "revision": 2,
+  "locale": "zh-CN",
+  "actualLocale": "en",
+  "localeFallback": true,
+  "title": "如何开具发票？",
+  "bodyText": "Open the billing page and enter the invoice profile.",
+  "route": "/airplm/zh-CN/faq/faq-billing",
+  "audience": "Customer",
+  "faqCategoryKeys": ["cat-fedcba987654"]
+}

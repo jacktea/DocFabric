@@ -38,10 +38,18 @@ import {
   useCoreConnection,
 } from "../common/CoreConnection.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
+import {
+  type ProjectSearchResult,
+  defaultSearchService,
+  HttpSearchService,
+  type SearchService,
+} from "../../services/searchService.ts";
 import { CreateFaqModal } from "./CreateFaqModal.tsx";
 
 const DISPLAY_LOCALE = "zh-CN";
 const PAGE_SIZE = 50;
+// Server FAQ search page size. The list page stays 50 for the unqueried list.
+const SEARCH_PAGE_SIZE = 20;
 
 const AUDIENCE_OPTIONS = [
   "Customer",
@@ -108,6 +116,16 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   );
   const [service, setService] = useState<FaqService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
+  const searchService = useMemo<SearchService>(
+    () =>
+      demoMode
+        ? defaultSearchService
+        : new HttpSearchService(
+            coreBaseUrl(connection),
+            coreHeaders(connection),
+          ),
+    [demoMode, connection],
+  );
   const [connectOpen, setConnectOpen] = useState(false);
 
   const [faqs, setFaqs] = useState<CoreFaq[]>([]);
@@ -128,6 +146,18 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
 
   const [createOpen, setCreateOpen] = useState(false);
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
+
+  // P5-T005: a non-empty applied query switches the table to the admin search
+  // projection, which covers every editorial state and the WorkingCopy text
+  // instead of filtering only the first list page.
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [searchOffset, setSearchOffset] = useState(0);
+  const [searchReload, setSearchReload] = useState(0);
+  const [searchResult, setSearchResult] = useState<ProjectSearchResult | null>(
+    null,
+  );
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<ViewError | null>(null);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -156,6 +186,53 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (appliedSearch === "") {
+      setSearchResult(null);
+      setSearchError(null);
+      return;
+    }
+    let cancelled = false;
+    setSearchLoading(true);
+    setSearchError(null);
+    const categoryId =
+      categoryFilter !== "all" && categoryFilter !== "uncategorized"
+        ? categoryFilter
+        : undefined;
+    searchService
+      .search(currentProject.id, {
+        q: appliedSearch,
+        kind: "faq",
+        categoryId,
+        locale: localeFilter !== "all" ? localeFilter : undefined,
+        editorialState: statusFilter !== "all" ? statusFilter : undefined,
+        offset: searchOffset,
+        limit: SEARCH_PAGE_SIZE,
+      })
+      .then((result) => {
+        if (!cancelled) setSearchResult(result);
+      })
+      .catch((error) => {
+        if (!cancelled) setSearchError(viewErrorFrom(error));
+      })
+      .finally(() => {
+        if (!cancelled) setSearchLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      setSearchLoading(false);
+    };
+  }, [
+    appliedSearch,
+    categoryFilter,
+    localeFilter,
+    searchOffset,
+    statusFilter,
+    currentProject.id,
+    searchReload,
+    searchService,
+  ]);
+
   const rows = useMemo(
     () => faqRows(faqs, displayLocale),
     [faqs, displayLocale],
@@ -174,6 +251,34 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const searchMode = appliedSearch !== "";
+  const categoryNames = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const category of categories) {
+      names.set(category.categoryId, category.name);
+    }
+    return names;
+  }, [categories]);
+  // Uncategorized has no server query parameter: it is a documented client
+  // filter over the returned page (the server categoryId filter is the only
+  // server-side category selector in V1).
+  const searchRows = useMemo(() => {
+    const items = (searchResult?.items ?? []).filter((hit) => {
+      if (
+        categoryFilter === "uncategorized" &&
+        hit.faqCategoryIds &&
+        hit.faqCategoryIds.length > 0
+      ) {
+        return false;
+      }
+      if (audienceFilter !== "all" && hit.audience !== audienceFilter) {
+        return false;
+      }
+      return true;
+    });
+    return items;
+  }, [searchResult, categoryFilter, audienceFilter]);
 
   const audienceOptions = useMemo(() => {
     const seen = new Set<string>();
@@ -213,6 +318,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
 
   const hasFilter =
     search.trim() !== "" ||
+    appliedSearch !== "" ||
     statusFilter !== "all" ||
     categoryFilter !== "all" ||
     audienceFilter !== "all" ||
@@ -229,7 +335,9 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
                 FAQ
               </h1>
               <span className="text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
-                已载入 {stats.total} 条（契约未提供总数）
+                {searchMode
+                  ? `检索到 ${searchResult?.total ?? 0} 条（服务端全状态）`
+                  : `已载入 ${stats.total} 条（契约未提供总数）`}
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-1 max-w-2xl">
@@ -259,32 +367,52 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
           </div>
         </div>
 
-        {/* 状态摘要（当前显示语言派生） */}
-        <div className="flex items-center justify-between gap-3 border border-slate-200 rounded-lg px-3 py-2 bg-slate-50/60">
-          <div className="flex items-center gap-3 text-xs flex-wrap">
-            <span className="font-semibold text-slate-700">
-              全部 FAQ: {stats.total}
-            </span>
-            <span className="text-amber-600">● 草稿: {stats.draft}</span>
-            <span className="text-sky-700">● 审核中: {stats.in_review}</span>
-            <span className="text-emerald-700">● 已批准: {stats.approved}</span>
-            <span className="text-slate-500">● 已归档: {stats.archived}</span>
-            <span className="text-slate-400">
-              ○ 未分类: {stats.uncategorized}
-            </span>
-            {stats.stateUnavailable > 0 && (
-              <span className="text-[10px] text-slate-400">
-                （{stats.stateUnavailable} 条状态未提供）
+        {/* 状态摘要（当前显示语言派生；检索模式由服务端 facet 提供） */}
+        {!searchMode && (
+          <div className="flex items-center justify-between gap-3 border border-slate-200 rounded-lg px-3 py-2 bg-slate-50/60">
+            <div className="flex items-center gap-3 text-xs flex-wrap">
+              <span className="font-semibold text-slate-700">
+                全部 FAQ: {stats.total}
               </span>
-            )}
+              <span className="text-amber-600">● 草稿: {stats.draft}</span>
+              <span className="text-sky-700">● 审核中: {stats.in_review}</span>
+              <span className="text-emerald-700">
+                ● 已批准: {stats.approved}
+              </span>
+              <span className="text-slate-500">● 已归档: {stats.archived}</span>
+              <span className="text-slate-400">
+                ○ 未分类: {stats.uncategorized}
+              </span>
+              {stats.stateUnavailable > 0 && (
+                <span className="text-[10px] text-slate-400">
+                  （{stats.stateUnavailable} 条状态未提供）
+                </span>
+              )}
+            </div>
+            <div className="text-[10px] text-slate-500 flex items-center gap-1.5 flex-shrink-0">
+              <span className="material-symbols-outlined text-[14px] text-slate-400">
+                info
+              </span>
+              草稿变更仅保留在工作副本；只有已批准的修订可被发布站点解析引用。
+            </div>
           </div>
-          <div className="text-[10px] text-slate-500 flex items-center gap-1.5 flex-shrink-0">
-            <span className="material-symbols-outlined text-[14px] text-slate-400">
-              info
+        )}
+
+        {searchMode && (
+          <div className="flex flex-wrap items-center gap-3 border border-slate-200 rounded-lg px-3 py-2 bg-slate-50/60 text-[11px] text-slate-600">
+            <span>
+              检索「{appliedSearch}」：草稿{" "}
+              {searchResult?.facets.editorialStates.draft ?? 0}
+              {" · "}审核中{" "}
+              {searchResult?.facets.editorialStates.in_review ?? 0}
+              {" · "}已批准 {searchResult?.facets.editorialStates.approved ?? 0}
+              {" · "}已归档 {searchResult?.facets.editorialStates.archived ?? 0}
             </span>
-            草稿变更仅保留在工作副本；只有已批准的修订可被发布站点解析引用。
+            <span className="text-slate-400">
+              检索覆盖未提审工作副本；受众过滤在返回页上客户端派生。
+            </span>
           </div>
-        </div>
+        )}
 
         {/* 筛选行 */}
         <div className="flex items-center gap-2 pt-2.5 flex-wrap">
@@ -296,20 +424,43 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
               type="text"
               aria-label="搜索问题"
               className="w-full h-8 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-md focus:border-indigo-600 focus:bg-white outline-none"
-              placeholder="搜索问题关键字（回车应用，客户端派生）"
+              placeholder="搜索问题与答案（服务端全状态检索，回车应用）"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  setAppliedSearch(search.trim());
+                  setSearchOffset(0);
+                }
+                if (e.key === "Escape") {
+                  setSearch("");
+                  setAppliedSearch("");
+                  setSearchOffset(0);
+                }
+              }}
             />
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              setAppliedSearch(search.trim());
+              setSearchOffset(0);
+            }}
+            className="h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium"
+          >
+            检索
+          </button>
           <select
             aria-label="编校状态过滤"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value as typeof statusFilter);
               setPage(1);
+              setSearchOffset(0);
             }}
             className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white outline-none hover:bg-slate-50"
           >
@@ -325,6 +476,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
             onChange={(e) => {
               setCategoryFilter(e.target.value);
               setPage(1);
+              setSearchOffset(0);
             }}
             className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white outline-none hover:bg-slate-50"
           >
@@ -344,6 +496,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
             onChange={(e) => {
               setAudienceFilter(e.target.value);
               setPage(1);
+              setSearchOffset(0);
             }}
             className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white outline-none hover:bg-slate-50"
             disabled={audienceOptions.length === 0}
@@ -361,6 +514,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
             onChange={(e) => {
               setLocaleFilter(e.target.value);
               setPage(1);
+              setSearchOffset(0);
             }}
             className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white outline-none hover:bg-slate-50"
             disabled={localeOptions.length === 0}
@@ -387,6 +541,8 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
               type="button"
               onClick={() => {
                 setSearch("");
+                setAppliedSearch("");
+                setSearchOffset(0);
                 setStatusFilter("all");
                 setCategoryFilter("all");
                 setAudienceFilter("all");
@@ -445,7 +601,101 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         </div>
       )}
 
-      {loading ? (
+      {searchMode ? (
+        searchLoading ? (
+          <ViewSkeleton variant="compact" label="正在检索全部编校状态…" />
+        ) : searchError ? (
+          <ViewErrorState
+            error={searchError}
+            title="FAQ 检索失败"
+            onRetry={() => setSearchReload((value) => value + 1)}
+          />
+        ) : searchRows.length === 0 ? (
+          <ViewNoResults
+            title="没有匹配的 FAQ"
+            hint="请调整检索关键字或过滤器；检索覆盖全部编校状态与未提审工作副本。"
+            onReset={() => {
+              setSearch("");
+              setAppliedSearch("");
+              setSearchOffset(0);
+              setStatusFilter("all");
+              setCategoryFilter("all");
+              setLocaleFilter("all");
+            }}
+          />
+        ) : (
+          <div className="flex-1 overflow-auto">
+            <table className="w-full min-w-[720px] text-xs">
+              <thead className="text-slate-400 bg-slate-50/80 sticky top-0">
+                <tr className="text-left">
+                  <th className="px-6 py-2.5 font-medium">问题</th>
+                  <th className="px-3 py-2.5 font-medium">编校状态</th>
+                  <th className="px-3 py-2.5 font-medium">FAQ 分类</th>
+                  <th className="px-3 py-2.5 font-medium">语言</th>
+                  <th className="px-3 py-2.5 font-medium">站点使用</th>
+                </tr>
+              </thead>
+              <tbody>
+                {searchRows.map((hit) => (
+                  <tr
+                    key={hit.documentKey}
+                    tabIndex={0}
+                    className="border-t border-slate-100 cursor-pointer transition-colors hover:bg-slate-50"
+                    onClick={() => {
+                      if (hit.faqId) onOpenEditor(hit.faqId);
+                    }}
+                    onKeyDown={(e) => {
+                      if ((e.key === "Enter" || e.key === " ") && hit.faqId) {
+                        e.preventDefault();
+                        onOpenEditor(hit.faqId);
+                      }
+                    }}
+                  >
+                    <td className="px-6 py-3">
+                      <div className="font-semibold text-slate-800">
+                        Q: {hit.title}
+                      </div>
+                      <div className="text-[10px] text-slate-400 line-clamp-2">
+                        {hit.bodySnippet.slice(0, 160)}
+                        {` · 受众 ${hit.audience}`}
+                      </div>
+                    </td>
+                    <td className="px-3 py-3">
+                      <FaqStateChip
+                        state={hit.editorialState as FaqVariantDisplayState}
+                        revision={hit.approvedRevision as number | null}
+                        reviewRevision={hit.reviewRevision as number | null}
+                      />
+                    </td>
+                    <td className="px-3 py-3">
+                      {hit.faqCategoryIds && hit.faqCategoryIds.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {hit.faqCategoryIds.map((categoryId) => (
+                            <span
+                              key={categoryId}
+                              className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[10px]"
+                            >
+                              {categoryNames.get(categoryId) ?? categoryId}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-slate-400 italic">未分类</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 text-slate-600">{hit.locale}</td>
+                    <td className="px-3 py-3">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-50 text-slate-400 border border-slate-200">
+                        未接入
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      ) : loading ? (
         <ViewSkeleton variant="compact" label="正在加载 FAQ…" />
       ) : error && faqs.length === 0 ? (
         <ViewErrorState
@@ -515,27 +765,59 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
 
       {/* Pagination */}
       <div className="flex items-center justify-between px-6 py-2.5 border-t border-slate-200 text-xs text-slate-500 flex-shrink-0">
-        <span>
-          显示 {filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}-
-          {Math.min(page * PAGE_SIZE, filtered.length)} 条 · 每页 {PAGE_SIZE} 条
-          · 共 {totalPages} 页
-        </span>
+        {searchMode ? (
+          <span>
+            显示{" "}
+            {searchResult && searchResult.total > 0
+              ? `${searchOffset + 1}-${Math.min(
+                  searchOffset + SEARCH_PAGE_SIZE,
+                  searchResult.total,
+                )}`
+              : "0"}{" "}
+            条 · 每页 {SEARCH_PAGE_SIZE} 条 · 共 {searchResult?.total ?? 0} 条
+            （服务端检索）
+          </span>
+        ) : (
+          <span>
+            显示 {filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}-
+            {Math.min(page * PAGE_SIZE, filtered.length)} 条 · 每页 {PAGE_SIZE}{" "}
+            条 · 共 {totalPages} 页
+          </span>
+        )}
         <div className="flex items-center gap-1">
           <button
             type="button"
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
+            disabled={searchMode ? searchOffset <= 0 : page <= 1}
+            onClick={() => {
+              if (searchMode) {
+                setSearchOffset(Math.max(0, searchOffset - SEARCH_PAGE_SIZE));
+              } else {
+                setPage(page - 1);
+              }
+            }}
             className="px-2 h-7 rounded border border-slate-200 bg-white disabled:opacity-40 hover:bg-slate-50"
           >
             上一页
           </button>
-          <span aria-current={page ? "page" : undefined} className="px-2">
-            {page}
+          <span aria-current="page" className="px-2">
+            {searchMode
+              ? Math.floor(searchOffset / SEARCH_PAGE_SIZE) + 1
+              : page}
           </span>
           <button
             type="button"
-            disabled={page >= totalPages}
-            onClick={() => setPage(page + 1)}
+            disabled={
+              searchMode
+                ? searchOffset + SEARCH_PAGE_SIZE >= (searchResult?.total ?? 0)
+                : page >= totalPages
+            }
+            onClick={() => {
+              if (searchMode) {
+                setSearchOffset(searchOffset + SEARCH_PAGE_SIZE);
+              } else {
+                setPage(page + 1);
+              }
+            }}
             className="px-2 h-7 rounded border border-slate-200 bg-white disabled:opacity-40 hover:bg-slate-50"
           >
             下一页

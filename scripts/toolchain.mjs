@@ -103,7 +103,10 @@ export function plan(root, action) {
       "packages/publication-schema/examples/fallback.json",
       "packages/publication-schema/examples/invalid.json",
       "packages/publication-schema/examples/invalid-reference.json",
+      "packages/publication-schema/faq-payload.schema.json",
+      "packages/publication-schema/examples/faq-payload.json",
       "scripts/publication-contract.mjs",
+      "scripts/faq-payload-contract.mjs",
       "scripts/publication-fixture.mjs",
       ...publicationFixtureFiles.map(
         (p) => "packages/publication-schema/fixtures/" + p,
@@ -158,6 +161,7 @@ export function plan(root, action) {
           if (!existsSync(join(root, path)))
             throw new Error(`Missing Publication validation input: ${path}`);
         add("node", [join(root, "scripts/publication-contract.mjs")]);
+        add("node", [join(root, "scripts/faq-payload-contract.mjs")]);
         add("node", [join(root, "scripts/publication-fixture.mjs")]);
       }
       if (hasSearchProjection) {

@@ -1,0 +1,21 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "reader",
+  "documentKey": "rdrf:airplm-help-center:airplm-v1-normal:faq-sso:zh-CN",
+  "indexId": "rdrf-18-airplm-help-center-16-airplm-v1-normal-7-faq-sso-zh-CN",
+  "kind": "faq",
+  "siteId": "airplm-help-center",
+  "publicationId": "airplm-v1-normal",
+  "faqId": "faq-sso",
+  "revision": 3,
+  "locale": "zh-CN",
+  "actualLocale": "zh-CN",
+  "localeFallback": false,
+  "title": "如何配置企业 SSO？",
+  "bodyText": "在组织设置中接入身份提供商，选择 SAML 2.0 或 OIDC 协议并保存元数据。",
+  "route": "/airplm/zh-CN/faq/faq-sso",
+  "audience": "Public",
+  "faqCategoryKeys": ["cat-0123456789ab"],
+  "editorialState": "draft"
+}

@@ -47,15 +47,22 @@ func ReaderIndexKeyFormat(siteID, publicationID, documentID, locale string) stri
 }
 
 // ReaderIndexKeyFromLogical derives the engine key from a logical reader
-// documentKey (rdr:<siteId>:<publicationId>:<documentId>:<locale>). Rebuild
-// cleanup needs it because the index primary key is indexId while truth keys
-// are logical.
+// documentKey. It covers both key families of the reader index: documents
+// (rdr:<siteId>:<publicationId>:<documentId>:<locale>) and FAQs
+// (rdrf:<siteId>:<publicationId>:<faqId>:<locale>). Rebuild cleanup needs it
+// because the index primary key is indexId while truth keys are logical.
 func ReaderIndexKeyFromLogical(documentKey string) (string, bool) {
 	parts := strings.Split(documentKey, ":")
-	if len(parts) != 5 || parts[0] != "rdr" {
+	if len(parts) != 5 {
 		return "", false
 	}
-	return ReaderIndexKeyFormat(parts[1], parts[2], parts[3], parts[4]), true
+	switch parts[0] {
+	case "rdr":
+		return ReaderIndexKeyFormat(parts[1], parts[2], parts[3], parts[4]), true
+	case "rdrf":
+		return ReaderFaqIndexKeyFormat(parts[1], parts[2], parts[3], parts[4]), true
+	}
+	return "", false
 }
 
 // PublicationManifest is the subset of Publication Manifest V1 the reader
@@ -70,6 +77,7 @@ type PublicationManifest struct {
 		ProjectID string `json:"projectId"`
 	} `json:"site"`
 	Documents []ManifestDocument `json:"documents"`
+	Faqs      []ManifestFaq      `json:"faqs"`
 }
 
 // ManifestDocument is one exact resolved (document, target locale) entry.

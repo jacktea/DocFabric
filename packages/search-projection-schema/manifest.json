@@ -1,7 +1,7 @@
 {
   "schema": "search-projection",
   "version": 1,
-  "description": "Formal isolation contract for the two DocFabric search projections. Data only; normative rules live in scripts/search-projection-contract.mjs and docs/adr/ADR-030-search-projection-isolation.md. P4-T002 delivered the admin index write and consumer, P4-T003 the admin query handler, P4-T004 the reader index write, consumer and rebuild, and P4-T005 the reader query handler (searchSite). P5-T002 adds faq_category and faq_category_assignment as explicitly irrelevant to both projections; FAQ indexing remains P5-T005.",
+  "description": "Formal isolation contract for the two DocFabric search projections. Data only; normative rules live in scripts/search-projection-contract.mjs and docs/adr/ADR-030-search-projection-isolation.md. P4-T002 delivered the admin index write and consumer, P4-T003 the admin query handler, P4-T004 the reader index write, consumer and rebuild, and P4-T005 the reader query handler (searchSite). P5-T002 added faq_category and faq_category_assignment as explicitly irrelevant; P5-T005 adds a second document type (kind=faq) to each existing projection, with separate admf:/rdrf: key families, admin WorkingCopy truth and reader manifest/payload truth.",
   "delivery": {
     "indexWrite": {
       "admin": true,
@@ -16,6 +16,7 @@
     "adminQueryHandlerDeliveredIn": "P4-T003",
     "readerIndexWriteDeliveredIn": "P4-T004",
     "readerQueryHandlerDeliveredIn": "P4-T005",
+    "faqIndexWriteDeliveredIn": "P5-T005",
     "deferredTo": {
       "admin": [],
       "reader": []
@@ -58,7 +59,8 @@
         "primaryKey": "indexId",
         "logicalKey": "documentKey",
         "engineKeyDerivation": "indexId = adm-<len(projectId)>-<projectId>-<len(documentId)>-<documentId>-<locale>. Bijective encoding added in P4-T002: a Meilisearch primary-key value may only contain [A-Za-z0-9_-], so the colon-namespace documentKey is stored unchanged as the logical identity and indexId is the engine primary key. The validator enforces the canonical derivation whenever indexId is present.",
-        "documentSchema": "admin-document.schema.json"
+        "documentSchema": "admin-document.schema.json",
+        "faqSchema": "admin-faq-document.schema.json"
       },
       "queryEntry": {
         "entryPoint": "core-server",
@@ -80,7 +82,11 @@
           "spaces",
           "collections",
           "collection_documents",
-          "project_versions"
+          "project_versions",
+          "faqs",
+          "faq_variants",
+          "faq_working_copies",
+          "faq_category_assignments"
         ]
       },
       "permissionReindex": false,
@@ -254,38 +260,49 @@
         },
         {
           "kind": "faq",
-          "role": "irrelevant",
-          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+          "role": "trigger",
+          "operations": ["faq-create"],
+          "reason": "P5-T005 indexes a Project FAQ in the admin projection; creating the FAQ identity creates its Locale variants and WorkingCopies."
         },
         {
           "kind": "faq_variant",
-          "role": "irrelevant",
-          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+          "role": "trigger",
+          "operations": ["faq-locale-create", "faq-editorial-action"],
+          "reason": "P5-T005 indexes the editorial state, approval pointers and Locale set of every FAQ variant."
         },
         {
           "kind": "faq_working_copy",
-          "role": "irrelevant",
-          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+          "role": "trigger",
+          "operations": [
+            "faq-draft-save",
+            "faq-revision-create",
+            "faq-editorial-action",
+            "faq-category-assign"
+          ],
+          "reason": "P5-T005 indexes the FAQ WorkingCopy question and answer text, including unsubmitted drafts."
         },
         {
           "kind": "faq_revision",
-          "role": "irrelevant",
-          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+          "role": "trigger",
+          "operations": ["faq-revision-create"],
+          "reason": "P5-T005 carries the exact approved/review revision numbers in the admin FAQ projection."
         },
         {
           "kind": "faq_editorial_decision",
-          "role": "irrelevant",
-          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+          "role": "trigger",
+          "operations": ["faq-editorial-action"],
+          "reason": "P5-T005 must cover submit/approve/return/archive in the admin FAQ projection."
+        },
+        {
+          "kind": "faq_category_assignment",
+          "role": "trigger",
+          "operations": ["faq-category-assign", "faq-category-archive"],
+          "reason": "P5-T005 indexes the active category ids so the admin category filter can be applied; category archive detaches assignments through delete events."
         },
         {
           "kind": "faq_category",
           "role": "irrelevant",
-          "reason": "P5-T002 organization metadata only; FAQ indexing is P5-T005."
-        },
-        {
-          "kind": "faq_category_assignment",
-          "role": "irrelevant",
-          "reason": "P5-T002 organization metadata only; FAQ indexing is P5-T005."
+          "reason": "P5-T005 indexes category ids only, never names or sort hints; archive detachment is carried by faq_category_assignment events."
         }
       ],
       "accessContext": {
@@ -296,7 +313,7 @@
           "space_role_grants",
           "document_role_grants"
         ],
-        "filterFields": ["projectId", "spaceId", "documentId"],
+        "filterFields": ["projectId", "spaceId", "documentId", "faqId"],
         "covers": [
           "title",
           "snippet",
@@ -321,13 +338,18 @@
           "spaces",
           "collections",
           "collection_documents",
-          "project_versions"
+          "project_versions",
+          "faqs",
+          "faq_variants",
+          "faq_working_copies",
+          "faq_category_assignments"
         ],
         "requiresQueryTimePermission": true,
         "neverReads": [
           "publications",
           "publication_builds",
-          "site_activation_heads"
+          "site_activation_heads",
+          "publication_faq_payloads"
         ]
       }
     },
@@ -337,8 +359,9 @@
         "uid": "docfabric_reader_v1",
         "primaryKey": "indexId",
         "logicalKey": "documentKey",
-        "engineKeyDerivation": "indexId = rdr-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<len(documentId)>-<documentId>-<locale>. Bijective encoding added in P4-T004 for the same reason as the admin side: a Meilisearch primary-key value may only contain [A-Za-z0-9_-], so the colon-namespace documentKey is stored unchanged as the logical identity and indexId is the engine primary key. The validator enforces the canonical derivation whenever indexId is present.",
-        "documentSchema": "reader-document.schema.json"
+        "engineKeyDerivation": "indexId = rdr-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<len(documentId)>-<documentId>-<locale> for documents and rdrf-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<len(faqId)>-<faqId>-<locale> for FAQs. Bijective encoding added in P4-T004 (documents) and P5-T005 (FAQs) for the same reason as the admin side: a Meilisearch primary-key value may only contain [A-Za-z0-9_-], so the colon-namespace documentKey is stored unchanged as the logical identity and indexId is the engine primary key. The validator enforces the canonical derivation whenever indexId is present.",
+        "documentSchema": "reader-document.schema.json",
+        "faqSchema": "reader-faq-document.schema.json"
       },
       "queryEntry": {
         "entryPoint": "core-server",
@@ -355,7 +378,8 @@
           "site_activation_heads",
           "publications",
           "publication_builds",
-          "publication_build_artifacts"
+          "publication_build_artifacts",
+          "publication_faq_payloads"
         ],
         "activationGate": "site_activation_heads.build_id 属于 sites.current_publication_id 的精确快照，且 sites.serving_state='serving'",
         "neverReads": [
@@ -364,7 +388,12 @@
           "document_revisions",
           "document_role_grants",
           "space_role_grants",
-          "project_memberships"
+          "project_memberships",
+          "faqs",
+          "faq_variants",
+          "faq_working_copies",
+          "faq_revisions",
+          "faq_category_assignments"
         ]
       },
       "permissionReindex": false,
@@ -530,37 +559,37 @@
         {
           "kind": "faq",
           "role": "irrelevant",
-          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+          "reason": "P5-T005 FAQ documents enter the reader projection only through an activated Publication manifest, never through editorial events."
         },
         {
           "kind": "faq_variant",
           "role": "irrelevant",
-          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+          "reason": "FAQ editorial state never changes the serving Publication; activation/rollback are the only reader triggers."
         },
         {
           "kind": "faq_working_copy",
           "role": "irrelevant",
-          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+          "reason": "FAQ WorkingCopy text never enters the reader index; only the frozen payload of the active Publication does."
         },
         {
           "kind": "faq_revision",
           "role": "irrelevant",
-          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+          "reason": "A new FAQ revision needs a new snapshot, build and activation before it can be served."
         },
         {
           "kind": "faq_editorial_decision",
           "role": "irrelevant",
-          "reason": "P5-T001 editorial foundation only; FAQ indexing is P5-T005."
+          "reason": "FAQ approval does not publish; the reader projection changes only when a Publication is activated."
         },
         {
           "kind": "faq_category",
           "role": "irrelevant",
-          "reason": "P5-T002 organization metadata only; FAQ indexing is P5-T005."
+          "reason": "FAQ category metadata is resolved into the next snapshot; the serving family is untouched."
         },
         {
           "kind": "faq_category_assignment",
           "role": "irrelevant",
-          "reason": "P5-T002 organization metadata only; FAQ indexing is P5-T005."
+          "reason": "FAQ category assignment changes are frozen by the next snapshot, not the serving Publication."
         }
       ],
       "accessContext": {
@@ -581,13 +610,19 @@
           "site_activation_heads",
           "publications",
           "publication_builds",
-          "publication_build_artifacts"
+          "publication_build_artifacts",
+          "publication_faq_payloads"
         ],
         "requiresQueryTimePermission": false,
         "neverReads": [
           "document_working_copies",
           "document_variants",
-          "document_revisions"
+          "document_revisions",
+          "faqs",
+          "faq_variants",
+          "faq_working_copies",
+          "faq_revisions",
+          "faq_category_assignments"
         ]
       }
     }

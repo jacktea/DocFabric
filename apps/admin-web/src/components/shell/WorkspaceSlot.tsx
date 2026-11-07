@@ -330,6 +330,9 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           currentProject={currentProject}
           demo={demo}
           initialSearchTerm={initialTerm}
+          onNavigateToFaq={(faqId) => {
+            window.location.hash = `/project/${currentProject.name.toLowerCase()}/faq?faqId=${faqId}${demo ? "&demo=fixture" : ""}`;
+          }}
         />
       </React.Suspense>
     );

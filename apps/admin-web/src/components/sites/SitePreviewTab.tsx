@@ -457,7 +457,12 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
               {preview.snapshot.summary.hidden > 0 ||
               preview.snapshot.summary.fallback > 0 ||
               preview.snapshot.summary.archivedSpaces > 0 ||
-              preview.snapshot.summary.navDroppedPages > 0 ? (
+              preview.snapshot.summary.navDroppedPages > 0 ||
+              (preview.snapshot.summary.faqs !== undefined &&
+                (preview.snapshot.summary.faqs.hidden > 0 ||
+                  preview.snapshot.summary.faqs.fallback > 0 ||
+                  preview.snapshot.summary.faqs.archivedCategories.length >
+                    0)) ? (
                 <p className="rounded bg-amber-50 p-3 text-sm text-amber-800">
                   存在隐藏、回退、归档排除或导航丢弃告警，请核对解析结果。
                 </p>

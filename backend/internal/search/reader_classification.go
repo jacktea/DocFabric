@@ -13,7 +13,8 @@ const ReaderIndexUID = "docfabric_reader_v1"
 // locates a hit in the snapshot, locale/kind/audience drive filters. The reader
 // index carries no Space/Project/ACL field: permissions are query-time state.
 var ReaderFilterableAttributes = []string{
-	"siteId", "publicationId", "documentId", "locale", "kind", "audience",
+	"siteId", "publicationId", "documentId", "faqId", "locale", "kind",
+	"audience", "faqCategoryKeys",
 }
 
 // ReaderSearchableAttributes restricts search matching to title and body text.

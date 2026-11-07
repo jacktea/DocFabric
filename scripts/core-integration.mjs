@@ -220,7 +220,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Faq|FaqClassification|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Faq|FaqClassification|FaqPublication|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -233,7 +233,11 @@ try {
     console.error(
       tests.stdout
         .split("\n")
-        .filter((line) => /FAIL|faq_integration_test.go|ERROR/.test(line))
+        .filter((line) =>
+          /FAIL|faq_integration_test.go|faq_publication_integration_test.go|ERROR/.test(
+            line,
+          ),
+        )
         .join("\n"),
     );
   const validator = compileAPI(await loadOpenAPI());
@@ -249,6 +253,7 @@ try {
   let jointCaptures = 0;
   let publishingJointCaptures = 0;
   let searchJointCaptures = 0;
+  let faqPublicationCaptures = 0;
   const coveredOperations = new Set();
   for (const line of tests.stdout.split("\n")) {
     const marker = line.indexOf("LIVE_CONTRACT ");
@@ -302,6 +307,7 @@ try {
     if (capture.suite === "knowledge-core") jointCaptures++;
     if (capture.suite === "publishing-joint") publishingJointCaptures++;
     if (capture.suite === "search-joint") searchJointCaptures++;
+    if (capture.suite === "faq-publication") faqPublicationCaptures++;
     coveredOperations.add(capture.operationId);
   }
   assert.equal(tests.status, 0, tests.stderr);
@@ -320,6 +326,11 @@ try {
   assert(
     searchJointCaptures > 0,
     "search joint acceptance journey was not executed",
+  );
+  // P5-T004: the FAQ publication journey must run after all predecessor gates.
+  assert(
+    faqPublicationCaptures > 0,
+    "FAQ publication journey was not executed",
   );
   assert(
     validatedManifests > 0,

@@ -1,13 +1,20 @@
-// P4-T005 reader search page helpers. Pure logic only: every renderer input
+// P5-T005 reader search page helpers. Pure logic only: every renderer input
 // is escaped before the fixed <mark> highlight tags are restored, URL state is
-// a shareable query string, and pagination math never invents results. The
-// browser talks only to the Core gateway (ADR-030: never to the engine).
+// a shareable query string, pagination math never invents results, and the
+// type/category filters stay within the exact queried Publication family.
+// The browser talks only to the Core gateway (ADR-030: never to the engine).
 
 /** The fixed reader page size; the prototype's result list and pagination. */
 export const READER_SEARCH_PAGE_SIZE = 10;
 
 /** Contract bounds of the searchSite limit parameter. */
 export const READER_SEARCH_MAX_LIMIT = 100;
+
+/** Delivered reader projection kinds; API definitions stay a later phase. */
+export const READER_SEARCH_KINDS = ["document", "faq"] as const;
+export type ReaderSearchKind = (typeof READER_SEARCH_KINDS)[number];
+
+export const FAQ_CATEGORY_KEY_PATTERN = /^cat-[0-9a-f]{12}$/;
 
 export interface SearchPageConfig {
   siteId: string;
@@ -28,17 +35,21 @@ export function escapeHighlightHtml(value: string): string {
     .replace(/&lt;\/mark&gt;/g, "</mark>");
 }
 
-/** One shareable search URL for the given query/locale/page. Empty segments
+/** One shareable search URL for the given query/filters/page. Empty segments
  * are dropped so the clean form submits to /search itself. */
 export function buildSearchUrl(
   query: string,
   locale: string | null,
   page: number,
+  kind: ReaderSearchKind | null = null,
+  category: string | null = null,
 ): string {
   const params = new URLSearchParams();
   const q = query.trim();
   if (q) params.set("q", q);
   if (locale) params.set("locale", locale);
+  if (kind) params.set("kind", kind);
+  if (category) params.set("category", category);
   const offset = Math.max(0, page) * READER_SEARCH_PAGE_SIZE;
   if (offset > 0) params.set("offset", String(offset));
   const querystring = params.toString();
@@ -48,21 +59,29 @@ export function buildSearchUrl(
 export interface SearchUrlState {
   query: string;
   locale: string | null;
+  kind: ReaderSearchKind | null;
+  category: string | null;
   offset: number;
 }
 
 /** Parse the shareable URL state. Unknown or out-of-range values fall back to
  * the defaults instead of erroring: a hand-edited URL can never crash the
- * reader. */
+ * reader, and an internal category id never becomes a filter. */
 export function parseSearchUrl(search: string): SearchUrlState {
   const params = new URLSearchParams(search);
   const localeRaw = params.get("locale") ?? "";
+  const kindRaw = params.get("kind") ?? "";
+  const categoryRaw = params.get("category") ?? "";
   const offsetRaw = Number.parseInt(params.get("offset") ?? "0", 10);
   return {
     query: (params.get("q") ?? "").trim(),
     locale: /^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$/.test(localeRaw)
       ? localeRaw
       : null,
+    kind: (READER_SEARCH_KINDS as readonly string[]).includes(kindRaw)
+      ? (kindRaw as ReaderSearchKind)
+      : null,
+    category: FAQ_CATEGORY_KEY_PATTERN.test(categoryRaw) ? categoryRaw : null,
     offset: Number.isInteger(offsetRaw) && offsetRaw > 0 ? offsetRaw : 0,
   };
 }
@@ -92,6 +111,7 @@ export function pageCount(total: number, limit: number): number {
 export interface SearchFacets {
   kinds: Record<string, number>;
   locales: Record<string, number>;
+  faqCategories?: Record<string, number>;
 }
 
 /** Locale filter rows derived from the facet counts of the exact queried
@@ -109,8 +129,8 @@ export function localeFilterRows(
     }));
 }
 
-/** The content-type filter rows. V1 indexes documents only; FAQ and API are
- * honest later-phase entries and never pretend to have counts. */
+/** The content-type filter rows. Documents and FAQs are real projection types
+ * since P5-T005; API definitions remain an honest later-phase entry. */
 export function kindFilterRows(facets: SearchFacets): Array<{
   kind: string;
   label: string;
@@ -124,9 +144,45 @@ export function kindFilterRows(facets: SearchFacets): Array<{
       count: facets.kinds["document"] ?? 0,
       enabled: true,
     },
-    { kind: "faq", label: "常见问题 FAQ", count: null, enabled: false },
+    {
+      kind: "faq",
+      label: "常见问题 FAQ",
+      count: facets.kinds["faq"] ?? 0,
+      enabled: true,
+    },
     { kind: "api_contract", label: "API 契约", count: null, enabled: false },
   ];
+}
+
+/** Total deliverable hits in the current facet family ("全部类型"). */
+export function totalKindCount(facets: SearchFacets): number {
+  return (facets.kinds["document"] ?? 0) + (facets.kinds["faq"] ?? 0);
+}
+
+export interface FaqCategoryRow {
+  key: string;
+  name: string;
+  count: number;
+  active: boolean;
+}
+
+/** FAQ category filter rows: counts are the engine facet of the same queried
+ * Publication family, names come from the same frozen payloads baked at build
+ * time. An unknown opaque key is rendered without inventing a name. */
+export function faqCategoryRows(
+  facets: SearchFacets,
+  names: Record<string, string>,
+  activeCategory: string | null,
+): FaqCategoryRow[] {
+  return Object.entries(facets.faqCategories ?? {})
+    .filter(([key]) => FAQ_CATEGORY_KEY_PATTERN.test(key))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, count]) => ({
+      key,
+      name: names[key] ?? "未命名分类",
+      count,
+      active: activeCategory === key,
+    }));
 }
 
 /** Build the anonymous gateway URL for one search request. */
@@ -135,11 +191,15 @@ export function searchApiUrl(
   query: string,
   locale: string | null,
   offset: number,
+  kind: ReaderSearchKind | null = null,
+  category: string | null = null,
 ): string {
   const base = config.coreBaseUrl.replace(/\/$/, "");
   const params = new URLSearchParams();
   params.set("q", query.trim());
   if (locale) params.set("locale", locale);
+  if (kind) params.set("kind", kind);
+  if (category) params.set("category", category);
   params.set("offset", String(offset));
   params.set("limit", String(READER_SEARCH_PAGE_SIZE));
   return `${base}/api/v1/public/sites/${config.siteId}/search?${params.toString()}`;

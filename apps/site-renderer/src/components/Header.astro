@@ -1,6 +1,6 @@
 ---
 import type { PublicationManifest, PublicationDocument } from "../types";
-import { localeAlternatives } from "../lib/site";
+import { faqIndexRoute, localeAlternatives } from "../lib/site";
 
 interface Props {
   manifest: PublicationManifest;
@@ -8,16 +8,52 @@ interface Props {
   currentLocale: string;
   currentRoute: string | null;
   currentDocument?: PublicationDocument;
+  hideNav?: boolean;
 }
 
-const { manifest, source, currentLocale, currentRoute, currentDocument } =
-  Astro.props;
+const {
+  manifest,
+  source,
+  currentLocale,
+  currentRoute,
+  currentDocument,
+  hideNav = false,
+} = Astro.props;
 const siteName = manifest.site.name;
 const versionLabel = manifest.productVersion?.label ?? null;
 const alternatives = currentDocument
   ? localeAlternatives(manifest, currentDocument)
   : [];
 const homeHref = manifest.documents[0]?.route ?? "/";
+const faqHref = faqIndexRoute(manifest, currentLocale);
+const onFaq =
+  faqHref !== null &&
+  currentRoute !== null &&
+  (currentRoute === faqHref || currentRoute.startsWith(`${faqHref}/`));
+const currentFaq = currentRoute
+  ? manifest.faqs.find((entry) => entry.route === currentRoute)
+  : undefined;
+// FAQ pages have no PublicationDocument; the locale switcher must still
+// resolve the same FAQ identity (or the FAQ index) in the other targets.
+const faqAlternative = (
+  locale: string,
+): { route: string; fallback: boolean } | null => {
+  if (currentFaq) {
+    const entry = manifest.faqs.find(
+      (candidate) =>
+        candidate.faqId === currentFaq.faqId &&
+        candidate.locale.target === locale,
+    );
+    return entry
+      ? { route: entry.route, fallback: entry.locale.fallback }
+      : null;
+  }
+  if (currentRoute === faqHref) {
+    const route = faqIndexRoute(manifest, locale);
+    return route ? { route, fallback: false } : null;
+  }
+  return null;
+};
 ---
 
 <header class="site-header">
@@ -46,9 +82,19 @@ const homeHref = manifest.documents[0]?.route ?? "/";
       <span class="nav-link nav-disabled" title="API 参考阅读将在 Phase 6 开放">
         API 参考
       </span>
-      <span class="nav-link nav-disabled" title="FAQ 将在 Phase 5 开放">
-        FAQ
-      </span>
+      {faqHref ? (
+        <a
+          href={faqHref}
+          class="nav-link"
+          aria-current={onFaq ? "page" : undefined}
+        >
+          FAQ
+        </a>
+      ) : (
+        <span class="nav-link nav-disabled" title="当前发布未包含 FAQ">
+          FAQ
+        </span>
+      )}
     </nav>
     <div class="header-actions">
       <a class="search-box" href="/search" data-test="search-entry">
@@ -64,7 +110,9 @@ const homeHref = manifest.documents[0]?.route ?? "/";
         <nav class="locale-switcher" aria-label="语言切换">
           {manifest.locales.targets.map((locale) => {
             const active = locale === currentLocale;
-            const alternative = alternatives.find((a) => a.locale === locale);
+            const alternative = currentDocument
+              ? alternatives.find((a) => a.locale === locale)
+              : faqAlternative(locale);
             const href = active
               ? "#"
               : alternative?.route
@@ -93,16 +141,18 @@ const homeHref = manifest.documents[0]?.route ?? "/";
           })}
         </nav>
       )}
-      <button
-        type="button"
-        class="nav-drawer-toggle"
-        data-drawer-open
-        aria-haspopup="dialog"
-        aria-controls="nav-drawer"
-        aria-label="打开文档目录"
-      >
-        ☰
-      </button>
+      {!hideNav && (
+        <button
+          type="button"
+          class="nav-drawer-toggle"
+          data-drawer-open
+          aria-haspopup="dialog"
+          aria-controls="nav-drawer"
+          aria-label="打开文档目录"
+        >
+          ☰
+        </button>
+      )}
     </div>
   </div>
 </header>

@@ -1,18 +1,47 @@
 ---
-import type { PublicationDocument, PublicationApi } from "../types";
-import { loadReaderSource, verifyAndReadResource } from "../lib/loader";
-import { orderedPages, prevNext, tocOf, breadcrumbLabel } from "../lib/site";
+import type {
+  FaqPayload,
+  PublicationApi,
+  PublicationDocument,
+  PublicationFaq,
+} from "../types";
+import {
+  loadFaqPayload,
+  loadReaderSource,
+  verifyAndReadResource,
+} from "../lib/loader";
+import {
+  breadcrumbLabel,
+  faqCategoryCounts,
+  faqCategoryFilterKey,
+  faqChips,
+  faqEntriesForLocale,
+  faqIndexRoute,
+  orderedPages,
+  prevNext,
+  tocOf,
+} from "../lib/site";
 import ReaderLayout from "../layouts/ReaderLayout.astro";
 import KDocRenderer from "../components/KDocRenderer.astro";
 
 type Source = ReturnType<typeof loadReaderSource>;
+
+interface FaqIndexProps {
+  locale: string;
+  entries: PublicationFaq[];
+}
 
 export async function getStaticPaths() {
   const source = loadReaderSource();
   const manifest = source.manifest;
   const paths: Array<{
     params: { slug: string };
-    props: { document?: PublicationDocument; api?: PublicationApi };
+    props: {
+      document?: PublicationDocument;
+      api?: PublicationApi;
+      faq?: PublicationFaq;
+      faqIndex?: FaqIndexProps;
+    };
   }> = [];
   // Reader pages come from manifest documents only; the offline AirPLM fixture
   // additionally carries one API payload page (a Phase 6 surface, demo only —
@@ -29,12 +58,36 @@ export async function getStaticPaths() {
       props: { api },
     });
   }
-  return paths.map((path) => ({ ...path, props: { ...path.props, source } }));
+  // FAQ index and detail routes are pinned manifest routes (P5-T004). The
+  // index page exists only for Locales that actually contain pinned FAQs, so
+  // a Publication without FAQ never invents an empty static route.
+  for (const locale of manifest.locales.targets) {
+    const entries = faqEntriesForLocale(manifest, locale);
+    if (entries.length === 0) continue;
+    const index = faqIndexRoute(manifest, locale);
+    if (!index) continue;
+    paths.push({
+      params: { slug: index.replace(/^\//, "") },
+      props: { faqIndex: { locale, entries } },
+    });
+    for (const entry of entries) {
+      paths.push({
+        params: { slug: entry.route.replace(/^\//, "") },
+        props: { faq: entry },
+      });
+    }
+  }
+  return paths.map((path) => ({
+    ...path,
+    props: { ...path.props, source },
+  }));
 }
 
 interface Props {
   document?: PublicationDocument;
   api?: PublicationApi;
+  faq?: PublicationFaq;
+  faqIndex?: FaqIndexProps;
   source: Source;
 }
 
@@ -42,6 +95,8 @@ const props = Astro.props as Props;
 const { source } = props;
 const document = props.document;
 const api = props.api;
+const faq = props.faq;
+const faqIndex = props.faqIndex;
 const manifest = source.manifest;
 
 let title: string;
@@ -52,6 +107,8 @@ let headings: ReturnType<typeof tocOf> = [];
 let group: string | null = null;
 let isFallback = false;
 let pages: ReturnType<typeof orderedPages> = [];
+let faqPayload: FaqPayload | null = null;
+let indexPayloads: FaqPayload[] = [];
 if (document) {
   title = document.title;
   route = document.route;
@@ -70,10 +127,30 @@ if (document) {
   route = api.route;
   targetLocale = api.locale.target;
   actualLocale = api.locale.actual;
+  headings = [];
+} else if (faq) {
+  title = faq.title;
+  route = faq.route;
+  targetLocale = faq.locale.target;
+  actualLocale = faq.locale.actual;
+  isFallback = faq.locale.fallback;
+  faqPayload = loadFaqPayload(source, faq);
+  headings = tocOf(faqPayload.answer.content);
+} else if (faqIndex) {
+  title = "常见问题解答（FAQ）";
+  route = faqIndexRoute(manifest, faqIndex.locale) ?? "";
+  targetLocale = faqIndex.locale;
+  actualLocale = faqIndex.locale;
+  indexPayloads = faqIndex.entries.map((entry) =>
+    loadFaqPayload(source, entry),
+  );
 } else {
-  throw new Error("reader page requires a document or api prop");
+  throw new Error("reader page requires a document, api or faq prop");
 }
 const { prev, next } = prevNext(pages, route);
+const faqCategories = faqCategoryCounts(indexPayloads);
+const faqPageCount = indexPayloads.length;
+const faqVersionLabel = manifest.productVersion?.label ?? null;
 ---
 
 <ReaderLayout
@@ -83,89 +160,281 @@ const { prev, next } = prevNext(pages, route);
   currentLocale={targetLocale}
   currentRoute={route}
   headings={headings}
-  breadcrumbGroup={group}
+  breadcrumbGroup={faqIndex ? "常见问题" : group}
   isFallback={isFallback}
   currentDocument={document}
+  contentLocale={actualLocale}
+  hideNav={Boolean(faq || faqIndex)}
 >
-  <article class="article-view" lang={actualLocale}>
-    <header class="article-header">
-      <h1 class="article-title">{title}</h1>
-      <div class="article-meta">
-        {isFallback && (
-          <span class="meta-chip meta-fallback">未翻译（回退默认语言）</span>
-        )}
-        {manifest.productVersion && (
-          <span class="meta-chip" title="适用版本由当前发布固定">
-            适用版本 {manifest.productVersion.label}
-          </span>
-        )}
-      </div>
-    </header>
+  {faqIndex ? (
+    <section class="faq-view" lang={actualLocale}>
+      <header class="faq-hero">
+        <p class="faq-eyebrow">官方自助手册与疑难解答</p>
+        <h1 class="faq-title">常见问题解答（FAQ）</h1>
+        <p class="faq-sub">
+          浏览当前发布固定包含的常见问题；分类与计数来自同一 Publication 快照。
+        </p>
+        <form
+          class="faq-search-form"
+          data-test="faq-search-form"
+          action="/search"
+          method="get"
+          role="search"
+        >
+          <input type="hidden" name="kind" value="faq" />
+          <input type="hidden" name="locale" value={faqIndex.locale} />
+          <label class="sr-only" for="faq-search-input">
+            在 {faqIndex.locale} 的当前发布 FAQ 中搜索
+          </label>
+          <input
+            id="faq-search-input"
+            class="faq-search-input"
+            type="search"
+            name="q"
+            required
+            minlength="1"
+            maxlength="200"
+            placeholder="搜索当前发布的 FAQ…"
+          />
+          <button type="submit" class="faq-search-submit">
+            搜索 FAQ
+          </button>
+        </form>
+        <p class="faq-search-note" data-test="faq-search-note">
+          搜索与上方分类计数都只覆盖当前激活 Publication 中固定的 FAQ。
+        </p>
+      </header>
 
-    <div class="kdoc-body">
-      {document ? (
+      <div class="faq-layout">
+        <aside class="faq-filter" aria-label="FAQ 分类筛选">
+          <h2 class="faq-filter-title">问题分类索引</h2>
+          <button
+            type="button"
+            class="faq-filter-button active"
+            data-faq-filter="all"
+            aria-pressed="true"
+          >
+            <span>全部问题</span>
+            <span class="faq-filter-count">{faqPageCount}</span>
+          </button>
+          {faqCategories.map((category) => (
+            <button
+              type="button"
+              class="faq-filter-button"
+              data-faq-filter={category.key}
+              aria-pressed="false"
+            >
+              <span>{category.name}</span>
+              <span class="faq-filter-count">{category.count}</span>
+            </button>
+          ))}
+          <p class="faq-filter-note">
+            分类只用于组织与筛选，不控制权限；未分类 FAQ 不进入任何发布。
+          </p>
+        </aside>
+
+        <div class="faq-list-wrap">
+          <div class="faq-list-head">
+            <h2 class="faq-list-title">全部常见问题</h2>
+            <p class="faq-list-count" data-faq-filter-status aria-live="polite">
+              共 {faqPageCount} 条解答
+            </p>
+          </div>
+          <div class="faq-list" data-test="faq-list">
+            {faqIndex.entries.map((entry, i) => {
+              const payload = indexPayloads[i];
+              const chips = faqChips(payload);
+              return (
+                <details
+                  class="faq-item"
+                  data-faq-item
+                  data-categories={chips
+                    .map((c) => faqCategoryFilterKey(c.categoryId))
+                    .join(" ")}
+                  open={i === 0}
+                >
+                  <summary class="faq-item-summary">
+                    <span class="faq-item-meta">
+                      {chips.map((category) => (
+                        <span class="faq-chip">{category.name}</span>
+                      ))}
+                      {faqVersionLabel && (
+                        <span class="faq-chip faq-chip-version">
+                          适用版本 {faqVersionLabel}
+                        </span>
+                      )}
+                      {entry.locale.fallback && (
+                        <span class="faq-chip faq-chip-fallback">未翻译</span>
+                      )}
+                    </span>
+                    <span class="faq-item-question">{entry.title}</span>
+                  </summary>
+                  <div class="faq-item-body">
+                    <KDocRenderer
+                      nodes={payload.answer.content}
+                      manifest={manifest}
+                      bindings={payload.bindings}
+                      source={source}
+                    />
+                    <p class="faq-item-permalink">
+                      <a href={entry.route}>打开此问题的固定链接</a>
+                    </p>
+                  </div>
+                </details>
+              );
+            })}
+          </div>
+          <p class="faq-empty-filter" data-faq-empty hidden role="status">
+            当前分类下没有匹配的问题。
+          </p>
+        </div>
+      </div>
+      <script is:inline>
+        const buttons = document.querySelectorAll("[data-faq-filter]");
+        const items = Array.from(document.querySelectorAll("[data-faq-item]"));
+        const status = document.querySelector("[data-faq-filter-status]");
+        const empty = document.querySelector("[data-faq-empty]");
+        const apply = (category) => {
+          let visible = 0;
+          for (const item of items) {
+            const categories = (item.dataset.categories || "").split(" ");
+            const show = category === "all" || categories.includes(category);
+            item.hidden = !show;
+            if (show) visible += 1;
+          }
+          if (status) {
+            status.textContent =
+              category === "all"
+                ? `共 ${visible} 条解答`
+                : `显示 ${visible} 条 / 共 ${items.length} 条解答`;
+          }
+          if (empty) empty.hidden = visible !== 0;
+          for (const button of buttons) {
+            const active = button.dataset.faqFilter === category;
+            button.classList.toggle("active", active);
+            button.setAttribute("aria-pressed", active ? "true" : "false");
+          }
+        };
+        for (const button of buttons) {
+          button.addEventListener("click", () =>
+            apply(button.dataset.faqFilter || "all"),
+          );
+        }
+      </script>
+    </section>
+  ) : faq && faqPayload ? (
+    <article class="faq-detail" lang={actualLocale}>
+      <nav class="faq-detail-back" aria-label="返回 FAQ">
+        <a href={faqIndexRoute(manifest, targetLocale) ?? "/"}>
+          ← 返回常见问题
+        </a>
+      </nav>
+      <header class="article-header">
+        <h1 class="article-title">{faq.title}</h1>
+        <div class="article-meta">
+          {faqChips(faqPayload).map((category) => (
+            <span class="faq-chip">{category.name}</span>
+          ))}
+          {faqVersionLabel && (
+            <span class="meta-chip" title="适用版本由当前发布固定">
+              适用版本 {faqVersionLabel}
+            </span>
+          )}
+          {faq.locale.fallback && (
+            <span class="meta-chip meta-fallback">未翻译（回退默认语言）</span>
+          )}
+        </div>
+      </header>
+      <div class="kdoc-body">
         <KDocRenderer
-          nodes={document.body.content}
+          nodes={faqPayload.answer.content}
           manifest={manifest}
-          bindings={document.bindings}
+          bindings={faqPayload.bindings}
           source={source}
         />
-      ) : (
-        api && (
-          <section class="kdoc-api">
-            <p class="kdoc-api-version">API 版本：{api.apiVersion}</p>
-            <figure class="kdoc-code">
-              <figcaption class="kdoc-code-bar">
-                <span class="kdoc-code-lang">API 载荷</span>
-                <button
-                  type="button"
-                  class="kdoc-copy"
-                  data-copy-code
-                  aria-label="复制 API 载荷"
-                >
-                  复制
-                </button>
-              </figcaption>
-              <pre
-                class="kdoc-code-scroll"
-                data-test="api-payload"
-              ><code>{verifyAndReadResource(api.payload.path, api.payload.sha256).toString("utf8")}</code></pre>
-            </figure>
-            <p class="kdoc-api-note">
-              API 参考的完整阅读界面将在 Developer Portal 阶段开放。
-            </p>
-          </section>
-        )
-      )}
-    </div>
+      </div>
+    </article>
+  ) : (
+    <article class="article-view" lang={actualLocale}>
+      <header class="article-header">
+        <h1 class="article-title">{title}</h1>
+        <div class="article-meta">
+          {isFallback && (
+            <span class="meta-chip meta-fallback">未翻译（回退默认语言）</span>
+          )}
+          {manifest.productVersion && (
+            <span class="meta-chip" title="适用版本由当前发布固定">
+              适用版本 {manifest.productVersion.label}
+            </span>
+          )}
+        </div>
+      </header>
 
-    {document && (
-      <nav class="reader-prevnext" aria-label="上一篇与下一篇">
-        <div class="prevnext-slot">
-          {prev ? (
-            <a class="prevnext-link" href={prev.route} data-test="prev-link">
-              <span class="prevnext-label">上一篇</span>
-              <span class="prevnext-title">{prev.label}</span>
-            </a>
-          ) : (
-            <span class="prevnext-empty" aria-hidden="true">
-              已是第一篇
-            </span>
-          )}
-        </div>
-        <div class="prevnext-slot prevnext-right">
-          {next ? (
-            <a class="prevnext-link" href={next.route} data-test="next-link">
-              <span class="prevnext-label">下一篇</span>
-              <span class="prevnext-title">{next.label}</span>
-            </a>
-          ) : (
-            <span class="prevnext-empty" aria-hidden="true">
-              已是最后一篇
-            </span>
-          )}
-        </div>
-      </nav>
-    )}
-  </article>
+      <div class="kdoc-body">
+        {document ? (
+          <KDocRenderer
+            nodes={document.body.content}
+            manifest={manifest}
+            bindings={document.bindings}
+            source={source}
+          />
+        ) : (
+          api && (
+            <section class="kdoc-api">
+              <p class="kdoc-api-version">API 版本：{api.apiVersion}</p>
+              <figure class="kdoc-code">
+                <figcaption class="kdoc-code-bar">
+                  <span class="kdoc-code-lang">API 载荷</span>
+                  <button
+                    type="button"
+                    class="kdoc-copy"
+                    data-copy-code
+                    aria-label="复制 API 载荷"
+                  >
+                    复制
+                  </button>
+                </figcaption>
+                <pre
+                  class="kdoc-code-scroll"
+                  data-test="api-payload"
+                ><code>{verifyAndReadResource(api.payload.path, api.payload.sha256).toString("utf8")}</code></pre>
+              </figure>
+              <p class="kdoc-api-note">
+                API 参考的完整阅读界面将在 Developer Portal 阶段开放。
+              </p>
+            </section>
+          )
+        )}
+      </div>
+
+      {document && (
+        <nav class="reader-prevnext" aria-label="上一篇与下一篇">
+          <div class="prevnext-slot">
+            {prev ? (
+              <a class="prevnext-link" href={prev.route} data-test="prev-link">
+                <span class="prevnext-label">上一篇</span>
+                <span class="prevnext-title">{prev.label}</span>
+              </a>
+            ) : (
+              <span class="prevnext-empty" aria-hidden="true">
+                已是第一篇
+              </span>
+            )}
+          </div>
+          <div class="prevnext-slot prevnext-right">
+            {next ? (
+              <a class="prevnext-link" href={next.route} data-test="next-link">
+                <span class="prevnext-label">下一篇</span>
+                <span class="prevnext-title">{next.label}</span>
+              </a>
+            ) : (
+              <span class="prevnext-empty" aria-hidden="true">
+                已是最后一篇
+              </span>
+            )}
+          </div>
+        </nav>
+      )}
+    </article>
+  )}
 </ReaderLayout>

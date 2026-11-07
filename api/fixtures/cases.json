@@ -9900,6 +9900,402 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "p5-t004-getSiteSources-faq-response",
+      "operationId": "getSiteSources",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"sources-faq\""
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "sources": [
+            {
+              "kind": "faq_category",
+              "label": "帮助中心精选",
+              "spaceId": null,
+              "collectionId": null,
+              "categoryId": "category-1"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-t004-replaceSiteSources-faq-request",
+      "operationId": "replaceSiteSources",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"sources-old\""
+        },
+        "body": {
+          "sources": [
+            {
+              "kind": "faq_category",
+              "label": "帮助中心精选",
+              "spaceId": null,
+              "collectionId": null,
+              "categoryId": "category-1"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-t004-replaceSiteSources-faq-response",
+      "operationId": "replaceSiteSources",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"sources-faq\""
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "sources": [
+            {
+              "kind": "faq_category",
+              "label": "帮助中心精选",
+              "spaceId": null,
+              "collectionId": null,
+              "categoryId": "category-1"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-t004-site-source-faq-space-mismatch",
+      "operationId": "replaceSiteSources",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"sources-old\""
+        },
+        "body": {
+          "sources": [
+            {
+              "kind": "faq_category",
+              "label": "帮助中心精选",
+              "spaceId": "space-1",
+              "collectionId": null,
+              "categoryId": "category-1"
+            }
+          ]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "p5-t004-resolveSiteSources-faq-response",
+      "operationId": "resolveSiteSources",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "defaultLocale": "en",
+          "fallbackLocale": null,
+          "missingLocalePolicy": "hide",
+          "productVersionId": null,
+          "rawReferences": 0,
+          "dedupedCandidates": 0,
+          "archivedSpaces": [],
+          "sources": [
+            {
+              "kind": "faq_category",
+              "label": "帮助中心精选",
+              "spaceId": null,
+              "collectionId": null,
+              "categoryId": "category-1",
+              "candidates": 3,
+              "archivedSpace": false,
+              "archivedCategory": false
+            }
+          ],
+          "locales": [
+            {
+              "target": "en",
+              "usable": 0,
+              "fallback": 0,
+              "hiddenMissingLocale": 0,
+              "hiddenNoApprovedRevision": 0,
+              "excludedVersionMismatch": 0,
+              "excludedArchivedVariant": 0
+            }
+          ],
+          "faq": {
+            "rawReferences": 3,
+            "dedupedCandidates": 3,
+            "visible": 2,
+            "fallback": 0,
+            "hidden": 1,
+            "hiddenMissingLocale": 0,
+            "hiddenNoApprovedRevision": 1,
+            "excludedVersionMismatch": 0,
+            "excludedArchivedVariant": 0,
+            "archivedCategories": []
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-t004-getSiteAudienceRisk-faq-response",
+      "operationId": "getSiteAudienceRisk",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"risk-faq\""
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "accessMode": "public",
+          "flagged": [
+            {
+              "faqId": "faq-1",
+              "title": "如何配置企业 SSO？",
+              "audience": "Customer"
+            }
+          ],
+          "stale": false,
+          "confirmation": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-t004-confirmSiteAudienceRisk-faq-request",
+      "operationId": "confirmSiteAudienceRisk",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "audience-faq-key-01"
+        },
+        "body": {
+          "covered": [
+            {
+              "faqId": "faq-1",
+              "audience": "Customer"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-t004-confirmSiteAudienceRisk-both-identities",
+      "operationId": "confirmSiteAudienceRisk",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "audience-faq-key-02"
+        },
+        "body": {
+          "covered": [
+            {
+              "documentId": "document-2",
+              "faqId": "faq-1",
+              "audience": "Customer"
+            }
+          ]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "searchProject-faq-request",
+      "operationId": "searchProject",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "q": "SSO",
+          "kind": "faq",
+          "categoryId": "fcat-getting-started",
+          "offset": 0,
+          "limit": 20
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchProject-faq-response",
+      "operationId": "searchProject",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "total": 1,
+          "offset": 0,
+          "limit": 20,
+          "items": [
+            {
+              "documentKey": "admf:project-1:faq-sso:zh-CN",
+              "indexId": "admf-9-project-1-7-faq-sso-zh-CN",
+              "kind": "faq",
+              "projectId": "project-1",
+              "faqId": "faq-sso",
+              "faqCategoryIds": ["fcat-getting-started"],
+              "locale": "zh-CN",
+              "editorialState": "draft",
+              "title": "如何配置企业 SSO？",
+              "bodySnippet": "在组织设置中接入身份提供商并保存 SSO 元数据",
+              "highlights": {
+                "title": "如何配置企业 <mark>SSO</mark>？",
+                "bodyText": "在组织设置中接入身份提供商并保存 <mark>SSO</mark> 元数据"
+              },
+              "workingCopyVersion": "fwc_1",
+              "approvedRevision": null,
+              "reviewRevision": null,
+              "audience": "Internal",
+              "applicableProductVersionIds": ["ver-1"],
+              "ownerUserId": null,
+              "updatedAt": "2026-11-07T00:00:00Z"
+            }
+          ],
+          "facets": {
+            "kinds": {
+              "document": 0,
+              "faq": 1,
+              "api_contract": 0,
+              "snippet": 0
+            },
+            "editorialStates": {
+              "draft": 1,
+              "in_review": 0,
+              "approved": 0,
+              "archived": 0
+            },
+            "locales": {
+              "zh-CN": 1
+            },
+            "spaces": {}
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchSite-faq-request",
+      "operationId": "searchSite",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "query": {
+          "q": "SSO",
+          "kind": "faq",
+          "category": "cat-0123456789ab",
+          "offset": 0,
+          "limit": 20
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchSite-faq-response",
+      "operationId": "searchSite",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "total": 1,
+          "offset": 0,
+          "limit": 20,
+          "items": [
+            {
+              "faqId": "faq-sso",
+              "revision": 3,
+              "kind": "faq",
+              "locale": "zh-CN",
+              "actualLocale": "zh-CN",
+              "localeFallback": false,
+              "title": "如何配置企业 SSO？",
+              "bodySnippet": "在组织设置中接入身份提供商并保存 SSO 元数据",
+              "highlights": {
+                "title": "如何配置企业 <mark>SSO</mark>？",
+                "bodyText": "在组织设置中接入身份提供商并保存 <mark>SSO</mark> 元数据"
+              },
+              "route": "/help/zh-CN/faq/faq-sso",
+              "audience": "Public"
+            }
+          ],
+          "facets": {
+            "kinds": {
+              "document": 0,
+              "faq": 1
+            },
+            "locales": {
+              "zh-CN": 1
+            },
+            "faqCategories": {
+              "cat-0123456789ab": 1
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchSite-invalid-category-request",
+      "operationId": "searchSite",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "query": {
+          "q": "SSO",
+          "category": "fcat-internal-id"
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

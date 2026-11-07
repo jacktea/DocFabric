@@ -12,6 +12,61 @@ export interface SummaryRow {
 /** Rows for the snapshot summary card. Values come only from the stored
  * summary — nothing is derived or invented client-side. */
 export function summaryRows(summary: PublicationSnapshotSummary): SummaryRow[] {
+  const faq = summary.faqs;
+  const faqRows: SummaryRow[] = faq
+    ? [
+        {
+          label: "FAQ 来源引用（去重前）",
+          value: faq.rawReferences,
+          hint: "FAQ 分类来源成员计数之和，独立于文档池",
+        },
+        {
+          label: "FAQ 候选（去重后）",
+          value: faq.dedupedCandidates,
+          hint: "按 faqId 去重",
+        },
+        {
+          label: "可见 FAQ",
+          value: faq.visible,
+          hint: "进入快照的精确已批准修订",
+        },
+        {
+          label: "其中显式回退 FAQ",
+          value: faq.fallback,
+          hint: "以默认语言版本发布的未翻译告警",
+        },
+        {
+          label: "隐藏 FAQ",
+          value: faq.hidden,
+          hint: "Manifest resolution.hidden kind=faq",
+        },
+        {
+          label: "FAQ 无已批准修订",
+          value: faq.hiddenNoApprovedRevision,
+          hint: "hidden 分类",
+        },
+        {
+          label: "FAQ 缺失目标语言",
+          value: faq.hiddenMissingLocale,
+          hint: "hidden 分类",
+        },
+        {
+          label: "FAQ 产品版本不符",
+          value: faq.excludedVersionMismatch,
+          hint: "hidden 分类",
+        },
+        {
+          label: "FAQ 归档语言变体",
+          value: faq.excludedArchivedVariant,
+          hint: "hidden 分类",
+        },
+        {
+          label: "归档 FAQ 分类排除",
+          value: faq.archivedCategories.length,
+          hint: "archivedCategories",
+        },
+      ]
+    : [];
   return [
     {
       label: "来源引用（去重前）",
@@ -67,6 +122,7 @@ export function summaryRows(summary: PublicationSnapshotSummary): SummaryRow[] {
     { label: "导航树", value: summary.navigationTrees, hint: "每目标语言一棵" },
     { label: "固定 Snippet", value: summary.snippets, hint: "精确已批准修订" },
     { label: "固定素材版本", value: summary.assets, hint: "生成时最新版本" },
+    ...faqRows,
   ];
 }
 

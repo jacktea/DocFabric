@@ -49,6 +49,7 @@ test("HttpSearchService: serializes query options correctly and sets headers", a
       q: "SSO 登录",
       kind: "document",
       spaceId: "space-guides",
+      categoryId: "fcat-getting-started",
       locale: "zh-CN",
       editorialState: "approved",
       productVersionId: "v3.0",
@@ -62,6 +63,7 @@ test("HttpSearchService: serializes query options correctly and sets headers", a
     assert.equal(parsed.searchParams.get("q"), "SSO 登录");
     assert.equal(parsed.searchParams.get("kind"), "document");
     assert.equal(parsed.searchParams.get("spaceId"), "space-guides");
+    assert.equal(parsed.searchParams.get("categoryId"), "fcat-getting-started");
     assert.equal(parsed.searchParams.get("locale"), "zh-CN");
     assert.equal(parsed.searchParams.get("editorialState"), "approved");
     assert.equal(parsed.searchParams.get("productVersionId"), "v3.0");

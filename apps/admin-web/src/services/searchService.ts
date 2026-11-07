@@ -10,6 +10,8 @@ export interface SearchQueryOptions {
   q?: string;
   kind?: "document" | "faq" | "api_contract" | "snippet";
   spaceId?: string;
+  /** FAQ-only Project category filter (P5-T005). */
+  categoryId?: string;
   locale?: string;
   editorialState?: "draft" | "in_review" | "approved" | "archived";
   productVersionId?: string;
@@ -61,6 +63,9 @@ export class HttpSearchService implements SearchService {
     }
     if (options.spaceId) {
       url.searchParams.set("spaceId", options.spaceId);
+    }
+    if (options.categoryId) {
+      url.searchParams.set("categoryId", options.categoryId);
     }
     if (options.locale) {
       url.searchParams.set("locale", options.locale);
@@ -147,9 +152,9 @@ export class FixtureSearchService implements SearchService {
         audience: "Internal",
         applicableProductVersionIds: ["v3.0"],
         updatedAt: new Date(Date.now() - 7200000).toISOString(),
-        approvedRevision: { value: null } as any,
-        reviewRevision: { value: null } as any,
-        ownerUserId: { value: "user-admin" } as any,
+        approvedRevision: null,
+        reviewRevision: null,
+        ownerUserId: "user-admin",
         highlights: {
           title: "企业级单点登录 (<mark>SSO</mark>) 与多租户身份接入规范",
           bodyText:
@@ -157,12 +162,12 @@ export class FixtureSearchService implements SearchService {
         },
       },
       {
-        indexId: "adm-6-airplm-12-faq-sso-cfg-zh",
-        documentKey: `adm:${projectId}:faq-sso:zh-CN`,
+        indexId: "admf-6-airplm-15-faq-sso-config-zh-CN",
+        documentKey: `admf:${projectId}:faq-sso-config:zh-CN`,
         kind: "faq",
         projectId: projectId,
-        spaceId: "space-guides",
-        documentId: "faq-sso",
+        faqId: "faq-sso-config",
+        faqCategoryIds: ["cat-login"],
         locale: "zh-CN",
         editorialState: "approved",
         workingCopyVersion: "wc-2",
@@ -172,9 +177,9 @@ export class FixtureSearchService implements SearchService {
         audience: "Customer",
         applicableProductVersionIds: ["v3.0"],
         updatedAt: new Date(Date.now() - 86400000).toISOString(),
-        approvedRevision: { value: 6 } as any,
-        reviewRevision: { value: null } as any,
-        ownerUserId: { value: "user-wang" } as any,
+        approvedRevision: 6,
+        reviewRevision: null,
+        ownerUserId: "user-wang",
         highlights: {
           title: "如何配置企业 <mark>SSO</mark>？",
           bodyText: "...接入企业单点登录 (<mark>SSO</mark>)...",
@@ -196,9 +201,9 @@ export class FixtureSearchService implements SearchService {
         audience: "Public",
         applicableProductVersionIds: ["v3.0"],
         updatedAt: new Date(Date.now() - 172800000).toISOString(),
-        approvedRevision: { value: 12 } as any,
-        reviewRevision: { value: null } as any,
-        ownerUserId: { value: "user-dev" } as any,
+        approvedRevision: 12,
+        reviewRevision: null,
+        ownerUserId: "user-dev",
         highlights: {
           title: "<mark>SSO</mark> 登录凭证回调与验签",
           bodyText: "...完成 <mark>SSO</mark> 令牌置换...",
@@ -220,9 +225,9 @@ export class FixtureSearchService implements SearchService {
         audience: "Internal",
         applicableProductVersionIds: ["v3.0", "v2.1"],
         updatedAt: new Date(Date.now() - 259200000).toISOString(),
-        approvedRevision: { value: 4 } as any,
-        reviewRevision: { value: null } as any,
-        ownerUserId: { value: "user-liu" } as any,
+        approvedRevision: 4,
+        reviewRevision: null,
+        ownerUserId: "user-liu",
         highlights: {
           title: "企业安全与合规提示",
           bodyText: "...生产环境更新 <mark>SSO</mark> 签名证书时...",

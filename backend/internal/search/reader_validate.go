@@ -46,6 +46,11 @@ func validateReaderIssues(input any) []Issue {
 			Message: fmt.Sprintf("document declares projection '%s' but is validated as 'reader'", declared),
 		}}
 	}
+	// P5-T005: the reader index now carries two closed document types, told
+	// apart by the same kind discriminator the query already exposes.
+	if kind, ok := object["kind"].(string); ok && kind == "faq" {
+		return validateReaderFaqIssues(object)
+	}
 	var issues []Issue
 	add := func(path, message string) {
 		issues = append(issues, Issue{Path: path, Code: "schema", Message: message})

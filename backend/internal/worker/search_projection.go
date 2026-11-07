@@ -91,24 +91,52 @@ func AdminSearchProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, logg
 			return err
 		}
 		defer tx.Rollback(ctx)
-		targets, err := search.ResolveTargets(ctx, tx, envelope)
-		if err != nil {
-			return err
-		}
-		documents, missing, err := search.LoadTargetDocuments(ctx, tx, targets)
-		if err != nil {
-			return err
-		}
-		if len(documents) > 0 {
-			if err = engine.AddAdminDocuments(ctx, documents); err != nil {
+		// P5-T005: FAQ events address FAQ identities, Document events address
+		// documents. The two write paths target the same isolated admin index but
+		// never share a key family or a schema.
+		var documents []search.AdminDocument
+		var missing []string
+		var faqs []search.AdminFaqDocument
+		var missingFaqs []string
+		if search.IsFaqEventKind(envelope.Target.Kind) {
+			faqTargets, err := search.ResolveFaqTargets(ctx, tx, envelope)
+			if err != nil {
 				return err
 			}
-		}
-		// Defensive only: the contract has no document deletion operation, so
-		// a missing truth row means a key family must not linger in the index.
-		for _, documentID := range missing {
-			if err = engine.DeleteAdminDocumentFamily(ctx, documentID); err != nil {
+			faqs, missingFaqs, err = search.LoadTargetFaqs(ctx, tx, faqTargets)
+			if err != nil {
 				return err
+			}
+			if len(faqs) > 0 {
+				if err = engine.AddAdminFaqDocuments(ctx, faqs); err != nil {
+					return err
+				}
+			}
+			for _, faqID := range missingFaqs {
+				if err = engine.DeleteAdminFaqFamily(ctx, faqID); err != nil {
+					return err
+				}
+			}
+		} else {
+			targets, err := search.ResolveTargets(ctx, tx, envelope)
+			if err != nil {
+				return err
+			}
+			documents, missing, err = search.LoadTargetDocuments(ctx, tx, targets)
+			if err != nil {
+				return err
+			}
+			if len(documents) > 0 {
+				if err = engine.AddAdminDocuments(ctx, documents); err != nil {
+					return err
+				}
+			}
+			// Defensive only: the contract has no document deletion operation, so
+			// a missing truth row means a key family must not linger in the index.
+			for _, documentID := range missing {
+				if err = engine.DeleteAdminDocumentFamily(ctx, documentID); err != nil {
+					return err
+				}
 			}
 		}
 		if _, err = tx.Exec(ctx,
@@ -121,7 +149,8 @@ func AdminSearchProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, logg
 		}
 		logger.Info("admin projection updated",
 			"id", event.ID, "kind", envelope.Target.Kind, "operation", envelope.Operation,
-			"project_id", envelope.ProjectID, "documents", len(documents), "removed", len(missing))
+			"project_id", envelope.ProjectID, "documents", len(documents)+len(faqs),
+			"removed", len(missing)+len(missingFaqs))
 		return nil
 	}
 }

@@ -806,6 +806,10 @@ func parseSearchProjectParams(q url.Values) coreapi.SearchProjectParams {
 		v := q.Get("spaceId")
 		params.SpaceId = &v
 	}
+	if q.Has("categoryId") {
+		v := q.Get("categoryId")
+		params.CategoryId = &v
+	}
 	if q.Has("locale") {
 		v := q.Get("locale")
 		params.Locale = &v

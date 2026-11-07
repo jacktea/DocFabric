@@ -201,10 +201,22 @@ func ReconcileProject(ctx context.Context, q Queryer, engine *Meili, projectID s
 	if err = engine.AddAdminDocuments(ctx, documents); err != nil {
 		return nil, nil, err
 	}
+	// P5-T005: FAQ truth joins the same project slice under its own key family.
+	faqs, err := LoadProjectFaqs(ctx, q, projectID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err = engine.AddAdminFaqDocuments(ctx, faqs); err != nil {
+		return nil, nil, err
+	}
 	truthKeys := map[string]bool{}
 	for _, document := range documents {
 		truthKeys[document.DocumentKey] = true
 		written = append(written, document.DocumentKey)
+	}
+	for _, faq := range faqs {
+		truthKeys[faq.DocumentKey] = true
+		written = append(written, faq.DocumentKey)
 	}
 	indexed, err := engine.ListAdminProjectKeys(ctx, projectID)
 	if err != nil {

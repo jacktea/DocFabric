@@ -1,0 +1,35 @@
+{
+  "generatedAt": "2026-11-07T07:08:57.384Z",
+  "site": "site_IAG9U00NljYpDya_L_qYCuoOjsuTlzQQNH6XCHMoRTw",
+  "publicationId": "pub_i-siMnV_FwrvsmOAy1NUhBCEZ8wIVwS-CECapXkR37E",
+  "buildId": "bld_95kcw9F__iGv1Iw1BQuPLX9qcIixmZ__l7xzdadoh3g",
+  "artifact": "c9776487221ee888e73e8850a8483c796508521f8bd113b687b8cfbd03d82c59",
+  "captures": 20,
+  "screenshots": [
+    "P5-T004-faq-index.png",
+    "P5-T004-faq-filter-guides.png",
+    "P5-T004-faq-detail.png",
+    "P5-T004-faq-fallback.png",
+    "P5-T004-faq-home.png",
+    "P5-T004-faq-mobile.png"
+  ],
+  "pass": [
+    "disposable PostgreSQL + RustFS ready (http://127.0.0.1:33267).",
+    "real editorial rows seeded (approved FAQ A/B/D, draft C, two categories).",
+    "real Core server and Outbox Worker running.",
+    "independent FAQ category source: 4 deduplicated FAQs, document pool stays 1.",
+    "public-site Audience gate includes FAQ identity and exact confirmation.",
+    "immutable snapshot pins 3 FAQ revisions, 1 hidden FAQ, 3 payload rows; drafts excluded.",
+    "Worker packaged FAQ payload bytes into artifact c9776487221e…",
+    "explicit activation switched the exact FAQ snapshot head.",
+    "anonymous head and digest-verified FAQ payload serve the exact pinned revision.",
+    "astro remote export includes FAQ index/detail; zero internal ids, drafts or stale placeholders.",
+    "FAQ index shows the pinned 3 questions, source categories and honest search note.",
+    "category filter counts equal the visible FAQ set (Guides 1 / all 3).",
+    "FAQ filter and accordion are keyboard reachable; native details toggles.",
+    "FAQ detail renders the exact payload answer through the shared KDoc renderer without identity leakage.",
+    "Locale fallback entries are explicitly marked untranslated on the reader page.",
+    "home FAQ entry resolves and the 768px layout stacks filter above the list.",
+    "explicit deactivation pauses anonymous FAQ reads with the shared 404."
+  ]
+}

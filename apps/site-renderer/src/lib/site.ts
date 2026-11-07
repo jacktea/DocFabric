@@ -1,9 +1,13 @@
 // Pure reader helpers over one frozen Publication Manifest (P3-T010).
 // No Astro, DOM or network imports: everything here is unit-testable with
 // node --test and deterministic over an immutable manifest.
+import crypto from "node:crypto";
 import type {
+  FaqCategoryRef,
+  FaqPayload,
   KDocNode,
   NavNode,
+  PublicationFaq,
   PublicationManifest,
   PublicationDocument,
   ThemeTokens,
@@ -285,4 +289,71 @@ export function themeStyle(theme: ThemeTokens | null): string {
   return Object.entries(themeVars(theme))
     .map(([key, value]) => `${key}:${value}`)
     .join(";");
+}
+
+/** FAQs visible in one target Locale of the frozen manifest. */
+export function faqEntriesForLocale(
+  manifest: PublicationManifest,
+  targetLocale: string,
+): PublicationFaq[] {
+  return manifest.faqs.filter((faq) => faq.locale.target === targetLocale);
+}
+
+/** Derived FAQ index route: detail routes are `<base>/<locale>/faq/<faqId>`,
+ * so the index is the same prefix without the identity segment. */
+export function faqIndexRoute(
+  manifest: PublicationManifest,
+  targetLocale: string,
+): string | null {
+  const entry = faqEntriesForLocale(manifest, targetLocale)[0];
+  if (!entry) return null;
+  return entry.route.replace(/\/[^/]+$/, "");
+}
+
+export interface FaqCategoryCount {
+  categoryId: string;
+  /** Opaque UI filter key; internal category ids never reach the page HTML. */
+  key: string;
+  name: string;
+  count: number;
+}
+
+export function faqCategoryFilterKey(categoryId: string): string {
+  return (
+    "cat-" +
+    crypto.createHash("sha256").update(categoryId).digest("hex").slice(0, 12)
+  );
+}
+
+/** Category filter counts come from the same pinned FAQ set, grouped by the
+ * Publication-selected categories carried inside each payload. */
+export function faqCategoryCounts(payloads: FaqPayload[]): FaqCategoryCount[] {
+  const counts = new Map<string, FaqCategoryCount>();
+  for (const payload of payloads) {
+    for (const category of payload.categories) {
+      const existing = counts.get(category.categoryId);
+      if (existing) existing.count += 1;
+      else
+        counts.set(category.categoryId, {
+          categoryId: category.categoryId,
+          key: faqCategoryFilterKey(category.categoryId),
+          name: category.name,
+          count: 1,
+        });
+    }
+  }
+  return [...counts.values()].sort(
+    (a, b) =>
+      a.name.localeCompare(b.name) || a.categoryId.localeCompare(b.categoryId),
+  );
+}
+
+/** One FAq payload's category chips, ordered by the frozen sort hint. */
+export function faqChips(payload: FaqPayload): FaqCategoryRef[] {
+  return [...payload.categories].sort(
+    (a, b) =>
+      a.sortOrder - b.sortOrder ||
+      a.name.localeCompare(b.name) ||
+      a.categoryId.localeCompare(b.categoryId),
+  );
 }

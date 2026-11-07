@@ -141,13 +141,25 @@ func (s *projectSession) activationCandidate(site, id string) (publicationRow, m
 				SHA  string `json:"sha256"`
 			} `json:"resource"`
 		} `json:"assets"`
+		Faqs []struct {
+			Payload struct {
+				Path string `json:"path"`
+				SHA  string `json:"sha256"`
+			} `json:"payload"`
+		} `json:"faqs"`
 	}
-	if json.Unmarshal(row.manifest, &m) != nil || len(files) != len(m.Assets)+2 {
+	if json.Unmarshal(row.manifest, &m) != nil || len(files) != len(m.Assets)+len(m.Faqs)+2 {
 		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
 	}
 	for _, a := range m.Assets {
 		b, ok := files[a.Resource.Path]
 		if !ok || digest(string(b)) != a.Resource.SHA {
+			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+		}
+	}
+	for _, f := range m.Faqs {
+		b, ok := files[f.Payload.Path]
+		if !ok || digest(string(b)) != f.Payload.SHA {
 			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
 		}
 	}
@@ -387,14 +399,11 @@ func CompleteBuildActivation(ctx context.Context, tx pgx.Tx, store ObjectStore, 
 				}
 				outcome = "unavailable"
 				if reject == nil {
-					var summary map[string]int
-					if e = json.Unmarshal(row.summary, &summary); e != nil {
+					derived, e := publicationBuildWarnings(row.summary)
+					if e != nil {
 						return e
 					}
-					warn := false
-					for _, k := range []string{"hidden", "fallback", "archivedSpaces", "navDroppedPages"} {
-						warn = warn || summary[k] > 0
-					}
+					warn := len(derived) > 0
 					warnings, _ := b["warnings"].([]any)
 					warn = warn || len(warnings) > 0
 					outcome = "warnings"

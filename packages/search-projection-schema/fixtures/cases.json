@@ -148,6 +148,122 @@
           "message": "indexId must be the canonical engine key of documentKey"
         }
       ]
+    },
+    {
+      "file": "admin-faq-draft.json",
+      "projection": "admin",
+      "expect": "valid"
+    },
+    {
+      "file": "admin-faq-approved.json",
+      "projection": "admin",
+      "expect": "valid"
+    },
+    {
+      "file": "reader-faq-published.json",
+      "projection": "reader",
+      "expect": "valid"
+    },
+    {
+      "file": "reader-faq-fallback.json",
+      "projection": "reader",
+      "expect": "valid"
+    },
+    {
+      "file": "admin-faq-draft.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/projection",
+          "code": "isolation",
+          "message": "document declares projection 'admin' but is validated as 'reader'"
+        }
+      ]
+    },
+    {
+      "file": "reader-faq-published.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/projection",
+          "code": "isolation",
+          "message": "document declares projection 'reader' but is validated as 'admin'"
+        }
+      ]
+    },
+    {
+      "file": "admin-faq-key-mismatch.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/documentKey/faqId",
+          "code": "isolation",
+          "message": "key faqId differs from the body"
+        }
+      ]
+    },
+    {
+      "file": "admin-faq-missing-target.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/reviewRevision",
+          "code": "isolation",
+          "message": "in_review requires an exact review target revision"
+        }
+      ]
+    },
+    {
+      "file": "admin-faq-engine-key-mismatch.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/indexId",
+          "code": "isolation",
+          "message": "indexId must be the canonical engine key of documentKey"
+        }
+      ]
+    },
+    {
+      "file": "reader-faq-key-mismatch.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/documentKey/faqId",
+          "code": "isolation",
+          "message": "key faqId differs from the body"
+        }
+      ]
+    },
+    {
+      "file": "reader-faq-fallback-mismatch.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/localeFallback",
+          "code": "isolation",
+          "message": "localeFallback must match whether the actual locale differs"
+        }
+      ]
+    },
+    {
+      "file": "reader-faq-with-editorial-state.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/editorialState",
+          "code": "schema",
+          "message": "must NOT have additional properties"
+        }
+      ]
     }
   ]
 }

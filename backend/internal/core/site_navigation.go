@@ -290,7 +290,11 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 	}
 	covered := func(spaceId, collectionId string) bool {
 		for _, src := range sourceEntries {
-			if src.SpaceId != coreapi.Id(spaceId) {
+			if src.Kind == "faq_category" || src.SpaceId.IsNull() {
+				continue
+			}
+			space, _ := src.SpaceId.Get()
+			if space != spaceId {
 				continue
 			}
 			if src.Kind == "space" {
@@ -325,13 +329,19 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 	archived := map[string]bool{}
 	archivedList := []string{}
 	for _, src := range sourceEntries {
-		key := string(src.Kind) + ":" + string(src.SpaceId) + ":"
+		if src.Kind == "faq_category" || src.SpaceId.IsNull() {
+			// FAQ categories select FAQ identities, never Document palette
+			// entries (ADR-034); the navigation builder stays document-only.
+			continue
+		}
+		space, _ := src.SpaceId.Get()
+		key := string(src.Kind) + ":" + space + ":"
 		if !src.CollectionId.IsNull() {
 			value, _ := src.CollectionId.Get()
 			key += string(value)
 		}
 		var lifecycle string
-		err = s.tx.QueryRow(s.ctx, "SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2", src.SpaceId, project).Scan(&lifecycle)
+		err = s.tx.QueryRow(s.ctx, "SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2", space, project).Scan(&lifecycle)
 		if errors.Is(err, pgx.ErrNoRows) {
 			palette[key] = []string{}
 			continue
@@ -341,15 +351,15 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 		}
 		if lifecycle == "archived" {
 			palette[key] = []string{}
-			if !archived[string(src.SpaceId)] {
-				archived[string(src.SpaceId)] = true
-				archivedList = append(archivedList, string(src.SpaceId))
+			if !archived[space] {
+				archived[space] = true
+				archivedList = append(archivedList, space)
 			}
 			continue
 		}
 		var rows pgx.Rows
 		if src.Kind == "space" {
-			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", src.SpaceId)
+			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", space)
 		} else {
 			collection, _ := src.CollectionId.Get()
 			rows, err = s.tx.Query(s.ctx, "SELECT document_id FROM collection_documents WHERE collection_id=$1", collection)
@@ -695,14 +705,18 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 	sort.Slice(conflictList, func(i, j int) bool { return conflictList[i].Route < conflictList[j].Route })
 	available := []coreapi.NavigationAvailableEntry{}
 	for _, src := range sourceEntries {
-		key := string(src.Kind) + ":" + string(src.SpaceId) + ":"
+		if src.Kind == "faq_category" || src.SpaceId.IsNull() {
+			continue
+		}
+		space, _ := src.SpaceId.Get()
+		key := string(src.Kind) + ":" + space + ":"
 		if !src.CollectionId.IsNull() {
 			value, _ := src.CollectionId.Get()
 			key += string(value)
 		}
 		entry := coreapi.NavigationAvailableEntry{
 			Kind: coreapi.NavigationAvailableEntryKind(src.Kind), Label: src.Label,
-			SpaceId: src.SpaceId, CollectionId: src.CollectionId, ArchivedSpace: archived[string(src.SpaceId)],
+			SpaceId: coreapi.Id(space), CollectionId: src.CollectionId, ArchivedSpace: archived[space],
 			Documents: []coreapi.NavigationAvailableDocument{},
 		}
 		for _, document := range palette[key] {

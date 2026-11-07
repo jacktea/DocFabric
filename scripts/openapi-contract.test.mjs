@@ -16,16 +16,17 @@ const matrix = () =>
     readFileSync(resolve(repoRoot, "api/fixtures/cases.json"), "utf8"),
   );
 
-test("real OpenAPI validator, local KDoc reference and all 335 request/response cases", async () => {
+test("real OpenAPI validator, local KDoc reference and all 348 request/response cases", async () => {
   const report = await checkOpenAPI();
   // P4-T005 adds the anonymous searchSite operation and its cases.
   // P5-T003 adds the additive read-only Faq variants summary cases.
+  // P5-T004 adds FAQ category source, FAQ resolution/summary and FAQ Audience cases.
   assert.equal(report.operations, 109);
-  assert.equal(report.cases, 335);
+  assert.equal(report.cases, 348);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    102,
+    105,
   );
 });
 

@@ -65,6 +65,7 @@ type pinnedFunnel struct {
 	archivedOrder  []string
 	documents      []string // deduplicated identities, C-collation sorted
 	productVersion string
+	faqs           *faqFunnel
 }
 
 func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi.SiteDraft) (*pinnedFunnel, error) {
@@ -88,8 +89,12 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 	identities := map[string]bool{}
 	archived := map[string]bool{}
 	for _, e := range entries {
+		if e.Kind == "faq_category" {
+			continue
+		}
+		space, _ := e.SpaceId.Get()
 		var lifecycle string
-		err = s.tx.QueryRow(s.ctx, "SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2", e.SpaceId, project).Scan(&lifecycle)
+		err = s.tx.QueryRow(s.ctx, "SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2", space, project).Scan(&lifecycle)
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue
 		}
@@ -97,15 +102,15 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 			return nil, err
 		}
 		if lifecycle == "archived" {
-			if !archived[string(e.SpaceId)] {
-				archived[string(e.SpaceId)] = true
-				f.archivedOrder = append(f.archivedOrder, string(e.SpaceId))
+			if !archived[space] {
+				archived[space] = true
+				f.archivedOrder = append(f.archivedOrder, space)
 			}
 			continue
 		}
 		var rows pgx.Rows
 		if e.Kind == "space" {
-			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", e.SpaceId)
+			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", space)
 		} else {
 			collection, _ := e.CollectionId.Get()
 			rows, err = s.tx.Query(s.ctx, "SELECT DISTINCT document_id FROM collection_documents WHERE collection_id=$1", collection)
@@ -130,6 +135,19 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 	}
 	f.summary.DedupedCandidates = len(identities)
 	f.summary.ArchivedSpaces = len(f.archivedOrder)
+	faqSet, err := s.faqSourceCandidates(project, entries)
+	if err != nil {
+		return nil, err
+	}
+	if faqSet.present {
+		faqFunnel, err := s.resolveFaqFunnel(project, draft, faqSet)
+		if err != nil {
+			return nil, err
+		}
+		f.faqs = faqFunnel
+		summary := faqFunnel.summary
+		f.summary.Faqs = &summary
+	}
 
 	targets := draft.EnabledLocales
 	defaultKey := normalizeLocale(draft.DefaultLocale)
@@ -276,44 +294,62 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 	return f, nil
 }
 
-// audiencePair is one (document, audience) anonymous-exposure pair; audience
-// is the frozen classification of the exact revision that would publish.
+// audiencePair is one (kind, identity, audience) anonymous-exposure pair;
+// audience is the frozen classification of the exact revision that would
+// publish. Documents and FAQs are separate identity families even though the
+// confirmation stores them in one covered set (ADR-034).
 type audiencePair struct {
-	document string
+	kind     string
+	id       string
 	audience string
 }
 
 // audienceExposure adds the display title of one pinned pair; the stored
 // confirmation never carries titles — this is advisory read output only.
 type audienceExposure struct {
-	document string
+	kind     string
+	id       string
 	audience string
 	title    string
 }
 
-// audienceExposures lists one entry per distinct (document, audience) pair,
-// sorted by (document, audience, title) and keeping the smallest title when
-// the same pair is pinned in several locales, so the report is deterministic.
-func audienceExposures(pinned map[string]map[string]*pinnedDocument) []audienceExposure {
+// audienceExposures lists one entry per distinct (kind, identity, audience)
+// pair, sorted deterministically and keeping the smallest title when the same
+// pair is pinned in several locales.
+func audienceExposures(pinned map[string]map[string]*pinnedDocument, faqs map[string]map[string]*faqPin) []audienceExposure {
 	titles := map[audiencePair]string{}
 	for _, targets := range pinned {
 		for _, pin := range targets {
 			if pin.audience == "Public" {
 				continue
 			}
-			key := audiencePair{pin.document, pin.audience}
+			key := audiencePair{kind: "document", id: pin.document, audience: pin.audience}
 			if existing, has := titles[key]; !has || pin.title < existing {
 				titles[key] = pin.title
 			}
 		}
 	}
+	for _, targets := range faqs {
+		for _, pin := range targets {
+			if pin.audience == "Public" {
+				continue
+			}
+			key := audiencePair{kind: "faq", id: pin.faq, audience: pin.audience}
+			if existing, has := titles[key]; !has || pin.question < existing {
+				titles[key] = pin.question
+			}
+		}
+	}
 	out := make([]audienceExposure, 0, len(titles))
 	for pair, title := range titles {
-		out = append(out, audienceExposure{document: pair.document, audience: pair.audience, title: title})
+		out = append(out, audienceExposure{kind: pair.kind, id: pair.id, audience: pair.audience, title: title})
 	}
 	sort.Slice(out, func(i, j int) bool {
-		if out[i].document != out[j].document {
-			return out[i].document < out[j].document
+		if out[i].kind != out[j].kind {
+			return out[i].kind < out[j].kind
+		}
+		if out[i].id != out[j].id {
+			return out[i].id < out[j].id
 		}
 		if out[i].audience != out[j].audience {
 			return out[i].audience < out[j].audience
@@ -325,25 +361,33 @@ func audienceExposures(pinned map[string]map[string]*pinnedDocument) []audienceE
 
 // audiencePairs collects the distinct non-Public pairs a public site would
 // publish right now, sorted for deterministic comparison and diagnostics.
-func audiencePairs(pinned map[string]map[string]*pinnedDocument) []audiencePair {
-	exposures := audienceExposures(pinned)
+func audiencePairs(pinned map[string]map[string]*pinnedDocument, faqs map[string]map[string]*faqPin) []audiencePair {
+	exposures := audienceExposures(pinned, faqs)
 	out := make([]audiencePair, len(exposures))
 	for i, exposure := range exposures {
-		out[i] = audiencePair{exposure.document, exposure.audience}
+		out[i] = audiencePair{exposure.kind, exposure.id, exposure.audience}
 	}
 	return out
 }
 
-// audienceDocuments reduces pairs to the distinct sorted document identities
-// for the closed per-document pointer diagnostics (input pairs are sorted).
-func audienceDocuments(pairs []audiencePair) []string {
+func faqPins(funnel *faqFunnel) map[string]map[string]*faqPin {
+	if funnel == nil {
+		return nil
+	}
+	return funnel.pinned
+}
+
+// audienceIdentities reduces pairs of one kind to distinct sorted identities
+// for the closed pointer diagnostics (input pairs are sorted).
+func audienceIdentities(pairs []audiencePair, kind string) []string {
 	seen := map[string]bool{}
 	names := []string{}
 	for _, pair := range pairs {
-		if !seen[pair.document] {
-			seen[pair.document] = true
-			names = append(names, pair.document)
+		if pair.kind != kind || seen[pair.id] {
+			continue
 		}
+		seen[pair.id] = true
+		names = append(names, pair.id)
 	}
 	return names
 }
@@ -465,6 +509,41 @@ func hasBlockId(body map[string]any, wanted string) bool {
 	return walk(kdocBlocks(body))
 }
 
+// publicationBuildWarnings derives the closed warning vocabulary from the
+// stored snapshot summary. FAQ hidden/fallback/archived-category counts use the
+// existing document warning names: a hidden FAQ is hidden content, an archived
+// category is an archived source (ADR-034).
+func publicationBuildWarnings(raw []byte) ([]string, error) {
+	var summary coreapi.PublicationSnapshotSummary
+	if err := json.Unmarshal(raw, &summary); err != nil {
+		return nil, err
+	}
+	warnings := []string{}
+	add := func(condition bool, name string) {
+		if condition {
+			warnings = append(warnings, name)
+		}
+	}
+	add(summary.Hidden > 0, "hidden_content")
+	add(summary.Fallback > 0, "locale_fallback")
+	add(summary.ArchivedSpaces > 0, "archived_sources")
+	add(summary.NavDroppedPages > 0, "navigation_dropped")
+	if summary.Faqs != nil {
+		add(summary.Faqs.Hidden > 0, "hidden_content")
+		add(summary.Faqs.Fallback > 0, "locale_fallback")
+		add(len(summary.Faqs.ArchivedCategories) > 0, "archived_sources")
+	}
+	seen := map[string]bool{}
+	unique := warnings[:0]
+	for _, warning := range warnings {
+		if !seen[warning] {
+			seen[warning] = true
+			unique = append(unique, warning)
+		}
+	}
+	return unique, nil
+}
+
 // createPublication runs the snapshot generation transaction (ADR-022): gate
 // the draft, materialize the funnel, validate and store write-once.
 func (s *projectSession) createPublication(id string) (*projectResponse, error) {
@@ -545,7 +624,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	// (document, audience) pair. Unconfirmed or outgrown risk keeps the
 	// original per-document pointers with zero side effects.
 	if draft.AccessMode == "public" {
-		flagged := audiencePairs(funnel.pinned)
+		flagged := audiencePairs(funnel.pinned, faqPins(funnel.faqs))
 		if len(flagged) > 0 {
 			coveredPairs, err := s.loadAudienceCoverage(id)
 			if err != nil {
@@ -553,7 +632,9 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 			}
 			set := make(map[audiencePair]bool, len(coveredPairs))
 			for _, pair := range coveredPairs {
-				set[audiencePair{string(pair.DocumentId), string(pair.Audience)}] = true
+				if key, ok := coveragePair(pair); ok {
+					set[key] = true
+				}
 			}
 			uncovered := make([]audiencePair, 0, len(flagged))
 			for _, pair := range flagged {
@@ -563,8 +644,11 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 			}
 			if len(uncovered) > 0 {
 				issues := make([][2]string, 0, len(uncovered))
-				for _, document := range audienceDocuments(uncovered) {
+				for _, document := range audienceIdentities(uncovered, "document") {
 					issues = append(issues, [2]string{"/documents/" + document + "/audience", "inconsistent"})
+				}
+				for _, faq := range audienceIdentities(uncovered, "faq") {
+					issues = append(issues, [2]string{"/faqs/" + faq + "/audience", "inconsistent"})
 				}
 				return snapshotIssues(issues...), nil
 			}
@@ -838,6 +922,108 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		}
 	}
 
+	// FAQ entries consume the already-frozen Publication V1 faqs[] section
+	// (ADR-034). Routes share the global claim set with documents and manual
+	// navigation pages; the derived FAQ index route is reserved here so the
+	// static reader can never emit two pages on one path.
+	manifestFaqs := []map[string]any{}
+	faqPayloadRows := []faqPayloadRow{}
+	if funnel.faqs != nil {
+		for _, target := range targets {
+			key := normalizeLocale(target)
+			if len(funnel.faqs.pinned[key]) == 0 {
+				continue
+			}
+			indexRoute := manifestRoute(draft.BasePath, target, "faq")
+			if _, taken := routeOwners[indexRoute]; taken {
+				return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
+			}
+			routeOwners[indexRoute] = "faq-index@" + key
+		}
+		for _, target := range targets {
+			key := normalizeLocale(target)
+			names := make([]string, 0, len(funnel.faqs.pinned[key]))
+			for faq := range funnel.faqs.pinned[key] {
+				names = append(names, faq)
+			}
+			sort.Strings(names)
+			for _, faq := range names {
+				pin := funnel.faqs.pinned[key][faq]
+				// The reader-visible route is an opaque slug: the FAQ identity
+				// stays in the manifest/payload, never in page addresses or text.
+				route := manifestRoute(draft.BasePath, target, "faq", "faq-"+digest(faq + "@" + key)[:24])
+				if _, taken := routeOwners[route]; taken {
+					return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
+				}
+				routeOwners[route] = faq + "@" + key
+				pin.route = route
+				var answer []byte
+				err := s.tx.QueryRow(s.ctx, `SELECT answer FROM faq_revisions WHERE faq_id=$1 AND locale=$2 AND revision_no=$3`, faq, pin.actual, pin.revision).Scan(&answer)
+				if errors.Is(err, pgx.ErrNoRows) {
+					return snapshotIssues([2]string{"/faqs/" + faq, "inconsistent"}), nil
+				}
+				if err != nil {
+					return nil, err
+				}
+				answerBody := map[string]any{}
+				if e := json.Unmarshal(answer, &answerBody); e != nil {
+					return nil, e
+				}
+				pin.answer = answerBody
+				bindings, reject := bindingsFor("/faqs/"+faq, answerBody, pin.actual, pin.target)
+				if reject != nil {
+					return snapshotIssues(*reject), nil
+				}
+				for _, binding := range bindings["documents"].([]map[string]any) {
+					referenced, _ := binding["documentId"].(string)
+					target := pinned[key][referenced]
+					if target == nil {
+						return snapshotIssues([2]string{"/faqs/" + faq + "/blocks/" + binding["blockId"].(string), "inconsistent"}), nil
+					}
+					if anchor := documentRefAnchor(map[string]any{"body": answerBody}, binding["blockId"].(string)); anchor != "" && !hasBlockId(target.body, anchor) {
+						return snapshotIssues([2]string{"/faqs/" + faq + "/blocks/" + binding["blockId"].(string), "inconsistent"}), nil
+					}
+				}
+				categories := []map[string]any{}
+				for _, category := range pin.categories {
+					categories = append(categories, map[string]any{
+						"categoryId": category.id, "name": category.name, "sortOrder": category.sortOrder,
+					})
+				}
+				applicable := pin.applicable
+				if applicable == nil {
+					applicable = []string{}
+				}
+				payload := map[string]any{
+					"schema": "faq-payload", "version": 1,
+					"projectId": project, "faqId": faq, "revision": pin.revision,
+					"locale":   map[string]any{"target": pin.target, "actual": pin.actual, "fallback": pin.fallback},
+					"question": pin.question, "audience": pin.audience,
+					"applicableProductVersionIds": applicable,
+					"answer":                      answerBody,
+					"bindings":                    bindings,
+					"categories":                  categories,
+				}
+				payloadJSON, err := json.Marshal(payload)
+				if err != nil {
+					return nil, err
+				}
+				payloadPath := "faqs/" + faq + "/r" + strconv.FormatInt(pin.revision, 10) + "-" + target + ".json"
+				payloadSHA := digest(string(payloadJSON))
+				faqPayloadRows = append(faqPayloadRows, faqPayloadRow{
+					faq: faq, locale: target, path: payloadPath, sha256: payloadSHA, content: payloadJSON,
+				})
+				manifestFaqs = append(manifestFaqs, map[string]any{
+					"scope": "project", "projectId": project, "faqId": faq,
+					"revision": pin.revision,
+					"locale":   map[string]any{"target": pin.target, "actual": pin.actual, "fallback": pin.fallback},
+					"audience": pin.audience, "title": pin.question, "route": pin.route,
+					"payload": map[string]any{"path": payloadPath, "sha256": payloadSHA, "mediaType": "application/json"},
+				})
+			}
+		}
+	}
+
 	// documentRef integrity: a visible document may only reference documents
 	// visible in the same target locale, and a KDoc anchor block must exist in
 	// the referenced revision's pinned body.
@@ -973,6 +1159,13 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 			return hidden[key][i]["documentId"].(string) < hidden[key][j]["documentId"].(string)
 		})
 		hiddenList = append(hiddenList, hidden[key]...)
+		if funnel.faqs != nil {
+			faqHidden := funnel.faqs.hidden[key]
+			sort.Slice(faqHidden, func(i, j int) bool {
+				return faqHidden[i]["faqId"].(string) < faqHidden[j]["faqId"].(string)
+			})
+			hiddenList = append(hiddenList, faqHidden...)
+		}
 	}
 	summary.Snippets = len(snippetList)
 	summary.Assets = len(manifestAssets)
@@ -996,7 +1189,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		"navigation":     manifestNavigation,
 		"documents":      manifestDocuments,
 		"snippets":       snippetList,
-		"faqs":           []map[string]any{},
+		"faqs":           manifestFaqs,
 		"apis":           []map[string]any{},
 		"assets":         manifestAssets,
 		"resolution":     map[string]any{"hidden": hiddenList, "archivedSpaces": archivedOrder},
@@ -1010,6 +1203,12 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,created_at,metadata_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
 		publicationID, id, project, manifestJSON, themeRow, summaryJSON, s.principal, happened, version); err != nil {
 		return nil, err
+	}
+	for _, payload := range faqPayloadRows {
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_faq_payloads(publication_id,faq_id,locale,path,sha256,media_type,byte_size,content) VALUES($1,$2,$3,$4,$5,'application/json',$6,$7)`,
+			publicationID, payload.faq, payload.locale, payload.path, payload.sha256, len(payload.content), payload.content); err != nil {
+			return nil, err
+		}
 	}
 	response := coreapi.PublicationSnapshot{
 		PublicationId: coreapi.Id(publicationID), SiteId: coreapi.Id(id), ProjectId: coreapi.Id(project),

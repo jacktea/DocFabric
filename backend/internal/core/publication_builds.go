@@ -145,15 +145,9 @@ func (s *projectSession) createBuild(site, publication string) (*projectResponse
 			return invalid("/retryOf"), nil
 		}
 	}
-	var summary map[string]int
-	if err = json.Unmarshal(row.summary, &summary); err != nil {
+	warnings, err := publicationBuildWarnings(row.summary)
+	if err != nil {
 		return nil, err
-	}
-	warnings := []string{}
-	for _, w := range [][2]string{{"hidden", "hidden_content"}, {"fallback", "locale_fallback"}, {"archivedSpaces", "archived_sources"}, {"navDroppedPages", "navigation_dropped"}} {
-		if summary[w[0]] > 0 {
-			warnings = append(warnings, w[1])
-		}
 	}
 	encoded, _ := json.Marshal(warnings)
 	id := "bld_" + randomToken()

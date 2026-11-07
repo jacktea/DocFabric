@@ -29,17 +29,43 @@ function entry(
   };
 }
 
-test("P3-T002: only Space/Collection kinds are open; FAQ/API stay explicit closed entries", () => {
+test("P5-T004: FAQ categories are an independent source; API stays closed", () => {
   assert.deepEqual(
     SOURCE_KINDS.map((k) => k.kind),
-    ["space", "collection"],
+    ["space", "collection", "faq_category"],
   );
   assert.deepEqual(CLOSED_SOURCE_KINDS, [
-    { label: "FAQ 分类", note: "Phase 5 开放" },
     { label: "API 定义", note: "Phase 6 开放" },
   ]);
   assert.equal(kindLabel("space"), "知识空间");
   assert.equal(kindLabel("collection"), "空间内集合");
+  assert.equal(kindLabel("faq_category"), "FAQ 分类");
+});
+
+test("P5-T004: FAQ category scope is never rendered as a Space scope", () => {
+  const label = scopeLabel(
+    {
+      kind: "faq_category",
+      spaceId: null,
+      collectionId: null,
+      categoryId: "fct-1",
+    },
+    () => undefined,
+    () => undefined,
+    (id) => (id === "fct-1" ? "登录与认证" : undefined),
+  );
+  assert.equal(label, "独立 FAQ 分类 · 登录与认证");
+  assert.equal(
+    sourceRowSummary(
+      entry({
+        kind: "faq_category",
+        spaceId: null,
+        categoryId: "fct-1",
+        archivedCategory: true,
+      }),
+    ),
+    "归档 FAQ 分类 · 已从解析排除",
+  );
 });
 
 test("P3-T002: scope labels resolve Space and Collection names without inventing scopes", () => {

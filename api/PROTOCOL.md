@@ -706,3 +706,80 @@ Category names are trimmed to 1..200 characters and unique per Project case-inse
 Membership replacement is a full-set POST with a strong actor/role-bound ETag and Idempotency-Key; both the ETag and key are checked after current authorization/archive, and an exact successful response replays for 24 hours. Duplicate, unknown, cross-Project and archived category ids share one 422 `/categoryIds` pointer. `listFaqs` gains additive `categoryId` and `uncategorized=true` filters; they are mutually exclusive and a continuation fixes the original filter in its snapshot. Uncategorized means zero active memberships.
 
 Related Documents are typed `documentRef` nodes already defined by KDoc V1; FAQ stores no copy and never changes the referenced Document's Space. Save, Revision creation and submit/approve revalidate each reference against the current principal and same Project; missing, cross-Project and invisible targets share one 422 `/answer` without a title or count. The read-only resolver reports `available`, `archived`, `unavailable` or `missing`, with no title/summary/spaceId for the last two. Document editorial state never gates the FAQ. See [ADR-033](../docs/adr/ADR-033-faq-categories-related-documents.md).
+
+## FAQ publication sources and reader payloads (P5-T004)
+
+OpenAPI 0.34.0 opens the independent `faq_category` Site source additively;
+no new operation or event kind is added. A source now carries either the
+historical `{kind:"space"|"collection", label, spaceId, collectionId}` shape or
+`{kind:"faq_category", label, categoryId, spaceId:null, collectionId:null}`.
+FAQ categories are Project management/publishing-selection metadata, never a
+Space Document pool, a Collection membership, an ACL or a Site navigation
+folder. Candidates are the category's active memberships; identity dedup uses
+`faqId`. Archived categories contribute nothing and surface as
+`archived_sources` build warnings; archived FAQs and unapproved revisions
+never enter a snapshot. Uncategorized FAQs are not publishable because no
+source selects them.
+
+The already-frozen Publication V1 schema is consumed without modification:
+`faqs[]` entries carry scope/projectId/faqId/exact revision/Locale
+result/Audience/question/title/route and a fixed `payload` resource;
+missing translations become `resolution.hidden[]` entries with
+`kind:"faq"` and the frozen `missing_approved_translation` reason. FAQ details
+use `<basePath>/<locale>/faq/<opaque-slug>`; the derived index route
+`<basePath>/<locale>/faq` is reserved. FAQ answers are KDoc with the same
+exact asset/snippet/document bindings as Document bodies; `documentRef`
+targets must be visible in the same target Locale. Payload bytes live at
+`faqs/<faqId>/r<revision>-<locale>.json`, are frozen in
+`publication_faq_payloads`, packaged by the Worker and digest-verified by
+public reads, activation and rollback. The closed payload envelope
+(`packages/publication-schema/faq-payload.schema.json`) carries the answer,
+bindings and the Publication-selected categories containing the FAQ; the
+Renderer never re-resolves Core.
+
+Anonymous reader access stays exactly the P3-T010/P3-T012 gate: only the
+activation head is served, disabled/deactivated/restricted/headless Sites keep
+the same 404, and a missing or corrupted artifact is an honest 503. Public
+Sites with non-Public FAQ Audience require the existing administrator
+confirmation, whose exposure/coverage entries additively carry `faqId` instead
+of `documentId`. See [ADR-034](../docs/adr/ADR-034-faq-publication-sources-and-reader.md).
+
+## FAQ search in both isolated projections (P5-T005)
+
+OpenAPI 0.35.0 adds FAQ as a second document type inside the already isolated
+`docfabric_admin_v1` and `docfabric_reader_v1` indexes. No engine, index,
+consumer or query entry is added, and no migration or event kind is added.
+
+Admin search keeps the existing authenticated `searchProject` operation. A
+`kind=faq` hit carries `faqId` and optional `faqCategoryIds` instead of
+`spaceId`/`documentId`; `spaceId` and `documentId` stay required for
+`kind=document` hits, which keeps every historical document fixture and client
+valid. `categoryId` is an additive FAQ-only filter and is rejected with the
+shared 422 when combined with a Document/API/Snippet kind. FAQ search covers
+all four editorial states and the unsubmitted WorkingCopy question/answer; a
+FAQ is visible to every current Project member (no Space, Audience or category
+authorization is invented). Document results keep the existing Space
+permission trimming, FAQ results do not inherit it, and a member with no
+accessible Space still receives FAQ results. The `kinds` facet carries the
+real FAQ count; `spaces` excludes FAQs because they have no Space.
+
+Reader search keeps the anonymous `searchSite` operation. Additive `kind`
+selects `document` or `faq` within the exact database serving head; additive
+`category` accepts only the opaque `cat-<12 lowercase hex>` filter key and never
+an internal category id. A FAQ hit carries `faqId` instead of `documentId`,
+uses the exact manifest route and revision, and exposes only opaque
+`faqCategories` facet counts derived from the Publication-selected categories
+inside the same frozen payloads. Document hits keep their shape. Every request
+still re-reads the activation gate and pins `siteId` plus the database
+`publicationId`; activation/rollback switch the whole family and deactivation
+keeps the shared 404. Highlighting remains the fixed `<mark>` pair over fully
+escaped text. FAQ WorkingCopy text is never readable anonymously, and FAQ
+editing/approval never changes a serving Publication.
+
+Deployment adds the FAQ key families `admf:<projectId>:<faqId>:<locale>` and
+`rdrf:<siteId>:<publicationId>:<faqId>:<locale>` (engine keys `admf-…` and
+`rdrf-…`), so Document and FAQ primary keys can never collide even when
+identifiers coincide. Rebuilds cover both types (`admin-search-rebuild`
+project truth includes FAQ rows, `reader-search-rebuild` reads only the current
+manifest and immutable `publication_faq_payloads`). See
+[ADR-030 Addendum 2026-11-07](../docs/adr/ADR-030-search-projection-isolation.md).

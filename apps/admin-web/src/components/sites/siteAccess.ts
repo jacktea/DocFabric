@@ -61,6 +61,24 @@ export type RiskState = {
   uncovered: SiteAudienceExposure[];
 };
 
+/** Identity key for one anonymous exposure/coverage entry. Documents and FAQs
+ * are separate families (ADR-034) and must never collapse on equal strings. */
+export function exposureKey(entry: {
+  documentId?: string;
+  faqId?: string;
+}): string {
+  return entry.faqId
+    ? `faq:${entry.faqId}`
+    : `document:${entry.documentId ?? ""}`;
+}
+
+export function exposureIdentity(entry: {
+  documentId?: string;
+  faqId?: string;
+}): string {
+  return entry.faqId ?? entry.documentId ?? "";
+}
+
 /** Derived, mutually exclusive panel state. `stale` on the wire already
  * reports flagged ⊄ covered; the uncovered list re-derives the same pairs
  * for display so the UI never re-implements server enforcement. */
@@ -76,11 +94,11 @@ export function riskState(risk: SiteAudienceRisk): RiskState {
   }
   const covered = new Set(
     risk.confirmation.covered.map(
-      (pair) => `${pair.documentId}/${pair.audience}`,
+      (pair) => `${exposureKey(pair)}/${pair.audience}`,
     ),
   );
   const uncovered = risk.flagged.filter(
-    (entry) => !covered.has(`${entry.documentId}/${entry.audience}`),
+    (entry) => !covered.has(`${exposureKey(entry)}/${entry.audience}`),
   );
   return {
     kind: uncovered.length > 0 ? "stale" : "confirmed",
@@ -93,10 +111,12 @@ export function riskState(risk: SiteAudienceRisk): RiskState {
 export function coverageFromFlagged(
   flagged: SiteAudienceExposure[],
 ): SiteAudienceCoverage[] {
-  return flagged.map((entry) => ({
-    documentId: entry.documentId,
-    audience: entry.audience,
-  }));
+  return flagged.map((entry) => {
+    if (entry.faqId) return { faqId: entry.faqId, audience: entry.audience };
+    if (entry.documentId)
+      return { documentId: entry.documentId, audience: entry.audience };
+    throw new Error("audience exposure requires exactly one identity");
+  });
 }
 
 export function audienceLabel(audience: string): string {

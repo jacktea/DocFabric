@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jacktea/DocFabric/backend/internal/core"
+	"github.com/jacktea/DocFabric/backend/internal/search"
 	"github.com/jacktea/DocFabric/backend/internal/worker"
 )
 
@@ -408,12 +409,21 @@ func TestFaqClassificationIntegration(t *testing.T) {
 		t.Fatal("FAQ category work created a Publication")
 	}
 
-	// Actual consumers receive every category event with nil engines; any
-	// accidental projection access fails immediately instead of passing.
+	// Actual consumers receive every category event. P5-T005 makes
+	// faq_category_assignment an admin trigger (it reprojects the FAQ's
+	// categoryId set), so the real engine is supplied; faq_category itself
+	// stays irrelevant and the reader projection stays unaffected.
+	meili, meiliErr := search.NewMeili(search.MeiliConfig{
+		Endpoint: os.Getenv("DOCFABRIC_MEILISEARCH_URL"),
+		APIKey:   os.Getenv("DOCFABRIC_MEILISEARCH_API_KEY"),
+	})
+	if meiliErr != nil {
+		t.Fatal(meiliErr)
+	}
 	route := worker.RouteCoreChange(func(context.Context, worker.Event) error {
 		t.Error("FAQ category invoked publication builder")
 		return nil
-	}, worker.AdminSearchProjectionHandler(pool, nil, slog.Default()), worker.ReaderSearchProjectionHandler(pool, nil, slog.Default()))
+	}, worker.AdminSearchProjectionHandler(pool, meili, slog.Default()), worker.ReaderSearchProjectionHandler(pool, meili, slog.Default()))
 	rows, e2 := pool.Query(ctx, "SELECT id,project_id,event_type,aggregate_id,payload FROM outbox_events WHERE project_id='zfcp' AND payload->'target'->>'kind' LIKE 'faq_category%'")
 	if e2 != nil {
 		t.Fatal(e2)

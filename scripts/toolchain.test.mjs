@@ -112,7 +112,10 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     "packages/publication-schema/examples/fallback.json",
     "packages/publication-schema/examples/invalid.json",
     "packages/publication-schema/examples/invalid-reference.json",
+    "packages/publication-schema/faq-payload.schema.json",
+    "packages/publication-schema/examples/faq-payload.json",
     "scripts/publication-contract.mjs",
+    "scripts/faq-payload-contract.mjs",
     "scripts/publication-fixture.mjs",
     ...publicationFixtureFiles.map(
       (p) => "packages/publication-schema/fixtures/" + p,

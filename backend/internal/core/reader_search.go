@@ -84,6 +84,18 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 	if r.Params.Locale != nil && !localePattern.MatchString(string(*r.Params.Locale)) {
 		return searchSiteInvalid(), nil
 	}
+	if r.Params.Kind != nil && !r.Params.Kind.Valid() {
+		return searchSiteInvalid(), nil
+	}
+	// P5-T005: the opaque category key is FAQ-only and carries no internal id.
+	if r.Params.Category != nil {
+		if !search.FaqCategoryFilterKeyPattern.MatchString(*r.Params.Category) {
+			return searchSiteInvalid(), nil
+		}
+		if r.Params.Kind != nil && string(*r.Params.Kind) != "faq" {
+			return searchSiteInvalid(), nil
+		}
+	}
 	q := strings.TrimSpace(r.Params.Q)
 	if q == "" || len(q) > 200 {
 		return searchSiteInvalid(), nil
@@ -119,10 +131,17 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 
 	// The engine filter pins the database's current head; the index's own
 	// publicationId field is never trusted. A failed delete-others task may
-	// leave an old family behind, but it can never match this filter.
+	// leave an old family behind, but it can never match this filter. P5-T005
+	// adds the document/FAQ type and the opaque FAQ category narrowing.
 	filter := fmt.Sprintf("siteId = %q AND publicationId = %q", site, serving.PublicationID)
 	if r.Params.Locale != nil {
 		filter += fmt.Sprintf(" AND locale = %q", string(*r.Params.Locale))
+	}
+	if r.Params.Kind != nil {
+		filter += fmt.Sprintf(" AND kind = %q", string(*r.Params.Kind))
+	}
+	if r.Params.Category != nil {
+		filter += fmt.Sprintf(" AND faqCategoryKeys = %q", *r.Params.Category)
 	}
 
 	result, err := a.search.SearchReader(ctx, search.SearchQueryParams{
@@ -130,7 +149,7 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 		Filter:                filter,
 		Offset:                offset,
 		Limit:                 limit,
-		Facets:                []string{"kind", "locale"},
+		Facets:                []string{"kind", "locale", "faqCategoryKeys"},
 		AttributesToHighlight: []string{"title", "bodyText"},
 		AttributesToCrop:      []string{"bodyText"},
 		CropLength:            searchSiteCropLength,
@@ -156,8 +175,18 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 				bodySnippet = hit.Formatted.BodyText
 			}
 		}
+		var documentID, faqID *coreapi.Id
+		if hit.DocumentID != "" {
+			id := coreapi.Id(hit.DocumentID)
+			documentID = &id
+		}
+		if hit.FaqID != "" {
+			id := coreapi.Id(hit.FaqID)
+			faqID = &id
+		}
 		items = append(items, coreapi.SiteSearchHit{
-			DocumentId:     coreapi.Id(hit.DocumentID),
+			DocumentId:     documentID,
+			FaqId:          faqID,
 			Revision:       coreapi.RevisionNumber(hit.Revision),
 			Kind:           coreapi.SiteSearchHitKind(hit.Kind),
 			Locale:         coreapi.Locale(hit.Locale),
@@ -174,7 +203,7 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 		})
 	}
 
-	kindsMap := map[string]int{"document": 0}
+	kindsMap := map[string]int{"document": 0, "faq": 0}
 	if m, ok := result.FacetDistribution["kind"]; ok {
 		for k, v := range m {
 			kindsMap[k] = v
@@ -184,6 +213,14 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 	if m, ok := result.FacetDistribution["locale"]; ok {
 		for k, v := range m {
 			localesMap[k] = v
+		}
+	}
+	// P5-T005: category counts come from the same frozen payloads that fed the
+	// exact publication family, and only opaque keys are exposed.
+	faqCategoriesMap := map[string]int{}
+	if m, ok := result.FacetDistribution["faqCategoryKeys"]; ok {
+		for k, v := range m {
+			faqCategoriesMap[k] = v
 		}
 	}
 
@@ -216,8 +253,9 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 			Offset: offset,
 			Limit:  limit,
 			Facets: coreapi.SiteSearchFacets{
-				Kinds:   kindsMap,
-				Locales: localesMap,
+				Kinds:         kindsMap,
+				Locales:       localesMap,
+				FaqCategories: &faqCategoriesMap,
 			},
 		},
 	}, nil

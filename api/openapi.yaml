@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.33.0
+  version: 0.35.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -36,8 +36,12 @@ info:
     Project-owned FAQ categories as ordinary 0..N organization metadata (no
     Primary, no category ACL, no Collection semantics) plus typed related
     Document resolution for documentRef nodes already present in the answer
-    KDoc. See api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033 for
-    implemented scope and initial bearer identity.
+    KDoc. P5-T004 opens FAQ categories as an independent Site source and
+    starts producing the already-frozen Publication V1 faqs[]/hidden FAQ
+    entries and fixed FAQ payload resources; FAQ categories are never a Space
+    Document pool or Site navigation folder. See api/PROTOCOL.md and
+    ADR-009/010/011/012/013/017/028/032/033/034 for implemented scope and
+    initial bearer identity.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
@@ -2928,7 +2932,7 @@ paths:
       operationId: searchProject
       tags: [Projects]
       summary: Search project content in admin workspace (P4-T003)
-      description: Project-scoped administrative search covering all editorial states with query-time Core permission trimming.
+      description: Project-scoped administrative search covering all editorial states with query-time Core permission trimming. kind=faq searches Project FAQs including unsubmitted WorkingCopy text; FAQs are visible to every current Project member and carry no Space or Audience authorization. categoryId narrows FAQs only.
       parameters:
         - { $ref: "#/components/parameters/ProjectId" }
         - name: q
@@ -2942,6 +2946,11 @@ paths:
         - name: spaceId
           in: query
           required: false
+          schema: { $ref: "#/components/schemas/Id" }
+        - name: categoryId
+          in: query
+          required: false
+          description: FAQ-only active Project category filter (P5-T005). Rejected with 422 when kind is document, api_contract or snippet; omitting kind restricts the answered results to FAQs.
           schema: { $ref: "#/components/schemas/Id" }
         - name: locale
           in: query
@@ -4091,7 +4100,7 @@ paths:
           "operationId": "searchSite",
           "security": [],
           "summary": "Anonymous reader search of the current active publication (P4-T005)",
-          "description": "No bearer token. The exact serving gate is re-read from the database on every request (sites.serving_state='serving', non-null current_publication_id, an activation head whose succeeded build belongs to that Publication, and a Publication of the same Site) and the search-engine query is pinned to siteId AND that current publicationId, so a stale index family is never authorized and never served (ADR-030: permission and visibility are resolved at query time). Public access mode only; unknown Site, deactivated Site, absent head and restricted mode share the same 404 body as the public reader reads without existence disclosure. A search-engine failure or a half-set gate is an honest 503 SEARCH_UNAVAILABLE. Denial paths carry no titles, snippets, highlights, facets or counts. kind is document-only until FAQ (Phase 5) and API (Phase 6) join the reader projection additively; localeFallback marks content served from a fallback locale and must never be presented as translated.",
+          "description": "No bearer token. FAQ hits are document-type projection hits of the same exact Publication (P5-T005). The exact serving gate is re-read from the database on every request (sites.serving_state='serving', non-null current_publication_id, an activation head whose succeeded build belongs to that Publication, and a Publication of the same Site) and the search-engine query is pinned to siteId AND that current publicationId, so a stale index family is never authorized and never served (ADR-030: permission and visibility are resolved at query time). Public access mode only; unknown Site, deactivated Site, absent head and restricted mode share the same 404 body as the public reader reads without existence disclosure. A search-engine failure or a half-set gate is an honest 503 SEARCH_UNAVAILABLE. Denial paths carry no titles, snippets, highlights, facets or counts. kind selects documents or FAQs of this exact Publication; an optional opaque category filter narrows FAQs only; faqCategories counts come from the same frozen payloads. localeFallback marks content served from a fallback locale and must never be presented as translated.",
           "parameters":
             [
               {
@@ -4107,6 +4116,20 @@ paths:
                 "required": false,
                 "description": "Exact target-Locale filter over the reader projection",
                 "schema": { "$ref": "#/components/schemas/Locale" },
+              },
+              {
+                "name": "kind",
+                "in": "query",
+                "required": false,
+                "description": "Projection type filter. document and faq are delivered; api_contract remains a later phase and is rejected as an invalid value.",
+                "schema": { "type": "string", "enum": ["document", "faq"] },
+              },
+              {
+                "name": "category",
+                "in": "query",
+                "required": false,
+                "description": "FAQ-only opaque category filter key (cat-<12 lowercase hex>). Internal category identities are never accepted or echoed.",
+                "schema": { "type": "string", "pattern": "^cat-[0-9a-f]{12}$" },
               },
               {
                 "name": "offset",
@@ -7685,24 +7708,64 @@ components:
       {
         "type": "object",
         "additionalProperties": false,
-        "required": ["documentId", "title", "audience"],
+        "required": ["title", "audience"],
         "properties":
           {
             "documentId": { "$ref": "#/components/schemas/Id" },
+            "faqId": { "$ref": "#/components/schemas/Id" },
             "title": { "type": "string", "maxLength": 200 },
             "audience": { "$ref": "#/components/schemas/Audience" },
           },
+        "oneOf":
+          [
+            {
+              "required": ["documentId"],
+              "properties":
+                {
+                  "documentId": { "$ref": "#/components/schemas/Id" },
+                  "faqId": { "not": {} },
+                },
+            },
+            {
+              "required": ["faqId"],
+              "properties":
+                {
+                  "faqId": { "$ref": "#/components/schemas/Id" },
+                  "documentId": { "not": {} },
+                },
+            },
+          ],
       }
     SiteAudienceCoverage:
       {
         "type": "object",
         "additionalProperties": false,
-        "required": ["documentId", "audience"],
+        "required": ["audience"],
         "properties":
           {
             "documentId": { "$ref": "#/components/schemas/Id" },
+            "faqId": { "$ref": "#/components/schemas/Id" },
             "audience": { "$ref": "#/components/schemas/Audience" },
           },
+        "oneOf":
+          [
+            {
+              "required": ["documentId"],
+              "properties":
+                {
+                  "documentId": { "$ref": "#/components/schemas/Id" },
+                  "faqId": { "not": {} },
+                },
+            },
+            {
+              "required": ["faqId"],
+              "properties":
+                {
+                  "faqId": { "$ref": "#/components/schemas/Id" },
+                  "documentId": { "not": {} },
+                },
+            },
+          ],
       }
     SiteAudienceConfirmation:
       {
@@ -7890,6 +7953,53 @@ components:
             "navigationTrees": { "type": "integer", "minimum": 0 },
             "snippets": { "type": "integer", "minimum": 0 },
             "assets": { "type": "integer", "minimum": 0 },
+            "faqs":
+              { "$ref": "#/components/schemas/PublicationSnapshotFaqSummary" },
+          },
+      }
+    PublicationSnapshotFaqSummary:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "rawReferences",
+            "dedupedCandidates",
+            "visible",
+            "fallback",
+            "hidden",
+            "hiddenMissingLocale",
+            "hiddenNoApprovedRevision",
+            "excludedVersionMismatch",
+            "excludedArchivedVariant",
+            "archivedCategories",
+          ],
+        "properties":
+          {
+            "rawReferences":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "dedupedCandidates":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "visible":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "fallback":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "hidden":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "hiddenMissingLocale":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "hiddenNoApprovedRevision":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "excludedVersionMismatch":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "excludedArchivedVariant":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "archivedCategories":
+              {
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "$ref": "#/components/schemas/Id" },
+              },
           },
       }
     PublicationSnapshot:
@@ -8022,23 +8132,57 @@ components:
         "required": ["kind", "label", "spaceId", "collectionId"],
         "properties":
           {
-            "kind": { "enum": ["space", "collection"], "type": "string" },
+            "kind":
+              {
+                "enum": ["space", "collection", "faq_category"],
+                "type": "string",
+              },
             "label": { "type": "string", "minLength": 1, "maxLength": 200 },
-            "spaceId": { "$ref": "#/components/schemas/Id" },
+            "spaceId":
+              {
+                "anyOf":
+                  [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }],
+              },
             "collectionId": { "$ref": "#/components/schemas/NullableId" },
+            "categoryId": { "$ref": "#/components/schemas/NullableId" },
           },
         "allOf":
           [
             {
               "if": { "properties": { "kind": { "const": "space" } } },
-              "then": { "properties": { "collectionId": { "type": "null" } } },
+              "then":
+                {
+                  "properties":
+                    {
+                      "spaceId": { "$ref": "#/components/schemas/Id" },
+                      "collectionId": { "type": "null" },
+                      "categoryId": { "type": "null" },
+                    },
+                },
             },
             {
               "if": { "properties": { "kind": { "const": "collection" } } },
               "then":
                 {
                   "properties":
-                    { "collectionId": { "$ref": "#/components/schemas/Id" } },
+                    {
+                      "spaceId": { "$ref": "#/components/schemas/Id" },
+                      "collectionId": { "$ref": "#/components/schemas/Id" },
+                      "categoryId": { "type": "null" },
+                    },
+                },
+            },
+            {
+              "if": { "properties": { "kind": { "const": "faq_category" } } },
+              "then":
+                {
+                  "required": ["categoryId"],
+                  "properties":
+                    {
+                      "spaceId": { "type": "null" },
+                      "collectionId": { "type": "null" },
+                      "categoryId": { "$ref": "#/components/schemas/Id" },
+                    },
                 },
             },
           ],
@@ -8092,13 +8236,23 @@ components:
           ],
         "properties":
           {
-            "kind": { "enum": ["space", "collection"], "type": "string" },
+            "kind":
+              {
+                "enum": ["space", "collection", "faq_category"],
+                "type": "string",
+              },
             "label": { "type": "string", "minLength": 1, "maxLength": 200 },
-            "spaceId": { "$ref": "#/components/schemas/Id" },
+            "spaceId":
+              {
+                "anyOf":
+                  [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }],
+              },
             "collectionId": { "$ref": "#/components/schemas/NullableId" },
+            "categoryId": { "$ref": "#/components/schemas/NullableId" },
             "candidates":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
             "archivedSpace": { "type": "boolean" },
+            "archivedCategory": { "type": "boolean" },
           },
       }
     LocaleResolution:
@@ -8186,6 +8340,52 @@ components:
               {
                 "type": "array",
                 "items": { "$ref": "#/components/schemas/LocaleResolution" },
+              },
+            "faq": { "$ref": "#/components/schemas/SiteSourceFaqResolution" },
+          },
+      }
+    SiteSourceFaqResolution:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "rawReferences",
+            "dedupedCandidates",
+            "visible",
+            "fallback",
+            "hidden",
+            "hiddenMissingLocale",
+            "hiddenNoApprovedRevision",
+            "excludedVersionMismatch",
+            "excludedArchivedVariant",
+            "archivedCategories",
+          ],
+        "properties":
+          {
+            "rawReferences":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "dedupedCandidates":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "visible":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "fallback":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "hidden":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "hiddenMissingLocale":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "hiddenNoApprovedRevision":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "excludedVersionMismatch":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "excludedArchivedVariant":
+              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "archivedCategories":
+              {
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "$ref": "#/components/schemas/Id" },
               },
           },
       }
@@ -8807,8 +9007,6 @@ components:
             "indexId",
             "kind",
             "projectId",
-            "spaceId",
-            "documentId",
             "locale",
             "editorialState",
             "title",
@@ -8827,12 +9025,14 @@ components:
             "documentKey":
               {
                 "type": "string",
-                "pattern": "^adm:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$",
+                "description": "Logical projection identity. Documents use adm:<projectId>:<documentId>:<locale>; FAQs use the separate admf:<projectId>:<faqId>:<locale> family so a coincident identifier cannot collide.",
+                "pattern": "^(?:adm|admf):[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$",
               },
             "indexId":
               {
                 "type": "string",
-                "pattern": "^adm-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$",
+                "description": "Engine primary key; the canonical length-prefixed encoding of documentKey (adm-… for documents, admf-… for FAQs).",
+                "pattern": "^(?:adm|admf)-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$",
               },
             "kind":
               {
@@ -8842,6 +9042,14 @@ components:
             "projectId": { "$ref": "#/components/schemas/Id" },
             "spaceId": { "$ref": "#/components/schemas/Id" },
             "documentId": { "$ref": "#/components/schemas/Id" },
+            "faqId": { "$ref": "#/components/schemas/Id" },
+            "faqCategoryIds":
+              {
+                "type": "array",
+                "description": "FAQ-only: active Project category memberships carried by the admin projection.",
+                "items": { "$ref": "#/components/schemas/Id" },
+                "uniqueItems": true,
+              },
             "locale": { "$ref": "#/components/schemas/Locale" },
             "editorialState":
               {
@@ -8866,6 +9074,38 @@ components:
             "ownerUserId": { "$ref": "#/components/schemas/NullableId" },
             "updatedAt": { "type": "string", "format": "date-time" },
           },
+        "allOf":
+          [
+            {
+              "if":
+                {
+                  "properties": { "kind": { "const": "faq" } },
+                  "required": ["kind"],
+                },
+              "then":
+                {
+                  "properties":
+                    { "faqId": { "$ref": "#/components/schemas/Id" } },
+                  "required": ["faqId"],
+                },
+            },
+            {
+              "if":
+                {
+                  "properties": { "kind": { "const": "document" } },
+                  "required": ["kind"],
+                },
+              "then":
+                {
+                  "properties":
+                    {
+                      "spaceId": { "$ref": "#/components/schemas/Id" },
+                      "documentId": { "$ref": "#/components/schemas/Id" },
+                    },
+                  "required": ["spaceId", "documentId"],
+                },
+            },
+          ],
       }
     ProjectSearchFacets:
       {
@@ -8929,7 +9169,6 @@ components:
         "additionalProperties": false,
         "required":
           [
-            "documentId",
             "revision",
             "kind",
             "locale",
@@ -8941,16 +9180,17 @@ components:
             "route",
             "audience",
           ],
-        "description": "One reader search hit of the current active publication. Derived from the closed reader projection document; it carries no siteId/publicationId/engine key and no editorial state. localeFallback=true means the hit is served from a fallback locale and must never be presented as translated.",
+        "description": "One reader search hit of the current active publication. Derived from the closed reader projection document; it carries no siteId/publicationId/engine key and no editorial state. localeFallback=true means the hit is served from a fallback locale and must never be presented as translated. Document hits carry documentId; FAQ hits carry faqId and use the exact manifest route.",
         "properties":
           {
             "documentId": { "$ref": "#/components/schemas/Id" },
+            "faqId": { "$ref": "#/components/schemas/Id" },
             "revision": { "$ref": "#/components/schemas/RevisionNumber" },
             "kind":
               {
                 "type": "string",
-                "enum": ["document"],
-                "description": "Documents only until FAQ (Phase 5) and API (Phase 6) join the reader projection additively.",
+                "enum": ["document", "faq"],
+                "description": "Documents and FAQs are the reader projection types delivered through Phase 5; API definitions remain Phase 6.",
               },
             "locale": { "$ref": "#/components/schemas/Locale" },
             "actualLocale": { "$ref": "#/components/schemas/Locale" },
@@ -8962,13 +9202,42 @@ components:
             "route": { "$ref": "#/components/schemas/NavigationRoute" },
             "audience": { "$ref": "#/components/schemas/Audience" },
           },
+        "allOf":
+          [
+            {
+              "if":
+                {
+                  "properties": { "kind": { "const": "faq" } },
+                  "required": ["kind"],
+                },
+              "then":
+                {
+                  "properties":
+                    { "faqId": { "$ref": "#/components/schemas/Id" } },
+                  "required": ["faqId"],
+                },
+            },
+            {
+              "if":
+                {
+                  "properties": { "kind": { "const": "document" } },
+                  "required": ["kind"],
+                },
+              "then":
+                {
+                  "properties":
+                    { "documentId": { "$ref": "#/components/schemas/Id" } },
+                  "required": ["documentId"],
+                },
+            },
+          ],
       }
     SiteSearchFacets:
       {
         "type": "object",
         "additionalProperties": false,
         "required": ["kinds", "locales"],
-        "description": "Facet counts over the exact queried publication family. kinds carries document only in V1; locales carries the target locales present in the family.",
+        "description": "Facet counts over the exact queried publication family. kinds carries document and faq (api definitions remain Phase 6); locales carries the target locales present in the family; faqCategories carries opaque cat- filter keys derived from the Publication-selected FAQ categories inside the same frozen payloads.",
         "properties":
           {
             "kinds":
@@ -8977,6 +9246,11 @@ components:
                 "additionalProperties": { "type": "integer", "minimum": 0 },
               },
             "locales":
+              {
+                "type": "object",
+                "additionalProperties": { "type": "integer", "minimum": 0 },
+              },
+            "faqCategories":
               {
                 "type": "object",
                 "additionalProperties": { "type": "integer", "minimum": 0 },

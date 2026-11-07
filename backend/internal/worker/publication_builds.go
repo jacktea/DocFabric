@@ -22,6 +22,7 @@ const CoreChangeEventType = "core.change.v1"
 const buildConsumer = "publication-builder-v1"
 
 var resourcePath = regexp.MustCompile(`^assets/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/v[1-9][0-9]*\.[a-z0-9]+$`)
+var faqResourcePath = regexp.MustCompile(`^faqs/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/r[1-9][0-9]*-[A-Za-z0-9-]+\.json$`)
 var resourceHash = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
 type buildManifest struct {
@@ -42,7 +43,17 @@ type buildManifest struct {
 		} `json:"resource"`
 	} `json:"assets"`
 	APIs []json.RawMessage `json:"apis"`
-	FAQs []json.RawMessage `json:"faqs"`
+	FAQs []struct {
+		FaqID  string `json:"faqId"`
+		Locale struct {
+			Target string `json:"target"`
+		} `json:"locale"`
+		Payload struct {
+			Path      string `json:"path"`
+			SHA       string `json:"sha256"`
+			MediaType string `json:"mediaType"`
+		} `json:"payload"`
+	} `json:"faqs"`
 }
 
 type buildCommand struct {
@@ -174,7 +185,7 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			return err
 		}
 		var m buildManifest
-		if json.Unmarshal(manifest, &m) != nil || m.Schema != "publication" || m.Version != 1 || m.PublicationID != publication || m.Site.SiteID != site || m.Site.ProjectID != project || m.Assets == nil || len(m.APIs) != 0 || len(m.FAQs) != 0 {
+		if json.Unmarshal(manifest, &m) != nil || m.Schema != "publication" || m.Version != 1 || m.PublicationID != publication || m.Site.SiteID != site || m.Site.ProjectID != project || m.Assets == nil || len(m.APIs) != 0 {
 			return finish("SNAPSHOT_INVALID", "", "", 0)
 		}
 		if err = stage("validating"); err != nil {
@@ -214,6 +225,31 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			}
 			files[r.Path] = body
 			total += len(body)
+		}
+		for _, f := range m.FAQs {
+			r := f.Payload
+			if !faqResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "application/json" || f.FaqID == "" || f.Locale.Target == "" {
+				return finish("SNAPSHOT_INVALID", "", "", 0)
+			}
+			var sha, media string
+			var size int64
+			var content []byte
+			err = conn.QueryRow(ctx, `SELECT sha256,media_type,byte_size,content FROM publication_faq_payloads
+ WHERE publication_id=$1 AND faq_id=$2 AND locale=$3 AND path=$4`, publication, f.FaqID, f.Locale.Target, r.Path).Scan(&sha, &media, &size, &content)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+			}
+			if err != nil {
+				return err
+			}
+			if sha != r.SHA || media != r.MediaType || size < 1 || size > 8<<20 || int64(len(content)) != size || total+len(content) > 128<<20 || files[r.Path] != nil {
+				return finish("RESOURCE_INTEGRITY", "", "", 0)
+			}
+			if buildDigest(content) != r.SHA {
+				return finish("RESOURCE_INTEGRITY", "", "", 0)
+			}
+			files[r.Path] = content
+			total += len(content)
 		}
 		if err = stage("building"); err != nil {
 			return err

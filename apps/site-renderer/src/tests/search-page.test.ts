@@ -8,6 +8,8 @@ import {
   pageCount,
   localeFilterRows,
   kindFilterRows,
+  totalKindCount,
+  faqCategoryRows,
   searchApiUrl,
   READER_SEARCH_PAGE_SIZE,
 } from "../lib/search.ts";
@@ -42,16 +44,44 @@ test("search URL state round-trips and stays shareable", () => {
     `/search?q=SSO&locale=en&offset=${2 * READER_SEARCH_PAGE_SIZE}`,
   );
   assert.equal(buildSearchUrl("", null, 0), "/search");
+  assert.equal(
+    buildSearchUrl("SSO", "zh-CN", 0, "faq", "cat-0123456789ab"),
+    "/search?q=SSO&locale=zh-CN&kind=faq&category=cat-0123456789ab",
+  );
 
   const parsed = parseSearchUrl("?q=SSO&locale=en&offset=10");
-  assert.deepEqual(parsed, { query: "SSO", locale: "en", offset: 10 });
-  // Hand-edited junk falls back to defaults instead of erroring.
-  assert.deepEqual(parseSearchUrl("?q=%20%20&locale=not a locale&offset=-3"), {
-    query: "",
-    locale: null,
-    offset: 0,
+  assert.deepEqual(parsed, {
+    query: "SSO",
+    locale: "en",
+    kind: null,
+    category: null,
+    offset: 10,
   });
+  // Hand-edited junk falls back to defaults instead of erroring; an internal
+  // category id can never become a reader filter.
+  assert.deepEqual(
+    parseSearchUrl(
+      "?q=%20%20&locale=not a locale&kind=api_contract&category=fcat-internal&offset=-3",
+    ),
+    {
+      query: "",
+      locale: null,
+      kind: null,
+      category: null,
+      offset: 0,
+    },
+  );
   assert.equal(parseSearchUrl("?q=文档").query, "文档");
+  assert.deepEqual(
+    parseSearchUrl("?q=SSO&kind=faq&category=cat-fedcba987654"),
+    {
+      query: "SSO",
+      locale: null,
+      kind: "faq",
+      category: "cat-fedcba987654",
+      offset: 0,
+    },
+  );
 });
 
 test("pagination window and page count never invent results", () => {
@@ -82,15 +112,57 @@ test("locale filter rows come from the exact family facets", () => {
   );
 });
 
-test("kind rows keep the honest later-phase entries disabled", () => {
-  const rows = kindFilterRows({ kinds: { document: 6 }, locales: {} });
+test("kind rows expose documents and FAQs, keeping API as an honest gap", () => {
+  const rows = kindFilterRows({
+    kinds: { document: 6, faq: 3 },
+    locales: {},
+  });
   assert.deepEqual(
     rows.map((r) => [r.kind, r.enabled, r.count]),
     [
       ["document", true, 6],
-      ["faq", false, null],
+      ["faq", true, 3],
       ["api_contract", false, null],
     ],
+  );
+  assert.equal(
+    totalKindCount({ kinds: { document: 6, faq: 3 }, locales: {} }),
+    9,
+  );
+  assert.equal(
+    totalKindCount({ kinds: { document: 0, faq: 0 }, locales: {} }),
+    0,
+  );
+});
+
+test("FAQ category rows use only opaque keys and the frozen payload names", () => {
+  const rows = faqCategoryRows(
+    {
+      kinds: { faq: 4 },
+      locales: { "zh-CN": 4 },
+      faqCategories: { "cat-0123456789ab": 3, "cat-fedcba987654": 1 },
+    },
+    {
+      "cat-0123456789ab": "入门指南",
+      "cat-fedcba987654": "账单",
+    },
+    "cat-fedcba987654",
+  );
+  assert.deepEqual(
+    rows.map((r) => [r.key, r.name, r.count, r.active]),
+    [
+      ["cat-0123456789ab", "入门指南", 3, false],
+      ["cat-fedcba987654", "账单", 1, true],
+    ],
+  );
+  // An internal id is never a valid facet key.
+  assert.deepEqual(
+    faqCategoryRows(
+      { kinds: {}, locales: {}, faqCategories: { "fcat-1": 1 } },
+      {},
+      null,
+    ),
+    [],
   );
 });
 
@@ -106,4 +178,16 @@ test("the gateway URL targets the anonymous Core operation, never the engine", (
     "http://127.0.0.1:8080/api/v1/public/sites/site-1/search?q=SSO&offset=0&limit=10",
   );
   assert.ok(!url.includes("7700"), "browser never reaches the engine");
+  const faqUrl = searchApiUrl(
+    { siteId: "site-1", coreBaseUrl: "http://127.0.0.1:8080/" },
+    "SSO",
+    "zh-CN",
+    0,
+    "faq",
+    "cat-0123456789ab",
+  );
+  assert.equal(
+    faqUrl,
+    "http://127.0.0.1:8080/api/v1/public/sites/site-1/search?q=SSO&locale=zh-CN&kind=faq&category=cat-0123456789ab&offset=0&limit=10",
+  );
 });

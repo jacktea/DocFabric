@@ -52,10 +52,16 @@ func IndexKeyFormat(projectID, documentID, locale string) string {
 // the index primary key is indexId while truth keys are logical.
 func IndexKeyFromLogical(documentKey string) (string, bool) {
 	parts := strings.Split(documentKey, ":")
-	if len(parts) != 4 || parts[0] != "adm" {
+	if len(parts) != 4 {
 		return "", false
 	}
-	return IndexKeyFormat(parts[1], parts[2], parts[3]), true
+	switch parts[0] {
+	case "adm":
+		return IndexKeyFormat(parts[1], parts[2], parts[3]), true
+	case "admf":
+		return AdminFaqIndexKeyFormat(parts[1], parts[2], parts[3]), true
+	}
+	return "", false
 }
 
 // FormatTime renders the contract timestamp shape: microseconds, UTC, Z.

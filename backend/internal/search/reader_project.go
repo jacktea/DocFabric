@@ -123,7 +123,7 @@ func LoadServingPublication(ctx context.Context, q Queryer, siteID string) (*Rea
 // its whole Site family removed. Index failure leaves the previous family
 // intact for Outbox retry, and no query can see a mixed family because P4-T005
 // binds the DB head at query time.
-func ApplyServingPublication(ctx context.Context, engine *Meili, siteID string, serving *ReaderServing) (int, error) {
+func ApplyServingPublication(ctx context.Context, q Queryer, engine *Meili, siteID string, serving *ReaderServing) (int, error) {
 	if serving == nil {
 		return 0, engine.DeleteReaderSiteFamily(ctx, siteID)
 	}
@@ -131,13 +131,20 @@ func ApplyServingPublication(ctx context.Context, engine *Meili, siteID string, 
 	if err != nil {
 		return 0, err
 	}
-	if err := engine.AddReaderDocuments(ctx, documents); err != nil {
+	// P5-T005: FAQ documents join the same atomic family write. The payloads
+	// come from the immutable snapshot resource table, never from Core
+	// editorial rows, and every digest is verified before projection.
+	faqs, err := BuildReaderFaqsForServing(ctx, q, siteID, serving.PublicationID, serving.Manifest)
+	if err != nil {
+		return 0, err
+	}
+	if err := engine.AddReaderFamily(ctx, documents, faqs); err != nil {
 		return 0, err
 	}
 	if err := engine.DeleteReaderOtherPublications(ctx, siteID, serving.PublicationID); err != nil {
 		return 0, err
 	}
-	return len(documents), nil
+	return len(documents) + len(faqs), nil
 }
 
 // ReconcileSite is the rebuild path for one Site. It writes the current
@@ -174,13 +181,21 @@ func ReconcileSite(ctx context.Context, q Queryer, engine *Meili, siteID string)
 	if err != nil {
 		return "", nil, nil, err
 	}
-	if err = engine.AddReaderDocuments(ctx, documents); err != nil {
+	faqs, err := BuildReaderFaqsForServing(ctx, q, siteID, serving.PublicationID, serving.Manifest)
+	if err != nil {
 		return "", nil, nil, err
 	}
-	truth := make(map[string]bool, len(documents))
+	if err = engine.AddReaderFamily(ctx, documents, faqs); err != nil {
+		return "", nil, nil, err
+	}
+	truth := make(map[string]bool, len(documents)+len(faqs))
 	for _, document := range documents {
 		truth[document.DocumentKey] = true
 		written = append(written, document.DocumentKey)
+	}
+	for _, faq := range faqs {
+		truth[faq.DocumentKey] = true
+		written = append(written, faq.DocumentKey)
 	}
 	stale := make([]string, 0)
 	for key := range indexed {

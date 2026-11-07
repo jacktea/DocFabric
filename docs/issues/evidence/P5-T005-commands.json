@@ -1,0 +1,138 @@
+[
+  {
+    "command": "pnpm toolchain:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T16:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T005/001-toolchain-check.log",
+    "result": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TypeScript 5.9.3"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T17:10:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T005/002-codegen-check.log",
+    "result": "0.35.0, 109 operations, Go interface / TS paths / manifest reproducible"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T17:05:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T005/003-db-smoke.log",
+    "result": "31 ordered versions / 85 tables / replay / drift rejection / transactional DDL rollback"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T17:05:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T005/004-db-constraints.log",
+    "result": "fresh + upgrade probes pass; FAQ/migration/search-metric invariants unchanged"
+  },
+  {
+    "command": "pnpm server:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T17:06:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T005/005-server-smoke.log",
+    "result": "health/readiness, startup diagnostics, graceful SIGTERM, zero leaked connections"
+  },
+  {
+    "command": "pnpm worker:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T17:06:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T005/006-worker-smoke.log",
+    "result": "claim/success/failure/retry/dead-letter, concurrent claim boundary, graceful shutdown"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm core:integration（首轮/多轮）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T16:55:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T005/007-core-integration-attempt2-fail.log … 007-core-integration-attempt9-fail.log（8 份失败日志保留）",
+    "result": "真实缺陷与逐个处置：nil 引擎 panic（FAQ 事件改为 admin trigger）→ searchProject categoryId 解析缺失 → faq_working_copy 操作族不足 → 断言读取高亮片段 → 配额；全部修复后终轮 exit 0，未放宽任何断言。"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm core:integration（终轮）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T16:56:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T005/007-core-integration.log",
+    "result": "2242 真实 HTTP 响应（2122 predecessor + 120 joint）/ 109 操作全覆盖 / 971 事件 / 38 kinds / 49 ops / 88 manifest / 110 publishing-joint / 66 search-joint；TestFaqPublicationIntegration PASS（admin WorkingCopy 命中、跨 Project 不泄漏、reader exact head、激活/回滚/停用、分类归档）"
+  },
+  {
+    "command": "node scripts/faq-publication-core.mjs（多轮）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T16:57:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T005/008-faq-publication-core.log",
+    "result": "实现期失败全部保留并重写同日志：收敛轮询只接受 404 实际 503；FAQ index 表单多 hidden input；默认 Locale 双命中；strict locator。修复后终轮 exit 0。"
+  },
+  {
+    "command": "node scripts/faq-publication-core.mjs（终轮）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T16:57:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/P5-T005-core-report.json；docs/issues/evidence/logs/P5-T005/008-faq-publication-core.log",
+    "result": "22 PASS / 29 次契约校验交换 / 8 截图 / 0 页面异常；真实 Meili admin/reader 投影、WorkingCopy 隔离、分类 facet、<mark>、503 自愈、Astro 导出与浏览器搜索"
+  },
+  {
+    "command": "node scripts/faq-search-browser.mjs（多轮）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T17:00:00+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-T005/009-faq-search-browser.log",
+    "result": "首轮 React #31（fixture nullable 对象）→ 修正为 null/数字；其余 strict locator 修复。终轮 exit 0。"
+  },
+  {
+    "command": "node scripts/faq-search-browser.mjs（终轮）",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T17:00:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/P5-T005-admin-search-report.json；docs/issues/evidence/logs/P5-T005/009-faq-search-browser.log",
+    "result": "5 PASS / 2 截图 / 0 页面异常；fixture 管理列表服务端检索接线、Enter/Escape、命中行打开编辑器、768px"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T17:08:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T005/010-lint.log",
+    "result": "prettier + checkJs + gofmt + go vet 全绿（含新 Schema/脚本/UI）"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T17:09:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T005/011-test.log",
+    "result": "Node 81 / admin 369 / site 33 / kdoc-renderer 17 / kdoc-tiptap 105 / Go 全包"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T17:09:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T005/012-validate-contracts.log",
+    "result": "OpenAPI 0.35.0 / 109 操作 / 348 cases / invalid 105；投影矩阵 29（15 admin / 14 reader）；FAQ payload example PASS；codegen check reproducible"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T17:09:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T005/013-build.log",
+    "result": "TS 全 workspace 构建 + Go build 成功"
+  },
+  {
+    "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH go test ./...",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+    "finishedAt": "2026-11-07T17:10:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-T005/014-go-test.log",
+    "result": "全部 Go 包通过（共享 29 条投影矩阵与 FAQ builder/validator 单测）"
+  }
+]

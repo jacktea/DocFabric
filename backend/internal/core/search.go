@@ -45,7 +45,27 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		return invalid("/kind"), nil
 	}
 
+	// P5-T005: categoryId is a FAQ-only filter. An explicit Document/API/Snippet
+	// kind can never be combined with it; an omitted kind restricts the answered
+	// results to FAQs.
+	if r.Params.CategoryId != nil {
+		if !idPattern.MatchString(string(*r.Params.CategoryId)) {
+			return invalid("/categoryId"), nil
+		}
+		if r.Params.Kind != nil && string(*r.Params.Kind) != "faq" {
+			return invalid("/categoryId"), nil
+		}
+		if r.Params.SpaceId != nil && r.Params.Kind == nil {
+			return invalid("/categoryId"), nil
+		}
+	}
+
 	if r.Params.SpaceId != nil && !idPattern.MatchString(*r.Params.SpaceId) {
+		return invalid("/spaceId"), nil
+	}
+	// P5-T005: a Project FAQ has no Space, so an explicit FAQ kind can never be
+	// narrowed by a Space filter.
+	if r.Params.Kind != nil && string(*r.Params.Kind) == "faq" && r.Params.SpaceId != nil {
 		return invalid("/spaceId"), nil
 	}
 
@@ -111,13 +131,47 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		return problem("NOT_FOUND"), nil
 	}
 
-	// 4. Real-time permission trimming (ADR-030)
 	var allowedSpaces []string
 	var targetSingleSpace string
 	if r.Params.SpaceId != nil {
 		targetSingleSpace = *r.Params.SpaceId
 	}
 
+	// A viewer with no accessible Space can still see Project FAQs, so an
+	// empty document scope is only a provable empty answer when the Project
+	// has no FAQ identity at all (or the caller explicitly asked for a
+	// non-FAQ kind). This is a real authorized zero-result search and enters
+	// the frozen rule-10 denominator (ADR-031).
+	emptyAuthorizedSearch := func() (*projectResponse, error) {
+		a.recordSearchMetric(ctx, search.SearchMetric{
+			Surface:              search.MetricSurfaceAdmin,
+			ProjectID:            r.ProjectId,
+			QueryText:            qStr,
+			LocaleFilter:         optionalMetricFilter(r.Params.Locale),
+			KindFilter:           optionalMetricFilter(r.Params.Kind),
+			EditorialStateFilter: optionalMetricFilter(r.Params.EditorialState),
+			SpaceFilter:          targetSingleSpace,
+			ProductVersionFilter: optionalMetricFilter(r.Params.ProductVersionId),
+			ResultTotal:          0,
+		})
+		return &projectResponse{
+			status: 200,
+			body: coreapi.ProjectSearchResult{
+				Items:  []coreapi.ProjectSearchHit{},
+				Total:  0,
+				Offset: offset,
+				Limit:  limit,
+				Facets: coreapi.ProjectSearchFacets{
+					Kinds:           map[string]int{"api_contract": 0, "document": 0, "faq": 0, "snippet": 0},
+					EditorialStates: map[string]int{"draft": 0, "in_review": 0, "approved": 0, "archived": 0},
+					Locales:         map[string]int{},
+					Spaces:          map[string]int{},
+				},
+			},
+		}, nil
+	}
+
+	// 4. Real-time permission trimming (ADR-030)
 	if userRole == "administrator" {
 		if targetSingleSpace != "" {
 			var exists bool
@@ -160,36 +214,21 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 			}
 			allowedSpaces = []string{targetSingleSpace}
 		} else if len(allowedSpaces) == 0 {
-			// Caller has no accessible space in this project -> zero results immediately
-			// This is an authorized search answered with an empty scope: it
-			// is a real zero-result search and enters the frozen rule-10
-			// denominator (ADR-031).
-			a.recordSearchMetric(ctx, search.SearchMetric{
-				Surface:              search.MetricSurfaceAdmin,
-				ProjectID:            r.ProjectId,
-				QueryText:            qStr,
-				LocaleFilter:         optionalMetricFilter(r.Params.Locale),
-				KindFilter:           optionalMetricFilter(r.Params.Kind),
-				EditorialStateFilter: optionalMetricFilter(r.Params.EditorialState),
-				SpaceFilter:          targetSingleSpace,
-				ProductVersionFilter: optionalMetricFilter(r.Params.ProductVersionId),
-				ResultTotal:          0,
-			})
-			return &projectResponse{
-				status: 200,
-				body: coreapi.ProjectSearchResult{
-					Items:  []coreapi.ProjectSearchHit{},
-					Total:  0,
-					Offset: offset,
-					Limit:  limit,
-					Facets: coreapi.ProjectSearchFacets{
-						Kinds:           map[string]int{"api_contract": 0, "document": 0, "faq": 0, "snippet": 0},
-						EditorialStates: map[string]int{"draft": 0, "in_review": 0, "approved": 0, "archived": 0},
-						Locales:         map[string]int{},
-						Spaces:          map[string]int{},
-					},
-				},
-			}, nil
+			// An explicit non-FAQ kind is provably empty (no visible Documents
+			// and no delivered API/Snippet content). The all-types and FAQ
+			// paths are only provably empty when the Project has no FAQ at all;
+			// otherwise the engine must answer, and a nil/unavailable engine is
+			// the honest 503 rather than a silent empty result.
+			if r.Params.Kind != nil && string(*r.Params.Kind) != "faq" {
+				return emptyAuthorizedSearch()
+			}
+			var hasFaq bool
+			if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM faqs WHERE project_id=$1)`, r.ProjectId).Scan(&hasFaq); err != nil {
+				return nil, err
+			}
+			if !hasFaq {
+				return emptyAuthorizedSearch()
+			}
 		}
 	}
 
@@ -220,41 +259,79 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		return problem("SEARCH_UNAVAILABLE"), nil
 	}
 
-	// 6. Build Meilisearch filter clauses
-	filterClauses := []string{
-		fmt.Sprintf("projectId = %q", r.ProjectId),
+	// 6. Build Meilisearch filter clauses. Documents and FAQs live in one
+	// isolated admin index but obey different visibility rules: a Document is
+	// scoped by its Space and custom Document exception, while a Project FAQ is
+	// visible to every current Project member and has no Space. The clauses are
+	// therefore combined explicitly instead of relying on one shared space
+	// filter that would silently drop every FAQ.
+	baseClause := fmt.Sprintf("projectId = %q", r.ProjectId)
+	sharedClauses := []string{baseClause}
+	if r.Params.Locale != nil {
+		sharedClauses = append(sharedClauses, fmt.Sprintf("locale = %q", string(*r.Params.Locale)))
+	}
+	if r.Params.EditorialState != nil {
+		sharedClauses = append(sharedClauses, fmt.Sprintf("editorialState = %q", string(*r.Params.EditorialState)))
+	}
+	if r.Params.ProductVersionId != nil {
+		sharedClauses = append(sharedClauses, fmt.Sprintf("applicableProductVersionIds = %q", string(*r.Params.ProductVersionId)))
 	}
 
+	faqClause := "kind = \"faq\""
+	if r.Params.CategoryId != nil {
+		faqClause += fmt.Sprintf(" AND faqCategoryIds = %q", string(*r.Params.CategoryId))
+	}
+
+	documentClause := "kind = \"document\""
+	visibleDocuments := userRole == "administrator" || len(allowedSpaces) > 0
 	if targetSingleSpace != "" {
-		filterClauses = append(filterClauses, fmt.Sprintf("spaceId = %q", targetSingleSpace))
-	} else if len(allowedSpaces) > 0 && userRole != "administrator" {
+		documentClause += fmt.Sprintf(" AND spaceId = %q", targetSingleSpace)
+	} else if userRole != "administrator" && len(allowedSpaces) > 0 {
 		escaped := make([]string, len(allowedSpaces))
 		for i, id := range allowedSpaces {
 			escaped[i] = fmt.Sprintf("%q", id)
 		}
-		filterClauses = append(filterClauses, fmt.Sprintf("spaceId IN [%s]", strings.Join(escaped, ", ")))
+		documentClause += fmt.Sprintf(" AND spaceId IN [%s]", strings.Join(escaped, ", "))
 	}
-
 	if len(forbiddenDocIDs) > 0 {
 		escaped := make([]string, len(forbiddenDocIDs))
 		for i, id := range forbiddenDocIDs {
 			escaped[i] = fmt.Sprintf("%q", id)
 		}
-		filterClauses = append(filterClauses, fmt.Sprintf("documentId NOT IN [%s]", strings.Join(escaped, ", ")))
+		documentClause += fmt.Sprintf(" AND documentId NOT IN [%s]", strings.Join(escaped, ", "))
 	}
 
-	if r.Params.Kind != nil {
-		filterClauses = append(filterClauses, fmt.Sprintf("kind = %q", string(*r.Params.Kind)))
+	var scopeClause string
+	switch {
+	case r.Params.Kind != nil && string(*r.Params.Kind) == "faq":
+		scopeClause = faqClause
+	case r.Params.Kind != nil && string(*r.Params.Kind) == "document":
+		if visibleDocuments {
+			scopeClause = documentClause
+		}
+	case r.Params.Kind != nil:
+		// api_contract/snippet are contract-visible kinds with no delivered
+		// content yet; they answer zero without inventing a projection.
+		scopeClause = fmt.Sprintf("kind = %q", string(*r.Params.Kind))
+	case r.Params.SpaceId != nil || r.Params.CategoryId != nil:
+		// A Space or FAQ category filter is a single-type scope.
+		if r.Params.CategoryId != nil {
+			scopeClause = faqClause
+		} else {
+			scopeClause = documentClause
+		}
+	default:
+		parts := []string{faqClause}
+		if visibleDocuments {
+			parts = append(parts, documentClause)
+		}
+		scopeClause = "(" + strings.Join(parts, ") OR (") + ")"
 	}
-	if r.Params.Locale != nil {
-		filterClauses = append(filterClauses, fmt.Sprintf("locale = %q", string(*r.Params.Locale)))
-	}
-	if r.Params.EditorialState != nil {
-		filterClauses = append(filterClauses, fmt.Sprintf("editorialState = %q", string(*r.Params.EditorialState)))
-	}
-	if r.Params.ProductVersionId != nil {
-		filterClauses = append(filterClauses, fmt.Sprintf("applicableProductVersionIds = %q", string(*r.Params.ProductVersionId)))
-	}
+	// The scope carries OR branches. Meilisearch binds AND tighter than OR, so
+	// the whole scope must be one parenthesized clause: otherwise the project
+	// scope would apply to the FAQ branch only and a Document branch could
+	// match documents of another Project.
+	filterClauses := append(sharedClauses, "("+scopeClause+")")
 
 	// 7. Query Meilisearch
 	queryParams := search.SearchQueryParams{
@@ -328,13 +405,36 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 			appVersions[i] = coreapi.Id(v)
 		}
 
+		var spaceID, documentID, faqID *coreapi.Id
+		if hit.SpaceID != "" {
+			id := coreapi.Id(hit.SpaceID)
+			spaceID = &id
+		}
+		if hit.DocumentID != "" {
+			id := coreapi.Id(hit.DocumentID)
+			documentID = &id
+		}
+		var faqCategoryIDs *[]coreapi.Id
+		if hit.Kind == "faq" {
+			if hit.FaqID != "" {
+				id := coreapi.Id(hit.FaqID)
+				faqID = &id
+			}
+			ids := make([]coreapi.Id, len(hit.FaqCategoryIDs))
+			for i, category := range hit.FaqCategoryIDs {
+				ids[i] = coreapi.Id(category)
+			}
+			faqCategoryIDs = &ids
+		}
 		item := coreapi.ProjectSearchHit{
 			IndexId:                     hit.IndexID,
 			DocumentKey:                 hit.DocumentKey,
 			Kind:                        coreapi.ProjectSearchHitKind(hit.Kind),
 			ProjectId:                   coreapi.Id(hit.ProjectID),
-			SpaceId:                     coreapi.Id(hit.SpaceID),
-			DocumentId:                  coreapi.Id(hit.DocumentID),
+			SpaceId:                     spaceID,
+			DocumentId:                  documentID,
+			FaqId:                       faqID,
+			FaqCategoryIds:              faqCategoryIDs,
 			Locale:                      coreapi.Locale(hit.Locale),
 			EditorialState:              coreapi.ProjectSearchHitEditorialState(hit.EditorialState),
 			WorkingCopyVersion:          hit.WorkingCopyVersion,

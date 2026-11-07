@@ -72,6 +72,11 @@ func validateAdminIssues(input any) []Issue {
 			Message: fmt.Sprintf("document declares projection '%s' but is validated as 'admin'", declared),
 		}}
 	}
+	// P5-T005: kind discriminates the two closed admin document types inside
+	// the same index. A FAQ document uses its own key family and fields.
+	if kind, ok := object["kind"].(string); ok && kind == "faq" {
+		return validateAdminFaqIssues(object)
+	}
 	var issues []Issue
 	add := func(path, message string) {
 		issues = append(issues, Issue{Path: path, Code: "schema", Message: message})

@@ -1,0 +1,51 @@
+// P5-T004: real validator for the closed Publication FAQ payload V1 envelope.
+// The Publication manifest schema is frozen; each manifest faqs[] payload
+// points at immutable bytes shaped by this schema. Ajv compiles the formal
+// schema with the existing KDoc V1 schema, so an answer can never smuggle a
+// private document dialect or unknown fields.
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { Ajv2020 } from "ajv/dist/2020.js";
+
+export const schemaPath = new URL(
+  "../packages/publication-schema/faq-payload.schema.json",
+  import.meta.url,
+);
+export const examplePath = new URL(
+  "../packages/publication-schema/examples/faq-payload.json",
+  import.meta.url,
+);
+const kdocPath = new URL(
+  "../packages/kdoc-schema/schema.json",
+  import.meta.url,
+);
+
+/** @param {any} [schema] @param {any} [kdoc] */
+export function compileFaqPayload(
+  schema = JSON.parse(readFileSync(schemaPath, "utf8")),
+  kdoc = JSON.parse(readFileSync(kdocPath, "utf8")),
+) {
+  const ajv = new Ajv2020({
+    strict: true,
+    allErrors: true,
+    ownProperties: true,
+  });
+  ajv.addSchema(kdoc, /** @type {string} */ (kdoc.$id));
+  return ajv.compile(schema);
+}
+
+export function loadFaqPayloadExample() {
+  return JSON.parse(readFileSync(examplePath, "utf8"));
+}
+
+if (fileURLToPath(import.meta.url) === process.argv[1]) {
+  const validate = compileFaqPayload();
+  const example = loadFaqPayloadExample();
+  if (!validate(example)) {
+    console.error(JSON.stringify(validate.errors, null, 2));
+    process.exit(1);
+  }
+  console.log(
+    "PASS: FAQ payload example validates against the closed V1 envelope and KDoc V1.",
+  );
+}

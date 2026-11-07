@@ -104,6 +104,12 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 				SHA  string `json:"sha256"`
 			} `json:"resource"`
 		} `json:"assets"`
+		Faqs []struct {
+			Payload struct {
+				Path string `json:"path"`
+				SHA  string `json:"sha256"`
+			} `json:"payload"`
+		} `json:"faqs"`
 	}
 	// Restricted runtime authorization does not exist until Phase 7, so a
 	// restricted-mode publication is exactly as invisible as an unknown one.
@@ -148,12 +154,18 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 		}
 		files[f.Name] = b
 	}
-	if !jsonEqual(files["manifest.json"], manifest) || !jsonEqual(files["effective-theme.json"], theme) || len(files) != len(m.Assets)+2 {
+	if !jsonEqual(files["manifest.json"], manifest) || !jsonEqual(files["effective-theme.json"], theme) || len(files) != len(m.Assets)+len(m.Faqs)+2 {
 		return nil, publicStorageProblem()
 	}
 	for _, pin := range m.Assets {
 		b, ok := files[pin.Resource.Path]
 		if !ok || digest(string(b)) != pin.Resource.SHA {
+			return nil, publicStorageProblem()
+		}
+	}
+	for _, pin := range m.Faqs {
+		b, ok := files[pin.Payload.Path]
+		if !ok || digest(string(b)) != pin.Payload.SHA {
 			return nil, publicStorageProblem()
 		}
 	}
@@ -213,6 +225,11 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 	if head == nil {
 		return coreapi.GetPublicSitePublicationResource404ApplicationProblemPlusJSONResponse{NotFoundApplicationProblemPlusJSONResponse: coreapi.NotFoundApplicationProblemPlusJSONResponse{Body: *publicNotFoundProblem(), Headers: coreapi.NotFoundResponseHeaders{CacheControl: "no-store"}}}, nil
 	}
+	type resourcePin struct {
+		Path      string
+		SHA       string
+		MediaType string
+	}
 	var pins struct {
 		Assets []struct {
 			Resource struct {
@@ -221,25 +238,39 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 				MediaType string `json:"mediaType"`
 			} `json:"resource"`
 		} `json:"assets"`
+		Faqs []struct {
+			Payload struct {
+				Path      string `json:"path"`
+				SHA       string `json:"sha256"`
+				MediaType string `json:"mediaType"`
+			} `json:"payload"`
+		} `json:"faqs"`
 	}
 	if json.Unmarshal(head.manifest, &pins) != nil {
 		return nil, errors.New("publication manifest is not a JSON object")
 	}
+	published := []resourcePin{}
 	for _, pin := range pins.Assets {
-		if pin.Resource.Path != r.Params.Path {
+		published = append(published, resourcePin{pin.Resource.Path, pin.Resource.SHA, pin.Resource.MediaType})
+	}
+	for _, pin := range pins.Faqs {
+		published = append(published, resourcePin{pin.Payload.Path, pin.Payload.SHA, pin.Payload.MediaType})
+	}
+	for _, pin := range published {
+		if pin.Path != r.Params.Path {
 			continue
 		}
-		body := head.files[pin.Resource.Path]
+		body := head.files[pin.Path]
 		return coreapi.GetPublicSitePublicationResource200JSONResponse{
 			Headers: coreapi.GetPublicSitePublicationResource200ResponseHeaders{CacheControl: "no-store"},
 			Body: coreapi.PublicationResourceContent{
 				SiteId:        head.site,
 				PublicationId: head.publication,
 				BuildId:       head.build,
-				Path:          pin.Resource.Path,
-				MediaType:     pin.Resource.MediaType,
+				Path:          pin.Path,
+				MediaType:     pin.MediaType,
 				ByteSize:      len(body),
-				Sha256:        pin.Resource.SHA,
+				Sha256:        pin.SHA,
 				Content:       base64.StdEncoding.EncodeToString(body),
 			},
 		}, nil

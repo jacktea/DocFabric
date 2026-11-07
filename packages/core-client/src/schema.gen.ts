@@ -937,7 +937,7 @@ export interface paths {
     };
     /**
      * Search project content in admin workspace (P4-T003)
-     * @description Project-scoped administrative search covering all editorial states with query-time Core permission trimming.
+     * @description Project-scoped administrative search covering all editorial states with query-time Core permission trimming. kind=faq searches Project FAQs including unsubmitted WorkingCopy text; FAQs are visible to every current Project member and carry no Space or Audience authorization. categoryId narrows FAQs only.
      */
     get: operations["searchProject"];
     put?: never;
@@ -1312,7 +1312,7 @@ export interface paths {
     };
     /**
      * Anonymous reader search of the current active publication (P4-T005)
-     * @description No bearer token. The exact serving gate is re-read from the database on every request (sites.serving_state='serving', non-null current_publication_id, an activation head whose succeeded build belongs to that Publication, and a Publication of the same Site) and the search-engine query is pinned to siteId AND that current publicationId, so a stale index family is never authorized and never served (ADR-030: permission and visibility are resolved at query time). Public access mode only; unknown Site, deactivated Site, absent head and restricted mode share the same 404 body as the public reader reads without existence disclosure. A search-engine failure or a half-set gate is an honest 503 SEARCH_UNAVAILABLE. Denial paths carry no titles, snippets, highlights, facets or counts. kind is document-only until FAQ (Phase 5) and API (Phase 6) join the reader projection additively; localeFallback marks content served from a fallback locale and must never be presented as translated.
+     * @description No bearer token. FAQ hits are document-type projection hits of the same exact Publication (P5-T005). The exact serving gate is re-read from the database on every request (sites.serving_state='serving', non-null current_publication_id, an activation head whose succeeded build belongs to that Publication, and a Publication of the same Site) and the search-engine query is pinned to siteId AND that current publicationId, so a stale index family is never authorized and never served (ADR-030: permission and visibility are resolved at query time). Public access mode only; unknown Site, deactivated Site, absent head and restricted mode share the same 404 body as the public reader reads without existence disclosure. A search-engine failure or a half-set gate is an honest 503 SEARCH_UNAVAILABLE. Denial paths carry no titles, snippets, highlights, facets or counts. kind selects documents or FAQs of this exact Publication; an optional opaque category filter narrows FAQs only; faqCategories counts come from the same frozen payloads. localeFallback marks content served from a fallback locale and must never be presented as translated.
      */
     get: operations["searchSite"];
     put?: never;
@@ -2545,14 +2545,34 @@ export interface components {
       ownerUserId: components["schemas"]["Id"];
     };
     SiteAudienceExposure: {
-      documentId: components["schemas"]["Id"];
+      documentId?: components["schemas"]["Id"];
+      faqId?: components["schemas"]["Id"];
       title: string;
       audience: components["schemas"]["Audience"];
-    };
+    } & (
+      | {
+          documentId: components["schemas"]["Id"];
+          faqId?: unknown;
+        }
+      | {
+          faqId: components["schemas"]["Id"];
+          documentId?: unknown;
+        }
+    );
     SiteAudienceCoverage: {
-      documentId: components["schemas"]["Id"];
+      documentId?: components["schemas"]["Id"];
+      faqId?: components["schemas"]["Id"];
       audience: components["schemas"]["Audience"];
-    };
+    } & (
+      | {
+          documentId: components["schemas"]["Id"];
+          faqId?: unknown;
+        }
+      | {
+          faqId: components["schemas"]["Id"];
+          documentId?: unknown;
+        }
+    );
     SiteAudienceConfirmation: {
       confirmedByUserId: components["schemas"]["Id"];
       /** Format: date-time */
@@ -2607,6 +2627,19 @@ export interface components {
       navigationTrees: number;
       snippets: number;
       assets: number;
+      faqs?: components["schemas"]["PublicationSnapshotFaqSummary"];
+    };
+    PublicationSnapshotFaqSummary: {
+      rawReferences: number;
+      dedupedCandidates: number;
+      visible: number;
+      fallback: number;
+      hidden: number;
+      hiddenMissingLocale: number;
+      hiddenNoApprovedRevision: number;
+      excludedVersionMismatch: number;
+      excludedArchivedVariant: number;
+      archivedCategories: components["schemas"]["Id"][];
     };
     PublicationSnapshot: {
       publicationId: components["schemas"]["Id"];
@@ -2655,11 +2688,12 @@ export interface components {
     };
     SiteSource: {
       /** @enum {string} */
-      kind: "space" | "collection";
+      kind: "space" | "collection" | "faq_category";
       label: string;
-      spaceId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["Id"] | null;
       collectionId: components["schemas"]["NullableId"];
-    } & (unknown & unknown);
+      categoryId?: components["schemas"]["NullableId"];
+    } & (unknown & unknown & unknown);
     SiteSources: {
       siteId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
@@ -2670,12 +2704,14 @@ export interface components {
     };
     SiteSourceResolutionEntry: {
       /** @enum {string} */
-      kind: "space" | "collection";
+      kind: "space" | "collection" | "faq_category";
       label: string;
-      spaceId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["Id"] | null;
       collectionId: components["schemas"]["NullableId"];
+      categoryId?: components["schemas"]["NullableId"];
       candidates: number;
       archivedSpace: boolean;
+      archivedCategory?: boolean;
     };
     LocaleResolution: {
       target: components["schemas"]["Locale"];
@@ -2699,6 +2735,19 @@ export interface components {
       archivedSpaces: components["schemas"]["Id"][];
       sources: components["schemas"]["SiteSourceResolutionEntry"][];
       locales: components["schemas"]["LocaleResolution"][];
+      faq?: components["schemas"]["SiteSourceFaqResolution"];
+    };
+    SiteSourceFaqResolution: {
+      rawReferences: number;
+      dedupedCandidates: number;
+      visible: number;
+      fallback: number;
+      hidden: number;
+      hiddenMissingLocale: number;
+      hiddenNoApprovedRevision: number;
+      excludedVersionMismatch: number;
+      excludedArchivedVariant: number;
+      archivedCategories: components["schemas"]["Id"][];
     };
     NavigationRoute: string;
     /** @enum {string} */
@@ -2864,13 +2913,18 @@ export interface components {
       bodyText: string;
     };
     ProjectSearchHit: {
+      /** @description Logical projection identity. Documents use adm:<projectId>:<documentId>:<locale>; FAQs use the separate admf:<projectId>:<faqId>:<locale> family so a coincident identifier cannot collide. */
       documentKey: string;
+      /** @description Engine primary key; the canonical length-prefixed encoding of documentKey (adm-… for documents, admf-… for FAQs). */
       indexId: string;
       /** @enum {string} */
       kind: "document" | "faq" | "api_contract" | "snippet";
       projectId: components["schemas"]["Id"];
-      spaceId: components["schemas"]["Id"];
-      documentId: components["schemas"]["Id"];
+      spaceId?: components["schemas"]["Id"];
+      documentId?: components["schemas"]["Id"];
+      faqId?: components["schemas"]["Id"];
+      /** @description FAQ-only: active Project category memberships carried by the admin projection. */
+      faqCategoryIds?: components["schemas"]["Id"][];
       locale: components["schemas"]["Locale"];
       /** @enum {string} */
       editorialState: "draft" | "in_review" | "approved" | "archived";
@@ -2885,7 +2939,7 @@ export interface components {
       ownerUserId: components["schemas"]["NullableId"];
       /** Format: date-time */
       updatedAt: string;
-    };
+    } & (unknown & unknown);
     ProjectSearchFacets: {
       kinds: {
         [key: string]: number;
@@ -2912,15 +2966,16 @@ export interface components {
       title: string;
       bodyText: string;
     };
-    /** @description One reader search hit of the current active publication. Derived from the closed reader projection document; it carries no siteId/publicationId/engine key and no editorial state. localeFallback=true means the hit is served from a fallback locale and must never be presented as translated. */
+    /** @description One reader search hit of the current active publication. Derived from the closed reader projection document; it carries no siteId/publicationId/engine key and no editorial state. localeFallback=true means the hit is served from a fallback locale and must never be presented as translated. Document hits carry documentId; FAQ hits carry faqId and use the exact manifest route. */
     SiteSearchHit: {
-      documentId: components["schemas"]["Id"];
+      documentId?: components["schemas"]["Id"];
+      faqId?: components["schemas"]["Id"];
       revision: components["schemas"]["RevisionNumber"];
       /**
-       * @description Documents only until FAQ (Phase 5) and API (Phase 6) join the reader projection additively.
+       * @description Documents and FAQs are the reader projection types delivered through Phase 5; API definitions remain Phase 6.
        * @enum {string}
        */
-      kind: "document";
+      kind: "document" | "faq";
       locale: components["schemas"]["Locale"];
       actualLocale: components["schemas"]["Locale"];
       localeFallback: boolean;
@@ -2929,13 +2984,16 @@ export interface components {
       highlights: components["schemas"]["SiteSearchHighlights"];
       route: components["schemas"]["NavigationRoute"];
       audience: components["schemas"]["Audience"];
-    };
-    /** @description Facet counts over the exact queried publication family. kinds carries document only in V1; locales carries the target locales present in the family. */
+    } & (unknown & unknown);
+    /** @description Facet counts over the exact queried publication family. kinds carries document and faq (api definitions remain Phase 6); locales carries the target locales present in the family; faqCategories carries opaque cat- filter keys derived from the Publication-selected FAQ categories inside the same frozen payloads. */
     SiteSearchFacets: {
       kinds: {
         [key: string]: number;
       };
       locales: {
+        [key: string]: number;
+      };
+      faqCategories?: {
         [key: string]: number;
       };
     };
@@ -6161,6 +6219,8 @@ export interface operations {
         q?: string;
         kind?: "document" | "faq" | "api_contract" | "snippet";
         spaceId?: components["schemas"]["Id"];
+        /** @description FAQ-only active Project category filter (P5-T005). Rejected with 422 when kind is document, api_contract or snippet; omitting kind restricts the answered results to FAQs. */
+        categoryId?: components["schemas"]["Id"];
         locale?: components["schemas"]["Locale"];
         editorialState?: "draft" | "in_review" | "approved" | "archived";
         productVersionId?: components["schemas"]["Id"];
@@ -6932,6 +6992,10 @@ export interface operations {
         q: string;
         /** @description Exact target-Locale filter over the reader projection */
         locale?: components["schemas"]["Locale"];
+        /** @description Projection type filter. document and faq are delivered; api_contract remains a later phase and is rejected as an invalid value. */
+        kind?: "document" | "faq";
+        /** @description FAQ-only opaque category filter key (cat-<12 lowercase hex>). Internal category identities are never accepted or echoed. */
+        category?: string;
         offset?: number;
         limit?: number;
       };

@@ -29,6 +29,7 @@ interface ProjectSearchViewProps {
   demo?: boolean;
   initialSearchTerm?: string;
   onNavigateToDocument?: (docId: string, spaceId: string) => void;
+  onNavigateToFaq?: (faqId: string) => void;
 }
 
 export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
@@ -36,6 +37,7 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
   demo = false,
   initialSearchTerm = "",
   onNavigateToDocument,
+  onNavigateToFaq,
 }) => {
   const { connection } = useCoreConnection();
   const searchService = useMemo<SearchService>(() => {
@@ -454,7 +456,11 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
                   key={hit.documentKey}
                   hit={hit}
                   onOpen={() => {
-                    if (onNavigateToDocument) {
+                    if (hit.kind === "faq") {
+                      if (hit.faqId) onNavigateToFaq?.(hit.faqId);
+                      return;
+                    }
+                    if (onNavigateToDocument && hit.documentId && hit.spaceId) {
                       onNavigateToDocument(hit.documentId, hit.spaceId);
                     }
                   }}
@@ -583,11 +589,25 @@ const HitCard: React.FC<HitCardProps> = ({ hit, onOpen }) => {
 
       {/* Metadata attributes row */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-        <span>
-          空间:{" "}
-          <strong className="font-normal text-slate-700">{hit.spaceId}</strong>
-        </span>
-        <span className="text-slate-300">•</span>
+        {hit.kind === "faq" ? (
+          <>
+            <span>
+              范围:{" "}
+              <strong className="font-normal text-slate-700">项目 FAQ</strong>
+            </span>
+            <span className="text-slate-300">•</span>
+          </>
+        ) : (
+          <>
+            <span>
+              空间:{" "}
+              <strong className="font-normal text-slate-700">
+                {hit.spaceId}
+              </strong>
+            </span>
+            <span className="text-slate-300">•</span>
+          </>
+        )}
         <span>
           语言: <span className="font-mono text-slate-700">{hit.locale}</span>
         </span>
@@ -610,6 +630,21 @@ const HitCard: React.FC<HitCardProps> = ({ hit, onOpen }) => {
       </div>
 
       {/* Snippet with marks */}
+      {hit.kind === "faq" &&
+        hit.faqCategoryIds &&
+        hit.faqCategoryIds.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1 text-[11px] text-slate-500">
+            {hit.faqCategoryIds.map((categoryId) => (
+              <code
+                key={categoryId}
+                className="bg-slate-100 px-1 py-0.5 rounded font-mono text-[10px]"
+              >
+                {categoryId}
+              </code>
+            ))}
+          </div>
+        )}
+
       {hit.bodySnippet && (
         <div
           className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100 leading-relaxed font-mono"

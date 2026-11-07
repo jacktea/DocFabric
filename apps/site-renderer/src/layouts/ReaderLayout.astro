@@ -19,6 +19,10 @@ interface Props {
   breadcrumbGroup?: string | null;
   isFallback?: boolean;
   currentDocument?: PublicationDocument;
+  /** Actual content Locale for pages without a PublicationDocument (FAQ). */
+  contentLocale?: string;
+  /** FAQ pages own their category navigation, not the document tree. */
+  hideNav?: boolean;
 }
 
 const {
@@ -31,6 +35,8 @@ const {
   breadcrumbGroup = null,
   isFallback = false,
   currentDocument,
+  contentLocale,
+  hideNav = false,
 } = Astro.props;
 
 const siteName = manifest.site.name;
@@ -40,7 +46,11 @@ const pageTitle = currentRoute
 ---
 
 <!doctype html>
-<html lang={currentDocument?.locale.actual ?? manifest.locales.default}>
+<html
+  lang={
+    currentDocument?.locale.actual ?? contentLocale ?? manifest.locales.default
+  }
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -56,37 +66,44 @@ const pageTitle = currentRoute
       currentLocale={currentLocale}
       currentRoute={currentRoute}
       currentDocument={currentDocument}
+      hideNav={hideNav}
     />
 
     <div class="layout-container">
-      <NavTree
-        manifest={manifest}
-        currentLocale={currentLocale}
-        currentRoute={currentRoute}
-        navId="reader-nav"
-      />
-
-      <div class="nav-drawer-backdrop" data-drawer-backdrop hidden></div>
-      <div
-        class="nav-drawer"
-        id="nav-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-label="文档目录抽屉"
-        hidden
-      >
-        <div class="nav-drawer-bar">
-          <span>文档目录</span>
-          <button type="button" data-drawer-close aria-label="关闭文档目录">
-            ✕
-          </button>
-        </div>
+      {!hideNav && (
         <NavTree
           manifest={manifest}
           currentLocale={currentLocale}
           currentRoute={currentRoute}
+          navId="reader-nav"
         />
-      </div>
+      )}
+
+      {!hideNav && (
+        <div class="nav-drawer-backdrop" data-drawer-backdrop hidden></div>
+      )}
+      {!hideNav && (
+        <div
+          class="nav-drawer"
+          id="nav-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="文档目录抽屉"
+          hidden
+        >
+          <div class="nav-drawer-bar">
+            <span>文档目录</span>
+            <button type="button" data-drawer-close aria-label="关闭文档目录">
+              ✕
+            </button>
+          </div>
+          <NavTree
+            manifest={manifest}
+            currentLocale={currentLocale}
+            currentRoute={currentRoute}
+          />
+        </div>
+      )}
 
       <main class="main-content" id="reader-main" tabindex="-1">
         <div class="article-container">

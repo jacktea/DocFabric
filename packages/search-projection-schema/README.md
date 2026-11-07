@@ -4,9 +4,11 @@
 本包只有 JSON 合同与用例，没有编译产物、没有运行时依赖、不建占位 package。
 
 - [manifest.json](manifest.json)：隔离元数据（索引身份、键命名空间、查询边界、事件分类、权限上下文、重建定位）
-- [admin-document.schema.json](admin-document.schema.json)：管理投影文档（`projection: "admin"`）
-- [reader-document.schema.json](reader-document.schema.json)：读者投影文档（`projection: "reader"`）
-- [fixtures/cases.json](fixtures/cases.json)：17 条共享用例（9 admin / 8 reader），每条钉住完整诊断
+- [admin-document.schema.json](admin-document.schema.json)：管理投影 Document 文档（`projection: "admin"`）
+- [admin-faq-document.schema.json](admin-faq-document.schema.json)：管理投影 FAQ 文档（`kind: "faq"`，P5-T005）
+- [reader-document.schema.json](reader-document.schema.json)：读者投影 Document 文档（`projection: "reader"`）
+- [reader-faq-document.schema.json](reader-faq-document.schema.json)：读者投影 FAQ 文档（`kind: "faq"`，P5-T005）
+- [fixtures/cases.json](fixtures/cases.json)：29 条共享用例（15 admin / 14 reader），每条钉住完整诊断
 
 契约背后的决策见 [ADR-030](../../docs/adr/ADR-030-search-projection-isolation.md)，
 上游冻结方向见 [ADR-005](../../docs/adr/ADR-005-search-projection.md) 与
@@ -22,8 +24,9 @@
 | 管理端搜索 HTTP 操作   | 已交付                      | P4-T003           |
 | 读者端索引与激活切换   | 已交付                      | P4-T004           |
 | 读者端搜索 HTTP 与 UI  | 已交付（P4-T005）           | P4-T005           |
-| 指标口径与实现         | 未交付                      | P4-T006           |
-| 重建/重试/权限变更矩阵 | 未交付                      | P4-T007           |
+| 指标口径与实现         | 已交付（ADR-031）           | P4-T006           |
+| 重建/重试/权限变更矩阵 | 已交付                      | P4-T007           |
+| FAQ 进入两套投影       | 已交付（管理 + 读者）       | P5-T005           |
 
 合同已冻结的运行时边界：`browserAccess.direct: false`（浏览器与静态渲染端只经
 Core 服务端入口，索引凭证 server-only）、读者侧 `queryEntry.httpContract` 自
@@ -33,15 +36,15 @@ P4-T005 起为匿名操作 `searchSite`（`GET /public/sites/{siteId}/search`）
 
 ## 物理隔离
 
-| 维度        | 管理投影                                | 读者投影                                             |
-| ----------- | --------------------------------------- | ---------------------------------------------------- |
-| 索引 uid    | `docfabric_admin_v1`                    | `docfabric_reader_v1`                                |
-| 文档 Schema | `admin-document.schema.json`            | `reader-document.schema.json`                        |
-| 键命名空间  | `adm:`                                  | `rdr:`                                               |
-| 键内容      | `adm:<projectId>:<documentId>:<locale>` | `rdr:<siteId>:<publicationId>:<documentId>:<locale>` |
-| 真源        | Core 可访问业务内容                     | Site 的精确 Active Publication（Manifest V1）        |
-| 重建单元    | Project                                 | Site + Publication                                   |
-| 触发事件    | 内容/结构类 9 种 kind                   | 仅激活/回滚/停用 3 种 kind                           |
+| 维度        | 管理投影                                                                                        | 读者投影                                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 索引 uid    | `docfabric_admin_v1`                                                                            | `docfabric_reader_v1`                                                                                   |
+| 文档 Schema | `admin-document.schema.json`（`kind:document`）+ `admin-faq-document.schema.json`（`kind:faq`） | `reader-document.schema.json`（`kind:document`）+ `reader-faq-document.schema.json`（`kind:faq`）       |
+| 键命名空间  | `adm:`（Document）/ `admf:`（FAQ）                                                              | `rdr:`（Document）/ `rdrf:`（FAQ）                                                                      |
+| 键内容      | `adm:<projectId>:<documentId>:<locale>` / `admf:<projectId>:<faqId>:<locale>`                   | `rdr:<siteId>:<publicationId>:<documentId>:<locale>` / `rdrf:<siteId>:<publicationId>:<faqId>:<locale>` |
+| 真源        | Core 可访问业务内容                                                                             | Site 的精确 Active Publication（Manifest V1）                                                           |
+| 重建单元    | Project                                                                                         | Site + Publication                                                                                      |
+| 触发事件    | 内容/结构类 9 种 kind                                                                           | 仅激活/回滚/停用 3 种 kind                                                                              |
 
 两侧没有共享索引、共享文档形状或共享查询入口（`isolation.shared*` 全为 `false`，
 `crossIndexWrites: "forbidden"`）。`projection` 是精确判别器：把管理文档交给读者
@@ -88,10 +91,10 @@ as 'reader'`，而不是一组互不相关的结构错误。
 
 ## 事件分类（全量封闭）
 
-`manifest.json` 的 `eventClassification` 必须覆盖 Core Events V1 的**全部** 31 个
+`manifest.json` 的 `eventClassification` 必须覆盖 Core Events V1 的**全部** 38 个
 target kind，且每个 kind 恰好一个归属：
 
-- `trigger`：触发该侧重索引（管理 9 种，读者 3 种，两侧不相交）；
+- `trigger`：触发该侧重索引（管理 15 种（9 Document/结构 + 6 FAQ 编校），读者 3 种，两侧不相交）；
 - `permission`：只改变查询期有效权限，**不**触发重索引（管理侧 3 种授权事件）；
 - `candidate`：候选态，永不使读者内容可检索（快照/构建/自动激活意向/预览/风险确认）；
 - `irrelevant`：与该投影无关。
@@ -99,12 +102,33 @@ target kind，且每个 kind 恰好一个归属：
 新增 Core 事件 kind 必须显式表态，否则校验失败。`permissions-update` 是 `permission`
 归属唯一允许的操作；其他非触发 kind 不得声明操作，防止消费方从未声明的操作反推触发。
 
+## FAQ 文档类型（P5-T005 additive）
+
+FAQ 是**同一索引内的第二种文档类型**，不是第二套投影：两边各自新增一份封闭
+Schema，以 `kind` 判别；索引 uid、查询入口、权限上下文与重建单元不变。FAQ 属
+Project，因此管理文档用 `faqId` 代替 `spaceId`/`documentId`，读者文档用 `faqId`
+代替 `documentId`。键族独立（`admf:` / `rdrf:`），即使一个 Document 与一个 FAQ
+的 identity 字符串相同也不会共享主键；引擎键分别是
+`admf-<len(projectId)>-<projectId>-<len(faqId)>-<faqId>-<locale>` 与
+`rdrf-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<len(faqId)>-<faqId>-<locale>`。
+
+管理 FAQ 覆盖四编校态，正文取 WorkingCopy 的 question + answer 纯文本；`faqCategoryIds`
+是活动分类归属（分类名不进入检索文本，归档由 assignment delete 事件承载）。读者
+FAQ 只来自当前 serving manifest `faqs[]`：revision/route/Audience/Locale 结果取
+manifest，正文取 sha256 校验后的 payload，分类 id 归一为不透明 `cat-<12 hex>`
+过滤键。FAQ 编校/分类关联事件在管理侧是 trigger，在读者侧仍为 irrelevant；读者
+族只由 activation/rollback/deactivation 重建。
+
 ## 重建可定位性
 
 `rebuild.tables` 必须全部是冻结迁移中真实存在的表；表名漂移立即失败。两侧
 `neverReads` 交叉互斥：管理侧重建立不读 `publications`/`publication_builds`/
-`site_activation_heads`，读者侧重建不读 `document_working_copies`/`document_variants`/
-`document_revisions`。因此任何"重建顺手读错真源"的实现都会与合同冲突。
+`site_activation_heads`/`publication_faq_payloads`，读者侧重建不读
+`document_working_copies`/`document_variants`/`document_revisions` 以及全部 FAQ
+编校表（`faqs`/`faq_variants`/`faq_working_copies`/`faq_revisions`/
+`faq_category_assignments`）。管理侧 FAQ 真源是 WorkingCopy，读者侧 FAQ 真源是
+当前 manifest 与不可变 `publication_faq_payloads`。因此任何"重建顺手读错真源"的
+实现都会与合同冲突。
 
 ## 校验
 

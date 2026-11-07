@@ -331,8 +331,8 @@ test("validation reports exact boundary values and never mutates input", () => {
 
 test("the shared fixture matrix pins every verdict on both projections", () => {
   const report = runMatrix();
-  assert.equal(report.entries, 17);
-  assert.deepEqual([report.admin, report.reader], [9, 8]);
+  assert.equal(report.entries, 29);
+  assert.deepEqual([report.admin, report.reader], [15, 14]);
   assert.equal(report.admin + report.reader, report.entries);
 });
 
@@ -383,7 +383,9 @@ test("the manifest and the fixtures are the only owned contract content", () => 
   const known = new Set([
     "manifest.json",
     "admin-document.schema.json",
+    "admin-faq-document.schema.json",
     "reader-document.schema.json",
+    "reader-faq-document.schema.json",
     ...searchProjectionFixtureFiles.map((p) =>
       p.replace("packages/search-projection-schema/", ""),
     ),
@@ -417,9 +419,10 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   assert.deepEqual(first, second);
   assert.equal(first.coreKinds, 38);
   assert.equal(first.coreOperations, 49);
-  // 17 entries since P4-T004: the frozen 13, the two admin engine-key cases
+  // 29 entries since P5-T005: the frozen 17 plus four valid and eight invalid
+  // FAQ document cases
   // and the two reader engine-key cases.
-  assert.deepEqual(first.matrix, { entries: 17, admin: 9, reader: 8 });
+  assert.deepEqual(first.matrix, { entries: 29, admin: 15, reader: 14 });
   // The Core event vocabulary is read from the frozen event contract.
   assert.equal(coreEventVocabulary().kinds.length, 38);
   // Every declared rebuild table exists in the frozen migrations.

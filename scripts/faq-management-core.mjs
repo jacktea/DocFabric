@@ -379,10 +379,12 @@ try {
   const frontendBase = `http://127.0.0.1:${frontendAddress.port}`;
   const output = path.join(root, "docs/issues/evidence/screenshots");
   fs.mkdirSync(output, { recursive: true });
+  const adminSourcesMode = process.env.DOCFABRIC_ADMIN_SOURCES === "1";
+  const shotPrefix = adminSourcesMode ? "P5-T004-admin" : "P5-T003-core";
   /** @param {string} name */
   const screenshot = async (name) => {
     await page.screenshot({
-      path: path.join(output, `P5-T003-core-${name}.png`),
+      path: path.join(output, `${shotPrefix}-${name}.png`),
       fullPage: true,
     });
   };
@@ -642,6 +644,82 @@ try {
   });
   markPass("键盘/响应式：行 Enter 打开编辑器，1024/768 截图");
 
+  // ---- 12. P5-T004: FAQ 分类作为独立站点来源（真实 admin UI） ----
+  if (adminSourcesMode) {
+    const core = `http://127.0.0.1:${port}/api/v1`;
+    /** @param {string} method @param {string} route @param {any} [body] @param {Record<string,string>} [extra] */
+    const api = async (method, route, body, extra = {}) => {
+      const response = await fetch(core + route, {
+        method,
+        headers: {
+          Authorization: `Bearer ${credential.bearerToken}`,
+          "Content-Type": "application/json",
+          ...(method === "POST" || method === "PUT" || method === "PATCH"
+            ? {
+                "Idempotency-Key": `p5-t004-admin-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`,
+              }
+            : {}),
+          ...extra,
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      return {
+        status: response.status,
+        body: await response.json(),
+        etag: response.headers.get("etag"),
+      };
+    };
+    const siteResponse = await api("POST", "/projects/project-airplm/sites", {
+      name: "FAQ 帮助中心",
+      template: "help-center",
+      ownerUserId: "faq-admin",
+    });
+    assert.equal(siteResponse.status, 201, JSON.stringify(siteResponse.body));
+    const site = siteResponse.body.siteId;
+    const siteRead = await api("GET", `/sites/${site}`);
+    const draft = {
+      ...siteRead.body.draft,
+      enabledLocales: ["zh-CN"],
+      missingLocalePolicy: "hide",
+    };
+    const savedDraft = await api("PUT", `/sites/${site}/draft`, draft, {
+      "If-Match": siteRead.etag ?? "",
+    });
+    assert.equal(savedDraft.status, 200, JSON.stringify(savedDraft.body));
+    await openAs(`sites?siteId=${site}&siteTab=sources`);
+    await page.getByText("内容来源", { exact: true }).first().waitFor();
+    await page.waitForTimeout(800);
+    assert.equal(
+      await page
+        .locator("tbody tr")
+        .filter({ hasText: "尚未配置内容来源" })
+        .count(),
+      1,
+    );
+    await page.getByRole("button", { name: "＋ 添加内容来源" }).click();
+    await page.getByLabel("类型").selectOption({ label: "FAQ 分类" });
+    await page.getByLabel("FAQ 分类").selectOption({ label: "登录与认证" });
+    assert.equal(
+      await page.getByLabel("来源名称", { exact: true }).inputValue(),
+      "登录与认证",
+    );
+    await page.getByRole("button", { name: "保存来源草稿" }).click();
+    await page
+      .getByText("内容来源已保存到站点草稿；当前 Publication 保持不变。", {
+        exact: true,
+      })
+      .waitFor();
+    assert.equal(
+      await page.getByText("FAQ 草稿解析", { exact: true }).count(),
+      1,
+    );
+    assert.match(String(await page.textContent("body")), /可用 1/);
+    await screenshot("sources-faq");
+    markPass(
+      "P5-T004 来源：真实 admin UI 选择 FAQ 分类（非 Space 来源），保存后解析显示独立 FAQ 可用计数",
+    );
+  }
+
   assert.equal(
     errors.length,
     0,
@@ -659,7 +737,10 @@ try {
 
 const reportPath = path.join(
   root,
-  "docs/issues/evidence/P5-T003-core-report.json",
+  "docs/issues/evidence",
+  process.env.DOCFABRIC_ADMIN_SOURCES === "1"
+    ? "P5-T004-admin-report.json"
+    : "P5-T003-core-report.json",
 );
 fs.writeFileSync(
   reportPath,

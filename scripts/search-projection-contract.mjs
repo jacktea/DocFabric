@@ -14,7 +14,9 @@ export const fixtureRoot = join(schemaRoot, "fixtures");
 export const searchProjectionFiles = [
   "packages/search-projection-schema/manifest.json",
   "packages/search-projection-schema/admin-document.schema.json",
+  "packages/search-projection-schema/admin-faq-document.schema.json",
   "packages/search-projection-schema/reader-document.schema.json",
+  "packages/search-projection-schema/reader-faq-document.schema.json",
   "scripts/search-projection-contract.mjs",
 ];
 
@@ -50,7 +52,7 @@ const load = (/** @type {string} */ name) =>
 /**
  * @typedef {object} ProjectionContract
  * @property {"admin"|"reader"} projection
- * @property {{uid:string, primaryKey:string, documentSchema:string, logicalKey?:string, engineKeyDerivation?:string}} index
+ * @property {{uid:string, primaryKey:string, documentSchema:string, faqSchema:string, logicalKey?:string, engineKeyDerivation?:string}} index
  * @property {{entryPoint:string, browserDirect:boolean, httpContract:string, deferredTo:string[]}} queryEntry
  * @property {string[]} [editorialStates]
  * @property {{kind:string, unit:string, scopeFields:string[], tables:string[], activationGate?:string, neverReads:string[]}} sourceOfTruth
@@ -64,7 +66,7 @@ const load = (/** @type {string} */ name) =>
  * @property {string} schema
  * @property {number} version
  * @property {string} description
- * @property {{indexWrite:{admin:boolean, reader:boolean}, queryHandler:{admin:boolean, reader:boolean}|boolean, consumers:string[], adminIndexWriteDeliveredIn:string, adminQueryHandlerDeliveredIn?:string, readerIndexWriteDeliveredIn?:string, readerQueryHandlerDeliveredIn?:string, deferredTo:Record<string,string[]>}} delivery
+ * @property {{indexWrite:{admin:boolean, reader:boolean}, queryHandler:{admin:boolean, reader:boolean}|boolean, consumers:string[], adminIndexWriteDeliveredIn:string, adminQueryHandlerDeliveredIn?:string, readerIndexWriteDeliveredIn?:string, readerQueryHandlerDeliveredIn?:string, faqIndexWriteDeliveredIn?:string, deferredTo:Record<string,string[]>}} delivery
  * @property {{sharedIndex:boolean, sharedDocumentSchema:boolean, sharedQueryEntry:boolean, crossIndexWrites:string, keyNamespaces:{admin:string, reader:string}}} isolation
  * @property {{direct:boolean, gateway:string, credentials:string, scannedRoots:string[], scannedExtensions:string[], forbiddenPatterns:string[], exemptPrefixes:string[]}} browserAccess
  * @property {ProjectionContract[]} projections
@@ -84,10 +86,17 @@ export function compileDocuments() {
   });
   const admin = load("admin-document.schema.json");
   const reader = load("reader-document.schema.json");
+  // P5-T005 adds one closed FAQ document type per existing projection: the
+  // index, namespace and entry point stay the same, only the document shape
+  // is discriminated by kind.
+  const adminFaq = load("admin-faq-document.schema.json");
+  const readerFaq = load("reader-faq-document.schema.json");
   return {
     admin: ajv.compile(admin),
     reader: ajv.compile(reader),
-    schemas: { admin, reader },
+    adminFaq: ajv.compile(adminFaq),
+    readerFaq: ajv.compile(readerFaq),
+    schemas: { admin, reader, adminFaq, readerFaq },
   };
 }
 
@@ -144,7 +153,7 @@ export function readerEngineKey(documentKey) {
 }
 
 export function createSearchProjectionValidator() {
-  const { admin, reader } = compileDocuments();
+  const { admin, reader, adminFaq, readerFaq } = compileDocuments();
   const manifest = loadManifest();
   // Admin covers every declared editorial state; the set is read from the
   // manifest so a state that leaves the contract fails this check.
@@ -158,7 +167,19 @@ export function createSearchProjectionValidator() {
     /** @param {string} path @param {string} message @param {string} [code] */
     const issue = (path, message, code = "isolation") =>
       issues.push({ path, code, message });
-    const schema = projection === "admin" ? admin : reader;
+    const faqDocument =
+      typeof input === "object" &&
+      input !== null &&
+      !Array.isArray(input) &&
+      /** @type {any} */ (input).kind === "faq";
+    const schema =
+      projection === "admin"
+        ? faqDocument
+          ? adminFaq
+          : admin
+        : faqDocument
+          ? readerFaq
+          : reader;
     count[projection]++;
     // The declared projection is an exact discriminator. A document bound to one
     // index is a contract violation at the other index; one deterministic
@@ -198,7 +219,10 @@ export function createSearchProjectionValidator() {
     if (projection === "admin") {
       if (parts[1] !== doc.projectId)
         issue("/documentKey/projectId", "key projectId differs from the body");
-      if (parts[2] !== doc.documentId)
+      if (doc.kind === "faq") {
+        if (parts[2] !== doc.faqId)
+          issue("/documentKey/faqId", "key faqId differs from the body");
+      } else if (parts[2] !== doc.documentId)
         issue(
           "/documentKey/documentId",
           "key documentId differs from the body",
@@ -240,7 +264,10 @@ export function createSearchProjectionValidator() {
           "/documentKey/publicationId",
           "key publicationId differs from the body",
         );
-      if (parts[3] !== doc.documentId)
+      if (doc.kind === "faq") {
+        if (parts[3] !== doc.faqId)
+          issue("/documentKey/faqId", "key faqId differs from the body");
+      } else if (parts[3] !== doc.documentId)
         issue(
           "/documentKey/documentId",
           "key documentId differs from the body",
@@ -356,10 +383,30 @@ export function validateManifest() {
   assert.equal(manifest.delivery.adminQueryHandlerDeliveredIn, "P4-T003");
   assert.equal(manifest.delivery.readerIndexWriteDeliveredIn, "P4-T004");
   assert.equal(manifest.delivery.readerQueryHandlerDeliveredIn, "P4-T005");
+  // P5-T005 adds the FAQ document type to both existing indexes; it never
+  // adds a third index, a second query entry or a shared schema.
+  assert.equal(manifest.delivery.faqIndexWriteDeliveredIn, "P5-T005");
   assert.deepEqual(manifest.delivery.deferredTo, {
     admin: [],
     reader: [],
   });
+  for (const projection of [admin, reader]) {
+    assert.equal(
+      typeof projection.index.faqSchema,
+      "string",
+      "every projection must declare its FAQ document schema",
+    );
+    assert.notEqual(
+      projection.index.faqSchema,
+      projection.index.documentSchema,
+      "FAQ and Document shapes stay separate closed schemas",
+    );
+    assert(
+      existsSync(join(schemaRoot, projection.index.faqSchema)),
+      "missing FAQ schema " + projection.index.faqSchema,
+    );
+  }
+  assert.notEqual(admin.index.faqSchema, reader.index.faqSchema);
   assert.notEqual(
     admin.index.uid,
     reader.index.uid,
@@ -389,6 +436,13 @@ export function validateManifest() {
     "adm-6-airplm-15-getting-started-en",
     "engine key derivation drifted",
   );
+  // P5-T005: the FAQ key family is a separate namespace inside the same admin
+  // index, so a coincident Document/FAQ identifier can never collide.
+  assert.equal(
+    adminEngineKey("admf:airplm:faq-sso:en"),
+    "admf-6-airplm-7-faq-sso-en",
+    "FAQ engine key derivation drifted",
+  );
   // The reader primary key is the bijective encoding of the five-segment key.
   assert.equal(reader.index.primaryKey, "indexId");
   assert.equal(reader.index.logicalKey, "documentKey");
@@ -408,6 +462,11 @@ export function validateManifest() {
     ),
     "rdr-18-airplm-help-center-16-airplm-v1-normal-15-getting-started-en",
     "reader engine key derivation drifted",
+  );
+  assert.equal(
+    readerEngineKey("rdrf:airplm-help-center:airplm-v1-normal:faq-sso:en"),
+    "rdrf-18-airplm-help-center-16-airplm-v1-normal-7-faq-sso-en",
+    "FAQ reader engine key derivation drifted",
   );
   // The contract text once said 'active'; the actual sites.serving_state
   // vocabulary is 'serving'/'deactivated', and the gate must use the real one.
@@ -516,6 +575,66 @@ export function validateManifest() {
         "trigger",
         "one event kind cannot trigger both projections: " + kind,
       );
+  // P5-T005 FAQ truth: admin reads editable FAQ rows, the reader reads only
+  // the frozen Publication payload resources.
+  for (const table of [
+    "faqs",
+    "faq_variants",
+    "faq_working_copies",
+    "faq_category_assignments",
+  ]) {
+    assert(
+      admin.rebuild.tables.includes(table),
+      "admin FAQ rebuild must read " + table,
+    );
+  }
+  assert(
+    reader.rebuild.tables.includes("publication_faq_payloads"),
+    "reader FAQ rebuild must read the frozen payload table",
+  );
+  for (const table of [
+    "faqs",
+    "faq_variants",
+    "faq_working_copies",
+    "faq_revisions",
+    "faq_category_assignments",
+  ])
+    assert(
+      reader.rebuild.neverReads.includes(table),
+      "reader FAQ rebuild must never read " + table,
+    );
+  for (const kind of [
+    "faq",
+    "faq_variant",
+    "faq_working_copy",
+    "faq_revision",
+    "faq_editorial_decision",
+    "faq_category_assignment",
+  ])
+    assert.equal(
+      adminKinds.get(kind)?.role,
+      "trigger",
+      "admin FAQ trigger expected: " + kind,
+    );
+  assert.equal(
+    adminKinds.get("faq_category")?.role,
+    "irrelevant",
+    "category names are not indexed",
+  );
+  for (const kind of [
+    "faq",
+    "faq_variant",
+    "faq_working_copy",
+    "faq_revision",
+    "faq_editorial_decision",
+    "faq_category",
+    "faq_category_assignment",
+  ])
+    assert.equal(
+      readerKinds.get(kind)?.role,
+      "irrelevant",
+      "reader FAQ content must only arrive through activation: " + kind,
+    );
   // Readers are served only by an exact active Publication.
   assert(adminKinds.get("publication_activation")?.role, "classified");
   for (const kind of [

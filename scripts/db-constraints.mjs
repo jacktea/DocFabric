@@ -540,10 +540,10 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
   for (const [covered, failure] of /** @type {[string, RegExp][]} */ ([
     [`'[]'`, /non-empty/],
     [`'{"documentId":"document_a","audience":"Customer"}'`, /are an array/],
-    [`'[{"documentId":"document_a"}]'`, /exactly documentId and audience/],
+    [`'[{"documentId":"document_a"}]'`, /one identity and audience/],
     [
       `'[{"documentId":"document_a","audience":"Customer","title":"T"}]'`,
-      /exactly documentId and audience/,
+      /one identity and audience/,
     ],
     [
       `'[{"documentId":"document_a","audience":"External"}]'`,
@@ -564,6 +564,38 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
       failure,
     );
   }
+  // P5-T004: FAQ identities share the same closed coverage set; exactly one
+  // identity key per entry, never both and never neither.
+  query(
+    db,
+    `INSERT INTO site_audience_confirmations(id,site_id,project_id,covered,confirmed_by,confirmed_at,metadata_version)
+     VALUES('confirm_faq','site_a','project','[{"faqId":"faq_a","audience":"Customer"}]'::jsonb,'user',clock_timestamp(),'confirm0')
+     ON CONFLICT(site_id) DO UPDATE SET covered=excluded.covered`,
+  );
+  for (const covered of [
+    `'[{"documentId":"document_a","faqId":"faq_a","audience":"Customer"}]'`,
+    `'[{"faqId":"faq_a","audience":"Customer"},{"faqId":"faq_a","audience":"Customer"}]'`,
+  ])
+    assert.match(
+      query(
+        db,
+        `INSERT INTO site_audience_confirmations(id,site_id,project_id,covered,confirmed_by,confirmed_at,metadata_version)
+         VALUES('confirm_faq_bad','site_a','project',${covered}::jsonb,'user',clock_timestamp(),'confirm0')`,
+        false,
+      ),
+      /exactly one of documentId or faqId|pairs are unique/,
+    );
+  // P5-T004: FAQ payload resources are write-once with the Publication.
+  query(
+    db,
+    `INSERT INTO publication_faq_payloads(publication_id,faq_id,locale,path,sha256,media_type,byte_size,content)
+     VALUES('pub_a','faq_a','en','faqs/faq_a/r1-en.json',repeat('a',64),'application/json',2,decode('7b7d','hex'))`,
+  );
+  for (const sql of [
+    `UPDATE publication_faq_payloads SET sha256=repeat('b',64) WHERE publication_id='pub_a'`,
+    `DELETE FROM publication_faq_payloads WHERE publication_id='pub_a'`,
+  ])
+    assert.match(query(db, sql, false), /immutable/);
   // A re-confirmation replaces the single row; no second row per Site.
   query(
     db,
@@ -1092,7 +1124,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b84\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set and the 0030 FAQ categories/memberships.
+      /\b85\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set, the 0030 FAQ categories/memberships and the 0031 FAQ payload set.
     );
     assert.equal(
       query(

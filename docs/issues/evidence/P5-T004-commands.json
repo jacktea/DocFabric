@@ -1,0 +1,194 @@
+[
+ {
+  "command": "python3 json.dump docs/issues/registry.json（REVERTED）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T14:00:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T004/（无独立日志）",
+  "result": "失败教训：整文件重排 registry.json（764 行漂移）；git checkout 后手工只改 P5-T004 的 status/specification/owner 4 行。未放宽/未改写其他 Issue。"
+ },
+ {
+  "command": "python3 追加 api/fixtures/cases.json（纯增量）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T14:05:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T004/validate-contracts-final.log",
+  "result": "尾部插入 8 条 P5-T004 用例（343），历史 335 条字节未改。"
+ },
+ {
+  "command": "node scripts/openapi-contract.test.mjs（首轮/多轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T14:10:00+08:00",
+  "exitCode": 1,
+  "log": "docs/issues/evidence/logs/P5-T004/root-test.log",
+  "result": "失败：Ajv strictRequired（oneOf required 未在同 schema 定义）→ 加 properties；随后 `properties:false` 又被 oapi-codegen loader 拒绝 → 改 `{not:{}}`；invalid 期望 102→104 随新增反例更新。终轮 exit 0。"
+ },
+ {
+  "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH go build ./backend/...（首轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T14:15:00+08:00",
+  "exitCode": 1,
+  "log": "docs/issues/evidence/logs/P5-T004/（无独立日志）",
+  "result": "失败：audiencePair 旧签名字段、faqPin.route 缺失；修复后 exit 0。"
+ },
+ {
+  "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm core:integration（首轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T14:20:00+08:00",
+  "exitCode": 1,
+  "log": "docs/issues/evidence/logs/P5-T004/core-integration.log",
+  "result": "失败：旧 space/collection 来源被 422 /sources（CategoryId 缺省时 IsNull=false 且 Get 报错）→ sourceCategoryID 折叠缺省/null；DB core_site_source_scope 拒绝 faq_category → 0031 CREATE OR REPLACE 扩展。"
+ },
+ {
+  "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm core:integration（二轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T14:25:00+08:00",
+  "exitCode": 1,
+  "log": "docs/issues/evidence/logs/P5-T004/core-integration.log",
+  "result": "失败：测试直接 seed 的 variants 在 approved 状态先置 NULL 违反 CHECK；改为 draft→revision→approved。"
+ },
+ {
+  "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm core:integration（三轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T14:30:00+08:00",
+  "exitCode": 1,
+  "log": "docs/issues/evidence/logs/P5-T004/core-integration.log",
+  "result": "失败：FAQ editorial ETag 主体绑定（editor 读、admin 批 → 412）；改为按操作主体读取 editorial。"
+ },
+ {
+  "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm core:integration（四轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T14:35:00+08:00",
+  "exitCode": 1,
+  "log": "docs/issues/evidence/logs/P5-T004/core-integration.log",
+  "result": "失败：jsonb manifest 空格/公开 resource base64 未解码/global publications 计数污染（FAQ suite 改名到 zzzzzzzzz 最后执行，未改历史断言）/LIVE_CONTRACT operation 映射（content、navigation resolution）；逐项修复。"
+ },
+ {
+  "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm test（首轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T14:40:00+08:00",
+  "exitCode": 1,
+  "log": "docs/issues/evidence/logs/P5-T004/root-test.log",
+  "result": "失败：db-migrate.test 迁移版本列表 30→31；toolchain.test 期望 publication-fixture 为最后一步 → 调整 toolchain 派发顺序（publication-contract → faq-payload → publication-fixture）。"
+ },
+ {
+  "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm lint（多轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T14:45:00+08:00",
+  "exitCode": 1,
+  "log": "docs/issues/evidence/logs/P5-T004/root-lint-final.log",
+  "result": "失败：prettier 5 文件 + admin 2 文件 + Astro 3 文件 + faq.test；checkJs 隐式 any/nullable headers.get/shot 三参/$id object；全部修复后终轮 exit 0。中间轮输出被同路径复跑覆盖，最终日志保留。"
+ },
+ {
+  "command": "node scripts/faq-publication-core.mjs（多轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T14:50:00+08:00",
+  "exitCode": 1,
+  "log": "docs/issues/evidence/logs/P5-T004/faq-publication-core.log",
+  "result": "失败：Worker 需 Meilisearch 配置（loopback 占位）；siteRead headers 误用 body；多 Locale visible/fallback/hidden 口径；warning 顺序；HTML 内部 faqId 泄漏 → opaque slug；空文档侧栏 → hideNav。终轮 exit 0 / 20 exchanges / 17 PASS。"
+ },
+ {
+  "command": "DOCFABRIC_ADMIN_SOURCES=1 node scripts/faq-management-core.mjs（多轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T14:55:00+08:00",
+  "exitCode": 1,
+  "log": "docs/issues/evidence/logs/P5-T004/faq-management-admin.log",
+  "result": "失败：setup POST 缺 Idempotency-Key（400，key 含非法字符再失败）；viewer 403 文案附加断言与站点深链不符 → 移除附加断言（权限仍由 P3/P5-T003 既有覆盖）。终轮 exit 0 / 144 exchanges / 15 PASS；P5-T003 原报告未改写。"
+ },
+ {
+  "command": "pnpm toolchain:check",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T15:00:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T004/toolchain-check-final.log",
+  "result": "Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3。"
+ },
+ {
+  "command": "pnpm lint（终轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T15:02:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T004/root-lint-final.log",
+  "result": "prettier + root tsc + admin/site lint/tsc + gofmt/go vet 全绿。"
+ },
+ {
+  "command": "pnpm test（终轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T15:03:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T004/root-test-final.log",
+  "result": "Node 81 + admin 369 + site 32 + kdoc-renderer 17 + kdoc-tiptap 105 + Go 全包。"
+ },
+ {
+  "command": "pnpm build",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T15:04:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T004/root-build-final.log",
+  "result": "全部 workspace build + Go build exit 0。"
+ },
+ {
+  "command": "pnpm validate-contracts",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T15:05:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T004/validate-contracts-final.log",
+  "result": "api-codegen check 0.34.0 / 109 operations；FAQ payload example PASS；migration/data/Kdoc/Publication/Search/OpenAPI 全绿。"
+ },
+ {
+  "command": "pnpm codegen:check",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T15:06:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T004/codegen-check-final.log",
+  "result": "0.34.0, 109 operations, Go interface / TS paths / manifest reproducible。"
+ },
+ {
+  "command": "pnpm db:smoke",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T15:07:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T004/db-smoke.log",
+  "result": "empty DB, 31 ordered versions, 85 tables, replay/drift/rollback。"
+ },
+ {
+  "command": "pnpm db:constraints",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T15:08:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T004/db-constraints.log",
+  "result": "fresh+upgrade；FAQ coverage 身份/唯一性、payload 写后不可变、site source FAQ 变体均由真实 SQL 正反例验证。"
+ },
+ {
+  "command": "pnpm server:smoke / pnpm worker:smoke",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T15:09:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T004/server-smoke.log; docs/issues/evidence/logs/P5-T004/worker-smoke.log",
+  "result": "server 启动/健康/401/SIGTERM；worker claim/success/failure/retry/dead-letter/并发边界/graceful shutdown。"
+ },
+ {
+  "command": "PATH=$HOME/.go/go1.25.5/bin:$PATH pnpm core:integration（终轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T15:10:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T004/core-integration-final.log",
+  "result": "2228 responses / 109 ops / 971 events / 38 kinds / 49 ops / 88 manifests；TestFaqPublicationIntegration PASS。"
+ },
+ {
+  "command": "node scripts/faq-publication-core.mjs（终轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T15:11:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T004/faq-publication-core.log",
+  "result": "20 contract exchanges / 17 PASS / 6 screenshots / 0 page errors；FAQ index/detail/filter/fallback/home/768px/deactivation。"
+ },
+ {
+  "command": "DOCFABRIC_ADMIN_SOURCES=1 node scripts/faq-management-core.mjs（终轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T15:12:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T004/faq-management-admin.log",
+  "result": "144 contract exchanges / 15 PASS / 11 screenshots；真实 admin UI 选择 FAQ 分类并保存，解析显示 FAQ 可用 1。"
+ }
+]

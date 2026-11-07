@@ -104,12 +104,17 @@ func (s *projectSession) audienceRiskRead(id, project string, draft coreapi.Site
 		if err != nil {
 			return nil, err
 		}
-		for _, pair := range audienceExposures(funnel.pinned) {
-			flagged = append(flagged, coreapi.SiteAudienceExposure{
-				DocumentId: coreapi.Id(pair.document),
-				Title:      pair.title,
-				Audience:   coreapi.Audience(pair.audience),
-			})
+		for _, exposure := range audienceExposures(funnel.pinned, faqPins(funnel.faqs)) {
+			value := coreapi.SiteAudienceExposure{
+				Title: exposure.title, Audience: coreapi.Audience(exposure.audience),
+			}
+			id := coreapi.Id(exposure.id)
+			if exposure.kind == "faq" {
+				value.FaqId = &id
+			} else {
+				value.DocumentId = &id
+			}
+			flagged = append(flagged, value)
 		}
 	}
 	row, err := s.loadAudienceConfirmation(id)
@@ -131,10 +136,19 @@ func (s *projectSession) audienceRiskRead(id, project string, draft coreapi.Site
 		}
 		set := make(map[audiencePair]bool, len(covered))
 		for _, pair := range covered {
-			set[audiencePair{string(pair.DocumentId), string(pair.Audience)}] = true
+			if key, ok := coveragePair(pair); ok {
+				set[key] = true
+			}
 		}
 		for _, exposure := range flagged {
-			if !set[audiencePair{string(exposure.DocumentId), string(exposure.Audience)}] {
+			value := ""
+			kind := "document"
+			if exposure.FaqId != nil {
+				value, kind = string(*exposure.FaqId), "faq"
+			} else if exposure.DocumentId != nil {
+				value = string(*exposure.DocumentId)
+			}
+			if !set[audiencePair{kind: kind, id: value, audience: string(exposure.Audience)}] {
 				stale = true
 				break
 			}
@@ -167,11 +181,8 @@ func (s *projectSession) confirmAudienceRisk(id, project string, draft coreapi.S
 	seen := map[audiencePair]bool{}
 	for i := range submitted {
 		pair := &submitted[i]
-		if !idPattern.MatchString(string(pair.DocumentId)) || !pair.Audience.Valid() {
-			return invalid("/covered"), nil
-		}
-		key := audiencePair{string(pair.DocumentId), string(pair.Audience)}
-		if seen[key] {
+		key, ok := coveragePair(*pair)
+		if !ok || !idPattern.MatchString(key.id) || !pair.Audience.Valid() || seen[key] {
 			return invalid("/covered"), nil
 		}
 		seen[key] = true
@@ -203,7 +214,7 @@ func (s *projectSession) confirmAudienceRisk(id, project string, draft coreapi.S
 		if err != nil {
 			return nil, err
 		}
-		current = audiencePairs(funnel.pinned)
+		current = audiencePairs(funnel.pinned, faqPins(funnel.faqs))
 	}
 	known := make(map[audiencePair]bool, len(current))
 	for _, pair := range current {
@@ -211,8 +222,8 @@ func (s *projectSession) confirmAudienceRisk(id, project string, draft coreapi.S
 	}
 	var issues [][2]string
 	for i := range submitted {
-		pair := audiencePair{string(submitted[i].DocumentId), string(submitted[i].Audience)}
-		if !known[pair] {
+		pair, ok := coveragePair(submitted[i])
+		if !ok || !known[pair] {
 			issues = append(issues, [2]string{"/covered/" + strconv.Itoa(i), "inconsistent"})
 		}
 	}
@@ -245,6 +256,18 @@ func (s *projectSession) confirmAudienceRisk(id, project string, draft coreapi.S
 		return nil, err
 	}
 	return &projectResponse{status: 201, body: record, etag: audienceRecordETag(id, record)}, nil
+}
+
+// coveragePair maps one stored/submitted coverage entry to the internal pair;
+// exactly one identity key must be present (ADR-034 additive FAQ shape).
+func coveragePair(pair coreapi.SiteAudienceCoverage) (audiencePair, bool) {
+	if pair.DocumentId != nil && pair.FaqId == nil {
+		return audiencePair{kind: "document", id: string(*pair.DocumentId), audience: string(pair.Audience)}, true
+	}
+	if pair.FaqId != nil && pair.DocumentId == nil {
+		return audiencePair{kind: "faq", id: string(*pair.FaqId), audience: string(pair.Audience)}, true
+	}
+	return audiencePair{}, false
 }
 
 func audienceRecordETag(site string, body any) string {

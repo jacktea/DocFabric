@@ -234,6 +234,34 @@ func (m *Meili) AddAdminDocuments(ctx context.Context, documents []AdminDocument
 	return m.awaitTask(ctx, task)
 }
 
+// AddAdminFaqDocuments validates, writes and awaits one FAQ batch. The FAQ
+// shape is its own closed schema; a Document-shaped or unknown field can never
+// reach the shared admin index.
+func (m *Meili) AddAdminFaqDocuments(ctx context.Context, faqs []AdminFaqDocument) error {
+	if len(faqs) == 0 {
+		return nil
+	}
+	for _, faq := range faqs {
+		encoded, err := json.Marshal(faq)
+		if err != nil {
+			return fmt.Errorf("admin FAQ projection %s: encode: %w", faq.DocumentKey, err)
+		}
+		var decoded any
+		if err := json.Unmarshal(encoded, &decoded); err != nil {
+			return fmt.Errorf("admin FAQ projection %s: decode: %w", faq.DocumentKey, err)
+		}
+		verdict, issues := ValidateAdmin(decoded)
+		if verdict != VerdictValid {
+			return fmt.Errorf("admin FAQ projection %s: %s", faq.DocumentKey, describeIssues(issues))
+		}
+	}
+	var task meiliTask
+	if err := m.request(ctx, "add documents", http.MethodPost, "/indexes/"+AdminIndexUID+"/documents", nil, faqs, &task); err != nil {
+		return err
+	}
+	return m.awaitTask(ctx, task)
+}
+
 // DeleteAdminDocument removes one document by its engine primary key
 // (indexId — the engine key derived from the logical documentKey) and awaits
 // the task.
@@ -257,6 +285,18 @@ func (m *Meili) DeleteAdminDocumentFamily(ctx context.Context, documentID string
 	// whole index (found by P4-T004's real reader run); the admin path carried
 	// the same latent defect.
 	if err := m.request(ctx, "delete document family", http.MethodPost, "/indexes/"+AdminIndexUID+"/documents/delete", nil, body, &task); err != nil {
+		return err
+	}
+	return m.awaitTask(ctx, task)
+}
+
+// DeleteAdminFaqFamily removes every index document of one faqId. The
+// contract has no FAQ deletion operation; this defensive path keeps a stale
+// FAQ key family from surviving if a truth row disappears.
+func (m *Meili) DeleteAdminFaqFamily(ctx context.Context, faqID string) error {
+	var task meiliTask
+	body := map[string]any{"filter": fmt.Sprintf("faqId = %q", faqID)}
+	if err := m.request(ctx, "delete FAQ family", http.MethodPost, "/indexes/"+AdminIndexUID+"/documents/delete", nil, body, &task); err != nil {
 		return err
 	}
 	return m.awaitTask(ctx, task)
@@ -317,6 +357,77 @@ func (m *Meili) AddReaderDocuments(ctx context.Context, documents []ReaderDocume
 	}
 	var task meiliTask
 	if err := m.request(ctx, "add documents", http.MethodPost, "/indexes/"+ReaderIndexUID+"/documents", nil, documents, &task); err != nil {
+		return err
+	}
+	return m.awaitTask(ctx, task)
+}
+
+// AddReaderFaqDocuments validates, writes and awaits one reader FAQ batch.
+func (m *Meili) AddReaderFaqDocuments(ctx context.Context, faqs []ReaderFaqDocument) error {
+	if len(faqs) == 0 {
+		return nil
+	}
+	for _, faq := range faqs {
+		encoded, err := json.Marshal(faq)
+		if err != nil {
+			return fmt.Errorf("reader FAQ projection %s: encode: %w", faq.DocumentKey, err)
+		}
+		var decoded any
+		if err := json.Unmarshal(encoded, &decoded); err != nil {
+			return fmt.Errorf("reader FAQ projection %s: decode: %w", faq.DocumentKey, err)
+		}
+		verdict, issues := ValidateReader(decoded)
+		if verdict != VerdictValid {
+			return fmt.Errorf("reader FAQ projection %s: %s", faq.DocumentKey, describeIssues(issues))
+		}
+	}
+	var task meiliTask
+	if err := m.request(ctx, "add documents", http.MethodPost, "/indexes/"+ReaderIndexUID+"/documents", nil, faqs, &task); err != nil {
+		return err
+	}
+	return m.awaitTask(ctx, task)
+}
+
+// AddReaderFamily writes the whole current Publication family — documents and
+// FAQs — in one Meilisearch task. The engine applies one documents task
+// atomically, so a failed activation switch can never expose a half family.
+func (m *Meili) AddReaderFamily(ctx context.Context, documents []ReaderDocument, faqs []ReaderFaqDocument) error {
+	if len(documents) == 0 && len(faqs) == 0 {
+		return nil
+	}
+	batch := make([]any, 0, len(documents)+len(faqs))
+	for _, document := range documents {
+		encoded, err := json.Marshal(document)
+		if err != nil {
+			return fmt.Errorf("reader projection %s: encode: %w", document.DocumentKey, err)
+		}
+		var decoded any
+		if err := json.Unmarshal(encoded, &decoded); err != nil {
+			return fmt.Errorf("reader projection %s: decode: %w", document.DocumentKey, err)
+		}
+		verdict, issues := ValidateReader(decoded)
+		if verdict != VerdictValid {
+			return fmt.Errorf("reader projection %s: %s", document.DocumentKey, describeIssues(issues))
+		}
+		batch = append(batch, document)
+	}
+	for _, faq := range faqs {
+		encoded, err := json.Marshal(faq)
+		if err != nil {
+			return fmt.Errorf("reader FAQ projection %s: encode: %w", faq.DocumentKey, err)
+		}
+		var decoded any
+		if err := json.Unmarshal(encoded, &decoded); err != nil {
+			return fmt.Errorf("reader FAQ projection %s: decode: %w", faq.DocumentKey, err)
+		}
+		verdict, issues := ValidateReader(decoded)
+		if verdict != VerdictValid {
+			return fmt.Errorf("reader FAQ projection %s: %s", faq.DocumentKey, describeIssues(issues))
+		}
+		batch = append(batch, faq)
+	}
+	var task meiliTask
+	if err := m.request(ctx, "add documents", http.MethodPost, "/indexes/"+ReaderIndexUID+"/documents", nil, batch, &task); err != nil {
 		return err
 	}
 	return m.awaitTask(ctx, task)
@@ -411,9 +522,17 @@ type AdminDocumentFormatted struct {
 	BodyText string `json:"bodyText,omitempty"`
 }
 
+// AdminSearchHit is one raw admin hit of either document type. FAQ fields are
+// zero for Document hits and Document-only fields are zero for FAQ hits.
+type AdminSearchHit struct {
+	AdminDocument
+	FaqID          string   `json:"faqId,omitempty"`
+	FaqCategoryIDs []string `json:"faqCategoryIds,omitempty"`
+}
+
 // AdminSearchResultHit is one hit with optional formatted highlight snippets.
 type AdminSearchResultHit struct {
-	AdminDocument
+	AdminSearchHit
 	Formatted *AdminDocumentFormatted `json:"_formatted,omitempty"`
 }
 
@@ -472,9 +591,16 @@ type ReaderDocumentFormatted struct {
 	BodyText string `json:"bodyText,omitempty"`
 }
 
+// ReaderSearchHit is one raw reader hit of either document type. FAQ fields
+// are zero for Document hits and Document-only fields are zero for FAQ hits.
+type ReaderSearchHit struct {
+	ReaderDocument
+	FaqID string `json:"faqId,omitempty"`
+}
+
 // ReaderSearchResultHit is one reader hit with optional formatted highlight snippets.
 type ReaderSearchResultHit struct {
-	ReaderDocument
+	ReaderSearchHit
 	Formatted *ReaderDocumentFormatted `json:"_formatted,omitempty"`
 }
 

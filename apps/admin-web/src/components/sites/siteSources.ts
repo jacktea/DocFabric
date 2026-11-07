@@ -5,35 +5,44 @@ export type SiteSource = Schemas["SiteSource"];
 export type SiteSourceResolutionEntry = Schemas["SiteSourceResolutionEntry"];
 export type SiteSourceResolution = Schemas["SiteSourceResolution"];
 
-/** Open source kinds only; FAQ/API stay explicit closed entries. */
+/** Open source kinds; API definitions stay an explicit closed entry. */
 export const SOURCE_KINDS: { kind: SiteSource["kind"]; label: string }[] = [
   { kind: "space", label: "知识空间" },
   { kind: "collection", label: "空间内集合" },
+  { kind: "faq_category", label: "FAQ 分类" },
 ];
 
 /** Explicitly unopened source families — displayed, never mocked. */
 export const CLOSED_SOURCE_KINDS: { label: string; note: string }[] = [
-  { label: "FAQ 分类", note: "Phase 5 开放" },
   { label: "API 定义", note: "Phase 6 开放" },
 ];
 
 export function kindLabel(kind: SiteSource["kind"]): string {
-  return kind === "space" ? "知识空间" : "空间内集合";
+  if (kind === "space") return "知识空间";
+  if (kind === "collection") return "空间内集合";
+  return "FAQ 分类";
 }
 
 export function scopeLabel(
-  source: Pick<SiteSource, "kind" | "spaceId" | "collectionId">,
+  source: Pick<SiteSource, "kind" | "spaceId" | "collectionId"> & {
+    categoryId?: string | null;
+  },
   spaceName: (id: string) => string | undefined,
   collectionName: (id: string) => string | undefined,
+  categoryName?: (id: string) => string | undefined,
 ): string {
-  const space = spaceName(source.spaceId) ?? source.spaceId;
-  if (source.kind === "space" || source.collectionId === null) return space;
+  if (source.kind === "faq_category") {
+    return `独立 FAQ 分类 · ${categoryName?.(source.categoryId ?? "") ?? source.categoryId ?? "未选择分类"}`;
+  }
+  const space = spaceName(source.spaceId ?? "") ?? source.spaceId ?? "";
+  if (source.kind === "space" || !source.collectionId) return space;
   return `${space} / ${collectionName(source.collectionId) ?? source.collectionId}`;
 }
 
-/** Per-source one-line resolution note; archived Spaces are excluded loudly. */
+/** Per-source one-line resolution note; archived sources are excluded loudly. */
 export function sourceRowSummary(entry: SiteSourceResolutionEntry): string {
   if (entry.archivedSpace) return "归档空间 · 已从解析排除";
+  if (entry.archivedCategory) return "归档 FAQ 分类 · 已从解析排除";
   return `${entry.candidates} 候选`;
 }
 

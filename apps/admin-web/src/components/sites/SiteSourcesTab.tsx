@@ -8,6 +8,10 @@ import {
   type SiteSourceResolution,
 } from "../../services/siteService.ts";
 import {
+  HttpFaqService,
+  type CoreFaqCategory,
+} from "../../services/faqService.ts";
+import {
   coreBaseUrl,
   coreHeaders,
   useCoreConnection,
@@ -32,7 +36,10 @@ type Row = {
   label: string;
   spaceId: string;
   collectionId: string | null;
+  categoryId: string | null;
 };
+
+const faqCategoryKinds = new Set<SiteSource["kind"]>(["faq_category"]);
 
 /** Draft content sources (ADR-021): configuration plus a read-only resolution
  * preview. Saving never touches the current Publication or source content. */
@@ -46,6 +53,10 @@ export function SiteSourcesTab({
   const { connection } = useCoreConnection();
   const client: SiteService = useMemo(
     () => new HttpSiteService(coreBaseUrl(connection), coreHeaders(connection)),
+    [connection],
+  );
+  const faqClient = useMemo(
+    () => new HttpFaqService(coreBaseUrl(connection), coreHeaders(connection)),
     [connection],
   );
   const [loading, setLoading] = useState(true);
@@ -64,6 +75,7 @@ export function SiteSourcesTab({
   const [collections, setCollections] = useState<
     Record<string, { id: string; name: string }[]>
   >({});
+  const [faqCategories, setFaqCategories] = useState<CoreFaqCategory[]>([]);
   const seq = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const load = useCallback(async () => {
@@ -71,12 +83,19 @@ export function SiteSourcesTab({
     setLoading(true);
     setError(null);
     try {
-      const [saved, preview, spaceList] = await Promise.all([
+      const [saved, preview, spaceList, categoryList] = await Promise.all([
         client.sources(site.value.siteId),
         client.resolution(site.value.siteId),
         client.spaces(projectId),
+        faqClient
+          .listFaqCategories(projectId, { includeArchived: true })
+          .catch(() => []),
       ]);
-      const needed = new Set(saved.value.sources.map((s) => s.spaceId));
+      const needed = new Set(
+        saved.value.sources.flatMap((s) =>
+          s.kind !== "faq_category" && s.spaceId ? [s.spaceId] : [],
+        ),
+      );
       const perSpace = await Promise.all(
         [...needed].map(
           async (id) => [id, await client.collections(id)] as const,
@@ -88,8 +107,9 @@ export function SiteSourcesTab({
         saved.value.sources.map((s) => ({
           kind: s.kind,
           label: s.label,
-          spaceId: s.spaceId,
+          spaceId: s.spaceId ?? "",
           collectionId: s.collectionId ?? null,
+          categoryId: s.categoryId ?? null,
         })),
       );
       setEtag(saved.etag);
@@ -101,6 +121,7 @@ export function SiteSourcesTab({
           lifecycle: s.lifecycle,
         })),
       );
+      setFaqCategories(categoryList);
       setCollections(
         Object.fromEntries(
           perSpace.map(([id, list]) => [
@@ -115,7 +136,7 @@ export function SiteSourcesTab({
     } finally {
       if (n === seq.current) setLoading(false);
     }
-  }, [client, projectId, site.value.siteId]);
+  }, [client, faqClient, projectId, site.value.siteId]);
   useEffect(() => {
     heading.current?.focus();
     void load();
@@ -150,12 +171,22 @@ export function SiteSourcesTab({
         .catch(() => undefined);
   };
   const payload = (list: Row[]): SiteSource[] =>
-    list.map((r) => ({
-      kind: r.kind,
-      label: r.label,
-      spaceId: r.spaceId,
-      collectionId: r.collectionId,
-    }));
+    list.map((r) =>
+      faqCategoryKinds.has(r.kind)
+        ? {
+            kind: "faq_category",
+            label: r.label,
+            spaceId: null,
+            collectionId: null,
+            categoryId: r.categoryId,
+          }
+        : {
+            kind: r.kind,
+            label: r.label,
+            spaceId: r.spaceId,
+            collectionId: r.collectionId,
+          },
+    );
 
   const dirty = useMemo(
     () => !sourcesEqual(payload(rows), saved),
@@ -199,8 +230,9 @@ export function SiteSourcesTab({
           result.value.sources.map((s) => ({
             kind: s.kind,
             label: s.label,
-            spaceId: s.spaceId,
+            spaceId: s.spaceId ?? "",
             collectionId: s.collectionId ?? null,
+            categoryId: s.categoryId ?? null,
           })),
         );
         setResolution(preview.value);
@@ -215,7 +247,8 @@ export function SiteSourcesTab({
     <div className="space-y-5">
       <div className="rounded-lg bg-brand-50 p-3 text-xs leading-relaxed text-brand-800">
         来源配置属于站点草稿。解析预览按当前状态重算：同实体跨来源去重，归档
-        Space 默认排除并提示；解析只消费精确已批准修订，不修改源内容、不发布。
+        Space / FAQ 分类默认排除并提示；FAQ 分类是独立来源，不进入 Space
+        文档池、 不复制 FAQ。解析只消费精确已批准修订，不修改源内容、不发布。
       </div>
       {message && (
         <p
@@ -271,6 +304,7 @@ export function SiteSourcesTab({
                     label: spaces[0]?.name ?? "来源",
                     spaceId: spaces[0]?.id ?? "",
                     collectionId: null,
+                    categoryId: null,
                   },
                 ])
               }
@@ -300,7 +334,8 @@ export function SiteSourcesTab({
             {rows.length === 0 && (
               <tr>
                 <td colSpan={5} className="py-6 text-center text-slate-400">
-                  尚未配置内容来源。添加知识空间或空间内集合后可查看解析预览。
+                  尚未配置内容来源。添加知识空间、空间内集合或 FAQ
+                  分类后可查看解析预览。
                 </td>
               </tr>
             )}
@@ -330,10 +365,28 @@ export function SiteSourcesTab({
                     onChange={(e) => {
                       const kind = e.target.value as SiteSource["kind"];
                       if (kind === "collection") ensureCollections(row.spaceId);
+                      if (kind === "faq_category") {
+                        patch(i, {
+                          kind,
+                          label:
+                            faqCategories.find(
+                              (c) => c.categoryId === row.categoryId,
+                            )?.name ?? row.label,
+                          spaceId: "",
+                          collectionId: null,
+                          categoryId:
+                            row.categoryId ??
+                            faqCategories[0]?.categoryId ??
+                            null,
+                        });
+                        return;
+                      }
                       patch(i, {
                         kind,
+                        spaceId: spaces[0]?.id ?? row.spaceId,
                         collectionId:
                           kind === "space" ? null : row.collectionId,
+                        categoryId: null,
                       });
                     }}
                   >
@@ -345,49 +398,88 @@ export function SiteSourcesTab({
                   </select>
                 </td>
                 <td className="py-3 pr-3">
-                  <label className="sr-only" htmlFor={`source-space-${i}`}>
-                    空间
-                  </label>
-                  <select
-                    id={`source-space-${i}`}
-                    className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-                    value={row.spaceId}
-                    disabled={busy}
-                    onChange={(e) => onSpaceChange(i, e.target.value)}
-                  >
-                    {spaces.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                        {s.lifecycle === "archived" ? "（已归档）" : ""}
-                      </option>
-                    ))}
-                  </select>
-                  {row.kind === "collection" && (
+                  {row.kind === "faq_category" ? (
                     <>
                       <label
                         className="sr-only"
-                        htmlFor={`source-collection-${i}`}
+                        htmlFor={`source-category-${i}`}
                       >
-                        集合
+                        FAQ 分类
                       </label>
                       <select
-                        id={`source-collection-${i}`}
-                        className="mt-1 rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-                        value={row.collectionId ?? ""}
+                        id={`source-category-${i}`}
+                        className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                        value={row.categoryId ?? ""}
                         disabled={busy}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          const selected = faqCategories.find(
+                            (c) => c.categoryId === e.target.value,
+                          );
                           patch(i, {
-                            collectionId: e.target.value || null,
-                          })
-                        }
+                            categoryId: e.target.value || null,
+                            label: selected?.name ?? row.label,
+                          });
+                        }}
                       >
-                        <option value="">选择集合…</option>
-                        {(collections[row.spaceId] ?? []).map((c) => (
-                          <option key={c.id} value={c.id}>
+                        <option value="">选择 FAQ 分类…</option>
+                        {faqCategories.map((c) => (
+                          <option key={c.categoryId} value={c.categoryId}>
                             {c.name}
+                            {c.lifecycle === "archived" ? "（已归档）" : ""}
                           </option>
                         ))}
                       </select>
+                      <p className="mt-1 text-xs text-slate-400">
+                        独立 FAQ 分类来源；不写入 Space 来源。
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <label className="sr-only" htmlFor={`source-space-${i}`}>
+                        空间
+                      </label>
+                      <select
+                        id={`source-space-${i}`}
+                        className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                        value={row.spaceId}
+                        disabled={busy}
+                        onChange={(e) => onSpaceChange(i, e.target.value)}
+                      >
+                        {spaces.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name}
+                            {s.lifecycle === "archived" ? "（已归档）" : ""}
+                          </option>
+                        ))}
+                      </select>
+                      {row.kind === "collection" && (
+                        <>
+                          <label
+                            className="sr-only"
+                            htmlFor={`source-collection-${i}`}
+                          >
+                            集合
+                          </label>
+                          <select
+                            id={`source-collection-${i}`}
+                            className="mt-1 rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                            value={row.collectionId ?? ""}
+                            disabled={busy}
+                            onChange={(e) =>
+                              patch(i, {
+                                collectionId: e.target.value || null,
+                              })
+                            }
+                          >
+                            <option value="">选择集合…</option>
+                            {(collections[row.spaceId] ?? []).map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name}
+                              </option>
+                            ))}
+                          </select>
+                        </>
+                      )}
                     </>
                   )}
                 </td>
@@ -447,6 +539,51 @@ export function SiteSourcesTab({
               .map((id) => spaceName(id) ?? id)
               .join("、")}
           </p>
+        )}
+        {resolution.faq && (
+          <div className="mt-4 rounded-lg border border-slate-200 p-4">
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <span className="font-medium text-slate-700">FAQ 草稿解析</span>
+              <span className="rounded-lg bg-slate-50 px-3 py-2">
+                原始引用 {resolution.faq.rawReferences}
+              </span>
+              <span className="rounded-lg bg-slate-50 px-3 py-2">
+                去重后 {resolution.faq.dedupedCandidates}
+              </span>
+              <span className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">
+                可用 {resolution.faq.visible}
+              </span>
+              <span className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
+                显式回退 {resolution.faq.fallback}
+              </span>
+              <span className="rounded-lg bg-rose-50 px-3 py-2 text-rose-700">
+                隐藏 {resolution.faq.hidden}
+              </span>
+            </div>
+            <p className="mt-2 text-xs text-slate-500">
+              尚无已批准修订 {resolution.faq.hiddenNoApprovedRevision}
+              、缺失目标语言
+              {resolution.faq.hiddenMissingLocale}、版本不符
+              {resolution.faq.excludedVersionMismatch}、归档变体
+              {resolution.faq.excludedArchivedVariant}。FAQ 与 Space
+              文档池分别计数， 不合并为 Document 候选。
+            </p>
+            {resolution.faq.archivedCategories.length > 0 && (
+              <p
+                role="status"
+                className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800"
+              >
+                已归档 FAQ 分类默认从解析排除：
+                {resolution.faq.archivedCategories
+                  .map(
+                    (id) =>
+                      faqCategories.find((c) => c.categoryId === id)?.name ??
+                      id,
+                  )
+                  .join("、")}
+              </p>
+            )}
+          </div>
         )}
         <table className="mt-4 w-full text-left text-sm">
           <thead>

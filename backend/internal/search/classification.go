@@ -41,7 +41,8 @@ const AdminIndexUID = "docfabric_admin_v1"
 // permission scoping, locale/editorialState/kind/applicableProductVersionIds
 // for filters) and rebuild needs projectId to enumerate a project's index documents.
 var AdminFilterableAttributes = []string{
-	"projectId", "spaceId", "documentId", "locale", "editorialState", "kind", "applicableProductVersionIds",
+	"projectId", "spaceId", "documentId", "faqId", "locale", "editorialState", "kind",
+	"applicableProductVersionIds", "faqCategoryIds",
 }
 
 // AdminSearchableAttributes restricts search matching to title and body text.
@@ -54,13 +55,13 @@ var AdminSearchableAttributes = []string{
 // trigger with an operation outside its allowlist is acknowledged without
 // effect — the contract forbids consumers inferring unstated triggers.
 var AdminClassification = []KindRule{
-	{Kind: "faq", Role: RoleIrrelevant},
-	{Kind: "faq_variant", Role: RoleIrrelevant},
-	{Kind: "faq_working_copy", Role: RoleIrrelevant},
-	{Kind: "faq_revision", Role: RoleIrrelevant},
-	{Kind: "faq_editorial_decision", Role: RoleIrrelevant},
+	{Kind: "faq", Role: RoleTrigger, Operations: []string{"faq-create"}},
+	{Kind: "faq_variant", Role: RoleTrigger, Operations: []string{"faq-locale-create", "faq-editorial-action"}},
+	{Kind: "faq_working_copy", Role: RoleTrigger, Operations: []string{"faq-draft-save", "faq-revision-create", "faq-editorial-action", "faq-category-assign"}},
+	{Kind: "faq_revision", Role: RoleTrigger, Operations: []string{"faq-revision-create"}},
+	{Kind: "faq_editorial_decision", Role: RoleTrigger, Operations: []string{"faq-editorial-action"}},
 	{Kind: "faq_category", Role: RoleIrrelevant},
-	{Kind: "faq_category_assignment", Role: RoleIrrelevant},
+	{Kind: "faq_category_assignment", Role: RoleTrigger, Operations: []string{"faq-category-assign", "faq-category-archive"}},
 
 	{Kind: "document", Role: RoleTrigger, Operations: []string{"document-create", "document-update"}},
 	{Kind: "document_variant", Role: RoleTrigger, Operations: []string{"create", "update"}},

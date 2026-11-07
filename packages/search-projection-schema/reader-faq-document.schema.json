@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/search-projection/v1/reader-faq-document.schema.json",
+  "title": "DocFabric Reader FAQ Search Projection Document V1",
+  "description": "The second reader projection document type (P5-T005). One FAQ/Locale of exactly one Site Active Publication: identity, exact revision, Locale result, Audience, question, route and searchable answer text all come from the frozen manifest faqs[] entry and its digest-verified payload. It carries no editorial state, no WorkingCopy, no Project membership and no internal category identifier: category filter keys are opaque cat- hashes. Closed object: unknown fields fail.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "projection",
+    "documentKey",
+    "kind",
+    "siteId",
+    "publicationId",
+    "faqId",
+    "revision",
+    "locale",
+    "actualLocale",
+    "localeFallback",
+    "title",
+    "bodyText",
+    "route",
+    "audience",
+    "faqCategoryKeys"
+  ],
+  "properties": {
+    "schema": {
+      "const": "search-projection"
+    },
+    "version": {
+      "const": 1
+    },
+    "projection": {
+      "const": "reader"
+    },
+    "documentKey": {
+      "type": "string",
+      "pattern": "^rdrf:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "indexId": {
+      "type": "string",
+      "description": "Optional engine key: the bijective length-prefixed encoding of documentKey (rdrf-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<len(faqId)>-<faqId>-<locale>). The separate rdrf family keeps FAQ and Document primary keys apart.",
+      "pattern": "^rdrf-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "kind": {
+      "const": "faq"
+    },
+    "siteId": {
+      "$ref": "#/$defs/id"
+    },
+    "publicationId": {
+      "$ref": "#/$defs/id"
+    },
+    "faqId": {
+      "$ref": "#/$defs/id"
+    },
+    "revision": {
+      "$ref": "#/$defs/revision"
+    },
+    "locale": {
+      "$ref": "#/$defs/locale"
+    },
+    "actualLocale": {
+      "$ref": "#/$defs/locale"
+    },
+    "localeFallback": {
+      "type": "boolean"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "bodyText": {
+      "type": "string"
+    },
+    "route": {
+      "$ref": "#/$defs/route"
+    },
+    "audience": {
+      "$ref": "#/$defs/audience"
+    },
+    "faqCategoryKeys": {
+      "type": "array",
+      "description": "Opaque filter keys derived from the Publication-selected category ids inside the frozen FAQ payload (cat-<first 12 hex of sha256(categoryId)>). Internal category identities never reach the reader index.",
+      "items": {
+        "type": "string",
+        "pattern": "^cat-[0-9a-f]{12}$"
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "route": {
+      "type": "string",
+      "pattern": "^/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*$"
+    },
+    "audience": {
+      "enum": ["Public", "Customer", "Partner", "Internal", "Private"]
+    }
+  }
+}

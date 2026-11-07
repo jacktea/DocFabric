@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/publication-faq-payload/v1/schema.json",
+  "title": "DocFabric Publication FAQ Payload V1",
+  "description": "Immutable fixed resource referenced by one Publication V1 faqs[] entry (P5-T004). The manifest carries identity, exact revision, Locale result, Audience, question and route; this payload carries the pinned answer KDoc, its exact block bindings and the selected Publication categories containing the FAQ. Consumers must verify the manifest payload sha256 before parsing and never re-resolve Core or latest content.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "projectId",
+    "faqId",
+    "revision",
+    "locale",
+    "question",
+    "audience",
+    "applicableProductVersionIds",
+    "answer",
+    "bindings",
+    "categories"
+  ],
+  "properties": {
+    "schema": { "const": "faq-payload" },
+    "version": { "const": 1 },
+    "projectId": { "$ref": "#/$defs/id" },
+    "faqId": { "$ref": "#/$defs/id" },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "locale": { "$ref": "#/$defs/localeResult" },
+    "question": { "type": "string", "minLength": 1 },
+    "audience": { "$ref": "#/$defs/audience" },
+    "applicableProductVersionIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/id" }
+    },
+    "answer": {
+      "$ref": "https://github.com/jacktea/DocFabric/kdoc/v1/schema.json"
+    },
+    "bindings": { "$ref": "#/$defs/bindings" },
+    "categories": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["categoryId", "name", "sortOrder"],
+        "properties": {
+          "categoryId": { "$ref": "#/$defs/id" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "sortOrder": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "audience": {
+      "enum": ["Public", "Customer", "Partner", "Internal", "Private"]
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "localeResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "actual", "fallback"],
+      "properties": {
+        "target": { "$ref": "#/$defs/locale" },
+        "actual": { "$ref": "#/$defs/locale" },
+        "fallback": { "type": "boolean" }
+      }
+    },
+    "bindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assets", "snippets", "documents", "apis"],
+      "properties": {
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["blockId", "assetId", "version", "altText"],
+            "properties": {
+              "blockId": { "$ref": "#/$defs/id" },
+              "assetId": { "$ref": "#/$defs/id" },
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "altText": { "type": "string" }
+            }
+          }
+        },
+        "snippets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["blockId", "snippetId", "revision", "locale"],
+            "properties": {
+              "blockId": { "$ref": "#/$defs/id" },
+              "snippetId": { "$ref": "#/$defs/id" },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "locale": { "$ref": "#/$defs/locale" }
+            }
+          }
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["blockId", "documentId", "targetLocale"],
+            "properties": {
+              "blockId": { "$ref": "#/$defs/id" },
+              "documentId": { "$ref": "#/$defs/id" },
+              "targetLocale": { "$ref": "#/$defs/locale" }
+            }
+          }
+        },
+        "apis": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "blockId",
+              "apiDefinitionId",
+              "definitionRevision",
+              "targetLocale"
+            ],
+            "properties": {
+              "blockId": { "$ref": "#/$defs/id" },
+              "apiDefinitionId": { "$ref": "#/$defs/id" },
+              "definitionRevision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "targetLocale": { "$ref": "#/$defs/locale" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

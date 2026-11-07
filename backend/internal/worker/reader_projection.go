@@ -70,7 +70,7 @@ func ReaderSearchProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, log
 		if err != nil {
 			return err
 		}
-		documents, err := search.ApplyServingPublication(ctx, engine, siteID, serving)
+		documents, err := search.ApplyServingPublication(ctx, tx, engine, siteID, serving)
 		if err != nil {
 			return err
 		}

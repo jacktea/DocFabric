@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jacktea/DocFabric/backend/internal/core"
+	"github.com/jacktea/DocFabric/backend/internal/search"
 	"github.com/jacktea/DocFabric/backend/internal/worker"
 )
 
@@ -264,9 +265,17 @@ func TestFaqIntegration(t *testing.T) {
 	}
 	exec("DROP TRIGGER zz_test_faq_fail ON faq_working_copies; DROP FUNCTION test_faq_fail()")
 	want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, failureKey), 201, "")
-	// Actual consumers receive every FAQ event. Nil engines make any accidental
-	// projection access fail immediately rather than accepting a fixture-only check.
-	route := worker.RouteCoreChange(func(context.Context, worker.Event) error { t.Error("FAQ invoked publication builder"); return nil }, worker.AdminSearchProjectionHandler(pool, nil, slog.Default()), worker.ReaderSearchProjectionHandler(pool, nil, slog.Default()))
+	// Actual consumers receive every FAQ event. Since P5-T005 FAQ editorial
+	// events are admin projection triggers, so a real engine is supplied; the
+	// reader projection still ignores them (only activation may write).
+	meili, meiliErr := search.NewMeili(search.MeiliConfig{
+		Endpoint: os.Getenv("DOCFABRIC_MEILISEARCH_URL"),
+		APIKey:   os.Getenv("DOCFABRIC_MEILISEARCH_API_KEY"),
+	})
+	if meiliErr != nil {
+		t.Fatal(meiliErr)
+	}
+	route := worker.RouteCoreChange(func(context.Context, worker.Event) error { t.Error("FAQ invoked publication builder"); return nil }, worker.AdminSearchProjectionHandler(pool, meili, slog.Default()), worker.ReaderSearchProjectionHandler(pool, meili, slog.Default()))
 	rows, e2 := pool.Query(ctx, "SELECT id,project_id,event_type,aggregate_id,payload FROM outbox_events WHERE project_id='zfaqp' AND payload->'target'->>'kind' LIKE 'faq%'")
 	if e2 != nil {
 		t.Fatal(e2)

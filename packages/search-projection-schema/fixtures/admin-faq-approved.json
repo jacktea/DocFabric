@@ -1,0 +1,21 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "admin",
+  "documentKey": "admf:airplm:faq-billing:zh-CN",
+  "kind": "faq",
+  "projectId": "airplm",
+  "faqId": "faq-billing",
+  "locale": "zh-CN",
+  "editorialState": "approved",
+  "workingCopyVersion": "fwc_b41d",
+  "approvedRevision": 4,
+  "reviewRevision": null,
+  "title": "如何开具发票？",
+  "bodyText": "在账单页面填写开票信息，系统将按已批准修订固定内容。",
+  "audience": "Customer",
+  "applicableProductVersionIds": ["airplm-v1"],
+  "ownerUserId": null,
+  "faqCategoryIds": ["fcat-billing", "fcat-getting-started"],
+  "updatedAt": "2026-11-07T05:12:45.123456Z"
+}

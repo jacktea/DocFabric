@@ -11,6 +11,8 @@ import type {
   ApiBinding,
   PublicationSnippet,
   PublicationAsset,
+  PublicationFaq,
+  FaqPayload,
   ThemeTokens,
 } from "../types";
 
@@ -37,6 +39,11 @@ export function getFixtureDirectory(): string {
     getRepositoryRoot(),
     "packages/publication-schema/fixtures/airplm",
   );
+}
+
+/** Built site's public directory; published resources are synced under it. */
+export function getPublicDir(): string {
+  return path.join(getRepositoryRoot(), "apps/site-renderer/public");
 }
 
 export function loadPublicationFixture(
@@ -232,11 +239,15 @@ function checkEnvelope(
     fail("site mismatch");
   }
   if (m.site?.access?.mode !== "public") fail("access mode is not public");
-  if (m.faqs?.length || m.apis?.length) {
-    fail("FAQ/API sources are not part of V1 builds");
+  if (m.apis?.length) {
+    fail("API sources are not part of V1 builds");
   }
-  if (!Array.isArray(m.documents) || !Array.isArray(m.assets)) {
-    fail("missing documents/assets arrays");
+  if (
+    !Array.isArray(m.documents) ||
+    !Array.isArray(m.assets) ||
+    !Array.isArray(m.faqs)
+  ) {
+    fail("missing documents/assets/faqs arrays");
   }
 }
 
@@ -288,6 +299,30 @@ export async function syncRemoteReader(
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.writeFileSync(destination, bytes);
   }
+  for (const faq of envelope.manifest.faqs) {
+    const expected = faq.payload;
+    const resourceResponse = await fetchImpl(
+      `${base}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(expected.path)}`,
+      { headers: { accept: "application/json" } },
+    );
+    if (!resourceResponse.ok) {
+      throw new Error(
+        `public FAQ payload read failed: HTTP ${resourceResponse.status} for ${expected.path}`,
+      );
+    }
+    const content = (await resourceResponse.json()) as {
+      sha256: string;
+      content: string;
+    };
+    const bytes = Buffer.from(content.content, "base64");
+    const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+    if (actual !== expected.sha256 || actual !== content.sha256) {
+      throw new Error(`FAQ payload digest mismatch for ${expected.path}`);
+    }
+    const destination = path.join(syncRoot, expected.path);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.writeFileSync(destination, bytes);
+  }
   fs.writeFileSync(remoteCachePath(config), JSON.stringify(envelope));
 }
 
@@ -328,6 +363,39 @@ export function loadReaderSource(
     buildId: envelope.buildId,
     assetPrefix: `/${REMOTE_SYNC_DIR}/`,
   };
+}
+
+/** Read and digest-verify one frozen FAQ payload; never re-resolves Core. */
+export function loadFaqPayload(
+  source: ReaderSource,
+  faq: PublicationFaq,
+): FaqPayload {
+  const root =
+    source.mode === "remote"
+      ? path.join(getPublicDir(), REMOTE_SYNC_DIR)
+      : getFixtureDirectory();
+  const filePath = path.join(root, faq.payload.path);
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`FAQ payload does not exist: ${filePath}`);
+  }
+  const bytes = fs.readFileSync(filePath);
+  const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+  if (actual !== faq.payload.sha256) {
+    throw new Error(`FAQ payload digest mismatch for ${faq.payload.path}`);
+  }
+  const payload = JSON.parse(bytes.toString("utf8")) as FaqPayload;
+  if (
+    payload.schema !== "faq-payload" ||
+    payload.version !== 1 ||
+    payload.faqId !== faq.faqId ||
+    payload.revision !== faq.revision ||
+    payload.locale.target !== faq.locale.target ||
+    payload.answer?.schema !== "kdoc" ||
+    payload.answer?.version !== 1
+  ) {
+    throw new Error(`FAQ payload identity mismatch for ${faq.payload.path}`);
+  }
+  return payload;
 }
 
 /** Verified published asset URL for one manifest resource path. */

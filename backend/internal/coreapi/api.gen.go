@@ -2277,12 +2277,15 @@ func (e SitePreviewSummaryStaleReasons) Valid() bool {
 // Defines values for SiteSearchHitKind.
 const (
 	SiteSearchHitKindDocument SiteSearchHitKind = "document"
+	SiteSearchHitKindFaq      SiteSearchHitKind = "faq"
 )
 
 // Valid indicates whether the value is a known member of the SiteSearchHitKind enum.
 func (e SiteSearchHitKind) Valid() bool {
 	switch e {
 	case SiteSearchHitKindDocument:
+		return true
+	case SiteSearchHitKindFaq:
 		return true
 	default:
 		return false
@@ -2291,14 +2294,17 @@ func (e SiteSearchHitKind) Valid() bool {
 
 // Defines values for SiteSourceKind.
 const (
-	SiteSourceKindCollection SiteSourceKind = "collection"
-	SiteSourceKindSpace      SiteSourceKind = "space"
+	SiteSourceKindCollection  SiteSourceKind = "collection"
+	SiteSourceKindFaqCategory SiteSourceKind = "faq_category"
+	SiteSourceKindSpace       SiteSourceKind = "space"
 )
 
 // Valid indicates whether the value is a known member of the SiteSourceKind enum.
 func (e SiteSourceKind) Valid() bool {
 	switch e {
 	case SiteSourceKindCollection:
+		return true
+	case SiteSourceKindFaqCategory:
 		return true
 	case SiteSourceKindSpace:
 		return true
@@ -2327,14 +2333,17 @@ func (e SiteSourceResolutionMissingLocalePolicy) Valid() bool {
 
 // Defines values for SiteSourceResolutionEntryKind.
 const (
-	SiteSourceResolutionEntryKindCollection SiteSourceResolutionEntryKind = "collection"
-	SiteSourceResolutionEntryKindSpace      SiteSourceResolutionEntryKind = "space"
+	SiteSourceResolutionEntryKindCollection  SiteSourceResolutionEntryKind = "collection"
+	SiteSourceResolutionEntryKindFaqCategory SiteSourceResolutionEntryKind = "faq_category"
+	SiteSourceResolutionEntryKindSpace       SiteSourceResolutionEntryKind = "space"
 )
 
 // Valid indicates whether the value is a known member of the SiteSourceResolutionEntryKind enum.
 func (e SiteSourceResolutionEntryKind) Valid() bool {
 	switch e {
 	case SiteSourceResolutionEntryKindCollection:
+		return true
+	case SiteSourceResolutionEntryKindFaqCategory:
 		return true
 	case SiteSourceResolutionEntryKindSpace:
 		return true
@@ -2715,6 +2724,24 @@ func (e SearchProjectParamsEditorialState) Valid() bool {
 	case SearchProjectParamsEditorialStateDraft:
 		return true
 	case SearchProjectParamsEditorialStateInReview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchSiteParamsKind.
+const (
+	SearchSiteParamsKindDocument SearchSiteParamsKind = "document"
+	SearchSiteParamsKindFaq      SearchSiteParamsKind = "faq"
+)
+
+// Valid indicates whether the value is a known member of the SearchSiteParamsKind enum.
+func (e SearchSiteParamsKind) Valid() bool {
+	switch e {
+	case SearchSiteParamsKindDocument:
+		return true
+	case SearchSiteParamsKindFaq:
 		return true
 	default:
 		return false
@@ -4396,14 +4423,22 @@ type ProjectSearchHit struct {
 	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
 
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
-	Audience       Audience                       `json:"audience"`
-	BodySnippet    string                         `json:"bodySnippet"`
-	DocumentId     Id                             `json:"documentId"`
+	Audience    Audience `json:"audience"`
+	BodySnippet string   `json:"bodySnippet"`
+	DocumentId  *Id      `json:"documentId,omitempty"`
+
+	// DocumentKey Logical projection identity. Documents use adm:<projectId>:<documentId>:<locale>; FAQs use the separate admf:<projectId>:<faqId>:<locale> family so a coincident identifier cannot collide.
 	DocumentKey    string                         `json:"documentKey"`
 	EditorialState ProjectSearchHitEditorialState `json:"editorialState"`
-	Highlights     ProjectSearchHighlights        `json:"highlights"`
-	IndexId        string                         `json:"indexId"`
-	Kind           ProjectSearchHitKind           `json:"kind"`
+
+	// FaqCategoryIds FAQ-only: active Project category memberships carried by the admin projection.
+	FaqCategoryIds *[]Id                   `json:"faqCategoryIds,omitempty"`
+	FaqId          *Id                     `json:"faqId,omitempty"`
+	Highlights     ProjectSearchHighlights `json:"highlights"`
+
+	// IndexId Engine primary key; the canonical length-prefixed encoding of documentKey (adm-… for documents, admf-… for FAQs).
+	IndexId string               `json:"indexId"`
+	Kind    ProjectSearchHitKind `json:"kind"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale      Locale                        `json:"locale"`
@@ -4412,7 +4447,7 @@ type ProjectSearchHit struct {
 
 	// ReviewRevision Exact revision for this Document/Locale, or null when none
 	ReviewRevision     nullable.Nullable[NullableRevisionNumber] `json:"reviewRevision"`
-	SpaceId            Id                                        `json:"spaceId"`
+	SpaceId            *Id                                       `json:"spaceId,omitempty"`
 	Title              string                                    `json:"title"`
 	UpdatedAt          time.Time                                 `json:"updatedAt"`
 	WorkingCopyVersion string                                    `json:"workingCopyVersion"`
@@ -4634,22 +4669,37 @@ type PublicationSnapshotDetail struct {
 	Summary       PublicationSnapshotSummary `json:"summary"`
 }
 
+// PublicationSnapshotFaqSummary defines model for PublicationSnapshotFaqSummary.
+type PublicationSnapshotFaqSummary struct {
+	ArchivedCategories       []Id `json:"archivedCategories"`
+	DedupedCandidates        int  `json:"dedupedCandidates"`
+	ExcludedArchivedVariant  int  `json:"excludedArchivedVariant"`
+	ExcludedVersionMismatch  int  `json:"excludedVersionMismatch"`
+	Fallback                 int  `json:"fallback"`
+	Hidden                   int  `json:"hidden"`
+	HiddenMissingLocale      int  `json:"hiddenMissingLocale"`
+	HiddenNoApprovedRevision int  `json:"hiddenNoApprovedRevision"`
+	RawReferences            int  `json:"rawReferences"`
+	Visible                  int  `json:"visible"`
+}
+
 // PublicationSnapshotSummary defines model for PublicationSnapshotSummary.
 type PublicationSnapshotSummary struct {
-	ArchivedSpaces           int `json:"archivedSpaces"`
-	Assets                   int `json:"assets"`
-	DedupedCandidates        int `json:"dedupedCandidates"`
-	ExcludedArchivedVariant  int `json:"excludedArchivedVariant"`
-	ExcludedVersionMismatch  int `json:"excludedVersionMismatch"`
-	Fallback                 int `json:"fallback"`
-	Hidden                   int `json:"hidden"`
-	HiddenMissingLocale      int `json:"hiddenMissingLocale"`
-	HiddenNoApprovedRevision int `json:"hiddenNoApprovedRevision"`
-	NavDroppedPages          int `json:"navDroppedPages"`
-	NavigationTrees          int `json:"navigationTrees"`
-	RawReferences            int `json:"rawReferences"`
-	Snippets                 int `json:"snippets"`
-	Visible                  int `json:"visible"`
+	ArchivedSpaces           int                            `json:"archivedSpaces"`
+	Assets                   int                            `json:"assets"`
+	DedupedCandidates        int                            `json:"dedupedCandidates"`
+	ExcludedArchivedVariant  int                            `json:"excludedArchivedVariant"`
+	ExcludedVersionMismatch  int                            `json:"excludedVersionMismatch"`
+	Fallback                 int                            `json:"fallback"`
+	Faqs                     *PublicationSnapshotFaqSummary `json:"faqs,omitempty"`
+	Hidden                   int                            `json:"hidden"`
+	HiddenMissingLocale      int                            `json:"hiddenMissingLocale"`
+	HiddenNoApprovedRevision int                            `json:"hiddenNoApprovedRevision"`
+	NavDroppedPages          int                            `json:"navDroppedPages"`
+	NavigationTrees          int                            `json:"navigationTrees"`
+	RawReferences            int                            `json:"rawReferences"`
+	Snippets                 int                            `json:"snippets"`
+	Visible                  int                            `json:"visible"`
 }
 
 // ReplaceAsset Complete replacement content appended as the next immutable version; library metadata is unchanged
@@ -4878,15 +4928,43 @@ type SiteAudienceConfirmationRecord struct {
 type SiteAudienceCoverage struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience   Audience `json:"audience"`
-	DocumentId Id       `json:"documentId"`
+	DocumentId *Id      `json:"documentId,omitempty"`
+	FaqId      *Id      `json:"faqId,omitempty"`
+	union      json.RawMessage
+}
+
+// SiteAudienceCoverage0 defines model for SiteAudienceCoverage.0.
+type SiteAudienceCoverage0 struct {
+	DocumentId Id          `json:"documentId"`
+	FaqId      interface{} `json:"faqId,omitempty"`
+}
+
+// SiteAudienceCoverage1 defines model for SiteAudienceCoverage.1.
+type SiteAudienceCoverage1 struct {
+	DocumentId interface{} `json:"documentId,omitempty"`
+	FaqId      Id          `json:"faqId"`
 }
 
 // SiteAudienceExposure defines model for SiteAudienceExposure.
 type SiteAudienceExposure struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience   Audience `json:"audience"`
-	DocumentId Id       `json:"documentId"`
+	DocumentId *Id      `json:"documentId,omitempty"`
+	FaqId      *Id      `json:"faqId,omitempty"`
 	Title      string   `json:"title"`
+	union      json.RawMessage
+}
+
+// SiteAudienceExposure0 defines model for SiteAudienceExposure.0.
+type SiteAudienceExposure0 struct {
+	DocumentId Id          `json:"documentId"`
+	FaqId      interface{} `json:"faqId,omitempty"`
+}
+
+// SiteAudienceExposure1 defines model for SiteAudienceExposure.1.
+type SiteAudienceExposure1 struct {
+	DocumentId interface{} `json:"documentId,omitempty"`
+	FaqId      Id          `json:"faqId"`
 }
 
 // SiteAudienceRisk Classification exposure report for the frozen rule that Audience is a label, never an ACL or authentication. flagged lists the exact (documentId, audience) pairs an anonymous public site would publish right now; it is empty unless the draft access mode is public. stale reports that a stored confirmation no longer covers every flagged pair; the snapshot gate enforces this under the Site lock regardless of this advisory read.
@@ -5027,10 +5105,11 @@ type SitePreviewSummaryList struct {
 	Items []SitePreviewSummary `json:"items"`
 }
 
-// SiteSearchFacets Facet counts over the exact queried publication family. kinds carries document only in V1; locales carries the target locales present in the family.
+// SiteSearchFacets Facet counts over the exact queried publication family. kinds carries document and faq (api definitions remain Phase 6); locales carries the target locales present in the family; faqCategories carries opaque cat- filter keys derived from the Publication-selected FAQ categories inside the same frozen payloads.
 type SiteSearchFacets struct {
-	Kinds   map[string]int `json:"kinds"`
-	Locales map[string]int `json:"locales"`
+	FaqCategories *map[string]int `json:"faqCategories,omitempty"`
+	Kinds         map[string]int  `json:"kinds"`
+	Locales       map[string]int  `json:"locales"`
 }
 
 // SiteSearchHighlights Highlight snippets with <mark> tags; only these two tags are ever engine-inserted and clients must escape everything else before rendering.
@@ -5039,7 +5118,7 @@ type SiteSearchHighlights struct {
 	Title    string `json:"title"`
 }
 
-// SiteSearchHit One reader search hit of the current active publication. Derived from the closed reader projection document; it carries no siteId/publicationId/engine key and no editorial state. localeFallback=true means the hit is served from a fallback locale and must never be presented as translated.
+// SiteSearchHit One reader search hit of the current active publication. Derived from the closed reader projection document; it carries no siteId/publicationId/engine key and no editorial state. localeFallback=true means the hit is served from a fallback locale and must never be presented as translated. Document hits carry documentId; FAQ hits carry faqId and use the exact manifest route.
 type SiteSearchHit struct {
 	// ActualLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	ActualLocale Locale `json:"actualLocale"`
@@ -5047,12 +5126,13 @@ type SiteSearchHit struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience    Audience `json:"audience"`
 	BodySnippet string   `json:"bodySnippet"`
-	DocumentId  Id       `json:"documentId"`
+	DocumentId  *Id      `json:"documentId,omitempty"`
+	FaqId       *Id      `json:"faqId,omitempty"`
 
 	// Highlights Highlight snippets with <mark> tags; only these two tags are ever engine-inserted and clients must escape everything else before rendering.
 	Highlights SiteSearchHighlights `json:"highlights"`
 
-	// Kind Documents only until FAQ (Phase 5) and API (Phase 6) join the reader projection additively.
+	// Kind Documents and FAQs are the reader projection types delivered through Phase 5; API definitions remain Phase 6.
 	Kind SiteSearchHitKind `json:"kind"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -5063,12 +5143,12 @@ type SiteSearchHit struct {
 	Title          string          `json:"title"`
 }
 
-// SiteSearchHitKind Documents only until FAQ (Phase 5) and API (Phase 6) join the reader projection additively.
+// SiteSearchHitKind Documents and FAQs are the reader projection types delivered through Phase 5; API definitions remain Phase 6.
 type SiteSearchHitKind string
 
 // SiteSearchResult Anonymous reader search result page over the exact current publication family of one Site. Denial never reaches this shape: unauthorized or unknown contexts answer the same 404 as the public reader reads, with no counts.
 type SiteSearchResult struct {
-	// Facets Facet counts over the exact queried publication family. kinds carries document only in V1; locales carries the target locales present in the family.
+	// Facets Facet counts over the exact queried publication family. kinds carries document and faq (api definitions remain Phase 6); locales carries the target locales present in the family; faqCategories carries opaque cat- filter keys derived from the Publication-selected FAQ categories inside the same frozen payloads.
 	Facets SiteSearchFacets `json:"facets"`
 	Items  []SiteSearchHit  `json:"items"`
 	Limit  int              `json:"limit"`
@@ -5078,14 +5158,29 @@ type SiteSearchResult struct {
 
 // SiteSource defines model for SiteSource.
 type SiteSource struct {
+	CategoryId   nullable.Nullable[NullableId] `json:"categoryId,omitempty"`
 	CollectionId nullable.Nullable[NullableId] `json:"collectionId"`
 	Kind         SiteSourceKind                `json:"kind"`
 	Label        string                        `json:"label"`
-	SpaceId      Id                            `json:"spaceId"`
+	SpaceId      nullable.Nullable[Id]         `json:"spaceId"`
 }
 
 // SiteSourceKind defines model for SiteSource.Kind.
 type SiteSourceKind string
+
+// SiteSourceFaqResolution defines model for SiteSourceFaqResolution.
+type SiteSourceFaqResolution struct {
+	ArchivedCategories       []Id `json:"archivedCategories"`
+	DedupedCandidates        int  `json:"dedupedCandidates"`
+	ExcludedArchivedVariant  int  `json:"excludedArchivedVariant"`
+	ExcludedVersionMismatch  int  `json:"excludedVersionMismatch"`
+	Fallback                 int  `json:"fallback"`
+	Hidden                   int  `json:"hidden"`
+	HiddenMissingLocale      int  `json:"hiddenMissingLocale"`
+	HiddenNoApprovedRevision int  `json:"hiddenNoApprovedRevision"`
+	RawReferences            int  `json:"rawReferences"`
+	Visible                  int  `json:"visible"`
+}
 
 // SiteSourceResolution defines model for SiteSourceResolution.
 type SiteSourceResolution struct {
@@ -5095,6 +5190,7 @@ type SiteSourceResolution struct {
 	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	DefaultLocale       Locale                                  `json:"defaultLocale"`
 	FallbackLocale      nullable.Nullable[Locale]               `json:"fallbackLocale"`
+	Faq                 *SiteSourceFaqResolution                `json:"faq,omitempty"`
 	Locales             []LocaleResolution                      `json:"locales"`
 	MissingLocalePolicy SiteSourceResolutionMissingLocalePolicy `json:"missingLocalePolicy"`
 	ProductVersionId    nullable.Nullable[NullableId]           `json:"productVersionId"`
@@ -5109,12 +5205,14 @@ type SiteSourceResolutionMissingLocalePolicy string
 
 // SiteSourceResolutionEntry defines model for SiteSourceResolutionEntry.
 type SiteSourceResolutionEntry struct {
-	ArchivedSpace bool                          `json:"archivedSpace"`
-	Candidates    int                           `json:"candidates"`
-	CollectionId  nullable.Nullable[NullableId] `json:"collectionId"`
-	Kind          SiteSourceResolutionEntryKind `json:"kind"`
-	Label         string                        `json:"label"`
-	SpaceId       Id                            `json:"spaceId"`
+	ArchivedCategory *bool                         `json:"archivedCategory,omitempty"`
+	ArchivedSpace    bool                          `json:"archivedSpace"`
+	Candidates       int                           `json:"candidates"`
+	CategoryId       nullable.Nullable[NullableId] `json:"categoryId,omitempty"`
+	CollectionId     nullable.Nullable[NullableId] `json:"collectionId"`
+	Kind             SiteSourceResolutionEntryKind `json:"kind"`
+	Label            string                        `json:"label"`
+	SpaceId          nullable.Nullable[Id]         `json:"spaceId"`
 }
 
 // SiteSourceResolutionEntryKind defines model for SiteSourceResolutionEntry.Kind.
@@ -5897,9 +5995,12 @@ type UpdatePermissions409ApplicationProblemPlusJSONResponseBody struct {
 
 // SearchProjectParams defines parameters for SearchProject.
 type SearchProjectParams struct {
-	Q                *string                            `form:"q,omitempty" json:"q,omitempty"`
-	Kind             *SearchProjectParamsKind           `form:"kind,omitempty" json:"kind,omitempty"`
-	SpaceId          *Id                                `form:"spaceId,omitempty" json:"spaceId,omitempty"`
+	Q       *string                  `form:"q,omitempty" json:"q,omitempty"`
+	Kind    *SearchProjectParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
+	SpaceId *Id                      `form:"spaceId,omitempty" json:"spaceId,omitempty"`
+
+	// CategoryId FAQ-only active Project category filter (P5-T005). Rejected with 422 when kind is document, api_contract or snippet; omitting kind restricts the answered results to FAQs.
+	CategoryId       *Id                                `form:"categoryId,omitempty" json:"categoryId,omitempty"`
 	Locale           *Locale                            `form:"locale,omitempty" json:"locale,omitempty"`
 	EditorialState   *SearchProjectParamsEditorialState `form:"editorialState,omitempty" json:"editorialState,omitempty"`
 	ProductVersionId *Id                                `form:"productVersionId,omitempty" json:"productVersionId,omitempty"`
@@ -5983,9 +6084,18 @@ type SearchSiteParams struct {
 
 	// Locale Exact target-Locale filter over the reader projection
 	Locale *Locale `form:"locale,omitempty" json:"locale,omitempty"`
-	Offset *int    `form:"offset,omitempty" json:"offset,omitempty"`
-	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Kind Projection type filter. document and faq are delivered; api_contract remains a later phase and is rejected as an invalid value.
+	Kind *SearchSiteParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
+
+	// Category FAQ-only opaque category filter key (cat-<12 lowercase hex>). Internal category identities are never accepted or echoed.
+	Category *string `form:"category,omitempty" json:"category,omitempty"`
+	Offset   *int    `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// SearchSiteParamsKind defines parameters for SearchSite.
+type SearchSiteParamsKind string
 
 // UpdateSiteParams defines parameters for UpdateSite.
 type UpdateSiteParams struct {
@@ -7727,6 +7837,263 @@ func (t RevisionProblem) MarshalJSON() ([]byte, error) {
 
 func (t *RevisionProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSiteAudienceCoverage0 returns the union data inside the SiteAudienceCoverage as a SiteAudienceCoverage0
+func (t SiteAudienceCoverage) AsSiteAudienceCoverage0() (SiteAudienceCoverage0, error) {
+	var body SiteAudienceCoverage0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSiteAudienceCoverage0 overwrites any union data inside the SiteAudienceCoverage as the provided SiteAudienceCoverage0
+func (t *SiteAudienceCoverage) FromSiteAudienceCoverage0(v SiteAudienceCoverage0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSiteAudienceCoverage0 performs a merge with any union data inside the SiteAudienceCoverage, using the provided SiteAudienceCoverage0
+func (t *SiteAudienceCoverage) MergeSiteAudienceCoverage0(v SiteAudienceCoverage0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSiteAudienceCoverage1 returns the union data inside the SiteAudienceCoverage as a SiteAudienceCoverage1
+func (t SiteAudienceCoverage) AsSiteAudienceCoverage1() (SiteAudienceCoverage1, error) {
+	var body SiteAudienceCoverage1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSiteAudienceCoverage1 overwrites any union data inside the SiteAudienceCoverage as the provided SiteAudienceCoverage1
+func (t *SiteAudienceCoverage) FromSiteAudienceCoverage1(v SiteAudienceCoverage1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSiteAudienceCoverage1 performs a merge with any union data inside the SiteAudienceCoverage, using the provided SiteAudienceCoverage1
+func (t *SiteAudienceCoverage) MergeSiteAudienceCoverage1(v SiteAudienceCoverage1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteAudienceCoverage) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	object := make(map[string]json.RawMessage)
+	if t.union != nil {
+		err = json.Unmarshal(b, &object)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	object["audience"], err = json.Marshal(t.Audience)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'audience': %w", err)
+	}
+
+	if t.DocumentId != nil {
+		object["documentId"], err = json.Marshal(t.DocumentId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'documentId': %w", err)
+		}
+	}
+
+	if t.FaqId != nil {
+		object["faqId"], err = json.Marshal(t.FaqId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'faqId': %w", err)
+		}
+	}
+	b, err = json.Marshal(object)
+	return b, err
+}
+
+func (t *SiteAudienceCoverage) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	if err != nil {
+		return err
+	}
+	object := make(map[string]json.RawMessage)
+	err = json.Unmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["audience"]; found {
+		err = json.Unmarshal(raw, &t.Audience)
+		if err != nil {
+			return fmt.Errorf("error reading 'audience': %w", err)
+		}
+	}
+
+	if raw, found := object["documentId"]; found {
+		err = json.Unmarshal(raw, &t.DocumentId)
+		if err != nil {
+			return fmt.Errorf("error reading 'documentId': %w", err)
+		}
+	}
+
+	if raw, found := object["faqId"]; found {
+		err = json.Unmarshal(raw, &t.FaqId)
+		if err != nil {
+			return fmt.Errorf("error reading 'faqId': %w", err)
+		}
+	}
+
+	return err
+}
+
+// AsSiteAudienceExposure0 returns the union data inside the SiteAudienceExposure as a SiteAudienceExposure0
+func (t SiteAudienceExposure) AsSiteAudienceExposure0() (SiteAudienceExposure0, error) {
+	var body SiteAudienceExposure0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSiteAudienceExposure0 overwrites any union data inside the SiteAudienceExposure as the provided SiteAudienceExposure0
+func (t *SiteAudienceExposure) FromSiteAudienceExposure0(v SiteAudienceExposure0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSiteAudienceExposure0 performs a merge with any union data inside the SiteAudienceExposure, using the provided SiteAudienceExposure0
+func (t *SiteAudienceExposure) MergeSiteAudienceExposure0(v SiteAudienceExposure0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSiteAudienceExposure1 returns the union data inside the SiteAudienceExposure as a SiteAudienceExposure1
+func (t SiteAudienceExposure) AsSiteAudienceExposure1() (SiteAudienceExposure1, error) {
+	var body SiteAudienceExposure1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSiteAudienceExposure1 overwrites any union data inside the SiteAudienceExposure as the provided SiteAudienceExposure1
+func (t *SiteAudienceExposure) FromSiteAudienceExposure1(v SiteAudienceExposure1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSiteAudienceExposure1 performs a merge with any union data inside the SiteAudienceExposure, using the provided SiteAudienceExposure1
+func (t *SiteAudienceExposure) MergeSiteAudienceExposure1(v SiteAudienceExposure1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteAudienceExposure) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	object := make(map[string]json.RawMessage)
+	if t.union != nil {
+		err = json.Unmarshal(b, &object)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	object["audience"], err = json.Marshal(t.Audience)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'audience': %w", err)
+	}
+
+	if t.DocumentId != nil {
+		object["documentId"], err = json.Marshal(t.DocumentId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'documentId': %w", err)
+		}
+	}
+
+	if t.FaqId != nil {
+		object["faqId"], err = json.Marshal(t.FaqId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'faqId': %w", err)
+		}
+	}
+
+	object["title"], err = json.Marshal(t.Title)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'title': %w", err)
+	}
+
+	b, err = json.Marshal(object)
+	return b, err
+}
+
+func (t *SiteAudienceExposure) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	if err != nil {
+		return err
+	}
+	object := make(map[string]json.RawMessage)
+	err = json.Unmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["audience"]; found {
+		err = json.Unmarshal(raw, &t.Audience)
+		if err != nil {
+			return fmt.Errorf("error reading 'audience': %w", err)
+		}
+	}
+
+	if raw, found := object["documentId"]; found {
+		err = json.Unmarshal(raw, &t.DocumentId)
+		if err != nil {
+			return fmt.Errorf("error reading 'documentId': %w", err)
+		}
+	}
+
+	if raw, found := object["faqId"]; found {
+		err = json.Unmarshal(raw, &t.FaqId)
+		if err != nil {
+			return fmt.Errorf("error reading 'faqId': %w", err)
+		}
+	}
+
+	if raw, found := object["title"]; found {
+		err = json.Unmarshal(raw, &t.Title)
+		if err != nil {
+			return fmt.Errorf("error reading 'title': %w", err)
+		}
+	}
+
 	return err
 }
 
@@ -12647,6 +13014,19 @@ func (siw *ServerInterfaceWrapper) SearchProject(w http.ResponseWriter, r *http.
 		return
 	}
 
+	// ------------- Optional query parameter "categoryId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "categoryId", r.URL.Query(), &params.CategoryId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "categoryId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "categoryId", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "locale" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -13347,6 +13727,32 @@ func (siw *ServerInterfaceWrapper) SearchSite(w http.ResponseWriter, r *http.Req
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "category" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "category", r.URL.Query(), &params.Category, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "category"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "category", Err: err})
 		}
 		return
 	}

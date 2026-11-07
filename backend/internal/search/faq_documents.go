@@ -1,0 +1,493 @@
+package search
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+)
+
+// P5-T005: FAQ document types for the two existing projections (ADR-030
+// Addendum). A FAQ is Project-owned and uses its own key family inside each
+// index, so a coincident Document/FAQ identifier can never share a primary
+// key. The admin side indexes the editable WorkingCopy truth in every
+// editorial state; the reader side indexes only the frozen manifest entry plus
+// its digest-verified payload of the exact serving Publication.
+
+// AdminFaqDocument is one admin index FAQ document. Field order and names are
+// the closed admin-faq-document.schema.json shape.
+type AdminFaqDocument struct {
+	Schema                   string   `json:"schema"`
+	Version                  int      `json:"version"`
+	Projection               string   `json:"projection"`
+	DocumentKey              string   `json:"documentKey"`
+	IndexID                  string   `json:"indexId"`
+	Kind                     string   `json:"kind"`
+	ProjectID                string   `json:"projectId"`
+	FaqID                    string   `json:"faqId"`
+	Locale                   string   `json:"locale"`
+	EditorialState           string   `json:"editorialState"`
+	WorkingCopyVersion       string   `json:"workingCopyVersion"`
+	ApprovedRevision         *int64   `json:"approvedRevision"`
+	ReviewRevision           *int64   `json:"reviewRevision"`
+	Title                    string   `json:"title"`
+	BodyText                 string   `json:"bodyText"`
+	Audience                 string   `json:"audience"`
+	ApplicableProductVersion []string `json:"applicableProductVersionIds"`
+	OwnerUserID              *string  `json:"ownerUserId"`
+	FaqCategoryIDs           []string `json:"faqCategoryIds"`
+	UpdatedAt                string   `json:"updatedAt"`
+}
+
+// AdminFaqDocumentKeyFormat builds the admin FAQ logical key namespace, kept
+// apart from the Document key family.
+func AdminFaqDocumentKeyFormat(projectID, faqID, locale string) string {
+	return "admf:" + projectID + ":" + faqID + ":" + locale
+}
+
+// AdminFaqIndexKeyFormat builds the engine primary key for one admin FAQ.
+func AdminFaqIndexKeyFormat(projectID, faqID, locale string) string {
+	return fmt.Sprintf("admf-%d-%s-%d-%s-%s", len(projectID), projectID, len(faqID), faqID, locale)
+}
+
+// AdminFaqIndexKeyFromLogical derives the engine key from a logical FAQ
+// documentKey. Rebuild cleanup needs it because the index primary key is
+// indexId while truth keys are logical.
+func AdminFaqIndexKeyFromLogical(documentKey string) (string, bool) {
+	parts := strings.Split(documentKey, ":")
+	if len(parts) != 4 || parts[0] != "admf" {
+		return "", false
+	}
+	return AdminFaqIndexKeyFormat(parts[1], parts[2], parts[3]), true
+}
+
+// AdminFaqTruthRow is the editable truth of one FAQ/Locale variant.
+type AdminFaqTruthRow struct {
+	FaqID       string
+	ProjectID   string
+	Locale      string
+	State       string
+	Approved    *int64
+	Review      *int64
+	WCVersion   string
+	Title       string
+	Audience    string
+	VersionIDs  []byte
+	Answer      []byte
+	CategoryIDs []byte
+	UpdatedAt   time.Time
+}
+
+// BuildAdminFaqDocument projects one FAQ truth row. The searchable text is the
+// WorkingCopy question and answer, so an unsubmitted draft is findable by
+// editors; the projection still carries no Space, route or publication binding.
+func BuildAdminFaqDocument(row AdminFaqTruthRow) (AdminFaqDocument, error) {
+	var versions []string
+	if len(row.VersionIDs) > 0 {
+		if err := json.Unmarshal(row.VersionIDs, &versions); err != nil {
+			return AdminFaqDocument{}, fmt.Errorf("faq working copy applicable_product_version_ids: %w", err)
+		}
+	}
+	if versions == nil {
+		versions = []string{}
+	}
+	categories := []string{}
+	if len(row.CategoryIDs) > 0 {
+		if err := json.Unmarshal(row.CategoryIDs, &categories); err != nil {
+			return AdminFaqDocument{}, fmt.Errorf("faq category ids: %w", err)
+		}
+	}
+	if categories == nil {
+		categories = []string{}
+	}
+	var answer any
+	if len(row.Answer) > 0 {
+		if err := json.Unmarshal(row.Answer, &answer); err != nil {
+			return AdminFaqDocument{}, fmt.Errorf("faq working copy answer: %w", err)
+		}
+	}
+	return AdminFaqDocument{
+		Schema:                   "search-projection",
+		Version:                  1,
+		Projection:               "admin",
+		DocumentKey:              AdminFaqDocumentKeyFormat(row.ProjectID, row.FaqID, row.Locale),
+		IndexID:                  AdminFaqIndexKeyFormat(row.ProjectID, row.FaqID, row.Locale),
+		Kind:                     "faq",
+		ProjectID:                row.ProjectID,
+		FaqID:                    row.FaqID,
+		Locale:                   row.Locale,
+		EditorialState:           row.State,
+		WorkingCopyVersion:       row.WCVersion,
+		ApprovedRevision:         row.Approved,
+		ReviewRevision:           row.Review,
+		Title:                    row.Title,
+		BodyText:                 PlainText(answer),
+		Audience:                 row.Audience,
+		ApplicableProductVersion: versions,
+		OwnerUserID:              nil,
+		FaqCategoryIDs:           categories,
+		UpdatedAt:                FormatTime(row.UpdatedAt),
+	}, nil
+}
+
+const faqTruthSelect = `SELECT f.id,f.project_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,
+ w.version,w.question,w.audience,w.applicable_product_version_ids,w.answer,w.updated_at,
+ COALESCE((SELECT jsonb_agg(a.category_id ORDER BY c.sort_order,c.name COLLATE "C",c.id COLLATE "C")
+   FROM faq_category_assignments a JOIN faq_categories c ON c.id=a.category_id
+   WHERE a.faq_id=f.id AND c.lifecycle='active'),'[]'::jsonb)
+ FROM faqs f
+ JOIN faq_variants v ON v.faq_id=f.id
+ JOIN faq_working_copies w ON w.faq_id=v.faq_id AND w.locale=v.locale`
+
+// FaqTarget is one (faq, locale) pair to re-project. An empty Locale means
+// every variant of the FAQ.
+type FaqTarget struct {
+	FaqID  string
+	Locale string
+}
+
+// IsFaqEventKind reports whether a Core event kind belongs to the FAQ family.
+func IsFaqEventKind(kind string) bool {
+	switch kind {
+	case "faq", "faq_variant", "faq_working_copy", "faq_revision",
+		"faq_editorial_decision", "faq_category", "faq_category_assignment":
+		return true
+	}
+	return false
+}
+
+// ResolveFaqTargets maps one admitted admin FAQ trigger to the FAQ variants
+// whose projections may change. The category event locates the assigned FAQs;
+// all other FAQ events address the FAQ identity directly.
+func ResolveFaqTargets(ctx context.Context, q Queryer, envelope ChangeEnvelope) ([]FaqTarget, error) {
+	switch envelope.Target.Kind {
+	case "faq", "faq_variant", "faq_working_copy", "faq_revision",
+		"faq_editorial_decision", "faq_category_assignment":
+		locale := ""
+		if envelope.Target.Locale != nil {
+			locale = *envelope.Target.Locale
+		}
+		return []FaqTarget{{FaqID: envelope.Target.ID, Locale: locale}}, nil
+	case "faq_category":
+		rows, err := q.Query(ctx, `SELECT DISTINCT faq_id FROM faq_category_assignments WHERE category_id=$1 ORDER BY faq_id`, envelope.Target.ID)
+		if err != nil {
+			return nil, fmt.Errorf("resolve admin FAQ category targets: %w", err)
+		}
+		defer rows.Close()
+		var targets []FaqTarget
+		for rows.Next() {
+			var faq string
+			if err := rows.Scan(&faq); err != nil {
+				return nil, fmt.Errorf("resolve admin FAQ category targets: %w", err)
+			}
+			targets = append(targets, FaqTarget{FaqID: faq})
+		}
+		return targets, rows.Err()
+	default:
+		return nil, fmt.Errorf("kind %q has no admin FAQ target resolution", envelope.Target.Kind)
+	}
+}
+
+// LoadTargetFaqs projects the current truth of the resolved FAQ targets.
+func LoadTargetFaqs(ctx context.Context, q Queryer, targets []FaqTarget) ([]AdminFaqDocument, []string, error) {
+	documents := []AdminFaqDocument{}
+	missing := []string{}
+	seen := map[string]bool{}
+	for _, target := range targets {
+		rows, err := q.Query(ctx, faqTruthSelect+` WHERE f.id=$1 AND ($2='' OR v.locale=$2) ORDER BY v.locale`,
+			target.FaqID, target.Locale)
+		if err != nil {
+			return nil, nil, fmt.Errorf("load admin FAQ projection truth: %w", err)
+		}
+		found := false
+		for rows.Next() {
+			var truth AdminFaqTruthRow
+			if err := rows.Scan(&truth.FaqID, &truth.ProjectID,
+				&truth.Locale, &truth.State, &truth.Approved, &truth.Review,
+				&truth.WCVersion, &truth.Title, &truth.Audience, &truth.VersionIDs,
+				&truth.Answer, &truth.UpdatedAt, &truth.CategoryIDs); err != nil {
+				rows.Close()
+				return nil, nil, fmt.Errorf("load admin FAQ projection truth: %w", err)
+			}
+			document, err := BuildAdminFaqDocument(truth)
+			if err != nil {
+				rows.Close()
+				return nil, nil, fmt.Errorf("build admin FAQ projection: %w", err)
+			}
+			if !seen[document.DocumentKey] {
+				seen[document.DocumentKey] = true
+				documents = append(documents, document)
+			}
+			found = true
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return nil, nil, fmt.Errorf("load admin FAQ projection truth: %w", err)
+		}
+		rows.Close()
+		if !found {
+			missing = append(missing, target.FaqID)
+		}
+	}
+	return documents, missing, nil
+}
+
+// LoadProjectFaqs is the rebuild path: every variant of every FAQ of one
+// project, straight from the editable truth tables.
+func LoadProjectFaqs(ctx context.Context, q Queryer, projectID string) ([]AdminFaqDocument, error) {
+	rows, err := q.Query(ctx, faqTruthSelect+` WHERE f.project_id=$1 ORDER BY f.id,v.locale`, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("load admin FAQ projection project truth: %w", err)
+	}
+	defer rows.Close()
+	documents := []AdminFaqDocument{}
+	for rows.Next() {
+		var truth AdminFaqTruthRow
+		if err := rows.Scan(&truth.FaqID, &truth.ProjectID,
+			&truth.Locale, &truth.State, &truth.Approved, &truth.Review,
+			&truth.WCVersion, &truth.Title, &truth.Audience, &truth.VersionIDs,
+			&truth.Answer, &truth.UpdatedAt, &truth.CategoryIDs); err != nil {
+			return nil, fmt.Errorf("load admin FAQ projection project truth: %w", err)
+		}
+		document, err := BuildAdminFaqDocument(truth)
+		if err != nil {
+			return nil, fmt.Errorf("build admin FAQ projection: %w", err)
+		}
+		documents = append(documents, document)
+	}
+	return documents, rows.Err()
+}
+
+// ReaderFaqDocument is one reader index FAQ document. Field names are the
+// closed reader-faq-document.schema.json shape.
+type ReaderFaqDocument struct {
+	Schema          string   `json:"schema"`
+	Version         int      `json:"version"`
+	Projection      string   `json:"projection"`
+	DocumentKey     string   `json:"documentKey"`
+	IndexID         string   `json:"indexId"`
+	Kind            string   `json:"kind"`
+	SiteID          string   `json:"siteId"`
+	PublicationID   string   `json:"publicationId"`
+	FaqID           string   `json:"faqId"`
+	Revision        int64    `json:"revision"`
+	Locale          string   `json:"locale"`
+	ActualLocale    string   `json:"actualLocale"`
+	LocaleFallback  bool     `json:"localeFallback"`
+	Title           string   `json:"title"`
+	BodyText        string   `json:"bodyText"`
+	Route           string   `json:"route"`
+	Audience        string   `json:"audience"`
+	FaqCategoryKeys []string `json:"faqCategoryKeys"`
+}
+
+// ReaderFaqDocumentKeyFormat builds the reader FAQ logical key family.
+func ReaderFaqDocumentKeyFormat(siteID, publicationID, faqID, locale string) string {
+	return "rdrf:" + siteID + ":" + publicationID + ":" + faqID + ":" + locale
+}
+
+// ReaderFaqIndexKeyFormat builds the reader FAQ engine primary key.
+func ReaderFaqIndexKeyFormat(siteID, publicationID, faqID, locale string) string {
+	return fmt.Sprintf("rdrf-%d-%s-%d-%s-%d-%s-%s",
+		len(siteID), siteID, len(publicationID), publicationID, len(faqID), faqID, locale)
+}
+
+// ReaderFaqIndexKeyFromLogical derives the engine key from a logical reader
+// FAQ documentKey.
+func ReaderFaqIndexKeyFromLogical(documentKey string) (string, bool) {
+	parts := strings.Split(documentKey, ":")
+	if len(parts) != 5 || parts[0] != "rdrf" {
+		return "", false
+	}
+	return ReaderFaqIndexKeyFormat(parts[1], parts[2], parts[3], parts[4]), true
+}
+
+// ManifestFaq is one Manifest V1 FAQ entry: identity, exact revision, Locale
+// result, Audience, question, route and the frozen payload resource.
+type ManifestFaq struct {
+	Scope     string `json:"scope"`
+	ProjectID string `json:"projectId"`
+	FaqID     string `json:"faqId"`
+	Revision  int64  `json:"revision"`
+	Locale    struct {
+		Target   string `json:"target"`
+		Actual   string `json:"actual"`
+		Fallback bool   `json:"fallback"`
+	} `json:"locale"`
+	Audience string `json:"audience"`
+	Title    string `json:"title"`
+	Route    string `json:"route"`
+	Payload  struct {
+		Path      string `json:"path"`
+		SHA256    string `json:"sha256"`
+		MediaType string `json:"mediaType"`
+	} `json:"payload"`
+}
+
+// PublicationFaqPayload is the frozen FAQ payload V1 written by the snapshot
+// transaction. Only the fields the reader projection needs are decoded.
+type PublicationFaqPayload struct {
+	Schema    string `json:"schema"`
+	Version   int    `json:"version"`
+	ProjectID string `json:"projectId"`
+	FaqID     string `json:"faqId"`
+	Revision  int64  `json:"revision"`
+	Question  string `json:"question"`
+	Audience  string `json:"audience"`
+	Locale    struct {
+		Target   string `json:"target"`
+		Actual   string `json:"actual"`
+		Fallback bool   `json:"fallback"`
+	} `json:"locale"`
+	Answer     json.RawMessage `json:"answer"`
+	Categories []struct {
+		CategoryID string `json:"categoryId"`
+		Name       string `json:"name"`
+	} `json:"categories"`
+}
+
+// FaqPayloadKey is the storage key of one payload row: the target Locale is
+// part of the identity so two targets falling back to the same revision
+// cannot collide.
+func FaqPayloadKey(faqID, targetLocale string) string {
+	return faqID + "\x00" + targetLocale
+}
+
+// FaqCategoryFilterKeyPattern is the opaque reader category filter key shape.
+var FaqCategoryFilterKeyPattern = regexp.MustCompile(`^cat-[0-9a-f]{12}$`)
+
+// FaqCategoryFilterKey mirrors the reader's opaque category filter key:
+// cat-<first 12 hex of sha256(categoryId)>. Internal category ids never reach
+// the reader index.
+func FaqCategoryFilterKey(categoryID string) string {
+	digest := sha256.Sum256([]byte(categoryID))
+	return "cat-" + hex.EncodeToString(digest[:])[:12]
+}
+
+// BuildReaderFaqDocuments projects every manifest FAQ entry of one exact
+// serving Publication. Identity headers are cross-checked against the gate
+// ids, every payload is digest-verified and identity-checked before parsing,
+// and category ids are reduced to opaque filter keys.
+func BuildReaderFaqDocuments(siteID, publicationID string, manifestBytes []byte, payloads map[string][]byte) ([]ReaderFaqDocument, error) {
+	var manifest PublicationManifest
+	if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
+		return nil, fmt.Errorf("parse publication manifest: %w", err)
+	}
+	if manifest.Schema != "publication" || manifest.Version != 1 {
+		return nil, fmt.Errorf("publication manifest schema %q version %d is not publication v1", manifest.Schema, manifest.Version)
+	}
+	if manifest.PublicationID != publicationID {
+		return nil, fmt.Errorf("publication manifest publicationId %q does not match serving publication %q", manifest.PublicationID, publicationID)
+	}
+	if manifest.Site.SiteID != siteID {
+		return nil, fmt.Errorf("publication manifest siteId %q does not match serving site %q", manifest.Site.SiteID, siteID)
+	}
+	documents := make([]ReaderFaqDocument, 0, len(manifest.Faqs))
+	seen := make(map[string]bool, len(manifest.Faqs))
+	for _, entry := range manifest.Faqs {
+		if entry.Scope != "project" {
+			return nil, fmt.Errorf("publication FAQ %q scope %q is not project", entry.FaqID, entry.Scope)
+		}
+		if entry.ProjectID != manifest.Site.ProjectID {
+			return nil, fmt.Errorf("publication FAQ %q projectId %q does not match site project", entry.FaqID, entry.ProjectID)
+		}
+		content, ok := payloads[FaqPayloadKey(entry.FaqID, entry.Locale.Target)]
+		if !ok {
+			return nil, fmt.Errorf("publication FAQ %q has no frozen payload for locale %q", entry.FaqID, entry.Locale.Target)
+		}
+		digest := sha256.Sum256(content)
+		if hex.EncodeToString(digest[:]) != entry.Payload.SHA256 {
+			return nil, fmt.Errorf("publication FAQ %q payload digest mismatch", entry.FaqID)
+		}
+		var payload PublicationFaqPayload
+		if err := json.Unmarshal(content, &payload); err != nil {
+			return nil, fmt.Errorf("parse publication FAQ %q payload: %w", entry.FaqID, err)
+		}
+		if payload.Schema != "faq-payload" || payload.Version != 1 ||
+			payload.FaqID != entry.FaqID || payload.Revision != entry.Revision ||
+			payload.Locale.Target != entry.Locale.Target ||
+			payload.Question != entry.Title || payload.Audience != entry.Audience ||
+			payload.ProjectID != entry.ProjectID {
+			return nil, fmt.Errorf("publication FAQ %q payload identity mismatch", entry.FaqID)
+		}
+		var answer any
+		if len(payload.Answer) > 0 {
+			if err := json.Unmarshal(payload.Answer, &answer); err != nil {
+				return nil, fmt.Errorf("parse publication FAQ %q answer: %w", entry.FaqID, err)
+			}
+		}
+		categoryKeys := make([]string, 0, len(payload.Categories))
+		seenCategory := map[string]bool{}
+		for _, category := range payload.Categories {
+			key := FaqCategoryFilterKey(category.CategoryID)
+			if seenCategory[key] {
+				continue
+			}
+			seenCategory[key] = true
+			categoryKeys = append(categoryKeys, key)
+		}
+		sort.Strings(categoryKeys)
+		document := ReaderFaqDocument{
+			Schema:          "search-projection",
+			Version:         1,
+			Projection:      "reader",
+			DocumentKey:     ReaderFaqDocumentKeyFormat(siteID, publicationID, entry.FaqID, entry.Locale.Target),
+			IndexID:         ReaderFaqIndexKeyFormat(siteID, publicationID, entry.FaqID, entry.Locale.Target),
+			Kind:            "faq",
+			SiteID:          siteID,
+			PublicationID:   publicationID,
+			FaqID:           entry.FaqID,
+			Revision:        entry.Revision,
+			Locale:          entry.Locale.Target,
+			ActualLocale:    entry.Locale.Actual,
+			LocaleFallback:  entry.Locale.Fallback,
+			Title:           entry.Title,
+			BodyText:        PlainText(answer),
+			Route:           entry.Route,
+			Audience:        entry.Audience,
+			FaqCategoryKeys: categoryKeys,
+		}
+		if seen[document.DocumentKey] {
+			return nil, fmt.Errorf("publication manifest carries duplicate reader FAQ %q", document.DocumentKey)
+		}
+		seen[document.DocumentKey] = true
+		documents = append(documents, document)
+	}
+	sort.Slice(documents, func(i, j int) bool { return documents[i].DocumentKey < documents[j].DocumentKey })
+	return documents, nil
+}
+
+// LoadPublicationFaqPayloads reads the immutable payload bytes of one exact
+// Publication. The reader projection never re-resolves Core editorial rows.
+func LoadPublicationFaqPayloads(ctx context.Context, q Queryer, publicationID string) (map[string][]byte, error) {
+	rows, err := q.Query(ctx, `SELECT faq_id,locale,content FROM publication_faq_payloads WHERE publication_id=$1 ORDER BY faq_id,locale`, publicationID)
+	if err != nil {
+		return nil, fmt.Errorf("load publication FAQ payloads: %w", err)
+	}
+	defer rows.Close()
+	payloads := map[string][]byte{}
+	for rows.Next() {
+		var faq, locale string
+		var content []byte
+		if err := rows.Scan(&faq, &locale, &content); err != nil {
+			return nil, fmt.Errorf("load publication FAQ payloads: %w", err)
+		}
+		payloads[FaqPayloadKey(faq, locale)] = content
+	}
+	return payloads, rows.Err()
+}
+
+// BuildReaderFaqsForServing is the shared worker/rebuild path: load the
+// publication's frozen payloads and project the manifest FAQ entries.
+func BuildReaderFaqsForServing(ctx context.Context, q Queryer, siteID, publicationID string, manifestBytes []byte) ([]ReaderFaqDocument, error) {
+	payloads, err := LoadPublicationFaqPayloads(ctx, q, publicationID)
+	if err != nil {
+		return nil, err
+	}
+	return BuildReaderFaqDocuments(siteID, publicationID, manifestBytes, payloads)
+}

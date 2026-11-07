@@ -41,6 +41,21 @@ func (s *projectSession) siteSourcesETag(site string, row siteSourceRow, auth co
 	return `"` + digest(row.version+site+string(data)) + `"`
 }
 
+// sourceCategoryID reports an effective FAQ category id. An absent optional
+// field and an explicit null are both "no category": oapi-codegen's Nullable
+// reports absent as not-null but Get returns an error, so both states are
+// collapsed here.
+func sourceCategoryID(e *coreapi.SiteSource) (string, bool) {
+	if e.CategoryId.IsNull() {
+		return "", false
+	}
+	value, err := e.CategoryId.Get()
+	if err != nil || value == "" {
+		return "", false
+	}
+	return string(value), true
+}
+
 // validateSiteSources decodes a complete replacement list. Scope existence is
 // checked against the Site's Project so foreign Spaces or Collections never
 // enter the draft, even when visible elsewhere.
@@ -60,10 +75,41 @@ func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSour
 		if len(label) < 1 || len(label) > 200 {
 			return nil, invalid("/sources"), nil
 		}
-		if e.Kind != "space" && e.Kind != "collection" {
+		if e.Kind != "space" && e.Kind != "collection" && e.Kind != "faq_category" {
 			return nil, invalid("/sources"), nil
 		}
-		if !idPattern.MatchString(e.SpaceId) {
+		if e.Kind == "faq_category" {
+			// FAQ categories are Project-owned independent sources: no Space,
+			// no Collection and no FAQ copy (ADR-034).
+			if !e.SpaceId.IsNull() || !e.CollectionId.IsNull() {
+				return nil, invalid("/sources"), nil
+			}
+			category, hasCategory := sourceCategoryID(e)
+			if !hasCategory || !idPattern.MatchString(category) {
+				return nil, invalid("/sources"), nil
+			}
+			scope := "faq_category:" + category
+			if seen[scope] {
+				return nil, invalid("/sources"), nil
+			}
+			seen[scope] = true
+			var exists bool
+			if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM faq_categories WHERE id=$1 AND project_id=$2)", category, project).Scan(&exists); err != nil {
+				return nil, nil, err
+			}
+			if !exists {
+				return nil, invalid("/sources"), nil
+			}
+			continue
+		}
+		if _, hasCategory := sourceCategoryID(e); hasCategory {
+			return nil, invalid("/sources"), nil
+		}
+		if e.SpaceId.IsNull() {
+			return nil, invalid("/sources"), nil
+		}
+		space, err := e.SpaceId.Get()
+		if err != nil || !idPattern.MatchString(space) {
 			return nil, invalid("/sources"), nil
 		}
 		collectionNull := e.CollectionId.IsNull()
@@ -81,18 +127,18 @@ func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSour
 			}
 			collection = v
 		}
-		scope := string(e.Kind) + ":" + string(e.SpaceId) + ":" + collection
+		scope := string(e.Kind) + ":" + space + ":" + collection
 		if seen[scope] {
 			return nil, invalid("/sources"), nil
 		}
 		seen[scope] = true
 		var exists bool
 		if e.Kind == "space" {
-			if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM spaces WHERE id=$1 AND project_id=$2)", e.SpaceId, project).Scan(&exists); err != nil {
+			if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM spaces WHERE id=$1 AND project_id=$2)", space, project).Scan(&exists); err != nil {
 				return nil, nil, err
 			}
 		} else {
-			if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM collections c JOIN spaces sp ON sp.id=c.space_id WHERE c.id=$1 AND c.space_id=$2 AND sp.project_id=$3)`, collection, e.SpaceId, project).Scan(&exists); err != nil {
+			if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM collections c JOIN spaces sp ON sp.id=c.space_id WHERE c.id=$1 AND c.space_id=$2 AND sp.project_id=$3)`, collection, space, project).Scan(&exists); err != nil {
 				return nil, nil, err
 			}
 		}
@@ -201,15 +247,36 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 	if !r.site.Draft.ProductVersionId.IsNull() {
 		productVersion, _ = r.site.Draft.ProductVersionId.Get()
 	}
+	faqSet, err := s.faqSourceCandidates(project, entries)
+	if err != nil {
+		return nil, err
+	}
 	identities := map[string]bool{}
 	archived := map[string]bool{}
-	for _, e := range entries {
+	for i := range entries {
+		e := &entries[i]
 		item := coreapi.SiteSourceResolutionEntry{
 			Kind: coreapi.SiteSourceResolutionEntryKind(e.Kind), Label: e.Label,
-			SpaceId: e.SpaceId, CollectionId: e.CollectionId, Candidates: 0, ArchivedSpace: false,
+			SpaceId: e.SpaceId, CollectionId: e.CollectionId, CategoryId: e.CategoryId,
+			Candidates: 0, ArchivedSpace: false,
 		}
+		if e.Kind == "faq_category" {
+			item.Candidates = faqSet.perEntry[i]
+			if !e.CategoryId.IsNull() {
+				selected, _ := e.CategoryId.Get()
+				for _, category := range faqSet.archived {
+					if category == selected {
+						archivedCategory := true
+						item.ArchivedCategory = &archivedCategory
+					}
+				}
+			}
+			result.Sources = append(result.Sources, item)
+			continue
+		}
+		space, _ := e.SpaceId.Get()
 		var lifecycle string
-		err = s.tx.QueryRow(s.ctx, "SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2", e.SpaceId, project).Scan(&lifecycle)
+		err = s.tx.QueryRow(s.ctx, "SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2", space, project).Scan(&lifecycle)
 		if errors.Is(err, pgx.ErrNoRows) {
 			// FK-protected at write time; a vanished Space cannot resolve anything.
 			result.Sources = append(result.Sources, item)
@@ -220,16 +287,16 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 		}
 		if lifecycle == "archived" {
 			item.ArchivedSpace = true
-			if !archived[e.SpaceId] {
-				archived[e.SpaceId] = true
-				result.ArchivedSpaces = append(result.ArchivedSpaces, e.SpaceId)
+			if !archived[space] {
+				archived[space] = true
+				result.ArchivedSpaces = append(result.ArchivedSpaces, space)
 			}
 			result.Sources = append(result.Sources, item)
 			continue
 		}
 		var rows pgx.Rows
 		if e.Kind == "space" {
-			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", e.SpaceId)
+			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", space)
 		} else {
 			collection, _ := e.CollectionId.Get()
 			rows, err = s.tx.Query(s.ctx, "SELECT DISTINCT document_id FROM collection_documents WHERE collection_id=$1", collection)
@@ -258,6 +325,14 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 	}
 	result.DedupedCandidates = len(identities)
 	enabledLocales := r.site.Draft.EnabledLocales
+	if faqSet.present {
+		funnel, err := s.resolveFaqFunnel(project, r.site.Draft, faqSet)
+		if err != nil {
+			return nil, err
+		}
+		summary := faqSourceResolution(funnel.summary)
+		result.Faq = &summary
+	}
 	if len(identities) == 0 {
 		for _, locale := range enabledLocales {
 			result.Locales = append(result.Locales, coreapi.LocaleResolution{Target: locale})

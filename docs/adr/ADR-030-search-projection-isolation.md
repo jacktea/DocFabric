@@ -89,3 +89,44 @@ P4-T007 在不新增 HTTP 操作、事件、迁移或索引 Schema 的前提下�
 5. **重试与死信**。失败时 `attempts` 递增、`last_error` 记录引擎/gate 原因、`available_at` 按 `base << (attempts-1)`（位移上限 16）后移；达到 `MaxAttempts` 后成为**原地死信**（`processed_at IS NULL AND attempts >= MaxAttempts`，不再可 claim，不会无限重放）。失败与死信不改变查询语义：读者旧 family 保留但查询期绑定数据库当前 head（旧 family 不可见），管理端索引不被改写且权限仍在查询期裁剪；死信遗漏的内容由重建命令收敛，死信行保持原位作为运行证据。
 6. **授权变更只在查询期生效**。权限/访问模式变化（`project_membership`/`space_grant`/`document_grant` 事件与 `spaces.permission_mode`/`documents.permission_mode`/站点停用）被消费者确认但**零索引写入、零搜索收件箱行**；撤权、空间收紧与站点停用后查询立即生效，与索引是否新鲜无关。陈旧索引永不同意授权：管理端按 Project 成员、可访问 Space 与 custom document 例外实时裁剪（标题/片段/高亮/facets/计数一并裁剪）；读者端按 serving gate 与 `manifest.site.access.mode` 判定，停用站在 family 仍在索引中时即返回同形 404。重新授权只恢复索引中**已有**内容；索引缺失的内容不会被授权路径补齐（需重建）。Audience 不参与授权，索引不存 ACL，浏览器不直连引擎。
 7. **矩阵与证据**。上述场景由三个真实栈脚本逐行断言并输出固定 `PASS:` 行：`scripts/admin-search-core.mjs`（管理端重建幂等、引擎故障不删除、重复投递/崩溃窗口重放）、`scripts/reader-search-core.mjs`（读者重建幂等/陈旧键清理/候选不混入、引擎故障保留 family、重复投递、停用 vs 陈旧索引）、`scripts/admin-search-query-core.mjs`（Worker 冻结时撤权/重授权与索引字节不变、拒绝路径零泄露/零指标）。P4-T008 按 [P4-T007 证据](../issues/evidence/P4-T007.md) 的矩阵对照表复验，不复用 mock。
+
+## Addendum 2026-11-07 — FAQ 文档类型进入两套既有投影（P5-T005）
+
+P5-T005 把 FAQ 作为**第二种文档类型**接入既有两套投影，没有新增第二套搜索引擎、
+索引或查询入口；隔离语义（独立索引/形状/键命名空间/入口、候选永不检索、权限只在
+查询期解析、拒绝零计数）不变。自此被校验器、双端矩阵与真实集成断言的事实如下：
+
+1. **同索引、独立键族、独立封闭 Schema**。管理索引新增 `kind:"faq"` 文档（
+   `admin-faq-document.schema.json`），键 `admf:<projectId>:<faqId>:<locale>`，引擎键
+   `admf-…`；读者索引新增 `reader-faq-document.schema.json`，键
+   `rdrf:<siteId>:<publicationId>:<faqId>:<locale>`，引擎键 `rdrf-…`。Document 键
+   （`adm:`/`rdr:`）逐字节不变，因此历史用例仍合法；两族键即使 identity 相遇也不碰撞。
+   `kind` 是同一索引内的形状判别器，`projection` 仍是跨索引判别器。
+2. **管理 FAQ 真源是 WorkingCopy，读者 FAQ 真源是冻结 payload**。管理文档取
+   `faq_variants` 的编校态/审批指针与 `faq_working_copies` 的 question/answer 纯文本，
+   覆盖未提审草稿；事件分类把 `faq`/`faq_variant`/`faq_working_copy`/`faq_revision`/
+   `faq_editorial_decision`/`faq_category_assignment` 设为 trigger，`faq_category` 仍
+   irrelevant（分类名不进入检索字段，归档解除关联由 assignment delete 承载）。读者
+   文档只取当前 serving manifest `faqs[]` 与 `publication_faq_payloads`：revision/
+   route/Audience/Locale 结果来自 manifest，答案正文来自 sha256 校验后的 payload，
+   分类 id 归一为不透明 `cat-<12 hex>`；FAQ 编校事件在读者侧仍全部 irrelevant。
+   事件分类总量随 Phase 5 的 7 个 FAQ kind 从 P4-T001 的 31 个增至 **38 个**，
+   每个 kind 仍恰好一个归属。重建来源相应扩展且保持互斥：管理侧读 FAQ 编校表，读者侧只读
+   `publication_faq_payloads` 并把 FAQ 编校表列入 never-reads。
+3. **查询只 additive 扩展，权限与 head 绑定不变**。`searchProject` 的 `kind=faq`
+   由 0 变为真实结果；FAQ 命中改用 `faqId`/`faqCategoryIds`，`spaceId`/`documentId`
+   仅对 `kind:document` 必填，历史 document 用例与客户端仍合法；`categoryId` 是
+   FAQ-only 新增过滤，与 Document/API/Snippet kind 组合为 422。FAQ 是 Project
+   内容：每个当前 Project 成员可见，不继承 Space/Audience/分类 ACL；无 Space 的成员
+   仍能看到 FAQ，Document 结果继续按查询期 Space + custom Document 例外裁剪。
+   `searchSite` 新增 `kind=document|faq`、不透明 `category` 与 `faqCategories` facet；
+   FAQ 命中带 `faqId`、精确 revision/manifest route，无 `documentId`，Internal 分类
+   id 永不接受或回显。每请求仍实时复用 `LoadServingPublication` gate，filter 固定
+   DB 当前 `siteId+publicationId`；激活/回滚整族切换、停用同形 404、引擎故障 503。
+4. **指标与预算**。FAQ 搜索行与文档搜索行使用同一 ADR-031 明细/分母规则，不新增
+   列、看板或聚合任务；`search_query_metrics` 的 reader 行仍只带 `siteId` + DB head。
+   `<mark>` 仍是引擎固定标记对，客户端先全转义再还原。
+5. **投递状态**。`manifest.json` 记录 `faqIndexWriteDeliveredIn:"P5-T005"`；两个
+   `queryEntry.httpContract` 不变（`searchProject`/`searchSite`），`deferredTo` 保持空；
+   共享矩阵 17→29 条（15 admin / 14 reader）。这些合同事实不证明运行已正确，运行证据
+   见 P5-T005 的真实集成与真实栈脚本。

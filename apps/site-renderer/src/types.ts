@@ -94,6 +94,52 @@ export interface PublicationApi {
   };
 }
 
+export interface FaqCategoryRef {
+  categoryId: string;
+  name: string;
+  sortOrder: number;
+}
+
+export interface PublicationFaq {
+  scope: "project";
+  projectId: string;
+  faqId: string;
+  revision: number;
+  locale: {
+    target: string;
+    actual: string;
+    fallback: boolean;
+  };
+  audience: string;
+  title: string;
+  route: string;
+  payload: {
+    path: string;
+    sha256: string;
+    mediaType: string;
+  };
+}
+
+/** Closed Publication FAQ payload V1 (P5-T004). */
+export interface FaqPayload {
+  schema: "faq-payload";
+  version: 1;
+  projectId: string;
+  faqId: string;
+  revision: number;
+  locale: {
+    target: string;
+    actual: string;
+    fallback: boolean;
+  };
+  question: string;
+  audience: string;
+  applicableProductVersionIds: string[];
+  answer: KDocDocument;
+  bindings: Bindings;
+  categories: FaqCategoryRef[];
+}
+
 export interface PublicationAsset {
   assetId: string;
   version: number;
@@ -175,7 +221,7 @@ export interface PublicationManifest {
   navigation: NavigationTree[];
   documents: PublicationDocument[];
   snippets: PublicationSnippet[];
-  faqs: unknown[];
+  faqs: PublicationFaq[];
   apis: PublicationApi[];
   assets: PublicationAsset[];
   resolution: {
