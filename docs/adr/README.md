@@ -125,3 +125,4 @@ Follow-ups
 - [ADR-032 — Project FAQ and exact editorial revisions](ADR-032-project-faq-editorial.md) — P5-T001.
 - [ADR-033 — Project FAQ categories and typed related Documents](ADR-033-faq-categories-related-documents.md) — P5-T002 / OpenAPI 0.32.0 / forward 0030.
 - [ADR-034 — FAQ publication sources, pinned payloads and reader pages](ADR-034-faq-publication-sources-and-reader.md) — P5-T004 / OpenAPI 0.34.0 additive / forward 0031 / Publication V1 zero change.
+- [ADR-035 — Project API Definitions, immutable Definition Revisions and API versions](ADR-035-api-definitions-and-immutable-revisions.md) — P6-T001 / OpenAPI 0.36.0 additive / forward 0032 / import、验证与发布留 P6-T002/T005。

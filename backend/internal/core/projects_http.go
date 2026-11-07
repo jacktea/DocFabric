@@ -47,6 +47,12 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		faqCategoryAssignments := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "categories" && (r.Method == "GET" || r.Method == "POST")
 		faqRelatedDocuments := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "related-documents" && r.Method == "GET"
 		faqRoute := faqProject || faqSingle || faqLocale || faqDraft || faqRevisions || faqEditorial || faqCategories || faqCategory || faqCategoryArchive || faqCategoryAssignments || faqRelatedDocuments
+		projectApiDefinitions := len(segment) == 3 && segment[0] == "projects" && segment[2] == "api-definitions" && (r.Method == "GET" || r.Method == "POST")
+		apiDefinitionSingle := len(segment) == 2 && segment[0] == "api-definitions" && (r.Method == "GET" || r.Method == "PATCH")
+		apiDefinitionArchive := len(segment) == 3 && segment[0] == "api-definitions" && segment[2] == "archive" && r.Method == "POST"
+		apiDefinitionRevisions := len(segment) == 3 && segment[0] == "api-definitions" && segment[2] == "revisions" && r.Method == "GET"
+		apiDefinitionRevision := len(segment) == 4 && segment[0] == "api-definitions" && segment[2] == "revisions" && r.Method == "GET"
+		apiDefinitionRoute := projectApiDefinitions || apiDefinitionSingle || apiDefinitionArchive || apiDefinitionRevisions || apiDefinitionRevision
 		history := len(segment) == 3 && segment[0] == "sites" && segment[2] == "history" && r.Method == "GET"
 		rollback := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "rollback" && (r.Method == "GET" || r.Method == "POST")
 		activation := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "activation" && (r.Method == "GET" || r.Method == "POST")
@@ -103,7 +109,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
 		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
-		if !(faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
+		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
@@ -119,7 +125,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		// uploads carry base64 content, so their transport cap sits above the
 		// contract's 8 MiB decoded maximum; every other body stays at 1 MiB.
 		if r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
-			if projectArchive || spaceArchive || snippetArchive || faqCategoryArchive {
+			if projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive {
 				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
@@ -270,6 +276,30 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			}
 			var response *projectResponse
 			response, err = a.projectOperation(ctx, op, segment[1], extra)
+			if err == nil {
+				err = response.write(w)
+			}
+		case apiDefinitionRoute:
+			op := "api-definition-get"
+			target := 0
+			switch {
+			case projectApiDefinitions:
+				op = "api-definition-list"
+				if r.Method == "POST" {
+					op = "api-definition-create"
+				}
+			case apiDefinitionSingle && r.Method == "PATCH":
+				op = "api-definition-update"
+			case apiDefinitionArchive:
+				op = "api-definition-archive"
+			case apiDefinitionRevisions:
+				op = "api-definition-revision-list"
+			case apiDefinitionRevision:
+				op = "api-definition-revision-get"
+				target = assetVersionNumber(segment[3])
+			}
+			var response *projectResponse
+			response, err = a.projectOperation(ctx, op, segment[1], target)
 			if err == nil {
 				err = response.write(w)
 			}
@@ -695,6 +725,27 @@ func (p *projectResponse) VisitGetAssetVersionResponse(w http.ResponseWriter) er
 func (p *projectResponse) VisitGetAssetVersionContentResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
+func (p *projectResponse) VisitListApiDefinitionsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitCreateApiDefinitionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetApiDefinitionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitUpdateApiDefinitionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitArchiveApiDefinitionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitListApiDefinitionRevisionsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
 
 // assetVersionNumber decodes the exact version path segment; anything that is
 // not a positive decimal integer in the contract range becomes 0, which the
@@ -718,26 +769,27 @@ func problem(code string) *projectResponse {
 		title, slug string
 	}
 	defs := map[string]spec{
-		"MALFORMED_REQUEST":       {400, "Malformed request", "malformed-request"},
-		"INVALID_CURSOR":          {400, "Cursor unavailable", "invalid-cursor"},
-		"UNAUTHENTICATED":         {401, "Authentication required", "unauthenticated"},
-		"FORBIDDEN":               {403, "Action denied", "forbidden"},
-		"NOT_FOUND":               {404, "Resource unavailable", "not-found"},
-		"ACTIVATION_CONFLICT":     {409, "Active candidate changed", "activation-conflict"},
-		"PREVIEW_STALE":           {409, "Draft preview is stale", "preview-stale"},
-		"BUILD_NOT_READY":         {409, "Build artifact is not ready", "build-not-ready"},
-		"ARCHIVED":                {409, "Resource is archived", "archived"},
-		"IDEMPOTENCY_KEY_REUSED":  {409, "Key already used for another request", "idempotency-key-reused"},
-		"IDEMPOTENCY_IN_PROGRESS": {409, "Request in progress", "idempotency-in-progress"},
-		"VERSION_KEY_EXISTS":      {409, "Version key already exists", "version-key-exists"},
-		"RESOURCE_CONFLICT":       {412, "Resource changed", "resource-conflict"},
-		"VALIDATION_FAILED":       {422, "Invalid input", "validation-failed"},
-		"PRECONDITION_REQUIRED":   {428, "If-Match required", "precondition-required"},
-		"LAST_ADMINISTRATOR":      {409, "Last administrator required", "last-administrator"},
-		"INTERNAL_ERROR":          {500, "Internal error", "internal-error"},
-		"EDITORIAL_CONFLICT":      {409, "Editorial context changed", "editorial-conflict"},
-		"STORAGE_UNAVAILABLE":     {503, "Object storage unavailable", "storage-unavailable"},
-		"SEARCH_UNAVAILABLE":      {503, "Search service unavailable", "search-unavailable"},
+		"MALFORMED_REQUEST":          {400, "Malformed request", "malformed-request"},
+		"INVALID_CURSOR":             {400, "Cursor unavailable", "invalid-cursor"},
+		"UNAUTHENTICATED":            {401, "Authentication required", "unauthenticated"},
+		"FORBIDDEN":                  {403, "Action denied", "forbidden"},
+		"NOT_FOUND":                  {404, "Resource unavailable", "not-found"},
+		"ACTIVATION_CONFLICT":        {409, "Active candidate changed", "activation-conflict"},
+		"PREVIEW_STALE":              {409, "Draft preview is stale", "preview-stale"},
+		"BUILD_NOT_READY":            {409, "Build artifact is not ready", "build-not-ready"},
+		"ARCHIVED":                   {409, "Resource is archived", "archived"},
+		"IDEMPOTENCY_KEY_REUSED":     {409, "Key already used for another request", "idempotency-key-reused"},
+		"IDEMPOTENCY_IN_PROGRESS":    {409, "Request in progress", "idempotency-in-progress"},
+		"VERSION_KEY_EXISTS":         {409, "Version key already exists", "version-key-exists"},
+		"API_DEFINITION_SLUG_EXISTS": {409, "API definition slug already exists", "api-definition-slug-exists"},
+		"RESOURCE_CONFLICT":          {412, "Resource changed", "resource-conflict"},
+		"VALIDATION_FAILED":          {422, "Invalid input", "validation-failed"},
+		"PRECONDITION_REQUIRED":      {428, "If-Match required", "precondition-required"},
+		"LAST_ADMINISTRATOR":         {409, "Last administrator required", "last-administrator"},
+		"INTERNAL_ERROR":             {500, "Internal error", "internal-error"},
+		"EDITORIAL_CONFLICT":         {409, "Editorial context changed", "editorial-conflict"},
+		"STORAGE_UNAVAILABLE":        {503, "Object storage unavailable", "storage-unavailable"},
+		"SEARCH_UNAVAILABLE":         {503, "Search service unavailable", "search-unavailable"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": "t_" + randomToken()}}

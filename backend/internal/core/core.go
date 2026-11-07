@@ -122,6 +122,34 @@ func (a *API) GetAssetVersionContent(ctx context.Context, r coreapi.GetAssetVers
 	return a.projectOperation(ctx, "asset-version-content", r.AssetId, r)
 }
 
+func (a *API) ListApiDefinitions(ctx context.Context, r coreapi.ListApiDefinitionsRequestObject) (coreapi.ListApiDefinitionsResponseObject, error) {
+	return a.projectOperation(ctx, "api-definition-list", r.ProjectId, r)
+}
+
+func (a *API) CreateApiDefinition(ctx context.Context, r coreapi.CreateApiDefinitionRequestObject) (coreapi.CreateApiDefinitionResponseObject, error) {
+	return a.projectOperation(ctx, "api-definition-create", r.ProjectId, r)
+}
+
+func (a *API) GetApiDefinition(ctx context.Context, r coreapi.GetApiDefinitionRequestObject) (coreapi.GetApiDefinitionResponseObject, error) {
+	return a.projectOperation(ctx, "api-definition-get", r.ApiDefinitionId, r)
+}
+
+func (a *API) UpdateApiDefinition(ctx context.Context, r coreapi.UpdateApiDefinitionRequestObject) (coreapi.UpdateApiDefinitionResponseObject, error) {
+	return a.projectOperation(ctx, "api-definition-update", r.ApiDefinitionId, r)
+}
+
+func (a *API) ArchiveApiDefinition(ctx context.Context, r coreapi.ArchiveApiDefinitionRequestObject) (coreapi.ArchiveApiDefinitionResponseObject, error) {
+	return a.projectOperation(ctx, "api-definition-archive", r.ApiDefinitionId, r)
+}
+
+func (a *API) ListApiDefinitionRevisions(ctx context.Context, r coreapi.ListApiDefinitionRevisionsRequestObject) (coreapi.ListApiDefinitionRevisionsResponseObject, error) {
+	return a.projectOperation(ctx, "api-definition-revision-list", r.ApiDefinitionId, r)
+}
+
+func (a *API) GetApiDefinitionRevision(ctx context.Context, r coreapi.GetApiDefinitionRevisionRequestObject) (coreapi.GetApiDefinitionRevisionResponseObject, error) {
+	return a.projectOperation(ctx, "api-definition-revision-get", r.ApiDefinitionId, r.Revision)
+}
+
 func (a *API) GetDocument(ctx context.Context, r coreapi.GetDocumentRequestObject) (coreapi.GetDocumentResponseObject, error) {
 	return a.projectOperation(ctx, "document-get", r.DocumentId, r)
 }

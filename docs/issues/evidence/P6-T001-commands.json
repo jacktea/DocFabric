@@ -1,0 +1,90 @@
+[
+  {
+    "command": "pnpm toolchain:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T23:58:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P6-T001/001-toolchain-check.log",
+    "result": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TypeScript 5.9.3"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T23:51:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P6-T001/002-lint.log",
+    "result": "prettier / tsc / go vet / gofmt clean"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T23:48:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P6-T001/003-test.log",
+    "result": "Node 81, admin 374, site 33, renderer 17, other packages 9+105, all Go packages pass"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T23:53:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P6-T001/004-build.log",
+    "result": "tsc, admin/site builds and go build ./... succeeded"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T23:52:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P6-T001/005-validate-contracts.log",
+    "result": "OpenAPI 0.36.0, 116 operations, codegen manifest reproducible"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T23:52:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P6-T001/006-codegen-check.log",
+    "result": "0.36.0, 116 operations, Go interface / TS paths / manifest reproducible"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T23:54:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P6-T001/007-db-smoke.log",
+    "result": "32 ordered versions / 90 tables; replay, drift rejection, transactional DDL rollback"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T23:55:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P6-T001/008-db-constraints.log",
+    "result": "fresh + upgrade probes pass; API definition slug/identity/archive/Project freezes and monotonic immutable revisions"
+  },
+  {
+    "command": "pnpm server:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-07T23:57:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P6-T001/009-server-smoke.log",
+    "result": "startup diagnostics, health/readiness, unauthenticated rejection, graceful SIGTERM, zero leaked connections"
+  },
+  {
+    "command": "pnpm worker:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-08T00:20:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P6-T001/010-worker-smoke.log",
+    "result": "claim/retry/dead-letter/concurrent boundary and graceful shutdown; first attempt hung before Go DB tests and was stopped, isolated rerun passed"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "finishedAt": "2026-11-08T00:24:00+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P6-T001/011-core-integration.log",
+    "result": "2284 HTTP responses, all 116 operations covered, 976 events, 39 kinds, 52 mutation operations, 88 manifests; TestApiDefinitionIntegration PASS"
+  }
+]

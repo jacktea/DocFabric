@@ -1,0 +1,231 @@
+package server
+
+// P6-T001 integration coverage. Real PostgreSQL, real HTTP and real OpenAPI
+// validation; direct SQL seeds only the revision history because P6-T002 owns
+// revision writes.
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jacktea/DocFabric/backend/internal/core"
+)
+
+func TestApiDefinitionIntegration(t *testing.T) {
+	if os.Getenv("DOCFABRIC_CORE_INTEGRATION") != "1" {
+		t.Skip("run pnpm core:integration")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, e := pool.Exec(ctx, sql, append([]any{pgx.QueryExecModeSimpleProtocol}, args...)...); e != nil {
+			t.Fatal(e)
+		}
+	}
+	scalar := func(sql string, args ...any) string {
+		t.Helper()
+		var s string
+		if e := pool.QueryRow(ctx, sql, args...).Scan(&s); e != nil {
+			t.Fatal(e)
+		}
+		return s
+	}
+	exec(`INSERT INTO organizations(id,name) VALUES('zapio','API Org'),('zapifo','Foreign');
+ INSERT INTO users(id,display_name) VALUES('zapia','Admin'),('zapie','Editor'),('zapir','Reviewer'),('zapiv','Viewer'),('zapig','Org Only'),('zapif','Foreign');
+ INSERT INTO organization_memberships VALUES('zapio','zapia','administrator'),('zapio','zapie','editor'),('zapio','zapir','reviewer'),('zapio','zapiv','viewer'),('zapio','zapig','administrator'),('zapifo','zapif','administrator');
+ INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('zapip','zapio','API Project','en','m1'),('zapip2','zapio','Second','en','m1'),('zapifp','zapifo','Foreign','en','m1');
+ INSERT INTO project_memberships VALUES('zapip','zapia','administrator'),('zapip','zapie','editor'),('zapip','zapir','reviewer'),('zapip','zapiv','viewer'),('zapip2','zapia','administrator'),('zapifp','zapif','administrator');
+ INSERT INTO project_versions(id,project_id,key,name) VALUES('zapiv1','zapip','v1','V1'),('zapiv2','zapip2','v2','V2');
+ INSERT INTO project_versions(id,project_id,key,name) VALUES('zapifv','zapifp','fv','Foreign V');`)
+	tokens := map[string]string{}
+	for _, u := range []string{"zapia", "zapie", "zapir", "zapiv", "zapig", "zapif"} {
+		token := "api-" + u + strings.Repeat("x", 40)
+		tokens[u] = token
+		hash := sha256.Sum256([]byte(token))
+		exec("INSERT INTO identity_credentials(token_hash,user_id,expires_at) VALUES($1,$2,clock_timestamp()+interval '1 day')", hex.EncodeToString(hash[:]), u)
+	}
+	servers := []*httptest.Server{httptest.NewServer(NewRouter(pool, core.New(pool))), httptest.NewServer(NewRouter(pool, core.New(pool)))}
+	defer func() {
+		for _, s := range servers {
+			s.Close()
+		}
+	}()
+	client := &http.Client{Timeout: 30 * time.Second}
+	request := func(instance int, op, method, path, user, body string, headers map[string]string) liveProjectResult {
+		t.Helper()
+		req, e := http.NewRequest(method, servers[instance].URL+"/api/v1"+path, strings.NewReader(body))
+		if e != nil {
+			t.Fatal(e)
+		}
+		if token := tokens[user]; token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		if body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		for k, v := range headers {
+			req.Header.Set(k, v)
+		}
+		res, e := client.Do(req)
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer res.Body.Close()
+		raw, e := io.ReadAll(res.Body)
+		if e != nil {
+			t.Fatal(e)
+		}
+		var b map[string]any
+		if e = json.Unmarshal(raw, &b); e != nil {
+			t.Fatalf("%s %d %s", path, res.StatusCode, raw)
+		}
+		if res.Header.Get("Cache-Control") != "no-store" {
+			t.Fatal("missing no-store")
+		}
+		if res.StatusCode != 500 {
+			h := map[string]string{"content-type": res.Header.Get("Content-Type"), "cache-control": "no-store"}
+			for _, k := range []string{"ETag", "WWW-Authenticate"} {
+				if v := res.Header.Get(k); v != "" {
+					h[strings.ToLower(k)] = v
+				}
+			}
+			capture, _ := json.Marshal(map[string]any{"operationId": op, "status": res.StatusCode, "input": map[string]any{"headers": h, "body": b}})
+			t.Logf("LIVE_CONTRACT %s", capture)
+		}
+		return liveProjectResult{status: res.StatusCode, body: b, raw: raw, etag: res.Header.Get("ETag")}
+	}
+	want := func(r liveProjectResult, status int, code string) {
+		t.Helper()
+		if r.status != status || code != "" && r.body["code"] != code {
+			t.Fatalf("got %d %s, want %d %s", r.status, r.raw, status, code)
+		}
+	}
+	jsonOf := func(v any) string { b, _ := json.Marshal(v); return string(b) }
+	keyN := 0
+	key := func() map[string]string {
+		keyN++
+		return map[string]string{"Idempotency-Key": fmt.Sprintf("api-intent-%06d", keyN)}
+	}
+	createInput := func(slug string) string {
+		return jsonOf(map[string]any{"slug": slug, "name": "AirPLM Public API", "description": "Public integration API"})
+	}
+	base := "/projects/zapip/api-definitions"
+	for _, u := range []string{"", "zapiv", "zapig", "zapif"} {
+		status, code := 403, "FORBIDDEN"
+		if u == "" {
+			status, code = 401, "UNAUTHENTICATED"
+		}
+		if u == "zapig" || u == "zapif" {
+			status, code = 404, "NOT_FOUND"
+		}
+		want(request(0, "createApiDefinition", "POST", base, u, createInput("airplm-public-api"), key()), status, code)
+	}
+	createKey := key()
+	created := request(0, "createApiDefinition", "POST", base, "zapie", createInput("airplm-public-api"), createKey)
+	want(created, 201, "")
+	id := created.body["apiDefinitionId"].(string)
+	if fmt.Sprint(created.body["applicableProductVersionIds"]) != "[]" {
+		t.Fatalf("omitted product versions must stay empty: %v", created.body["applicableProductVersionIds"])
+	}
+	if created.etag == "" {
+		t.Fatal("missing ETag")
+	}
+	detail := "/api-definitions/" + id
+	// Exact replay works across instances; a reused key with another body fails.
+	want(request(1, "createApiDefinition", "POST", base, "zapie", createInput("airplm-public-api"), createKey), 201, "")
+	want(request(0, "createApiDefinition", "POST", base, "zapie", createInput("other-api"), createKey), 409, "IDEMPOTENCY_KEY_REUSED")
+	want(request(0, "createApiDefinition", "POST", base, "zapie", createInput("airplm-public-api"), key()), 409, "API_DEFINITION_SLUG_EXISTS")
+	want(request(0, "getApiDefinition", "GET", detail, "zapiv", "", nil), 200, "")
+	want(request(0, "getApiDefinition", "GET", detail, "zapig", "", nil), 404, "NOT_FOUND")
+	want(request(0, "getApiDefinition", "GET", detail, "zapif", "", nil), 404, "NOT_FOUND")
+	want(request(0, "createApiDefinition", "POST", base, "zapie", createInput("airplm-internal-api"), key()), 201, "")
+	want(request(0, "listApiDefinitions", "GET", base+"?limit=1", "zapiv", "", nil), 200, "")
+	page := request(0, "listApiDefinitions", "GET", base+"?limit=1", "zapiv", "", nil)
+	cursor, _ := page.body["nextCursor"].(string)
+	if cursor == "" {
+		t.Fatal("expected a cursor")
+	}
+	want(request(0, "listApiDefinitions", "GET", base+"?limit=1&cursor="+cursor+"&lifecycle=archived", "zapiv", "", nil), 400, "INVALID_CURSOR")
+	want(request(0, "updateApiDefinition", "PATCH", detail, "zapie", jsonOf(map[string]any{"name": "No If-Match"}), nil), 428, "PRECONDITION_REQUIRED")
+	want(request(0, "updateApiDefinition", "PATCH", detail, "zapiv", jsonOf(map[string]any{"name": "Denied"}), map[string]string{"If-Match": created.etag}), 403, "FORBIDDEN")
+	want(request(0, "updateApiDefinition", "PATCH", detail, "zapie", jsonOf(map[string]any{"slug": "changed"}), map[string]string{"If-Match": created.etag}), 422, "VALIDATION_FAILED")
+	want(request(0, "updateApiDefinition", "PATCH", detail, "zapie", jsonOf(map[string]any{"applicableProductVersionIds": []string{"zapifv"}}), map[string]string{"If-Match": created.etag}), 422, "VALIDATION_FAILED")
+	// ETags bind the exact representation including the caller's authorization,
+	// so the reviewer obtains its own current ETag before writing.
+	reviewer := request(0, "getApiDefinition", "GET", detail, "zapir", "", nil)
+	want(reviewer, 200, "")
+	updated := request(0, "updateApiDefinition", "PATCH", detail, "zapir", jsonOf(map[string]any{"name": "AirPLM API v3", "applicableProductVersionIds": []string{"zapiv1"}}), map[string]string{"If-Match": reviewer.etag})
+	want(updated, 200, "")
+	if fmt.Sprint(updated.body["applicableProductVersionIds"]) != "[zapiv1]" {
+		t.Fatalf("product version mapping not explicit: %v", updated.body["applicableProductVersionIds"])
+	}
+	want(request(0, "updateApiDefinition", "PATCH", detail, "zapie", jsonOf(map[string]any{"name": "Stale"}), map[string]string{"If-Match": created.etag}), 412, "RESOURCE_CONFLICT")
+	want(request(0, "listApiDefinitionRevisions", "GET", detail+"/revisions?limit=10", "zapiv", "", nil), 200, "")
+	// P6-T002 owns revision writes; seed exact history through SQL to prove the
+	// immutable read model and ETag rotation.
+	before := scalar("SELECT metadata_version FROM api_definitions WHERE id=$1", id)
+	exec(`INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,byte_size,sha256,stats,validation,imported_by) VALUES
+ ($1,1,'3.1.0','3.1.0','yaml','openapi: 3.1.0',14,repeat('a',64),'{"operations":1,"tags":0,"schemas":0}','{"state":"valid","errorCount":0,"warningCount":0,"suggestionCount":0,"diagnostics":[]}','zapie'),
+ ($1,2,'3.2.0','3.1.0','yaml','openapi: 3.1.0',14,repeat('b',64),'{"operations":2,"tags":1,"schemas":0}','{"state":"warning","errorCount":0,"warningCount":1,"suggestionCount":0,"diagnostics":[{"severity":"warning","path":"#/paths","message":"empty"}]}','zapie')`, id)
+	after := scalar("SELECT metadata_version FROM api_definitions WHERE id=$1", id)
+	if before == after {
+		t.Fatal("revision insert did not rotate the definition ETag basis")
+	}
+	want(request(0, "getApiDefinitionRevision", "GET", detail+"/revisions/2", "zapiv", "", nil), 200, "")
+	rev := request(0, "getApiDefinitionRevision", "GET", detail+"/revisions/2", "zapie", "", nil)
+	want(rev, 200, "")
+	if rev.body["apiVersion"] != "3.2.0" || rev.body["validation"].(map[string]any)["state"] != "warning" {
+		t.Fatalf("revision shape wrong: %s", rev.raw)
+	}
+	want(request(0, "getApiDefinitionRevision", "GET", detail+"/revisions/99", "zapiv", "", nil), 404, "NOT_FOUND")
+	want(request(0, "getApiDefinitionRevision", "GET", detail+"/revisions/0", "zapiv", "", nil), 422, "VALIDATION_FAILED")
+	want(request(0, "listApiDefinitionRevisions", "GET", detail+"/revisions?limit=1", "zapiv", "", nil), 200, "")
+	revPage := request(0, "listApiDefinitionRevisions", "GET", detail+"/revisions?limit=1", "zapiv", "", nil)
+	if revPage.body["items"].([]any)[0].(map[string]any)["document"] != nil {
+		t.Fatal("revision list must not leak the raw document")
+	}
+	want(request(0, "updateApiDefinition", "PATCH", detail, "zapie", jsonOf(map[string]any{"name": "Before Archive"}), map[string]string{"If-Match": updated.etag}), 412, "RESOURCE_CONFLICT")
+	current := request(0, "getApiDefinition", "GET", detail, "zapie", "", nil)
+	want(current, 200, "")
+	want(request(0, "archiveApiDefinition", "POST", detail+"/archive", "zapiv", "", key()), 403, "FORBIDDEN")
+	want(request(0, "archiveApiDefinition", "POST", detail+"/archive", "zapie", "", nil), 400, "MALFORMED_REQUEST")
+	archiveKey := key()
+	want(request(0, "archiveApiDefinition", "POST", detail+"/archive", "zapie", "", archiveKey), 200, "")
+	want(request(0, "archiveApiDefinition", "POST", detail+"/archive", "zapie", "", archiveKey), 200, "")
+	want(request(0, "updateApiDefinition", "PATCH", detail, "zapie", jsonOf(map[string]any{"name": "After Archive"}), map[string]string{"If-Match": current.etag}), 409, "ARCHIVED")
+	want(request(0, "getApiDefinition", "GET", detail, "zapiv", "", nil), 200, "")
+	// Archived Project freezes writes but keeps reads available.
+	frozen := request(0, "createApiDefinition", "POST", "/projects/zapip2/api-definitions", "zapia", createInput("frozen-api"), key())
+	want(frozen, 201, "")
+	exec("UPDATE projects SET lifecycle='archived' WHERE id='zapip2'")
+	want(request(0, "createApiDefinition", "POST", "/projects/zapip2/api-definitions", "zapia", createInput("new-api"), key()), 409, "ARCHIVED")
+	frozenID := frozen.body["apiDefinitionId"].(string)
+	want(request(0, "updateApiDefinition", "PATCH", "/api-definitions/"+frozenID, "zapia", jsonOf(map[string]any{"name": "Frozen"}), map[string]string{"If-Match": frozen.etag}), 409, "ARCHIVED")
+	want(request(0, "archiveApiDefinition", "POST", "/api-definitions/"+frozenID+"/archive", "zapia", "", key()), 409, "ARCHIVED")
+	want(request(0, "getApiDefinition", "GET", "/api-definitions/"+frozenID, "zapia", "", nil), 200, "")
+	// Definition lifecycle writes emit Core Events with the exact operation and
+	// target kind; revisions deliberately have no event source yet.
+	if n := scalar("SELECT count(*)::text FROM outbox_events WHERE event_type='core.change.v1' AND payload->'target'->>'kind'='api_definition' AND payload->>'operation'='api-definition-create'"); n == "0" {
+		t.Fatal("definition create emitted no api_definition event")
+	}
+	if n := scalar("SELECT count(*)::text FROM outbox_events WHERE payload->'target'->>'kind'='api_definition' AND payload->>'operation'='api-definition-archive'"); n == "0" {
+		t.Fatal("definition archive emitted no api_definition event")
+	}
+}

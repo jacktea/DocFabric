@@ -143,6 +143,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "asset-list" || operation == "asset-version-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
+	if operation == "api-definition-list" {
+		allowed = map[string]bool{"cursor": true, "limit": true, "lifecycle": true}
+	}
+	if operation == "api-definition-revision-list" {
+		allowed = map[string]bool{"cursor": true, "limit": true}
+	}
 	if operation == "project-document-list" || operation == "space-document-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "collectionId": true}
 		if operation == "project-document-list" {
@@ -255,6 +261,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.listPublications(id, query)
 	case "publication-get":
 		response, err = s.getPublication(id, request.(string))
+	case "api-definition-list", "api-definition-create", "api-definition-get", "api-definition-update", "api-definition-archive", "api-definition-revision-list", "api-definition-revision-get":
+		target := 0
+		if operation == "api-definition-revision-get" {
+			target = request.(int)
+		}
+		response, err = s.apiDefinitionOperation(id, query, operation, target)
 	case "snippet-list", "snippet-create", "snippet-get", "snippet-draft", "snippet-save", "snippet-revisions", "snippet-freeze", "snippet-approve", "snippet-archive", "snippet-references":
 		target := 0
 		if operation == "snippet-approve" {

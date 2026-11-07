@@ -26,6 +26,19 @@ export const openapiFiles = [
 // P1-T003 Collection structure operations, the P1-T009 product versions and
 // the P1-T007 Project-owned Asset library with immutable versions.
 export const routes = {
+  listApiDefinitions: ["/projects/{projectId}/api-definitions", "get"],
+  createApiDefinition: ["/projects/{projectId}/api-definitions", "post"],
+  getApiDefinition: ["/api-definitions/{apiDefinitionId}", "get"],
+  updateApiDefinition: ["/api-definitions/{apiDefinitionId}", "patch"],
+  archiveApiDefinition: ["/api-definitions/{apiDefinitionId}/archive", "post"],
+  listApiDefinitionRevisions: [
+    "/api-definitions/{apiDefinitionId}/revisions",
+    "get",
+  ],
+  getApiDefinitionRevision: [
+    "/api-definitions/{apiDefinitionId}/revisions/{revision}",
+    "get",
+  ],
   createFaq: ["/projects/{projectId}/faqs", "post"],
   listFaqs: ["/projects/{projectId}/faqs", "get"],
   getFaq: ["/faqs/{faqId}", "get"],

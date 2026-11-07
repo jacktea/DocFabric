@@ -1571,6 +1571,114 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/api-definitions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * listApiDefinitions
+     * @description Project-level API definition identity list. Never a Space, Collection membership, ACL or Publication selector. A continuation fixes the original lifecycle filter, limit and permission generation. P6-T001.
+     */
+    get: operations["listApiDefinitions"];
+    put?: never;
+    /**
+     * createApiDefinition
+     * @description Creates Project-level API definition identity. The slug is immutable and unique inside the Project. applicableProductVersionIds is explicit and never initialized from the Project default product version. No OpenAPI document is accepted here; revision import belongs to P6-T002. P6-T001.
+     */
+    post: operations["createApiDefinition"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api-definitions/{apiDefinitionId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * getApiDefinition
+     * @description Reads exact Project-level API definition identity and its derived latest revision summary. Contains no publication, editorial or indexed state. P6-T001.
+     */
+    get: operations["getApiDefinition"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * updateApiDefinition
+     * @description Conditionally replaces display metadata and the explicit applicable product-version list. slug is absent from the request. Archived definitions reject every update. A new revision also rotates the ETag. P6-T001.
+     */
+    patch: operations["updateApiDefinition"];
+    trace?: never;
+  };
+  "/api-definitions/{apiDefinitionId}/archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * archiveApiDefinition
+     * @description Archives a Project-level API definition. Archived is terminal; no restore operation exists and archived slugs are never reusable. This operation never touches revisions, Publications, indexes or previews. P6-T001.
+     */
+    post: operations["archiveApiDefinition"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api-definitions/{apiDefinitionId}/revisions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * listApiDefinitionRevisions
+     * @description Lists immutable definition revisions newest first. Items never contain the raw document or validation diagnostics. Revision history is not an editorial or publication state. P6-T001.
+     */
+    get: operations["listApiDefinitionRevisions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api-definitions/{apiDefinitionId}/revisions/{revision}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * getApiDefinitionRevision
+     * @description Reads one exact immutable definition revision, including the original document text and the stored validation result. It is not a WorkingCopy, Document Revision, approval or Publication head. P6-T001.
+     */
+    get: operations["getApiDefinitionRevision"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3177,6 +3285,125 @@ export interface components {
     FaqList: {
       items: components["schemas"]["Faq"][];
       nextCursor: components["schemas"]["CursorToken"] | null;
+    };
+    /** @description Project-unique, immutable API definition identifier. Never a Space id, route, Publication selector or editable display name. */
+    ApiDefinitionSlug: string;
+    /** @enum {string} */
+    ApiDefinitionLifecycle: "active" | "archived";
+    /** @enum {string} */
+    ApiDefinitionSourceFormat: "yaml" | "json";
+    ApiDefinitionStats: {
+      operations: number;
+      tags: number;
+      schemas: number;
+    };
+    ApiDefinitionValidationDiagnostic: {
+      /** @enum {string} */
+      severity: "error" | "warning" | "suggestion";
+      /** @description JSON Pointer or document location; never a hyperlink */
+      path: string;
+      message: string;
+    };
+    /** @description Frozen validation result shape. P6-T002 computes it; reading it does not imply publication, approval or index availability. */
+    ApiDefinitionValidation: {
+      /** @enum {string} */
+      state: "valid" | "warning" | "invalid";
+      errorCount: number;
+      warningCount: number;
+      suggestionCount: number;
+      diagnostics: components["schemas"]["ApiDefinitionValidationDiagnostic"][];
+    };
+    ApiDefinitionLatestRevision: {
+      revision: components["schemas"]["RevisionNumber"];
+      apiVersion: string;
+      openapiVersion: string;
+      sourceFormat: components["schemas"]["ApiDefinitionSourceFormat"];
+      /** @enum {string} */
+      validationState: "valid" | "warning" | "invalid";
+      importedBy: components["schemas"]["Id"];
+      /** Format: date-time */
+      createdAt: string;
+    };
+    /** @description Project-level API identity. No spaceId, owner, editorial state, publication state, indexed state or category ACL exists. */
+    ApiDefinition: {
+      apiDefinitionId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      slug: components["schemas"]["ApiDefinitionSlug"];
+      name: components["schemas"]["Name"];
+      description: string;
+      lifecycle: components["schemas"]["ApiDefinitionLifecycle"];
+      applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
+      revisionCount: number;
+      latestRevision:
+        | components["schemas"]["ApiDefinitionLatestRevision"]
+        | null;
+      authorization: components["schemas"]["AuthorizationContext"];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    ApiDefinitionList: {
+      items: components["schemas"]["ApiDefinition"][];
+      nextCursor: components["schemas"]["CursorToken"] | null;
+    };
+    CreateApiDefinition: {
+      slug: components["schemas"]["ApiDefinitionSlug"];
+      name: components["schemas"]["Name"];
+      /** @default  */
+      description: string;
+      applicableProductVersionIds?: components["schemas"]["ProductVersionIds"];
+    };
+    UpdateApiDefinition: {
+      name?: components["schemas"]["Name"];
+      description?: string;
+      applicableProductVersionIds?: components["schemas"]["ProductVersionIds"];
+    };
+    ApiDefinitionRevisionSummary: {
+      apiDefinitionId: components["schemas"]["Id"];
+      revision: components["schemas"]["RevisionNumber"];
+      apiVersion: string;
+      openapiVersion: string;
+      sourceFormat: components["schemas"]["ApiDefinitionSourceFormat"];
+      stats: components["schemas"]["ApiDefinitionStats"];
+      /** @enum {string} */
+      validationState: "valid" | "warning" | "invalid";
+      byteSize: number;
+      sha256: string;
+      importedBy: components["schemas"]["Id"];
+      /** Format: date-time */
+      createdAt: string;
+    };
+    /** @description Exact immutable definition revision. It has no editorial approval, published flag or live pointer; P6-T005 pins the exact revision. */
+    ApiDefinitionRevision: {
+      apiDefinitionId: components["schemas"]["Id"];
+      revision: components["schemas"]["RevisionNumber"];
+      apiVersion: string;
+      openapiVersion: string;
+      sourceFormat: components["schemas"]["ApiDefinitionSourceFormat"];
+      document: string;
+      byteSize: number;
+      sha256: string;
+      stats: components["schemas"]["ApiDefinitionStats"];
+      validation: components["schemas"]["ApiDefinitionValidation"];
+      importedBy: components["schemas"]["Id"];
+      /** Format: date-time */
+      createdAt: string;
+    };
+    ApiDefinitionRevisionList: {
+      items: components["schemas"]["ApiDefinitionRevisionSummary"][];
+      nextCursor: components["schemas"]["CursorToken"] | null;
+    };
+    ApiDefinitionSlugProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:api-definition-slug-exists";
+      /** @constant */
+      title: "API definition slug already exists";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "API_DEFINITION_SLUG_EXISTS";
+      traceId: components["schemas"]["Id"];
     };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
@@ -7807,6 +8034,267 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["FaqRelatedDocuments"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listApiDefinitions: {
+    parameters: {
+      query?: {
+        limit?: components["parameters"]["Limit"];
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        lifecycle?: "active" | "archived" | "all";
+      };
+      header?: never;
+      path: {
+        projectId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiDefinitionList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createApiDefinition: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateApiDefinition"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiDefinition"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project, idempotency or duplicate slug rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["IdempotencyProblem"]
+            | components["schemas"]["ApiDefinitionSlugProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getApiDefinition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        apiDefinitionId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiDefinition"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateApiDefinition: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        apiDefinitionId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateApiDefinition"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiDefinition"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived definition rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ArchivedProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  archiveApiDefinition: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        apiDefinitionId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiDefinition"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project or idempotency rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["IdempotencyProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listApiDefinitionRevisions: {
+    parameters: {
+      query?: {
+        limit?: components["parameters"]["Limit"];
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+      };
+      header?: never;
+      path: {
+        apiDefinitionId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiDefinitionRevisionList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getApiDefinitionRevision: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        apiDefinitionId: components["schemas"]["Id"];
+        revision: components["schemas"]["RevisionNumber"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiDefinitionRevision"];
         };
       };
       400: components["responses"]["BadRequest"];

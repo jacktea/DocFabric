@@ -1,3 +1,5 @@
+2026-11-07：P6-T001 新增 Project 级 API Definition 身份与只读 Definition Revision（OpenAPI **0.36.0 / 116 操作 / 75 路径**；cases **362**、protocol **870**；事件 38→**39 来源 / 52 写操作**；forward 迁移 **32 份 / 90 表**）。API 版本是 Revision 的不可变属性而非独立注册表，适用 ProductVersion 显式映射且不读取 Project 默认；Definition 归档单向终态，Revision 历史不可变、跳号拒绝、详情保留原始文档/字节/哈希/统计/验证，列表仅摘要；导入/验证计算、UI 与 Publication 固定分别留 P6-T002/T003/T005；见 [ADR-035](../docs/adr/ADR-035-api-definitions-and-immutable-revisions.md) 与 [协议](PROTOCOL.md#api-definition-identity-and-immutable-definition-revisions-p6-t001)。本项 Done / self_review_passed（自审，非独立审查），未推送、合并或部署。历史交付说明仍描述各自版本。
+
 2026-10-29：P3-T010 新增匿名公开 Reader 读取接口（OpenAPI **0.22.0 / 87 操作 / 56 路径**；迁移与事件契约不变：25 迁移 / 69 表、30 事件来源 / 39 写操作；264→268 cases）。两个 `security: []` 只读操作按精确激活 head 提供已验证 Manifest、完整主题与固定资源；见 [ADR-028](../docs/adr/ADR-028-public-reader-serving.md) 与 [协议](PROTOCOL.md#p3-t010-anonymous-public-reader-serving-0220)。2026-10-29：P3-T009 精确发布历史与复用制品回滚（OpenAPI 0.21.0 / 85 操作 / 54 路径），Done / self_review_passed，见 [ADR-027](../docs/adr/ADR-027-publication-history-rollback.md)。均未推送、合并或部署，P3-EXIT 未放行。
 
 # API Contracts

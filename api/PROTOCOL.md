@@ -783,3 +783,41 @@ identifiers coincide. Rebuilds cover both types (`admin-search-rebuild`
 project truth includes FAQ rows, `reader-search-rebuild` reads only the current
 manifest and immutable `publication_faq_payloads`). See
 [ADR-030 Addendum 2026-11-07](../docs/adr/ADR-030-search-projection-isolation.md).
+
+## API definition identity and immutable definition revisions (P6-T001)
+
+OpenAPI 0.36.0 adds Project-level API definition identity plus read-only
+definition revision history. API definitions are not owned by a Space, do not
+join Collections, do not form an ACL and carry no editorial, approval,
+publication or indexed state. The immutable revision identifier is independent
+from `apiVersion`, from `Document Revision`, from the Project product-version
+classification and from any Publication head.
+
+`GET /projects/{projectId}/api-definitions` lists identities using the standard
+snapshot cursor. `lifecycle=active|archived|all` defaults to `active`; changing
+the filter invalidates a cursor because the filter is part of the snapshot
+scope. `POST /projects/{projectId}/api-definitions` requires `Idempotency-Key`,
+creates an immutable `slug` unique inside the Project and accepts only
+`{slug,name,description,applicableProductVersionIds}`. The product-version list
+is explicit: an omitted field becomes `[]` and is never initialized from the
+Project default product version. Duplicate slugs return `409
+API_DEFINITION_SLUG_EXISTS`; archived Projects return `409 ARCHIVED`.
+
+`GET /api-definitions/{id}` returns the identity, the derived latest revision
+summary and a strong `ETag`. `PATCH` requires that exact `If-Match` (missing is
+`428 PRECONDITION_REQUIRED`, stale is `412 RESOURCE_CONFLICT`), accepts only
+`name`, `description` and `applicableProductVersionIds` — never `slug` — and
+treats the version array as a full replacement. `POST /archive` requires
+`Idempotency-Key`, is idempotent, is terminal and never touches revisions,
+Publications, previews or indexes. Archived definitions reject later metadata
+updates with `409 ARCHIVED`; reads stay available.
+
+`GET /api-definitions/{id}/revisions` lists immutable revisions newest first
+with summaries only. `GET /api-definitions/{id}/revisions/{revision}` returns
+the exact original document plus its stored `valid|warning|invalid` validation
+result. Revision numbers are per definition, start at 1 and must be exactly
+`max + 1`; direct UPDATE/DELETE, gaps and duplicates are rejected by storage.
+P6-T001 delivers no revision write endpoint: OpenAPI import, parsing and
+validation are P6-T002, management UI is P6-T003, normalized reading is P6-T004
+and exact Publication pinning is P6-T005. `kind=api_contract` search remains
+rejected until P6-T007.

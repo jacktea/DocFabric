@@ -394,6 +394,10 @@ func (s *projectSession) assetPage(items any, table, scopeColumn, scope, organiz
 		body = coreapi.AssetList{Items: typed, NextCursor: next}
 	case []coreapi.AssetVersion:
 		body = coreapi.AssetVersionList{Items: typed, NextCursor: next}
+	case []coreapi.ApiDefinition:
+		body = coreapi.ApiDefinitionList{Items: typed, NextCursor: next}
+	case []coreapi.ApiDefinitionRevisionSummary:
+		body = coreapi.ApiDefinitionRevisionList{Items: typed, NextCursor: next}
 	}
 	// Lazy bounded-lifetime cleanup; operational sweeps can also remove rows.
 	_, err := s.tx.Exec(s.ctx, "DELETE FROM "+table+" WHERE expires_at<clock_timestamp()")

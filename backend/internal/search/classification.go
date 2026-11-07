@@ -51,7 +51,7 @@ var AdminSearchableAttributes = []string{
 }
 
 // AdminClassification mirrors manifest.json projections[projection=admin].
-// eventClassification: every Core Events V1 kind exactly once (38 kinds). A
+// eventClassification: every Core Events V1 kind exactly once (39 kinds). A
 // trigger with an operation outside its allowlist is acknowledged without
 // effect — the contract forbids consumers inferring unstated triggers.
 var AdminClassification = []KindRule{
@@ -62,6 +62,7 @@ var AdminClassification = []KindRule{
 	{Kind: "faq_editorial_decision", Role: RoleTrigger, Operations: []string{"faq-editorial-action"}},
 	{Kind: "faq_category", Role: RoleIrrelevant},
 	{Kind: "faq_category_assignment", Role: RoleTrigger, Operations: []string{"faq-category-assign", "faq-category-archive"}},
+	{Kind: "api_definition", Role: RoleIrrelevant},
 
 	{Kind: "document", Role: RoleTrigger, Operations: []string{"document-create", "document-update"}},
 	{Kind: "document_variant", Role: RoleTrigger, Operations: []string{"create", "update"}},

@@ -91,7 +91,7 @@ as 'reader'`，而不是一组互不相关的结构错误。
 
 ## 事件分类（全量封闭）
 
-`manifest.json` 的 `eventClassification` 必须覆盖 Core Events V1 的**全部** 38 个
+`manifest.json` 的 `eventClassification` 必须覆盖 Core Events V1 的**全部** 39 个
 target kind，且每个 kind 恰好一个归属：
 
 - `trigger`：触发该侧重索引（管理 15 种（9 Document/结构 + 6 FAQ 编校），读者 3 种，两侧不相交）；

@@ -273,6 +273,7 @@ export function checkResponseSemantics(operation, status, input) {
         "updatePermissions",
         "updateProjectVersion",
         "updateAsset",
+        "updateApiDefinition",
         "applyEditorialAction",
         "applyFaqEditorialAction",
         "saveSnippetDraft",

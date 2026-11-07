@@ -10296,6 +10296,394 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "listApiDefinitions-request",
+      "operationId": "listApiDefinitions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "lifecycle": "active"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listApiDefinitions-response",
+      "operationId": "listApiDefinitions",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "apiDefinitionId": "api-1",
+              "projectId": "project-1",
+              "slug": "airplm-public-api",
+              "name": "AirPLM Public API",
+              "description": "Public integration API",
+              "lifecycle": "active",
+              "applicableProductVersionIds": ["version-1"],
+              "revisionCount": 3,
+              "latestRevision": {
+                "revision": 3,
+                "apiVersion": "3.2.0",
+                "openapiVersion": "3.1.0",
+                "sourceFormat": "yaml",
+                "validationState": "warning",
+                "importedBy": "user-1",
+                "createdAt": "2026-11-07T09:00:00Z"
+              },
+              "authorization": {
+                "principalId": "user-1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "spaceId": null,
+                "role": "editor"
+              },
+              "createdAt": "2026-11-07T09:00:00Z",
+              "updatedAt": "2026-11-07T09:00:00Z"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createApiDefinition-request",
+      "operationId": "createApiDefinition",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "api-definition-create-0001"
+        },
+        "body": {
+          "slug": "airplm-public-api",
+          "name": "AirPLM Public API",
+          "description": "Public integration API",
+          "applicableProductVersionIds": ["version-1"]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createApiDefinition-response",
+      "operationId": "createApiDefinition",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"api-definition-1\""
+        },
+        "body": {
+          "apiDefinitionId": "api-1",
+          "projectId": "project-1",
+          "slug": "airplm-public-api",
+          "name": "AirPLM Public API",
+          "description": "Public integration API",
+          "lifecycle": "active",
+          "applicableProductVersionIds": ["version-1"],
+          "revisionCount": 0,
+          "latestRevision": null,
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": null,
+            "role": "editor"
+          },
+          "createdAt": "2026-11-07T09:00:00Z",
+          "updatedAt": "2026-11-07T09:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getApiDefinition-request",
+      "operationId": "getApiDefinition",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getApiDefinition-response",
+      "operationId": "getApiDefinition",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"api-definition-1\""
+        },
+        "body": {
+          "apiDefinitionId": "api-1",
+          "projectId": "project-1",
+          "slug": "airplm-public-api",
+          "name": "AirPLM Public API",
+          "description": "Public integration API",
+          "lifecycle": "active",
+          "applicableProductVersionIds": ["version-1"],
+          "revisionCount": 3,
+          "latestRevision": {
+            "revision": 3,
+            "apiVersion": "3.2.0",
+            "openapiVersion": "3.1.0",
+            "sourceFormat": "yaml",
+            "validationState": "warning",
+            "importedBy": "user-1",
+            "createdAt": "2026-11-07T09:00:00Z"
+          },
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": null,
+            "role": "editor"
+          },
+          "createdAt": "2026-11-07T09:00:00Z",
+          "updatedAt": "2026-11-07T09:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateApiDefinition-request",
+      "operationId": "updateApiDefinition",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-definition-1\""
+        },
+        "body": {
+          "name": "AirPLM Public API v3",
+          "description": "Updated description",
+          "applicableProductVersionIds": []
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateApiDefinition-response",
+      "operationId": "updateApiDefinition",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"api-definition-2\""
+        },
+        "body": {
+          "apiDefinitionId": "api-1",
+          "projectId": "project-1",
+          "slug": "airplm-public-api",
+          "name": "AirPLM Public API v3",
+          "description": "Updated description",
+          "lifecycle": "active",
+          "applicableProductVersionIds": [],
+          "revisionCount": 3,
+          "latestRevision": {
+            "revision": 3,
+            "apiVersion": "3.2.0",
+            "openapiVersion": "3.1.0",
+            "sourceFormat": "yaml",
+            "validationState": "warning",
+            "importedBy": "user-1",
+            "createdAt": "2026-11-07T09:00:00Z"
+          },
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": null,
+            "role": "editor"
+          },
+          "createdAt": "2026-11-07T09:00:00Z",
+          "updatedAt": "2026-11-07T09:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveApiDefinition-request",
+      "operationId": "archiveApiDefinition",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "idempotency-key": "api-definition-archive-0001"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "archiveApiDefinition-response",
+      "operationId": "archiveApiDefinition",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"api-definition-3\""
+        },
+        "body": {
+          "apiDefinitionId": "api-1",
+          "projectId": "project-1",
+          "slug": "airplm-public-api",
+          "name": "AirPLM Public API",
+          "description": "Public integration API",
+          "lifecycle": "archived",
+          "applicableProductVersionIds": ["version-1"],
+          "revisionCount": 3,
+          "latestRevision": {
+            "revision": 3,
+            "apiVersion": "3.2.0",
+            "openapiVersion": "3.1.0",
+            "sourceFormat": "yaml",
+            "validationState": "warning",
+            "importedBy": "user-1",
+            "createdAt": "2026-11-07T09:00:00Z"
+          },
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": null,
+            "role": "editor"
+          },
+          "createdAt": "2026-11-07T09:00:00Z",
+          "updatedAt": "2026-11-07T09:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listApiDefinitionRevisions-request",
+      "operationId": "listApiDefinitionRevisions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "query": {
+          "limit": 20
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listApiDefinitionRevisions-response",
+      "operationId": "listApiDefinitionRevisions",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "apiDefinitionId": "api-1",
+              "revision": 3,
+              "apiVersion": "3.2.0",
+              "openapiVersion": "3.1.0",
+              "sourceFormat": "yaml",
+              "stats": {
+                "operations": 12,
+                "tags": 4,
+                "schemas": 9
+              },
+              "validationState": "warning",
+              "byteSize": 64,
+              "sha256": "5b20c8f6638df4585841cf6d5687cb71af22e5c411cf340519a891034db315b4",
+              "importedBy": "user-1",
+              "createdAt": "2026-11-07T09:00:00Z"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getApiDefinitionRevision-request",
+      "operationId": "getApiDefinitionRevision",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getApiDefinitionRevision-response",
+      "operationId": "getApiDefinitionRevision",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "apiDefinitionId": "api-1",
+          "revision": 3,
+          "apiVersion": "3.2.0",
+          "openapiVersion": "3.1.0",
+          "sourceFormat": "yaml",
+          "stats": {
+            "operations": 12,
+            "tags": 4,
+            "schemas": 9
+          },
+          "byteSize": 64,
+          "sha256": "5b20c8f6638df4585841cf6d5687cb71af22e5c411cf340519a891034db315b4",
+          "importedBy": "user-1",
+          "createdAt": "2026-11-07T09:00:00Z",
+          "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n",
+          "validation": {
+            "state": "warning",
+            "errorCount": 0,
+            "warningCount": 1,
+            "suggestionCount": 0,
+            "diagnostics": [
+              {
+                "severity": "warning",
+                "path": "#/paths/~1orders/get",
+                "message": "operationId is missing"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

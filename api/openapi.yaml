@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.35.0
+  version: 0.36.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -39,9 +39,12 @@ info:
     KDoc. P5-T004 opens FAQ categories as an independent Site source and
     starts producing the already-frozen Publication V1 faqs[]/hidden FAQ
     entries and fixed FAQ payload resources; FAQ categories are never a Space
-    Document pool or Site navigation folder. See api/PROTOCOL.md and
-    ADR-009/010/011/012/013/017/028/032/033/034 for implemented scope and
-    initial bearer identity.
+    Document pool or Site navigation folder. P6-T001 adds Project-level API
+    definition identity and immutable DefinitionRevision storage/read contracts;
+    API version is a revision attribute distinct from Document revisions,
+    product versions and Publications, and no revision import endpoint exists
+    yet. See api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035
+    for implemented scope and initial bearer identity.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
@@ -54,6 +57,7 @@ tags:
   - name: Documents
   - name: Versions
   - name: Assets
+  - name: API Definitions
 paths:
   /sites/{siteId}/history:
     {
@@ -5273,6 +5277,253 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Invalid" }
+  "/projects/{projectId}/api-definitions":
+    get:
+      operationId: listApiDefinitions
+      tags: [API Definitions]
+      summary: listApiDefinitions
+      description: >-
+        Project-level API definition identity list. Never a Space, Collection
+        membership, ACL or Publication selector. A continuation fixes the
+        original lifecycle filter, limit and permission generation. P6-T001.
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - name: lifecycle
+          in: query
+          required: false
+          schema:
+            { type: string, enum: [active, archived, all], default: active }
+      responses:
+        "200":
+          description: Success
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiDefinitionList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: createApiDefinition
+      tags: [API Definitions]
+      summary: createApiDefinition
+      description: >-
+        Creates Project-level API definition identity. The slug is immutable and
+        unique inside the Project. applicableProductVersionIds is explicit and
+        never initialized from the Project default product version. No OpenAPI
+        document is accepted here; revision import belongs to P6-T002. P6-T001.
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateApiDefinition" }
+      responses:
+        "201":
+          description: Success
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiDefinition" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived Project, idempotency or duplicate slug rejection
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/IdempotencyProblem" }
+                  - { $ref: "#/components/schemas/ApiDefinitionSlugProblem" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  "/api-definitions/{apiDefinitionId}":
+    get:
+      operationId: getApiDefinition
+      tags: [API Definitions]
+      summary: getApiDefinition
+      description: >-
+        Reads exact Project-level API definition identity and its derived latest
+        revision summary. Contains no publication, editorial or indexed state.
+        P6-T001.
+      parameters:
+        - name: apiDefinitionId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+      responses:
+        "200":
+          description: Success
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiDefinition" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateApiDefinition
+      tags: [API Definitions]
+      summary: updateApiDefinition
+      description: >-
+        Conditionally replaces display metadata and the explicit applicable
+        product-version list. slug is absent from the request. Archived
+        definitions reject every update. A new revision also rotates the ETag.
+        P6-T001.
+      parameters:
+        - name: apiDefinitionId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateApiDefinition" }
+      responses:
+        "200":
+          description: Success
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiDefinition" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived definition rejection
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ArchivedProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  "/api-definitions/{apiDefinitionId}/archive":
+    post:
+      operationId: archiveApiDefinition
+      tags: [API Definitions]
+      summary: archiveApiDefinition
+      description: >-
+        Archives a Project-level API definition. Archived is terminal; no
+        restore operation exists and archived slugs are never reusable. This
+        operation never touches revisions, Publications, indexes or previews.
+        P6-T001.
+      parameters:
+        - name: apiDefinitionId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      responses:
+        "200":
+          description: Success
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiDefinition" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived Project or idempotency rejection
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/IdempotencyProblem" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  "/api-definitions/{apiDefinitionId}/revisions":
+    get:
+      operationId: listApiDefinitionRevisions
+      tags: [API Definitions]
+      summary: listApiDefinitionRevisions
+      description: >-
+        Lists immutable definition revisions newest first. Items never contain
+        the raw document or validation diagnostics. Revision history is not an
+        editorial or publication state. P6-T001.
+      parameters:
+        - name: apiDefinitionId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: Success
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiDefinitionRevisionList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  "/api-definitions/{apiDefinitionId}/revisions/{revision}":
+    get:
+      operationId: getApiDefinitionRevision
+      tags: [API Definitions]
+      summary: getApiDefinitionRevision
+      description: >-
+        Reads one exact immutable definition revision, including the original
+        document text and the stored validation result. It is not a WorkingCopy,
+        Document Revision, approval or Publication head. P6-T001.
+      parameters:
+        - name: apiDefinitionId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+        - name: revision
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/RevisionNumber" }
+      responses:
+        "200":
+          description: Success
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiDefinitionRevision" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
 components:
   securitySchemes:
     bearerAuth:
@@ -9787,3 +10038,237 @@ components:
               },
           },
       }
+    ApiDefinitionSlug:
+      type: string
+      minLength: 1
+      maxLength: 63
+      pattern: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+      description: >-
+        Project-unique, immutable API definition identifier. Never a Space id,
+        route, Publication selector or editable display name.
+    ApiDefinitionLifecycle:
+      type: string
+      enum: [active, archived]
+    ApiDefinitionSourceFormat:
+      type: string
+      enum: [yaml, json]
+    ApiDefinitionStats:
+      type: object
+      additionalProperties: false
+      required: [operations, tags, schemas]
+      properties:
+        operations: { type: integer, minimum: 0, maximum: 2147483647 }
+        tags: { type: integer, minimum: 0, maximum: 2147483647 }
+        schemas: { type: integer, minimum: 0, maximum: 2147483647 }
+    ApiDefinitionValidationDiagnostic:
+      type: object
+      additionalProperties: false
+      required: [severity, path, message]
+      properties:
+        severity:
+          type: string
+          enum: [error, warning, suggestion]
+        path:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          description: JSON Pointer or document location; never a hyperlink
+        message: { type: string, minLength: 1, maxLength: 1000 }
+    ApiDefinitionValidation:
+      type: object
+      additionalProperties: false
+      required: [state, errorCount, warningCount, suggestionCount, diagnostics]
+      description: >-
+        Frozen validation result shape. P6-T002 computes it; reading it does not
+        imply publication, approval or index availability.
+      properties:
+        state:
+          type: string
+          enum: [valid, warning, invalid]
+        errorCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        warningCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        suggestionCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        diagnostics:
+          type: array
+          maxItems: 200
+          items:
+            { $ref: "#/components/schemas/ApiDefinitionValidationDiagnostic" }
+    ApiDefinitionLatestRevision:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          revision,
+          apiVersion,
+          openapiVersion,
+          sourceFormat,
+          validationState,
+          importedBy,
+          createdAt,
+        ]
+      properties:
+        revision: { $ref: "#/components/schemas/RevisionNumber" }
+        apiVersion: { type: string, minLength: 1, maxLength: 128 }
+        openapiVersion: { type: string, minLength: 1, maxLength: 32 }
+        sourceFormat: { $ref: "#/components/schemas/ApiDefinitionSourceFormat" }
+        validationState: { type: string, enum: [valid, warning, invalid] }
+        importedBy: { $ref: "#/components/schemas/Id" }
+        createdAt: { type: string, format: date-time }
+    ApiDefinition:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          apiDefinitionId,
+          projectId,
+          slug,
+          name,
+          description,
+          lifecycle,
+          applicableProductVersionIds,
+          revisionCount,
+          latestRevision,
+          authorization,
+          createdAt,
+          updatedAt,
+        ]
+      description: >-
+        Project-level API identity. No spaceId, owner, editorial state,
+        publication state, indexed state or category ACL exists.
+      properties:
+        apiDefinitionId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        slug: { $ref: "#/components/schemas/ApiDefinitionSlug" }
+        name: { $ref: "#/components/schemas/Name" }
+        description: { type: string, maxLength: 4096 }
+        lifecycle: { $ref: "#/components/schemas/ApiDefinitionLifecycle" }
+        applicableProductVersionIds:
+          { $ref: "#/components/schemas/ProductVersionIds" }
+        revisionCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        latestRevision:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiDefinitionLatestRevision" }
+            - { type: "null" }
+        authorization: { $ref: "#/components/schemas/AuthorizationContext" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ApiDefinitionList:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ApiDefinition" }
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
+    CreateApiDefinition:
+      type: object
+      additionalProperties: false
+      required: [slug, name]
+      properties:
+        slug: { $ref: "#/components/schemas/ApiDefinitionSlug" }
+        name: { $ref: "#/components/schemas/Name" }
+        description: { type: string, maxLength: 4096, default: "" }
+        applicableProductVersionIds:
+          { $ref: "#/components/schemas/ProductVersionIds" }
+    UpdateApiDefinition:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { $ref: "#/components/schemas/Name" }
+        description: { type: string, maxLength: 4096 }
+        applicableProductVersionIds:
+          { $ref: "#/components/schemas/ProductVersionIds" }
+    ApiDefinitionRevisionSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          apiDefinitionId,
+          revision,
+          apiVersion,
+          openapiVersion,
+          sourceFormat,
+          stats,
+          validationState,
+          byteSize,
+          sha256,
+          importedBy,
+          createdAt,
+        ]
+      properties:
+        apiDefinitionId: { $ref: "#/components/schemas/Id" }
+        revision: { $ref: "#/components/schemas/RevisionNumber" }
+        apiVersion: { type: string, minLength: 1, maxLength: 128 }
+        openapiVersion: { type: string, minLength: 1, maxLength: 32 }
+        sourceFormat: { $ref: "#/components/schemas/ApiDefinitionSourceFormat" }
+        stats: { $ref: "#/components/schemas/ApiDefinitionStats" }
+        validationState: { type: string, enum: [valid, warning, invalid] }
+        byteSize: { type: integer, minimum: 1, maximum: 8388608 }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        importedBy: { $ref: "#/components/schemas/Id" }
+        createdAt: { type: string, format: date-time }
+    ApiDefinitionRevision:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          apiDefinitionId,
+          revision,
+          apiVersion,
+          openapiVersion,
+          sourceFormat,
+          document,
+          byteSize,
+          sha256,
+          stats,
+          validation,
+          importedBy,
+          createdAt,
+        ]
+      description: >-
+        Exact immutable definition revision. It has no editorial approval,
+        published flag or live pointer; P6-T005 pins the exact revision.
+      properties:
+        apiDefinitionId: { $ref: "#/components/schemas/Id" }
+        revision: { $ref: "#/components/schemas/RevisionNumber" }
+        apiVersion: { type: string, minLength: 1, maxLength: 128 }
+        openapiVersion: { type: string, minLength: 1, maxLength: 32 }
+        sourceFormat: { $ref: "#/components/schemas/ApiDefinitionSourceFormat" }
+        document: { type: string, minLength: 1, maxLength: 8388608 }
+        byteSize: { type: integer, minimum: 1, maximum: 8388608 }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        stats: { $ref: "#/components/schemas/ApiDefinitionStats" }
+        validation: { $ref: "#/components/schemas/ApiDefinitionValidation" }
+        importedBy: { $ref: "#/components/schemas/Id" }
+        createdAt: { type: string, format: date-time }
+    ApiDefinitionRevisionList:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ApiDefinitionRevisionSummary" }
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
+    ApiDefinitionSlugProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: urn:docfabric:problem:api-definition-slug-exists
+        title:
+          type: string
+          const: API definition slug already exists
+        status: { type: integer, const: 409 }
+        code: { type: string, const: API_DEFINITION_SLUG_EXISTS }
+        traceId: { $ref: "#/components/schemas/Id" }

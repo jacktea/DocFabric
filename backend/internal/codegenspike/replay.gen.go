@@ -3264,3 +3264,198 @@ func (s *Server) GetFaqRelatedDocuments(ctx context.Context, request coreapi.Get
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) ListApiDefinitions(ctx context.Context, request coreapi.ListApiDefinitionsRequestObject) (coreapi.ListApiDefinitionsResponseObject, error) {
+	e, err := prepare(ctx, "listApiDefinitions", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListApiDefinitions200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListApiDefinitions400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListApiDefinitions401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListApiDefinitions403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListApiDefinitions404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateApiDefinition(ctx context.Context, request coreapi.CreateApiDefinitionRequestObject) (coreapi.CreateApiDefinitionResponseObject, error) {
+	e, err := prepare(ctx, "createApiDefinition", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateApiDefinition201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateApiDefinition400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateApiDefinition401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateApiDefinition403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateApiDefinition404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateApiDefinition409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateApiDefinition422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetApiDefinition(ctx context.Context, request coreapi.GetApiDefinitionRequestObject) (coreapi.GetApiDefinitionResponseObject, error) {
+	e, err := prepare(ctx, "getApiDefinition", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetApiDefinition200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetApiDefinition400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetApiDefinition401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetApiDefinition403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetApiDefinition404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) UpdateApiDefinition(ctx context.Context, request coreapi.UpdateApiDefinitionRequestObject) (coreapi.UpdateApiDefinitionResponseObject, error) {
+	e, err := prepare(ctx, "updateApiDefinition", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.UpdateApiDefinition200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.UpdateApiDefinition400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UpdateApiDefinition401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UpdateApiDefinition403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UpdateApiDefinition404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.UpdateApiDefinition409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.UpdateApiDefinition412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UpdateApiDefinition422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.UpdateApiDefinition428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
+}
+func (s *Server) ArchiveApiDefinition(ctx context.Context, request coreapi.ArchiveApiDefinitionRequestObject) (coreapi.ArchiveApiDefinitionResponseObject, error) {
+	e, err := prepare(ctx, "archiveApiDefinition", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ArchiveApiDefinition200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ArchiveApiDefinition400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ArchiveApiDefinition401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ArchiveApiDefinition403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ArchiveApiDefinition404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ArchiveApiDefinition409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ArchiveApiDefinition422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ListApiDefinitionRevisions(ctx context.Context, request coreapi.ListApiDefinitionRevisionsRequestObject) (coreapi.ListApiDefinitionRevisionsResponseObject, error) {
+	e, err := prepare(ctx, "listApiDefinitionRevisions", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListApiDefinitionRevisions200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListApiDefinitionRevisions400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListApiDefinitionRevisions401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListApiDefinitionRevisions403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListApiDefinitionRevisions404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) GetApiDefinitionRevision(ctx context.Context, request coreapi.GetApiDefinitionRevisionRequestObject) (coreapi.GetApiDefinitionRevisionResponseObject, error) {
+	e, err := prepare(ctx, "getApiDefinitionRevision", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetApiDefinitionRevision200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetApiDefinitionRevision400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetApiDefinitionRevision401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetApiDefinitionRevision403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetApiDefinitionRevision404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetApiDefinitionRevision422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}

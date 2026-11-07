@@ -88,7 +88,10 @@
         "faq-category-create",
         "faq-category-update",
         "faq-category-archive",
-        "faq-category-assign"
+        "faq-category-assign",
+        "api-definition-create",
+        "api-definition-update",
+        "api-definition-archive"
       ]
     },
     "occurredAt": {
@@ -141,7 +144,8 @@
             "faq_revision",
             "faq_editorial_decision",
             "faq_category",
-            "faq_category_assignment"
+            "faq_category_assignment",
+            "api_definition"
           ]
         },
         "id": {
@@ -615,6 +619,30 @@
           },
           "versions": {
             "maxProperties": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {
+                "const": "api_definition"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "maxProperties": 2
+          },
+          "versions": {
+            "required": ["metadataVersion"],
+            "maxProperties": 1
           }
         }
       }

@@ -1124,14 +1124,14 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b85\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set, the 0030 FAQ categories/memberships and the 0031 FAQ payload set.
+      /\b90\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set, the 0030 FAQ categories/memberships, the 0031 FAQ payload set and the 0032 API definition/revision set.
     );
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "38",
+      "39",
     );
     suite(db);
     // P3-T009: run after every predecessor assertion; no old fixture is weakened.
@@ -1422,8 +1422,122 @@ INSERT INTO faq_category_assignments(faq_id,category_id) VALUES
       /Archived Project freezes FAQ categories/,
     );
 
+    // P6-T001: Project-level API definitions and append-only immutable revisions.
+    query(
+      db,
+      `INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES
+ ('project5','org','Project 5','en-US','meta_5'),('project6','org','Project 6','en-US','meta_6');
+INSERT INTO api_definitions(id,project_id,slug,name,description,applicable_product_version_ids,metadata_version) VALUES
+ ('api5','project5','airplm-public-api','AirPLM Public API','Public API','[]','av_1'),
+ ('api6','project6','retired-api','Retired API','', '[]','av_6');
+INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,byte_size,sha256,stats,validation,imported_by) VALUES
+ ('api5',1,'3.1.0','3.1.0','yaml','openapi: 3.1.0',14,repeat('a',64),'{"operations":0,"tags":0,"schemas":0}','{"state":"valid","errorCount":0,"warningCount":0,"suggestionCount":0,"diagnostics":[]}','user'),
+ ('api5',2,'3.2.0','3.1.0','yaml','openapi: 3.1.0',14,repeat('b',64),'{"operations":0,"tags":0,"schemas":0}','{"state":"warning","errorCount":0,"warningCount":1,"suggestionCount":0,"diagnostics":[{"severity":"warning","path":"#/paths","message":"empty"}]}','user');`,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE api_definition_revisions SET api_version='9.9.9' WHERE api_definition_id='api5' AND revision_no=1`,
+        false,
+      ),
+      /API definition revision is immutable/,
+    );
+    assert.match(
+      query(
+        db,
+        `DELETE FROM api_definition_revisions WHERE api_definition_id='api5' AND revision_no=1`,
+        false,
+      ),
+      /API definition revision is immutable/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,byte_size,sha256,stats,validation,imported_by) VALUES ('api5',4,'4.0.0','3.1.0','yaml','openapi: 3.1.0',14,repeat('c',64),'{}','{}','user')`,
+        false,
+      ),
+      /must be exactly the current maximum plus one/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO api_definitions(id,project_id,slug,name,metadata_version) VALUES ('api_dup','project5','airplm-public-api','Duplicate','av_dup')`,
+        false,
+      ),
+      /duplicate key value violates unique constraint/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE api_definitions SET slug='renamed-api' WHERE id='api5'`,
+        false,
+      ),
+      /API definition identity, Project and slug are immutable/,
+    );
+    query(
+      db,
+      `UPDATE api_definitions SET lifecycle='archived',metadata_version='av_arch' WHERE id='api5'`,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE api_definitions SET name='Renamed' WHERE id='api5'`,
+        false,
+      ),
+      /archived API definition is immutable/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,byte_size,sha256,stats,validation,imported_by) VALUES ('api5',3,'3.3.0','3.1.0','yaml','openapi: 3.1.0',14,repeat('d',64),'{}','{}','user')`,
+        false,
+      ),
+      /revision target is archived/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO api_definitions(id,project_id,slug,name,metadata_version) VALUES ('api_reuse','project5','airplm-public-api','Reuse','av_reuse')`,
+        false,
+      ),
+      /duplicate key value violates unique constraint/,
+    );
+    query(db, `UPDATE projects SET lifecycle='archived' WHERE id='project6'`);
+    assert.match(
+      query(
+        db,
+        `UPDATE api_definitions SET name='Renamed' WHERE id='api6'`,
+        false,
+      ),
+      /Project is archived/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,byte_size,sha256,stats,validation,imported_by) VALUES ('api6',1,'1.0.0','3.1.0','yaml','openapi: 3.1.0',14,repeat('e',64),'{}','{}','user')`,
+        false,
+      ),
+      /revision target is archived/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO api_definitions(id,project_id,slug,name,metadata_version) VALUES ('api_frozen','project6','frozen-api','Frozen','av_frozen')`,
+        false,
+      ),
+      /Project is archived/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO api_definitions(id,project_id,slug,name,applicable_product_version_ids,metadata_version) VALUES ('api_badjson','project5','bad-json','Bad','{}','av_bad')`,
+        false,
+      ),
+      /check constraint/,
+    );
+
     console.log(
-      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards.`,
+      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions.`,
     );
   }
   console.log(
