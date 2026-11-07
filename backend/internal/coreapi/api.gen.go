@@ -885,6 +885,30 @@ func (e FaqRelatedDocumentsSource) Valid() bool {
 	}
 }
 
+// Defines values for FaqVariantSummaryEditorialState.
+const (
+	FaqVariantSummaryEditorialStateApproved FaqVariantSummaryEditorialState = "approved"
+	FaqVariantSummaryEditorialStateArchived FaqVariantSummaryEditorialState = "archived"
+	FaqVariantSummaryEditorialStateDraft    FaqVariantSummaryEditorialState = "draft"
+	FaqVariantSummaryEditorialStateInReview FaqVariantSummaryEditorialState = "in_review"
+)
+
+// Valid indicates whether the value is a known member of the FaqVariantSummaryEditorialState enum.
+func (e FaqVariantSummaryEditorialState) Valid() bool {
+	switch e {
+	case FaqVariantSummaryEditorialStateApproved:
+		return true
+	case FaqVariantSummaryEditorialStateArchived:
+		return true
+	case FaqVariantSummaryEditorialStateDraft:
+		return true
+	case FaqVariantSummaryEditorialStateInReview:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ForbiddenProblemCode.
 const (
 	FORBIDDEN ForbiddenProblemCode = "FORBIDDEN"
@@ -3273,6 +3297,9 @@ type Faq struct {
 	FaqId      Id                    `json:"faqId"`
 	Locales    []Locale              `json:"locales"`
 	ProjectId  Id                    `json:"projectId"`
+
+	// Variants Additive optional read-only per-Locale editorial summary in Locale order (same identity, never a duplicate FAQ). Each entry mirrors the per-Locale WorkingCopy question and editorial pointers; consumers must not infer a published, indexed or site-usage state from it.
+	Variants *[]FaqVariantSummary `json:"variants,omitempty"`
 }
 
 // FaqCategory One Project-owned ordinary FAQ category. lifecycle=archived is terminal, read-only and cannot receive memberships.
@@ -3465,6 +3492,29 @@ type FaqSaveWorkingCopy struct {
 	ExpectedApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedRevision"`
 	Question                 Name                                      `json:"question"`
 }
+
+// FaqVariantSummary One FAQ Locale variant summary derived from faq_variants and the current WorkingCopy question. editorialState is display only; an open review binds the exact reviewRevision and never follows the WorkingCopy. No owner, publication or index state exists on the FAQ contract.
+type FaqVariantSummary struct {
+	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
+	ApplicableProductVersionIds *ProductVersionIds `json:"applicableProductVersionIds,omitempty"`
+
+	// ApprovedRevision Exact revision for this Document/Locale, or null when none
+	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience       *Audience                       `json:"audience,omitempty"`
+	EditorialState FaqVariantSummaryEditorialState `json:"editorialState"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale   Locale `json:"locale"`
+	Question Name   `json:"question"`
+
+	// ReviewRevision Exact immutable target of an open review for this Locale; never follows WorkingCopy.
+	ReviewRevision nullable.Nullable[NullableRevisionNumber] `json:"reviewRevision"`
+}
+
+// FaqVariantSummaryEditorialState defines model for FaqVariantSummary.EditorialState.
+type FaqVariantSummaryEditorialState string
 
 // FaqWorkingCopy Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this FAQ/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy.
 type FaqWorkingCopy struct {

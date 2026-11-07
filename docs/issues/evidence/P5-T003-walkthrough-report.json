@@ -1,0 +1,79 @@
+{
+  "pass": [
+    "列表：统计 3 条、未分类、站点使用未接入、无已索引/已发布泄露",
+    "编辑器：问题/答案分区、当前编辑标记、无内部 ID、受限工具栏",
+    "受限块转换：段落→项目符号列表生效",
+    "保存：脏提示→自动保存→已保存状态流转",
+    "关联文档：documentRef 插入 + available 状态显标题（SSO 统一身份认证集成与 SAML 规范）",
+    "编校：冻结精确修订 + submit 动作 → 审核中",
+    "编校：批准精确审核目标 → 已批准，站点使用仍显式未接入",
+    "分类：属性面板添加分类 chip（0..N 普通 memberships）",
+    "分类管理：创建/归档确认文案/已归档只读",
+    "列表状态：筛选无结果 + 重置",
+    "编辑器 404：同形掩码 + 返回列表出路",
+    "键盘：表格行 Enter 打开编辑器",
+    "页面异常：0"
+  ],
+  "screenshots": [
+    {
+      "scenario": "P5-T003-faq-editor-desktop",
+      "description": "FAQ 编辑器桌面视图（问题/受限答案/属性面板）",
+      "file": "docs/issues/evidence/screenshots/P5-T003-faq-editor-desktop.png",
+      "sizeBytes": 199635
+    },
+    {
+      "scenario": "P5-T003-faq-editor-answer-blocks",
+      "description": "答案块操作与相关文档卡片",
+      "file": "docs/issues/evidence/screenshots/P5-T003-faq-editor-answer-blocks.png",
+      "sizeBytes": 208299
+    },
+    {
+      "scenario": "P5-T003-faq-editor-in-review",
+      "description": "提交审核后的审核中状态（精确审核目标）",
+      "file": "docs/issues/evidence/screenshots/P5-T003-faq-editor-in-review.png",
+      "sizeBytes": 214527
+    },
+    {
+      "scenario": "P5-T003-faq-editor-editorial",
+      "description": "批准后的编校状态",
+      "file": "docs/issues/evidence/screenshots/P5-T003-faq-editor-editorial.png",
+      "sizeBytes": 205743
+    },
+    {
+      "scenario": "P5-T003-faq-category-archive-confirm",
+      "description": "分类归档确认（解除全部 FAQ 关联文案）",
+      "file": "docs/issues/evidence/screenshots/P5-T003-faq-category-archive-confirm.png",
+      "sizeBytes": 167504
+    },
+    {
+      "scenario": "P5-T003-faq-list-no-results",
+      "description": "列表筛选无结果状态",
+      "file": "docs/issues/evidence/screenshots/P5-T003-faq-list-no-results.png",
+      "sizeBytes": 108974
+    },
+    {
+      "scenario": "P5-T003-faq-create-modal",
+      "description": "新建 FAQ 弹窗（受限初始答案）",
+      "file": "docs/issues/evidence/screenshots/P5-T003-faq-create-modal.png",
+      "sizeBytes": 167301
+    },
+    {
+      "scenario": "P5-T003-faq-editor-404",
+      "description": "编辑器 404 掩码状态",
+      "file": "docs/issues/evidence/screenshots/P5-T003-faq-editor-404.png",
+      "sizeBytes": 64319
+    },
+    {
+      "scenario": "P5-T003-faq-list-tablet-1024",
+      "description": "FAQ 列表 1024 平板",
+      "file": "docs/issues/evidence/screenshots/P5-T003-faq-list-tablet-1024.png",
+      "sizeBytes": 131130
+    },
+    {
+      "scenario": "P5-T003-faq-list-mobile-768",
+      "description": "FAQ 列表 768 窄屏",
+      "file": "docs/issues/evidence/screenshots/P5-T003-faq-list-mobile-768.png",
+      "sizeBytes": 98351
+    }
+  ]
+}

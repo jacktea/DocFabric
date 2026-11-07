@@ -9809,6 +9809,97 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "p5-t003-listFaqs-response-variants",
+      "operationId": "listFaqs",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "faqId": "doc-1",
+              "projectId": "project-1",
+              "locales": ["en", "zh-CN"],
+              "authorization": {
+                "principalId": "user-1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "spaceId": "space-1",
+                "role": "administrator"
+              },
+              "categories": [
+                {
+                  "categoryId": "category-1",
+                  "name": "Security",
+                  "sortOrder": 10
+                }
+              ],
+              "variants": [
+                {
+                  "locale": "en",
+                  "question": "How to configure enterprise SSO?",
+                  "editorialState": "approved",
+                  "approvedRevision": 3,
+                  "reviewRevision": null,
+                  "audience": "Customer",
+                  "applicableProductVersionIds": ["version-1"]
+                },
+                {
+                  "locale": "zh-CN",
+                  "question": "如何配置企业 SSO？",
+                  "editorialState": "in_review",
+                  "approvedRevision": 2,
+                  "reviewRevision": 3,
+                  "audience": "Customer",
+                  "applicableProductVersionIds": ["version-1"]
+                }
+              ]
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p5-t003-getFaq-response-variants",
+      "operationId": "getFaq",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "faqId": "doc-1",
+          "projectId": "project-1",
+          "locales": ["en", "zh-CN"],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          },
+          "variants": [
+            {
+              "locale": "en",
+              "question": "How to configure enterprise SSO?",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            }
+          ]
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

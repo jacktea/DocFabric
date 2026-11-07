@@ -1,0 +1,19 @@
+{
+  "captures": 127,
+  "pass": [
+    "未认证：真实 Core 401 → 登录拒绝态",
+    "空态：真实 listFaqs 0 条 → 尚无 FAQ",
+    "新建：真实 createFaq 201 → 编辑器直接打开",
+    "保存：真实 saveFaqWorkingCopy（If-Match）+ reload 持久",
+    "列表：additive variants 摘要经真实 listFaqs 0.33.0 契约校验",
+    "分类：真实 createFaqCategory 201",
+    "分类关联：真实 replaceFaqCategoryAssignments + ETag",
+    "关联文档：真实 documentRef + getFaqRelatedDocuments available 显标题",
+    "编校：真实 freeze+submit+approve 链（批准≠发布）",
+    "筛选：categoryId/uncategorized 服务端参数真实生效",
+    "404：未知 faqId 同形掩码",
+    "权限：viewer 列表/编辑器可读，写路径（保存/提审）403 拒绝",
+    "键盘/响应式：行 Enter 打开编辑器，1024/768 截图",
+    "页面异常：0（真实 Core 全程）"
+  ]
+}

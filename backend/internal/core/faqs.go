@@ -53,7 +53,7 @@ func (s *projectSession) faqOperation(id string, q url.Values, op string) (*proj
 	}
 }
 func (s *projectSession) faqRepresentation(id string, p coreapi.Project) (coreapi.Faq, error) {
-	f := coreapi.Faq{FaqId: id, ProjectId: p.ProjectId, Authorization: p.Authorization, Locales: []string{}, Categories: &[]coreapi.FaqCategorySummary{}}
+	f := coreapi.Faq{FaqId: id, ProjectId: p.ProjectId, Authorization: p.Authorization, Locales: []string{}, Categories: &[]coreapi.FaqCategorySummary{}, Variants: &[]coreapi.FaqVariantSummary{}}
 	rows, err := s.tx.Query(s.ctx, "SELECT locale FROM faq_variants WHERE faq_id=$1 ORDER BY locale COLLATE \"C\"", id)
 	if err != nil {
 		return f, err
@@ -70,6 +70,44 @@ func (s *projectSession) faqRepresentation(id string, p coreapi.Project) (coreap
 		return f, err
 	}
 	rows.Close()
+	// P5-T003: additive read-only per-Locale editorial summary. The WorkingCopy
+	// row is created in the same transaction as the variant, so the join is
+	// total; every locale of f.Locales yields exactly one summary entry.
+	variants := []coreapi.FaqVariantSummary{}
+	vrows, err := s.tx.Query(s.ctx, `SELECT v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.question,w.audience,w.applicable_product_version_ids
+ FROM faq_variants v
+ JOIN faq_working_copies w ON w.faq_id=v.faq_id AND w.locale=v.locale
+ WHERE v.faq_id=$1
+ ORDER BY v.locale COLLATE "C"`, id)
+	if err != nil {
+		return f, err
+	}
+	defer vrows.Close()
+	for vrows.Next() {
+		var item coreapi.FaqVariantSummary
+		var approved, review *int
+		var audience string
+		var versions []byte
+		if err = vrows.Scan(&item.Locale, &item.EditorialState, &approved, &review, &item.Question, &audience, &versions); err != nil {
+			return f, err
+		}
+		item.ApprovedRevision = revisionNullable(approved)
+		item.ReviewRevision = revisionNullable(review)
+		if coreapi.Audience(audience).Valid() {
+			item.Audience = (*coreapi.Audience)(&audience)
+		}
+		var parsed []string
+		if err = json.Unmarshal(versions, &parsed); err != nil {
+			return f, err
+		}
+		item.ApplicableProductVersionIds = &parsed
+		variants = append(variants, item)
+	}
+	if err = vrows.Err(); err != nil {
+		return f, err
+	}
+	vrows.Close()
+	f.Variants = &variants
 	categories := []coreapi.FaqCategorySummary{}
 	crows, err := s.tx.Query(s.ctx, `SELECT c.id,c.name,c.sort_order FROM faq_category_assignments a
  JOIN faq_categories c ON c.id=a.category_id

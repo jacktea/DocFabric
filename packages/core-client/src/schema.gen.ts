@@ -3030,6 +3030,20 @@ export interface components {
       authorization: components["schemas"]["AuthorizationContext"];
       /** @description Active ordinary category memberships in (sortOrder, name, categoryId) order. Additive optional field; zero items is the explicit uncategorized state and never a Primary category. */
       categories?: components["schemas"]["FaqCategorySummary"][];
+      /** @description Additive optional read-only per-Locale editorial summary in Locale order (same identity, never a duplicate FAQ). Each entry mirrors the per-Locale WorkingCopy question and editorial pointers; consumers must not infer a published, indexed or site-usage state from it. */
+      variants?: components["schemas"]["FaqVariantSummary"][];
+    };
+    /** @description One FAQ Locale variant summary derived from faq_variants and the current WorkingCopy question. editorialState is display only; an open review binds the exact reviewRevision and never follows the WorkingCopy. No owner, publication or index state exists on the FAQ contract. */
+    FaqVariantSummary: {
+      locale: components["schemas"]["Locale"];
+      question: components["schemas"]["Name"];
+      /** @enum {string} */
+      editorialState: "draft" | "in_review" | "approved" | "archived";
+      approvedRevision: components["schemas"]["NullableRevisionNumber"];
+      /** @description Exact immutable target of an open review for this Locale; never follows WorkingCopy. */
+      reviewRevision: components["schemas"]["NullableRevisionNumber"];
+      audience?: components["schemas"]["Audience"];
+      applicableProductVersionIds?: components["schemas"]["ProductVersionIds"];
     };
     /** @description Project-owned FAQ organization metadata. Never a Collection, ACL, Publication selector or permission boundary. */
     FaqCategorySummary: {

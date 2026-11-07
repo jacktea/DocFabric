@@ -121,8 +121,8 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 | [P4-T007](phase-4/P4-T007.md) | 4 | outline | [P3-EXIT](GATES.md#p3-exit), [P4-T002](phase-4/P4-T002.md), [P4-T004](phase-4/P4-T004.md) |
 | [P4-T008](phase-4/P4-T008.md) | 4 | outline | [P3-EXIT](GATES.md#p3-exit), [P4-T003](phase-4/P4-T003.md), [P4-T005](phase-4/P4-T005.md), [P4-T006](phase-4/P4-T006.md), [P4-T007](phase-4/P4-T007.md) |
 | [P5-T001](phase-5/P5-T001.md) | 5 | outline | [P4-EXIT](GATES.md#p4-exit) |
-| [P5-T002](phase-5/P5-T002.md) | 5 | outline | [P4-EXIT](GATES.md#p4-exit), [P5-T001](phase-5/P5-T001.md) |
-| [P5-T003](phase-5/P5-T003.md) | 5 | outline | [P4-EXIT](GATES.md#p4-exit), [P5-T002](phase-5/P5-T002.md) |
+| [P5-T002](phase-5/P5-T002.md) | 5 | execution | [P4-EXIT](GATES.md#p4-exit), [P5-T001](phase-5/P5-T001.md) |
+| [P5-T003](phase-5/P5-T003.md) | 5 | execution | [P4-EXIT](GATES.md#p4-exit), [P5-T002](phase-5/P5-T002.md) |
 | [P5-T004](phase-5/P5-T004.md) | 5 | outline | [P4-EXIT](GATES.md#p4-exit), [P5-T003](phase-5/P5-T003.md) |
 | [P5-T005](phase-5/P5-T005.md) | 5 | outline | [P4-EXIT](GATES.md#p4-exit), [P5-T004](phase-5/P5-T004.md) |
 | [P6-T001](phase-6/P6-T001.md) | 6 | outline | [P4-EXIT](GATES.md#p4-exit) |

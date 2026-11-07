@@ -22,7 +22,6 @@ import { blockHighlightPlugin } from "./blockHighlight.ts";
 import {
   tableEditingPlugin,
   nextCell,
-  isInTableContext,
   insertTableRowBelow,
 } from "./tableCommands.ts";
 import { columnResizePlugin } from "./tableColumnResize.ts";
@@ -217,19 +216,40 @@ export interface EditorHostHooks {
   onImageFiles?: (files: File[]) => void;
 }
 
-export const editorStatePlugins = (hooks: EditorHostHooks = {}) => [
+/**
+ * P5-T003 FAQ 受限块集合：同一扩展工厂按白名单裁剪块节点与插件，避免
+ * 复制一份平行编辑器。未指定的成员保持全量（文档/片段编辑器不受影响）。
+ * FAQ 答案只允许：段落、项目符号/编号列表（含 listItem）、引用、callout、
+ * 代码块、图片、相关文档；默认不暴露标题/表格/任务列表/Steps/Tabs/
+ * Details/水平分隔线/mention/snippetRef/attachment/apiRef/embed。
+ */
+export interface EditorBlockRestriction {
+  /** 允许的容器块名（缺省 = 全部）；listItem 等内部节点也在此白名单内。 */
+  containers?: readonly string[];
+  /** 允许的叶子引用块名（缺省 = 全部）。 */
+  leaves?: readonly string[];
+  allowHorizontalRule?: boolean;
+  allowMention?: boolean;
+  /** false 时排除表格编辑与列宽插件（FAQ 无表格节点时必须为 false）。 */
+  allowTables?: boolean;
+}
+
+export const editorStatePlugins = (
+  hooks: EditorHostHooks = {},
+  restriction: EditorBlockRestriction = {},
+) => [
   history(),
   // P2-T031: 列宽拖拽手柄（装饰 + mousedown 委托，写 KDoc 合法 colwidth）。
   // 必须注册在 tableEditingPlugin 之前：PM 的 handleDOMEvents 按 someProp 的
   // 插件顺序调用并在首个 truthy 返回处停止——手柄 mousedown 在这里被消费，
   // tableEditing 的普通单元格 mousedown 分支（会挂 document 级 mousemove
   // 单元选区拖拽）不再运行，避免列宽拖拽期间被并发改写选区。
-  columnResizePlugin(),
+  ...(restriction.allowTables === false ? [] : [columnResizePlugin()]),
   // P2-T024: prosemirror-tables 编辑插件 —— cell 选区（CellSelection）鼠标
   // 行为、fixTables（结构操作后表格不变量自愈）。不含 PM 的 columnResizing：
   // 其 colwidth 数组允许 null 项且每帧写事务，与 KDoc 合同（已解析整数数组）
   // 和 undo 语义不合；P2-T031 用手写 pointer 拖拽插件（一次事务）替代。
-  tableEditingPlugin(),
+  ...(restriction.allowTables === false ? [] : [tableEditingPlugin()]),
   // P2-T021: the block-link flash is a node decoration in the editor state,
   // so ProseMirror redraws re-apply it instead of wiping a DOM class.
   blockHighlightPlugin(),
@@ -344,6 +364,8 @@ export interface EditorExtensionOptions {
   hostHooks?: EditorHostHooks;
   /** P2-T034：snippetRef/documentRef 的显示期解析上下文。 */
   previewHost?: KdocPreviewHostRef;
+  /** P5-T003：FAQ 受限块集合（缺省 = 全量文档/片段编辑器）。 */
+  restriction?: EditorBlockRestriction;
 }
 
 export const createEditorExtensions = (
@@ -355,7 +377,15 @@ export const createEditorExtensions = (
     attachmentActions,
     hostHooks,
     previewHost,
+    restriction,
   } = options;
+  const containerEntries = Object.entries(containers).filter(
+    ([name]) =>
+      !restriction?.containers || restriction.containers.includes(name),
+  );
+  const leafEntries = Object.entries(leaves).filter(
+    ([name]) => !restriction?.leaves || restriction.leaves.includes(name),
+  );
   return [
     Node.create({ name: "doc", topNode: true, content: "block*" }),
     Node.create({ name: "text", group: "inline" }),
@@ -374,21 +404,25 @@ export const createEditorExtensions = (
       inline: true,
       renderHTML: () => ["br"],
     }),
-    Node.create({
-      name: "mention",
-      group: "inline",
-      inline: true,
-      atom: true,
-      addAttributes: () => attrs(["userId"]),
-      // P2-T034：与共享渲染器同一视觉——中性 @ 标记，不把 userId 当正文。
-      // 编辑期用 title 提供作者辨识（悬停可见，不改变任何入口的视觉宽度）。
-      renderHTML: ({ node }) => [
-        "span",
-        { class: "kdoc-mention", title: node.attrs.userId },
-        "@",
-      ],
-    }),
-    ...Object.entries(containers).map(([name, spec]) =>
+    ...(restriction?.allowMention === false
+      ? []
+      : [
+          Node.create({
+            name: "mention",
+            group: "inline",
+            inline: true,
+            atom: true,
+            addAttributes: () => attrs(["userId"]),
+            // P2-T034：与共享渲染器同一视觉——中性 @ 标记，不把 userId 当正文。
+            // 编辑期用 title 提供作者辨识（悬停可见，不改变任何入口的视觉宽度）。
+            renderHTML: ({ node }) => [
+              "span",
+              { class: "kdoc-mention", title: node.attrs.userId },
+              "@",
+            ],
+          }),
+        ]),
+    ...containerEntries.map(([name, spec]) =>
       Node.create({
         name,
         group: internal.has(name) ? undefined : "block",
@@ -595,17 +629,21 @@ export const createEditorExtensions = (
         },
       }),
     ),
-    Node.create({
-      name: "horizontalRule",
-      group: "block",
-      atom: true,
-      addAttributes: () => attrs(["id"], { id: null }),
-      renderHTML: ({ node }) => [
-        "hr",
-        { class: "kdoc-divider", "data-block-id": node.attrs.id },
-      ],
-    }),
-    ...Object.entries(leaves).map(([name, properties]) =>
+    ...(restriction?.allowHorizontalRule === false
+      ? []
+      : [
+          Node.create({
+            name: "horizontalRule",
+            group: "block",
+            atom: true,
+            addAttributes: () => attrs(["id"], { id: null }),
+            renderHTML: ({ node }) => [
+              "hr",
+              { class: "kdoc-divider", "data-block-id": node.attrs.id },
+            ],
+          }),
+        ]),
+    ...leafEntries.map(([name, properties]) =>
       Node.create({
         name,
         group: "block",
@@ -855,6 +893,11 @@ export const createEditorExtensions = (
     Extension.create({
       name: "draftHistoryAndIds",
       addKeyboardShortcuts() {
+        // P5-T003: 受限集合可能没有 taskItem/table 节点——schema 缺省时这些
+        // 分支必须整体跳过，而不是把 undefined 传进 prosemirror-list/tables。
+        const listItem = this.editor.schema.nodes.listItem;
+        const taskItem = this.editor.schema.nodes.taskItem;
+        const hasTable = Boolean(this.editor.schema.nodes.table);
         // P2-T029: 块级排版事务只在这里 dispatch（与 DocumentEditor 的
         // align/indent 按钮共用 blockFormat.ts，纯逻辑单测覆盖）。
         const runFormat = (tr: ReturnType<typeof changeIndent>) => {
@@ -862,6 +905,17 @@ export const createEditorExtensions = (
           this.editor.view.dispatch(tr);
           return true;
         };
+        const sinkList = (dir: 1 | -1) =>
+          (listItem &&
+            (dir === 1 ? sinkListItem(listItem) : liftListItem(listItem))(
+              this.editor.state,
+              this.editor.view.dispatch,
+            )) ||
+          (taskItem &&
+            (dir === 1 ? sinkListItem(taskItem) : liftListItem(taskItem))(
+              this.editor.state,
+              this.editor.view.dispatch,
+            ));
         return {
           "Mod-z": () => undo(this.editor.state, this.editor.view.dispatch),
           "Mod-Shift-z": () =>
@@ -876,27 +930,22 @@ export const createEditorExtensions = (
           "Shift-Enter": () =>
             this.editor.commands.insertContent({ type: "hardBreak" }),
           Enter: () =>
-            splitListItem(this.editor.schema.nodes.listItem)(
-              this.editor.state,
-              this.editor.view.dispatch,
-            ) ||
-            splitListItem(this.editor.schema.nodes.taskItem)(
-              this.editor.state,
-              this.editor.view.dispatch,
-            ),
+            (listItem &&
+              splitListItem(listItem)(
+                this.editor.state,
+                this.editor.view.dispatch,
+              )) ||
+            (taskItem &&
+              splitListItem(taskItem)(
+                this.editor.state,
+                this.editor.view.dispatch,
+              )),
           Tab: () =>
-            sinkListItem(this.editor.schema.nodes.listItem)(
-              this.editor.state,
-              this.editor.view.dispatch,
-            ) ||
-            sinkListItem(this.editor.schema.nodes.taskItem)(
-              this.editor.state,
-              this.editor.view.dispatch,
-            ) ||
+            sinkList(1) ||
             // P2-T024: 列表 sink 之后的表格兜底——光标在单元格内时 Tab 跳到
             // 下一单元格；末格时先追加一行（官方 extension-table 的同款 UX）
             // 再跳入新行首格。列表优先级更高（单元格内可嵌列表）。
-            (isInTableContext(this.editor.state) &&
+            (hasTable &&
               (nextCell(1)(this.editor.state, this.editor.view.dispatch) ||
                 (insertTableRowBelow(this.editor) &&
                   nextCell(1)(
@@ -910,15 +959,8 @@ export const createEditorExtensions = (
           "Mod-]": () => runFormat(changeIndent(this.editor.state, 1)),
           "Mod-[": () => runFormat(changeIndent(this.editor.state, -1)),
           "Shift-Tab": () =>
-            liftListItem(this.editor.schema.nodes.listItem)(
-              this.editor.state,
-              this.editor.view.dispatch,
-            ) ||
-            liftListItem(this.editor.schema.nodes.taskItem)(
-              this.editor.state,
-              this.editor.view.dispatch,
-            ) ||
-            (isInTableContext(this.editor.state) &&
+            sinkList(-1) ||
+            (hasTable &&
               nextCell(-1)(this.editor.state, this.editor.view.dispatch)) ||
             runFormat(changeIndent(this.editor.state, -1)),
         };
@@ -930,6 +972,34 @@ export const createEditorExtensions = (
 
 /** 无显示期上下文的扩展集（叶子保持文本卡；测试/离线路径使用）。 */
 export const editorExtensions = createEditorExtensions();
+
+/**
+ * P5-T003：FAQ 答案的受限块集合（与冻结设计一致：段落、项目符号/编号列表、
+ * 引用/callout 提示块、相关文档、图片、代码；默认不暴露 H1/复杂表格/Tabs/
+ * API Reference/Steps/任务列表/水平分隔线/mention/snippet 引用/附件）。
+ * 全量 marks 保留（都是 KDoc V1 合法 inline；工具条只暴露轻量子集）。
+ */
+export const FAQ_ANSWER_RESTRICTION: EditorBlockRestriction = {
+  containers: [
+    "paragraph",
+    "blockquote",
+    "bulletList",
+    "orderedList",
+    "listItem",
+    "callout",
+    "codeBlock",
+  ],
+  leaves: ["image", "documentRef"],
+  allowHorizontalRule: false,
+  allowMention: false,
+  allowTables: false,
+};
+
+/** FAQ 编辑器扩展集：同一工厂 + 受限块集合（不复制平行编辑器）。 */
+export const createFaqEditorExtensions = (
+  options: Omit<EditorExtensionOptions, "restriction"> = {},
+) =>
+  createEditorExtensions({ ...options, restriction: FAQ_ANSWER_RESTRICTION });
 
 /**
  * 编辑器 JSON → KDoc 送检 JSON 的唯一保存边界（autosave/手动保存/提审都走

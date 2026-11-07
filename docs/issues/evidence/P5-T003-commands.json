@@ -1,0 +1,98 @@
+[
+ {
+  "command": "python3 json.dump fixtures (REVERTED)",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T12:00:00+08:00",
+  "exitCode": 1,
+  "log": "docs/issues/evidence/logs/P5-T003/root-lint-final.log",
+  "result": "失败教训：api/fixtures/cases.json 用 json.dump 整文件重写引发全文件格式漂移（P2-T030 同款）；revert 后手工纯增量插入 91 行（333→335）。"
+ },
+ {
+  "command": "pnpm codegen",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T12:10:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T003/codegen-check.log",
+  "result": "Codegen write: 0.33.0, 109 operations；prettier 重排 openapi.yaml 后 manifest 哈希过期，再跑一次 write 后根 test 恢复 exit 0。"
+ },
+ {
+  "command": "pnpm test（首轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T12:20:00+08:00",
+  "exitCode": 1,
+  "log": "docs/issues/evidence/logs/P5-T003/root-test.log",
+  "result": "失败：tools/codegen/manifest.json 的 openapi.yaml 输入哈希与 prettier 格式化后的文件不一致（api-codegen.test 断言 manifest 再生稳定性）。pnpm codegen 再生后复跑通过。"
+ },
+ {
+  "command": "pnpm lint（多轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T12:30:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T003/root-lint-final.log",
+  "result": "多轮失败（openapi.yaml 与新增源文件 prettier 格式；走查脚本 checkJs null 收窄/隐式 any；faqService 格式）全部修复后 exit 0。中间轮次输出被同路径复跑覆盖，最终日志保留。"
+ },
+ {
+  "command": "pnpm test（终轮）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T12:40:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T003/root-test-final.log",
+  "result": "Node 78 + admin 368/368（+12 FAQ）+ Go 全包 exit 0。"
+ },
+ {
+  "command": "pnpm build",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T12:41:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T003/root-build-final.log",
+  "result": "全 workspace 构建 + go build ./... exit 0。"
+ },
+ {
+  "command": "pnpm validate-contracts",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T12:42:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T003/validate-contracts-final.log",
+  "result": "api-codegen check: 0.33.0, 109 operations；335 cases（invalid 102 不变）。"
+ },
+ {
+  "command": "pnpm codegen:check",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T12:43:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T003/codegen-check-final.log",
+  "result": "0.33.0, 109 operations, Go interface / TS paths / manifest reproducible。"
+ },
+ {
+  "command": "pnpm toolchain:check",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T12:44:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T003/toolchain-check-final.log",
+  "result": "Go 1.25.5; Node 24.12.0; pnpm 10.27.0; TypeScript 5.9.3。"
+ },
+ {
+  "command": "pnpm core:integration",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T12:50:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/logs/P5-T003/core-integration.log",
+  "result": "2181 响应 / 109 操作全覆盖 / 937 事件（38 kinds / 49 ops）——与 P5-T002 基线一致；TestFaqIntegration + TestFaqClassificationIntegration PASS（additive variants 不改变历史面）；82 manifests / 66 search-joint。"
+ },
+ {
+  "command": "node scripts/faq-management-browser.mjs",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T13:30:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/P5-T003-walkthrough-report.json",
+  "result": "fixture 离线走查：13 PASS / 9 截图 / 0 页面异常。中途 3 轮失败（fixture 文档清单与 mockData 漂移、aside 断言选择器、筛选种子口径）修复后 ALL GREEN；失败输出为脚本 stderr（未持久化），教训记入证据 §2。"
+ },
+ {
+  "command": "node scripts/faq-management-core.mjs",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "finishedAt": "2026-11-07T14:00:00+08:00",
+  "exitCode": 0,
+  "log": "docs/issues/evidence/P5-T003-core-report.json",
+  "result": "真实 Core 走查：14 PASS / 127 次契约校验交换 / 0 页面异常；一次性 PG+对象存储+真实 Core+Chrome。中途 7 轮失败如实入账（正则笔误、enum core_audience 大小写、exact 按钮可访问名、<main> 选择器、boolean query 线格式、viewer 语义应为读可/写 403、提审缺 submit 动作的产品缺陷——均修复）。"
+ }
+]

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.32.0
+  version: 0.33.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -9239,6 +9239,46 @@ components:
                 "description": "Active ordinary category memberships in (sortOrder, name, categoryId) order. Additive optional field; zero items is the explicit uncategorized state and never a Primary category.",
                 "items": { "$ref": "#/components/schemas/FaqCategorySummary" },
               },
+            "variants":
+              {
+                "type": "array",
+                "description": "Additive optional read-only per-Locale editorial summary in Locale order (same identity, never a duplicate FAQ). Each entry mirrors the per-Locale WorkingCopy question and editorial pointers; consumers must not infer a published, indexed or site-usage state from it.",
+                "items": { "$ref": "#/components/schemas/FaqVariantSummary" },
+              },
+          },
+      }
+    FaqVariantSummary:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "locale",
+            "question",
+            "editorialState",
+            "approvedRevision",
+            "reviewRevision",
+          ],
+        "description": "One FAQ Locale variant summary derived from faq_variants and the current WorkingCopy question. editorialState is display only; an open review binds the exact reviewRevision and never follows the WorkingCopy. No owner, publication or index state exists on the FAQ contract.",
+        "properties":
+          {
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "question": { "$ref": "#/components/schemas/Name" },
+            "editorialState":
+              {
+                "type": "string",
+                "enum": ["draft", "in_review", "approved", "archived"],
+              },
+            "approvedRevision":
+              { "$ref": "#/components/schemas/NullableRevisionNumber" },
+            "reviewRevision":
+              {
+                "$ref": "#/components/schemas/NullableRevisionNumber",
+                "description": "Exact immutable target of an open review for this Locale; never follows WorkingCopy.",
+              },
+            "audience": { "$ref": "#/components/schemas/Audience" },
+            "applicableProductVersionIds":
+              { "$ref": "#/components/schemas/ProductVersionIds" },
           },
       }
     FaqCategorySummary:

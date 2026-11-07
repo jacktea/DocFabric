@@ -1448,11 +1448,11 @@
       "phase": 5,
       "epic": "P5-E01",
       "title": "FAQ 管理与结构化编辑",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P4-EXIT", "P5-T002"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (GLM-5.3-Flash)",
+      "review": "self_review_passed",
       "path": "phase-5/P5-T003.md"
     },
     {

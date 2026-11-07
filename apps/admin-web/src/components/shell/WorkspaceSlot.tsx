@@ -52,6 +52,16 @@ const ProjectSearchView = React.lazy(() =>
     default: module.ProjectSearchView,
   })),
 );
+const FaqManagementView = React.lazy(() =>
+  import("../faqs/FaqManagementView.tsx").then((module) => ({
+    default: module.FaqManagementView,
+  })),
+);
+const FaqEditorView = React.lazy(() =>
+  import("../faqs/FaqEditorView.tsx").then((module) => ({
+    default: module.FaqEditorView,
+  })),
+);
 
 interface WorkspaceSlotProps {
   currentProject: Project;
@@ -262,6 +272,47 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         }
       >
         <MembersPermissionsView currentProject={currentProject} demo={demo} />
+      </React.Suspense>
+    );
+  }
+
+  // P5-T003 FAQ 管理与结构化编辑（对应选定原型 ada5d479…/4015591… 冻结修正版）。
+  // ?faqId= 进入编辑器；?demo=fixture 保留离线旅程。
+  if (activeRoute === "faq") {
+    const faqDemo = editorParams.get("demo") === "fixture";
+    const faqId = editorParams.get("faqId");
+    if (faqId)
+      return (
+        <React.Suspense
+          fallback={
+            <ViewSkeleton variant="compact" label="正在加载 FAQ 编辑器…" />
+          }
+        >
+          <FaqEditorView
+            key={`${currentProject.id}/${faqId}/${editorParams.get("locale") ?? "zh-CN"}/${faqDemo}`}
+            projectId={currentProject.id}
+            faqId={faqId}
+            demo={faqDemo}
+            onBack={() => {
+              window.location.hash = `/project/${currentProject.name.toLowerCase()}/faq${faqDemo ? "?demo=fixture" : ""}`;
+            }}
+            onOpenDocument={(documentId) => {
+              window.location.hash = `/project/${currentProject.name.toLowerCase()}/documents?documentId=${documentId}`;
+            }}
+          />
+        </React.Suspense>
+      );
+    return (
+      <React.Suspense
+        fallback={<ViewSkeleton variant="compact" label="正在加载 FAQ…" />}
+      >
+        <FaqManagementView
+          currentProject={currentProject}
+          demo={faqDemo}
+          onOpenEditor={(faqId) => {
+            window.location.hash = `/project/${currentProject.name.toLowerCase()}/faq?faqId=${faqId}${faqDemo ? "&demo=fixture" : ""}`;
+          }}
+        />
       </React.Suspense>
     );
   }

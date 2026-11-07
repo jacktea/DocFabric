@@ -39,8 +39,8 @@ Created: 2026-10-17
 | `site-access` / 访问与鉴权 | `b66cb4a5efe4468491a2f325956e1247` | [P3-T011](phase-3/P3-T011.md), [P7-T004](phase-7/P7-T004.md), [P7-T006](phase-7/P7-T006.md) | 待实现 |
 | `space-management` / 知识空间管理 | `5381cb407acd4f02b3c9dacdaa087597` | [P1-T002](phase-1/P1-T002.md), [P2-T004](phase-2/P2-T004.md) | 待实现 |
 | `project-hub` / 组织项目中心 | `40d2538ce25d448aa1792a7798d11432` | [P0-T016](phase-0/P0-T016.md), [P1-T001](phase-1/P1-T001.md), [P2-T002](phase-2/P2-T002.md) | 待实现 |
-| `faq-management` / FAQ 管理 | `ada5d4798422499096023a1174c57049` | [P5-T001](phase-5/P5-T001.md), [P5-T002](phase-5/P5-T002.md), [P5-T003](phase-5/P5-T003.md), [P5-T005](phase-5/P5-T005.md) | 待实现 |
-| `faq-editor` / FAQ 编辑器 | `40155919caa34f0285b7c49a3212501d` | [P5-T001](phase-5/P5-T001.md), [P5-T002](phase-5/P5-T002.md), [P5-T003](phase-5/P5-T003.md) | 待实现 |
+| `faq-management` / FAQ 管理 | `ada5d4798422499096023a1174c57049` | [P5-T001](phase-5/P5-T001.md), [P5-T002](phase-5/P5-T002.md), [P5-T003](phase-5/P5-T003.md), [P5-T005](phase-5/P5-T005.md) | P5-T003 已实现（管理列表+分类管理；站点使用显式未接入，搜索归 P5-T005） |
+| `faq-editor` / FAQ 编辑器 | `40155919caa34f0285b7c49a3212501d` | [P5-T001](phase-5/P5-T001.md), [P5-T002](phase-5/P5-T002.md), [P5-T003](phase-5/P5-T003.md) | P5-T003 已实现（受限块编辑器+属性面板+冲突/历史；负责人字段契约未含，未交付） |
 | `api-overview` / API 定义概览 | `33fdcd0a6b354a5a99cd40169e3b8a08` | [P6-T003](phase-6/P6-T003.md) | 待实现 |
 | `reader-article` / 文档阅读 | `556b55bfc8d04c4eb12c7f54b39b5832` | [P0-T017](phase-0/P0-T017.md), [P3-T010](phase-3/P3-T010.md), [P8-T004](phase-8/P8-T004.md) | 待实现 |
 | `reader-faq` / FAQ 阅读 | `49c986deee8e4cf38618b3d296a18fe9` | [P5-T004](phase-5/P5-T004.md), [P5-T005](phase-5/P5-T005.md) | 待实现 |
