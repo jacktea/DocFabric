@@ -12,8 +12,8 @@ interface Props {
 const { manifest, currentLocale, currentRoute, navId } = Astro.props;
 const sections = navSections(manifest, currentLocale);
 const UNAVAILABLE_TITLE: Record<string, string> = {
-  faq: "FAQ 阅读将在 Phase 5 开放",
-  api: "API 参考阅读将在 Phase 6 开放",
+  faq: "请通过站点 FAQ 导航进入",
+  api: "请通过站点 API 参考导航进入",
 };
 ---
 

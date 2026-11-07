@@ -641,12 +641,12 @@
         "fallback": false
       },
       "audience": "Public",
-      "title": "Users API placeholder",
+      "title": "AirPLM Users API",
       "route": "/en/v1/api-users",
       "payload": {
-        "path": "api/airplm-users-r9.txt",
-        "sha256": "5536b96b37915cbe5c36d2cf939a45e34eb3931c03d29acb67520721fdd1e993",
-        "mediaType": "text/plain"
+        "path": "api/airplm-users-r9-en.json",
+        "sha256": "0e669f7f3850bc109052438fe0f4ceb899e524dc004cca9ed8f90276078890ec",
+        "mediaType": "application/json"
       }
     }
   ],

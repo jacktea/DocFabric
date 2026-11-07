@@ -1,6 +1,7 @@
 ---
 import type { PublicationManifest, PublicationDocument } from "../types";
 import { faqIndexRoute, localeAlternatives } from "../lib/site";
+import { apiAlternative, apiEntriesForLocale, apiIndexRoute } from "../lib/api";
 
 interface Props {
   manifest: PublicationManifest;
@@ -33,6 +34,17 @@ const onFaq =
 const currentFaq = currentRoute
   ? manifest.faqs.find((entry) => entry.route === currentRoute)
   : undefined;
+const apiIndex = apiIndexRoute(manifest, currentLocale);
+const apiEntries = apiEntriesForLocale(manifest, currentLocale);
+const apiHref = apiIndex ?? apiEntries[0]?.route ?? null;
+const currentApi = currentRoute
+  ? manifest.apis.find((entry) => entry.route === currentRoute)
+  : undefined;
+const onApi =
+  currentRoute !== null &&
+  (currentRoute === apiIndex ||
+    manifest.apis.some((entry) => entry.route === currentRoute));
+const onApiIndex = apiIndex !== null && currentRoute === apiIndex;
 // FAQ pages have no PublicationDocument; the locale switcher must still
 // resolve the same FAQ identity (or the FAQ index) in the other targets.
 const faqAlternative = (
@@ -50,6 +62,21 @@ const faqAlternative = (
   }
   if (currentRoute === faqHref) {
     const route = faqIndexRoute(manifest, locale);
+    return route ? { route, fallback: false } : null;
+  }
+  return null;
+};
+// API Definitions have no per-locale variants: the same definition is pinned
+// in every enabled target locale, so switching keeps that identity.
+const apiLocaleAlternative = (
+  locale: string,
+): { route: string; fallback: boolean } | null => {
+  if (currentApi) {
+    const entry = apiAlternative(manifest, currentApi, locale);
+    return entry ? { route: entry.route, fallback: false } : null;
+  }
+  if (onApiIndex) {
+    const route = apiIndexRoute(manifest, locale);
     return route ? { route, fallback: false } : null;
   }
   return null;
@@ -79,9 +106,19 @@ const faqAlternative = (
       >
         产品文档
       </span>
-      <span class="nav-link nav-disabled" title="API 参考阅读将在 Phase 6 开放">
-        API 参考
-      </span>
+      {apiHref ? (
+        <a
+          href={apiHref}
+          class="nav-link"
+          aria-current={onApi ? "page" : undefined}
+        >
+          API 参考
+        </a>
+      ) : (
+        <span class="nav-link nav-disabled" title="当前发布未包含 API 契约">
+          API 参考
+        </span>
+      )}
       {faqHref ? (
         <a
           href={faqHref}
@@ -112,7 +149,7 @@ const faqAlternative = (
             const active = locale === currentLocale;
             const alternative = currentDocument
               ? alternatives.find((a) => a.locale === locale)
-              : faqAlternative(locale);
+              : (faqAlternative(locale) ?? apiLocaleAlternative(locale));
             const href = active
               ? "#"
               : alternative?.route

@@ -131,7 +131,7 @@ async function main() {
     {
       scenario: "P0-T017-reader-api-users",
       description:
-        "项目级 API 引用呈现与离线 Payload 规格展示（Definition r9, version 2026-01）",
+        "开发者 API Reference 读者页（固定 api-payload r9 / API version 2026-01，P6-T006）",
       width: 1440,
       height: 900,
       path: "/en/v1/api-users",

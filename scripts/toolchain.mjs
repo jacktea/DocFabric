@@ -230,7 +230,12 @@ export function plan(root, action) {
       ),
       ...files(join(root, "packages/publication-schema"))
         .map((p) => relative(root, p))
-        .filter((p) => !/\.(svg|txt)$/.test(p)), // Immutable resource bytes are digest-checked, not formatted.
+        // Immutable resource bytes are digest-checked, not formatted.
+        .filter(
+          (p) =>
+            !/\.(svg|txt)$/.test(p) &&
+            !/fixtures\/airplm\/api\/[^/]+\.json$/.test(p),
+        ),
       ...files(join(root, "packages/search-projection-schema")).map((p) =>
         relative(root, p),
       ),

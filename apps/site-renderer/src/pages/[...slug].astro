@@ -1,15 +1,17 @@
 ---
 import type {
+  ApiPayload,
   FaqPayload,
   PublicationApi,
   PublicationDocument,
   PublicationFaq,
 } from "../types";
 import {
+  loadApiPayload,
   loadFaqPayload,
   loadReaderSource,
-  verifyAndReadResource,
 } from "../lib/loader";
+import { apiIndexRoute } from "../lib/api";
 import {
   breadcrumbLabel,
   faqCategoryCounts,
@@ -23,12 +25,19 @@ import {
 } from "../lib/site";
 import ReaderLayout from "../layouts/ReaderLayout.astro";
 import KDocRenderer from "../components/KDocRenderer.astro";
+import ApiReference from "../components/ApiReference.astro";
+import ApiCatalog from "../components/ApiCatalog.astro";
 
 type Source = ReturnType<typeof loadReaderSource>;
 
 interface FaqIndexProps {
   locale: string;
   entries: PublicationFaq[];
+}
+
+interface ApiIndexProps {
+  locale: string;
+  entries: PublicationApi[];
 }
 
 export async function getStaticPaths() {
@@ -41,11 +50,12 @@ export async function getStaticPaths() {
       api?: PublicationApi;
       faq?: PublicationFaq;
       faqIndex?: FaqIndexProps;
+      apiIndex?: ApiIndexProps;
     };
   }> = [];
-  // Reader pages come from manifest documents only; the offline AirPLM fixture
-  // additionally carries one API payload page (a Phase 6 surface, demo only —
-  // real builds reject non-empty APIs before the reader ever sees them).
+  // Reader pages come from manifest documents; the offline AirPLM fixture
+  // additionally carries one fixed api-payload page for the Developer Portal
+  // demo. Real builds pin one payload per API definition and target locale.
   for (const document of manifest.documents) {
     paths.push({
       params: { slug: document.route.replace(/^\//, "") },
@@ -56,6 +66,24 @@ export async function getStaticPaths() {
     paths.push({
       params: { slug: api.route.replace(/^\//, "") },
       props: { api },
+    });
+  }
+  // API catalog: only the convention-derived `.../api` route P6-T005 reserved.
+  // The legacy offline demo route has no catalog and the header links the first
+  // API directly instead of inventing a page.
+  for (const locale of manifest.locales.targets) {
+    const index = apiIndexRoute(manifest, locale);
+    if (!index) continue;
+    paths.push({
+      params: { slug: index.replace(/^\//, "") },
+      props: {
+        apiIndex: {
+          locale,
+          entries: manifest.apis.filter(
+            (entry) => entry.locale.target === locale,
+          ),
+        },
+      },
     });
   }
   // FAQ index and detail routes are pinned manifest routes (P5-T004). The
@@ -88,6 +116,7 @@ interface Props {
   api?: PublicationApi;
   faq?: PublicationFaq;
   faqIndex?: FaqIndexProps;
+  apiIndex?: ApiIndexProps;
   source: Source;
 }
 
@@ -97,6 +126,7 @@ const document = props.document;
 const api = props.api;
 const faq = props.faq;
 const faqIndex = props.faqIndex;
+const apiIndex = props.apiIndex;
 const manifest = source.manifest;
 
 let title: string;
@@ -109,6 +139,9 @@ let isFallback = false;
 let pages: ReturnType<typeof orderedPages> = [];
 let faqPayload: FaqPayload | null = null;
 let indexPayloads: FaqPayload[] = [];
+let apiPayload: ApiPayload | null = null;
+let catalogPayloads: ApiPayload[] = [];
+let breadcrumbTrail: Array<{ label: string; href?: string }> | null = null;
 if (document) {
   title = document.title;
   route = document.route;
@@ -127,7 +160,22 @@ if (document) {
   route = api.route;
   targetLocale = api.locale.target;
   actualLocale = api.locale.actual;
-  headings = [];
+  apiPayload = loadApiPayload(source, api);
+  const catalogRoute = apiIndexRoute(manifest, targetLocale);
+  breadcrumbTrail = [
+    { label: "首页", href: "/" },
+    { label: "API 参考", href: catalogRoute ?? api.route },
+    { label: api.title },
+  ];
+} else if (apiIndex) {
+  title = "API 参考";
+  route = apiIndexRoute(manifest, apiIndex.locale) ?? "";
+  targetLocale = apiIndex.locale;
+  actualLocale = apiIndex.locale;
+  catalogPayloads = apiIndex.entries.map((entry) =>
+    loadApiPayload(source, entry),
+  );
+  breadcrumbTrail = [{ label: "首页", href: "/" }, { label: "API 参考" }];
 } else if (faq) {
   title = faq.title;
   route = faq.route;
@@ -145,7 +193,9 @@ if (document) {
     loadFaqPayload(source, entry),
   );
 } else {
-  throw new Error("reader page requires a document, api or faq prop");
+  throw new Error(
+    "reader page requires a document, api, apiIndex, faq or faqIndex prop",
+  );
 }
 const { prev, next } = prevNext(pages, route);
 const faqCategories = faqCategoryCounts(indexPayloads);
@@ -164,9 +214,28 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
   isFallback={isFallback}
   currentDocument={document}
   contentLocale={actualLocale}
-  hideNav={Boolean(faq || faqIndex)}
+  hideNav={Boolean(faq || faqIndex || api || apiIndex)}
+  wide={Boolean(api || apiIndex)}
+  breadcrumbTrail={breadcrumbTrail}
+  hideFeedback={Boolean(api || apiIndex)}
 >
-  {faqIndex ? (
+  {apiIndex ? (
+    <ApiCatalog
+      locale={apiIndex.locale}
+      entries={apiIndex.entries.map((entry, i) => ({
+        api: entry,
+        payload: catalogPayloads[i],
+      }))}
+      manifest={manifest}
+    />
+  ) : api && apiPayload ? (
+    <ApiReference
+      api={api}
+      payload={apiPayload}
+      manifest={manifest}
+      indexRoute={apiIndexRoute(manifest, targetLocale)}
+    />
+  ) : faqIndex ? (
     <section class="faq-view" lang={actualLocale}>
       <header class="faq-hero">
         <p class="faq-eyebrow">官方自助手册与疑难解答</p>
@@ -371,39 +440,13 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
       </header>
 
       <div class="kdoc-body">
-        {document ? (
+        {document && (
           <KDocRenderer
             nodes={document.body.content}
             manifest={manifest}
             bindings={document.bindings}
             source={source}
           />
-        ) : (
-          api && (
-            <section class="kdoc-api">
-              <p class="kdoc-api-version">API 版本：{api.apiVersion}</p>
-              <figure class="kdoc-code">
-                <figcaption class="kdoc-code-bar">
-                  <span class="kdoc-code-lang">API 载荷</span>
-                  <button
-                    type="button"
-                    class="kdoc-copy"
-                    data-copy-code
-                    aria-label="复制 API 载荷"
-                  >
-                    复制
-                  </button>
-                </figcaption>
-                <pre
-                  class="kdoc-code-scroll"
-                  data-test="api-payload"
-                ><code>{verifyAndReadResource(api.payload.path, api.payload.sha256).toString("utf8")}</code></pre>
-              </figure>
-              <p class="kdoc-api-note">
-                API 参考的完整阅读界面将在 Developer Portal 阶段开放。
-              </p>
-            </section>
-          )
         )}
       </div>
 

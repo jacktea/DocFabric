@@ -1,0 +1,1082 @@
+---
+import type {
+  ApiContractOperation,
+  ApiContractSchema,
+  ApiPayload,
+  PublicationApi,
+  PublicationManifest,
+} from "../types";
+import {
+  codeSampleNotes,
+  codeSamples,
+  constraintLabels,
+  effectiveSecurity,
+  operationAnchor,
+  operationGroups,
+  primaryResponse,
+  requestBodySchema,
+  requirementIsAnonymous,
+  requirementLabel,
+  requirementSchemes,
+  responseExample,
+  responseSchema,
+  responseStatusLabel,
+  schemaAnchor,
+  schemaReferences,
+  schemaUsage,
+  schemeTypeLabel,
+  securityLabel,
+  securitySchemeFor,
+  typeLabel,
+  validationStateLabel,
+} from "../lib/api";
+import "../styles/api.css";
+
+interface Props {
+  api: PublicationApi;
+  payload: ApiPayload;
+  manifest: PublicationManifest;
+  indexRoute: string | null;
+}
+
+const { api, payload, manifest, indexRoute } = Astro.props;
+const contract = payload.contract;
+const groups = operationGroups(contract, contract.operations);
+const usage = schemaUsage(contract);
+const operations = contract.operations.map((operation, index) => {
+  const primary = primaryResponse(operation);
+  return {
+    operation,
+    anchor: operationAnchor(operation, index),
+    samples: codeSamples(contract, operation),
+    notes: codeSampleNotes(contract, operation),
+    primary,
+    responseExample: primary ? responseExample(contract, primary) : null,
+  };
+});
+const parameterLocations = ["path", "query", "header", "cookie"] as const;
+const parametersFor = (operation: ApiContractOperation) =>
+  parameterLocations
+    .map((location) => ({
+      location,
+      items: operation.parameters.filter(
+        (parameter) => parameter.in === location,
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+const propertyRows = (schema: ApiContractSchema) =>
+  schema.properties.map((property) => ({
+    property,
+    label: typeLabel(property),
+    constraints: constraintLabels(property),
+  }));
+const operationSearchText = (operation: ApiContractOperation) =>
+  [
+    operation.method,
+    operation.path,
+    operation.operationId ?? "",
+    operation.summary ?? "",
+    operation.description ?? "",
+    ...operation.tags,
+  ].join(" ");
+const schemaSearchText = (schema: ApiContractSchema) =>
+  [
+    schema.name,
+    schema.type,
+    schema.description ?? "",
+    ...schema.properties.map((property) => property.name),
+  ].join(" ");
+const siteName = manifest.site.name;
+const rootSecurity = contract.security;
+---
+
+<section
+  class="api-reference"
+  data-test="api-reference"
+  data-api-reference
+  lang={payload.locale.actual}
+>
+  <header class="api-hero">
+    <p class="api-eyebrow">
+      {siteName} · API 参考
+      {indexRoute && (
+        <a class="api-catalog-link" href={indexRoute}>
+          全部 API 规范
+        </a>
+      )}
+    </p>
+    <h1 class="api-title">{payload.title}</h1>
+    <div class="api-meta">
+      <span class="meta-chip" data-test="api-version">
+        API 版本 {payload.apiVersion}
+      </span>
+      <span class="meta-chip">OpenAPI {payload.openapiVersion}</span>
+      <span
+        class:list={[
+          "meta-chip",
+          payload.validationState === "warning" && "api-state-warning",
+        ]}
+      >
+        {validationStateLabel(payload.validationState)}
+      </span>
+      {api.audience === "Public" && <span class="meta-chip">公开</span>}
+    </div>
+    {payload.description && (
+      <p class="api-description">{payload.description}</p>
+    )}
+    {contract.unresolvedReferences.length > 0 && (
+      <p class="api-alert" role="status">
+        该契约有 {contract.unresolvedReferences.length}{" "}
+        个未解析引用；页面只展示可解析部分。
+      </p>
+    )}
+  </header>
+
+  <button
+    type="button"
+    class="api-nav-toggle"
+    data-api-nav-toggle
+    aria-expanded="false"
+    aria-controls="api-sidebar-panel"
+  >
+    显示 API 目录
+  </button>
+
+  <div class="api-shell">
+    <aside
+      class="api-sidebar"
+      id="api-sidebar-panel"
+      data-api-sidebar
+      aria-label="API 目录"
+    >
+      <div class="api-sidebar-head">
+        <span class="api-sidebar-title">API 规范参考</span>
+        <span class="api-sidebar-version">
+          OpenAPI {payload.openapiVersion}
+        </span>
+      </div>
+      <label class="sr-only" for="api-filter">
+        过滤端点与模型
+      </label>
+      <input
+        id="api-filter"
+        class="api-filter"
+        type="search"
+        placeholder="过滤端点与模型…"
+        maxlength="200"
+        data-api-filter
+      />
+      <div class="api-tags" role="group" aria-label="按 Tag 过滤">
+        <button
+          type="button"
+          class="api-tag active"
+          data-api-tag=""
+          aria-pressed="true"
+        >
+          全部（{contract.operations.length}）
+        </button>
+        {contract.tags.map((tag) => (
+          <button
+            type="button"
+            class="api-tag"
+            data-api-tag={tag.name}
+            aria-pressed="false"
+          >
+            {tag.name}（{tag.operationCount}）
+          </button>
+        ))}
+      </div>
+      <div class="api-nav" data-api-nav>
+        {groups.map((group) => (
+          <div class="api-nav-group">
+            <div class="api-nav-head">
+              <span>{group.tag}</span>
+              <span class="api-nav-count">{group.operations.length}</span>
+            </div>
+            {group.description && (
+              <p class="api-nav-desc">{group.description}</p>
+            )}
+            <ul class="api-nav-list">
+              {group.operations.map((operation) => {
+                const index = contract.operations.indexOf(operation);
+                const anchor = operationAnchor(operation, index);
+                return (
+                  <li
+                    class="api-nav-item"
+                    data-api-nav-item
+                    data-search={operationSearchText(operation)}
+                    data-tag={operation.tags.join(" ")}
+                  >
+                    <a href={`#${anchor}`}>
+                      <span
+                        class:list={[
+                          "api-method",
+                          `api-method-${operation.method.toLowerCase()}`,
+                        ]}
+                      >
+                        {operation.method}
+                      </span>
+                      <span class="api-nav-path">{operation.path}</span>
+                    </a>
+                    <span class="api-nav-summary">
+                      {operation.summary ??
+                        operation.operationId ??
+                        "未命名操作"}
+                    </span>
+                    {operation.deprecated && (
+                      <span class="api-deprecated">已弃用</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div class="api-schema-nav">
+        <div class="api-nav-head">
+          <span>SCHEMAS 契约实体</span>
+          <span class="api-nav-count">{contract.schemas.length}</span>
+        </div>
+        <ul class="api-schema-chips">
+          {contract.schemas.map((schema) => (
+            <li data-api-schema-nav data-search={schemaSearchText(schema)}>
+              <a href={`#${schemaAnchor(schema.name)}`}>{schema.name}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p class="api-nav-status" data-api-filter-status aria-live="polite">
+        显示 {contract.operations.length} 个接口 · {contract.schemas.length}{" "}
+        个模型
+      </p>
+      <p class="api-nav-empty" data-api-nav-empty hidden role="status">
+        当前过滤条件下没有匹配的接口或模型。
+      </p>
+    </aside>
+
+    <div class="api-main">
+      <section class="api-security-summary" aria-labelledby="api-root-security">
+        <h2 id="api-root-security">调用认证要求（Security Requirements）</h2>
+        {rootSecurity.length === 0 ? (
+          <p class="api-note">
+            根级 security 未声明认证要求；具体操作可能单独声明。
+          </p>
+        ) : (
+          <>
+            <p class="api-note">
+              根级声明 {rootSecurity.length} 组 OR
+              安全要求；同一组内的方案需同时满足。
+              本页只解释契约语义，不推断服务端实际鉴权实现。
+            </p>
+            <ol class="api-requirements">
+              {rootSecurity.map((requirement, index) => (
+                <li>
+                  <span class="api-requirement-index">方案 {index + 1}</span>
+                  {requirementIsAnonymous(requirement) ? (
+                    <span>匿名（空 requirement）</span>
+                  ) : (
+                    requirementSchemes(requirement).map(({ name, scopes }) => {
+                      const scheme = securitySchemeFor(contract, name);
+                      return (
+                        <span class="api-scheme-pill">
+                          <strong>{name}</strong>
+                          {scheme && (
+                            <span class="api-scheme-type">
+                              {schemeTypeLabel(scheme.type)}
+                            </span>
+                          )}
+                          {scopes.length > 0 && (
+                            <span class="api-scopes">
+                              必需权限范围：{scopes.join(", ")}
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })
+                  )}
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+        <p class="api-contract-note" data-test="api-contract-note">
+          调用凭据需由企业集成流程申请；读者端只展示协议规范与参数定义，
+          不提供在线 Token 调试、请求执行或凭据生成。
+        </p>
+        {contract.servers.length > 0 ? (
+          <div class="api-servers">
+            <span class="api-servers-label">服务器</span>
+            {contract.servers.map((server) => (
+              <code class="api-server">{server.url}</code>
+            ))}
+          </div>
+        ) : (
+          <p class="api-note">
+            契约未声明 servers；示例使用 {"{BASE_URL}"} 占位。
+          </p>
+        )}
+      </section>
+
+      <section aria-labelledby="api-operations-title">
+        <div class="api-section-head">
+          <h2 id="api-operations-title">接口</h2>
+          <span class="api-section-count">
+            {contract.operations.length} 个操作
+          </span>
+        </div>
+        {contract.operations.length === 0 ? (
+          <p class="api-empty-state" data-test="api-operations-empty">
+            该固定契约未声明任何操作。
+          </p>
+        ) : (
+          operations.map(
+            ({
+              operation,
+              anchor,
+              samples,
+              notes,
+              primary,
+              responseExample: example,
+            }) => {
+              const effective = effectiveSecurity(operation, rootSecurity);
+              return (
+                <article
+                  class="api-operation"
+                  id={anchor}
+                  data-api-operation
+                  data-search={operationSearchText(operation)}
+                >
+                  <header class="api-op-header">
+                    <div class="api-op-line">
+                      <span
+                        class:list={[
+                          "api-method",
+                          `api-method-${operation.method.toLowerCase()}`,
+                        ]}
+                      >
+                        {operation.method}
+                      </span>
+                      <span class="api-op-path">{operation.path}</span>
+                      {operation.deprecated && (
+                        <span class="api-deprecated">已弃用</span>
+                      )}
+                    </div>
+                    <h3 class="api-op-title">
+                      {operation.summary ??
+                        operation.operationId ??
+                        "未命名操作"}
+                    </h3>
+                    {operation.description && (
+                      <p class="api-op-desc">{operation.description}</p>
+                    )}
+                    <p class="api-op-meta">
+                      operationId：{operation.operationId ?? "（未声明）"}
+                      <span class="api-meta-divider">·</span>
+                      安全：{securityLabel(operation, rootSecurity)}
+                    </p>
+                  </header>
+
+                  <div class="api-op-grid">
+                    <div class="api-op-detail">
+                      <section class="api-block" aria-label="生效安全要求">
+                        <h4>生效安全要求</h4>
+                        {effective.requirements.length === 0 ? (
+                          <p class="api-note">
+                            {effective.source === "operation"
+                              ? "操作显式关闭鉴权（security: []）。"
+                              : "根级未声明鉴权，按匿名处理。"}
+                          </p>
+                        ) : (
+                          <ul class="api-requirements api-requirements-compact">
+                            {effective.requirements.map((requirement) => (
+                              <li>
+                                {requirementIsAnonymous(requirement)
+                                  ? "匿名（空 requirement）"
+                                  : requirementLabel(requirement)}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <p class="api-note">
+                          {effective.source === "operation"
+                            ? "来源：操作显式声明（覆盖根级）。"
+                            : "来源：操作未声明 security，继承根级。"}
+                        </p>
+                      </section>
+
+                      <section class="api-block" aria-label="请求参数">
+                        <h4>请求参数（{operation.parameters.length}）</h4>
+                        {operation.parameters.length === 0 ? (
+                          <p class="api-note">该操作未声明参数。</p>
+                        ) : (
+                          parametersFor(operation).map((group) => (
+                            <div class="api-param-group">
+                              <h5 class="api-subhead">{group.location} 参数</h5>
+                              <div class="api-table-scroll">
+                                <table class="api-table">
+                                  <thead>
+                                    <tr>
+                                      <th>名称</th>
+                                      <th>类型</th>
+                                      <th>必填</th>
+                                      <th>说明</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {group.items.map((parameter) => (
+                                      <tr>
+                                        <td class="api-cell-name">
+                                          {parameter.name}
+                                          {parameter.deprecated && (
+                                            <span class="api-deprecated">
+                                              已弃用
+                                            </span>
+                                          )}
+                                        </td>
+                                        <td>
+                                          <span class="api-type">
+                                            {typeLabel(parameter.schema)}
+                                          </span>
+                                          {parameter.schema.nullable && (
+                                            <span class="api-null">null</span>
+                                          )}
+                                        </td>
+                                        <td>
+                                          {parameter.required ? "是" : "否"}
+                                        </td>
+                                        <td>{parameter.description ?? "—"}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </section>
+
+                      <section class="api-block" aria-label="请求体">
+                        <h4>请求体（Request Body）</h4>
+                        {operation.requestBody ? (
+                          <>
+                            <p class="api-note">
+                              {operation.requestBody.required ? "必填" : "可选"}
+                              <span class="api-meta-divider">·</span>
+                              {operation.requestBody.contentTypes.join(", ") ||
+                                "未声明 Content-Type"}
+                              {operation.requestBody.description && (
+                                <>
+                                  <span class="api-meta-divider">·</span>
+                                  {operation.requestBody.description}
+                                </>
+                              )}
+                            </p>
+                            {(() => {
+                              const schema = requestBodySchema(
+                                contract,
+                                operation.requestBody!,
+                              );
+                              if (!schema) {
+                                return (
+                                  <p class="api-type">
+                                    {typeLabel(operation.requestBody!.schema)}
+                                  </p>
+                                );
+                              }
+                              return (
+                                <>
+                                  <p class="api-schema-ref">
+                                    引用的 Schema：{" "}
+                                    <a href={`#${schemaAnchor(schema.name)}`}>
+                                      {schema.name}
+                                    </a>
+                                  </p>
+                                  <div class="api-table-scroll">
+                                    <table class="api-table">
+                                      <thead>
+                                        <tr>
+                                          <th>属性字段</th>
+                                          <th>类型</th>
+                                          <th>必填</th>
+                                          <th>约束与说明</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        {propertyRows(schema).map(
+                                          ({
+                                            property,
+                                            label,
+                                            constraints,
+                                          }) => (
+                                            <tr>
+                                              <td class="api-cell-name">
+                                                {property.name}
+                                                {property.required && (
+                                                  <span class="api-required">
+                                                    必填
+                                                  </span>
+                                                )}
+                                              </td>
+                                              <td>
+                                                <span class="api-type">
+                                                  {label}
+                                                </span>
+                                                {property.nullable && (
+                                                  <span class="api-null">
+                                                    null
+                                                  </span>
+                                                )}
+                                              </td>
+                                              <td>
+                                                {property.required
+                                                  ? "是"
+                                                  : "否"}
+                                              </td>
+                                              <td>
+                                                {property.description ?? "—"}
+                                                {constraints.length > 0 && (
+                                                  <span class="api-constraints">
+                                                    {constraints.join(" · ")}
+                                                  </span>
+                                                )}
+                                              </td>
+                                            </tr>
+                                          ),
+                                        )}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </>
+                              );
+                            })()}
+                          </>
+                        ) : (
+                          <p class="api-note">该操作无请求体。</p>
+                        )}
+                      </section>
+
+                      <section class="api-block" aria-label="响应">
+                        <h4>响应（{operation.responses.length}）</h4>
+                        {operation.responses.length === 0 ? (
+                          <p class="api-note">该操作未声明响应。</p>
+                        ) : (
+                          operation.responses.map((response) => {
+                            const schema = responseSchema(contract, response);
+                            const example = responseExample(contract, response);
+                            return (
+                              <details
+                                class="api-response"
+                                open={/^2\d\d$/.test(response.status)}
+                              >
+                                <summary>
+                                  <span class="api-status">
+                                    {responseStatusLabel(response.status)}
+                                  </span>
+                                  <span class="api-response-desc">
+                                    {response.description ?? "—"}
+                                  </span>
+                                </summary>
+                                <div class="api-response-body">
+                                  <p class="api-note">
+                                    Content-Type：
+                                    {response.contentTypes.join(", ") ||
+                                      "未声明"}
+                                  </p>
+                                  {schema ? (
+                                    <>
+                                      <p class="api-schema-ref">
+                                        Schema：{" "}
+                                        <a
+                                          href={`#${schemaAnchor(schema.name)}`}
+                                        >
+                                          {schema.name}
+                                        </a>
+                                      </p>
+                                      <div class="api-table-scroll">
+                                        <table class="api-table">
+                                          <thead>
+                                            <tr>
+                                              <th>属性字段</th>
+                                              <th>类型</th>
+                                              <th>必填</th>
+                                              <th>约束与说明</th>
+                                            </tr>
+                                          </thead>
+                                          <tbody>
+                                            {propertyRows(schema).map(
+                                              ({
+                                                property,
+                                                label,
+                                                constraints,
+                                              }) => (
+                                                <tr>
+                                                  <td class="api-cell-name">
+                                                    {property.name}
+                                                    {property.required && (
+                                                      <span class="api-required">
+                                                        必填
+                                                      </span>
+                                                    )}
+                                                  </td>
+                                                  <td>
+                                                    <span class="api-type">
+                                                      {label}
+                                                    </span>
+                                                    {property.nullable && (
+                                                      <span class="api-null">
+                                                        null
+                                                      </span>
+                                                    )}
+                                                  </td>
+                                                  <td>
+                                                    {property.required
+                                                      ? "是"
+                                                      : "否"}
+                                                  </td>
+                                                  <td>
+                                                    {property.description ??
+                                                      "—"}
+                                                    {constraints.length > 0 && (
+                                                      <span class="api-constraints">
+                                                        {constraints.join(
+                                                          " · ",
+                                                        )}
+                                                      </span>
+                                                    )}
+                                                  </td>
+                                                </tr>
+                                              ),
+                                            )}
+                                          </tbody>
+                                        </table>
+                                      </div>
+                                    </>
+                                  ) : (
+                                    <p class="api-type">
+                                      {typeLabel(response.schema)}
+                                    </p>
+                                  )}
+                                  {example ? (
+                                    <figure class="api-example">
+                                      <figcaption>响应示例</figcaption>
+                                      <pre><code>{example}</code></pre>
+                                    </figure>
+                                  ) : (
+                                    <p class="api-note">
+                                      该响应无 JSON 正文示例。
+                                    </p>
+                                  )}
+                                </div>
+                              </details>
+                            );
+                          })
+                        )}
+                      </section>
+                    </div>
+
+                    <aside class="api-code-panel" data-api-code-panel>
+                      <div
+                        class="api-code-tabs"
+                        role="tablist"
+                        aria-label="代码示例语言"
+                      >
+                        {samples.map((sample, index) => (
+                          <button
+                            type="button"
+                            role="tab"
+                            class="api-code-tab"
+                            data-api-lang={sample.id}
+                            aria-selected={index === 0 ? "true" : "false"}
+                            tabindex={index === 0 ? "0" : "-1"}
+                          >
+                            {sample.label}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          class="api-copy"
+                          data-api-copy
+                          aria-label="复制当前示例代码"
+                        >
+                          复制
+                        </button>
+                      </div>
+                      {samples.map((sample, index) => <pre
+                        class="api-code"
+                        data-api-code={sample.id}
+                        hidden={index !== 0}
+                      ><code>{sample.code}</code></pre>)}
+                      <div class="api-code-notes">
+                        {notes.map((note) => (
+                          <p class="api-note">{note}</p>
+                        ))}
+                      </div>
+                      {primary && (
+                        <div class="api-primary-response">
+                          <div class="api-primary-head">
+                            <span class="api-status">
+                              {responseStatusLabel(primary.status)}
+                            </span>
+                            <span class="api-primary-label">响应示例</span>
+                          </div>
+                          {example ? (
+                            <pre class="api-primary-code"><code>{example}</code></pre>
+                          ) : (
+                            <p class="api-note">
+                              该成功响应无 JSON 正文；示例只读取状态码。
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </aside>
+                  </div>
+                </article>
+              );
+            },
+          )
+        )}
+      </section>
+
+      <section aria-labelledby="api-schemas-title" class="api-schemas">
+        <div class="api-section-head">
+          <h2 id="api-schemas-title">数据模型（Schemas）</h2>
+          <span class="api-section-count">
+            {contract.schemas.length} 个模型
+          </span>
+        </div>
+        {contract.schemas.length === 0 ? (
+          <p class="api-empty-state" data-test="api-schemas-empty">
+            该固定契约未声明数据模型。
+          </p>
+        ) : (
+          contract.schemas.map((schema) => {
+            const references = schemaReferences(contract, schema.name);
+            const used = usage.get(schema.name);
+            return (
+              <article
+                class="api-schema"
+                id={schemaAnchor(schema.name)}
+                data-api-schema
+                data-search={schemaSearchText(schema)}
+              >
+                <header class="api-schema-head">
+                  <h3>{schema.name}</h3>
+                  <span class="api-type">
+                    {typeLabel({
+                      type: schema.type,
+                      format: schema.format,
+                      nullable: schema.nullable,
+                      ref: null,
+                      items: null,
+                    })}
+                  </span>
+                  {schema.cycle && (
+                    <span class="api-chip">循环引用（属性折叠）</span>
+                  )}
+                  {used?.request && <span class="api-chip">请求使用</span>}
+                  {used?.response && <span class="api-chip">响应使用</span>}
+                </header>
+                {schema.description && (
+                  <p class="api-schema-desc">{schema.description}</p>
+                )}
+                <div class="api-table-scroll">
+                  <table class="api-table">
+                    <thead>
+                      <tr>
+                        <th>属性字段</th>
+                        <th>类型</th>
+                        <th>必填</th>
+                        <th>约束与说明</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {propertyRows(schema).map(
+                        ({ property, label, constraints }) => (
+                          <tr>
+                            <td class="api-cell-name">
+                              {property.name}
+                              {property.required && (
+                                <span class="api-required">必填</span>
+                              )}
+                              {property.readOnly && (
+                                <span class="api-chip">只读</span>
+                              )}
+                              {property.deprecated && (
+                                <span class="api-deprecated">已弃用</span>
+                              )}
+                            </td>
+                            <td>
+                              <span class="api-type">{label}</span>
+                              {property.nullable && (
+                                <span class="api-null">null</span>
+                              )}
+                              {property.enum.length > 0 && (
+                                <span class="api-enum">
+                                  枚举：{property.enum.join(", ")}
+                                </span>
+                              )}
+                            </td>
+                            <td>{property.required ? "是" : "否"}</td>
+                            <td>
+                              {property.description ?? "—"}
+                              {constraints.length > 0 && (
+                                <span class="api-constraints">
+                                  {constraints.join(" · ")}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ),
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                {(references.inbound.length > 0 ||
+                  references.outbound.length > 0) && (
+                  <div class="api-refs">
+                    {references.inbound.length > 0 && (
+                      <p>
+                        <span class="api-refs-label">被引用：</span>
+                        {references.inbound.map((name) => (
+                          <a href={`#${schemaAnchor(name)}`}>{name}</a>
+                        ))}
+                      </p>
+                    )}
+                    {references.outbound.length > 0 && (
+                      <p>
+                        <span class="api-refs-label">引用：</span>
+                        {references.outbound.map((name) => (
+                          <a href={`#${schemaAnchor(name)}`}>{name}</a>
+                        ))}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })
+        )}
+      </section>
+
+      <section aria-labelledby="api-security-schemes-title">
+        <div class="api-section-head">
+          <h2 id="api-security-schemes-title">安全方案（Security Schemes）</h2>
+          <span class="api-section-count">
+            {contract.securitySchemes.length} 个方案
+          </span>
+        </div>
+        {contract.securitySchemes.length === 0 ? (
+          <p class="api-empty-state" data-test="api-security-empty">
+            该固定契约未声明安全方案。
+          </p>
+        ) : (
+          contract.securitySchemes.map((scheme) => (
+            <article class="api-scheme">
+              <header class="api-scheme-head">
+                <h3>{scheme.name}</h3>
+                <span class="api-chip">{schemeTypeLabel(scheme.type)}</span>
+                {scheme.deprecated && (
+                  <span class="api-deprecated">已弃用</span>
+                )}
+              </header>
+              {scheme.description && (
+                <p class="api-scheme-desc">{scheme.description}</p>
+              )}
+              <dl class="api-scheme-meta">
+                {scheme.scheme && (
+                  <>
+                    <dt>scheme</dt>
+                    <dd>{scheme.scheme}</dd>
+                  </>
+                )}
+                {scheme.bearerFormat && (
+                  <>
+                    <dt>bearerFormat</dt>
+                    <dd>{scheme.bearerFormat}</dd>
+                  </>
+                )}
+                {scheme.in && (
+                  <>
+                    <dt>位置</dt>
+                    <dd>{scheme.in}</dd>
+                  </>
+                )}
+                {scheme.paramName && (
+                  <>
+                    <dt>参数名</dt>
+                    <dd>{scheme.paramName}</dd>
+                  </>
+                )}
+                {scheme.openIdConnectUrl && (
+                  <>
+                    <dt>OpenID Connect</dt>
+                    <dd>{scheme.openIdConnectUrl}</dd>
+                  </>
+                )}
+              </dl>
+              {scheme.flows.length > 0 && (
+                <div class="api-flows">
+                  {scheme.flows.map((flow) => (
+                    <div class="api-flow">
+                      <h4>{flow.name}</h4>
+                      {flow.authorizationUrl && (
+                        <p class="api-note">
+                          authorizationUrl：{flow.authorizationUrl}
+                        </p>
+                      )}
+                      {flow.tokenUrl && (
+                        <p class="api-note">tokenUrl：{flow.tokenUrl}</p>
+                      )}
+                      {flow.refreshUrl && (
+                        <p class="api-note">refreshUrl：{flow.refreshUrl}</p>
+                      )}
+                      {flow.scopes.length > 0 && (
+                        <div class="api-table-scroll">
+                          <table class="api-table">
+                            <thead>
+                              <tr>
+                                <th>权限范围</th>
+                                <th>说明</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {flow.scopes.map((scope) => (
+                                <tr>
+                                  <td class="api-cell-name">{scope.name}</td>
+                                  <td>{scope.description ?? "—"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </article>
+          ))
+        )}
+      </section>
+
+      {contract.unresolvedReferences.length > 0 && (
+        <section class="api-unresolved" aria-labelledby="api-unresolved-title">
+          <h2 id="api-unresolved-title">未解析引用</h2>
+          <ul>
+            {contract.unresolvedReferences.map((reference) => (
+              <li>
+                <code>{reference.ref}</code>
+                <span class="api-note">{reference.path}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  </div>
+</section>
+
+<script>
+  const page = document.querySelector("[data-api-reference]");
+  if (page) {
+    const filter = page.querySelector("[data-api-filter]");
+    const tagButtons = Array.from(page.querySelectorAll("[data-api-tag]"));
+    const navItems = Array.from(page.querySelectorAll("[data-api-nav-item]"));
+    const schemaNav = Array.from(
+      page.querySelectorAll("[data-api-schema-nav]"),
+    );
+    const status = page.querySelector("[data-api-filter-status]");
+    const empty = page.querySelector("[data-api-nav-empty]");
+    let activeTag = "";
+
+    const applyFilter = () => {
+      const query = (filter?.value ?? "").trim().toLowerCase();
+      let visibleOps = 0;
+      let visibleSchemas = 0;
+      for (const item of navItems) {
+        const tag = item.getAttribute("data-tag") ?? "";
+        const search = item.getAttribute("data-search") ?? "";
+        const matched =
+          (!activeTag || tag.split(" ").includes(activeTag)) &&
+          (!query || search.toLowerCase().includes(query));
+        item.hidden = !matched;
+        if (matched) visibleOps += 1;
+      }
+      for (const item of schemaNav) {
+        const search = item.getAttribute("data-search") ?? "";
+        const matched = !query || search.toLowerCase().includes(query);
+        item.hidden = !matched;
+        if (matched) visibleSchemas += 1;
+      }
+      if (status) {
+        status.textContent = `显示 ${visibleOps} 个接口 · ${visibleSchemas} 个模型`;
+      }
+      if (empty) empty.hidden = visibleOps !== 0 || visibleSchemas !== 0;
+    };
+
+    filter?.addEventListener("input", applyFilter);
+    for (const button of tagButtons) {
+      button.addEventListener("click", () => {
+        activeTag = button.getAttribute("data-api-tag") ?? "";
+        for (const other of tagButtons) {
+          const active = other === button;
+          other.classList.toggle("active", active);
+          other.setAttribute("aria-pressed", active ? "true" : "false");
+        }
+        applyFilter();
+      });
+    }
+
+    for (const panel of page.querySelectorAll("[data-api-code-panel]")) {
+      const tabs = Array.from(panel.querySelectorAll("[data-api-lang]"));
+      const codes = Array.from(panel.querySelectorAll("[data-api-code]"));
+      const select = (id) => {
+        for (const tab of tabs) {
+          const active = tab.getAttribute("data-api-lang") === id;
+          tab.setAttribute("aria-selected", active ? "true" : "false");
+          tab.setAttribute("tabindex", active ? "0" : "-1");
+        }
+        for (const code of codes) {
+          code.hidden = code.getAttribute("data-api-code") !== id;
+        }
+      };
+      tabs.forEach((tab, index) => {
+        tab.addEventListener("click", () =>
+          select(tab.getAttribute("data-api-lang") ?? ""),
+        );
+        tab.addEventListener("keydown", (event) => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          const step = event.key === "ArrowRight" ? 1 : -1;
+          const next = tabs[(index + step + tabs.length) % tabs.length];
+          select(next.getAttribute("data-api-lang") ?? "");
+          next.focus();
+        });
+      });
+      const copy = panel.querySelector("[data-api-copy]");
+      copy?.addEventListener("click", async () => {
+        const visible = codes.find((code) => !code.hidden);
+        const text = visible?.textContent ?? "";
+        try {
+          await navigator.clipboard.writeText(text);
+          copy.textContent = "已复制";
+        } catch {
+          copy.textContent = "复制失败";
+        }
+        window.setTimeout(() => {
+          copy.textContent = "复制";
+        }, 1600);
+      });
+    }
+
+    const toggle = page.querySelector("[data-api-nav-toggle]");
+    const sidebar = page.querySelector("[data-api-sidebar]");
+    toggle?.addEventListener("click", () => {
+      const open = sidebar?.hasAttribute("data-open") ? false : true;
+      if (open) sidebar?.setAttribute("data-open", "");
+      else sidebar?.removeAttribute("data-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+</script>

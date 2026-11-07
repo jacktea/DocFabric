@@ -11,8 +11,10 @@ import type {
   ApiBinding,
   PublicationSnippet,
   PublicationAsset,
+  PublicationApi,
   PublicationFaq,
   FaqPayload,
+  ApiPayload,
   ThemeTokens,
 } from "../types";
 
@@ -239,15 +241,28 @@ function checkEnvelope(
     fail("site mismatch");
   }
   if (m.site?.access?.mode !== "public") fail("access mode is not public");
-  if (m.apis?.length) {
-    fail("API sources are not part of V1 builds");
-  }
   if (
     !Array.isArray(m.documents) ||
     !Array.isArray(m.assets) ||
-    !Array.isArray(m.faqs)
+    !Array.isArray(m.faqs) ||
+    !Array.isArray(m.apis)
   ) {
-    fail("missing documents/assets/faqs arrays");
+    fail("missing documents/assets/faqs/apis arrays");
+  }
+  // API entries are only usable when each pinned payload is a closed
+  // api-payload V1 resource; loadApiPayload verifies identity and bytes.
+  for (const api of m.apis) {
+    if (
+      !api ||
+      typeof api.apiDefinitionId !== "string" ||
+      !Number.isInteger(api.definitionRevision) ||
+      api.definitionRevision < 1 ||
+      !api.locale?.target ||
+      !api.payload?.path ||
+      typeof api.payload.sha256 !== "string"
+    ) {
+      fail("malformed api entry");
+    }
   }
 }
 
@@ -318,6 +333,30 @@ export async function syncRemoteReader(
     const actual = crypto.createHash("sha256").update(bytes).digest("hex");
     if (actual !== expected.sha256 || actual !== content.sha256) {
       throw new Error(`FAQ payload digest mismatch for ${expected.path}`);
+    }
+    const destination = path.join(syncRoot, expected.path);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.writeFileSync(destination, bytes);
+  }
+  for (const api of envelope.manifest.apis) {
+    const expected = api.payload;
+    const resourceResponse = await fetchImpl(
+      `${base}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(expected.path)}`,
+      { headers: { accept: "application/json" } },
+    );
+    if (!resourceResponse.ok) {
+      throw new Error(
+        `public API payload read failed: HTTP ${resourceResponse.status} for ${expected.path}`,
+      );
+    }
+    const content = (await resourceResponse.json()) as {
+      sha256: string;
+      content: string;
+    };
+    const bytes = Buffer.from(content.content, "base64");
+    const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+    if (actual !== expected.sha256 || actual !== content.sha256) {
+      throw new Error(`API payload digest mismatch for ${expected.path}`);
     }
     const destination = path.join(syncRoot, expected.path);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
@@ -394,6 +433,84 @@ export function loadFaqPayload(
     payload.answer?.version !== 1
   ) {
     throw new Error(`FAQ payload identity mismatch for ${faq.payload.path}`);
+  }
+  return payload;
+}
+
+/**
+ * Read and digest-verify one frozen API payload; never re-resolves the live
+ * Definition. Identity, exact revision metadata and the verbatim document
+ * digest/size must all match the manifest entry (P6-T005/T006).
+ */
+export function loadApiPayload(
+  source: ReaderSource,
+  api: PublicationApi,
+): ApiPayload {
+  if (api.payload.mediaType !== "application/json") {
+    throw new Error(
+      `API payload media type is not application/json: ${api.payload.mediaType}`,
+    );
+  }
+  const root =
+    source.mode === "remote"
+      ? path.join(getPublicDir(), REMOTE_SYNC_DIR)
+      : getFixtureDirectory();
+  const filePath = path.join(root, api.payload.path);
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`API payload does not exist: ${filePath}`);
+  }
+  const bytes = fs.readFileSync(filePath);
+  const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+  if (actual !== api.payload.sha256) {
+    throw new Error(`API payload digest mismatch for ${api.payload.path}`);
+  }
+  const payload = JSON.parse(bytes.toString("utf8")) as ApiPayload;
+  if (payload.schema !== "api-payload" || payload.version !== 1) {
+    throw new Error(`API payload schema mismatch for ${api.payload.path}`);
+  }
+  const identityMatches =
+    payload.projectId === api.projectId &&
+    payload.apiDefinitionId === api.apiDefinitionId &&
+    payload.definitionRevision === api.definitionRevision &&
+    payload.apiVersion === api.apiVersion &&
+    payload.title === api.title &&
+    payload.locale.target === api.locale.target;
+  if (!identityMatches) {
+    throw new Error(`API payload identity mismatch for ${api.payload.path}`);
+  }
+  const documentBytes = Buffer.from(payload.document, "utf8");
+  const documentSha = crypto
+    .createHash("sha256")
+    .update(documentBytes)
+    .digest("hex");
+  if (
+    documentSha !== payload.documentSha256 ||
+    documentBytes.length !== payload.documentByteSize
+  ) {
+    throw new Error(`API payload document mismatch for ${api.payload.path}`);
+  }
+  const contract = payload.contract;
+  if (
+    !contract ||
+    !Array.isArray(contract.operations) ||
+    !Array.isArray(contract.schemas) ||
+    !Array.isArray(contract.securitySchemes) ||
+    !Array.isArray(contract.security) ||
+    !Array.isArray(contract.tags) ||
+    !Array.isArray(contract.servers) ||
+    !Array.isArray(contract.unresolvedReferences)
+  ) {
+    throw new Error(
+      `API payload contract is malformed for ${api.payload.path}`,
+    );
+  }
+  if (
+    payload.validationState !== "valid" &&
+    payload.validationState !== "warning"
+  ) {
+    throw new Error(
+      `API payload validation state is not publishable for ${api.payload.path}`,
+    );
   }
   return payload;
 }

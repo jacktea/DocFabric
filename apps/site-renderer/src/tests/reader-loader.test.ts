@@ -237,6 +237,87 @@ test("syncRemoteReader fails hard on resource digest or API mismatch", async () 
   }
 });
 
+test("syncRemoteReader verifies and syncs pinned API payloads", async () => {
+  const apiBytes = Buffer.from(
+    JSON.stringify({
+      schema: "api-payload",
+      version: 1,
+      projectId: "project-1",
+      apiDefinitionId: "api-1",
+      definitionRevision: 1,
+      apiVersion: "1.0.0",
+      openapiVersion: "3.1.0",
+      sourceFormat: "yaml",
+      title: "API One",
+      description: "",
+      locale: { target: "en", actual: "en", fallback: false },
+      validationState: "valid",
+      document: "openapi: 3.1.0\n",
+      documentSha256:
+        "6a7c8dcb8c4c8d0d4d1f4b90bfd0f0b5b1c9b0c8ccb6b4f7b6b2b6f18c7f1f0",
+      documentByteSize: 1,
+      contract: {
+        apiVersion: "1.0.0",
+        openapiVersion: "3.1.0",
+        tags: [],
+        operations: [],
+        schemas: [],
+        securitySchemes: [],
+        security: [],
+        servers: [],
+        unresolvedReferences: [],
+      },
+    }),
+  );
+  const apiEntry: PublicationManifest["apis"][number] = {
+    scope: "project",
+    projectId: "project-1",
+    apiDefinitionId: "api-1",
+    definitionRevision: 1,
+    apiVersion: "1.0.0",
+    locale: { target: "en", actual: "en", fallback: false },
+    audience: "Public",
+    title: "API One",
+    route: "/v1/en/api/api-1",
+    payload: {
+      path: "apis/api-1/r1-en.json",
+      sha256: createHash("sha256").update(apiBytes).digest("hex"),
+      mediaType: "application/json",
+    },
+  };
+  const withApi = {
+    ...envelope,
+    manifest: { ...manifest, assets: [], apis: [apiEntry] },
+  };
+  const server = await serve({
+    0: { status: 200, body: JSON.stringify(withApi) },
+    1: {
+      status: 200,
+      body: JSON.stringify({
+        sha256: apiEntry.payload.sha256,
+        content: apiBytes.toString("base64"),
+      }),
+    },
+  });
+  const publicDir = fs.mkdtempSync(path.join(os.tmpdir(), "docfabric-reader-"));
+  try {
+    await syncRemoteReader(publicDir, {
+      siteId: "site-1",
+      coreBaseUrl: server.url,
+    });
+    const synced = fs.readFileSync(
+      path.join(publicDir, REMOTE_SYNC_DIR, apiEntry.payload.path),
+    );
+    assert.deepEqual(synced, apiBytes);
+  } finally {
+    server.close();
+    fs.rmSync(publicDir, { recursive: true, force: true });
+    fs.rmSync(remoteCachePath({ siteId: "site-1", coreBaseUrl: server.url }), {
+      force: true,
+    });
+  }
+});
+
 test("fixture mode stays offline with baseline theme handling", () => {
   const source = loadReaderSource(null);
   assert.equal(source.mode, "fixture");

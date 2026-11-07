@@ -23,6 +23,12 @@ interface Props {
   contentLocale?: string;
   /** FAQ pages own their category navigation, not the document tree. */
   hideNav?: boolean;
+  /** API pages need a wider canvas than the 820px document column. */
+  wide?: boolean;
+  /** Explicit reader breadcrumb trail for surfaces without a document. */
+  breadcrumbTrail?: Array<{ label: string; href?: string }>;
+  /** API pages replace the article feedback prompt with contract notes. */
+  hideFeedback?: boolean;
 }
 
 const {
@@ -37,6 +43,9 @@ const {
   currentDocument,
   contentLocale,
   hideNav = false,
+  wide = false,
+  breadcrumbTrail = null,
+  hideFeedback = false,
 } = Astro.props;
 
 const siteName = manifest.site.name;
@@ -106,19 +115,36 @@ const pageTitle = currentRoute
       )}
 
       <main class="main-content" id="reader-main" tabindex="-1">
-        <div class="article-container">
-          {currentRoute && (
+        <div
+          class:list={["article-container", wide && "article-container-wide"]}
+        >
+          {currentRoute && breadcrumbTrail ? (
             <nav aria-label="面包屑" class="breadcrumbs">
-              <a href="/">帮助中心</a>
-              {breadcrumbGroup && (
+              {breadcrumbTrail.map((crumb, index) => (
                 <>
-                  <span class="separator">/</span>
-                  <span class="current">{breadcrumbGroup}</span>
+                  {index > 0 && <span class="separator">/</span>}
+                  {crumb.href && index < breadcrumbTrail.length - 1 ? (
+                    <a href={crumb.href}>{crumb.label}</a>
+                  ) : (
+                    <span class="current">{crumb.label}</span>
+                  )}
                 </>
-              )}
-              <span class="separator">/</span>
-              <span class="current">{title}</span>
+              ))}
             </nav>
+          ) : (
+            currentRoute && (
+              <nav aria-label="面包屑" class="breadcrumbs">
+                <a href="/">帮助中心</a>
+                {breadcrumbGroup && (
+                  <>
+                    <span class="separator">/</span>
+                    <span class="current">{breadcrumbGroup}</span>
+                  </>
+                )}
+                <span class="separator">/</span>
+                <span class="current">{title}</span>
+              </nav>
+            )
           )}
 
           {isFallback && (
@@ -135,7 +161,7 @@ const pageTitle = currentRoute
 
           <slot />
 
-          {currentRoute && (
+          {currentRoute && !hideFeedback && (
             <div class="reader-feedback" data-test="reader-feedback">
               <span class="feedback-question">这篇文章对您有帮助吗？</span>
               <span class="feedback-state">反馈收集将在 Phase 8 开放</span>

@@ -69,7 +69,7 @@ test("Static Site Generation (SSG) Output Verification", () => {
     "1aab78e1ead122b128b251be41384420fb772c833c97c72e354bcd1e2710b6e5",
   );
 
-  const apiPayloadDist = path.join(distDir, "api/airplm-users-r9.txt");
+  const apiPayloadDist = path.join(distDir, "api/airplm-users-r9-en.json");
   assert.ok(
     fs.existsSync(apiPayloadDist),
     "API payload must be copied to dist",
@@ -78,7 +78,7 @@ test("Static Site Generation (SSG) Output Verification", () => {
   const apiHash = crypto.createHash("sha256").update(apiBuffer).digest("hex");
   assert.equal(
     apiHash,
-    "5536b96b37915cbe5c36d2cf939a45e34eb3931c03d29acb67520721fdd1e993",
+    "0e669f7f3850bc109052438fe0f4ceb899e524dc004cca9ed8f90276078890ec",
   );
 });
 
@@ -217,25 +217,48 @@ test("Image AltText Override and Exact Asset Versioning", () => {
   );
 });
 
-test("API Reference Page & Payload Rendering", () => {
-  const apiHtml = fs.readFileSync(
-    path.join(distDir, "en/v1/api-users/index.html"),
-    "utf8",
-  );
+test("Developer Portal API Reference renders the fixed contract only", () => {
+  const apiPath = path.join(distDir, "en/v1/api-users/index.html");
+  assert.ok(fs.existsSync(apiPath), "API detail page must exist");
+  const apiHtml = fs.readFileSync(apiPath, "utf8");
 
-  assert.ok(
-    apiHtml.includes("Users API placeholder"),
-    "API page must render title",
-  );
+  assert.ok(apiHtml.includes('data-test="api-reference"'));
+  assert.ok(apiHtml.includes("AirPLM Users API"), "API page must render title");
   assert.ok(apiHtml.includes("2026-01"), "API page must render apiVersion");
+  assert.ok(apiHtml.includes("OpenAPI 3.1.0"));
+  assert.ok(apiHtml.includes("校验通过"));
+  assert.ok(apiHtml.includes("CreateUserRequest"), "schema names must render");
+  assert.ok(apiHtml.includes("users.write"), "security scopes must render");
+  assert.ok(apiHtml.includes("locale"), "query parameters must render");
   assert.ok(
-    apiHtml.includes("AirPLM Users API — Definition Revision 9"),
-    "API page must display payload text",
+    apiHtml.includes("JavaScript (Fetch)"),
+    "language tabs must render",
   );
+  assert.ok(apiHtml.includes("Python (Requests)"));
+  assert.ok(apiHtml.includes("复制"), "copy action must render");
+
+  // The page never exposes platform identity or an admin/editor shell.
+  for (const banned of [
+    "apiDefinitionId",
+    "definitionRevision",
+    "publicationId",
+    "siteId",
+    "projectId",
+    "Developer Portal 阶段开放",
+    "Try It",
+    "后台",
+    "工作台",
+  ]) {
+    assert.ok(!apiHtml.includes(banned), `API page must not contain ${banned}`);
+  }
+
+  // The legacy offline demo route has no invented .../api catalog page.
   assert.ok(
-    apiHtml.includes("Developer Portal 阶段开放"),
-    "API page must mark the full Phase 6 reading surface as unopened",
+    !fs.existsSync(path.join(distDir, "en/v1/api/index.html")),
+    "legacy demo route must not fabricate an API catalog",
   );
+  // Header links the first API when no catalog route is derivable.
+  assert.ok(apiHtml.includes('href="/en/v1/api-users"'));
 });
 
 test("Reader Search Page: honest offline shell in fixture mode", () => {

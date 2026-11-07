@@ -19,7 +19,7 @@ export const publicationFixtureFiles = [
   "airplm/hide-expected.json",
   "airplm/fallback-expected.json",
   "airplm/assets/airplm-users-v2.svg",
-  "airplm/api/airplm-users-r9.txt",
+  "airplm/api/airplm-users-r9-en.json",
 ];
 
 /** @param {any} node @returns {any[]} */

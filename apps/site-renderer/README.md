@@ -11,13 +11,13 @@ Astro 读者端静态站点渲染应用（[P0-T017](../../docs/issues/phase-0/P0
    - 动态路由 `src/pages/[...slug].astro` 从当前 Publication Manifest 的可见 `documents` 和 `apis` 自动生成精确静态路由，如 `/en/v1/getting-started`、`/zh-CN/v1/user-guide` 等。
 2. **离线资源验证与加载**：
    - 输入固定来自 `packages/publication-schema/fixtures/airplm/`（支持 `normal`、`hide`、`fallback` 包）。
-   - 构建与运行时严格校验每个素材与 API payload 的 SHA-256 摘要（如 `assets/airplm-users-v2.svg`、`api/airplm-users-r9.txt`），摘要不符或文件缺失立即拒绝。
+   - 构建与运行时严格校验每个素材与 API payload 的 SHA-256 摘要（如 `assets/airplm-users-v2.svg`、`api/airplm-users-r9-en.json`），摘要不符或文件缺失立即拒绝。
 3. **KDoc 正文与引用渲染**：
    - 原生支持 KDoc V1 节点结构：标题（带目录锚点 ID）、段落、说明与警告 Callout、有序步骤 Steps。
    - 素材（Image）：根据 `bindings.assets` 精确绑定指定版本（v2）；优先应用块级 AltText 引用覆写，缺省时回退到素材默认 AltText，拒绝回查最新素材。
    - 片段（SnippetRef）：根据 `bindings.snippets` 消费固定已批准修订（r2）与对应 Locale 的片段正文，内联嵌套渲染。
    - 交叉文档引用（DocumentRef）：解析同一快照内的目标文档路由与锚点（如 `/en/v1/user-guide#overview`）。
-   - API 引用（ApiRef）：独立于文档提审生命周期的项目级 API 引用呈现与 Payload 规格展示。
+   - API Reference（P6-T006）：消费固定 `api-payload` V1 的归一化契约，渲染 Tag 分组、参数、请求/响应、Schema、安全要求与四种语言示例；不存在 Try It 或后台入口。
 4. **多语言与回退告警**：
    - 顶部导航提供多语言目标切换器（en / zh-CN）。
    - 缺失已批准翻译且事先选择显式回退时（如 `fallback.json`），渲染英文实际正文并保留目标路由，显著展示未翻译警告 Banner，不伪装已翻译。
@@ -38,16 +38,35 @@ Manifest 与完整 8 令牌主题，逐资源 SHA-256 校验后写入 `public/pu
 同步目录，再由 Astro 渲染静态 HTML：
 
 - 只消费精确激活 head；任何校验失败（含资源摘要不符、access 非 public、
-  FAQ/API 来源出现于 Manifest）都会使构建硬失败，不产出伪站点。
+  FAQ/API payload 身份或摘要不符）都会使构建硬失败，不产出伪站点。
 - 封套在构建内缓存复用（`os.tmpdir()/docfabric-reader-<siteId>.json`，
   即 API 响应原样字节），杜绝构建中途激活/回滚切换造成混合 head。
-- 读者界面不出现 documentId/spaceId/revision 号等内部标识；搜索、FAQ、
-  API 阅读、反馈均为显式"未开放"状态（Phase 4/5/6/8），不伪造交互。
+- 读者界面不出现 documentId/spaceId/apiDefinitionId/definitionRevision 等
+  内部标识；文档搜索、FAQ、API Reference 与反馈按已交付阶段呈现真实内容或
+  显式未开放状态，不伪造交互。
 - 主题令牌映射为一组固定 CSS 自定义属性；不注入任意 CSS/JS。
 
 端到端验证见 `scripts/site-reader-core.mjs`（一次性 PostgreSQL/RustFS +
 真实 Core/Worker + 远程 astro build + headless Chrome 阅读旅程）与
 [P3-T010 证据](../../docs/issues/evidence/P3-T010.md)。
+
+## P6-T006 Developer Portal API Reference
+
+API 页只消费 Publication manifest `apis[]` 指向的不可变 `api-payload` V1：
+
+- 加载期校验 manifest 与 payload 的 Definition 身份、精确 Revision、
+  `apiVersion`、Locale、`title`、逐字节 `document` 的 SHA-256 与大小；任一
+  不一致使构建失败。
+- 详情页展示 Tag 分组操作、path/query/header/cookie 参数、请求体、响应、
+  数据模型、安全方案与未解析引用；代码示例（cURL / JavaScript Fetch /
+  Python Requests / Go）与响应示例从同一 payload 派生，凭据为 `<TOKEN>` /
+  `<API_KEY>` 占位，不提供执行、代理或 Token 调试。
+- 页面只显示 `apiVersion` / `openapiVersion` 与校验状态，不显示 Definition
+  Revision、Publication/site/project 内部 ID。
+- 约定路由 `.../api/<slug>` 会额外生成 `.../api` 索引页；离线旧演示路由
+  `/en/v1/api-users` 不生成索引页，页头直达该 API。
+- 长表格在自身容器内横向滚动；1024/768/375 下左栏折叠、代码面板与主区堆叠，
+  页面无横向溢出。所有内容静态渲染，过滤/Tab/复制为渐进增强。
 
 ## 本地命令
 

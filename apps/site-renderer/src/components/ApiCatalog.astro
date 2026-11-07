@@ -1,0 +1,77 @@
+---
+import type { ApiPayload, PublicationApi, PublicationManifest } from "../types";
+import { validationStateLabel } from "../lib/api";
+import "../styles/api.css";
+
+interface Entry {
+  api: PublicationApi;
+  payload: ApiPayload;
+}
+
+interface Props {
+  locale: string;
+  entries: Entry[];
+  manifest: PublicationManifest;
+}
+
+const { locale, entries, manifest } = Astro.props;
+const siteName = manifest.site.name;
+---
+
+<section
+  class="api-reference api-catalog"
+  data-test="api-catalog"
+  lang={locale}
+>
+  <header class="api-hero">
+    <p class="api-eyebrow">{siteName} · API 参考</p>
+    <h1 class="api-title">API 参考</h1>
+    <p class="api-description">
+      浏览当前发布固定的 API 契约。每个条目都绑定精确的 Definition 快照与
+      OpenAPI 文档，不查询最新修订。
+    </p>
+    <div class="api-meta">
+      <span class="meta-chip">语言 {locale}</span>
+      <span class="meta-chip">共 {entries.length} 个 API</span>
+    </div>
+  </header>
+
+  <div class="api-catalog-list">
+    {entries.map(({ api, payload }) => (
+      <article class="api-catalog-card">
+        <header class="api-catalog-head">
+          <h2>
+            <a href={api.route}>{api.title}</a>
+          </h2>
+          <span class="api-chip">API 版本 {api.apiVersion}</span>
+          <span class="api-chip">OpenAPI {payload.openapiVersion}</span>
+          <span
+            class:list={[
+              "api-chip",
+              payload.validationState === "warning" && "api-state-warning",
+            ]}
+          >
+            {validationStateLabel(payload.validationState)}
+          </span>
+        </header>
+        {payload.description && (
+          <p class="api-catalog-desc">{payload.description}</p>
+        )}
+        <p class="api-catalog-counts">
+          {payload.contract.operations.length} 个操作
+          <span class="api-meta-divider">·</span>
+          {payload.contract.tags.length} 个 Tag
+          <span class="api-meta-divider">·</span>
+          {payload.contract.schemas.length} 个模型
+        </p>
+        <a class="api-catalog-open" href={api.route}>
+          打开 API 参考 →
+        </a>
+      </article>
+    ))}
+  </div>
+
+  <p class="api-contract-note" data-test="api-catalog-note">
+    本索引只覆盖当前激活发布固定的 API 契约；不提供在线调试或凭据生成。
+  </p>
+</section>

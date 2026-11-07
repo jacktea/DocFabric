@@ -39,13 +39,14 @@ API 引用。正常中文创建用户为 r2；英文为 r3，回退仍固定英�
    [真实 SVG](assets/airplm-users-v2.svg) 是无脚本、无外链的示例图。用户指南缺省 AltText，
    使用 `AirPLM sample user management screen`；创建用户图片显式覆写为按钮位置，
    en 和 zh-CN 各自保留上下文文字。有效值来自 binding，不能以全局默认覆盖引用值。
-   文件是不可变字节，修改文件时须显式更新摘要及预期；格式工具不改 SVG/TXT 资源。
+   文件是不可变字节，修改文件时须显式更新摘要及预期；格式工具不改 SVG 与 API payload 资源。
 5. `documentRef` 按 binding 的 identity / targetLocale 查本包，KDoc blockId 指向目标
    `overview` 标题。隐藏包中的可见文章不引用被隐藏的中文文章。
 6. API 固定独立 `airplm-users-api` Definition r9、API version 2026-01，与产品版本、
    Document r4/r6/r3 分开。`scope=project`，无 spaceId 或 approved 状态。
-   [API payload](api/airplm-users-r9.txt) 是可读的 text/plain 占位字节；按转义文字查看，
-   不猜测 operation、请求参数、导入或提审流程。两种语言的指南都明确绑定 API en/r9；
+   [API payload](api/airplm-users-r9-en.json) 是封闭 `api-payload` V1 信封（P6-T006）：
+   逐字节 OpenAPI 文档、原文摘要/大小与归一化 contract；读者页只消费该固定字节，
+   不猜测、不回查 Definition 最新 Revision。两种语言的指南都明确绑定 API en/r9；
    本例不扩展 API 翻译生命周期。`faqs=[]`；FAQ 完整业务和正文协议均不在本项范围。
 7. 每个 resource/payload.path 相对于所选 Manifest 所在目录。读取后以 SHA-256 校验
    **原字节**，再按 mediaType 安全消费；禁止从 Core 数据库或网络补齐资源。

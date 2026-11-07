@@ -774,6 +774,12 @@ a:hover {
   max-width: 820px;
 }
 
+/* P6-T006: the Developer Portal API Reference needs a wider canvas for the
+   API sidebar, operation tables and code panel. */
+.article-container-wide {
+  max-width: 1200px;
+}
+
 .breadcrumbs {
   display: flex;
   align-items: center;
@@ -1129,6 +1135,12 @@ a:hover {
 
   .header-nav,
   .locale-switcher {
+    display: none;
+  }
+
+  /* The compact header keeps the site identity; the template subtitle would
+     otherwise wrap into a vertical stack on very narrow screens. */
+  .brand-sub {
     display: none;
   }
 

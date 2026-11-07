@@ -158,7 +158,7 @@ test("fixture validation fails for missing inputs, altered bytes, wrong expectat
     "airplm/hide.json",
     "airplm/fallback-expected.json",
     "airplm/assets/airplm-users-v2.svg",
-    "airplm/api/airplm-users-r9.txt",
+    "airplm/api/airplm-users-r9-en.json",
   ]) {
     const root = copy(t);
     rmSync(join(root, file));
@@ -166,7 +166,7 @@ test("fixture validation fails for missing inputs, altered bytes, wrong expectat
   }
   for (const file of [
     "airplm/assets/airplm-users-v2.svg",
-    "airplm/api/airplm-users-r9.txt",
+    "airplm/api/airplm-users-r9-en.json",
   ]) {
     const root = copy(t);
     writeFileSync(join(root, file), "different immutable resource bytes");

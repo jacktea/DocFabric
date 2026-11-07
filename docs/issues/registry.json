@@ -1544,11 +1544,11 @@
       "phase": 6,
       "epic": "P6-E02",
       "title": "Developer Portal 读者页面",
-      "status": "In Progress",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P4-EXIT", "P6-T004", "P6-T005"],
       "owner": "Codex (DeepSeek-V4.1-Flash)",
-      "review": "not_started",
+      "review": "self_review_passed",
       "path": "phase-6/P6-T006.md"
     },
     {

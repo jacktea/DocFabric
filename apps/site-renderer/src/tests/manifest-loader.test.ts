@@ -140,5 +140,5 @@ test("Snippet, DocumentRef and ApiRef Resolution", () => {
   const apiBinding = ugDoc.bindings.apis[0];
   const resolvedApi = resolveApiRef(normal, apiBinding);
   assert.equal(resolvedApi?.route, "/en/v1/api-users");
-  assert.equal(resolvedApi?.title, "Users API placeholder");
+  assert.equal(resolvedApi?.title, "AirPLM Users API");
 });
