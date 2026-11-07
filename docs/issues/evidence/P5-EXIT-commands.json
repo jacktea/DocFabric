@@ -1,0 +1,282 @@
+[
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node scripts/search-projection-contract.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:25:31+08:00",
+    "finishedAt": "2026-11-07T17:25:31+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/search-projection-contract.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node scripts/faq-payload-contract.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:25:31+08:00",
+    "finishedAt": "2026-11-07T17:25:31+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/faq-payload-contract.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm toolchain:check",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:25:31+08:00",
+    "finishedAt": "2026-11-07T17:25:31+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/pnpm-toolchain-check.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm db:smoke",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:25:31+08:00",
+    "finishedAt": "2026-11-07T17:25:38+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/pnpm-db-smoke.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm lint",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:25:31+08:00",
+    "finishedAt": "2026-11-07T17:25:47+08:00",
+    "exitCode": 2,
+    "log": "docs/issues/evidence/logs/P5-EXIT/pnpm-lint.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node scripts/faq-publication-core.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:25:31+08:00",
+    "finishedAt": "2026-11-07T17:25:58+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-EXIT/faq-publication-core.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node scripts/faq-search-browser.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:25:58+08:00",
+    "finishedAt": "2026-11-07T17:25:58+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-EXIT/faq-search-browser.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm db:constraints",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:25:38+08:00",
+    "finishedAt": "2026-11-07T17:26:02+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/pnpm-db-constraints.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node scripts/faq-management-core.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:25:58+08:00",
+    "finishedAt": "2026-11-07T17:26:04+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-EXIT/faq-management-core.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm test",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:25:47+08:00",
+    "finishedAt": "2026-11-07T17:26:06+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-EXIT/pnpm-test.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm server:smoke",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:26:02+08:00",
+    "finishedAt": "2026-11-07T17:26:08+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/pnpm-server-smoke.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm build",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:26:06+08:00",
+    "finishedAt": "2026-11-07T17:26:12+08:00",
+    "exitCode": 2,
+    "log": "docs/issues/evidence/logs/P5-EXIT/pnpm-build.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node scripts/search-joint-core.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:26:04+08:00",
+    "finishedAt": "2026-11-07T17:26:17+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-EXIT/search-joint-core.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm worker:smoke",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:26:08+08:00",
+    "finishedAt": "2026-11-07T17:26:23+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/pnpm-worker-smoke.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm -r --filter \"./packages/*\" run build",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:26:22+08:00",
+    "finishedAt": "2026-11-07T17:26:23+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/workspace-packages-build.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm validate-contracts",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:26:12+08:00",
+    "finishedAt": "2026-11-07T17:26:28+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/pnpm-validate-contracts.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm codegen:check",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:26:28+08:00",
+    "finishedAt": "2026-11-07T17:26:29+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/pnpm-codegen-check.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm build",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:26:24+08:00",
+    "finishedAt": "2026-11-07T17:26:37+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/pnpm-build-rerun.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm core:integration",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:26:23+08:00",
+    "finishedAt": "2026-11-07T17:26:46+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/pnpm-core-integration.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node scripts/faq-search-browser.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:26:45+08:00",
+    "finishedAt": "2026-11-07T17:26:48+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/faq-search-browser-rerun.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" go test ./...",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source/backend",
+    "startedAt": "2026-11-07T17:26:46+08:00",
+    "finishedAt": "2026-11-07T17:26:49+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/go-test.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm lint",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:26:45+08:00",
+    "finishedAt": "2026-11-07T17:27:04+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/pnpm-lint-rerun.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node scripts/faq-publication-core.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:26:45+08:00",
+    "finishedAt": "2026-11-07T17:27:05+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/faq-publication-core-rerun.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node scripts/search-joint-core.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:27:06+08:00",
+    "finishedAt": "2026-11-07T17:27:24+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/search-joint-core-rerun.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node scripts/faq-management-core.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:26:48+08:00",
+    "finishedAt": "2026-11-07T17:27:28+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/faq-management-core-rerun.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm test",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:27:05+08:00",
+    "finishedAt": "2026-11-07T17:27:32+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/pnpm-test-rerun.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" DOCFABRIC_ADMIN_SOURCES=1 node scripts/faq-management-core.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:27:28+08:00",
+    "finishedAt": "2026-11-07T17:28:10+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/faq-management-sources.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node docs/issues/evidence/P5-EXIT-admin-browser.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:27:40+08:00",
+    "finishedAt": "2026-11-07T17:28:16+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-EXIT/faq-admin-gate-browser.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node docs/issues/evidence/P5-EXIT-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-07T17:28:25+08:00",
+    "finishedAt": "2026-11-07T17:28:26+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/audit-in-progress.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node docs/issues/evidence/P5-EXIT-admin-browser.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:28:47+08:00",
+    "finishedAt": "2026-11-07T17:29:30+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/faq-admin-gate-browser-rerun.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node scripts/reader-search-query-core.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:29:34+08:00",
+    "finishedAt": "2026-11-07T17:29:46+08:00",
+    "exitCode": 1,
+    "log": "docs/issues/evidence/logs/P5-EXIT/reader-search-query-core.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node docs/issues/evidence/P5-EXIT-reader-browser.mjs",
+    "cwd": "/private/tmp/docfabric-p5-exit-skayezas/source",
+    "startedAt": "2026-11-07T17:31:20+08:00",
+    "finishedAt": "2026-11-07T17:31:42+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/reader-search-query-current-contract.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node docs/issues/evidence/P5-EXIT-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-07T17:32:34+08:00",
+    "finishedAt": "2026-11-07T17:32:35+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/audit-review.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" node docs/issues/evidence/P5-EXIT-audit.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-07T17:34:26+08:00",
+    "finishedAt": "2026-11-07T17:34:26+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/audit-done.log"
+  },
+  {
+    "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" git diff --check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "startedAt": "2026-11-07T17:34:26+08:00",
+    "finishedAt": "2026-11-07T17:34:26+08:00",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P5-EXIT/git-diff-check.log"
+  }
+]

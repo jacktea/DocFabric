@@ -1,0 +1,42 @@
+{
+  "generatedAt": "2026-11-07T09:27:05.343Z",
+  "site": "site_ECndmXKqTVH-ErB0lmw7LjtjCED4RohRuCh70m86MRU",
+  "publicationId": "pub_5rWUQt69m5m8viATM4_Iumh4svwEqYQZ8L7hYnguYVc",
+  "buildId": "bld_4q3y_bYY-tYK21fqAQaaRzk4jz6lP6wH271BLRk4iSs",
+  "artifact": "3baf5e1007732fc28c953f2687cfc0c1a86edd16af9d8a460bafe0fa9db75933",
+  "captures": 27,
+  "screenshots": [
+    "P5-EXIT-faq-index.png",
+    "P5-EXIT-faq-filter-guides.png",
+    "P5-EXIT-faq-detail.png",
+    "P5-EXIT-faq-fallback.png",
+    "P5-EXIT-faq-home.png",
+    "P5-EXIT-faq-mobile.png",
+    "P5-EXIT-search-faq.png",
+    "P5-EXIT-search-faq-mobile.png"
+  ],
+  "pass": [
+    "disposable PostgreSQL + RustFS + Meilisearch ready (http://127.0.0.1:33342, http://127.0.0.1:33343).",
+    "real editorial rows seeded (approved FAQ A/B/D, draft C, two categories).",
+    "real Core server and Outbox Worker running.",
+    "admin FAQ search finds the unapproved WorkingCopy draft and filters by the real Publication category.",
+    "independent FAQ category source: 4 deduplicated FAQs, document pool stays 1.",
+    "public-site Audience gate includes FAQ identity and exact confirmation.",
+    "immutable snapshot pins 3 FAQ revisions, 1 hidden FAQ, 3 payload rows; drafts excluded.",
+    "Worker packaged FAQ payload bytes into artifact 3baf5e100773…",
+    "explicit activation switched the exact FAQ snapshot head.",
+    "anonymous head and digest-verified FAQ payload serve the exact pinned revision.",
+    "reader FAQ search binds the exact head: WorkingCopy invisible, revision/route from the manifest, category facets equal filtered totals, internal ids rejected.",
+    "reader FAQ search answers an honest 503 during the engine outage and self-heals after unpause.",
+    "astro remote export includes FAQ index/detail; zero internal ids, drafts or stale placeholders.",
+    "FAQ index shows the pinned 3 questions, source categories and a real search entry.",
+    "category filter counts equal the visible FAQ set (Guides 1 / all 3).",
+    "FAQ filter and accordion are keyboard reachable; native details toggles.",
+    "FAQ detail renders the exact payload answer through the shared KDoc renderer without identity leakage.",
+    "Locale fallback entries are explicitly marked untranslated on the reader page.",
+    "home FAQ entry resolves and the 768px layout stacks filter above the list.",
+    "FAQ search results render <mark>, category facets, FAQ badge, hit navigation and keyboard-reachable type filters; 768px stacks.",
+    "FAQ index search submits to the same Publication-bound /search with a real FAQ result.",
+    "explicit deactivation pauses anonymous FAQ reads with the shared 404."
+  ]
+}

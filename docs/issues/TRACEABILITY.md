@@ -39,21 +39,21 @@ Created: 2026-10-17
 | `site-access` / 访问与鉴权 | `b66cb4a5efe4468491a2f325956e1247` | [P3-T011](phase-3/P3-T011.md), [P7-T004](phase-7/P7-T004.md), [P7-T006](phase-7/P7-T006.md) | 待实现 |
 | `space-management` / 知识空间管理 | `5381cb407acd4f02b3c9dacdaa087597` | [P1-T002](phase-1/P1-T002.md), [P2-T004](phase-2/P2-T004.md) | 待实现 |
 | `project-hub` / 组织项目中心 | `40d2538ce25d448aa1792a7798d11432` | [P0-T016](phase-0/P0-T016.md), [P1-T001](phase-1/P1-T001.md), [P2-T002](phase-2/P2-T002.md) | 待实现 |
-| `faq-management` / FAQ 管理 | `ada5d4798422499096023a1174c57049` | [P5-T001](phase-5/P5-T001.md), [P5-T002](phase-5/P5-T002.md), [P5-T003](phase-5/P5-T003.md), [P5-T005](phase-5/P5-T005.md) | P5-T003 已实现（管理列表+分类管理；站点使用显式未接入，搜索归 P5-T005） |
+| `faq-management` / FAQ 管理 | `ada5d4798422499096023a1174c57049` | [P5-T001](phase-5/P5-T001.md), [P5-T002](phase-5/P5-T002.md), [P5-T003](phase-5/P5-T003.md), [P5-T005](phase-5/P5-T005.md) | P5-T003 已实现（管理列表+分类管理）；P5-T005 已实现管理列表服务端 FAQ 检索与命中导航 |
 | `faq-editor` / FAQ 编辑器 | `40155919caa34f0285b7c49a3212501d` | [P5-T001](phase-5/P5-T001.md), [P5-T002](phase-5/P5-T002.md), [P5-T003](phase-5/P5-T003.md) | P5-T003 已实现（受限块编辑器+属性面板+冲突/历史；负责人字段契约未含，未交付） |
 | `api-overview` / API 定义概览 | `33fdcd0a6b354a5a99cd40169e3b8a08` | [P6-T003](phase-6/P6-T003.md) | 待实现 |
 | `reader-article` / 文档阅读 | `556b55bfc8d04c4eb12c7f54b39b5832` | [P0-T017](phase-0/P0-T017.md), [P3-T010](phase-3/P3-T010.md), [P8-T004](phase-8/P8-T004.md) | 待实现 |
-| `reader-faq` / FAQ 阅读 | `49c986deee8e4cf38618b3d296a18fe9` | [P5-T004](phase-5/P5-T004.md), [P5-T005](phase-5/P5-T005.md) | 待实现 |
-| `reader-home` / 帮助中心首页 | `d43385ccb5774de59345cc64c14655fc` | [P3-T010](phase-3/P3-T010.md), [P3-T014](phase-3/P3-T014.md), [P5-T004](phase-5/P5-T004.md) | 待实现 |
+| `reader-faq` / FAQ 阅读 | `49c986deee8e4cf38618b3d296a18fe9` | [P5-T004](phase-5/P5-T004.md), [P5-T005](phase-5/P5-T005.md) | P5-T004 已实现（FAQ index/detail、分类过滤与计数、回退徽标、键盘/768px）；P5-T005 已实现读者 FAQ 搜索/`<mark>`/分类 facet 与真实入口 |
+| `reader-home` / 帮助中心首页 | `d43385ccb5774de59345cc64c14655fc` | [P3-T010](phase-3/P3-T010.md), [P3-T014](phase-3/P3-T014.md), [P5-T004](phase-5/P5-T004.md) | P3 已实现；P5-T004 新增发布 FAQ 分类/计数入口与“当前发布未包含 FAQ”空态 |
 | `api-schemas` / 数据模型 | `3bb9df5263284834a0210234c0a17e28` | [P6-T004](phase-6/P6-T004.md) | 待实现 |
 | `api-revisions` / 修订与验证 | `af237d437d9c4e8eab235e17cafc5371` | [P6-T001](phase-6/P6-T001.md), [P6-T002](phase-6/P6-T002.md), [P6-T003](phase-6/P6-T003.md), [P6-T005](phase-6/P6-T005.md) | 待实现 |
 | `api-settings` / 设置与导入 | `cf08eb88ee664609b5e4f7f599868ea5` | [P6-T002](phase-6/P6-T002.md), [P6-T003](phase-6/P6-T003.md) | 待实现 |
 | `governance` / 内容治理 | `eaa393f4f38e4888bb7c00324eda484a` | [P8-T001](phase-8/P8-T001.md), [P8-T002](phase-8/P8-T002.md), [P8-T003](phase-8/P8-T003.md), [P8-T006](phase-8/P8-T006.md) | 待实现 |
 | `project-search` / 管理端搜索 | `ce18655b44aa48dd935183fc8eae0953` | [P4-T001](phase-4/P4-T001.md), [P4-T002](phase-4/P4-T002.md), [P4-T003](phase-4/P4-T003.md), [P4-T007](phase-4/P4-T007.md), [P4-T008](phase-4/P4-T008.md), [P7-T005](phase-7/P7-T005.md) | 待实现 |
-| `site-sources` / 内容来源 | `6ce728d26c1242fc898d47a1f6b9d9c9` | [P3-T002](phase-3/P3-T002.md), [P3-T005](phase-3/P3-T005.md), [P3-T012](phase-3/P3-T012.md), [P5-T004](phase-5/P5-T004.md), [P6-T005](phase-6/P6-T005.md) | 待实现 |
+| `site-sources` / 内容来源 | `6ce728d26c1242fc898d47a1f6b9d9c9` | [P3-T002](phase-3/P3-T002.md), [P3-T005](phase-3/P3-T005.md), [P3-T012](phase-3/P3-T012.md), [P5-T004](phase-5/P5-T004.md), [P6-T005](phase-6/P6-T005.md) | P3 已实现；P5-T004 新增独立 FAQ 分类来源与 FAQ 解析计数（API 定义归 Phase 6） |
 | `project-overview` / 项目总览 | `48767a8c08654052b7a7f1d3e6bee3e4` | [P2-T014](phase-2/P2-T014.md), [P3-T001](phase-3/P3-T001.md), [P8-T003](phase-8/P8-T003.md) | 待实现 |
 | `preview` / 草稿预览与解析 | `1d98e9d9bf7848bab6433741fedcdd0c` | [P3-T007](phase-3/P3-T007.md) | 待实现 |
-| `reader-search` / 站内搜索 | `814def0976a1498d853548dcf39cbefb` | [P4-T001](phase-4/P4-T001.md), [P4-T004](phase-4/P4-T004.md), [P4-T005](phase-4/P4-T005.md), [P4-T007](phase-4/P4-T007.md), [P4-T008](phase-4/P4-T008.md), [P5-T005](phase-5/P5-T005.md), [P6-T007](phase-6/P6-T007.md), [P7-T005](phase-7/P7-T005.md) | 待实现 |
+| `reader-search` / 站内搜索 | `814def0976a1498d853548dcf39cbefb` | [P4-T001](phase-4/P4-T001.md), [P4-T004](phase-4/P4-T004.md), [P4-T005](phase-4/P4-T005.md), [P4-T007](phase-4/P4-T007.md), [P4-T008](phase-4/P4-T008.md), [P5-T005](phase-5/P5-T005.md), [P6-T007](phase-6/P6-T007.md), [P7-T005](phase-7/P7-T005.md) | P4-T005 文档搜索已实现；P5-T005 FAQ 类型/分类 facet/`<mark>` 已实现；API 类型归 Phase 6 |
 | `developer` / 开发者 API Reference | `8285f62a855f4c1991be8e483614854b` | [P6-T006](phase-6/P6-T006.md), [P6-T007](phase-6/P6-T007.md) | 待实现 |
 | `internal` / 内部知识站与认证状态 | `90647191150d44a895c72d854d15d2e9` | [P7-T003](phase-7/P7-T003.md), [P7-T004](phase-7/P7-T004.md), [P7-T005](phase-7/P7-T005.md), [P7-T006](phase-7/P7-T006.md) | 待实现 |
 | `api-management` / API 定义管理 | `a44b3ca3da2b470d8d19ba12cbac5ab9` | [P6-T001](phase-6/P6-T001.md), [P6-T003](phase-6/P6-T003.md), [P6-T007](phase-6/P6-T007.md) | 待实现 |

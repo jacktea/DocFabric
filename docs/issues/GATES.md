@@ -99,17 +99,20 @@ Phase 5 — FAQ
 
 ### Exit Criteria
 
-- [ ] Project FAQ 的普通分类/未分类、编辑保存/精确编校和文档引用通过。
-- [ ] FAQ 独立来源发布、分类页与搜索属于同一 Publication；管理/读者隔离。
-- [ ] 旧 Publication 与草稿隔离，FAQ 扩展不破坏文档闭环。
+- [x] Project FAQ 的普通分类/未分类、编辑保存/精确编校和文档引用通过。
+- [x] FAQ 独立来源发布、分类页与搜索属于同一 Publication；管理/读者隔离。
+- [x] 旧 Publication 与草稿隔离，FAQ 扩展不破坏文档闭环。
 
 ### Evidence Record
 
-- Owner / environment / baseline: 未开始
-- Completed dependencies and review: 未验证
-- Actual commands / cwd / exit codes: 未执行
-- Evidence paths / limitations: 未记录
-- Gate review: 未审查；复核通过后更新注册表，不自动部署/发布。
+- Owner / environment / baseline: Codex，macOS arm64，`codex/phase-5-faq` @ `e9c1193b608a81be54affeaeab491232c09249a9` 加 P5-T004/T005 未提交交付。隔离源码副本和一次性真实栈复跑。
+- Completed dependencies and review: P4-EXIT 与 P5-T001～T005 已 Done，逐项复核证据后登记 Planned → Ready → In Progress → Review → Done。
+- 退出标准 1 **Pass**。真实 FAQ 编辑/分类/权限与文档引用、精确修订和真实 412 后重存。[管理走查](evidence/P5-EXIT-admin-report.json)
+- 退出标准 2 **Pass**。独立来源与精确 Worker 制品，分类页和检索同一 head；草稿只在管理侧命中；活跃 head 切换及 404/503 拒绝。[FAQ 读者走查](evidence/P5-EXIT-reader-faq-report.json) · [联合证据](evidence/P5-EXIT.md)
+- 退出标准 3 **Pass**。旧快照、payload 与制品字节保持，文档发布/回滚/授权/检索复跑。[文档闭环](evidence/logs/P5-EXIT/search-joint-core-rerun.log)
+- Actual commands / cwd / exit codes: 指定命令均有通过记录，保留首轮失败。[命令台账](evidence/P5-EXIT-commands.json)
+- Evidence paths / limitations: [完整证据](evidence/P5-EXIT.md) · [范围审计](evidence/P5-EXIT-audit.mjs)。静态导出文件的线上撤回、非 Chromium 和受限站点运行时未实测。
+- Gate review: **Done / self_review_passed（自审）**。[复核记录](evidence/P5-EXIT-review.md) · [P6-T001 规格准备提示词](handoffs/P6-T001-next-session.md)
 
 ## P6-EXIT
 

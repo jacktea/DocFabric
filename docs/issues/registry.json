@@ -1460,11 +1460,11 @@
       "phase": 5,
       "epic": "P5-E02",
       "title": "FAQ 发布来源与读者页面",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P4-EXIT", "P5-T003"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (deepseek-v4.1-flash-eco)",
+      "review": "self_review_passed",
       "path": "phase-5/P5-T004.md"
     },
     {
@@ -1472,11 +1472,11 @@
       "phase": 5,
       "epic": "P5-E02",
       "title": "FAQ 搜索与端到端验收",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P4-EXIT", "P5-T004"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (deepseek-v4.1-flash-eco)",
+      "review": "self_review_passed",
       "path": "phase-5/P5-T005.md"
     },
     {
@@ -1845,11 +1845,11 @@
       "id": "P5-EXIT",
       "phase": 5,
       "title": "FAQ Exit",
-      "status": "Planned",
+      "status": "Done",
       "depends_on": ["P5-T001", "P5-T002", "P5-T003", "P5-T004", "P5-T005"],
       "path": "GATES.md#p5-exit",
-      "owner": null,
-      "review": "not_started"
+      "owner": "Codex",
+      "review": "self_review_passed"
     },
     {
       "id": "P6-EXIT",

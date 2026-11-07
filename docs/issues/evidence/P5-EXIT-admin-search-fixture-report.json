@@ -1,0 +1,23 @@
+{
+  "pass": [
+    "FAQ 列表搜索框回车进入服务端检索态并显示命中行",
+    "检索命中行 Enter 打开编辑器",
+    "Escape 清空检索并回到列表态",
+    "检索态 768 窄屏可用",
+    "页面异常：0"
+  ],
+  "screenshots": [
+    {
+      "scenario": "P5-EXIT-fixture-admin-faq-search",
+      "description": "FAQ 管理列表服务端检索命中",
+      "file": "docs/issues/evidence/screenshots/P5-EXIT-fixture-admin-faq-search.png",
+      "sizeBytes": 117493
+    },
+    {
+      "scenario": "P5-EXIT-fixture-admin-faq-search-768",
+      "description": "FAQ 管理检索 768 窄屏",
+      "file": "docs/issues/evidence/screenshots/P5-EXIT-fixture-admin-faq-search-768.png",
+      "sizeBytes": 82501
+    }
+  ]
+}
