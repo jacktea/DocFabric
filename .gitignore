@@ -88,3 +88,4 @@ storage/
 
 # Antigravity / Agent Local Artifacts
 .gemini/
+.trae/
