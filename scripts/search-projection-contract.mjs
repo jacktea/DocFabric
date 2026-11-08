@@ -15,8 +15,10 @@ export const searchProjectionFiles = [
   "packages/search-projection-schema/manifest.json",
   "packages/search-projection-schema/admin-document.schema.json",
   "packages/search-projection-schema/admin-faq-document.schema.json",
+  "packages/search-projection-schema/admin-api-document.schema.json",
   "packages/search-projection-schema/reader-document.schema.json",
   "packages/search-projection-schema/reader-faq-document.schema.json",
+  "packages/search-projection-schema/reader-api-document.schema.json",
   "scripts/search-projection-contract.mjs",
 ];
 
@@ -52,7 +54,7 @@ const load = (/** @type {string} */ name) =>
 /**
  * @typedef {object} ProjectionContract
  * @property {"admin"|"reader"} projection
- * @property {{uid:string, primaryKey:string, documentSchema:string, faqSchema:string, logicalKey?:string, engineKeyDerivation?:string}} index
+ * @property {{uid:string, primaryKey:string, documentSchema:string, faqSchema:string, apiSchema:string, logicalKey?:string, engineKeyDerivation?:string}} index
  * @property {{entryPoint:string, browserDirect:boolean, httpContract:string, deferredTo:string[]}} queryEntry
  * @property {string[]} [editorialStates]
  * @property {{kind:string, unit:string, scopeFields:string[], tables:string[], activationGate?:string, neverReads:string[]}} sourceOfTruth
@@ -66,7 +68,7 @@ const load = (/** @type {string} */ name) =>
  * @property {string} schema
  * @property {number} version
  * @property {string} description
- * @property {{indexWrite:{admin:boolean, reader:boolean}, queryHandler:{admin:boolean, reader:boolean}|boolean, consumers:string[], adminIndexWriteDeliveredIn:string, adminQueryHandlerDeliveredIn?:string, readerIndexWriteDeliveredIn?:string, readerQueryHandlerDeliveredIn?:string, faqIndexWriteDeliveredIn?:string, deferredTo:Record<string,string[]>}} delivery
+ * @property {{indexWrite:{admin:boolean, reader:boolean}, queryHandler:{admin:boolean, reader:boolean}|boolean, consumers:string[], adminIndexWriteDeliveredIn:string, adminQueryHandlerDeliveredIn?:string, readerIndexWriteDeliveredIn?:string, readerQueryHandlerDeliveredIn?:string, faqIndexWriteDeliveredIn?:string, apiIndexWriteDeliveredIn?:string, deferredTo:Record<string,string[]>}} delivery
  * @property {{sharedIndex:boolean, sharedDocumentSchema:boolean, sharedQueryEntry:boolean, crossIndexWrites:string, keyNamespaces:{admin:string, reader:string}}} isolation
  * @property {{direct:boolean, gateway:string, credentials:string, scannedRoots:string[], scannedExtensions:string[], forbiddenPatterns:string[], exemptPrefixes:string[]}} browserAccess
  * @property {ProjectionContract[]} projections
@@ -91,12 +93,19 @@ export function compileDocuments() {
   // is discriminated by kind.
   const adminFaq = load("admin-faq-document.schema.json");
   const readerFaq = load("reader-faq-document.schema.json");
+  // P6-T007 adds the third closed type to both existing projections: API
+  // definitions are locale-neutral on the admin side and pinned to one exact
+  // Publication on the reader side.
+  const adminApi = load("admin-api-document.schema.json");
+  const readerApi = load("reader-api-document.schema.json");
   return {
     admin: ajv.compile(admin),
     reader: ajv.compile(reader),
     adminFaq: ajv.compile(adminFaq),
     readerFaq: ajv.compile(readerFaq),
-    schemas: { admin, reader, adminFaq, readerFaq },
+    adminApi: ajv.compile(adminApi),
+    readerApi: ajv.compile(readerApi),
+    schemas: { admin, reader, adminFaq, readerFaq, adminApi, readerApi },
   };
 }
 
@@ -138,6 +147,9 @@ const escapeToken = (/** @type {string} */ token) =>
  */
 export function adminEngineKey(documentKey) {
   const parts = String(documentKey).split(":");
+  if (parts[0] === "adma") {
+    return `${parts[0]}-${parts[1].length}-${parts[1]}-${parts[2].length}-${parts[2]}`;
+  }
   return `${parts[0]}-${parts[1].length}-${parts[1]}-${parts[2].length}-${parts[2]}-${parts[3]}`;
 }
 
@@ -153,7 +165,8 @@ export function readerEngineKey(documentKey) {
 }
 
 export function createSearchProjectionValidator() {
-  const { admin, reader, adminFaq, readerFaq } = compileDocuments();
+  const { admin, reader, adminFaq, readerFaq, adminApi, readerApi } =
+    compileDocuments();
   const manifest = loadManifest();
   // Admin covers every declared editorial state; the set is read from the
   // manifest so a state that leaves the contract fails this check.
@@ -172,14 +185,23 @@ export function createSearchProjectionValidator() {
       input !== null &&
       !Array.isArray(input) &&
       /** @type {any} */ (input).kind === "faq";
+    const apiDocument =
+      typeof input === "object" &&
+      input !== null &&
+      !Array.isArray(input) &&
+      /** @type {any} */ (input).kind === "api_contract";
     const schema =
       projection === "admin"
-        ? faqDocument
-          ? adminFaq
-          : admin
-        : faqDocument
-          ? readerFaq
-          : reader;
+        ? apiDocument
+          ? adminApi
+          : faqDocument
+            ? adminFaq
+            : admin
+        : apiDocument
+          ? readerApi
+          : faqDocument
+            ? readerFaq
+            : reader;
     count[projection]++;
     // The declared projection is an exact discriminator. A document bound to one
     // index is a contract violation at the other index; one deterministic
@@ -222,29 +244,64 @@ export function createSearchProjectionValidator() {
       if (doc.kind === "faq") {
         if (parts[2] !== doc.faqId)
           issue("/documentKey/faqId", "key faqId differs from the body");
+      } else if (doc.kind === "api_contract") {
+        if (parts[2] !== doc.apiDefinitionId)
+          issue(
+            "/documentKey/apiDefinitionId",
+            "key apiDefinitionId differs from the body",
+          );
       } else if (parts[2] !== doc.documentId)
         issue(
           "/documentKey/documentId",
           "key documentId differs from the body",
         );
-      if (parts[3] !== doc.locale)
-        issue("/documentKey/locale", "key locale differs from the body");
-      if (!adminStates.includes(doc.editorialState))
-        issue(
-          "/editorialState",
-          "admin projection must cover every declared editorial state",
-        );
-      // Exactly the pointers the database constraints require at this state.
-      if (doc.editorialState === "in_review" && doc.reviewRevision === null)
-        issue(
-          "/reviewRevision",
-          "in_review requires an exact review target revision",
-        );
-      if (doc.editorialState === "approved" && doc.approvedRevision === null)
-        issue(
-          "/approvedRevision",
-          "approved requires an exact approved revision",
-        );
+      if (doc.kind === "api_contract") {
+        // API definitions are locale-neutral: the key has no locale segment,
+        // and revision-scoped fields must be all-or-nothing. The derived
+        // contract itself must never appear in the document.
+        if (doc.definitionRevision === null) {
+          for (const field of [
+            "apiVersion",
+            "openapiVersion",
+            "validationState",
+          ])
+            if (doc[field] !== null)
+              issue(
+                "/" + field,
+                "a definition without a revision cannot carry revision-scoped fields",
+              );
+        } else {
+          for (const field of [
+            "apiVersion",
+            "openapiVersion",
+            "validationState",
+          ])
+            if (doc[field] === null)
+              issue(
+                "/" + field,
+                "a definition with a revision requires " + field,
+              );
+        }
+      } else {
+        if (parts[3] !== doc.locale)
+          issue("/documentKey/locale", "key locale differs from the body");
+        if (!adminStates.includes(doc.editorialState))
+          issue(
+            "/editorialState",
+            "admin projection must cover every declared editorial state",
+          );
+        // Exactly the pointers the database constraints require at this state.
+        if (doc.editorialState === "in_review" && doc.reviewRevision === null)
+          issue(
+            "/reviewRevision",
+            "in_review requires an exact review target revision",
+          );
+        if (doc.editorialState === "approved" && doc.approvedRevision === null)
+          issue(
+            "/approvedRevision",
+            "approved requires an exact approved revision",
+          );
+      }
       // The engine key is optional (V1 documents predate it), but whenever it
       // is present it must be the canonical bijective encoding of the
       // documentKey — the engine deduplicates on it.
@@ -267,6 +324,12 @@ export function createSearchProjectionValidator() {
       if (doc.kind === "faq") {
         if (parts[3] !== doc.faqId)
           issue("/documentKey/faqId", "key faqId differs from the body");
+      } else if (doc.kind === "api_contract") {
+        if (parts[3] !== doc.apiDefinitionId)
+          issue(
+            "/documentKey/apiDefinitionId",
+            "key apiDefinitionId differs from the body",
+          );
       } else if (parts[3] !== doc.documentId)
         issue(
           "/documentKey/documentId",
@@ -386,6 +449,7 @@ export function validateManifest() {
   // P5-T005 adds the FAQ document type to both existing indexes; it never
   // adds a third index, a second query entry or a shared schema.
   assert.equal(manifest.delivery.faqIndexWriteDeliveredIn, "P5-T005");
+  assert.equal(manifest.delivery.apiIndexWriteDeliveredIn, "P6-T007");
   assert.deepEqual(manifest.delivery.deferredTo, {
     admin: [],
     reader: [],
@@ -396,17 +460,37 @@ export function validateManifest() {
       "string",
       "every projection must declare its FAQ document schema",
     );
+    assert.equal(
+      typeof projection.index.apiSchema,
+      "string",
+      "every projection must declare its API document schema (P6-T007)",
+    );
     assert.notEqual(
       projection.index.faqSchema,
       projection.index.documentSchema,
       "FAQ and Document shapes stay separate closed schemas",
     );
+    assert.notEqual(
+      projection.index.apiSchema,
+      projection.index.documentSchema,
+      "API and Document shapes stay separate closed schemas",
+    );
+    assert.notEqual(
+      projection.index.apiSchema,
+      projection.index.faqSchema,
+      "API and FAQ shapes stay separate closed schemas",
+    );
     assert(
       existsSync(join(schemaRoot, projection.index.faqSchema)),
       "missing FAQ schema " + projection.index.faqSchema,
     );
+    assert(
+      existsSync(join(schemaRoot, projection.index.apiSchema)),
+      "missing API schema " + projection.index.apiSchema,
+    );
   }
   assert.notEqual(admin.index.faqSchema, reader.index.faqSchema);
+  assert.notEqual(admin.index.apiSchema, reader.index.apiSchema);
   assert.notEqual(
     admin.index.uid,
     reader.index.uid,
@@ -443,6 +527,11 @@ export function validateManifest() {
     "admf-6-airplm-7-faq-sso-en",
     "FAQ engine key derivation drifted",
   );
+  assert.equal(
+    adminEngineKey("adma:airplm:airplm-users"),
+    "adma-6-airplm-12-airplm-users",
+    "API engine key derivation drifted",
+  );
   // The reader primary key is the bijective encoding of the five-segment key.
   assert.equal(reader.index.primaryKey, "indexId");
   assert.equal(reader.index.logicalKey, "documentKey");
@@ -468,6 +557,11 @@ export function validateManifest() {
     "rdrf-18-airplm-help-center-16-airplm-v1-normal-7-faq-sso-en",
     "FAQ reader engine key derivation drifted",
   );
+  assert.equal(
+    readerEngineKey("rdra:airplm-help-center:airplm-v1-normal:airplm-users:en"),
+    "rdra-18-airplm-help-center-16-airplm-v1-normal-12-airplm-users-en",
+    "API reader engine key derivation drifted",
+  );
   // The contract text once said 'active'; the actual sites.serving_state
   // vocabulary is 'serving'/'deactivated', and the gate must use the real one.
   for (const gate of [
@@ -483,6 +577,16 @@ export function validateManifest() {
     manifest.isolation.keyNamespaces.reader,
     "key namespaces must be separate",
   );
+  assert.deepEqual(manifest.isolation.keyNamespaces.admin, [
+    "adm",
+    "admf",
+    "adma",
+  ]);
+  assert.deepEqual(manifest.isolation.keyNamespaces.reader, [
+    "rdr",
+    "rdrf",
+    "rdra",
+  ]);
   for (const projection of projections) {
     assert.equal(projection.queryEntry.browserDirect, false);
     assert.equal(projection.queryEntry.entryPoint, "core-server");
@@ -621,6 +725,34 @@ export function validateManifest() {
     "irrelevant",
     "category names are not indexed",
   );
+  // P6-T007 API truth: admin reads editable definitions and immutable
+  // revisions; the reader reads only frozen Publication API payloads.
+  for (const table of ["api_definitions", "api_definition_revisions"])
+    assert(
+      admin.rebuild.tables.includes(table),
+      "admin API rebuild must read " + table,
+    );
+  assert(
+    reader.rebuild.tables.includes("publication_api_payloads"),
+    "reader API rebuild must read the frozen payload table",
+  );
+  for (const table of ["api_definitions", "api_definition_revisions"])
+    assert(
+      reader.rebuild.neverReads.includes(table),
+      "reader API rebuild must never read " + table,
+    );
+  for (const kind of ["api_definition", "api_definition_revision"])
+    assert.equal(
+      adminKinds.get(kind)?.role,
+      "trigger",
+      "admin API trigger expected: " + kind,
+    );
+  for (const kind of ["api_definition", "api_definition_revision"])
+    assert.equal(
+      readerKinds.get(kind)?.role,
+      "irrelevant",
+      "reader API content must only arrive through activation: " + kind,
+    );
   for (const kind of [
     "faq",
     "faq_variant",

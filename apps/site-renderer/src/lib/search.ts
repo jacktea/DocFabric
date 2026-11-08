@@ -10,8 +10,9 @@ export const READER_SEARCH_PAGE_SIZE = 10;
 /** Contract bounds of the searchSite limit parameter. */
 export const READER_SEARCH_MAX_LIMIT = 100;
 
-/** Delivered reader projection kinds; API definitions stay a later phase. */
-export const READER_SEARCH_KINDS = ["document", "faq"] as const;
+/** Delivered reader projection kinds. P6-T007 adds API definitions pinned to
+ * the exact Active Publication, alongside documents and FAQs. */
+export const READER_SEARCH_KINDS = ["document", "faq", "api_contract"] as const;
 export type ReaderSearchKind = (typeof READER_SEARCH_KINDS)[number];
 
 export const FAQ_CATEGORY_KEY_PATTERN = /^cat-[0-9a-f]{12}$/;
@@ -129,8 +130,9 @@ export function localeFilterRows(
     }));
 }
 
-/** The content-type filter rows. Documents and FAQs are real projection types
- * since P5-T005; API definitions remain an honest later-phase entry. */
+/** The content-type filter rows. Documents, FAQs and API definitions are all
+ * real projection types since P6-T007; every count is the engine facet of the
+ * exact current-Publication family. */
 export function kindFilterRows(facets: SearchFacets): Array<{
   kind: string;
   label: string;
@@ -150,13 +152,22 @@ export function kindFilterRows(facets: SearchFacets): Array<{
       count: facets.kinds["faq"] ?? 0,
       enabled: true,
     },
-    { kind: "api_contract", label: "API 契约", count: null, enabled: false },
+    {
+      kind: "api_contract",
+      label: "API 契约",
+      count: facets.kinds["api_contract"] ?? 0,
+      enabled: true,
+    },
   ];
 }
 
 /** Total deliverable hits in the current facet family ("全部类型"). */
 export function totalKindCount(facets: SearchFacets): number {
-  return (facets.kinds["document"] ?? 0) + (facets.kinds["faq"] ?? 0);
+  return (
+    (facets.kinds["document"] ?? 0) +
+    (facets.kinds["faq"] ?? 0) +
+    (facets.kinds["api_contract"] ?? 0)
+  );
 }
 
 export interface FaqCategoryRow {

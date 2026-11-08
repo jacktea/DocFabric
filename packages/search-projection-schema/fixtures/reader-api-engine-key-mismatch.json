@@ -1,0 +1,19 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "reader",
+  "documentKey": "rdra:airplm-help-center:airplm-v1-normal:airplm-users:zh-CN",
+  "indexId": "rdra-18-airplm-help-center-16-airplm-v1-normal-11-airplm-users-zh-CN",
+  "kind": "api_contract",
+  "siteId": "airplm-help-center",
+  "publicationId": "airplm-v1-normal",
+  "apiDefinitionId": "airplm-users",
+  "revision": 2,
+  "locale": "zh-CN",
+  "actualLocale": "zh-CN",
+  "localeFallback": false,
+  "title": "用户 API",
+  "bodyText": "在 Airplm 目录中创建和管理用户。",
+  "route": "/airplm/zh-CN/api/airplm-users",
+  "audience": "Public"
+}

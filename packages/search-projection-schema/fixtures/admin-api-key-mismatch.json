@@ -1,0 +1,18 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "admin",
+  "documentKey": "adma:airplm:airplm-users",
+  "kind": "api_contract",
+  "projectId": "airplm",
+  "apiDefinitionId": "airplm-orders",
+  "definitionRevision": 2,
+  "apiVersion": "1.0.0",
+  "openapiVersion": "3.1.0",
+  "lifecycle": "active",
+  "validationState": "valid",
+  "title": "Users API",
+  "bodyText": "Create and manage users in the Airplm directory.",
+  "applicableProductVersionIds": ["airplm-v1"],
+  "updatedAt": "2026-11-07T05:12:45.123456Z"
+}

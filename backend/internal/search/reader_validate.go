@@ -51,6 +51,11 @@ func validateReaderIssues(input any) []Issue {
 	if kind, ok := object["kind"].(string); ok && kind == "faq" {
 		return validateReaderFaqIssues(object)
 	}
+	// P6-T007: reader API documents are their own closed type, always pinned to
+	// one exact Publication and one definition revision.
+	if kind, ok := object["kind"].(string); ok && kind == "api_contract" {
+		return validateReaderAPIIssues(object)
+	}
 	var issues []Issue
 	add := func(path, message string) {
 		issues = append(issues, Issue{Path: path, Code: "schema", Message: message})

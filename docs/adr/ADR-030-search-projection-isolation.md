@@ -130,3 +130,49 @@ P5-T005 把 FAQ 作为**第二种文档类型**接入既有两套投影，没有
    `queryEntry.httpContract` 不变（`searchProject`/`searchSite`），`deferredTo` 保持空；
    共享矩阵 17→29 条（15 admin / 14 reader）。这些合同事实不证明运行已正确，运行证据
    见 P5-T005 的真实集成与真实栈脚本。
+
+## Addendum 2026-11-08 — API 定义进入两套既有投影（P6-T007）
+
+P6-T007 把 API 定义作为**第三种文档类型**接入既有两套投影，仍然没有第二套索引或
+第二套查询入口；隔离语义（独立索引/形状/键命名空间/入口、候选永不检索、权限只在
+查询期解析、拒绝零计数）不变。自此被校验器、双端矩阵与真实栈联合验收断言的事实如下：
+
+1. **同索引、独立键族、独立封闭 Schema**。管理索引新增 `kind:"api_contract"` 文档
+   （`admin-api-document.schema.json`），键 `adma:<projectId>:<apiDefinitionId>`
+   （三段、locale-neutral），引擎键
+   `adma-<len(projectId)>-<projectId>-<len(apiDefinitionId)>-<apiDefinitionId>`；读者索引
+   新增 `reader-api-document.schema.json`，键
+   `rdra:<siteId>:<publicationId>:<apiDefinitionId>:<locale>`，引擎键 `rdra-…`。
+   Document/FAQ 键逐字节不变；`kind` 仍是同索引形状判别器，`projection` 仍是跨索引
+   判别器。管理 API 文档不产生 locale 副本，因为 ADR-035 的 API 定义是 Project-owned、
+   locale-neutral 且没有编校状态机；读者 API 文档按 payload locale 生成，Locale 结果
+   来自冻结 payload。
+2. **真源与触发**。管理侧真源是 `api_definitions` 加每定义最新一行
+   `api_definition_revisions`；`api_definition`（create/update/archive）与
+   `api_definition_revision`（revision-import）在管理侧是 trigger，归档定义仍进入管理
+   索引（管理端覆盖全部编校状态，但没有 `editorialState`）。读者侧真源是当前 serving
+   manifest `apis[]` 与不可变 `publication_api_payloads`；两类 API kind 在读者侧仍为
+   irrelevant，族重建只由 activation/rollback/deactivation 驱动。管理/读者 `neverReads`
+   继续互斥：管理侧不读 `publication_api_payloads`，读者侧不读
+   `api_definitions`/`api_definition_revisions`。
+3. **派生契约永不索引**。ADR-037 的 `ApiDefinitionContract`（Operation/Schema/示例）
+   只是可重建的只读派生对象，不写入任何索引。管理文档的可检索文本只有定义 `name` 与
+   `description`；读者文档只有冻结 payload 的 `title` 与 `description`。因此不存在
+   Operation/Schema 全文检索，也不存在“索引里的旧契约继续授权/继续渲染”的路径。
+   投影前逐项校验 payload 的 path/sha256/byte size 与 identity
+   （`projectId`/`apiDefinitionId`/`definitionRevision`/`apiVersion`/`locale`/`title`），
+   任一不符则拒绝整批写入而不是静默降级。
+4. **查询只 additive 扩展**。`searchProject` 的 `kind=api_contract` 由零变为真实结果；
+   API 命中携带 `apiDefinitionId`/`definitionRevision`/`apiVersion`/`openapiVersion`/
+   `lifecycle`/`validationState`，不携带 `spaceId`/`locale`/`editorialState`/`audience`/
+   `ownerUserId`。API 是 Project 内容：任何当前 Project 成员可见，不叠加 Space grant；
+   `kind=api_contract` 与 `spaceId`/`categoryId`/`locale`/`editorialState` 组合为 422。
+   `searchSite` 的 `kind` 增加 `api_contract`，命中带 `apiDefinitionId` 并把 `revision`
+   解释为精确 `definitionRevision`；`kind=api_contract` + `category` 按既有公开族语义
+   返回 400 MALFORMED_REQUEST，未知/未激活/受限 Site 仍为同形 404，引擎故障 503。
+5. **投递状态与矩阵**。`manifest.json` 记录
+   `apiSchema`（admin/reader）与 `apiIndexWriteDeliveredIn:"P6-T007"`；共享矩阵
+   29→42 条（22 admin / 20 reader），含跨 projection 拒收、键/引擎键不一致、以及
+   admin API 文档夹带 `locale`/`editorialState` 的失败用例。事件分类总量 40 个 kind
+   保持全量封闭。运行证据见 `docs/issues/evidence/P6-T007.md` 与
+   `scripts/api-search-core.mjs`。

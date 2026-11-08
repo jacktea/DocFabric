@@ -129,19 +129,43 @@ test("FixtureSearchService: filters by text, kind, editorial state and calculate
   assert.equal(docsOnly.total, 1);
   assert.equal(docsOnly.items[0].kind, "document");
 
-  // 3. Editorial state filter
+  // 3. Editorial state filter: API definitions are locale-neutral and have a
+  // lifecycle, not an editorial state, so they never match this filter.
   const approvedOnly = await service.search("airplm", {
     editorialState: "approved",
   });
-  assert.equal(approvedOnly.total, 3);
-  assert.ok(approvedOnly.items.every((h) => h.editorialState === "approved"));
+  assert.equal(approvedOnly.total, 2);
+  assert.ok(
+    approvedOnly.items.every((h) =>
+      h.kind === "faq" || h.kind === "snippet"
+        ? h.editorialState === "approved"
+        : true,
+    ),
+  );
 
-  // 4. Keyword search
+  // 4. API hits project the latest DefinitionRevision only; they carry no
+  // Space, locale, audience or editorial state.
+  const apiOnly = await service.search("airplm", { kind: "api_contract" });
+  assert.equal(apiOnly.total, 1);
+  const apiHit = apiOnly.items[0];
+  assert.equal(apiHit.kind, "api_contract");
+  assert.equal(apiHit.apiDefinitionId, "api-sso-cb");
+  assert.equal(apiHit.definitionRevision, 2);
+  assert.equal(apiHit.apiVersion, "1.4.0");
+  assert.equal(apiHit.openapiVersion, "3.1.0");
+  assert.equal(apiHit.lifecycle, "active");
+  assert.equal(apiHit.validationState, "valid");
+  assert.equal(apiHit.spaceId, undefined);
+  assert.equal(apiHit.locale, undefined);
+  assert.equal(apiHit.editorialState, undefined);
+  assert.equal(apiHit.audience, undefined);
+
+  // 5. Keyword search
   const queryMatch = await service.search("airplm", { q: "证书" });
   assert.equal(queryMatch.total, 1);
   assert.equal(queryMatch.items[0].kind, "snippet");
 
-  // 5. No match
+  // 6. No match
   const noMatch = await service.search("airplm", {
     q: "nonexistent-query-xyz",
   });

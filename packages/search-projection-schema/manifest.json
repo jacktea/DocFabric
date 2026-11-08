@@ -1,7 +1,7 @@
 {
   "schema": "search-projection",
   "version": 1,
-  "description": "Formal isolation contract for the two DocFabric search projections. Data only; normative rules live in scripts/search-projection-contract.mjs and docs/adr/ADR-030-search-projection-isolation.md. P4-T002 delivered the admin index write and consumer, P4-T003 the admin query handler, P4-T004 the reader index write, consumer and rebuild, and P4-T005 the reader query handler (searchSite). P5-T002 added faq_category and faq_category_assignment as explicitly irrelevant; P5-T005 adds a second document type (kind=faq) to each existing projection, with separate admf:/rdrf: key families, admin WorkingCopy truth and reader manifest/payload truth.",
+  "description": "Formal isolation contract for the two DocFabric search projections. Data only; normative rules live in scripts/search-projection-contract.mjs and docs/adr/ADR-030-search-projection-isolation.md. P4-T002 delivered the admin index write and consumer, P4-T003 the admin query handler, P4-T004 the reader index write, consumer and rebuild, and P4-T005 the reader query handler (searchSite). P5-T002 added faq_category and faq_category_assignment as explicitly irrelevant; P5-T005 adds a second document type (kind=faq) to each existing projection, with separate admf:/rdrf: key families, admin WorkingCopy truth and reader manifest/payload truth. P6-T007 adds a third type (kind=api_contract): locale-neutral adma: admin documents from api_definitions plus the latest revision summary, and rdra: reader documents from the exact serving Publication manifest apis[] and digest-verified api-payloads. The derived ApiDefinitionContract is never indexed on either side (ADR-037).",
   "delivery": {
     "indexWrite": {
       "admin": true,
@@ -17,6 +17,7 @@
     "readerIndexWriteDeliveredIn": "P4-T004",
     "readerQueryHandlerDeliveredIn": "P4-T005",
     "faqIndexWriteDeliveredIn": "P5-T005",
+    "apiIndexWriteDeliveredIn": "P6-T007",
     "deferredTo": {
       "admin": [],
       "reader": []
@@ -28,8 +29,8 @@
     "sharedQueryEntry": false,
     "crossIndexWrites": "forbidden",
     "keyNamespaces": {
-      "admin": "adm",
-      "reader": "rdr"
+      "admin": ["adm", "admf", "adma"],
+      "reader": ["rdr", "rdrf", "rdra"]
     }
   },
   "browserAccess": {
@@ -58,9 +59,10 @@
         "uid": "docfabric_admin_v1",
         "primaryKey": "indexId",
         "logicalKey": "documentKey",
-        "engineKeyDerivation": "indexId = adm-<len(projectId)>-<projectId>-<len(documentId)>-<documentId>-<locale>. Bijective encoding added in P4-T002: a Meilisearch primary-key value may only contain [A-Za-z0-9_-], so the colon-namespace documentKey is stored unchanged as the logical identity and indexId is the engine primary key. The validator enforces the canonical derivation whenever indexId is present.",
+        "engineKeyDerivation": "indexId = adm-<len(projectId)>-<projectId>-<len(documentId)>-<documentId>-<locale>. Bijective encoding added in P4-T002: a Meilisearch primary-key value may only contain [A-Za-z0-9_-], so the colon-namespace documentKey is stored unchanged as the logical identity and indexId is the engine primary key. The validator enforces the canonical derivation whenever indexId is present. P6-T007 adds the locale-neutral adma-<len(projectId)>-<projectId>-<len(apiDefinitionId)>-<apiDefinitionId> engine key for kind=api_contract.",
         "documentSchema": "admin-document.schema.json",
-        "faqSchema": "admin-faq-document.schema.json"
+        "faqSchema": "admin-faq-document.schema.json",
+        "apiSchema": "admin-api-document.schema.json"
       },
       "queryEntry": {
         "entryPoint": "core-server",
@@ -68,6 +70,7 @@
         "httpContract": "searchProject",
         "deferredTo": []
       },
+      "documentTypes": ["document", "faq", "api_contract"],
       "editorialStates": ["draft", "in_review", "approved", "archived"],
       "sourceOfTruth": {
         "kind": "core-accessible-content",
@@ -86,7 +89,9 @@
           "faqs",
           "faq_variants",
           "faq_working_copies",
-          "faq_category_assignments"
+          "faq_category_assignments",
+          "api_definitions",
+          "api_definition_revisions"
         ]
       },
       "permissionReindex": false,
@@ -306,13 +311,19 @@
         },
         {
           "kind": "api_definition",
-          "role": "irrelevant",
-          "reason": "P6-T001 API 定义身份与不可变修订不进入既有管理/读者搜索投影；API 目录与检索属于 P6-T007。"
+          "role": "trigger",
+          "operations": [
+            "api-definition-create",
+            "api-definition-update",
+            "api-definition-archive"
+          ],
+          "reason": "P6-T007 管理端索引 API 定义的名称、描述、生命周期与适用产品版本；创建、元数据更新与归档都改变当前编校真相。"
         },
         {
           "kind": "api_definition_revision",
-          "role": "irrelevant",
-          "reason": "P6-T002 导入产生的不可变修订不进入既有管理/读者搜索投影；API 目录与检索属于 P6-T007。"
+          "role": "trigger",
+          "operations": ["api-definition-revision-import"],
+          "reason": "P6-T007 每次成功导入推进 definitionRevision/apiVersion/openapiVersion/validationState；预检失败不写修订、不产生该事件，因此不会推进管理端条目。"
         }
       ],
       "accessContext": {
@@ -323,7 +334,13 @@
           "space_role_grants",
           "document_role_grants"
         ],
-        "filterFields": ["projectId", "spaceId", "documentId", "faqId"],
+        "filterFields": [
+          "projectId",
+          "spaceId",
+          "documentId",
+          "faqId",
+          "apiDefinitionId"
+        ],
         "covers": [
           "title",
           "snippet",
@@ -352,14 +369,17 @@
           "faqs",
           "faq_variants",
           "faq_working_copies",
-          "faq_category_assignments"
+          "faq_category_assignments",
+          "api_definitions",
+          "api_definition_revisions"
         ],
         "requiresQueryTimePermission": true,
         "neverReads": [
           "publications",
           "publication_builds",
           "site_activation_heads",
-          "publication_faq_payloads"
+          "publication_faq_payloads",
+          "publication_api_payloads"
         ]
       }
     },
@@ -369,9 +389,10 @@
         "uid": "docfabric_reader_v1",
         "primaryKey": "indexId",
         "logicalKey": "documentKey",
-        "engineKeyDerivation": "indexId = rdr-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<len(documentId)>-<documentId>-<locale> for documents and rdrf-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<len(faqId)>-<faqId>-<locale> for FAQs. Bijective encoding added in P4-T004 (documents) and P5-T005 (FAQs) for the same reason as the admin side: a Meilisearch primary-key value may only contain [A-Za-z0-9_-], so the colon-namespace documentKey is stored unchanged as the logical identity and indexId is the engine primary key. The validator enforces the canonical derivation whenever indexId is present.",
+        "engineKeyDerivation": "indexId = rdr-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<len(documentId)>-<documentId>-<locale> for documents, rdrf-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<len(faqId)>-<faqId>-<locale> for FAQs, and rdra-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<len(apiDefinitionId)>-<apiDefinitionId>-<locale> for API definitions (P6-T007). Bijective encoding added in P4-T004 (documents), P5-T005 (FAQs) and P6-T007 (APIs) for the same reason as the admin side: a Meilisearch primary-key value may only contain [A-Za-z0-9_-], so the colon-namespace documentKey is stored unchanged as the logical identity and indexId is the engine primary key. The validator enforces the canonical derivation whenever indexId is present.",
         "documentSchema": "reader-document.schema.json",
-        "faqSchema": "reader-faq-document.schema.json"
+        "faqSchema": "reader-faq-document.schema.json",
+        "apiSchema": "reader-api-document.schema.json"
       },
       "queryEntry": {
         "entryPoint": "core-server",
@@ -389,7 +410,8 @@
           "publications",
           "publication_builds",
           "publication_build_artifacts",
-          "publication_faq_payloads"
+          "publication_faq_payloads",
+          "publication_api_payloads"
         ],
         "activationGate": "site_activation_heads.build_id 属于 sites.current_publication_id 的精确快照，且 sites.serving_state='serving'",
         "neverReads": [
@@ -403,7 +425,9 @@
           "faq_variants",
           "faq_working_copies",
           "faq_revisions",
-          "faq_category_assignments"
+          "faq_category_assignments",
+          "api_definitions",
+          "api_definition_revisions"
         ]
       },
       "permissionReindex": false,
@@ -631,7 +655,8 @@
           "publications",
           "publication_builds",
           "publication_build_artifacts",
-          "publication_faq_payloads"
+          "publication_faq_payloads",
+          "publication_api_payloads"
         ],
         "requiresQueryTimePermission": false,
         "neverReads": [
@@ -642,7 +667,9 @@
           "faq_variants",
           "faq_working_copies",
           "faq_revisions",
-          "faq_category_assignments"
+          "faq_category_assignments",
+          "api_definitions",
+          "api_definition_revisions"
         ]
       }
     }

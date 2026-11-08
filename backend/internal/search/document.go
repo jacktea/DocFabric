@@ -52,13 +52,19 @@ func IndexKeyFormat(projectID, documentID, locale string) string {
 // the index primary key is indexId while truth keys are logical.
 func IndexKeyFromLogical(documentKey string) (string, bool) {
 	parts := strings.Split(documentKey, ":")
-	if len(parts) != 4 {
-		return "", false
-	}
 	switch parts[0] {
-	case "adm":
-		return IndexKeyFormat(parts[1], parts[2], parts[3]), true
-	case "admf":
+	case "adma":
+		if len(parts) != 3 {
+			return "", false
+		}
+		return AdminAPIIndexKeyFormat(parts[1], parts[2]), true
+	case "adm", "admf":
+		if len(parts) != 4 {
+			return "", false
+		}
+		if parts[0] == "adm" {
+			return IndexKeyFormat(parts[1], parts[2], parts[3]), true
+		}
 		return AdminFaqIndexKeyFormat(parts[1], parts[2], parts[3]), true
 	}
 	return "", false

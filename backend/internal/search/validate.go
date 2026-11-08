@@ -77,6 +77,11 @@ func validateAdminIssues(input any) []Issue {
 	if kind, ok := object["kind"].(string); ok && kind == "faq" {
 		return validateAdminFaqIssues(object)
 	}
+	// P6-T007: API definitions are their own closed admin document type: no
+	// locale, Space or editorial state machine.
+	if kind, ok := object["kind"].(string); ok && kind == "api_contract" {
+		return validateAdminAPIIssues(object)
+	}
 	var issues []Issue
 	add := func(path, message string) {
 		issues = append(issues, Issue{Path: path, Code: "schema", Message: message})

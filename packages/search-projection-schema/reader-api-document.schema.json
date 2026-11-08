@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/search-projection/v1/reader-api-document.schema.json",
+  "title": "DocFabric Reader API Definition Search Projection Document V1",
+  "description": "The third reader projection document type (P6-T007). One API definition payload Locale of exactly one Site Active Publication: identity, exact DefinitionRevision, API version, Locale result, Audience, title, route and searchable description all come from the frozen manifest apis[] entry and its digest-verified api-payload. The derived ApiDefinitionContract and its operations/schemas are never indexed (ADR-037). It carries no editorial state, WorkingCopy, Project membership or admin revision metadata. Closed object: unknown fields fail.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "projection",
+    "documentKey",
+    "kind",
+    "siteId",
+    "publicationId",
+    "apiDefinitionId",
+    "revision",
+    "locale",
+    "actualLocale",
+    "localeFallback",
+    "title",
+    "bodyText",
+    "route",
+    "audience"
+  ],
+  "properties": {
+    "schema": {
+      "const": "search-projection"
+    },
+    "version": {
+      "const": 1
+    },
+    "projection": {
+      "const": "reader"
+    },
+    "documentKey": {
+      "type": "string",
+      "pattern": "^rdra:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "indexId": {
+      "type": "string",
+      "description": "Optional engine key: the bijective length-prefixed encoding of documentKey (rdra-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<len(apiDefinitionId)>-<apiDefinitionId>-<locale>). The separate rdra family keeps API and Document/FAQ primary keys apart.",
+      "pattern": "^rdra-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "kind": {
+      "const": "api_contract"
+    },
+    "siteId": {
+      "$ref": "#/$defs/id"
+    },
+    "publicationId": {
+      "$ref": "#/$defs/id"
+    },
+    "apiDefinitionId": {
+      "$ref": "#/$defs/id"
+    },
+    "revision": {
+      "$ref": "#/$defs/revision"
+    },
+    "locale": {
+      "$ref": "#/$defs/locale"
+    },
+    "actualLocale": {
+      "$ref": "#/$defs/locale"
+    },
+    "localeFallback": {
+      "type": "boolean"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "bodyText": {
+      "type": "string"
+    },
+    "route": {
+      "$ref": "#/$defs/route"
+    },
+    "audience": {
+      "$ref": "#/$defs/audience"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "route": {
+      "type": "string",
+      "pattern": "^/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*$"
+    },
+    "audience": {
+      "enum": ["Public", "Customer", "Partner", "Internal", "Private"]
+    }
+  }
+}

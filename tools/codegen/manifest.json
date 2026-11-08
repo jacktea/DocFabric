@@ -8,7 +8,7 @@
   },
   "transformation": "KDoc $defs relocation to KDoc_* components; clear standalone $id in derived view; assertions retained; no contract edits",
   "inputs": {
-    "api/openapi.yaml": "bb3798062b72f27df829839a7ae80083492aa15e8c2d02a4a78ee698e1202040",
+    "api/openapi.yaml": "a8db2e0c03e50540f962a28a5971b6d431c23c0844e45d61afe4ccd5e47ebdb9",
     "packages/kdoc-schema/schema.json": "0bae4df5323c02866042bd29b15c63847fddb9e9ad782e56245330ccc5ec03c5",
     "tools/codegen/go-server.yaml": "37bf532154eb5cfa7d5efb541996df9dcbc6e503184f8436b6dfed84d85fa425",
     "tools/codegen/go.mod": "fb4eef4dee831150b83f953002e6f5e687f446b8d8e530f5522e66dbb69a0ac8",

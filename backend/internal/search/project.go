@@ -182,6 +182,10 @@ func ResolveTargets(ctx context.Context, q Queryer, envelope ChangeEnvelope) ([]
 	case "project_version":
 		return documentTargets(`SELECT w.document_id,w.locale FROM document_working_copies w
  WHERE w.applicable_product_version_ids ? $1 ORDER BY w.document_id,w.locale`, envelope.Target.ID)
+	case "api_definition", "api_definition_revision":
+		// P6-T007: API definitions carry no Document/Locale truth; the worker
+		// re-projects the definition through the API branch instead.
+		return []ProjectionTarget{}, nil
 	default:
 		return nil, fmt.Errorf("kind %q has no admin target resolution", envelope.Target.Kind)
 	}
@@ -209,6 +213,15 @@ func ReconcileProject(ctx context.Context, q Queryer, engine *Meili, projectID s
 	if err = engine.AddAdminFaqDocuments(ctx, faqs); err != nil {
 		return nil, nil, err
 	}
+	// P6-T007: API definitions are Project-owned and locale-neutral, under their
+	// own three-segment key family in the same admin index.
+	apis, err := LoadProjectApis(ctx, q, projectID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err = engine.AddAdminAPIDocuments(ctx, apis); err != nil {
+		return nil, nil, err
+	}
 	truthKeys := map[string]bool{}
 	for _, document := range documents {
 		truthKeys[document.DocumentKey] = true
@@ -217,6 +230,10 @@ func ReconcileProject(ctx context.Context, q Queryer, engine *Meili, projectID s
 	for _, faq := range faqs {
 		truthKeys[faq.DocumentKey] = true
 		written = append(written, faq.DocumentKey)
+	}
+	for _, api := range apis {
+		truthKeys[api.DocumentKey] = true
+		written = append(written, api.DocumentKey)
 	}
 	indexed, err := engine.ListAdminProjectKeys(ctx, projectID)
 	if err != nil {

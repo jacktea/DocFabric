@@ -2034,6 +2034,45 @@ func (e ProjectSearchHitKind) Valid() bool {
 	}
 }
 
+// Defines values for ProjectSearchHitLifecycle.
+const (
+	ProjectSearchHitLifecycleActive   ProjectSearchHitLifecycle = "active"
+	ProjectSearchHitLifecycleArchived ProjectSearchHitLifecycle = "archived"
+)
+
+// Valid indicates whether the value is a known member of the ProjectSearchHitLifecycle enum.
+func (e ProjectSearchHitLifecycle) Valid() bool {
+	switch e {
+	case ProjectSearchHitLifecycleActive:
+		return true
+	case ProjectSearchHitLifecycleArchived:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectSearchHitValidationState.
+const (
+	ProjectSearchHitValidationStateInvalid ProjectSearchHitValidationState = "invalid"
+	ProjectSearchHitValidationStateValid   ProjectSearchHitValidationState = "valid"
+	ProjectSearchHitValidationStateWarning ProjectSearchHitValidationState = "warning"
+)
+
+// Valid indicates whether the value is a known member of the ProjectSearchHitValidationState enum.
+func (e ProjectSearchHitValidationState) Valid() bool {
+	switch e {
+	case ProjectSearchHitValidationStateInvalid:
+		return true
+	case ProjectSearchHitValidationStateValid:
+		return true
+	case ProjectSearchHitValidationStateWarning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PublicationActivationMode.
 const (
 	Automatic PublicationActivationMode = "automatic"
@@ -2615,13 +2654,16 @@ func (e SitePreviewSummaryStaleReasons) Valid() bool {
 
 // Defines values for SiteSearchHitKind.
 const (
-	SiteSearchHitKindDocument SiteSearchHitKind = "document"
-	SiteSearchHitKindFaq      SiteSearchHitKind = "faq"
+	SiteSearchHitKindApiContract SiteSearchHitKind = "api_contract"
+	SiteSearchHitKindDocument    SiteSearchHitKind = "document"
+	SiteSearchHitKindFaq         SiteSearchHitKind = "faq"
 )
 
 // Valid indicates whether the value is a known member of the SiteSearchHitKind enum.
 func (e SiteSearchHitKind) Valid() bool {
 	switch e {
+	case SiteSearchHitKindApiContract:
+		return true
 	case SiteSearchHitKindDocument:
 		return true
 	case SiteSearchHitKindFaq:
@@ -3143,13 +3185,16 @@ func (e SearchProjectParamsEditorialState) Valid() bool {
 
 // Defines values for SearchSiteParamsKind.
 const (
-	SearchSiteParamsKindDocument SearchSiteParamsKind = "document"
-	SearchSiteParamsKindFaq      SearchSiteParamsKind = "faq"
+	SearchSiteParamsKindApiContract SearchSiteParamsKind = "api_contract"
+	SearchSiteParamsKindDocument    SearchSiteParamsKind = "document"
+	SearchSiteParamsKindFaq         SearchSiteParamsKind = "faq"
 )
 
 // Valid indicates whether the value is a known member of the SearchSiteParamsKind enum.
 func (e SearchSiteParamsKind) Valid() bool {
 	switch e {
+	case SearchSiteParamsKindApiContract:
+		return true
 	case SearchSiteParamsKindDocument:
 		return true
 	case SearchSiteParamsKindFaq:
@@ -5243,42 +5288,54 @@ type ProjectSearchHighlights struct {
 	Title    string `json:"title"`
 }
 
-// ProjectSearchHit defines model for ProjectSearchHit.
+// ProjectSearchHit One admin search hit. Document and FAQ hits carry locale and editorial state; API definition hits are locale-neutral and carry exact definition revision metadata instead. API definitions are Project-owned, so an api_contract hit has no spaceId, documentId, faqId, audience, ownerUserId or editorialState.
 type ProjectSearchHit struct {
-	ApplicableProductVersionIds []Id `json:"applicableProductVersionIds"`
+	ApiDefinitionId             *Id     `json:"apiDefinitionId,omitempty"`
+	ApiVersion                  *string `json:"apiVersion,omitempty"`
+	ApplicableProductVersionIds []Id    `json:"applicableProductVersionIds"`
 
 	// ApprovedRevision Exact revision for this Document/Locale, or null when none
-	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
+	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision,omitempty"`
 
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
-	Audience    Audience `json:"audience"`
-	BodySnippet string   `json:"bodySnippet"`
-	DocumentId  *Id      `json:"documentId,omitempty"`
+	Audience    *Audience `json:"audience,omitempty"`
+	BodySnippet string    `json:"bodySnippet"`
 
-	// DocumentKey Logical projection identity. Documents use adm:<projectId>:<documentId>:<locale>; FAQs use the separate admf:<projectId>:<faqId>:<locale> family so a coincident identifier cannot collide.
-	DocumentKey    string                         `json:"documentKey"`
-	EditorialState ProjectSearchHitEditorialState `json:"editorialState"`
+	// DefinitionRevision Exact revision for this Document/Locale, or null when none
+	DefinitionRevision nullable.Nullable[NullableRevisionNumber] `json:"definitionRevision,omitempty"`
+	DocumentId         *Id                                       `json:"documentId,omitempty"`
+
+	// DocumentKey Logical projection identity. Documents use adm:<projectId>:<documentId>:<locale>; FAQs use admf:<projectId>:<faqId>:<locale>; API definitions use the locale-neutral adma:<projectId>:<apiDefinitionId> family.
+	DocumentKey    string                          `json:"documentKey"`
+	EditorialState *ProjectSearchHitEditorialState `json:"editorialState,omitempty"`
 
 	// FaqCategoryIds FAQ-only: active Project category memberships carried by the admin projection.
 	FaqCategoryIds *[]Id                   `json:"faqCategoryIds,omitempty"`
 	FaqId          *Id                     `json:"faqId,omitempty"`
 	Highlights     ProjectSearchHighlights `json:"highlights"`
 
-	// IndexId Engine primary key; the canonical length-prefixed encoding of documentKey (adm-… for documents, admf-… for FAQs).
+	// IndexId Engine primary key; the canonical length-prefixed encoding of documentKey (adm-… for documents, admf-… for FAQs, adma-… for API definitions).
 	IndexId string               `json:"indexId"`
 	Kind    ProjectSearchHitKind `json:"kind"`
 
+	// Lifecycle API-only: definition lifecycle. Archived definitions remain in the admin index because it covers every editorial state.
+	Lifecycle *ProjectSearchHitLifecycle `json:"lifecycle,omitempty"`
+
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale      Locale                        `json:"locale"`
-	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId"`
-	ProjectId   Id                            `json:"projectId"`
+	Locale         *Locale                       `json:"locale,omitempty"`
+	OpenapiVersion *string                       `json:"openapiVersion,omitempty"`
+	OwnerUserId    nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
+	ProjectId      Id                            `json:"projectId"`
 
 	// ReviewRevision Exact revision for this Document/Locale, or null when none
-	ReviewRevision     nullable.Nullable[NullableRevisionNumber] `json:"reviewRevision"`
-	SpaceId            *Id                                       `json:"spaceId,omitempty"`
-	Title              string                                    `json:"title"`
-	UpdatedAt          time.Time                                 `json:"updatedAt"`
-	WorkingCopyVersion string                                    `json:"workingCopyVersion"`
+	ReviewRevision nullable.Nullable[NullableRevisionNumber] `json:"reviewRevision,omitempty"`
+	SpaceId        *Id                                       `json:"spaceId,omitempty"`
+	Title          string                                    `json:"title"`
+	UpdatedAt      time.Time                                 `json:"updatedAt"`
+
+	// ValidationState API-only: the latest revision's import-time validation result. An invalid revision is never persisted, so this describes the exact indexed revision.
+	ValidationState    *ProjectSearchHitValidationState `json:"validationState,omitempty"`
+	WorkingCopyVersion *string                          `json:"workingCopyVersion,omitempty"`
 }
 
 // ProjectSearchHitEditorialState defines model for ProjectSearchHit.EditorialState.
@@ -5286,6 +5343,12 @@ type ProjectSearchHitEditorialState string
 
 // ProjectSearchHitKind defines model for ProjectSearchHit.Kind.
 type ProjectSearchHitKind string
+
+// ProjectSearchHitLifecycle API-only: definition lifecycle. Archived definitions remain in the admin index because it covers every editorial state.
+type ProjectSearchHitLifecycle string
+
+// ProjectSearchHitValidationState API-only: the latest revision's import-time validation result. An invalid revision is never persisted, so this describes the exact indexed revision.
+type ProjectSearchHitValidationState string
 
 // ProjectSearchResult defines model for ProjectSearchResult.
 type ProjectSearchResult struct {
@@ -5946,7 +6009,7 @@ type SitePreviewSummaryList struct {
 	Items []SitePreviewSummary `json:"items"`
 }
 
-// SiteSearchFacets Facet counts over the exact queried publication family. kinds carries document and faq (api definitions remain Phase 6); locales carries the target locales present in the family; faqCategories carries opaque cat- filter keys derived from the Publication-selected FAQ categories inside the same frozen payloads.
+// SiteSearchFacets Facet counts over the exact queried publication family. kinds carries document, faq and api_contract; locales carries the target locales present in the family; faqCategories carries opaque cat- filter keys derived from the Publication-selected FAQ categories inside the same frozen payloads.
 type SiteSearchFacets struct {
 	FaqCategories *map[string]int `json:"faqCategories,omitempty"`
 	Kinds         map[string]int  `json:"kinds"`
@@ -5959,10 +6022,11 @@ type SiteSearchHighlights struct {
 	Title    string `json:"title"`
 }
 
-// SiteSearchHit One reader search hit of the current active publication. Derived from the closed reader projection document; it carries no siteId/publicationId/engine key and no editorial state. localeFallback=true means the hit is served from a fallback locale and must never be presented as translated. Document hits carry documentId; FAQ hits carry faqId and use the exact manifest route.
+// SiteSearchHit One reader search hit of the current active publication. Derived from the closed reader projection document; it carries no siteId/publicationId/engine key and no editorial state. localeFallback=true means the hit is served from a fallback locale and must never be presented as translated. Document hits carry documentId; FAQ hits carry faqId; API definition hits carry apiDefinitionId, use revision as the exact published DefinitionRevision and use the frozen manifest route.
 type SiteSearchHit struct {
 	// ActualLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	ActualLocale Locale `json:"actualLocale"`
+	ActualLocale    Locale `json:"actualLocale"`
+	ApiDefinitionId *Id    `json:"apiDefinitionId,omitempty"`
 
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience    Audience `json:"audience"`
@@ -5973,7 +6037,7 @@ type SiteSearchHit struct {
 	// Highlights Highlight snippets with <mark> tags; only these two tags are ever engine-inserted and clients must escape everything else before rendering.
 	Highlights SiteSearchHighlights `json:"highlights"`
 
-	// Kind Documents and FAQs are the reader projection types delivered through Phase 5; API definitions remain Phase 6.
+	// Kind The reader projection types of the current active publication: documents, FAQs and API definitions.
 	Kind SiteSearchHitKind `json:"kind"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -5984,12 +6048,12 @@ type SiteSearchHit struct {
 	Title          string          `json:"title"`
 }
 
-// SiteSearchHitKind Documents and FAQs are the reader projection types delivered through Phase 5; API definitions remain Phase 6.
+// SiteSearchHitKind The reader projection types of the current active publication: documents, FAQs and API definitions.
 type SiteSearchHitKind string
 
 // SiteSearchResult Anonymous reader search result page over the exact current publication family of one Site. Denial never reaches this shape: unauthorized or unknown contexts answer the same 404 as the public reader reads, with no counts.
 type SiteSearchResult struct {
-	// Facets Facet counts over the exact queried publication family. kinds carries document and faq (api definitions remain Phase 6); locales carries the target locales present in the family; faqCategories carries opaque cat- filter keys derived from the Publication-selected FAQ categories inside the same frozen payloads.
+	// Facets Facet counts over the exact queried publication family. kinds carries document, faq and api_contract; locales carries the target locales present in the family; faqCategories carries opaque cat- filter keys derived from the Publication-selected FAQ categories inside the same frozen payloads.
 	Facets SiteSearchFacets `json:"facets"`
 	Items  []SiteSearchHit  `json:"items"`
 	Limit  int              `json:"limit"`
@@ -6940,13 +7004,19 @@ type UpdatePermissions409ApplicationProblemPlusJSONResponseBody struct {
 
 // SearchProjectParams defines parameters for SearchProject.
 type SearchProjectParams struct {
-	Q       *string                  `form:"q,omitempty" json:"q,omitempty"`
-	Kind    *SearchProjectParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
-	SpaceId *Id                      `form:"spaceId,omitempty" json:"spaceId,omitempty"`
+	Q    *string                  `form:"q,omitempty" json:"q,omitempty"`
+	Kind *SearchProjectParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
+
+	// SpaceId Document Space filter. Rejected with 422 together with kind=api_contract; API definitions are Project-owned.
+	SpaceId *Id `form:"spaceId,omitempty" json:"spaceId,omitempty"`
 
 	// CategoryId FAQ-only active Project category filter (P5-T005). Rejected with 422 when kind is document, api_contract or snippet; omitting kind restricts the answered results to FAQs.
-	CategoryId       *Id                                `form:"categoryId,omitempty" json:"categoryId,omitempty"`
-	Locale           *Locale                            `form:"locale,omitempty" json:"locale,omitempty"`
+	CategoryId *Id `form:"categoryId,omitempty" json:"categoryId,omitempty"`
+
+	// Locale Exact Locale filter for Document and FAQ hits. Rejected with 422 together with kind=api_contract because API definitions are locale-neutral.
+	Locale *Locale `form:"locale,omitempty" json:"locale,omitempty"`
+
+	// EditorialState Document and FAQ editorial state filter. Rejected with 422 together with kind=api_contract; API definitions have lifecycle, not an editorial state machine.
 	EditorialState   *SearchProjectParamsEditorialState `form:"editorialState,omitempty" json:"editorialState,omitempty"`
 	ProductVersionId *Id                                `form:"productVersionId,omitempty" json:"productVersionId,omitempty"`
 	Offset           *int                               `form:"offset,omitempty" json:"offset,omitempty"`
@@ -7030,10 +7100,10 @@ type SearchSiteParams struct {
 	// Locale Exact target-Locale filter over the reader projection
 	Locale *Locale `form:"locale,omitempty" json:"locale,omitempty"`
 
-	// Kind Projection type filter. document and faq are delivered; api_contract remains a later phase and is rejected as an invalid value.
+	// Kind Projection type filter: documents, FAQs or API definitions of this exact Publication. api_contract with category is invalid.
 	Kind *SearchSiteParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
 
-	// Category FAQ-only opaque category filter key (cat-<12 lowercase hex>). Internal category identities are never accepted or echoed.
+	// Category FAQ-only opaque category filter key (cat-<12 lowercase hex>). Internal category identities are never accepted or echoed; supplying it with kind=api_contract is an invalid combination.
 	Category *string `form:"category,omitempty" json:"category,omitempty"`
 	Offset   *int    `form:"offset,omitempty" json:"offset,omitempty"`
 	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`

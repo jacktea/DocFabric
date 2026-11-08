@@ -264,6 +264,134 @@
           "message": "must NOT have additional properties"
         }
       ]
+    },
+    {
+      "file": "admin-api-definition.json",
+      "projection": "admin",
+      "expect": "valid"
+    },
+    {
+      "file": "admin-api-no-revision.json",
+      "projection": "admin",
+      "expect": "valid"
+    },
+    {
+      "file": "reader-api-published.json",
+      "projection": "reader",
+      "expect": "valid"
+    },
+    {
+      "file": "reader-api-fallback.json",
+      "projection": "reader",
+      "expect": "valid"
+    },
+    {
+      "file": "admin-api-definition.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/projection",
+          "code": "isolation",
+          "message": "document declares projection 'admin' but is validated as 'reader'"
+        }
+      ]
+    },
+    {
+      "file": "reader-api-published.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/projection",
+          "code": "isolation",
+          "message": "document declares projection 'reader' but is validated as 'admin'"
+        }
+      ]
+    },
+    {
+      "file": "admin-api-key-mismatch.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/documentKey/apiDefinitionId",
+          "code": "isolation",
+          "message": "key apiDefinitionId differs from the body"
+        }
+      ]
+    },
+    {
+      "file": "admin-api-engine-key-mismatch.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/indexId",
+          "code": "isolation",
+          "message": "indexId must be the canonical engine key of documentKey"
+        }
+      ]
+    },
+    {
+      "file": "admin-api-with-editorial-state.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/editorialState",
+          "code": "schema",
+          "message": "must NOT have additional properties"
+        }
+      ]
+    },
+    {
+      "file": "admin-api-with-locale.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/locale",
+          "code": "schema",
+          "message": "must NOT have additional properties"
+        }
+      ]
+    },
+    {
+      "file": "reader-api-key-mismatch.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/documentKey/apiDefinitionId",
+          "code": "isolation",
+          "message": "key apiDefinitionId differs from the body"
+        }
+      ]
+    },
+    {
+      "file": "reader-api-engine-key-mismatch.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/indexId",
+          "code": "isolation",
+          "message": "indexId must be the canonical engine key of documentKey"
+        }
+      ]
+    },
+    {
+      "file": "reader-api-with-editorial-state.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/editorialState",
+          "code": "schema",
+          "message": "must NOT have additional properties"
+        }
+      ]
     }
   ]
 }

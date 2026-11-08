@@ -937,7 +937,7 @@ export interface paths {
     };
     /**
      * Search project content in admin workspace (P4-T003)
-     * @description Project-scoped administrative search covering all editorial states with query-time Core permission trimming. kind=faq searches Project FAQs including unsubmitted WorkingCopy text; FAQs are visible to every current Project member and carry no Space or Audience authorization. categoryId narrows FAQs only.
+     * @description Project-scoped administrative search covering all editorial states with query-time Core permission trimming. kind=faq searches Project FAQs including unsubmitted WorkingCopy text; FAQs are visible to every current Project member and carry no Space or Audience authorization. categoryId narrows FAQs only. kind=api_contract searches Project API definitions of every lifecycle and latest revision; they are Project-owned and visible to every current Project member, so spaceId, categoryId, locale and editorialState are rejected with API definitions (P6-T007).
      */
     get: operations["searchProject"];
     put?: never;
@@ -1312,7 +1312,7 @@ export interface paths {
     };
     /**
      * Anonymous reader search of the current active publication (P4-T005)
-     * @description No bearer token. FAQ hits are document-type projection hits of the same exact Publication (P5-T005). The exact serving gate is re-read from the database on every request (sites.serving_state='serving', non-null current_publication_id, an activation head whose succeeded build belongs to that Publication, and a Publication of the same Site) and the search-engine query is pinned to siteId AND that current publicationId, so a stale index family is never authorized and never served (ADR-030: permission and visibility are resolved at query time). Public access mode only; unknown Site, deactivated Site, absent head and restricted mode share the same 404 body as the public reader reads without existence disclosure. A search-engine failure or a half-set gate is an honest 503 SEARCH_UNAVAILABLE. Denial paths carry no titles, snippets, highlights, facets or counts. kind selects documents or FAQs of this exact Publication; an optional opaque category filter narrows FAQs only; faqCategories counts come from the same frozen payloads. localeFallback marks content served from a fallback locale and must never be presented as translated.
+     * @description No bearer token. FAQ hits are document-type projection hits of the same exact Publication (P5-T005). API definition hits are frozen apis[] projection entries of the same exact Publication (P6-T007); their revision is the exact published DefinitionRevision. The exact serving gate is re-read from the database on every request (sites.serving_state='serving', non-null current_publication_id, an activation head whose succeeded build belongs to that Publication, and a Publication of the same Site) and the search-engine query is pinned to siteId AND that current publicationId, so a stale index family is never authorized and never served (ADR-030: permission and visibility are resolved at query time). Public access mode only; unknown Site, deactivated Site, absent head and restricted mode share the same 404 body as the public reader reads without existence disclosure. A search-engine failure or a half-set gate is an honest 503 SEARCH_UNAVAILABLE. Denial paths carry no titles, snippets, highlights, facets or counts. kind selects documents, FAQs or API definitions of this exact Publication; an optional opaque category filter narrows FAQs only and is rejected together with api_contract; faqCategories counts come from the same frozen payloads. localeFallback marks content served from a fallback locale and must never be presented as translated.
      */
     get: operations["searchSite"];
     put?: never;
@@ -3104,10 +3104,11 @@ export interface components {
       title: string;
       bodyText: string;
     };
+    /** @description One admin search hit. Document and FAQ hits carry locale and editorial state; API definition hits are locale-neutral and carry exact definition revision metadata instead. API definitions are Project-owned, so an api_contract hit has no spaceId, documentId, faqId, audience, ownerUserId or editorialState. */
     ProjectSearchHit: {
-      /** @description Logical projection identity. Documents use adm:<projectId>:<documentId>:<locale>; FAQs use the separate admf:<projectId>:<faqId>:<locale> family so a coincident identifier cannot collide. */
+      /** @description Logical projection identity. Documents use adm:<projectId>:<documentId>:<locale>; FAQs use admf:<projectId>:<faqId>:<locale>; API definitions use the locale-neutral adma:<projectId>:<apiDefinitionId> family. */
       documentKey: string;
-      /** @description Engine primary key; the canonical length-prefixed encoding of documentKey (adm-… for documents, admf-… for FAQs). */
+      /** @description Engine primary key; the canonical length-prefixed encoding of documentKey (adm-… for documents, admf-… for FAQs, adma-… for API definitions). */
       indexId: string;
       /** @enum {string} */
       kind: "document" | "faq" | "api_contract" | "snippet";
@@ -3115,23 +3116,37 @@ export interface components {
       spaceId?: components["schemas"]["Id"];
       documentId?: components["schemas"]["Id"];
       faqId?: components["schemas"]["Id"];
+      apiDefinitionId?: components["schemas"]["Id"];
       /** @description FAQ-only: active Project category memberships carried by the admin projection. */
       faqCategoryIds?: components["schemas"]["Id"][];
-      locale: components["schemas"]["Locale"];
+      locale?: components["schemas"]["Locale"];
       /** @enum {string} */
-      editorialState: "draft" | "in_review" | "approved" | "archived";
+      editorialState?: "draft" | "in_review" | "approved" | "archived";
       title: string;
       bodySnippet: string;
       highlights: components["schemas"]["ProjectSearchHighlights"];
-      workingCopyVersion: string;
-      approvedRevision: components["schemas"]["NullableRevisionNumber"];
-      reviewRevision: components["schemas"]["NullableRevisionNumber"];
-      audience: components["schemas"]["Audience"];
+      workingCopyVersion?: string;
+      approvedRevision?: components["schemas"]["NullableRevisionNumber"];
+      reviewRevision?: components["schemas"]["NullableRevisionNumber"];
+      audience?: components["schemas"]["Audience"];
       applicableProductVersionIds: components["schemas"]["Id"][];
-      ownerUserId: components["schemas"]["NullableId"];
+      ownerUserId?: components["schemas"]["NullableId"];
+      definitionRevision?: components["schemas"]["NullableRevisionNumber"];
+      apiVersion?: string;
+      openapiVersion?: string;
+      /**
+       * @description API-only: definition lifecycle. Archived definitions remain in the admin index because it covers every editorial state.
+       * @enum {string}
+       */
+      lifecycle?: "active" | "archived";
+      /**
+       * @description API-only: the latest revision's import-time validation result. An invalid revision is never persisted, so this describes the exact indexed revision.
+       * @enum {string}
+       */
+      validationState?: "valid" | "warning" | "invalid";
       /** Format: date-time */
       updatedAt: string;
-    } & (unknown & unknown);
+    } & (unknown & unknown & unknown & unknown);
     ProjectSearchFacets: {
       kinds: {
         [key: string]: number;
@@ -3158,16 +3173,17 @@ export interface components {
       title: string;
       bodyText: string;
     };
-    /** @description One reader search hit of the current active publication. Derived from the closed reader projection document; it carries no siteId/publicationId/engine key and no editorial state. localeFallback=true means the hit is served from a fallback locale and must never be presented as translated. Document hits carry documentId; FAQ hits carry faqId and use the exact manifest route. */
+    /** @description One reader search hit of the current active publication. Derived from the closed reader projection document; it carries no siteId/publicationId/engine key and no editorial state. localeFallback=true means the hit is served from a fallback locale and must never be presented as translated. Document hits carry documentId; FAQ hits carry faqId; API definition hits carry apiDefinitionId, use revision as the exact published DefinitionRevision and use the frozen manifest route. */
     SiteSearchHit: {
       documentId?: components["schemas"]["Id"];
       faqId?: components["schemas"]["Id"];
+      apiDefinitionId?: components["schemas"]["Id"];
       revision: components["schemas"]["RevisionNumber"];
       /**
-       * @description Documents and FAQs are the reader projection types delivered through Phase 5; API definitions remain Phase 6.
+       * @description The reader projection types of the current active publication: documents, FAQs and API definitions.
        * @enum {string}
        */
-      kind: "document" | "faq";
+      kind: "document" | "faq" | "api_contract";
       locale: components["schemas"]["Locale"];
       actualLocale: components["schemas"]["Locale"];
       localeFallback: boolean;
@@ -3176,8 +3192,8 @@ export interface components {
       highlights: components["schemas"]["SiteSearchHighlights"];
       route: components["schemas"]["NavigationRoute"];
       audience: components["schemas"]["Audience"];
-    } & (unknown & unknown);
-    /** @description Facet counts over the exact queried publication family. kinds carries document and faq (api definitions remain Phase 6); locales carries the target locales present in the family; faqCategories carries opaque cat- filter keys derived from the Publication-selected FAQ categories inside the same frozen payloads. */
+    } & (unknown & unknown & unknown);
+    /** @description Facet counts over the exact queried publication family. kinds carries document, faq and api_contract; locales carries the target locales present in the family; faqCategories carries opaque cat- filter keys derived from the Publication-selected FAQ categories inside the same frozen payloads. */
     SiteSearchFacets: {
       kinds: {
         [key: string]: number;
@@ -6733,10 +6749,13 @@ export interface operations {
       query?: {
         q?: string;
         kind?: "document" | "faq" | "api_contract" | "snippet";
+        /** @description Document Space filter. Rejected with 422 together with kind=api_contract; API definitions are Project-owned. */
         spaceId?: components["schemas"]["Id"];
         /** @description FAQ-only active Project category filter (P5-T005). Rejected with 422 when kind is document, api_contract or snippet; omitting kind restricts the answered results to FAQs. */
         categoryId?: components["schemas"]["Id"];
+        /** @description Exact Locale filter for Document and FAQ hits. Rejected with 422 together with kind=api_contract because API definitions are locale-neutral. */
         locale?: components["schemas"]["Locale"];
+        /** @description Document and FAQ editorial state filter. Rejected with 422 together with kind=api_contract; API definitions have lifecycle, not an editorial state machine. */
         editorialState?: "draft" | "in_review" | "approved" | "archived";
         productVersionId?: components["schemas"]["Id"];
         offset?: number;
@@ -7507,9 +7526,9 @@ export interface operations {
         q: string;
         /** @description Exact target-Locale filter over the reader projection */
         locale?: components["schemas"]["Locale"];
-        /** @description Projection type filter. document and faq are delivered; api_contract remains a later phase and is rejected as an invalid value. */
-        kind?: "document" | "faq";
-        /** @description FAQ-only opaque category filter key (cat-<12 lowercase hex>). Internal category identities are never accepted or echoed. */
+        /** @description Projection type filter: documents, FAQs or API definitions of this exact Publication. api_contract with category is invalid. */
+        kind?: "document" | "faq" | "api_contract";
+        /** @description FAQ-only opaque category filter key (cat-<12 lowercase hex>). Internal category identities are never accepted or echoed; supplying it with kind=api_contract is an invalid combination. */
         category?: string;
         offset?: number;
         limit?: number;

@@ -186,24 +186,24 @@ export class FixtureSearchService implements SearchService {
         },
       },
       {
-        indexId: "adm-6-airplm-10-api-sso-cb-zh",
-        documentKey: `adm:${projectId}:api-sso:zh-CN`,
+        // API definitions are Project-owned and locale-neutral (ADR-035):
+        // no Space, locale, audience or editorial state. The admin index pins
+        // the latest imported DefinitionRevision only.
+        indexId: "adma-6-airplm-10-api-sso-cb",
+        documentKey: `adma:${projectId}:api-sso-cb`,
         kind: "api_contract",
         projectId: projectId,
-        spaceId: "space-api",
-        documentId: "api-sso",
-        locale: "zh-CN",
-        editorialState: "approved",
-        workingCopyVersion: "wc-3",
+        apiDefinitionId: "api-sso-cb",
+        definitionRevision: 2,
+        apiVersion: "1.4.0",
+        openapiVersion: "3.1.0",
+        lifecycle: "active",
+        validationState: "valid",
         title: "SSO 登录凭证回调与验签",
         bodySnippet:
           "...处理外部 IdP 回传的 SAML Assertion 或 OIDC Code，完成 <mark>SSO</mark> 令牌置换与会话初始化...",
-        audience: "Public",
         applicableProductVersionIds: ["v3.0"],
         updatedAt: new Date(Date.now() - 172800000).toISOString(),
-        approvedRevision: 12,
-        reviewRevision: null,
-        ownerUserId: "user-dev",
         highlights: {
           title: "<mark>SSO</mark> 登录凭证回调与验签",
           bodyText: "...完成 <mark>SSO</mark> 令牌置换...",

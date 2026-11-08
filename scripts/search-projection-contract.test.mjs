@@ -331,8 +331,8 @@ test("validation reports exact boundary values and never mutates input", () => {
 
 test("the shared fixture matrix pins every verdict on both projections", () => {
   const report = runMatrix();
-  assert.equal(report.entries, 29);
-  assert.deepEqual([report.admin, report.reader], [15, 14]);
+  assert.equal(report.entries, 42);
+  assert.deepEqual([report.admin, report.reader], [22, 20]);
   assert.equal(report.admin + report.reader, report.entries);
 });
 
@@ -379,13 +379,15 @@ test("the manifest and the fixtures are the only owned contract content", () => 
       assert(owned.has(path) || true, "fixtures are listed separately");
   }
   // Every non-Markdown file under the package is either the manifest, one of the
-  // two schemas, or a registered fixture; anything else is unowned contract content.
+  // four schemas, or a registered fixture; anything else is unowned contract content.
   const known = new Set([
     "manifest.json",
     "admin-document.schema.json",
     "admin-faq-document.schema.json",
+    "admin-api-document.schema.json",
     "reader-document.schema.json",
     "reader-faq-document.schema.json",
+    "reader-api-document.schema.json",
     ...searchProjectionFixtureFiles.map((p) =>
       p.replace("packages/search-projection-schema/", ""),
     ),
@@ -419,10 +421,8 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   assert.deepEqual(first, second);
   assert.equal(first.coreKinds, 40);
   assert.equal(first.coreOperations, 53);
-  // 29 entries since P5-T005: the frozen 17 plus four valid and eight invalid
-  // FAQ document cases
-  // and the two reader engine-key cases.
-  assert.deepEqual(first.matrix, { entries: 29, admin: 15, reader: 14 });
+  // 42 entries since P6-T007: the frozen 29 plus twelve API definition cases.
+  assert.deepEqual(first.matrix, { entries: 42, admin: 22, reader: 20 });
   // The Core event vocabulary is read from the frozen event contract.
   assert.equal(coreEventVocabulary().kinds.length, 40);
   // Every declared rebuild table exists in the frozen migrations.

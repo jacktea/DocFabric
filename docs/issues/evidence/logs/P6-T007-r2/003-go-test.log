@@ -1,0 +1,3 @@
+ok  	github.com/jacktea/DocFabric/backend/internal/search	0.119s
+ok  	github.com/jacktea/DocFabric/backend/internal/worker	0.376s
+ok  	github.com/jacktea/DocFabric/backend/internal/core	0.361s

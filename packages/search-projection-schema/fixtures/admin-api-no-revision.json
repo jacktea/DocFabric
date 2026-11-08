@@ -1,0 +1,18 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "admin",
+  "documentKey": "adma:airplm:airplm-audit",
+  "kind": "api_contract",
+  "projectId": "airplm",
+  "apiDefinitionId": "airplm-audit",
+  "definitionRevision": null,
+  "apiVersion": null,
+  "openapiVersion": null,
+  "lifecycle": "active",
+  "validationState": null,
+  "title": "Audit API",
+  "bodyText": "Audit log export contract awaiting its first imported definition revision.",
+  "applicableProductVersionIds": ["airplm-v1"],
+  "updatedAt": "2026-11-07T05:12:45.123456Z"
+}

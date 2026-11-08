@@ -1,0 +1,6 @@
+
+> @docfabric/site-renderer@0.0.0 lint /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer
+> prettier --plugin=prettier-plugin-astro --check "package.json" "tsconfig.json" "astro.config.mjs" "README.md" "src/**/*.{ts,astro,css}" && tsc --noEmit
+
+Checking formatting...
+All matched files use Prettier code style!

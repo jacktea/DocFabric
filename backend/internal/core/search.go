@@ -60,6 +60,24 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		}
 	}
 
+	// P6-T007: an API definition is Project-owned and locale-neutral. It has
+	// no Space, no FAQ category, no Locale and no editorial state machine, so
+	// those filters are invalid combinations rather than silent zero answers.
+	if r.Params.Kind != nil && string(*r.Params.Kind) == "api_contract" {
+		if r.Params.SpaceId != nil {
+			return invalid("/spaceId"), nil
+		}
+		if r.Params.CategoryId != nil {
+			return invalid("/categoryId"), nil
+		}
+		if r.Params.Locale != nil {
+			return invalid("/locale"), nil
+		}
+		if r.Params.EditorialState != nil {
+			return invalid("/editorialState"), nil
+		}
+	}
+
 	if r.Params.SpaceId != nil && !idPattern.MatchString(*r.Params.SpaceId) {
 		return invalid("/spaceId"), nil
 	}
@@ -214,20 +232,42 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 			}
 			allowedSpaces = []string{targetSingleSpace}
 		} else if len(allowedSpaces) == 0 {
-			// An explicit non-FAQ kind is provably empty (no visible Documents
-			// and no delivered API/Snippet content). The all-types and FAQ
-			// paths are only provably empty when the Project has no FAQ at all;
-			// otherwise the engine must answer, and a nil/unavailable engine is
-			// the honest 503 rather than a silent empty result.
-			if r.Params.Kind != nil && string(*r.Params.Kind) != "faq" {
-				return emptyAuthorizedSearch()
-			}
-			var hasFaq bool
-			if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM faqs WHERE project_id=$1)`, r.ProjectId).Scan(&hasFaq); err != nil {
-				return nil, err
-			}
-			if !hasFaq {
-				return emptyAuthorizedSearch()
+			// An explicit non-FAQ kind is only provably empty when it cannot be
+			// visible through another Project-owned family. API definitions are
+			// visible to every current Project member, so their path must reach
+			// the engine whenever the Project has definitions.
+			if r.Params.Kind != nil {
+				switch string(*r.Params.Kind) {
+				case "document", "snippet":
+					return emptyAuthorizedSearch()
+				case "faq":
+					var hasFaq bool
+					if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM faqs WHERE project_id=$1)`, r.ProjectId).Scan(&hasFaq); err != nil {
+						return nil, err
+					}
+					if !hasFaq {
+						return emptyAuthorizedSearch()
+					}
+				case "api_contract":
+					var hasApi bool
+					if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM api_definitions WHERE project_id=$1)`, r.ProjectId).Scan(&hasApi); err != nil {
+						return nil, err
+					}
+					if !hasApi {
+						return emptyAuthorizedSearch()
+					}
+				}
+			} else {
+				// The all-types path is only provably empty when neither FAQ nor
+				// API identities exist.
+				var hasProjectContent bool
+				if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM faqs WHERE project_id=$1)
+  OR EXISTS(SELECT 1 FROM api_definitions WHERE project_id=$1)`, r.ProjectId).Scan(&hasProjectContent); err != nil {
+					return nil, err
+				}
+				if !hasProjectContent {
+					return emptyAuthorizedSearch()
+				}
 			}
 		}
 	}
@@ -281,6 +321,9 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	if r.Params.CategoryId != nil {
 		faqClause += fmt.Sprintf(" AND faqCategoryIds = %q", string(*r.Params.CategoryId))
 	}
+	// P6-T007: API definitions carry only Project identity and are visible to
+	// every current Project member, so their clause needs no Space trimming.
+	apiClause := "kind = \"api_contract\""
 
 	documentClause := "kind = \"document\""
 	visibleDocuments := userRole == "administrator" || len(allowedSpaces) > 0
@@ -305,13 +348,15 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	switch {
 	case r.Params.Kind != nil && string(*r.Params.Kind) == "faq":
 		scopeClause = faqClause
+	case r.Params.Kind != nil && string(*r.Params.Kind) == "api_contract":
+		scopeClause = apiClause
 	case r.Params.Kind != nil && string(*r.Params.Kind) == "document":
 		if visibleDocuments {
 			scopeClause = documentClause
 		}
 	case r.Params.Kind != nil:
-		// api_contract/snippet are contract-visible kinds with no delivered
-		// content yet; they answer zero without inventing a projection.
+		// snippet is a contract-visible kind with no delivered content yet; it
+		// answers zero without inventing a projection.
 		scopeClause = fmt.Sprintf("kind = %q", string(*r.Params.Kind))
 	case r.Params.SpaceId != nil || r.Params.CategoryId != nil:
 		// A Space or FAQ category filter is a single-type scope.
@@ -321,7 +366,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 			scopeClause = documentClause
 		}
 	default:
-		parts := []string{faqClause}
+		parts := []string{faqClause, apiClause}
 		if visibleDocuments {
 			parts = append(parts, documentClause)
 		}
@@ -405,7 +450,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 			appVersions[i] = coreapi.Id(v)
 		}
 
-		var spaceID, documentID, faqID *coreapi.Id
+		var spaceID, documentID, faqID, apiDefinitionID *coreapi.Id
 		if hit.SpaceID != "" {
 			id := coreapi.Id(hit.SpaceID)
 			spaceID = &id
@@ -413,6 +458,10 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		if hit.DocumentID != "" {
 			id := coreapi.Id(hit.DocumentID)
 			documentID = &id
+		}
+		if hit.APIDefinitionID != "" {
+			id := coreapi.Id(hit.APIDefinitionID)
+			apiDefinitionID = &id
 		}
 		var faqCategoryIDs *[]coreapi.Id
 		if hit.Kind == "faq" {
@@ -426,6 +475,57 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 			}
 			faqCategoryIDs = &ids
 		}
+
+		// P6-T007: API hits are locale-neutral and carry revision metadata
+		// instead of the Document/FAQ editorial fields.
+		var locale *coreapi.Locale
+		var editorialState *coreapi.ProjectSearchHitEditorialState
+		var workingCopyVersion *string
+		var audience *coreapi.Audience
+		var definitionRevision nullable.Nullable[coreapi.NullableRevisionNumber]
+		var apiVersion, openapiVersion *string
+		var lifecycle *coreapi.ProjectSearchHitLifecycle
+		var validationState *coreapi.ProjectSearchHitValidationState
+		if hit.Kind == "api_contract" {
+			// API definitions have no Document/FAQ editorial fields; leave the
+			// nullable editorial values unspecified so they are omitted rather
+			// than emitted as nulls.
+			approvedRev = nullable.Nullable[coreapi.NullableRevisionNumber]{}
+			reviewRev = nullable.Nullable[coreapi.NullableRevisionNumber]{}
+			ownerUser = nullable.Nullable[coreapi.NullableId]{}
+			definitionRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
+			if hit.DefinitionRev != nil {
+				definitionRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(int(*hit.DefinitionRev)))
+			}
+			apiVersion = hit.APIVersion
+			openapiVersion = hit.OpenapiVersion
+			if hit.APILifecycle != "" {
+				value := coreapi.ProjectSearchHitLifecycle(hit.APILifecycle)
+				lifecycle = &value
+			}
+			if hit.APIValidation != nil {
+				value := coreapi.ProjectSearchHitValidationState(*hit.APIValidation)
+				validationState = &value
+			}
+		} else {
+			if hit.Locale != "" {
+				value := coreapi.Locale(hit.Locale)
+				locale = &value
+			}
+			if hit.EditorialState != "" {
+				value := coreapi.ProjectSearchHitEditorialState(hit.EditorialState)
+				editorialState = &value
+			}
+			if hit.WorkingCopyVersion != "" {
+				value := hit.WorkingCopyVersion
+				workingCopyVersion = &value
+			}
+			if hit.Audience != "" {
+				value := coreapi.Audience(hit.Audience)
+				audience = &value
+			}
+		}
+
 		item := coreapi.ProjectSearchHit{
 			IndexId:                     hit.IndexID,
 			DocumentKey:                 hit.DocumentKey,
@@ -435,14 +535,20 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 			DocumentId:                  documentID,
 			FaqId:                       faqID,
 			FaqCategoryIds:              faqCategoryIDs,
-			Locale:                      coreapi.Locale(hit.Locale),
-			EditorialState:              coreapi.ProjectSearchHitEditorialState(hit.EditorialState),
-			WorkingCopyVersion:          hit.WorkingCopyVersion,
+			ApiDefinitionId:             apiDefinitionID,
+			DefinitionRevision:          definitionRevision,
+			ApiVersion:                  apiVersion,
+			OpenapiVersion:              openapiVersion,
+			Lifecycle:                   lifecycle,
+			ValidationState:             validationState,
+			Locale:                      locale,
+			EditorialState:              editorialState,
+			WorkingCopyVersion:          workingCopyVersion,
 			ApprovedRevision:            approvedRev,
 			ReviewRevision:              reviewRev,
 			Title:                       hit.Title,
 			BodySnippet:                 bodySnippet,
-			Audience:                    coreapi.Audience(hit.Audience),
+			Audience:                    audience,
 			ApplicableProductVersionIds: appVersions,
 			OwnerUserId:                 ownerUser,
 			UpdatedAt:                   updatedAt,

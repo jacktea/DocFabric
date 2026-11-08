@@ -345,6 +345,9 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           onNavigateToFaq={(faqId) => {
             window.location.hash = `/project/${currentProject.name.toLowerCase()}/faq?faqId=${faqId}${demo ? "&demo=fixture" : ""}`;
           }}
+          onNavigateToApi={(apiDefinitionId) => {
+            window.location.hash = `/project/${currentProject.name.toLowerCase()}/api?apiDefinitionId=${encodeURIComponent(apiDefinitionId)}${demo ? "&demo=fixture" : ""}`;
+          }}
         />
       </React.Suspense>
     );

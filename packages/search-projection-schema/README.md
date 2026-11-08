@@ -6,9 +6,11 @@
 - [manifest.json](manifest.json)：隔离元数据（索引身份、键命名空间、查询边界、事件分类、权限上下文、重建定位）
 - [admin-document.schema.json](admin-document.schema.json)：管理投影 Document 文档（`projection: "admin"`）
 - [admin-faq-document.schema.json](admin-faq-document.schema.json)：管理投影 FAQ 文档（`kind: "faq"`，P5-T005）
+- [admin-api-document.schema.json](admin-api-document.schema.json)：管理投影 API 定义文档（`kind: "api_contract"`，P6-T007）
 - [reader-document.schema.json](reader-document.schema.json)：读者投影 Document 文档（`projection: "reader"`）
 - [reader-faq-document.schema.json](reader-faq-document.schema.json)：读者投影 FAQ 文档（`kind: "faq"`，P5-T005）
-- [fixtures/cases.json](fixtures/cases.json)：29 条共享用例（15 admin / 14 reader），每条钉住完整诊断
+- [reader-api-document.schema.json](reader-api-document.schema.json)：读者投影 API 定义文档（`kind: "api_contract"`，P6-T007）
+- [fixtures/cases.json](fixtures/cases.json)：42 条共享用例（22 admin / 20 reader），每条钉住完整诊断
 
 契约背后的决策见 [ADR-030](../../docs/adr/ADR-030-search-projection-isolation.md)，
 上游冻结方向见 [ADR-005](../../docs/adr/ADR-005-search-projection.md) 与
@@ -27,6 +29,7 @@
 | 指标口径与实现         | 已交付（ADR-031）           | P4-T006           |
 | 重建/重试/权限变更矩阵 | 已交付                      | P4-T007           |
 | FAQ 进入两套投影       | 已交付（管理 + 读者）       | P5-T005           |
+| API 定义进入两套投影   | 已交付（管理 + 读者）       | P6-T007           |
 
 合同已冻结的运行时边界：`browserAccess.direct: false`（浏览器与静态渲染端只经
 Core 服务端入口，索引凭证 server-only）、读者侧 `queryEntry.httpContract` 自
@@ -36,15 +39,15 @@ P4-T005 起为匿名操作 `searchSite`（`GET /public/sites/{siteId}/search`）
 
 ## 物理隔离
 
-| 维度        | 管理投影                                                                                        | 读者投影                                                                                                |
-| ----------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 索引 uid    | `docfabric_admin_v1`                                                                            | `docfabric_reader_v1`                                                                                   |
-| 文档 Schema | `admin-document.schema.json`（`kind:document`）+ `admin-faq-document.schema.json`（`kind:faq`） | `reader-document.schema.json`（`kind:document`）+ `reader-faq-document.schema.json`（`kind:faq`）       |
-| 键命名空间  | `adm:`（Document）/ `admf:`（FAQ）                                                              | `rdr:`（Document）/ `rdrf:`（FAQ）                                                                      |
-| 键内容      | `adm:<projectId>:<documentId>:<locale>` / `admf:<projectId>:<faqId>:<locale>`                   | `rdr:<siteId>:<publicationId>:<documentId>:<locale>` / `rdrf:<siteId>:<publicationId>:<faqId>:<locale>` |
-| 真源        | Core 可访问业务内容                                                                             | Site 的精确 Active Publication（Manifest V1）                                                           |
-| 重建单元    | Project                                                                                         | Site + Publication                                                                                      |
-| 触发事件    | 内容/结构类 9 种 kind                                                                           | 仅激活/回滚/停用 3 种 kind                                                                              |
+| 维度        | 管理投影                                                                                                                                                 | 读者投影                                                                                                                                                             |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 索引 uid    | `docfabric_admin_v1`                                                                                                                                     | `docfabric_reader_v1`                                                                                                                                                |
+| 文档 Schema | `admin-document.schema.json`（`kind:document`）+ `admin-faq-document.schema.json`（`kind:faq`）+ `admin-api-document.schema.json`（`kind:api_contract`） | `reader-document.schema.json`（`kind:document`）+ `reader-faq-document.schema.json`（`kind:faq`）+ `reader-api-document.schema.json`（`kind:api_contract`）          |
+| 键命名空间  | `adm:`（Document）/ `admf:`（FAQ）/ `adma:`（API）                                                                                                       | `rdr:`（Document）/ `rdrf:`（FAQ）/ `rdra:`（API）                                                                                                                   |
+| 键内容      | `adm:<projectId>:<documentId>:<locale>` / `admf:<projectId>:<faqId>:<locale>` / `adma:<projectId>:<apiDefinitionId>`                                     | `rdr:<siteId>:<publicationId>:<documentId>:<locale>` / `rdrf:<siteId>:<publicationId>:<faqId>:<locale>` / `rdra:<siteId>:<publicationId>:<apiDefinitionId>:<locale>` |
+| 真源        | Core 可访问业务内容                                                                                                                                      | Site 的精确 Active Publication（Manifest V1）                                                                                                                        |
+| 重建单元    | Project                                                                                                                                                  | Site + Publication                                                                                                                                                   |
+| 触发事件    | 内容/结构/API 类 17 种 kind                                                                                                                              | 仅激活/回滚/停用 3 种 kind                                                                                                                                           |
 
 两侧没有共享索引、共享文档形状或共享查询入口（`isolation.shared*` 全为 `false`，
 `crossIndexWrites: "forbidden"`）。`projection` 是精确判别器：把管理文档交给读者
@@ -91,10 +94,10 @@ as 'reader'`，而不是一组互不相关的结构错误。
 
 ## 事件分类（全量封闭）
 
-`manifest.json` 的 `eventClassification` 必须覆盖 Core Events V1 的**全部** 39 个
+`manifest.json` 的 `eventClassification` 必须覆盖 Core Events V1 的**全部** 40 个
 target kind，且每个 kind 恰好一个归属：
 
-- `trigger`：触发该侧重索引（管理 15 种（9 Document/结构 + 6 FAQ 编校），读者 3 种，两侧不相交）；
+- `trigger`：触发该侧重索引（管理 17 种（9 Document/结构 + 6 FAQ 编校 + 2 API 定义），读者 3 种，两侧不相交）；
 - `permission`：只改变查询期有效权限，**不**触发重索引（管理侧 3 种授权事件）；
 - `candidate`：候选态，永不使读者内容可检索（快照/构建/自动激活意向/预览/风险确认）；
 - `irrelevant`：与该投影无关。
@@ -119,6 +122,24 @@ manifest，正文取 sha256 校验后的 payload，分类 id 归一为不透明 
 过滤键。FAQ 编校/分类关联事件在管理侧是 trigger，在读者侧仍为 irrelevant；读者
 族只由 activation/rollback/deactivation 重建。
 
+## API 定义文档类型（P6-T007 additive）
+
+API 定义是**同一索引内的第三种文档类型**，以 `kind: "api_contract"` 判别。
+管理文档覆盖 `api_definitions` 加最新 `api_definition_revisions`（`lifecycle`
+`active|archived`，无 `editorialState`），键 `adma:<projectId>:<apiDefinitionId>`
+（三段、locale-neutral，不产生 locale 副本），引擎键
+`adma-<len(projectId)>-<projectId>-<len(apiDefinitionId)>-<apiDefinitionId>`。
+读者文档只来自当前 serving manifest `apis[]` 与 sha256 校验后的
+`publication_api_payloads`，键
+`rdra:<siteId>:<publicationId>:<apiDefinitionId>:<locale>`；`revision` 是精确
+`definitionRevision`，`locale`/`actualLocale`/`localeFallback` 来自 payload。
+
+ADR-037 的派生 `ApiDefinitionContract`（Operation/Schema/示例）**永不索引**：
+管理正文只有定义 `name`/`description`，读者正文只有冻结 payload `title`/`description`。
+投影前校验 payload path/sha256/大小与 identity（project/definition/revision/apiVersion/
+locale/title），不符即整批拒绝。`api_definition` 与 `api_definition_revision` 在管理侧
+是 trigger，在读者侧仍 irrelevant；读者族仍只由 activation/rollback/deactivation 重建。
+
 ## 重建可定位性
 
 `rebuild.tables` 必须全部是冻结迁移中真实存在的表；表名漂移立即失败。两侧
@@ -137,7 +158,7 @@ manifest，正文取 sha256 校验后的 payload，分类 id 归一为不透明 
 一致、Locale 回退自洽，以及三项合同级不变量（跨投影拒收、事件分类全量互斥、重建表真实存在）。
 校验不改输入，返回 verdict 与按 JSON Pointer 排序的 path/code/message。
 
-根 `pnpm validate-contracts` 真实执行该检查器；`pnpm test` 覆盖 17 条契约单测与共享用例矩阵，
+根 `pnpm validate-contracts` 真实执行该检查器；`pnpm test` 覆盖契约单测与 42 条共享用例矩阵，
 包括未注册 fixture 必须失败、边界值（revision 0 / `9007199254740992` / 非整数）、空标题与
 空正文的差异、以及输入不可变。fixture 清单由 `searchProjectionFixtureFiles` 导出并被根 toolchain 的未认领内容检查使用：目录中多出一个未登记到 `cases.json` 的文件会直接失败，不存在目录豁免。
 

@@ -41,7 +41,7 @@ const AdminIndexUID = "docfabric_admin_v1"
 // permission scoping, locale/editorialState/kind/applicableProductVersionIds
 // for filters) and rebuild needs projectId to enumerate a project's index documents.
 var AdminFilterableAttributes = []string{
-	"projectId", "spaceId", "documentId", "faqId", "locale", "editorialState", "kind",
+	"projectId", "spaceId", "documentId", "faqId", "apiDefinitionId", "locale", "editorialState", "kind",
 	"applicableProductVersionIds", "faqCategoryIds",
 }
 
@@ -62,8 +62,8 @@ var AdminClassification = []KindRule{
 	{Kind: "faq_editorial_decision", Role: RoleTrigger, Operations: []string{"faq-editorial-action"}},
 	{Kind: "faq_category", Role: RoleIrrelevant},
 	{Kind: "faq_category_assignment", Role: RoleTrigger, Operations: []string{"faq-category-assign", "faq-category-archive"}},
-	{Kind: "api_definition", Role: RoleIrrelevant},
-	{Kind: "api_definition_revision", Role: RoleIrrelevant},
+	{Kind: "api_definition", Role: RoleTrigger, Operations: []string{"api-definition-create", "api-definition-update", "api-definition-archive"}},
+	{Kind: "api_definition_revision", Role: RoleTrigger, Operations: []string{"api-definition-revision-import"}},
 
 	{Kind: "document", Role: RoleTrigger, Operations: []string{"document-create", "document-update"}},
 	{Kind: "document_variant", Role: RoleTrigger, Operations: []string{"create", "update"}},

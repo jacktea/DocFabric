@@ -98,7 +98,29 @@ func AdminSearchProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, logg
 		var missing []string
 		var faqs []search.AdminFaqDocument
 		var missingFaqs []string
-		if search.IsFaqEventKind(envelope.Target.Kind) {
+		var apis []search.AdminAPIDocument
+		var missingApis []string
+
+		if search.IsApiEventKind(envelope.Target.Kind) {
+			// P6-T007: API definitions are locale-neutral and share neither the
+			// Document nor the FAQ key family, but they live in the same isolated
+			// admin index.
+			apiTargets := search.ResolveApiTargets(envelope)
+			apis, missingApis, err = search.LoadTargetApis(ctx, tx, apiTargets)
+			if err != nil {
+				return err
+			}
+			if len(apis) > 0 {
+				if err = engine.AddAdminAPIDocuments(ctx, apis); err != nil {
+					return err
+				}
+			}
+			for _, apiDefinitionID := range missingApis {
+				if err = engine.DeleteAdminAPIFamily(ctx, apiDefinitionID); err != nil {
+					return err
+				}
+			}
+		} else if search.IsFaqEventKind(envelope.Target.Kind) {
 			faqTargets, err := search.ResolveFaqTargets(ctx, tx, envelope)
 			if err != nil {
 				return err
@@ -149,8 +171,8 @@ func AdminSearchProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, logg
 		}
 		logger.Info("admin projection updated",
 			"id", event.ID, "kind", envelope.Target.Kind, "operation", envelope.Operation,
-			"project_id", envelope.ProjectID, "documents", len(documents)+len(faqs),
-			"removed", len(missing)+len(missingFaqs))
+			"project_id", envelope.ProjectID, "documents", len(documents)+len(faqs)+len(apis),
+			"removed", len(missing)+len(missingFaqs)+len(missingApis))
 		return nil
 	}
 }

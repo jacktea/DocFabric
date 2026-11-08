@@ -61,7 +61,7 @@ test("search URL state round-trips and stays shareable", () => {
   // category id can never become a reader filter.
   assert.deepEqual(
     parseSearchUrl(
-      "?q=%20%20&locale=not a locale&kind=api_contract&category=fcat-internal&offset=-3",
+      "?q=%20%20&locale=not a locale&kind=snippet&category=fcat-internal&offset=-3",
     ),
     {
       query: "",
@@ -112,9 +112,9 @@ test("locale filter rows come from the exact family facets", () => {
   );
 });
 
-test("kind rows expose documents and FAQs, keeping API as an honest gap", () => {
+test("kind rows expose documents, FAQs and API definitions as real types", () => {
   const rows = kindFilterRows({
-    kinds: { document: 6, faq: 3 },
+    kinds: { document: 6, faq: 3, api_contract: 2 },
     locales: {},
   });
   assert.deepEqual(
@@ -122,17 +122,34 @@ test("kind rows expose documents and FAQs, keeping API as an honest gap", () => 
     [
       ["document", true, 6],
       ["faq", true, 3],
-      ["api_contract", false, null],
+      ["api_contract", true, 2],
     ],
   );
   assert.equal(
-    totalKindCount({ kinds: { document: 6, faq: 3 }, locales: {} }),
-    9,
+    totalKindCount({
+      kinds: { document: 6, faq: 3, api_contract: 2 },
+      locales: {},
+    }),
+    11,
   );
   assert.equal(
     totalKindCount({ kinds: { document: 0, faq: 0 }, locales: {} }),
     0,
   );
+});
+
+test("api_contract is a shareable reader kind filter", () => {
+  assert.equal(
+    buildSearchUrl("SSO", "zh-CN", 0, "api_contract"),
+    "/search?q=SSO&locale=zh-CN&kind=api_contract",
+  );
+  assert.deepEqual(parseSearchUrl("?q=SSO&kind=api_contract"), {
+    query: "SSO",
+    locale: null,
+    kind: "api_contract",
+    category: null,
+    offset: 0,
+  });
 });
 
 test("FAQ category rows use only opaque keys and the frozen payload names", () => {

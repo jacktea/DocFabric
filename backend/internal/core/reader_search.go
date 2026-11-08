@@ -175,7 +175,7 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 				bodySnippet = hit.Formatted.BodyText
 			}
 		}
-		var documentID, faqID *coreapi.Id
+		var documentID, faqID, apiDefinitionID *coreapi.Id
 		if hit.DocumentID != "" {
 			id := coreapi.Id(hit.DocumentID)
 			documentID = &id
@@ -184,16 +184,21 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 			id := coreapi.Id(hit.FaqID)
 			faqID = &id
 		}
+		if hit.APIDefinitionID != "" {
+			id := coreapi.Id(hit.APIDefinitionID)
+			apiDefinitionID = &id
+		}
 		items = append(items, coreapi.SiteSearchHit{
-			DocumentId:     documentID,
-			FaqId:          faqID,
-			Revision:       coreapi.RevisionNumber(hit.Revision),
-			Kind:           coreapi.SiteSearchHitKind(hit.Kind),
-			Locale:         coreapi.Locale(hit.Locale),
-			ActualLocale:   coreapi.Locale(hit.ActualLocale),
-			LocaleFallback: hit.LocaleFallback,
-			Title:          hit.Title,
-			BodySnippet:    bodySnippet,
+			DocumentId:      documentID,
+			FaqId:           faqID,
+			ApiDefinitionId: apiDefinitionID,
+			Revision:        coreapi.RevisionNumber(hit.Revision),
+			Kind:            coreapi.SiteSearchHitKind(hit.Kind),
+			Locale:          coreapi.Locale(hit.Locale),
+			ActualLocale:    coreapi.Locale(hit.ActualLocale),
+			LocaleFallback:  hit.LocaleFallback,
+			Title:           hit.Title,
+			BodySnippet:     bodySnippet,
 			Highlights: coreapi.SiteSearchHighlights{
 				Title:    highTitle,
 				BodyText: highBody,
@@ -203,7 +208,7 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 		})
 	}
 
-	kindsMap := map[string]int{"document": 0, "faq": 0}
+	kindsMap := map[string]int{"document": 0, "faq": 0, "api_contract": 0}
 	if m, ok := result.FacetDistribution["kind"]; ok {
 		for k, v := range m {
 			kindsMap[k] = v

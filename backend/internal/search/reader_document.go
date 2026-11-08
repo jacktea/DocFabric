@@ -61,6 +61,8 @@ func ReaderIndexKeyFromLogical(documentKey string) (string, bool) {
 		return ReaderIndexKeyFormat(parts[1], parts[2], parts[3], parts[4]), true
 	case "rdrf":
 		return ReaderFaqIndexKeyFormat(parts[1], parts[2], parts[3], parts[4]), true
+	case "rdra":
+		return ReaderAPIIndexKeyFormat(parts[1], parts[2], parts[3], parts[4]), true
 	}
 	return "", false
 }
@@ -78,6 +80,7 @@ type PublicationManifest struct {
 	} `json:"site"`
 	Documents []ManifestDocument `json:"documents"`
 	Faqs      []ManifestFaq      `json:"faqs"`
+	Apis      []ManifestApi      `json:"apis"`
 }
 
 // ManifestDocument is one exact resolved (document, target locale) entry.

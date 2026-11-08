@@ -302,6 +302,46 @@ func (m *Meili) DeleteAdminFaqFamily(ctx context.Context, faqID string) error {
 	return m.awaitTask(ctx, task)
 }
 
+// AddAdminAPIDocuments validates, writes and awaits one admin API batch. The
+// API shape is its own closed schema; Document- or FAQ-shaped fields can never
+// reach the shared admin index.
+func (m *Meili) AddAdminAPIDocuments(ctx context.Context, apis []AdminAPIDocument) error {
+	if len(apis) == 0 {
+		return nil
+	}
+	for _, api := range apis {
+		encoded, err := json.Marshal(api)
+		if err != nil {
+			return fmt.Errorf("admin API projection %s: encode: %w", api.DocumentKey, err)
+		}
+		var decoded any
+		if err := json.Unmarshal(encoded, &decoded); err != nil {
+			return fmt.Errorf("admin API projection %s: decode: %w", api.DocumentKey, err)
+		}
+		verdict, issues := ValidateAdmin(decoded)
+		if verdict != VerdictValid {
+			return fmt.Errorf("admin API projection %s: %s", api.DocumentKey, describeIssues(issues))
+		}
+	}
+	var task meiliTask
+	if err := m.request(ctx, "add documents", http.MethodPost, "/indexes/"+AdminIndexUID+"/documents", nil, apis, &task); err != nil {
+		return err
+	}
+	return m.awaitTask(ctx, task)
+}
+
+// DeleteAdminAPIFamily removes every index document of one apiDefinitionId.
+// The contract has no definition deletion operation; this defensive path keeps
+// a stale API key family from surviving if a truth row disappears.
+func (m *Meili) DeleteAdminAPIFamily(ctx context.Context, apiDefinitionID string) error {
+	var task meiliTask
+	body := map[string]any{"filter": fmt.Sprintf("apiDefinitionId = %q", apiDefinitionID)}
+	if err := m.request(ctx, "delete API family", http.MethodPost, "/indexes/"+AdminIndexUID+"/documents/delete", nil, body, &task); err != nil {
+		return err
+	}
+	return m.awaitTask(ctx, task)
+}
+
 // AdminIndexDocument is one raw index document as read back for rebuild
 // reconciliation (field set asserted against the closed schema by callers).
 type AdminIndexDocument struct {
@@ -388,14 +428,41 @@ func (m *Meili) AddReaderFaqDocuments(ctx context.Context, faqs []ReaderFaqDocum
 	return m.awaitTask(ctx, task)
 }
 
-// AddReaderFamily writes the whole current Publication family — documents and
-// FAQs — in one Meilisearch task. The engine applies one documents task
-// atomically, so a failed activation switch can never expose a half family.
-func (m *Meili) AddReaderFamily(ctx context.Context, documents []ReaderDocument, faqs []ReaderFaqDocument) error {
-	if len(documents) == 0 && len(faqs) == 0 {
+// AddReaderAPIDocuments validates, writes and awaits one reader API batch.
+func (m *Meili) AddReaderAPIDocuments(ctx context.Context, apis []ReaderAPIDocument) error {
+	if len(apis) == 0 {
 		return nil
 	}
-	batch := make([]any, 0, len(documents)+len(faqs))
+	for _, api := range apis {
+		encoded, err := json.Marshal(api)
+		if err != nil {
+			return fmt.Errorf("reader API projection %s: encode: %w", api.DocumentKey, err)
+		}
+		var decoded any
+		if err := json.Unmarshal(encoded, &decoded); err != nil {
+			return fmt.Errorf("reader API projection %s: decode: %w", api.DocumentKey, err)
+		}
+		verdict, issues := ValidateReader(decoded)
+		if verdict != VerdictValid {
+			return fmt.Errorf("reader API projection %s: %s", api.DocumentKey, describeIssues(issues))
+		}
+	}
+	var task meiliTask
+	if err := m.request(ctx, "add documents", http.MethodPost, "/indexes/"+ReaderIndexUID+"/documents", nil, apis, &task); err != nil {
+		return err
+	}
+	return m.awaitTask(ctx, task)
+}
+
+// AddReaderFamily writes the whole current Publication family — documents,
+// FAQs and API definitions — in one Meilisearch task. The engine applies one
+// documents task atomically, so a failed activation switch can never expose a
+// half family.
+func (m *Meili) AddReaderFamily(ctx context.Context, documents []ReaderDocument, faqs []ReaderFaqDocument, apis []ReaderAPIDocument) error {
+	if len(documents) == 0 && len(faqs) == 0 && len(apis) == 0 {
+		return nil
+	}
+	batch := make([]any, 0, len(documents)+len(faqs)+len(apis))
 	for _, document := range documents {
 		encoded, err := json.Marshal(document)
 		if err != nil {
@@ -425,6 +492,21 @@ func (m *Meili) AddReaderFamily(ctx context.Context, documents []ReaderDocument,
 			return fmt.Errorf("reader FAQ projection %s: %s", faq.DocumentKey, describeIssues(issues))
 		}
 		batch = append(batch, faq)
+	}
+	for _, api := range apis {
+		encoded, err := json.Marshal(api)
+		if err != nil {
+			return fmt.Errorf("reader API projection %s: encode: %w", api.DocumentKey, err)
+		}
+		var decoded any
+		if err := json.Unmarshal(encoded, &decoded); err != nil {
+			return fmt.Errorf("reader API projection %s: decode: %w", api.DocumentKey, err)
+		}
+		verdict, issues := ValidateReader(decoded)
+		if verdict != VerdictValid {
+			return fmt.Errorf("reader API projection %s: %s", api.DocumentKey, describeIssues(issues))
+		}
+		batch = append(batch, api)
 	}
 	var task meiliTask
 	if err := m.request(ctx, "add documents", http.MethodPost, "/indexes/"+ReaderIndexUID+"/documents", nil, batch, &task); err != nil {
@@ -526,8 +608,14 @@ type AdminDocumentFormatted struct {
 // zero for Document hits and Document-only fields are zero for FAQ hits.
 type AdminSearchHit struct {
 	AdminDocument
-	FaqID          string   `json:"faqId,omitempty"`
-	FaqCategoryIDs []string `json:"faqCategoryIds,omitempty"`
+	FaqID           string   `json:"faqId,omitempty"`
+	FaqCategoryIDs  []string `json:"faqCategoryIds,omitempty"`
+	APIDefinitionID string   `json:"apiDefinitionId,omitempty"`
+	DefinitionRev   *int64   `json:"definitionRevision,omitempty"`
+	APIVersion      *string  `json:"apiVersion,omitempty"`
+	OpenapiVersion  *string  `json:"openapiVersion,omitempty"`
+	APILifecycle    string   `json:"lifecycle,omitempty"`
+	APIValidation   *string  `json:"validationState,omitempty"`
 }
 
 // AdminSearchResultHit is one hit with optional formatted highlight snippets.
@@ -595,7 +683,8 @@ type ReaderDocumentFormatted struct {
 // are zero for Document hits and Document-only fields are zero for FAQ hits.
 type ReaderSearchHit struct {
 	ReaderDocument
-	FaqID string `json:"faqId,omitempty"`
+	FaqID           string `json:"faqId,omitempty"`
+	APIDefinitionID string `json:"apiDefinitionId,omitempty"`
 }
 
 // ReaderSearchResultHit is one reader hit with optional formatted highlight snippets.

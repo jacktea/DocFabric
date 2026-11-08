@@ -138,13 +138,19 @@ func ApplyServingPublication(ctx context.Context, q Queryer, engine *Meili, site
 	if err != nil {
 		return 0, err
 	}
-	if err := engine.AddReaderFamily(ctx, documents, faqs); err != nil {
+	// P6-T007: API entries of the same serving Publication join the atomic
+	// family write; their payloads are digest-verified frozen resources.
+	apis, err := BuildReaderAPIsForServing(ctx, q, siteID, serving.PublicationID, serving.Manifest)
+	if err != nil {
+		return 0, err
+	}
+	if err := engine.AddReaderFamily(ctx, documents, faqs, apis); err != nil {
 		return 0, err
 	}
 	if err := engine.DeleteReaderOtherPublications(ctx, siteID, serving.PublicationID); err != nil {
 		return 0, err
 	}
-	return len(documents) + len(faqs), nil
+	return len(documents) + len(faqs) + len(apis), nil
 }
 
 // ReconcileSite is the rebuild path for one Site. It writes the current
@@ -185,10 +191,14 @@ func ReconcileSite(ctx context.Context, q Queryer, engine *Meili, siteID string)
 	if err != nil {
 		return "", nil, nil, err
 	}
-	if err = engine.AddReaderFamily(ctx, documents, faqs); err != nil {
+	apis, err := BuildReaderAPIsForServing(ctx, q, siteID, serving.PublicationID, serving.Manifest)
+	if err != nil {
 		return "", nil, nil, err
 	}
-	truth := make(map[string]bool, len(documents)+len(faqs))
+	if err = engine.AddReaderFamily(ctx, documents, faqs, apis); err != nil {
+		return "", nil, nil, err
+	}
+	truth := make(map[string]bool, len(documents)+len(faqs)+len(apis))
 	for _, document := range documents {
 		truth[document.DocumentKey] = true
 		written = append(written, document.DocumentKey)
@@ -196,6 +206,10 @@ func ReconcileSite(ctx context.Context, q Queryer, engine *Meili, siteID string)
 	for _, faq := range faqs {
 		truth[faq.DocumentKey] = true
 		written = append(written, faq.DocumentKey)
+	}
+	for _, api := range apis {
+		truth[api.DocumentKey] = true
+		written = append(written, api.DocumentKey)
 	}
 	stale := make([]string, 0)
 	for key := range indexed {

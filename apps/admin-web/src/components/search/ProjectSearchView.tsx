@@ -30,6 +30,7 @@ interface ProjectSearchViewProps {
   initialSearchTerm?: string;
   onNavigateToDocument?: (docId: string, spaceId: string) => void;
   onNavigateToFaq?: (faqId: string) => void;
+  onNavigateToApi?: (apiDefinitionId: string) => void;
 }
 
 export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
@@ -38,6 +39,7 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
   initialSearchTerm = "",
   onNavigateToDocument,
   onNavigateToFaq,
+  onNavigateToApi,
 }) => {
   const { connection } = useCoreConnection();
   const searchService = useMemo<SearchService>(() => {
@@ -451,21 +453,40 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
           <div className="space-y-4">
             {/* Hit Cards */}
             <div className="space-y-3">
-              {result.items.map((hit: ProjectSearchHit) => (
-                <HitCard
-                  key={hit.documentKey}
-                  hit={hit}
-                  onOpen={() => {
-                    if (hit.kind === "faq") {
-                      if (hit.faqId) onNavigateToFaq?.(hit.faqId);
-                      return;
-                    }
-                    if (onNavigateToDocument && hit.documentId && hit.spaceId) {
-                      onNavigateToDocument(hit.documentId, hit.spaceId);
-                    }
-                  }}
-                />
-              ))}
+              {result.items.map((hit: ProjectSearchHit) => {
+                const openable =
+                  hit.kind === "faq"
+                    ? Boolean(hit.faqId)
+                    : hit.kind === "api_contract"
+                      ? Boolean(hit.apiDefinitionId)
+                      : Boolean(hit.documentId && hit.spaceId);
+                return (
+                  <HitCard
+                    key={hit.documentKey}
+                    hit={hit}
+                    openable={openable}
+                    onOpen={() => {
+                      if (hit.kind === "api_contract") {
+                        if (hit.apiDefinitionId) {
+                          onNavigateToApi?.(hit.apiDefinitionId);
+                        }
+                        return;
+                      }
+                      if (hit.kind === "faq") {
+                        if (hit.faqId) onNavigateToFaq?.(hit.faqId);
+                        return;
+                      }
+                      if (
+                        onNavigateToDocument &&
+                        hit.documentId &&
+                        hit.spaceId
+                      ) {
+                        onNavigateToDocument(hit.documentId, hit.spaceId);
+                      }
+                    }}
+                  />
+                );
+              })}
             </div>
 
             {/* Pagination Footer */}
@@ -517,10 +538,11 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
 
 interface HitCardProps {
   hit: ProjectSearchHit;
+  openable: boolean;
   onOpen?: () => void;
 }
 
-const HitCard: React.FC<HitCardProps> = ({ hit, onOpen }) => {
+const HitCard: React.FC<HitCardProps> = ({ hit, openable, onOpen }) => {
   const kindCopy: Record<string, { label: string; icon: string }> = {
     document: { label: "文档", icon: "description" },
     faq: { label: "FAQ", icon: "quiz" },
@@ -528,6 +550,7 @@ const HitCard: React.FC<HitCardProps> = ({ hit, onOpen }) => {
     snippet: { label: "复用内容", icon: "token" },
   };
   const kind = kindCopy[hit.kind] || { label: hit.kind, icon: "article" };
+  const isApi = hit.kind === "api_contract";
 
   const stateCopy: Record<string, { label: string; badge: string }> = {
     draft: {
@@ -547,10 +570,39 @@ const HitCard: React.FC<HitCardProps> = ({ hit, onOpen }) => {
       badge: "bg-slate-100 text-slate-600 border-slate-200",
     },
   };
-  const state = stateCopy[hit.editorialState] || {
-    label: hit.editorialState,
-    badge: "bg-slate-100 text-slate-600 border-slate-200",
+  // API definitions have a lifecycle, not an editorial state: the admin
+  // projection keeps archived definitions because it covers every state.
+  const state = isApi
+    ? hit.lifecycle === "archived"
+      ? {
+          label: "定义已归档",
+          badge: "bg-slate-100 text-slate-600 border-slate-200",
+        }
+      : {
+          label: "定义已启用",
+          badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        }
+    : stateCopy[hit.editorialState ?? ""] || {
+        label: hit.editorialState ?? "",
+        badge: "bg-slate-100 text-slate-600 border-slate-200",
+      };
+  const validationCopy: Record<string, { label: string; badge: string }> = {
+    valid: {
+      label: "校验通过",
+      badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    },
+    warning: {
+      label: "校验告警",
+      badge: "bg-amber-50 text-amber-700 border-amber-200",
+    },
+    invalid: {
+      label: "校验无效",
+      badge: "bg-rose-50 text-rose-700 border-rose-200",
+    },
   };
+  const validation = hit.validationState
+    ? validationCopy[hit.validationState]
+    : undefined;
 
   const highlightedTitle = hit.highlights.title || hit.title;
 
@@ -570,13 +622,23 @@ const HitCard: React.FC<HitCardProps> = ({ hit, onOpen }) => {
           >
             {state.label}
           </span>
+          {validation && (
+            <span
+              data-testid="search-hit-validation"
+              className={`px-2 py-0.5 rounded text-[11px] font-medium border ${validation.badge}`}
+            >
+              {validation.label}
+            </span>
+          )}
           <h2
-            className="text-sm font-semibold text-brand-700 hover:underline cursor-pointer"
-            onClick={onOpen}
+            className={`text-sm font-semibold text-brand-700 ${
+              openable ? "hover:underline cursor-pointer" : ""
+            }`}
+            onClick={openable ? onOpen : undefined}
             dangerouslySetInnerHTML={{ __html: highlightedTitle }}
           />
         </div>
-        {onOpen && (
+        {openable && (
           <button
             type="button"
             onClick={onOpen}
@@ -587,34 +649,85 @@ const HitCard: React.FC<HitCardProps> = ({ hit, onOpen }) => {
         )}
       </div>
 
-      {/* Metadata attributes row */}
+      {/* Metadata attributes row. API definitions are Project-owned and
+          locale-neutral, so they never borrow Space/locale/audience fields. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-        {hit.kind === "faq" ? (
+        {isApi ? (
           <>
             <span>
-              范围:{" "}
-              <strong className="font-normal text-slate-700">项目 FAQ</strong>
+              定义:{" "}
+              <code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-[11px] text-slate-700">
+                {hit.apiDefinitionId}
+              </code>
             </span>
-            <span className="text-slate-300">•</span>
+            {hit.definitionRevision !== null &&
+              hit.definitionRevision !== undefined && (
+                <>
+                  <span className="text-slate-300">•</span>
+                  <span>
+                    修订:{" "}
+                    <span className="font-mono text-slate-700">
+                      #{hit.definitionRevision}
+                    </span>
+                  </span>
+                </>
+              )}
+            {hit.apiVersion && (
+              <>
+                <span className="text-slate-300">•</span>
+                <span>
+                  API 版本:{" "}
+                  <span className="font-mono text-slate-700">
+                    {hit.apiVersion}
+                  </span>
+                </span>
+              </>
+            )}
+            {hit.openapiVersion && (
+              <>
+                <span className="text-slate-300">•</span>
+                <span>
+                  OpenAPI:{" "}
+                  <span className="font-mono text-slate-700">
+                    {hit.openapiVersion}
+                  </span>
+                </span>
+              </>
+            )}
           </>
         ) : (
           <>
+            {hit.kind === "faq" ? (
+              <>
+                <span>
+                  范围:{" "}
+                  <strong className="font-normal text-slate-700">
+                    项目 FAQ
+                  </strong>
+                </span>
+                <span className="text-slate-300">•</span>
+              </>
+            ) : (
+              <>
+                <span>
+                  空间:{" "}
+                  <strong className="font-normal text-slate-700">
+                    {hit.spaceId}
+                  </strong>
+                </span>
+                <span className="text-slate-300">•</span>
+              </>
+            )}
             <span>
-              空间:{" "}
-              <strong className="font-normal text-slate-700">
-                {hit.spaceId}
-              </strong>
+              语言:{" "}
+              <span className="font-mono text-slate-700">{hit.locale}</span>
             </span>
             <span className="text-slate-300">•</span>
+            <span>
+              受众: <span className="text-slate-700">{hit.audience}</span>
+            </span>
           </>
         )}
-        <span>
-          语言: <span className="font-mono text-slate-700">{hit.locale}</span>
-        </span>
-        <span className="text-slate-300">•</span>
-        <span>
-          受众: <span className="text-slate-700">{hit.audience}</span>
-        </span>
         {hit.applicableProductVersionIds &&
           hit.applicableProductVersionIds.length > 0 && (
             <>

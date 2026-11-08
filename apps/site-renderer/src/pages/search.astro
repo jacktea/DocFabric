@@ -457,7 +457,9 @@ const configJson = JSON.stringify(configPayload).replace(/</g, "\\u003c");
               state.query,
               state.locale,
               0,
-              row.enabled ? (row.kind as "document" | "faq") : null,
+              row.enabled
+                ? (row.kind as "document" | "faq" | "api_contract")
+                : null,
               state.category,
             ),
             row.enabled && state.kind === row.kind,
@@ -585,7 +587,12 @@ const configJson = JSON.stringify(configPayload).replace(/</g, "\\u003c");
         item.setAttribute("data-test", "search-hit");
         const badge = document.createElement("span");
         badge.className = "search-hit-kind";
-        badge.textContent = hit.kind === "faq" ? "FAQ" : "文档";
+        badge.textContent =
+          hit.kind === "faq"
+            ? "FAQ"
+            : hit.kind === "api_contract"
+              ? "API 契约"
+              : "文档";
         item.setAttribute("data-kind", hit.kind);
         item.appendChild(badge);
         const title = document.createElement("h3");
@@ -628,7 +635,7 @@ const configJson = JSON.stringify(configPayload).replace(/</g, "\\u003c");
       query: string,
       locale: string | null,
       offset: number,
-      kind: "document" | "faq" | null,
+      kind: "document" | "faq" | "api_contract" | null,
       category: string | null,
     ): Promise<void> {
       if (!config || !form) return;

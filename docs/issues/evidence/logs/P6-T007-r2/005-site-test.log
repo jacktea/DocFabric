@@ -1,0 +1,56 @@
+
+> @docfabric/site-renderer@0.0.0 test /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer
+> node --experimental-strip-types --test src/tests/*.test.ts
+
+✔ fixed payload identity, digest and media type are hard requirements (1.007166ms)
+✔ API catalog route derives only from the reserved .../api convention (0.104583ms)
+✔ locale switching keeps the same Definition identity (0.069ms)
+✔ operation grouping, tag filtering and search use contract counts (0.402291ms)
+✔ security semantics are explained without inventing runtime auth (5.201334ms)
+✔ types, constraints and schema usage stay contract-derived (0.361375ms)
+✔ request and response examples are deterministic placeholders (0.410042ms)
+✔ four language samples derive from the same operation and payload (0.60625ms)
+✔ empty security, missing schemas and unknown types render honest labels (0.371458ms)
+✔ FAQ entries and index route follow the pinned manifest, per target locale (0.797542ms)
+✔ category counts derive from the same payload set and deduplicate FAQs (5.753791ms)
+✔ category filter keys are stable but never expose the internal id (0.098708ms)
+✔ Publication Fixture Loading & Invariants (1.693041ms)
+✔ Asset Verification & AltText Resolution (1.260833ms)
+✔ Snippet, DocumentRef and ApiRef Resolution (0.315042ms)
+✔ remoteReaderConfig requires both variables and validates the site id (0.680375ms)
+✔ syncRemoteReader verifies digests and syncs the publication directory (33.113875ms)
+✔ syncRemoteReader rejects non-public or inconsistent envelopes (4.821792ms)
+✔ syncRemoteReader fails hard on resource digest or API mismatch (3.511167ms)
+✔ syncRemoteReader verifies and syncs pinned API payloads (6.7625ms)
+✔ fixture mode stays offline with baseline theme handling (0.459791ms)
+✔ Static Site Generation (SSG) Output Verification (0.860625ms)
+✔ Reader Layout, Branding & Navigation Invariants (0.145375ms)
+✔ Content Rendering: Headings, Callout, Steps and References (0.103916ms)
+✔ Image AltText Override and Exact Asset Versioning (0.201959ms)
+✔ Developer Portal API Reference renders the fixed contract only (0.36825ms)
+✔ Reader Search Page: honest offline shell in fixture mode (0.144708ms)
+✔ Fallback and Hide Fixture SSG Verification (6401.311958ms)
+✔ highlight rendering escapes everything except the fixed mark pair (0.431ms)
+✔ search URL state round-trips and stays shareable (0.549166ms)
+✔ pagination window and page count never invent results (0.0915ms)
+✔ locale filter rows come from the exact family facets (4.860541ms)
+✔ kind rows expose documents, FAQs and API definitions as real types (0.35925ms)
+✔ api_contract is a shareable reader kind filter (0.106791ms)
+✔ FAQ category rows use only opaque keys and the frozen payload names (1.217ms)
+✔ the gateway URL targets the anonymous Core operation, never the engine (0.199917ms)
+✔ ordered pages follow navigation order and skip unavailable targets (0.620208ms)
+✔ prevNext neighbours respect boundaries (0.091709ms)
+✔ nav sections keep FAQ entries visible but explicitly unavailable (0.14325ms)
+✔ home groups show every group with entries, nested included (0.076417ms)
+✔ toc collects h2-h4 headings with anchors (0.092542ms)
+✔ breadcrumb resolves the outermost containing group (0.07075ms)
+✔ locale alternatives expose variants, fallback and missing translations (0.083875ms)
+✔ theme mapping prefers the full token set and never fabricates (0.15775ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8459.319667

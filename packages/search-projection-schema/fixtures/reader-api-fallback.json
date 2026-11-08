@@ -1,0 +1,18 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "reader",
+  "documentKey": "rdra:airplm-help-center:airplm-v1-normal:airplm-users:de-DE",
+  "kind": "api_contract",
+  "siteId": "airplm-help-center",
+  "publicationId": "airplm-v1-normal",
+  "apiDefinitionId": "airplm-users",
+  "revision": 2,
+  "locale": "de-DE",
+  "actualLocale": "en",
+  "localeFallback": true,
+  "title": "用户 API",
+  "bodyText": "在 Airplm 目录中创建和管理用户；写入范围要求 users:write。",
+  "route": "/airplm/de-DE/api/airplm-users",
+  "audience": "Public"
+}
