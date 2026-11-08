@@ -1,0 +1,7 @@
+npm warn Unknown project config "package-manager-strict-version". This will stop working in the next major version of npm.
+npm warn Unknown project config "manage-package-manager-versions". This will stop working in the next major version of npm.
+
+> toolchain:check
+> node scripts/toolchain.mjs versions
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3

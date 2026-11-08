@@ -136,7 +136,7 @@ test(
           c.operationId === id &&
           c.direction === "response" &&
           c.expect === "valid" &&
-          c.status < 300,
+          c.status < 400,
       );
       assert(request && response, id);
       exchanges.push({
@@ -191,6 +191,9 @@ test(
             "X-Spike-Case": e.id,
             Authorization: "Bearer fixture-only",
           },
+          // Login endpoints answer with a 303 to an external IdP/return URL;
+          // the API client must surface it, never follow it.
+          redirect: "manual",
         },
       );
       assert.equal(

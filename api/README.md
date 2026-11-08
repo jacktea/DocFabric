@@ -1,8 +1,22 @@
+2026-11-08：P7-T003 新增 Organization OIDC/SSO 基础身份（OpenAPI **0.42.0 / 136 操作**；cases **403**、protocol **975**；迁移 35→**36 份 / 95→99 表**；事件契约不变 40 来源 / 54 写操作）。组织管理员配置单一 IdP，client secret 只写且服务端加密存储、任何读接口都不回显；登录使用 Authorization Code + PKCE S256，state/nonce 单次消费，校验 RS256 ID Token 的 iss/aud/exp/nonce，并要求显式账号绑定（无 JIT/SCIM）；浏览器会话 HttpOnly、SameSite=Lax、绝对 TTL 且可登出撤销。未绑定账号、非成员、过期/撤销与开放重定向拒绝的语义见 [ADR-040](../docs/adr/ADR-040-oidc-sso-identity.md)；授权仍完全沿用 P7-T001 的 Organization/Project/Team 角色与继承模型。本项 Done / self_review_passed（自审，非独立审查），未推送、合并或部署。历史交付说明仍描述各自版本。
+
 2026-11-07：P6-T001 新增 Project 级 API Definition 身份与只读 Definition Revision（OpenAPI **0.36.0 / 116 操作 / 75 路径**；cases **362**、protocol **870**；事件 38→**39 来源 / 52 写操作**；forward 迁移 **32 份 / 90 表**）。API 版本是 Revision 的不可变属性而非独立注册表，适用 ProductVersion 显式映射且不读取 Project 默认；Definition 归档单向终态，Revision 历史不可变、跳号拒绝、详情保留原始文档/字节/哈希/统计/验证，列表仅摘要；导入/验证计算、UI 与 Publication 固定分别留 P6-T002/T003/T005；见 [ADR-035](../docs/adr/ADR-035-api-definitions-and-immutable-revisions.md) 与 [协议](PROTOCOL.md#api-definition-identity-and-immutable-definition-revisions-p6-t001)。本项 Done / self_review_passed（自审，非独立审查），未推送、合并或部署。历史交付说明仍描述各自版本。
 
 2026-10-29：P3-T010 新增匿名公开 Reader 读取接口（OpenAPI **0.22.0 / 87 操作 / 56 路径**；迁移与事件契约不变：25 迁移 / 69 表、30 事件来源 / 39 写操作；264→268 cases）。两个 `security: []` 只读操作按精确激活 head 提供已验证 Manifest、完整主题与固定资源；见 [ADR-028](../docs/adr/ADR-028-public-reader-serving.md) 与 [协议](PROTOCOL.md#p3-t010-anonymous-public-reader-serving-0220)。2026-10-29：P3-T009 精确发布历史与复用制品回滚（OpenAPI 0.21.0 / 85 操作 / 54 路径），Done / self_review_passed，见 [ADR-027](../docs/adr/ADR-027-publication-history-rollback.md)。均未推送、合并或部署，P3-EXIT 未放行。
 
 # API Contracts
+
+P7-T003 identity configuration: the server requires
+`DOCFABRIC_OIDC_SECRET_KEY` (32 bytes as 64 hex or base64url/base64) to encrypt
+stored client secrets and PKCE verifiers; `DOCFABRIC_SESSION_TTL` (default 8h),
+`DOCFABRIC_SESSION_COOKIE_SECURE` (default true) and
+`DOCFABRIC_OIDC_HTTP_TIMEOUT` (default 10s) are optional. Ten operations cover
+`/organizations/{organizationId}/identity-provider` (single conditional PUT:
+`If-None-Match: *` creates, `If-Match` updates), account bindings under
+`/accounts/{userId}`, and `/auth/oidc/{organizationId}/authorize`,
+`/auth/oidc/callback`, `/auth/session`, `/auth/logout`. Management operations
+accept bearer or the session cookie; authentication/session operations are
+anonymous at the contract level and carry no bearer override.
 
 P3-T008 current delivery: **OpenAPI 0.20.0 / 52 paths / 82 operations**, **254 cases / 641 exchanges / 41 sequences**. Four additive operations provide exact successful-candidate comparison/confirmed activation, immutable queue-time auto intent and versioned full active theme. Historical paths/schemas/fixture prefixes remain unchanged; the predecessor actually has 49 paths (the handoff reported 47). See [ADR-026](../docs/adr/ADR-026-publication-activation.md), [protocol](PROTOCOL.md) and [evidence](../docs/issues/evidence/P3-T008.md). Historical notes below describe their own versions.
 

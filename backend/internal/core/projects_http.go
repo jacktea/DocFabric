@@ -90,6 +90,18 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		teamSingle := len(segment) == 2 && segment[0] == "teams" && (r.Method == "GET" || r.Method == "PUT")
 		teamMembers := len(segment) == 3 && segment[0] == "teams" && segment[2] == "members" && r.Method == "PUT"
 		projectMembers := len(segment) == 3 && segment[0] == "projects" && segment[2] == "members" && r.Method == "GET"
+		// P7-T003 Organization identity: management routes carry the usual
+		// bearer/cookie transport; login/callback/session/logout are anonymous.
+		identityProvider := len(segment) == 3 && segment[0] == "organizations" && segment[2] == "identity-provider" &&
+			(r.Method == "GET" || r.Method == "PUT" || r.Method == "DELETE")
+		identityProviderAccounts := len(segment) == 4 && segment[0] == "organizations" && segment[2] == "identity-provider" &&
+			segment[3] == "accounts" && r.Method == "GET"
+		identityProviderAccount := len(segment) == 5 && segment[0] == "organizations" && segment[2] == "identity-provider" &&
+			segment[3] == "accounts" && (r.Method == "PUT" || r.Method == "DELETE")
+		authAuthorize := r.Method == "GET" && len(segment) == 4 && segment[0] == "auth" && segment[1] == "oidc" && segment[3] == "authorize"
+		authCallback := r.Method == "GET" && len(segment) == 3 && segment[0] == "auth" && segment[1] == "oidc" && segment[2] == "callback"
+		authSession := r.Method == "GET" && len(segment) == 2 && segment[0] == "auth" && segment[1] == "session"
+		authLogout := r.Method == "POST" && len(segment) == 2 && segment[0] == "auth" && segment[1] == "logout"
 		projectArchive := len(segment) == 3 && segment[0] == "projects" && segment[2] == "archive" && r.Method == "POST"
 		projectSpaces := len(segment) == 3 && segment[0] == "projects" && segment[2] == "spaces" && (r.Method == "GET" || r.Method == "POST")
 		projectVersions := len(segment) == 3 && segment[0] == "projects" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
@@ -121,10 +133,15 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
-			projectSearch ||
+			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
+			authAuthorize || authCallback || authSession || authLogout ||
 			collection && (r.Method == "GET" || r.Method == "POST") ||
 			single && (r.Method == "GET" || r.Method == "PATCH")) {
 			a.pendingHandler(w, r, fallback)
+			return
+		}
+		if authAuthorize || authCallback || authSession || authLogout {
+			a.authHTTP(w, r)
 			return
 		}
 		wire := &projectWire{request: r}
@@ -308,6 +325,28 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			}
 			var response *projectResponse
 			response, err = a.projectOperation(ctx, op, segment[1], nil)
+			if err == nil {
+				err = response.write(w)
+			}
+		case identityProvider || identityProviderAccounts || identityProviderAccount:
+			op := "identity-provider-get"
+			var request any
+			switch {
+			case identityProvider && r.Method == "PUT":
+				op = "identity-provider-put"
+			case identityProvider && r.Method == "DELETE":
+				op = "identity-provider-delete"
+			case identityProviderAccounts:
+				op = "identity-accounts"
+			case identityProviderAccount:
+				op = "identity-account-bind"
+				if r.Method == "DELETE" {
+					op = "identity-account-unbind"
+				}
+				request = segment[4]
+			}
+			var response *projectResponse
+			response, err = a.projectOperation(ctx, op, segment[1], request)
 			if err == nil {
 				err = response.write(w)
 			}
@@ -676,11 +715,67 @@ type projectResponse struct {
 	status int
 	body   any
 	etag   string
+	// location and setCookie support the OIDC redirect and session/logout
+	// responses, which carry no JSON body (P7-T003/ADR-040).
+	location  string
+	setCookie []string
+}
+
+func (p *projectResponse) VisitGetOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitPutOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitDeleteOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitListIdentityProviderAccountsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitBindIdentityProviderAccountResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitUnbindIdentityProviderAccountResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitStartOidcLoginResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitCompleteOidcLoginResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitGetAuthSessionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitLogoutAuthSessionResponse(w http.ResponseWriter) error {
+	return p.write(w)
 }
 
 func (p *projectResponse) write(w http.ResponseWriter) error {
+	if p.location != "" {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Location", p.location)
+		for _, cookie := range p.setCookie {
+			w.Header().Add("Set-Cookie", cookie)
+		}
+		w.WriteHeader(p.status)
+		return nil
+	}
 	if p.status == http.StatusNoContent {
 		w.Header().Set("Cache-Control", "no-store")
+		for _, cookie := range p.setCookie {
+			w.Header().Add("Set-Cookie", cookie)
+		}
 		w.WriteHeader(p.status)
 		return nil
 	}
@@ -850,6 +945,17 @@ func problem(code string) *projectResponse {
 		"EDITORIAL_CONFLICT":           {409, "Editorial context changed", "editorial-conflict"},
 		"STORAGE_UNAVAILABLE":          {503, "Object storage unavailable", "storage-unavailable"},
 		"SEARCH_UNAVAILABLE":           {503, "Search service unavailable", "search-unavailable"},
+		// P7-T003 identity (ADR-040). None of these echo a subject, token,
+		// secret, state or provider response body.
+		"REDIRECT_URI_NOT_ALLOWED":       {400, "Return address not allowed", "redirect-uri-not-allowed"},
+		"OIDC_STATE_INVALID":             {400, "Login state invalid", "oidc-state-invalid"},
+		"ACCOUNT_NOT_LINKED":             {403, "Account not linked", "account-not-linked"},
+		"ORGANIZATION_ACCESS_DENIED":     {403, "Organization access denied", "organization-access-denied"},
+		"OIDC_TOKEN_INVALID":             {403, "Identity assertion rejected", "oidc-token-invalid"},
+		"IDENTITY_PROVIDER_EXISTS":       {409, "Identity provider already configured", "identity-provider-exists"},
+		"IDENTITY_PROVIDER_HAS_ACCOUNTS": {409, "Identity provider has linked accounts", "identity-provider-has-accounts"},
+		"IDENTITY_PROVIDER_DISABLED":     {409, "Identity provider disabled", "identity-provider-disabled"},
+		"SUBJECT_ALREADY_LINKED":         {409, "Subject already linked", "subject-already-linked"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": "t_" + randomToken()}}

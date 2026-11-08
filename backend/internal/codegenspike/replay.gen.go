@@ -3744,3 +3744,249 @@ func (s *Server) ListProjectMembers(ctx context.Context, request coreapi.ListPro
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) GetOrganizationIdentityProvider(ctx context.Context, request coreapi.GetOrganizationIdentityProviderRequestObject) (coreapi.GetOrganizationIdentityProviderResponseObject, error) {
+	e, err := prepare(ctx, "getOrganizationIdentityProvider", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetOrganizationIdentityProvider200JSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetOrganizationIdentityProvider401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetOrganizationIdentityProvider403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetOrganizationIdentityProvider404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) PutOrganizationIdentityProvider(ctx context.Context, request coreapi.PutOrganizationIdentityProviderRequestObject) (coreapi.PutOrganizationIdentityProviderResponseObject, error) {
+	e, err := prepare(ctx, "putOrganizationIdentityProvider", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.PutOrganizationIdentityProvider200JSONResponse
+		return response, populate(&response, e)
+	case 201:
+		var response coreapi.PutOrganizationIdentityProvider201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.PutOrganizationIdentityProvider400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.PutOrganizationIdentityProvider401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.PutOrganizationIdentityProvider403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.PutOrganizationIdentityProvider404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.PutOrganizationIdentityProvider409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.PutOrganizationIdentityProvider412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.PutOrganizationIdentityProvider422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.PutOrganizationIdentityProvider428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) DeleteOrganizationIdentityProvider(ctx context.Context, request coreapi.DeleteOrganizationIdentityProviderRequestObject) (coreapi.DeleteOrganizationIdentityProviderResponseObject, error) {
+	e, err := prepare(ctx, "deleteOrganizationIdentityProvider", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.DeleteOrganizationIdentityProvider204Response
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteOrganizationIdentityProvider401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteOrganizationIdentityProvider403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteOrganizationIdentityProvider404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteOrganizationIdentityProvider409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.DeleteOrganizationIdentityProvider412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteOrganizationIdentityProvider422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.DeleteOrganizationIdentityProvider428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) ListIdentityProviderAccounts(ctx context.Context, request coreapi.ListIdentityProviderAccountsRequestObject) (coreapi.ListIdentityProviderAccountsResponseObject, error) {
+	e, err := prepare(ctx, "listIdentityProviderAccounts", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListIdentityProviderAccounts200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListIdentityProviderAccounts400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListIdentityProviderAccounts401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListIdentityProviderAccounts403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListIdentityProviderAccounts404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListIdentityProviderAccounts422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) BindIdentityProviderAccount(ctx context.Context, request coreapi.BindIdentityProviderAccountRequestObject) (coreapi.BindIdentityProviderAccountResponseObject, error) {
+	e, err := prepare(ctx, "bindIdentityProviderAccount", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.BindIdentityProviderAccount200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.BindIdentityProviderAccount400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.BindIdentityProviderAccount401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.BindIdentityProviderAccount403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.BindIdentityProviderAccount404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.BindIdentityProviderAccount409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.BindIdentityProviderAccount422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) UnbindIdentityProviderAccount(ctx context.Context, request coreapi.UnbindIdentityProviderAccountRequestObject) (coreapi.UnbindIdentityProviderAccountResponseObject, error) {
+	e, err := prepare(ctx, "unbindIdentityProviderAccount", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.UnbindIdentityProviderAccount204Response
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UnbindIdentityProviderAccount401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UnbindIdentityProviderAccount403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UnbindIdentityProviderAccount404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UnbindIdentityProviderAccount422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) StartOidcLogin(ctx context.Context, request coreapi.StartOidcLoginRequestObject) (coreapi.StartOidcLoginResponseObject, error) {
+	e, err := prepare(ctx, "startOidcLogin", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 303:
+		var response coreapi.StartOidcLogin303Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.StartOidcLogin400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.StartOidcLogin404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.StartOidcLogin409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CompleteOidcLogin(ctx context.Context, request coreapi.CompleteOidcLoginRequestObject) (coreapi.CompleteOidcLoginResponseObject, error) {
+	e, err := prepare(ctx, "completeOidcLogin", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 303:
+		var response coreapi.CompleteOidcLogin303Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CompleteOidcLogin400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CompleteOidcLogin403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) GetAuthSession(ctx context.Context, request coreapi.GetAuthSessionRequestObject) (coreapi.GetAuthSessionResponseObject, error) {
+	e, err := prepare(ctx, "getAuthSession", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetAuthSession200JSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetAuthSession401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) LogoutAuthSession(ctx context.Context, request coreapi.LogoutAuthSessionRequestObject) (coreapi.LogoutAuthSessionResponseObject, error) {
+	e, err := prepare(ctx, "logoutAuthSession", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.LogoutAuthSession204Response
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.LogoutAuthSession401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.LogoutAuthSession422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}

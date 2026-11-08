@@ -1,0 +1,7 @@
+npm warn Unknown project config "package-manager-strict-version". This will stop working in the next major version of npm.
+npm warn Unknown project config "manage-package-manager-versions". This will stop working in the next major version of npm.
+
+> codegen:check
+> node scripts/api-codegen.mjs check
+
+Codegen check: 0.42.0, 136 operations, Go interface / TS paths / manifest reproducible

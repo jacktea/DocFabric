@@ -206,7 +206,56 @@ export const routes = {
   updatePermissions: ["/projects/{projectId}/permissions", "put"],
   searchProject: ["/projects/{projectId}/search", "get"],
   searchSite: ["/public/sites/{siteId}/search", "get"],
+  // P7-T003 Organization OIDC identity. Login/session/logout are anonymous by
+  // contract (cookie-only or no credential); management operations accept the
+  // bearer credential or the same session cookie.
+  getOrganizationIdentityProvider: [
+    "/organizations/{organizationId}/identity-provider",
+    "get",
+  ],
+  putOrganizationIdentityProvider: [
+    "/organizations/{organizationId}/identity-provider",
+    "put",
+  ],
+  deleteOrganizationIdentityProvider: [
+    "/organizations/{organizationId}/identity-provider",
+    "delete",
+  ],
+  listIdentityProviderAccounts: [
+    "/organizations/{organizationId}/identity-provider/accounts",
+    "get",
+  ],
+  bindIdentityProviderAccount: [
+    "/organizations/{organizationId}/identity-provider/accounts/{userId}",
+    "put",
+  ],
+  unbindIdentityProviderAccount: [
+    "/organizations/{organizationId}/identity-provider/accounts/{userId}",
+    "delete",
+  ],
+  startOidcLogin: ["/auth/oidc/{organizationId}/authorize", "get"],
+  completeOidcLogin: ["/auth/oidc/callback", "get"],
+  getAuthSession: ["/auth/session", "get"],
+  logoutAuthSession: ["/auth/logout", "post"],
 };
+
+// Anonymous login/session operations and the management operations that may
+// authenticate with the browser session cookie are explicit P7-T003
+// exceptions; every other operation keeps the single bearer requirement.
+const identityAuthOperations = new Set([
+  "startOidcLogin",
+  "completeOidcLogin",
+  "getAuthSession",
+  "logoutAuthSession",
+]);
+const identityCookieOperations = new Set([
+  "getOrganizationIdentityProvider",
+  "putOrganizationIdentityProvider",
+  "deleteOrganizationIdentityProvider",
+  "listIdentityProviderAccounts",
+  "bindIdentityProviderAccount",
+  "unbindIdentityProviderAccount",
+]);
 
 /** @param {any} value @param {(value:any)=>void} visit */
 function walk(value, visit) {
@@ -260,13 +309,21 @@ export async function loadOpenAPI(
       const publicReader =
         op.operationId.startsWith("getPublicSite") ||
         op.operationId === "searchSite";
-      if (publicReader) {
+      const identityAuth = identityAuthOperations.has(op.operationId);
+      if (publicReader || identityAuth) {
         // Anonymity must be contract-visible: exactly an empty security array.
         assert(
-          method === "get" &&
+          (publicReader ? method === "get" : true) &&
             Array.isArray(op.security) &&
             op.security.length === 0,
           `${op.operationId} must declare explicit anonymous security`,
+        );
+      } else if (identityCookieOperations.has(op.operationId)) {
+        // The session cookie is an alternate credential; bearer stays valid.
+        assert(
+          JSON.stringify(op.security) ===
+            JSON.stringify([{ bearerAuth: [] }, { cookieAuth: [] }]),
+          `${op.operationId} must accept bearerAuth or cookieAuth`,
         );
       } else if (op.security !== undefined) {
         assert(false, "No anonymous operation override");
@@ -295,8 +352,10 @@ export async function loadOpenAPI(
         );
       }
       for (const status of [
-        // Public reader reads are anonymous by contract; 401/403 never occur.
-        ...(publicReader ? [] : ["401", "403"]),
+        // Public reader reads and anonymous identity operations declare their
+        // own rejection statuses; the cookie-only session/logout pair still
+        // declares 401, and the callback declares its 403 assertion errors.
+        ...(publicReader || identityAuth ? [] : ["401", "403"]),
         ...(pathName.includes("{") ? ["404"] : []),
         ...(method !== "get" ? ["422"] : []),
         ...((["put", "patch"].includes(method) &&

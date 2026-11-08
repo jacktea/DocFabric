@@ -1593,11 +1593,12 @@
       "phase": 7,
       "epic": "P7-E01",
       "title": "OIDC/SSO 基础身份集成",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
+      "baseline": "OpenAPI 0.41.0 / 126 操作 / 35 迁移 / 95 表 / 40 事件来源 / 54 写操作",
       "depends_on": ["P4-EXIT", "P7-T001"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "DeepSeek-V4.1-Flash",
+      "review": "self_review_passed",
       "path": "phase-7/P7-T003.md"
     },
     {

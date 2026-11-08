@@ -15,6 +15,7 @@ package core
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -46,6 +47,37 @@ type API struct {
 	// search response, and a nil writer (skeleton without a pool) records
 	// nothing.
 	metrics search.MetricWriter
+	// identity holds the OIDC client-secret encryption key and browser-session
+	// policy (P7-T003/ADR-040). The zero value keeps provider configuration
+	// unavailable rather than falling back to plaintext.
+	identity IdentityConfig
+}
+
+// IdentityConfig is the server-only identity integration policy. SecretKey is
+// a 32-byte AES-256-GCM key; it never leaves the process.
+type IdentityConfig struct {
+	SecretKey    []byte
+	SessionTTL   time.Duration
+	CookieSecure bool
+	HTTPTimeout  time.Duration
+}
+
+const (
+	defaultSessionTTL  = 8 * time.Hour
+	defaultOIDCTimeout = 10 * time.Second
+)
+
+// WithIdentity attaches the OIDC identity policy. Missing optional durations
+// fall back to documented defaults; CookieSecure defaults to true.
+func (a *API) WithIdentity(cfg IdentityConfig) *API {
+	if cfg.SessionTTL <= 0 {
+		cfg.SessionTTL = defaultSessionTTL
+	}
+	if cfg.HTTPTimeout <= 0 {
+		cfg.HTTPTimeout = defaultOIDCTimeout
+	}
+	a.identity = cfg
+	return a
 }
 
 // New uses the supplied real pool. With no pool it retains the P0 skeleton

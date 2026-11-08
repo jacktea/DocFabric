@@ -27,6 +27,10 @@ const container = `docfabric-p0-t014-${process.pid}`;
 const objectContainer = `docfabric-p0-t014-rustfs-${process.pid}`;
 const database = "docfabric_server_smoke";
 const bucket = "docfabric-server-smoke";
+// 32-byte AES-256-GCM key for write-only identity secrets (P7-T003/ADR-040).
+// A smoke-only value; deployments must supply their own.
+const identityKey =
+  "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
 const buildDir = mkdtempSync(join(tmpdir(), "docfabric-server-smoke-"));
 const binary = join(buildDir, "docfabric-server");
 /** @param {string[]} args */
@@ -48,6 +52,7 @@ function serverEnv(/** @type {{[name: string]: string}} */ overrides = {}) {
   return {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
+    DOCFABRIC_OIDC_SECRET_KEY: identityKey,
     ...overrides,
   };
 }
@@ -142,6 +147,22 @@ try {
     AWS_SECRET_ACCESS_KEY: "smoke-placeholder",
     DOCFABRIC_S3_BUCKET: bucket,
   };
+  /** @type {Record<string, string | undefined>} */
+  const withoutIdentityKey = serverEnv({
+    ...databaseOnly,
+    ...placeholderStorage,
+  });
+  delete withoutIdentityKey.DOCFABRIC_OIDC_SECRET_KEY;
+
+  const missingIdentity = run([binary], {
+    encoding: "utf8",
+    env: withoutIdentityKey,
+  });
+  assert.notEqual(missingIdentity.status, 0);
+  assert.match(missingIdentity.stderr, /DOCFABRIC_OIDC_SECRET_KEY/);
+  console.log(
+    `PASS: unset identity encryption key rejected with exit ${missingIdentity.status} and a named-variable diagnostic`,
+  );
   const unreachablePort = await freePort();
   const unreachable = run([binary], {
     encoding: "utf8",

@@ -18,6 +18,66 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for AccountNotLinkedProblemCode.
+const (
+	ACCOUNTNOTLINKED AccountNotLinkedProblemCode = "ACCOUNT_NOT_LINKED"
+)
+
+// Valid indicates whether the value is a known member of the AccountNotLinkedProblemCode enum.
+func (e AccountNotLinkedProblemCode) Valid() bool {
+	switch e {
+	case ACCOUNTNOTLINKED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccountNotLinkedProblemStatus.
+const (
+	AccountNotLinkedProblemStatusN403 AccountNotLinkedProblemStatus = 403
+)
+
+// Valid indicates whether the value is a known member of the AccountNotLinkedProblemStatus enum.
+func (e AccountNotLinkedProblemStatus) Valid() bool {
+	switch e {
+	case AccountNotLinkedProblemStatusN403:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccountNotLinkedProblemTitle.
+const (
+	AccountNotLinked AccountNotLinkedProblemTitle = "Account not linked"
+)
+
+// Valid indicates whether the value is a known member of the AccountNotLinkedProblemTitle enum.
+func (e AccountNotLinkedProblemTitle) Valid() bool {
+	switch e {
+	case AccountNotLinked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccountNotLinkedProblemType.
+const (
+	UrnDocfabricProblemAccountNotLinked AccountNotLinkedProblemType = "urn:docfabric:problem:account-not-linked"
+)
+
+// Valid indicates whether the value is a known member of the AccountNotLinkedProblemType enum.
+func (e AccountNotLinkedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemAccountNotLinked:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActivationAutoStatus.
 const (
 	ActivationAutoStatusActivated    ActivationAutoStatus = "activated"
@@ -1325,13 +1385,13 @@ func (e ForbiddenProblemCode) Valid() bool {
 
 // Defines values for ForbiddenProblemStatus.
 const (
-	N403 ForbiddenProblemStatus = 403
+	ForbiddenProblemStatusN403 ForbiddenProblemStatus = 403
 )
 
 // Valid indicates whether the value is a known member of the ForbiddenProblemStatus enum.
 func (e ForbiddenProblemStatus) Valid() bool {
 	switch e {
-	case N403:
+	case ForbiddenProblemStatusN403:
 		return true
 	default:
 		return false
@@ -1362,6 +1422,186 @@ const (
 func (e ForbiddenProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemForbidden:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityProviderDisabledProblemCode.
+const (
+	IDENTITYPROVIDERDISABLED IdentityProviderDisabledProblemCode = "IDENTITY_PROVIDER_DISABLED"
+)
+
+// Valid indicates whether the value is a known member of the IdentityProviderDisabledProblemCode enum.
+func (e IdentityProviderDisabledProblemCode) Valid() bool {
+	switch e {
+	case IDENTITYPROVIDERDISABLED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityProviderDisabledProblemStatus.
+const (
+	IdentityProviderDisabledProblemStatusN409 IdentityProviderDisabledProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the IdentityProviderDisabledProblemStatus enum.
+func (e IdentityProviderDisabledProblemStatus) Valid() bool {
+	switch e {
+	case IdentityProviderDisabledProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityProviderDisabledProblemTitle.
+const (
+	IdentityProviderDisabled IdentityProviderDisabledProblemTitle = "Identity provider disabled"
+)
+
+// Valid indicates whether the value is a known member of the IdentityProviderDisabledProblemTitle enum.
+func (e IdentityProviderDisabledProblemTitle) Valid() bool {
+	switch e {
+	case IdentityProviderDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityProviderDisabledProblemType.
+const (
+	UrnDocfabricProblemIdentityProviderDisabled IdentityProviderDisabledProblemType = "urn:docfabric:problem:identity-provider-disabled"
+)
+
+// Valid indicates whether the value is a known member of the IdentityProviderDisabledProblemType enum.
+func (e IdentityProviderDisabledProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemIdentityProviderDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityProviderExistsProblemCode.
+const (
+	IDENTITYPROVIDEREXISTS IdentityProviderExistsProblemCode = "IDENTITY_PROVIDER_EXISTS"
+)
+
+// Valid indicates whether the value is a known member of the IdentityProviderExistsProblemCode enum.
+func (e IdentityProviderExistsProblemCode) Valid() bool {
+	switch e {
+	case IDENTITYPROVIDEREXISTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityProviderExistsProblemStatus.
+const (
+	IdentityProviderExistsProblemStatusN409 IdentityProviderExistsProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the IdentityProviderExistsProblemStatus enum.
+func (e IdentityProviderExistsProblemStatus) Valid() bool {
+	switch e {
+	case IdentityProviderExistsProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityProviderExistsProblemTitle.
+const (
+	IdentityProviderAlreadyConfigured IdentityProviderExistsProblemTitle = "Identity provider already configured"
+)
+
+// Valid indicates whether the value is a known member of the IdentityProviderExistsProblemTitle enum.
+func (e IdentityProviderExistsProblemTitle) Valid() bool {
+	switch e {
+	case IdentityProviderAlreadyConfigured:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityProviderExistsProblemType.
+const (
+	UrnDocfabricProblemIdentityProviderExists IdentityProviderExistsProblemType = "urn:docfabric:problem:identity-provider-exists"
+)
+
+// Valid indicates whether the value is a known member of the IdentityProviderExistsProblemType enum.
+func (e IdentityProviderExistsProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemIdentityProviderExists:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityProviderHasAccountsProblemCode.
+const (
+	IDENTITYPROVIDERHASACCOUNTS IdentityProviderHasAccountsProblemCode = "IDENTITY_PROVIDER_HAS_ACCOUNTS"
+)
+
+// Valid indicates whether the value is a known member of the IdentityProviderHasAccountsProblemCode enum.
+func (e IdentityProviderHasAccountsProblemCode) Valid() bool {
+	switch e {
+	case IDENTITYPROVIDERHASACCOUNTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityProviderHasAccountsProblemStatus.
+const (
+	IdentityProviderHasAccountsProblemStatusN409 IdentityProviderHasAccountsProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the IdentityProviderHasAccountsProblemStatus enum.
+func (e IdentityProviderHasAccountsProblemStatus) Valid() bool {
+	switch e {
+	case IdentityProviderHasAccountsProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityProviderHasAccountsProblemTitle.
+const (
+	IdentityProviderHasLinkedAccounts IdentityProviderHasAccountsProblemTitle = "Identity provider has linked accounts"
+)
+
+// Valid indicates whether the value is a known member of the IdentityProviderHasAccountsProblemTitle enum.
+func (e IdentityProviderHasAccountsProblemTitle) Valid() bool {
+	switch e {
+	case IdentityProviderHasLinkedAccounts:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityProviderHasAccountsProblemType.
+const (
+	UrnDocfabricProblemIdentityProviderHasAccounts IdentityProviderHasAccountsProblemType = "urn:docfabric:problem:identity-provider-has-accounts"
+)
+
+// Valid indicates whether the value is a known member of the IdentityProviderHasAccountsProblemType enum.
+func (e IdentityProviderHasAccountsProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemIdentityProviderHasAccounts:
 		return true
 	default:
 		return false
@@ -1824,6 +2064,186 @@ const (
 func (e NotFoundProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemNotFound:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OidcStateProblemCode.
+const (
+	OIDCSTATEINVALID OidcStateProblemCode = "OIDC_STATE_INVALID"
+)
+
+// Valid indicates whether the value is a known member of the OidcStateProblemCode enum.
+func (e OidcStateProblemCode) Valid() bool {
+	switch e {
+	case OIDCSTATEINVALID:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OidcStateProblemStatus.
+const (
+	OidcStateProblemStatusN400 OidcStateProblemStatus = 400
+)
+
+// Valid indicates whether the value is a known member of the OidcStateProblemStatus enum.
+func (e OidcStateProblemStatus) Valid() bool {
+	switch e {
+	case OidcStateProblemStatusN400:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OidcStateProblemTitle.
+const (
+	LoginStateInvalid OidcStateProblemTitle = "Login state invalid"
+)
+
+// Valid indicates whether the value is a known member of the OidcStateProblemTitle enum.
+func (e OidcStateProblemTitle) Valid() bool {
+	switch e {
+	case LoginStateInvalid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OidcStateProblemType.
+const (
+	UrnDocfabricProblemOidcStateInvalid OidcStateProblemType = "urn:docfabric:problem:oidc-state-invalid"
+)
+
+// Valid indicates whether the value is a known member of the OidcStateProblemType enum.
+func (e OidcStateProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemOidcStateInvalid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OidcTokenInvalidProblemCode.
+const (
+	OIDCTOKENINVALID OidcTokenInvalidProblemCode = "OIDC_TOKEN_INVALID"
+)
+
+// Valid indicates whether the value is a known member of the OidcTokenInvalidProblemCode enum.
+func (e OidcTokenInvalidProblemCode) Valid() bool {
+	switch e {
+	case OIDCTOKENINVALID:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OidcTokenInvalidProblemStatus.
+const (
+	OidcTokenInvalidProblemStatusN403 OidcTokenInvalidProblemStatus = 403
+)
+
+// Valid indicates whether the value is a known member of the OidcTokenInvalidProblemStatus enum.
+func (e OidcTokenInvalidProblemStatus) Valid() bool {
+	switch e {
+	case OidcTokenInvalidProblemStatusN403:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OidcTokenInvalidProblemTitle.
+const (
+	IdentityAssertionRejected OidcTokenInvalidProblemTitle = "Identity assertion rejected"
+)
+
+// Valid indicates whether the value is a known member of the OidcTokenInvalidProblemTitle enum.
+func (e OidcTokenInvalidProblemTitle) Valid() bool {
+	switch e {
+	case IdentityAssertionRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OidcTokenInvalidProblemType.
+const (
+	UrnDocfabricProblemOidcTokenInvalid OidcTokenInvalidProblemType = "urn:docfabric:problem:oidc-token-invalid"
+)
+
+// Valid indicates whether the value is a known member of the OidcTokenInvalidProblemType enum.
+func (e OidcTokenInvalidProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemOidcTokenInvalid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrganizationAccessDeniedProblemCode.
+const (
+	ORGANIZATIONACCESSDENIED OrganizationAccessDeniedProblemCode = "ORGANIZATION_ACCESS_DENIED"
+)
+
+// Valid indicates whether the value is a known member of the OrganizationAccessDeniedProblemCode enum.
+func (e OrganizationAccessDeniedProblemCode) Valid() bool {
+	switch e {
+	case ORGANIZATIONACCESSDENIED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrganizationAccessDeniedProblemStatus.
+const (
+	OrganizationAccessDeniedProblemStatusN403 OrganizationAccessDeniedProblemStatus = 403
+)
+
+// Valid indicates whether the value is a known member of the OrganizationAccessDeniedProblemStatus enum.
+func (e OrganizationAccessDeniedProblemStatus) Valid() bool {
+	switch e {
+	case OrganizationAccessDeniedProblemStatusN403:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrganizationAccessDeniedProblemTitle.
+const (
+	OrganizationAccessDenied OrganizationAccessDeniedProblemTitle = "Organization access denied"
+)
+
+// Valid indicates whether the value is a known member of the OrganizationAccessDeniedProblemTitle enum.
+func (e OrganizationAccessDeniedProblemTitle) Valid() bool {
+	switch e {
+	case OrganizationAccessDenied:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrganizationAccessDeniedProblemType.
+const (
+	UrnDocfabricProblemOrganizationAccessDenied OrganizationAccessDeniedProblemType = "urn:docfabric:problem:organization-access-denied"
+)
+
+// Valid indicates whether the value is a known member of the OrganizationAccessDeniedProblemType enum.
+func (e OrganizationAccessDeniedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemOrganizationAccessDenied:
 		return true
 	default:
 		return false
@@ -2358,6 +2778,66 @@ func (e PublicationHistoryEntryDisabledReason) Valid() bool {
 	case NoCurrent:
 		return true
 	case NotSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RedirectNotAllowedProblemCode.
+const (
+	REDIRECTURINOTALLOWED RedirectNotAllowedProblemCode = "REDIRECT_URI_NOT_ALLOWED"
+)
+
+// Valid indicates whether the value is a known member of the RedirectNotAllowedProblemCode enum.
+func (e RedirectNotAllowedProblemCode) Valid() bool {
+	switch e {
+	case REDIRECTURINOTALLOWED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RedirectNotAllowedProblemStatus.
+const (
+	RedirectNotAllowedProblemStatusN400 RedirectNotAllowedProblemStatus = 400
+)
+
+// Valid indicates whether the value is a known member of the RedirectNotAllowedProblemStatus enum.
+func (e RedirectNotAllowedProblemStatus) Valid() bool {
+	switch e {
+	case RedirectNotAllowedProblemStatusN400:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RedirectNotAllowedProblemTitle.
+const (
+	ReturnAddressNotAllowed RedirectNotAllowedProblemTitle = "Return address not allowed"
+)
+
+// Valid indicates whether the value is a known member of the RedirectNotAllowedProblemTitle enum.
+func (e RedirectNotAllowedProblemTitle) Valid() bool {
+	switch e {
+	case ReturnAddressNotAllowed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RedirectNotAllowedProblemType.
+const (
+	UrnDocfabricProblemRedirectUriNotAllowed RedirectNotAllowedProblemType = "urn:docfabric:problem:redirect-uri-not-allowed"
+)
+
+// Valid indicates whether the value is a known member of the RedirectNotAllowedProblemType enum.
+func (e RedirectNotAllowedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemRedirectUriNotAllowed:
 		return true
 	default:
 		return false
@@ -2955,6 +3435,66 @@ func (e StorageUnavailableProblemType) Valid() bool {
 	}
 }
 
+// Defines values for SubjectAlreadyLinkedProblemCode.
+const (
+	SUBJECTALREADYLINKED SubjectAlreadyLinkedProblemCode = "SUBJECT_ALREADY_LINKED"
+)
+
+// Valid indicates whether the value is a known member of the SubjectAlreadyLinkedProblemCode enum.
+func (e SubjectAlreadyLinkedProblemCode) Valid() bool {
+	switch e {
+	case SUBJECTALREADYLINKED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubjectAlreadyLinkedProblemStatus.
+const (
+	SubjectAlreadyLinkedProblemStatusN409 SubjectAlreadyLinkedProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the SubjectAlreadyLinkedProblemStatus enum.
+func (e SubjectAlreadyLinkedProblemStatus) Valid() bool {
+	switch e {
+	case SubjectAlreadyLinkedProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubjectAlreadyLinkedProblemTitle.
+const (
+	SubjectAlreadyLinked SubjectAlreadyLinkedProblemTitle = "Subject already linked"
+)
+
+// Valid indicates whether the value is a known member of the SubjectAlreadyLinkedProblemTitle enum.
+func (e SubjectAlreadyLinkedProblemTitle) Valid() bool {
+	switch e {
+	case SubjectAlreadyLinked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubjectAlreadyLinkedProblemType.
+const (
+	UrnDocfabricProblemSubjectAlreadyLinked SubjectAlreadyLinkedProblemType = "urn:docfabric:problem:subject-already-linked"
+)
+
+// Valid indicates whether the value is a known member of the SubjectAlreadyLinkedProblemType enum.
+func (e SubjectAlreadyLinkedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemSubjectAlreadyLinked:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ThemeContrastLevel.
 const (
 	ThemeContrastLevelFail ThemeContrastLevel = "fail"
@@ -3177,6 +3717,36 @@ func (e VersionStatus) Valid() bool {
 	}
 }
 
+// Defines values for IfNoneMatch.
+const (
+	IfNoneMatchAsterisk IfNoneMatch = "*"
+)
+
+// Valid indicates whether the value is a known member of the IfNoneMatch enum.
+func (e IfNoneMatch) Valid() bool {
+	switch e {
+	case IfNoneMatchAsterisk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PutOrganizationIdentityProviderParamsIfNoneMatch.
+const (
+	PutOrganizationIdentityProviderParamsIfNoneMatchAsterisk PutOrganizationIdentityProviderParamsIfNoneMatch = "*"
+)
+
+// Valid indicates whether the value is a known member of the PutOrganizationIdentityProviderParamsIfNoneMatch enum.
+func (e PutOrganizationIdentityProviderParamsIfNoneMatch) Valid() bool {
+	switch e {
+	case PutOrganizationIdentityProviderParamsIfNoneMatchAsterisk:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListApiDefinitionsParamsLifecycle.
 const (
 	ListApiDefinitionsParamsLifecycleActive   ListApiDefinitionsParamsLifecycle = "active"
@@ -3281,6 +3851,30 @@ func (e SearchSiteParamsKind) Valid() bool {
 		return false
 	}
 }
+
+// AbsoluteUrl defines model for AbsoluteUrl.
+type AbsoluteUrl = string
+
+// AccountNotLinkedProblem defines model for AccountNotLinkedProblem.
+type AccountNotLinkedProblem struct {
+	Code    AccountNotLinkedProblemCode   `json:"code"`
+	Status  AccountNotLinkedProblemStatus `json:"status"`
+	Title   AccountNotLinkedProblemTitle  `json:"title"`
+	TraceId Id                            `json:"traceId"`
+	Type    AccountNotLinkedProblemType   `json:"type"`
+}
+
+// AccountNotLinkedProblemCode defines model for AccountNotLinkedProblem.Code.
+type AccountNotLinkedProblemCode string
+
+// AccountNotLinkedProblemStatus defines model for AccountNotLinkedProblem.Status.
+type AccountNotLinkedProblemStatus int
+
+// AccountNotLinkedProblemTitle defines model for AccountNotLinkedProblem.Title.
+type AccountNotLinkedProblemTitle string
+
+// AccountNotLinkedProblemType defines model for AccountNotLinkedProblem.Type.
+type AccountNotLinkedProblemType string
 
 // ActivationAutoStatus defines model for ActivationAutoStatus.
 type ActivationAutoStatus string
@@ -3836,6 +4430,14 @@ type AssetVersionNumber = int
 
 // Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 type Audience string
+
+// AuthSession defines model for AuthSession.
+type AuthSession struct {
+	DisplayName    string    `json:"displayName"`
+	ExpiresAt      time.Time `json:"expiresAt"`
+	OrganizationId Id        `json:"organizationId"`
+	PrincipalId    Id        `json:"principalId"`
+}
 
 // AuthorizationContext Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
 type AuthorizationContext struct {
@@ -4566,6 +5168,110 @@ type IdempotencyProblem struct {
 	union json.RawMessage
 }
 
+// IdentityConflictProblem defines model for IdentityConflictProblem.
+type IdentityConflictProblem struct {
+	union json.RawMessage
+}
+
+// IdentityProviderAccount defines model for IdentityProviderAccount.
+type IdentityProviderAccount struct {
+	DisplayName string    `json:"displayName"`
+	LinkedAt    time.Time `json:"linkedAt"`
+	Subject     string    `json:"subject"`
+	UserId      Id        `json:"userId"`
+}
+
+// IdentityProviderAccountBinding defines model for IdentityProviderAccountBinding.
+type IdentityProviderAccountBinding struct {
+	Subject string `json:"subject"`
+}
+
+// IdentityProviderAccountList defines model for IdentityProviderAccountList.
+type IdentityProviderAccountList struct {
+	Items      []IdentityProviderAccount      `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+}
+
+// IdentityProviderDisabledProblem defines model for IdentityProviderDisabledProblem.
+type IdentityProviderDisabledProblem struct {
+	Code    IdentityProviderDisabledProblemCode   `json:"code"`
+	Status  IdentityProviderDisabledProblemStatus `json:"status"`
+	Title   IdentityProviderDisabledProblemTitle  `json:"title"`
+	TraceId Id                                    `json:"traceId"`
+	Type    IdentityProviderDisabledProblemType   `json:"type"`
+}
+
+// IdentityProviderDisabledProblemCode defines model for IdentityProviderDisabledProblem.Code.
+type IdentityProviderDisabledProblemCode string
+
+// IdentityProviderDisabledProblemStatus defines model for IdentityProviderDisabledProblem.Status.
+type IdentityProviderDisabledProblemStatus int
+
+// IdentityProviderDisabledProblemTitle defines model for IdentityProviderDisabledProblem.Title.
+type IdentityProviderDisabledProblemTitle string
+
+// IdentityProviderDisabledProblemType defines model for IdentityProviderDisabledProblem.Type.
+type IdentityProviderDisabledProblemType string
+
+// IdentityProviderExistsProblem defines model for IdentityProviderExistsProblem.
+type IdentityProviderExistsProblem struct {
+	Code    IdentityProviderExistsProblemCode   `json:"code"`
+	Status  IdentityProviderExistsProblemStatus `json:"status"`
+	Title   IdentityProviderExistsProblemTitle  `json:"title"`
+	TraceId Id                                  `json:"traceId"`
+	Type    IdentityProviderExistsProblemType   `json:"type"`
+}
+
+// IdentityProviderExistsProblemCode defines model for IdentityProviderExistsProblem.Code.
+type IdentityProviderExistsProblemCode string
+
+// IdentityProviderExistsProblemStatus defines model for IdentityProviderExistsProblem.Status.
+type IdentityProviderExistsProblemStatus int
+
+// IdentityProviderExistsProblemTitle defines model for IdentityProviderExistsProblem.Title.
+type IdentityProviderExistsProblemTitle string
+
+// IdentityProviderExistsProblemType defines model for IdentityProviderExistsProblem.Type.
+type IdentityProviderExistsProblemType string
+
+// IdentityProviderHasAccountsProblem defines model for IdentityProviderHasAccountsProblem.
+type IdentityProviderHasAccountsProblem struct {
+	Code    IdentityProviderHasAccountsProblemCode   `json:"code"`
+	Status  IdentityProviderHasAccountsProblemStatus `json:"status"`
+	Title   IdentityProviderHasAccountsProblemTitle  `json:"title"`
+	TraceId Id                                       `json:"traceId"`
+	Type    IdentityProviderHasAccountsProblemType   `json:"type"`
+}
+
+// IdentityProviderHasAccountsProblemCode defines model for IdentityProviderHasAccountsProblem.Code.
+type IdentityProviderHasAccountsProblemCode string
+
+// IdentityProviderHasAccountsProblemStatus defines model for IdentityProviderHasAccountsProblem.Status.
+type IdentityProviderHasAccountsProblemStatus int
+
+// IdentityProviderHasAccountsProblemTitle defines model for IdentityProviderHasAccountsProblem.Title.
+type IdentityProviderHasAccountsProblemTitle string
+
+// IdentityProviderHasAccountsProblemType defines model for IdentityProviderHasAccountsProblem.Type.
+type IdentityProviderHasAccountsProblemType string
+
+// IdentityProviderWrite defines model for IdentityProviderWrite.
+type IdentityProviderWrite struct {
+	AllowedReturnUrls []AbsoluteUrl `json:"allowedReturnUrls"`
+	CallbackUrl       AbsoluteUrl   `json:"callbackUrl"`
+	ClientId          string        `json:"clientId"`
+
+	// ClientSecret Write-only; omitted on update keeps the stored secret and is never returned.
+	ClientSecret *string `json:"clientSecret,omitempty"`
+	Enabled      bool    `json:"enabled"`
+	Issuer       string  `json:"issuer"`
+}
+
+// IdentityRejectedProblem defines model for IdentityRejectedProblem.
+type IdentityRejectedProblem struct {
+	union json.RawMessage
+}
+
 // ImportApiDefinitionRevision One OpenAPI 3.0.x/3.1.x document as UTF-8 text. sourceFormat is detected server-side, never asserted by the client. The document must be 1 to 8,388,608 bytes; an empty or oversized value is rejected with 422 before parsing. P6-T002.
 type ImportApiDefinitionRevision struct {
 	Document string `json:"document"`
@@ -5278,6 +5984,80 @@ type NullableId = Id
 // NullableRevisionNumber Exact revision for this Document/Locale, or null when none
 type NullableRevisionNumber = int
 
+// OidcStateProblem defines model for OidcStateProblem.
+type OidcStateProblem struct {
+	Code    OidcStateProblemCode   `json:"code"`
+	Status  OidcStateProblemStatus `json:"status"`
+	Title   OidcStateProblemTitle  `json:"title"`
+	TraceId Id                     `json:"traceId"`
+	Type    OidcStateProblemType   `json:"type"`
+}
+
+// OidcStateProblemCode defines model for OidcStateProblem.Code.
+type OidcStateProblemCode string
+
+// OidcStateProblemStatus defines model for OidcStateProblem.Status.
+type OidcStateProblemStatus int
+
+// OidcStateProblemTitle defines model for OidcStateProblem.Title.
+type OidcStateProblemTitle string
+
+// OidcStateProblemType defines model for OidcStateProblem.Type.
+type OidcStateProblemType string
+
+// OidcTokenInvalidProblem defines model for OidcTokenInvalidProblem.
+type OidcTokenInvalidProblem struct {
+	Code    OidcTokenInvalidProblemCode   `json:"code"`
+	Status  OidcTokenInvalidProblemStatus `json:"status"`
+	Title   OidcTokenInvalidProblemTitle  `json:"title"`
+	TraceId Id                            `json:"traceId"`
+	Type    OidcTokenInvalidProblemType   `json:"type"`
+}
+
+// OidcTokenInvalidProblemCode defines model for OidcTokenInvalidProblem.Code.
+type OidcTokenInvalidProblemCode string
+
+// OidcTokenInvalidProblemStatus defines model for OidcTokenInvalidProblem.Status.
+type OidcTokenInvalidProblemStatus int
+
+// OidcTokenInvalidProblemTitle defines model for OidcTokenInvalidProblem.Title.
+type OidcTokenInvalidProblemTitle string
+
+// OidcTokenInvalidProblemType defines model for OidcTokenInvalidProblem.Type.
+type OidcTokenInvalidProblemType string
+
+// OrganizationAccessDeniedProblem defines model for OrganizationAccessDeniedProblem.
+type OrganizationAccessDeniedProblem struct {
+	Code    OrganizationAccessDeniedProblemCode   `json:"code"`
+	Status  OrganizationAccessDeniedProblemStatus `json:"status"`
+	Title   OrganizationAccessDeniedProblemTitle  `json:"title"`
+	TraceId Id                                    `json:"traceId"`
+	Type    OrganizationAccessDeniedProblemType   `json:"type"`
+}
+
+// OrganizationAccessDeniedProblemCode defines model for OrganizationAccessDeniedProblem.Code.
+type OrganizationAccessDeniedProblemCode string
+
+// OrganizationAccessDeniedProblemStatus defines model for OrganizationAccessDeniedProblem.Status.
+type OrganizationAccessDeniedProblemStatus int
+
+// OrganizationAccessDeniedProblemTitle defines model for OrganizationAccessDeniedProblem.Title.
+type OrganizationAccessDeniedProblemTitle string
+
+// OrganizationAccessDeniedProblemType defines model for OrganizationAccessDeniedProblem.Type.
+type OrganizationAccessDeniedProblemType string
+
+// OrganizationIdentityProvider defines model for OrganizationIdentityProvider.
+type OrganizationIdentityProvider struct {
+	AllowedReturnUrls []AbsoluteUrl `json:"allowedReturnUrls"`
+	CallbackUrl       AbsoluteUrl   `json:"callbackUrl"`
+	ClientId          string        `json:"clientId"`
+	Enabled           bool          `json:"enabled"`
+	HasClientSecret   bool          `json:"hasClientSecret"`
+	Issuer            string        `json:"issuer"`
+	OrganizationId    Id            `json:"organizationId"`
+}
+
 // PermissionAction defines model for PermissionAction.
 type PermissionAction string
 
@@ -5760,6 +6540,27 @@ type PublicationSnapshotSummary struct {
 	Snippets                 int                            `json:"snippets"`
 	Visible                  int                            `json:"visible"`
 }
+
+// RedirectNotAllowedProblem defines model for RedirectNotAllowedProblem.
+type RedirectNotAllowedProblem struct {
+	Code    RedirectNotAllowedProblemCode   `json:"code"`
+	Status  RedirectNotAllowedProblemStatus `json:"status"`
+	Title   RedirectNotAllowedProblemTitle  `json:"title"`
+	TraceId Id                              `json:"traceId"`
+	Type    RedirectNotAllowedProblemType   `json:"type"`
+}
+
+// RedirectNotAllowedProblemCode defines model for RedirectNotAllowedProblem.Code.
+type RedirectNotAllowedProblemCode string
+
+// RedirectNotAllowedProblemStatus defines model for RedirectNotAllowedProblem.Status.
+type RedirectNotAllowedProblemStatus int
+
+// RedirectNotAllowedProblemTitle defines model for RedirectNotAllowedProblem.Title.
+type RedirectNotAllowedProblemTitle string
+
+// RedirectNotAllowedProblemType defines model for RedirectNotAllowedProblem.Type.
+type RedirectNotAllowedProblemType string
 
 // ReplaceAsset Complete replacement content appended as the next immutable version; library metadata is unchanged
 type ReplaceAsset struct {
@@ -6479,6 +7280,27 @@ type StorageUnavailableProblemType string
 // StrongETag defines model for StrongETag.
 type StrongETag = string
 
+// SubjectAlreadyLinkedProblem defines model for SubjectAlreadyLinkedProblem.
+type SubjectAlreadyLinkedProblem struct {
+	Code    SubjectAlreadyLinkedProblemCode   `json:"code"`
+	Status  SubjectAlreadyLinkedProblemStatus `json:"status"`
+	Title   SubjectAlreadyLinkedProblemTitle  `json:"title"`
+	TraceId Id                                `json:"traceId"`
+	Type    SubjectAlreadyLinkedProblemType   `json:"type"`
+}
+
+// SubjectAlreadyLinkedProblemCode defines model for SubjectAlreadyLinkedProblem.Code.
+type SubjectAlreadyLinkedProblemCode string
+
+// SubjectAlreadyLinkedProblemStatus defines model for SubjectAlreadyLinkedProblem.Status.
+type SubjectAlreadyLinkedProblemStatus int
+
+// SubjectAlreadyLinkedProblemTitle defines model for SubjectAlreadyLinkedProblem.Title.
+type SubjectAlreadyLinkedProblemTitle string
+
+// SubjectAlreadyLinkedProblemType defines model for SubjectAlreadyLinkedProblem.Type.
+type SubjectAlreadyLinkedProblemType string
+
 // Team defines model for Team.
 type Team struct {
 	Description    string       `json:"description"`
@@ -6740,6 +7562,12 @@ type IdempotencyKey = string
 // IfMatch defines model for IfMatch.
 type IfMatch = StrongETag
 
+// IfMatchOptional defines model for IfMatchOptional.
+type IfMatchOptional = StrongETag
+
+// IfNoneMatch defines model for IfNoneMatch.
+type IfNoneMatch string
+
 // Limit defines model for Limit.
 type Limit = int
 
@@ -6760,6 +7588,9 @@ type SpaceId = Id
 
 // TeamId defines model for TeamId.
 type TeamId = Id
+
+// UserId defines model for UserId.
+type UserId = Id
 
 // VersionId defines model for VersionId.
 type VersionId = Id
@@ -6784,6 +7615,12 @@ type Forbidden = ForbiddenProblem
 
 // IdempotencyRejected defines model for IdempotencyRejected.
 type IdempotencyRejected = IdempotencyProblem
+
+// IdentityConflict defines model for IdentityConflict.
+type IdentityConflict = IdentityConflictProblem
+
+// IdentityRejected defines model for IdentityRejected.
+type IdentityRejected = IdentityRejectedProblem
 
 // Invalid defines model for Invalid.
 type Invalid = InvalidProblem
@@ -6872,6 +7709,18 @@ type ListAssetVersionsParams struct {
 type ReplaceAssetParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CompleteOidcLoginParams defines parameters for CompleteOidcLogin.
+type CompleteOidcLoginParams struct {
+	Code  string `form:"code" json:"code"`
+	State string `form:"state" json:"state"`
+}
+
+// StartOidcLoginParams defines parameters for StartOidcLogin.
+type StartOidcLoginParams struct {
+	// ReturnTo Exact browser destination from the configured allowlist
+	ReturnTo AbsoluteUrl `form:"returnTo" json:"returnTo"`
 }
 
 // UpdateCollectionParams defines parameters for UpdateCollection.
@@ -7069,6 +7918,31 @@ type CreateFaqRevisionParams struct {
 // CreateFaqRevision409ApplicationProblemPlusJSONResponseBody defines parameters for CreateFaqRevision.
 type CreateFaqRevision409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
+}
+
+// DeleteOrganizationIdentityProviderParams defines parameters for DeleteOrganizationIdentityProvider.
+type DeleteOrganizationIdentityProviderParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// PutOrganizationIdentityProviderParams defines parameters for PutOrganizationIdentityProvider.
+type PutOrganizationIdentityProviderParams struct {
+	// IfMatch Current ETag for an update. Required unless If-None-Match is `*`; neither precondition is 428, a stale tag is 412.
+	IfMatch *IfMatchOptional `json:"If-Match,omitempty"`
+
+	// IfNoneMatch Send exactly `*` to create the Organization identity provider when it does not exist; an existing provider is 409.
+	IfNoneMatch *PutOrganizationIdentityProviderParamsIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// PutOrganizationIdentityProviderParamsIfNoneMatch defines parameters for PutOrganizationIdentityProvider.
+type PutOrganizationIdentityProviderParamsIfNoneMatch string
+
+// ListIdentityProviderAccountsParams defines parameters for ListIdentityProviderAccounts.
+type ListIdentityProviderAccountsParams struct {
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // ListTeamsParams defines parameters for ListTeams.
@@ -7661,6 +8535,12 @@ type CreateFaqLocaleJSONRequestBody = CreateFaqLocale
 // CreateFaqRevisionJSONRequestBody defines body for CreateFaqRevision for application/json ContentType.
 type CreateFaqRevisionJSONRequestBody = CreateRevision
 
+// PutOrganizationIdentityProviderJSONRequestBody defines body for PutOrganizationIdentityProvider for application/json ContentType.
+type PutOrganizationIdentityProviderJSONRequestBody = IdentityProviderWrite
+
+// BindIdentityProviderAccountJSONRequestBody defines body for BindIdentityProviderAccount for application/json ContentType.
+type BindIdentityProviderAccountJSONRequestBody = IdentityProviderAccountBinding
+
 // CreateTeamJSONRequestBody defines body for CreateTeam for application/json ContentType.
 type CreateTeamJSONRequestBody = CreateTeam
 
@@ -7811,6 +8691,58 @@ func (t *BadRequestProblem) FromCursorProblem(v CursorProblem) error {
 
 // MergeCursorProblem performs a merge with any union data inside the BadRequestProblem, using the provided CursorProblem
 func (t *BadRequestProblem) MergeCursorProblem(v CursorProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRedirectNotAllowedProblem returns the union data inside the BadRequestProblem as a RedirectNotAllowedProblem
+func (t BadRequestProblem) AsRedirectNotAllowedProblem() (RedirectNotAllowedProblem, error) {
+	var body RedirectNotAllowedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRedirectNotAllowedProblem overwrites any union data inside the BadRequestProblem as the provided RedirectNotAllowedProblem
+func (t *BadRequestProblem) FromRedirectNotAllowedProblem(v RedirectNotAllowedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRedirectNotAllowedProblem performs a merge with any union data inside the BadRequestProblem, using the provided RedirectNotAllowedProblem
+func (t *BadRequestProblem) MergeRedirectNotAllowedProblem(v RedirectNotAllowedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsOidcStateProblem returns the union data inside the BadRequestProblem as a OidcStateProblem
+func (t BadRequestProblem) AsOidcStateProblem() (OidcStateProblem, error) {
+	var body OidcStateProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOidcStateProblem overwrites any union data inside the BadRequestProblem as the provided OidcStateProblem
+func (t *BadRequestProblem) FromOidcStateProblem(v OidcStateProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeOidcStateProblem performs a merge with any union data inside the BadRequestProblem, using the provided OidcStateProblem
+func (t *BadRequestProblem) MergeOidcStateProblem(v OidcStateProblem) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -8065,6 +8997,208 @@ func (t IdempotencyProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *IdempotencyProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsIdentityProviderExistsProblem returns the union data inside the IdentityConflictProblem as a IdentityProviderExistsProblem
+func (t IdentityConflictProblem) AsIdentityProviderExistsProblem() (IdentityProviderExistsProblem, error) {
+	var body IdentityProviderExistsProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIdentityProviderExistsProblem overwrites any union data inside the IdentityConflictProblem as the provided IdentityProviderExistsProblem
+func (t *IdentityConflictProblem) FromIdentityProviderExistsProblem(v IdentityProviderExistsProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIdentityProviderExistsProblem performs a merge with any union data inside the IdentityConflictProblem, using the provided IdentityProviderExistsProblem
+func (t *IdentityConflictProblem) MergeIdentityProviderExistsProblem(v IdentityProviderExistsProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIdentityProviderHasAccountsProblem returns the union data inside the IdentityConflictProblem as a IdentityProviderHasAccountsProblem
+func (t IdentityConflictProblem) AsIdentityProviderHasAccountsProblem() (IdentityProviderHasAccountsProblem, error) {
+	var body IdentityProviderHasAccountsProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIdentityProviderHasAccountsProblem overwrites any union data inside the IdentityConflictProblem as the provided IdentityProviderHasAccountsProblem
+func (t *IdentityConflictProblem) FromIdentityProviderHasAccountsProblem(v IdentityProviderHasAccountsProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIdentityProviderHasAccountsProblem performs a merge with any union data inside the IdentityConflictProblem, using the provided IdentityProviderHasAccountsProblem
+func (t *IdentityConflictProblem) MergeIdentityProviderHasAccountsProblem(v IdentityProviderHasAccountsProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIdentityProviderDisabledProblem returns the union data inside the IdentityConflictProblem as a IdentityProviderDisabledProblem
+func (t IdentityConflictProblem) AsIdentityProviderDisabledProblem() (IdentityProviderDisabledProblem, error) {
+	var body IdentityProviderDisabledProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIdentityProviderDisabledProblem overwrites any union data inside the IdentityConflictProblem as the provided IdentityProviderDisabledProblem
+func (t *IdentityConflictProblem) FromIdentityProviderDisabledProblem(v IdentityProviderDisabledProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIdentityProviderDisabledProblem performs a merge with any union data inside the IdentityConflictProblem, using the provided IdentityProviderDisabledProblem
+func (t *IdentityConflictProblem) MergeIdentityProviderDisabledProblem(v IdentityProviderDisabledProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSubjectAlreadyLinkedProblem returns the union data inside the IdentityConflictProblem as a SubjectAlreadyLinkedProblem
+func (t IdentityConflictProblem) AsSubjectAlreadyLinkedProblem() (SubjectAlreadyLinkedProblem, error) {
+	var body SubjectAlreadyLinkedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSubjectAlreadyLinkedProblem overwrites any union data inside the IdentityConflictProblem as the provided SubjectAlreadyLinkedProblem
+func (t *IdentityConflictProblem) FromSubjectAlreadyLinkedProblem(v SubjectAlreadyLinkedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSubjectAlreadyLinkedProblem performs a merge with any union data inside the IdentityConflictProblem, using the provided SubjectAlreadyLinkedProblem
+func (t *IdentityConflictProblem) MergeSubjectAlreadyLinkedProblem(v SubjectAlreadyLinkedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t IdentityConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *IdentityConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsAccountNotLinkedProblem returns the union data inside the IdentityRejectedProblem as a AccountNotLinkedProblem
+func (t IdentityRejectedProblem) AsAccountNotLinkedProblem() (AccountNotLinkedProblem, error) {
+	var body AccountNotLinkedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAccountNotLinkedProblem overwrites any union data inside the IdentityRejectedProblem as the provided AccountNotLinkedProblem
+func (t *IdentityRejectedProblem) FromAccountNotLinkedProblem(v AccountNotLinkedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAccountNotLinkedProblem performs a merge with any union data inside the IdentityRejectedProblem, using the provided AccountNotLinkedProblem
+func (t *IdentityRejectedProblem) MergeAccountNotLinkedProblem(v AccountNotLinkedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsOrganizationAccessDeniedProblem returns the union data inside the IdentityRejectedProblem as a OrganizationAccessDeniedProblem
+func (t IdentityRejectedProblem) AsOrganizationAccessDeniedProblem() (OrganizationAccessDeniedProblem, error) {
+	var body OrganizationAccessDeniedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOrganizationAccessDeniedProblem overwrites any union data inside the IdentityRejectedProblem as the provided OrganizationAccessDeniedProblem
+func (t *IdentityRejectedProblem) FromOrganizationAccessDeniedProblem(v OrganizationAccessDeniedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeOrganizationAccessDeniedProblem performs a merge with any union data inside the IdentityRejectedProblem, using the provided OrganizationAccessDeniedProblem
+func (t *IdentityRejectedProblem) MergeOrganizationAccessDeniedProblem(v OrganizationAccessDeniedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsOidcTokenInvalidProblem returns the union data inside the IdentityRejectedProblem as a OidcTokenInvalidProblem
+func (t IdentityRejectedProblem) AsOidcTokenInvalidProblem() (OidcTokenInvalidProblem, error) {
+	var body OidcTokenInvalidProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOidcTokenInvalidProblem overwrites any union data inside the IdentityRejectedProblem as the provided OidcTokenInvalidProblem
+func (t *IdentityRejectedProblem) FromOidcTokenInvalidProblem(v OidcTokenInvalidProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeOidcTokenInvalidProblem performs a merge with any union data inside the IdentityRejectedProblem, using the provided OidcTokenInvalidProblem
+func (t *IdentityRejectedProblem) MergeOidcTokenInvalidProblem(v OidcTokenInvalidProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t IdentityRejectedProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *IdentityRejectedProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -12011,6 +13145,18 @@ type ServerInterface interface {
 	// GetAssetVersionContent Read the exact bytes of one Asset version
 	// (GET /assets/{assetId}/versions/{version}/content)
 	GetAssetVersionContent(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath)
+	// LogoutAuthSession Revoke the current browser session
+	// (POST /auth/logout)
+	LogoutAuthSession(w http.ResponseWriter, r *http.Request)
+	// CompleteOidcLogin Complete an OIDC authorization-code login
+	// (GET /auth/oidc/callback)
+	CompleteOidcLogin(w http.ResponseWriter, r *http.Request, params CompleteOidcLoginParams)
+	// StartOidcLogin Start an OIDC authorization-code login
+	// (GET /auth/oidc/{organizationId}/authorize)
+	StartOidcLogin(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params StartOidcLoginParams)
+	// GetAuthSession Read the current browser session
+	// (GET /auth/session)
+	GetAuthSession(w http.ResponseWriter, r *http.Request)
 	// GetCollection Read one visible Collection
 	// (GET /collections/{collectionId})
 	GetCollection(w http.ResponseWriter, r *http.Request, collectionId CollectionId)
@@ -12083,6 +13229,24 @@ type ServerInterface interface {
 	// CreateFaqRevision createFaqRevision
 	// (POST /faqs/{faqId}/revisions)
 	CreateFaqRevision(w http.ResponseWriter, r *http.Request, faqId Id, params CreateFaqRevisionParams)
+	// DeleteOrganizationIdentityProvider Delete the Organization OIDC identity provider
+	// (DELETE /organizations/{organizationId}/identity-provider)
+	DeleteOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params DeleteOrganizationIdentityProviderParams)
+	// GetOrganizationIdentityProvider Read the Organization OIDC identity provider
+	// (GET /organizations/{organizationId}/identity-provider)
+	GetOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId)
+	// PutOrganizationIdentityProvider Create or update the Organization OIDC identity provider
+	// (PUT /organizations/{organizationId}/identity-provider)
+	PutOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params PutOrganizationIdentityProviderParams)
+	// ListIdentityProviderAccounts List explicit provider account bindings
+	// (GET /organizations/{organizationId}/identity-provider/accounts)
+	ListIdentityProviderAccounts(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListIdentityProviderAccountsParams)
+	// UnbindIdentityProviderAccount Remove a provider account binding
+	// (DELETE /organizations/{organizationId}/identity-provider/accounts/{userId})
+	UnbindIdentityProviderAccount(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId)
+	// BindIdentityProviderAccount Bind an existing Organization member to a provider subject
+	// (PUT /organizations/{organizationId}/identity-provider/accounts/{userId})
+	BindIdentityProviderAccount(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId)
 	// ListTeams List Teams in an Organization
 	// (GET /organizations/{organizationId}/teams)
 	ListTeams(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListTeamsParams)
@@ -12970,6 +14134,122 @@ func (siw *ServerInterfaceWrapper) GetAssetVersionContent(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetAssetVersionContent(w, r, assetId, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LogoutAuthSession operation middleware
+func (siw *ServerInterfaceWrapper) LogoutAuthSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LogoutAuthSession(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompleteOidcLogin operation middleware
+func (siw *ServerInterfaceWrapper) CompleteOidcLogin(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CompleteOidcLoginParams
+
+	// ------------- Required query parameter "code" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "code", r.URL.Query(), &params.Code, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "code"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteOidcLogin(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartOidcLogin operation middleware
+func (siw *ServerInterfaceWrapper) StartOidcLogin(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StartOidcLoginParams
+
+	// ------------- Required query parameter "returnTo" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "returnTo", r.URL.Query(), &params.ReturnTo, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "returnTo"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "returnTo", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartOidcLogin(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAuthSession operation middleware
+func (siw *ServerInterfaceWrapper) GetAuthSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAuthSession(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -14280,6 +15560,280 @@ func (siw *ServerInterfaceWrapper) CreateFaqRevision(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateFaqRevision(w, r, faqId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteOrganizationIdentityProvider operation middleware
+func (siw *ServerInterfaceWrapper) DeleteOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteOrganizationIdentityProviderParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteOrganizationIdentityProvider(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOrganizationIdentityProvider operation middleware
+func (siw *ServerInterfaceWrapper) GetOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOrganizationIdentityProvider(w, r, organizationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutOrganizationIdentityProvider operation middleware
+func (siw *ServerInterfaceWrapper) PutOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PutOrganizationIdentityProviderParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatchOptional
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = &IfMatch
+
+	}
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch PutOrganizationIdentityProviderParamsIfNoneMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutOrganizationIdentityProvider(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListIdentityProviderAccounts operation middleware
+func (siw *ServerInterfaceWrapper) ListIdentityProviderAccounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListIdentityProviderAccountsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListIdentityProviderAccounts(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnbindIdentityProviderAccount operation middleware
+func (siw *ServerInterfaceWrapper) UnbindIdentityProviderAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnbindIdentityProviderAccount(w, r, organizationId, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BindIdentityProviderAccount operation middleware
+func (siw *ServerInterfaceWrapper) BindIdentityProviderAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BindIdentityProviderAccount(w, r, organizationId, userId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18962,6 +20516,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/assets/{assetId}/versions", wrapper.ReplaceAsset)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets/{assetId}/versions/{version}", wrapper.GetAssetVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets/{assetId}/versions/{version}/content", wrapper.GetAssetVersionContent)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/logout", wrapper.LogoutAuthSession)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/oidc/callback", wrapper.CompleteOidcLogin)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/oidc/{organizationId}/authorize", wrapper.StartOidcLogin)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/session", wrapper.GetAuthSession)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/collections/{collectionId}", wrapper.GetCollection)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/collections/{collectionId}", wrapper.UpdateCollection)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}", wrapper.GetDocument)
@@ -18986,6 +20544,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/related-documents", wrapper.GetFaqRelatedDocuments)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/revisions", wrapper.ListFaqRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faqs/{faqId}/revisions", wrapper.CreateFaqRevision)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider", wrapper.DeleteOrganizationIdentityProvider)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider", wrapper.GetOrganizationIdentityProvider)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider", wrapper.PutOrganizationIdentityProvider)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider/accounts", wrapper.ListIdentityProviderAccounts)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider/accounts/{userId}", wrapper.UnbindIdentityProviderAccount)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider/accounts/{userId}", wrapper.BindIdentityProviderAccount)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/teams", wrapper.ListTeams)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/teams", wrapper.CreateTeam)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects", wrapper.ListProjects)
@@ -19138,6 +20702,24 @@ type IdempotencyRejectedApplicationProblemPlusJSONResponse struct {
 	Body IdempotencyProblem
 
 	Headers IdempotencyRejectedResponseHeaders
+}
+
+type IdentityConflictResponseHeaders struct {
+	CacheControl string
+}
+type IdentityConflictApplicationProblemPlusJSONResponse struct {
+	Body IdentityConflictProblem
+
+	Headers IdentityConflictResponseHeaders
+}
+
+type IdentityRejectedResponseHeaders struct {
+	CacheControl string
+}
+type IdentityRejectedApplicationProblemPlusJSONResponse struct {
+	Body IdentityRejectedProblem
+
+	Headers IdentityRejectedResponseHeaders
 }
 
 type InvalidResponseHeaders struct {
@@ -21167,6 +22749,247 @@ func (response GetAssetVersionContent503ApplicationProblemPlusJSONResponse) Visi
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogoutAuthSessionRequestObject struct {
+}
+
+type LogoutAuthSessionResponseObject interface {
+	VisitLogoutAuthSessionResponse(w http.ResponseWriter) error
+}
+
+type LogoutAuthSession204ResponseHeaders struct {
+	CacheControl string
+	SetCookie    string
+}
+
+type LogoutAuthSession204Response struct {
+	Headers LogoutAuthSession204ResponseHeaders
+}
+
+func (response LogoutAuthSession204Response) VisitLogoutAuthSessionResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Set-Cookie", fmt.Sprint(response.Headers.SetCookie))
+	w.WriteHeader(204)
+	return nil
+}
+
+type LogoutAuthSession401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response LogoutAuthSession401ApplicationProblemPlusJSONResponse) VisitLogoutAuthSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogoutAuthSession422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response LogoutAuthSession422ApplicationProblemPlusJSONResponse) VisitLogoutAuthSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteOidcLoginRequestObject struct {
+	Params CompleteOidcLoginParams
+}
+
+type CompleteOidcLoginResponseObject interface {
+	VisitCompleteOidcLoginResponse(w http.ResponseWriter) error
+}
+
+type CompleteOidcLogin303ResponseHeaders struct {
+	CacheControl string
+	Location     string
+	SetCookie    string
+}
+
+type CompleteOidcLogin303Response struct {
+	Headers CompleteOidcLogin303ResponseHeaders
+}
+
+func (response CompleteOidcLogin303Response) VisitCompleteOidcLoginResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.Header().Set("Set-Cookie", fmt.Sprint(response.Headers.SetCookie))
+	w.WriteHeader(303)
+	return nil
+}
+
+type CompleteOidcLogin400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CompleteOidcLogin400ApplicationProblemPlusJSONResponse) VisitCompleteOidcLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteOidcLogin403ApplicationProblemPlusJSONResponse struct {
+	IdentityRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CompleteOidcLogin403ApplicationProblemPlusJSONResponse) VisitCompleteOidcLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartOidcLoginRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         StartOidcLoginParams
+}
+
+type StartOidcLoginResponseObject interface {
+	VisitStartOidcLoginResponse(w http.ResponseWriter) error
+}
+
+type StartOidcLogin303ResponseHeaders struct {
+	CacheControl string
+	Location     string
+}
+
+type StartOidcLogin303Response struct {
+	Headers StartOidcLogin303ResponseHeaders
+}
+
+func (response StartOidcLogin303Response) VisitStartOidcLoginResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(303)
+	return nil
+}
+
+type StartOidcLogin400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response StartOidcLogin400ApplicationProblemPlusJSONResponse) VisitStartOidcLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartOidcLogin404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response StartOidcLogin404ApplicationProblemPlusJSONResponse) VisitStartOidcLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartOidcLogin409ApplicationProblemPlusJSONResponse struct {
+	IdentityConflictApplicationProblemPlusJSONResponse
+}
+
+func (response StartOidcLogin409ApplicationProblemPlusJSONResponse) VisitStartOidcLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAuthSessionRequestObject struct {
+}
+
+type GetAuthSessionResponseObject interface {
+	VisitGetAuthSessionResponse(w http.ResponseWriter) error
+}
+
+type GetAuthSession200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetAuthSession200JSONResponse struct {
+	Body    AuthSession
+	Headers GetAuthSession200ResponseHeaders
+}
+
+func (response GetAuthSession200JSONResponse) VisitGetAuthSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAuthSession401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetAuthSession401ApplicationProblemPlusJSONResponse) VisitGetAuthSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -24543,6 +26366,772 @@ type CreateFaqRevision422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CreateFaqRevision422ApplicationProblemPlusJSONResponse) VisitCreateFaqRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganizationIdentityProviderRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         DeleteOrganizationIdentityProviderParams
+}
+
+type DeleteOrganizationIdentityProviderResponseObject interface {
+	VisitDeleteOrganizationIdentityProviderResponse(w http.ResponseWriter) error
+}
+
+type DeleteOrganizationIdentityProvider204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteOrganizationIdentityProvider204Response struct {
+	Headers DeleteOrganizationIdentityProvider204ResponseHeaders
+}
+
+func (response DeleteOrganizationIdentityProvider204Response) VisitDeleteOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteOrganizationIdentityProvider401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteOrganizationIdentityProvider401ApplicationProblemPlusJSONResponse) VisitDeleteOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganizationIdentityProvider403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteOrganizationIdentityProvider403ApplicationProblemPlusJSONResponse) VisitDeleteOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganizationIdentityProvider404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteOrganizationIdentityProvider404ApplicationProblemPlusJSONResponse) VisitDeleteOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganizationIdentityProvider409ApplicationProblemPlusJSONResponse struct {
+	IdentityConflictApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteOrganizationIdentityProvider409ApplicationProblemPlusJSONResponse) VisitDeleteOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganizationIdentityProvider412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteOrganizationIdentityProvider412ApplicationProblemPlusJSONResponse) VisitDeleteOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganizationIdentityProvider422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteOrganizationIdentityProvider422ApplicationProblemPlusJSONResponse) VisitDeleteOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganizationIdentityProvider428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteOrganizationIdentityProvider428ApplicationProblemPlusJSONResponse) VisitDeleteOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationIdentityProviderRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+}
+
+type GetOrganizationIdentityProviderResponseObject interface {
+	VisitGetOrganizationIdentityProviderResponse(w http.ResponseWriter) error
+}
+
+type GetOrganizationIdentityProvider200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetOrganizationIdentityProvider200JSONResponse struct {
+	Body    OrganizationIdentityProvider
+	Headers GetOrganizationIdentityProvider200ResponseHeaders
+}
+
+func (response GetOrganizationIdentityProvider200JSONResponse) VisitGetOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationIdentityProvider401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationIdentityProvider401ApplicationProblemPlusJSONResponse) VisitGetOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationIdentityProvider403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationIdentityProvider403ApplicationProblemPlusJSONResponse) VisitGetOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationIdentityProvider404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationIdentityProvider404ApplicationProblemPlusJSONResponse) VisitGetOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOrganizationIdentityProviderRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         PutOrganizationIdentityProviderParams
+	Body           *PutOrganizationIdentityProviderJSONRequestBody
+}
+
+type PutOrganizationIdentityProviderResponseObject interface {
+	VisitPutOrganizationIdentityProviderResponse(w http.ResponseWriter) error
+}
+
+type PutOrganizationIdentityProvider200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type PutOrganizationIdentityProvider200JSONResponse struct {
+	Body    OrganizationIdentityProvider
+	Headers PutOrganizationIdentityProvider200ResponseHeaders
+}
+
+func (response PutOrganizationIdentityProvider200JSONResponse) VisitPutOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOrganizationIdentityProvider201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type PutOrganizationIdentityProvider201JSONResponse struct {
+	Body    OrganizationIdentityProvider
+	Headers PutOrganizationIdentityProvider201ResponseHeaders
+}
+
+func (response PutOrganizationIdentityProvider201JSONResponse) VisitPutOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOrganizationIdentityProvider400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PutOrganizationIdentityProvider400ApplicationProblemPlusJSONResponse) VisitPutOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOrganizationIdentityProvider401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response PutOrganizationIdentityProvider401ApplicationProblemPlusJSONResponse) VisitPutOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOrganizationIdentityProvider403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PutOrganizationIdentityProvider403ApplicationProblemPlusJSONResponse) VisitPutOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOrganizationIdentityProvider404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PutOrganizationIdentityProvider404ApplicationProblemPlusJSONResponse) VisitPutOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOrganizationIdentityProvider409ApplicationProblemPlusJSONResponse struct {
+	IdentityConflictApplicationProblemPlusJSONResponse
+}
+
+func (response PutOrganizationIdentityProvider409ApplicationProblemPlusJSONResponse) VisitPutOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOrganizationIdentityProvider412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response PutOrganizationIdentityProvider412ApplicationProblemPlusJSONResponse) VisitPutOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOrganizationIdentityProvider422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response PutOrganizationIdentityProvider422ApplicationProblemPlusJSONResponse) VisitPutOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOrganizationIdentityProvider428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response PutOrganizationIdentityProvider428ApplicationProblemPlusJSONResponse) VisitPutOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListIdentityProviderAccountsRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         ListIdentityProviderAccountsParams
+}
+
+type ListIdentityProviderAccountsResponseObject interface {
+	VisitListIdentityProviderAccountsResponse(w http.ResponseWriter) error
+}
+
+type ListIdentityProviderAccounts200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListIdentityProviderAccounts200JSONResponse struct {
+	Body    IdentityProviderAccountList
+	Headers ListIdentityProviderAccounts200ResponseHeaders
+}
+
+func (response ListIdentityProviderAccounts200JSONResponse) VisitListIdentityProviderAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListIdentityProviderAccounts400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListIdentityProviderAccounts400ApplicationProblemPlusJSONResponse) VisitListIdentityProviderAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListIdentityProviderAccounts401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListIdentityProviderAccounts401ApplicationProblemPlusJSONResponse) VisitListIdentityProviderAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListIdentityProviderAccounts403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListIdentityProviderAccounts403ApplicationProblemPlusJSONResponse) VisitListIdentityProviderAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListIdentityProviderAccounts404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListIdentityProviderAccounts404ApplicationProblemPlusJSONResponse) VisitListIdentityProviderAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListIdentityProviderAccounts422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListIdentityProviderAccounts422ApplicationProblemPlusJSONResponse) VisitListIdentityProviderAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnbindIdentityProviderAccountRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	UserId         UserId         `json:"userId"`
+}
+
+type UnbindIdentityProviderAccountResponseObject interface {
+	VisitUnbindIdentityProviderAccountResponse(w http.ResponseWriter) error
+}
+
+type UnbindIdentityProviderAccount204ResponseHeaders struct {
+	CacheControl string
+}
+
+type UnbindIdentityProviderAccount204Response struct {
+	Headers UnbindIdentityProviderAccount204ResponseHeaders
+}
+
+func (response UnbindIdentityProviderAccount204Response) VisitUnbindIdentityProviderAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type UnbindIdentityProviderAccount401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UnbindIdentityProviderAccount401ApplicationProblemPlusJSONResponse) VisitUnbindIdentityProviderAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnbindIdentityProviderAccount403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UnbindIdentityProviderAccount403ApplicationProblemPlusJSONResponse) VisitUnbindIdentityProviderAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnbindIdentityProviderAccount404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UnbindIdentityProviderAccount404ApplicationProblemPlusJSONResponse) VisitUnbindIdentityProviderAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnbindIdentityProviderAccount422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UnbindIdentityProviderAccount422ApplicationProblemPlusJSONResponse) VisitUnbindIdentityProviderAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BindIdentityProviderAccountRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	UserId         UserId         `json:"userId"`
+	Body           *BindIdentityProviderAccountJSONRequestBody
+}
+
+type BindIdentityProviderAccountResponseObject interface {
+	VisitBindIdentityProviderAccountResponse(w http.ResponseWriter) error
+}
+
+type BindIdentityProviderAccount200ResponseHeaders struct {
+	CacheControl string
+}
+
+type BindIdentityProviderAccount200JSONResponse struct {
+	Body    IdentityProviderAccount
+	Headers BindIdentityProviderAccount200ResponseHeaders
+}
+
+func (response BindIdentityProviderAccount200JSONResponse) VisitBindIdentityProviderAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BindIdentityProviderAccount400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response BindIdentityProviderAccount400ApplicationProblemPlusJSONResponse) VisitBindIdentityProviderAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BindIdentityProviderAccount401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response BindIdentityProviderAccount401ApplicationProblemPlusJSONResponse) VisitBindIdentityProviderAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BindIdentityProviderAccount403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response BindIdentityProviderAccount403ApplicationProblemPlusJSONResponse) VisitBindIdentityProviderAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BindIdentityProviderAccount404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response BindIdentityProviderAccount404ApplicationProblemPlusJSONResponse) VisitBindIdentityProviderAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BindIdentityProviderAccount409ApplicationProblemPlusJSONResponse struct {
+	IdentityConflictApplicationProblemPlusJSONResponse
+}
+
+func (response BindIdentityProviderAccount409ApplicationProblemPlusJSONResponse) VisitBindIdentityProviderAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BindIdentityProviderAccount422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response BindIdentityProviderAccount422ApplicationProblemPlusJSONResponse) VisitBindIdentityProviderAccountResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -36225,6 +38814,18 @@ type StrictServerInterface interface {
 	// GetAssetVersionContent Read the exact bytes of one Asset version
 	// (GET /assets/{assetId}/versions/{version}/content)
 	GetAssetVersionContent(ctx context.Context, request GetAssetVersionContentRequestObject) (GetAssetVersionContentResponseObject, error)
+	// LogoutAuthSession Revoke the current browser session
+	// (POST /auth/logout)
+	LogoutAuthSession(ctx context.Context, request LogoutAuthSessionRequestObject) (LogoutAuthSessionResponseObject, error)
+	// CompleteOidcLogin Complete an OIDC authorization-code login
+	// (GET /auth/oidc/callback)
+	CompleteOidcLogin(ctx context.Context, request CompleteOidcLoginRequestObject) (CompleteOidcLoginResponseObject, error)
+	// StartOidcLogin Start an OIDC authorization-code login
+	// (GET /auth/oidc/{organizationId}/authorize)
+	StartOidcLogin(ctx context.Context, request StartOidcLoginRequestObject) (StartOidcLoginResponseObject, error)
+	// GetAuthSession Read the current browser session
+	// (GET /auth/session)
+	GetAuthSession(ctx context.Context, request GetAuthSessionRequestObject) (GetAuthSessionResponseObject, error)
 	// GetCollection Read one visible Collection
 	// (GET /collections/{collectionId})
 	GetCollection(ctx context.Context, request GetCollectionRequestObject) (GetCollectionResponseObject, error)
@@ -36297,6 +38898,24 @@ type StrictServerInterface interface {
 	// CreateFaqRevision createFaqRevision
 	// (POST /faqs/{faqId}/revisions)
 	CreateFaqRevision(ctx context.Context, request CreateFaqRevisionRequestObject) (CreateFaqRevisionResponseObject, error)
+	// DeleteOrganizationIdentityProvider Delete the Organization OIDC identity provider
+	// (DELETE /organizations/{organizationId}/identity-provider)
+	DeleteOrganizationIdentityProvider(ctx context.Context, request DeleteOrganizationIdentityProviderRequestObject) (DeleteOrganizationIdentityProviderResponseObject, error)
+	// GetOrganizationIdentityProvider Read the Organization OIDC identity provider
+	// (GET /organizations/{organizationId}/identity-provider)
+	GetOrganizationIdentityProvider(ctx context.Context, request GetOrganizationIdentityProviderRequestObject) (GetOrganizationIdentityProviderResponseObject, error)
+	// PutOrganizationIdentityProvider Create or update the Organization OIDC identity provider
+	// (PUT /organizations/{organizationId}/identity-provider)
+	PutOrganizationIdentityProvider(ctx context.Context, request PutOrganizationIdentityProviderRequestObject) (PutOrganizationIdentityProviderResponseObject, error)
+	// ListIdentityProviderAccounts List explicit provider account bindings
+	// (GET /organizations/{organizationId}/identity-provider/accounts)
+	ListIdentityProviderAccounts(ctx context.Context, request ListIdentityProviderAccountsRequestObject) (ListIdentityProviderAccountsResponseObject, error)
+	// UnbindIdentityProviderAccount Remove a provider account binding
+	// (DELETE /organizations/{organizationId}/identity-provider/accounts/{userId})
+	UnbindIdentityProviderAccount(ctx context.Context, request UnbindIdentityProviderAccountRequestObject) (UnbindIdentityProviderAccountResponseObject, error)
+	// BindIdentityProviderAccount Bind an existing Organization member to a provider subject
+	// (PUT /organizations/{organizationId}/identity-provider/accounts/{userId})
+	BindIdentityProviderAccount(ctx context.Context, request BindIdentityProviderAccountRequestObject) (BindIdentityProviderAccountResponseObject, error)
 	// ListTeams List Teams in an Organization
 	// (GET /organizations/{organizationId}/teams)
 	ListTeams(ctx context.Context, request ListTeamsRequestObject) (ListTeamsResponseObject, error)
@@ -37035,6 +39654,107 @@ func (sh *strictHandler) GetAssetVersionContent(w http.ResponseWriter, r *http.R
 	}
 }
 
+// LogoutAuthSession operation middleware
+func (sh *strictHandler) LogoutAuthSession(w http.ResponseWriter, r *http.Request) {
+	var request LogoutAuthSessionRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.LogoutAuthSession(ctx, request.(LogoutAuthSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LogoutAuthSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LogoutAuthSessionResponseObject); ok {
+		if err := validResponse.VisitLogoutAuthSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CompleteOidcLogin operation middleware
+func (sh *strictHandler) CompleteOidcLogin(w http.ResponseWriter, r *http.Request, params CompleteOidcLoginParams) {
+	var request CompleteOidcLoginRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CompleteOidcLogin(ctx, request.(CompleteOidcLoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompleteOidcLogin")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CompleteOidcLoginResponseObject); ok {
+		if err := validResponse.VisitCompleteOidcLoginResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartOidcLogin operation middleware
+func (sh *strictHandler) StartOidcLogin(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params StartOidcLoginParams) {
+	var request StartOidcLoginRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.StartOidcLogin(ctx, request.(StartOidcLoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartOidcLogin")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartOidcLoginResponseObject); ok {
+		if err := validResponse.VisitStartOidcLoginResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAuthSession operation middleware
+func (sh *strictHandler) GetAuthSession(w http.ResponseWriter, r *http.Request) {
+	var request GetAuthSessionRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAuthSession(ctx, request.(GetAuthSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAuthSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAuthSessionResponseObject); ok {
+		if err := validResponse.VisitGetAuthSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetCollection operation middleware
 func (sh *strictHandler) GetCollection(w http.ResponseWriter, r *http.Request, collectionId CollectionId) {
 	var request GetCollectionRequestObject
@@ -37748,6 +40468,181 @@ func (sh *strictHandler) CreateFaqRevision(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateFaqRevisionResponseObject); ok {
 		if err := validResponse.VisitCreateFaqRevisionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteOrganizationIdentityProvider operation middleware
+func (sh *strictHandler) DeleteOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params DeleteOrganizationIdentityProviderParams) {
+	var request DeleteOrganizationIdentityProviderRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteOrganizationIdentityProvider(ctx, request.(DeleteOrganizationIdentityProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteOrganizationIdentityProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteOrganizationIdentityProviderResponseObject); ok {
+		if err := validResponse.VisitDeleteOrganizationIdentityProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOrganizationIdentityProvider operation middleware
+func (sh *strictHandler) GetOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId) {
+	var request GetOrganizationIdentityProviderRequestObject
+
+	request.OrganizationId = organizationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetOrganizationIdentityProvider(ctx, request.(GetOrganizationIdentityProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOrganizationIdentityProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOrganizationIdentityProviderResponseObject); ok {
+		if err := validResponse.VisitGetOrganizationIdentityProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutOrganizationIdentityProvider operation middleware
+func (sh *strictHandler) PutOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params PutOrganizationIdentityProviderParams) {
+	var request PutOrganizationIdentityProviderRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	var body PutOrganizationIdentityProviderJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PutOrganizationIdentityProvider(ctx, request.(PutOrganizationIdentityProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutOrganizationIdentityProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutOrganizationIdentityProviderResponseObject); ok {
+		if err := validResponse.VisitPutOrganizationIdentityProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListIdentityProviderAccounts operation middleware
+func (sh *strictHandler) ListIdentityProviderAccounts(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListIdentityProviderAccountsParams) {
+	var request ListIdentityProviderAccountsRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListIdentityProviderAccounts(ctx, request.(ListIdentityProviderAccountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListIdentityProviderAccounts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListIdentityProviderAccountsResponseObject); ok {
+		if err := validResponse.VisitListIdentityProviderAccountsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnbindIdentityProviderAccount operation middleware
+func (sh *strictHandler) UnbindIdentityProviderAccount(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId) {
+	var request UnbindIdentityProviderAccountRequestObject
+
+	request.OrganizationId = organizationId
+	request.UserId = userId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UnbindIdentityProviderAccount(ctx, request.(UnbindIdentityProviderAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnbindIdentityProviderAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnbindIdentityProviderAccountResponseObject); ok {
+		if err := validResponse.VisitUnbindIdentityProviderAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// BindIdentityProviderAccount operation middleware
+func (sh *strictHandler) BindIdentityProviderAccount(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId) {
+	var request BindIdentityProviderAccountRequestObject
+
+	request.OrganizationId = organizationId
+	request.UserId = userId
+
+	var body BindIdentityProviderAccountJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.BindIdentityProviderAccount(ctx, request.(BindIdentityProviderAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BindIdentityProviderAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BindIdentityProviderAccountResponseObject); ok {
+		if err := validResponse.VisitBindIdentityProviderAccountResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

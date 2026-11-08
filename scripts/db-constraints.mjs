@@ -1030,6 +1030,96 @@ $occ$;`,
     ),
     /Snippet archive is terminal/,
   );
+  // P7-T003 identity: one provider per Organization, valid absolute URLs,
+  // explicit binding restricted to existing members, member removal cascades
+  // bindings and sessions, and single-use state/session shapes.
+  query(
+    db,
+    `INSERT INTO organizations(id,name) VALUES ('org_idp','IdP Org');
+INSERT INTO users(id,display_name) VALUES ('idp_user','IdP User'),('idp_user2','IdP User 2'),('idp_outsider','Outsider');
+INSERT INTO organization_memberships(organization_id,user_id,role) VALUES
+  ('org_idp','idp_user','administrator'),('org_idp','idp_user2','viewer');
+INSERT INTO organization_identity_providers(id,organization_id,issuer,client_id,client_secret_encrypted,callback_url,allowed_return_urls,enabled,metadata_version)
+VALUES ('provider','org_idp','https://idp.example.com','client','v1.abc.def','https://core.example.com/api/v1/auth/oidc/callback',ARRAY['https://admin.example.com/'],true,'idp_1');`,
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO organization_identity_providers(id,organization_id,issuer,client_id,client_secret_encrypted,callback_url,allowed_return_urls,enabled,metadata_version) VALUES ('provider2','org_idp','https://idp.example.com','client','v1.abc.def','https://core.example.com/callback',ARRAY['https://admin.example.com/'],true,'idp_2')",
+      false,
+    ),
+    /duplicate key|unique/,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE organization_identity_providers SET issuer='http://evil.example' WHERE id='provider'",
+      false,
+    ),
+    /check constraint/,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE organization_identity_providers SET allowed_return_urls=ARRAY[]::text[] WHERE id='provider'",
+      false,
+    ),
+    /check constraint/,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE organization_identity_providers SET allowed_return_urls=ARRAY['/relative'] WHERE id='provider'",
+      false,
+    ),
+    /check constraint/,
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO identity_provider_accounts(provider_id,organization_id,user_id,subject) VALUES ('provider','org_idp','idp_missing','sub_outsider')",
+      false,
+    ),
+    /foreign key/,
+  );
+  query(
+    db,
+    "INSERT INTO identity_provider_accounts(provider_id,organization_id,user_id,subject) VALUES ('provider','org_idp','idp_user','sub_1')",
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO identity_provider_accounts(provider_id,organization_id,user_id,subject) VALUES ('provider','org_idp','idp_user2','sub_1')",
+      false,
+    ),
+    /duplicate key|unique/,
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO oidc_login_states(state_hash,organization_id,provider_id,nonce_hash,pkce_verifier_encrypted,return_to,expires_at) VALUES (repeat('a',64),'org_idp','provider',repeat('b',64),'v1.abc.def','https://admin.example.com/',now())",
+      false,
+    ),
+    /check constraint/,
+  );
+  query(
+    db,
+    `INSERT INTO oidc_login_states(state_hash,organization_id,provider_id,nonce_hash,pkce_verifier_encrypted,return_to,expires_at)
+     VALUES (repeat('a',64),'org_idp','provider',repeat('b',64),'v1.abc.def','https://admin.example.com/',now()+interval '5 minutes');
+     INSERT INTO auth_sessions(id,organization_id,user_id,provider_id,token_hash,expires_at)
+     VALUES ('session','org_idp','idp_user','provider',repeat('c',64),now()+interval '1 hour');`,
+  );
+  query(
+    db,
+    "DELETE FROM organization_memberships WHERE organization_id='org_idp' AND user_id='idp_user'",
+  );
+  assert.equal(
+    query(
+      db,
+      "SELECT (SELECT count(*) FROM identity_provider_accounts WHERE user_id='idp_user') || '/' || (SELECT count(*) FROM auth_sessions WHERE user_id='idp_user');",
+    ),
+    "1/0",
+  );
 }
 try {
   console.log(
@@ -1124,7 +1214,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b95\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set, the 0030 FAQ categories/memberships, the 0031 FAQ payload set, the 0032 API definition/revision set, the 0034 API publication payload set and the 0035 Team/inheritance set.
+      /\b99\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set, the 0030 FAQ categories/memberships, the 0031 FAQ payload set, the 0032 API definition/revision set, the 0034 API publication payload set, the 0035 Team/inheritance set and the 0036 OIDC/login-state/session set.
     );
     // 0033 adds the api_definition_revision Core Event trigger; 0035 adds the
     // Project and Space Team grant triggers (both reuse the existing source

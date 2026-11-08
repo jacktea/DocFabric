@@ -5,6 +5,8 @@
 package server
 
 import (
+	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"net"
 	"strconv"
@@ -23,6 +25,8 @@ const (
 	DefaultLogLevel          = "info"
 	DefaultDatabasePort      = "5432"
 	DefaultConnectTimeout    = 5 * time.Second
+	DefaultSessionTTL        = 8 * time.Hour
+	DefaultOIDCHTTPTimeout   = 10 * time.Second
 )
 
 // Config is the validated server configuration. It deliberately stores no
@@ -51,6 +55,13 @@ type Config struct {
 	// The key is a server-only credential (ADR-030) and never appears in logs.
 	MeiliEndpoint string
 	MeiliAPIKey   string
+	// OIDCSecretKey is the 32-byte AES-256-GCM key for provider client
+	// secrets and PKCE verifiers (P7-T003/ADR-040). It is required so a
+	// deployment cannot silently store plaintext or an ephemeral key.
+	OIDCSecretKey       []byte
+	SessionTTL          time.Duration
+	SessionCookieSecure bool
+	OIDCHTTPTimeout     time.Duration
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -150,7 +161,61 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		cfg.MeiliAPIKey = raw
 	}
 
+	rawKey, ok := optionalEnv(getenv, "DOCFABRIC_OIDC_SECRET_KEY")
+	if !ok {
+		return cfg, fmt.Errorf("required identity variable unset or empty: DOCFABRIC_OIDC_SECRET_KEY")
+	}
+	key, err := parseIdentityKey(rawKey)
+	if err != nil {
+		return cfg, fmt.Errorf("DOCFABRIC_OIDC_SECRET_KEY is invalid: %w", err)
+	}
+	cfg.OIDCSecretKey = key
+
+	cfg.SessionTTL = DefaultSessionTTL
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_SESSION_TTL"); ok {
+		duration, err := parsePositiveDuration("DOCFABRIC_SESSION_TTL", raw)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.SessionTTL = duration
+	}
+
+	cfg.SessionCookieSecure = true
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_SESSION_COOKIE_SECURE"); ok {
+		secure, err := strconv.ParseBool(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("DOCFABRIC_SESSION_COOKIE_SECURE %q is not a boolean: %w", raw, err)
+		}
+		cfg.SessionCookieSecure = secure
+	}
+
+	cfg.OIDCHTTPTimeout = DefaultOIDCHTTPTimeout
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_OIDC_HTTP_TIMEOUT"); ok {
+		duration, err := parsePositiveDuration("DOCFABRIC_OIDC_HTTP_TIMEOUT", raw)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.OIDCHTTPTimeout = duration
+	}
+
 	return cfg, nil
+}
+
+// parseIdentityKey accepts a 32-byte key as base64url/base64 or 64 hex digits.
+func parseIdentityKey(raw string) ([]byte, error) {
+	if len(raw) == 64 {
+		if key, err := hex.DecodeString(raw); err == nil && len(key) == 32 {
+			return key, nil
+		}
+	}
+	for _, encoding := range []*base64.Encoding{
+		base64.RawURLEncoding, base64.URLEncoding, base64.StdEncoding,
+	} {
+		if key, err := encoding.DecodeString(raw); err == nil && len(key) == 32 {
+			return key, nil
+		}
+	}
+	return nil, fmt.Errorf("want 32 bytes encoded as base64url/base64 or 64 hex characters")
 }
 
 func mustEnv(getenv func(string) (string, bool), name string) string {

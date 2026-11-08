@@ -14,6 +14,7 @@ import { TopBar } from "./components/layout/TopBar.tsx";
 import { OrgSidebar } from "./components/layout/OrgSidebar.tsx";
 import { ProjectHub } from "./components/hub/ProjectHub.tsx";
 import { TeamsHub } from "./components/teams/TeamsHub.tsx";
+import { IdentityIntegration } from "./components/identity/IdentityIntegration.tsx";
 import { ProjectAppShell } from "./components/shell/ProjectAppShell.tsx";
 import { CreateProjectModal } from "./components/hub/CreateProjectModal.tsx";
 import { CoreConnectDialog } from "./components/common/CoreConnectDialog.tsx";
@@ -297,7 +298,9 @@ const AppRoot: React.FC = () => {
             onSelectNav={setActiveOrgNav}
             onSelectOrg={handleSelectOrg}
           />
-          {activeOrgNav === "teams" ? (
+          {activeOrgNav === "integrations" ? (
+            <IdentityIntegration currentOrg={shellOrg} demo={demo} />
+          ) : activeOrgNav === "teams" ? (
             <TeamsHub
               currentOrg={shellOrg}
               projects={orgFilteredHub}

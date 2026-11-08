@@ -35308,6 +35308,1278 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "getOrganizationIdentityProvider-401",
+      "operationId": "getOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationIdentityProvider-403",
+      "operationId": "getOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationIdentityProvider-404",
+      "operationId": "getOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putOrganizationIdentityProvider-400",
+      "operationId": "putOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "allowedReturnUrls": null,
+          "callbackUrl": "",
+          "clientId": "",
+          "enabled": false,
+          "issuer": ""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putOrganizationIdentityProvider-401",
+      "operationId": "putOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "allowedReturnUrls": null,
+          "callbackUrl": "",
+          "clientId": "",
+          "enabled": false,
+          "issuer": ""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putOrganizationIdentityProvider-403",
+      "operationId": "putOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "allowedReturnUrls": null,
+          "callbackUrl": "",
+          "clientId": "",
+          "enabled": false,
+          "issuer": ""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putOrganizationIdentityProvider-404",
+      "operationId": "putOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "allowedReturnUrls": null,
+          "callbackUrl": "",
+          "clientId": "",
+          "enabled": false,
+          "issuer": ""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putOrganizationIdentityProvider-409",
+      "operationId": "putOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-none-match": "*"
+        },
+        "body": {
+          "issuer": "https://idp.example.com",
+          "clientId": "docfabric-admin",
+          "clientSecret": "fixture-write-only-secret",
+          "callbackUrl": "https://docs.example.com/auth/oidc/callback",
+          "allowedReturnUrls": ["https://docs.example.com/admin"],
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:identity-provider-exists",
+            "title": "Identity provider already configured",
+            "status": 409,
+            "code": "IDENTITY_PROVIDER_EXISTS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putOrganizationIdentityProvider-412",
+      "operationId": "putOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"idp-stale\""
+        },
+        "body": {
+          "issuer": "https://idp.example.com",
+          "clientId": "docfabric-admin",
+          "callbackUrl": "https://docs.example.com/auth/oidc/callback",
+          "allowedReturnUrls": ["https://docs.example.com/admin"],
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putOrganizationIdentityProvider-422",
+      "operationId": "putOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "allowedReturnUrls": null,
+          "callbackUrl": "",
+          "clientId": "",
+          "enabled": false,
+          "issuer": ""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/callbackUrl",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putOrganizationIdentityProvider-428",
+      "operationId": "putOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "issuer": "https://idp.example.com",
+          "clientId": "docfabric-admin",
+          "callbackUrl": "https://docs.example.com/auth/oidc/callback",
+          "allowedReturnUrls": ["https://docs.example.com/admin"],
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationIdentityProvider-401",
+      "operationId": "deleteOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"idp-1\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationIdentityProvider-403",
+      "operationId": "deleteOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"idp-1\""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationIdentityProvider-404",
+      "operationId": "deleteOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"idp-1\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationIdentityProvider-409",
+      "operationId": "deleteOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"idp-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:identity-provider-has-accounts",
+            "title": "Identity provider has linked accounts",
+            "status": 409,
+            "code": "IDENTITY_PROVIDER_HAS_ACCOUNTS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationIdentityProvider-412",
+      "operationId": "deleteOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"idp-stale\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationIdentityProvider-422",
+      "operationId": "deleteOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"idp-1\""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/path/organizationId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationIdentityProvider-428",
+      "operationId": "deleteOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listIdentityProviderAccounts-400",
+      "operationId": "listIdentityProviderAccounts",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listIdentityProviderAccounts-401",
+      "operationId": "listIdentityProviderAccounts",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listIdentityProviderAccounts-403",
+      "operationId": "listIdentityProviderAccounts",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listIdentityProviderAccounts-404",
+      "operationId": "listIdentityProviderAccounts",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listIdentityProviderAccounts-422",
+      "operationId": "listIdentityProviderAccounts",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/query/limit",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bindIdentityProviderAccount-400",
+      "operationId": "bindIdentityProviderAccount",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-1"
+        },
+        "body": {
+          "subject": ""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bindIdentityProviderAccount-401",
+      "operationId": "bindIdentityProviderAccount",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-1"
+        },
+        "body": {
+          "subject": ""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bindIdentityProviderAccount-403",
+      "operationId": "bindIdentityProviderAccount",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-1"
+        },
+        "body": {
+          "subject": ""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bindIdentityProviderAccount-404",
+      "operationId": "bindIdentityProviderAccount",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-1"
+        },
+        "body": {
+          "subject": ""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bindIdentityProviderAccount-409",
+      "operationId": "bindIdentityProviderAccount",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-1"
+        },
+        "body": {
+          "subject": "subject-1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:subject-already-linked",
+            "title": "Subject already linked",
+            "status": 409,
+            "code": "SUBJECT_ALREADY_LINKED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bindIdentityProviderAccount-422",
+      "operationId": "bindIdentityProviderAccount",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-1"
+        },
+        "body": {
+          "subject": ""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/path/userId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "unbindIdentityProviderAccount-401",
+      "operationId": "unbindIdentityProviderAccount",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "unbindIdentityProviderAccount-403",
+      "operationId": "unbindIdentityProviderAccount",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "unbindIdentityProviderAccount-404",
+      "operationId": "unbindIdentityProviderAccount",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "unbindIdentityProviderAccount-422",
+      "operationId": "unbindIdentityProviderAccount",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/path/userId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "startOidcLogin-400",
+      "operationId": "startOidcLogin",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "returnTo": "https://evil.example.com/admin"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:redirect-uri-not-allowed",
+            "title": "Return address not allowed",
+            "status": 400,
+            "code": "REDIRECT_URI_NOT_ALLOWED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "startOidcLogin-404",
+      "operationId": "startOidcLogin",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "returnTo": "https://docs.example.com/admin"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "startOidcLogin-409",
+      "operationId": "startOidcLogin",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "returnTo": "https://docs.example.com/admin"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:identity-provider-disabled",
+            "title": "Identity provider disabled",
+            "status": 409,
+            "code": "IDENTITY_PROVIDER_DISABLED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "completeOidcLogin-400",
+      "operationId": "completeOidcLogin",
+      "request": {
+        "query": {
+          "code": "fixture-code-1",
+          "state": "fixture-state-0000000000000001"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:oidc-state-invalid",
+            "title": "Login state invalid",
+            "status": 400,
+            "code": "OIDC_STATE_INVALID",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "completeOidcLogin-403-account-not-linked",
+      "operationId": "completeOidcLogin",
+      "request": {
+        "query": {
+          "code": "fixture-code-1",
+          "state": "fixture-state-0000000000000001"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:account-not-linked",
+            "title": "Account not linked",
+            "status": 403,
+            "code": "ACCOUNT_NOT_LINKED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "completeOidcLogin-403-token-invalid",
+      "operationId": "completeOidcLogin",
+      "request": {
+        "query": {
+          "code": "fixture-code-1",
+          "state": "fixture-state-0000000000000001"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:oidc-token-invalid",
+            "title": "Identity assertion rejected",
+            "status": 403,
+            "code": "OIDC_TOKEN_INVALID",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "completeOidcLogin-403-access-denied",
+      "operationId": "completeOidcLogin",
+      "request": {
+        "query": {
+          "code": "fixture-code-1",
+          "state": "fixture-state-0000000000000001"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:organization-access-denied",
+            "title": "Organization access denied",
+            "status": 403,
+            "code": "ORGANIZATION_ACCESS_DENIED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAuthSession-401",
+      "operationId": "getAuthSession",
+      "request": {},
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "logoutAuthSession-401",
+      "operationId": "logoutAuthSession",
+      "request": {},
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "logoutAuthSession-422",
+      "operationId": "logoutAuthSession",
+      "request": {},
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/cookie/session",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

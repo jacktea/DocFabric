@@ -130,3 +130,4 @@ Follow-ups
 - [ADR-037 — 只读派生契约阅读端点](ADR-037-read-only-derived-contract.md) — P6-T004 / OpenAPI 0.38.0 additive / 无迁移 / 无持久化 / 发布固定留 P6-T005、读者页留 P6-T006、搜索留 P6-T007。
 - [ADR-038 — API 发布 payload 与精确修订固定](ADR-038-api-publication-payload.md) — P6-T005 / OpenAPI 0.39.0 additive / forward 0034 / `audience=Public` 契约缺口 / 读者页留 P6-T006、搜索留 P6-T007。
 - [ADR-039 — Team 与继承授权增强](ADR-039-team-inherited-authorization.md) — P7-T001 / OpenAPI 0.41.0 additive / forward 0035 / 不新增第五类角色 / Collection 不参与 ACL / API Definition owner 仅为元数据。
+- [ADR-040 — Organization OIDC identity, explicit binding and browser sessions](ADR-040-oidc-sso-identity.md) — P7-T003 / OpenAPI 0.42.0 additive / forward 0036 / secret 只写且服务端加密 / state+nonce+PKCE / 显式绑定无 JIT / 登录不授予项目权限。

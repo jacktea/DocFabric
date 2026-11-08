@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net/http"
 	"net/url"
 	"reflect"
 	"regexp"
@@ -51,11 +52,52 @@ func field(m map[string]json.RawMessage, k string) string {
 	return s
 }
 
+// authenticate accepts either one well-formed bearer credential or the
+// P7-T003 session cookie. A present but malformed Authorization header fails
+// closed and never falls back to the cookie.
+func (s *projectSession) authenticate(request *http.Request) (string, *projectResponse, error) {
+	if values := request.Header.Values("Authorization"); len(values) > 0 {
+		if len(values) != 1 {
+			return "", problem("UNAUTHENTICATED"), nil
+		}
+		parts := strings.Fields(values[0])
+		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || len(parts[1]) < 32 {
+			return "", problem("UNAUTHENTICATED"), nil
+		}
+		var principal string
+		err := s.tx.QueryRow(s.ctx, `SELECT user_id FROM identity_credentials WHERE token_hash=$1
+  AND revoked_at IS NULL AND expires_at>clock_timestamp() FOR SHARE`, digest(parts[1])).Scan(&principal)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", problem("UNAUTHENTICATED"), nil
+		}
+		if err != nil {
+			return "", nil, err
+		}
+		return principal, nil, nil
+	}
+	cookie, err := request.Cookie(sessionCookieName)
+	if err != nil || len(cookie.Value) < 32 || len(cookie.Value) > 128 {
+		return "", problem("UNAUTHENTICATED"), nil
+	}
+	var principal string
+	err = s.tx.QueryRow(s.ctx, `SELECT user_id FROM auth_sessions
+  WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>clock_timestamp() FOR SHARE`,
+		digest(cookie.Value)).Scan(&principal)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", problem("UNAUTHENTICATED"), nil
+	}
+	if err != nil {
+		return "", nil, err
+	}
+	return principal, nil, nil
+}
+
 type projectSession struct {
 	ctx       context.Context
 	tx        pgx.Tx
 	principal string
 	wire      *projectWire
+	api       *API
 	storage   ObjectStore
 	// cleanup compensates side effects outside the transaction (object
 	// writes) when this request does not commit; it is discarded on success.
@@ -75,7 +117,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	s := &projectSession{ctx: ctx, tx: tx, wire: wire, storage: a.storage}
+	s := &projectSession{ctx: ctx, tx: tx, wire: wire, api: a, storage: a.storage}
 	committed := false
 	defer func() {
 		if committed {
@@ -85,22 +127,11 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 			undo()
 		}
 	}()
-	auth := wire.request.Header.Values("Authorization")
-	if len(auth) != 1 {
-		return problem("UNAUTHENTICATED"), nil
+	principal, reject, err := s.authenticate(wire.request)
+	if reject != nil || err != nil {
+		return reject, err
 	}
-	parts := strings.Fields(auth[0])
-	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || len(parts[1]) < 32 {
-		return problem("UNAUTHENTICATED"), nil
-	}
-	err = tx.QueryRow(ctx, `SELECT user_id FROM identity_credentials WHERE token_hash=$1
-  AND revoked_at IS NULL AND expires_at>clock_timestamp() FOR SHARE`, digest(parts[1])).Scan(&s.principal)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("UNAUTHENTICATED"), nil
-	}
-	if err != nil {
-		return nil, err
-	}
+	s.principal = principal
 	// Only authenticated, server-derived context reaches the Core persistence
 	// producer (ADR-019). Local settings expire with this transaction, including
 	// rejected requests, replay, rollback and pooled connection reuse.
@@ -158,7 +189,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "api-definition-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "lifecycle": true}
 	}
-	if operation == "team-list" || operation == "project-member-list" {
+	if operation == "team-list" || operation == "project-member-list" || operation == "identity-accounts" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
 	if operation == "api-definition-revision-list" {
@@ -215,6 +246,18 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.team(id, true)
 	case "team-members-replace":
 		response, err = s.replaceTeamMembers(id)
+	case "identity-provider-get":
+		response, err = s.getIdentityProvider(id)
+	case "identity-provider-put":
+		response, err = s.putIdentityProvider(id)
+	case "identity-provider-delete":
+		response, err = s.deleteIdentityProvider(id)
+	case "identity-accounts":
+		response, err = s.listIdentityAccounts(id, query)
+	case "identity-account-bind":
+		response, err = s.bindIdentityAccount(id, request.(string))
+	case "identity-account-unbind":
+		response, err = s.unbindIdentityAccount(id, request.(string))
 	case "project-member-list":
 		response, err = s.listProjectMembers(id, query)
 	case "faq-create", "faq-list", "faq-get", "faq-locale-create":

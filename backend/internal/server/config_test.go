@@ -15,13 +15,14 @@ func (e env) getenv(name string) (string, bool) {
 
 func validEnv() env {
 	return env{
-		"PGHOST":                "db.internal",
-		"PGUSER":                "docfabric",
-		"PGDATABASE":            "docfabric",
-		"AWS_ENDPOINT_URL_S3":   "http://objects.internal:9000",
-		"AWS_ACCESS_KEY_ID":     "docfabric",
-		"AWS_SECRET_ACCESS_KEY": "test-only-secret",
-		"DOCFABRIC_S3_BUCKET":   "docfabric",
+		"PGHOST":                    "db.internal",
+		"PGUSER":                    "docfabric",
+		"PGDATABASE":                "docfabric",
+		"AWS_ENDPOINT_URL_S3":       "http://objects.internal:9000",
+		"AWS_ACCESS_KEY_ID":         "docfabric",
+		"AWS_SECRET_ACCESS_KEY":     "test-only-secret",
+		"DOCFABRIC_S3_BUCKET":       "docfabric",
+		"DOCFABRIC_OIDC_SECRET_KEY": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
 	}
 }
 
@@ -50,6 +51,20 @@ func TestLoadConfigDefaults(t *testing.T) {
 	}
 	if cfg.DatabaseHost != "db.internal" || cfg.DatabaseUser != "docfabric" || cfg.DatabaseName != "docfabric" {
 		t.Errorf("database target not captured: %+v", cfg)
+	}
+	if len(cfg.OIDCSecretKey) != 32 {
+		t.Errorf("OIDCSecretKey length = %d, want 32", len(cfg.OIDCSecretKey))
+	}
+	if cfg.SessionTTL != DefaultSessionTTL || !cfg.SessionCookieSecure || cfg.OIDCHTTPTimeout != DefaultOIDCHTTPTimeout {
+		t.Errorf("identity defaults = %+v", cfg)
+	}
+}
+
+func TestLoadConfigRequiresIdentityKey(t *testing.T) {
+	e := validEnv()
+	delete(e, "DOCFABRIC_OIDC_SECRET_KEY")
+	if _, err := LoadConfig(e.getenv); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_OIDC_SECRET_KEY") {
+		t.Fatalf("missing identity key accepted: %v", err)
 	}
 }
 
@@ -161,6 +176,10 @@ func TestLoadConfigRejectsInvalidValues(t *testing.T) {
 		{"DOCFABRIC_SERVER_READ_HEADER_TIMEOUT", "0s", "DOCFABRIC_SERVER_READ_HEADER_TIMEOUT"},
 		{"DOCFABRIC_SERVER_SHUTDOWN_TIMEOUT", "-1s", "DOCFABRIC_SERVER_SHUTDOWN_TIMEOUT"},
 		{"DOCFABRIC_LOG_LEVEL", "verbose", "DOCFABRIC_LOG_LEVEL"},
+		{"DOCFABRIC_OIDC_SECRET_KEY", "short", "DOCFABRIC_OIDC_SECRET_KEY"},
+		{"DOCFABRIC_SESSION_TTL", "0s", "DOCFABRIC_SESSION_TTL"},
+		{"DOCFABRIC_SESSION_COOKIE_SECURE", "maybe", "DOCFABRIC_SESSION_COOKIE_SECURE"},
+		{"DOCFABRIC_OIDC_HTTP_TIMEOUT", "-1s", "DOCFABRIC_OIDC_HTTP_TIMEOUT"},
 	}
 	for _, tc := range cases {
 		e := validEnv()

@@ -53,7 +53,8 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // P6-T002 adds twelve import/preflight error exchanges.
   // P6-T004 adds five contract error exchanges.
   // P7-T001 adds Team/Project-member success and error exchanges.
-  assert.equal(report.cases, 932);
+  // P7-T003 adds identity provider, login, session and logout exchanges.
+  assert.equal(report.cases, 975);
   assert.equal(report.sequences, 43);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

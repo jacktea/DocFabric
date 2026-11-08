@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.41.0
+  version: 0.42.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -47,8 +47,13 @@ info:
     P6-T004 adds the read-only derived contract for one exact revision. P7-T001
     adds Organization Teams and Team-derived Project/Space authorization while
     keeping the four existing roles, keeping Collections outside ACLs and
-    adding mutable API Definition owner user/Team metadata. See
-    api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035/036/037/039
+    adding mutable API Definition owner user/Team metadata. P7-T003 adds
+    Organization-scoped OIDC identity provider configuration, explicit
+    account binding, login/callback with state+nonce+PKCE, and revocable
+    browser sessions accepted alongside bearer credentials; login never
+    creates users, memberships or Project grants and the client secret is
+    write-only. See
+    api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035/036/037/039/040
     for implemented scope and initial bearer identity.
 servers:
   - url: /api/v1
@@ -64,6 +69,7 @@ tags:
   - name: Assets
   - name: API Definitions
   - name: Teams
+  - name: Identity
 paths:
   /sites/{siteId}/history:
     {
@@ -5891,6 +5897,289 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /organizations/{organizationId}/identity-provider:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    get:
+      operationId: getOrganizationIdentityProvider
+      tags: [Identity]
+      summary: Read the Organization OIDC identity provider
+      description: >-
+        Requires Organization administrator. The client secret is never
+        returned; hasClientSecret only reports whether one is stored.
+        Non-members receive the masked 404.
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Organization identity provider
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/OrganizationIdentityProvider" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      operationId: putOrganizationIdentityProvider
+      tags: [Identity]
+      summary: Create or update the Organization OIDC identity provider
+      description: >-
+        Requires Organization administrator. Send If-None-Match `*` to create;
+        send If-Match with the current ETag to update. Exactly one of the two
+        preconditions is required (428 otherwise). An unchanged clientSecret
+        may be omitted on update; a submitted secret replaces the stored one
+        and is never returned. Callback URL and allowed return URLs are fixed
+        configuration used for redirect checks, never derived from Host.
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - { $ref: "#/components/parameters/IfMatchOptional" }
+        - { $ref: "#/components/parameters/IfNoneMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IdentityProviderWrite" }
+      responses:
+        "200":
+          description: Updated identity provider
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/OrganizationIdentityProvider" }
+        "201":
+          description: Created identity provider
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/OrganizationIdentityProvider" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/IdentityConflict" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+    delete:
+      operationId: deleteOrganizationIdentityProvider
+      tags: [Identity]
+      summary: Delete the Organization OIDC identity provider
+      description: >-
+        Requires Organization administrator and the current ETag. Refused with
+        409 while any account binding exists; bindings are explicit and must be
+        removed first. Remaining sessions for the provider are revoked.
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      responses:
+        "204":
+          description: Identity provider deleted; no content
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/IdentityConflict" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /organizations/{organizationId}/identity-provider/accounts:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    get:
+      operationId: listIdentityProviderAccounts
+      tags: [Identity]
+      summary: List explicit provider account bindings
+      description: >-
+        Requires Organization administrator. Returns existing Organization
+        members linked to provider subjects; no secret or token is present.
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Provider account bindings
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/IdentityProviderAccountList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /organizations/{organizationId}/identity-provider/accounts/{userId}:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+      - { $ref: "#/components/parameters/UserId" }
+    put:
+      operationId: bindIdentityProviderAccount
+      tags: [Identity]
+      summary: Bind an existing Organization member to a provider subject
+      description: >-
+        Requires Organization administrator. The target user must already be a
+        member of this Organization (422 otherwise). A subject can map to only
+        one user per provider (409). No user, membership or Project grant is
+        created.
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/IdentityProviderAccountBinding" }
+      responses:
+        "200":
+          description: Account binding stored
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IdentityProviderAccount" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/IdentityConflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    delete:
+      operationId: unbindIdentityProviderAccount
+      tags: [Identity]
+      summary: Remove a provider account binding
+      description: >-
+        Requires Organization administrator. Removes the explicit binding and
+        revokes that user's sessions for this provider; it never changes
+        Organization membership or Project grants.
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        "204":
+          description: Binding removed; no content
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /auth/oidc/{organizationId}/authorize:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    get:
+      operationId: startOidcLogin
+      tags: [Identity]
+      summary: Start an OIDC authorization-code login
+      description: >-
+        Anonymous. Requires an enabled provider. returnTo must equal one
+        configured allowed return URL exactly (no prefix or normalization).
+        The response redirects to the discovered authorization endpoint with a
+        single-use state, nonce and PKCE S256 challenge; redirect_uri is the
+        configured callback URL, never derived from the request Host.
+      security: []
+      parameters:
+        - name: returnTo
+          in: query
+          required: true
+          description: Exact browser destination from the configured allowlist
+          schema: { $ref: "#/components/schemas/AbsoluteUrl" }
+      responses:
+        "303":
+          description: Redirect to the identity provider authorization endpoint
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Location: { $ref: "#/components/headers/Location" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/IdentityConflict" }
+  /auth/oidc/callback:
+    get:
+      operationId: completeOidcLogin
+      tags: [Identity]
+      summary: Complete an OIDC authorization-code login
+      description: >-
+        Anonymous. Consumes the single-use state, exchanges the code with PKCE,
+        verifies the RS256 ID Token (iss/aud/exp/nonce), requires an explicit
+        account binding and current Organization membership, then creates a
+        revocable session cookie and redirects to the allowlisted returnTo.
+        No user, membership or Project grant is created.
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 4096 }
+        - name: state
+          in: query
+          required: true
+          schema: { type: string, minLength: 16, maxLength: 512 }
+      responses:
+        "303":
+          description: Redirect to the allowlisted return URL with the session cookie
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Location: { $ref: "#/components/headers/Location" }
+            Set-Cookie: { $ref: "#/components/headers/SetCookie" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/IdentityRejected" }
+  /auth/session:
+    get:
+      operationId: getAuthSession
+      tags: [Identity]
+      summary: Read the current browser session
+      description: >-
+        Anonymous endpoint authenticated only by the HttpOnly session cookie.
+        Returns the authenticated principal, Organization and absolute expiry;
+        missing, expired or revoked sessions are 401.
+      security: []
+      responses:
+        "200":
+          description: Current browser session
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthSession" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /auth/logout:
+    post:
+      operationId: logoutAuthSession
+      tags: [Identity]
+      summary: Revoke the current browser session
+      description: >-
+        Anonymous endpoint authenticated only by the session cookie. Revokes
+        the session row, clears the cookie and returns no content. It does not
+        change Organization membership or any authorization source.
+      security: []
+      responses:
+        "204":
+          description: Session revoked; no content
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Set-Cookie: { $ref: "#/components/headers/SetCookie" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422": { $ref: "#/components/responses/Invalid" }
 components:
   securitySchemes:
     bearerAuth:
@@ -5900,6 +6189,15 @@ components:
         Server authenticates the principal and resolves effective Organization,
         Project, Space and Document permissions. Token issuance/SSO is outside
         this contract; clients cannot assert role or bypass Space ACL via Audience.
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: docfabric_session
+      description: >-
+        P7-T003 browser session issued by the OIDC callback. HttpOnly,
+        SameSite=Lax, revocable; accepted only when no Authorization header is
+        present and grants exactly the same permissions as the same user's
+        bearer credential.
   parameters:
     SnippetId:
       {
@@ -5930,6 +6228,22 @@ components:
       required: true
       description: One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
       schema: { $ref: "#/components/schemas/StrongETag" }
+    IfMatchOptional:
+      name: If-Match
+      in: header
+      required: false
+      description: >-
+        Current ETag for an update. Required unless If-None-Match is `*`;
+        neither precondition is 428, a stale tag is 412.
+      schema: { $ref: "#/components/schemas/StrongETag" }
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      description: >-
+        Send exactly `*` to create the Organization identity provider when it
+        does not exist; an existing provider is 409.
+      schema: { type: string, const: "*" }
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -5949,6 +6263,11 @@ components:
       schema: { $ref: "#/components/schemas/Id" }
     OrganizationId:
       name: organizationId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    UserId:
+      name: userId
       in: path
       required: true
       schema: { $ref: "#/components/schemas/Id" }
@@ -6007,6 +6326,14 @@ components:
       description: Bearer challenge without object information
       required: true
       schema: { type: string, const: Bearer }
+    Location:
+      description: Exact redirect target produced from configured values, never the request Host
+      required: true
+      schema: { type: string, minLength: 1 }
+    SetCookie:
+      description: Session cookie set on callback or cleared on logout; HttpOnly, SameSite=Lax
+      required: true
+      schema: { type: string, minLength: 1 }
   responses:
     SnippetRejected:
       description: Authorized Snippet rejection; no mutation
@@ -6030,6 +6357,20 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/ForbiddenProblem" }
+    IdentityConflict:
+      description: Identity provider configuration or binding conflict; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/IdentityConflictProblem" }
+    IdentityRejected:
+      description: Login assertion or account binding rejected; no session created.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/IdentityRejectedProblem" }
     NotFound:
       description: Absent or invisible resource/Locale; identical masked response.
       headers:
@@ -8108,6 +8449,8 @@ components:
           [
             { "$ref": "#/components/schemas/MalformedProblem" },
             { "$ref": "#/components/schemas/CursorProblem" },
+            { "$ref": "#/components/schemas/RedirectNotAllowedProblem" },
+            { "$ref": "#/components/schemas/OidcStateProblem" },
           ],
       }
     IdempotencyProblem:
@@ -11707,3 +12050,217 @@ components:
         status: { type: integer, const: 409 }
         code: { type: string, const: API_DEFINITION_HAS_REVISIONS }
         traceId: { $ref: "#/components/schemas/Id" }
+    AbsoluteUrl:
+      type: string
+      minLength: 1
+      maxLength: 2048
+      pattern: "^https?://[^\\s]+$"
+    OrganizationIdentityProvider:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          organizationId,
+          issuer,
+          clientId,
+          hasClientSecret,
+          callbackUrl,
+          allowedReturnUrls,
+          enabled,
+        ]
+      properties:
+        organizationId: { $ref: "#/components/schemas/Id" }
+        issuer: { type: string, minLength: 1, maxLength: 2048 }
+        clientId: { type: string, minLength: 1, maxLength: 255 }
+        hasClientSecret: { type: boolean }
+        callbackUrl: { $ref: "#/components/schemas/AbsoluteUrl" }
+        allowedReturnUrls:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/AbsoluteUrl" }
+        enabled: { type: boolean }
+    IdentityProviderWrite:
+      type: object
+      additionalProperties: false
+      required: [issuer, clientId, callbackUrl, allowedReturnUrls, enabled]
+      properties:
+        issuer: { type: string, minLength: 1, maxLength: 2048 }
+        clientId: { type: string, minLength: 1, maxLength: 255 }
+        clientSecret:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: Write-only; omitted on update keeps the stored secret and is never returned.
+        callbackUrl: { $ref: "#/components/schemas/AbsoluteUrl" }
+        allowedReturnUrls:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/AbsoluteUrl" }
+        enabled: { type: boolean }
+    IdentityProviderAccountBinding:
+      type: object
+      additionalProperties: false
+      required: [subject]
+      properties:
+        subject: { type: string, minLength: 1, maxLength: 255 }
+    IdentityProviderAccount:
+      type: object
+      additionalProperties: false
+      required: [userId, displayName, subject, linkedAt]
+      properties:
+        userId: { $ref: "#/components/schemas/Id" }
+        displayName: { type: string, minLength: 1 }
+        subject: { type: string, minLength: 1, maxLength: 255 }
+        linkedAt: { type: string, format: date-time }
+    IdentityProviderAccountList:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/IdentityProviderAccount" }
+        nextCursor:
+          {
+            oneOf:
+              [{ type: "null" }, { $ref: "#/components/schemas/CursorToken" }],
+          }
+    AuthSession:
+      type: object
+      additionalProperties: false
+      required: [principalId, displayName, organizationId, expiresAt]
+      properties:
+        principalId: { $ref: "#/components/schemas/Id" }
+        displayName: { type: string, minLength: 1 }
+        organizationId: { $ref: "#/components/schemas/Id" }
+        expiresAt: { type: string, format: date-time }
+    RedirectNotAllowedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:redirect-uri-not-allowed",
+          }
+        title: { type: string, const: "Return address not allowed" }
+        status: { type: integer, const: 400 }
+        code: { type: string, const: REDIRECT_URI_NOT_ALLOWED }
+        traceId: { $ref: "#/components/schemas/Id" }
+    OidcStateProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          { type: string, const: "urn:docfabric:problem:oidc-state-invalid" }
+        title: { type: string, const: "Login state invalid" }
+        status: { type: integer, const: 400 }
+        code: { type: string, const: OIDC_STATE_INVALID }
+        traceId: { $ref: "#/components/schemas/Id" }
+    IdentityProviderExistsProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:identity-provider-exists",
+          }
+        title: { type: string, const: "Identity provider already configured" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: IDENTITY_PROVIDER_EXISTS }
+        traceId: { $ref: "#/components/schemas/Id" }
+    IdentityProviderHasAccountsProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:identity-provider-has-accounts",
+          }
+        title: { type: string, const: "Identity provider has linked accounts" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: IDENTITY_PROVIDER_HAS_ACCOUNTS }
+        traceId: { $ref: "#/components/schemas/Id" }
+    IdentityProviderDisabledProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:identity-provider-disabled",
+          }
+        title: { type: string, const: "Identity provider disabled" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: IDENTITY_PROVIDER_DISABLED }
+        traceId: { $ref: "#/components/schemas/Id" }
+    SubjectAlreadyLinkedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:subject-already-linked",
+          }
+        title: { type: string, const: "Subject already linked" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: SUBJECT_ALREADY_LINKED }
+        traceId: { $ref: "#/components/schemas/Id" }
+    AccountNotLinkedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          { type: string, const: "urn:docfabric:problem:account-not-linked" }
+        title: { type: string, const: "Account not linked" }
+        status: { type: integer, const: 403 }
+        code: { type: string, const: ACCOUNT_NOT_LINKED }
+        traceId: { $ref: "#/components/schemas/Id" }
+    OrganizationAccessDeniedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:organization-access-denied",
+          }
+        title: { type: string, const: "Organization access denied" }
+        status: { type: integer, const: 403 }
+        code: { type: string, const: ORGANIZATION_ACCESS_DENIED }
+        traceId: { $ref: "#/components/schemas/Id" }
+    OidcTokenInvalidProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          { type: string, const: "urn:docfabric:problem:oidc-token-invalid" }
+        title: { type: string, const: "Identity assertion rejected" }
+        status: { type: integer, const: 403 }
+        code: { type: string, const: OIDC_TOKEN_INVALID }
+        traceId: { $ref: "#/components/schemas/Id" }
+    IdentityConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/IdentityProviderExistsProblem" }
+        - { $ref: "#/components/schemas/IdentityProviderHasAccountsProblem" }
+        - { $ref: "#/components/schemas/IdentityProviderDisabledProblem" }
+        - { $ref: "#/components/schemas/SubjectAlreadyLinkedProblem" }
+    IdentityRejectedProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/AccountNotLinkedProblem" }
+        - { $ref: "#/components/schemas/OrganizationAccessDeniedProblem" }
+        - { $ref: "#/components/schemas/OidcTokenInvalidProblem" }

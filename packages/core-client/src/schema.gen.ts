@@ -1823,6 +1823,167 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/organizations/{organizationId}/identity-provider": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read the Organization OIDC identity provider
+     * @description Requires Organization administrator. The client secret is never returned; hasClientSecret only reports whether one is stored. Non-members receive the masked 404.
+     */
+    get: operations["getOrganizationIdentityProvider"];
+    /**
+     * Create or update the Organization OIDC identity provider
+     * @description Requires Organization administrator. Send If-None-Match `*` to create; send If-Match with the current ETag to update. Exactly one of the two preconditions is required (428 otherwise). An unchanged clientSecret may be omitted on update; a submitted secret replaces the stored one and is never returned. Callback URL and allowed return URLs are fixed configuration used for redirect checks, never derived from Host.
+     */
+    put: operations["putOrganizationIdentityProvider"];
+    post?: never;
+    /**
+     * Delete the Organization OIDC identity provider
+     * @description Requires Organization administrator and the current ETag. Refused with 409 while any account binding exists; bindings are explicit and must be removed first. Remaining sessions for the provider are revoked.
+     */
+    delete: operations["deleteOrganizationIdentityProvider"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/identity-provider/accounts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List explicit provider account bindings
+     * @description Requires Organization administrator. Returns existing Organization members linked to provider subjects; no secret or token is present.
+     */
+    get: operations["listIdentityProviderAccounts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/identity-provider/accounts/{userId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        userId: components["parameters"]["UserId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Bind an existing Organization member to a provider subject
+     * @description Requires Organization administrator. The target user must already be a member of this Organization (422 otherwise). A subject can map to only one user per provider (409). No user, membership or Project grant is created.
+     */
+    put: operations["bindIdentityProviderAccount"];
+    post?: never;
+    /**
+     * Remove a provider account binding
+     * @description Requires Organization administrator. Removes the explicit binding and revokes that user's sessions for this provider; it never changes Organization membership or Project grants.
+     */
+    delete: operations["unbindIdentityProviderAccount"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/oidc/{organizationId}/authorize": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Start an OIDC authorization-code login
+     * @description Anonymous. Requires an enabled provider. returnTo must equal one configured allowed return URL exactly (no prefix or normalization). The response redirects to the discovered authorization endpoint with a single-use state, nonce and PKCE S256 challenge; redirect_uri is the configured callback URL, never derived from the request Host.
+     */
+    get: operations["startOidcLogin"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/oidc/callback": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Complete an OIDC authorization-code login
+     * @description Anonymous. Consumes the single-use state, exchanges the code with PKCE, verifies the RS256 ID Token (iss/aud/exp/nonce), requires an explicit account binding and current Organization membership, then creates a revocable session cookie and redirects to the allowlisted returnTo. No user, membership or Project grant is created.
+     */
+    get: operations["completeOidcLogin"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/session": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read the current browser session
+     * @description Anonymous endpoint authenticated only by the HttpOnly session cookie. Returns the authenticated principal, Organization and absolute expiry; missing, expired or revoked sessions are 401.
+     */
+    get: operations["getAuthSession"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/logout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Revoke the current browser session
+     * @description Anonymous endpoint authenticated only by the session cookie. Revokes the session row, clears the cookie and returns no content. It does not change Organization membership or any authorization source.
+     */
+    post: operations["logoutAuthSession"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2739,7 +2900,9 @@ export interface components {
     };
     BadRequestProblem:
       | components["schemas"]["MalformedProblem"]
-      | components["schemas"]["CursorProblem"];
+      | components["schemas"]["CursorProblem"]
+      | components["schemas"]["RedirectNotAllowedProblem"]
+      | components["schemas"]["OidcStateProblem"];
     IdempotencyProblem:
       | components["schemas"]["KeyReusedProblem"]
       | components["schemas"]["KeyPendingProblem"];
@@ -3890,6 +4053,154 @@ export interface components {
       code: "API_DEFINITION_HAS_REVISIONS";
       traceId: components["schemas"]["Id"];
     };
+    AbsoluteUrl: string;
+    OrganizationIdentityProvider: {
+      organizationId: components["schemas"]["Id"];
+      issuer: string;
+      clientId: string;
+      hasClientSecret: boolean;
+      callbackUrl: components["schemas"]["AbsoluteUrl"];
+      allowedReturnUrls: components["schemas"]["AbsoluteUrl"][];
+      enabled: boolean;
+    };
+    IdentityProviderWrite: {
+      issuer: string;
+      clientId: string;
+      /** @description Write-only; omitted on update keeps the stored secret and is never returned. */
+      clientSecret?: string;
+      callbackUrl: components["schemas"]["AbsoluteUrl"];
+      allowedReturnUrls: components["schemas"]["AbsoluteUrl"][];
+      enabled: boolean;
+    };
+    IdentityProviderAccountBinding: {
+      subject: string;
+    };
+    IdentityProviderAccount: {
+      userId: components["schemas"]["Id"];
+      displayName: string;
+      subject: string;
+      /** Format: date-time */
+      linkedAt: string;
+    };
+    IdentityProviderAccountList: {
+      items: components["schemas"]["IdentityProviderAccount"][];
+      nextCursor: null | components["schemas"]["CursorToken"];
+    };
+    AuthSession: {
+      principalId: components["schemas"]["Id"];
+      displayName: string;
+      organizationId: components["schemas"]["Id"];
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    RedirectNotAllowedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:redirect-uri-not-allowed";
+      /** @constant */
+      title: "Return address not allowed";
+      /** @constant */
+      status: 400;
+      /** @constant */
+      code: "REDIRECT_URI_NOT_ALLOWED";
+      traceId: components["schemas"]["Id"];
+    };
+    OidcStateProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:oidc-state-invalid";
+      /** @constant */
+      title: "Login state invalid";
+      /** @constant */
+      status: 400;
+      /** @constant */
+      code: "OIDC_STATE_INVALID";
+      traceId: components["schemas"]["Id"];
+    };
+    IdentityProviderExistsProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:identity-provider-exists";
+      /** @constant */
+      title: "Identity provider already configured";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "IDENTITY_PROVIDER_EXISTS";
+      traceId: components["schemas"]["Id"];
+    };
+    IdentityProviderHasAccountsProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:identity-provider-has-accounts";
+      /** @constant */
+      title: "Identity provider has linked accounts";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "IDENTITY_PROVIDER_HAS_ACCOUNTS";
+      traceId: components["schemas"]["Id"];
+    };
+    IdentityProviderDisabledProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:identity-provider-disabled";
+      /** @constant */
+      title: "Identity provider disabled";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "IDENTITY_PROVIDER_DISABLED";
+      traceId: components["schemas"]["Id"];
+    };
+    SubjectAlreadyLinkedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:subject-already-linked";
+      /** @constant */
+      title: "Subject already linked";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "SUBJECT_ALREADY_LINKED";
+      traceId: components["schemas"]["Id"];
+    };
+    AccountNotLinkedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:account-not-linked";
+      /** @constant */
+      title: "Account not linked";
+      /** @constant */
+      status: 403;
+      /** @constant */
+      code: "ACCOUNT_NOT_LINKED";
+      traceId: components["schemas"]["Id"];
+    };
+    OrganizationAccessDeniedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:organization-access-denied";
+      /** @constant */
+      title: "Organization access denied";
+      /** @constant */
+      status: 403;
+      /** @constant */
+      code: "ORGANIZATION_ACCESS_DENIED";
+      traceId: components["schemas"]["Id"];
+    };
+    OidcTokenInvalidProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:oidc-token-invalid";
+      /** @constant */
+      title: "Identity assertion rejected";
+      /** @constant */
+      status: 403;
+      /** @constant */
+      code: "OIDC_TOKEN_INVALID";
+      traceId: components["schemas"]["Id"];
+    };
+    IdentityConflictProblem:
+      | components["schemas"]["IdentityProviderExistsProblem"]
+      | components["schemas"]["IdentityProviderHasAccountsProblem"]
+      | components["schemas"]["IdentityProviderDisabledProblem"]
+      | components["schemas"]["SubjectAlreadyLinkedProblem"];
+    IdentityRejectedProblem:
+      | components["schemas"]["AccountNotLinkedProblem"]
+      | components["schemas"]["OrganizationAccessDeniedProblem"]
+      | components["schemas"]["OidcTokenInvalidProblem"];
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -4306,6 +4617,26 @@ export interface components {
         "application/problem+json": components["schemas"]["ForbiddenProblem"];
       };
     };
+    /** @description Identity provider configuration or binding conflict; no mutation. */
+    IdentityConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["IdentityConflictProblem"];
+      };
+    };
+    /** @description Login assertion or account binding rejected; no session created. */
+    IdentityRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["IdentityRejectedProblem"];
+      };
+    };
     /** @description Absent or invisible resource/Locale; identical masked response. */
     NotFound: {
       headers: {
@@ -4435,10 +4766,15 @@ export interface components {
     Limit: number;
     /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
     IfMatch: components["schemas"]["StrongETag"];
+    /** @description Current ETag for an update. Required unless If-None-Match is `*`; neither precondition is 428, a stale tag is 412. */
+    IfMatchOptional: components["schemas"]["StrongETag"];
+    /** @description Send exactly `*` to create the Organization identity provider when it does not exist; an existing provider is 409. */
+    IfNoneMatch: "*";
     /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
     IdempotencyKey: string;
     ProjectId: components["schemas"]["Id"];
     OrganizationId: components["schemas"]["Id"];
+    UserId: components["schemas"]["Id"];
     TeamId: components["schemas"]["Id"];
     SpaceId: components["schemas"]["Id"];
     CollectionId: components["schemas"]["Id"];
@@ -4458,6 +4794,10 @@ export interface components {
     ETag: components["schemas"]["StrongETag"];
     /** @description Bearer challenge without object information */
     Authenticate: "Bearer";
+    /** @description Exact redirect target produced from configured values, never the request Host */
+    Location: string;
+    /** @description Session cookie set on callback or cleared on logout; HttpOnly, SameSite=Lax */
+    SetCookie: string;
   };
   pathItems: never;
 }
@@ -9170,6 +9510,306 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getOrganizationIdentityProvider: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Organization identity provider */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrganizationIdentityProvider"];
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  putOrganizationIdentityProvider: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Current ETag for an update. Required unless If-None-Match is `*`; neither precondition is 428, a stale tag is 412. */
+        "If-Match"?: components["parameters"]["IfMatchOptional"];
+        /** @description Send exactly `*` to create the Organization identity provider when it does not exist; an existing provider is 409. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["IdentityProviderWrite"];
+      };
+    };
+    responses: {
+      /** @description Updated identity provider */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrganizationIdentityProvider"];
+        };
+      };
+      /** @description Created identity provider */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrganizationIdentityProvider"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["IdentityConflict"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  deleteOrganizationIdentityProvider: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Identity provider deleted; no content */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["IdentityConflict"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listIdentityProviderAccounts: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Provider account bindings */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IdentityProviderAccountList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  bindIdentityProviderAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        userId: components["parameters"]["UserId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["IdentityProviderAccountBinding"];
+      };
+    };
+    responses: {
+      /** @description Account binding stored */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IdentityProviderAccount"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["IdentityConflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  unbindIdentityProviderAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        userId: components["parameters"]["UserId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Binding removed; no content */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  startOidcLogin: {
+    parameters: {
+      query: {
+        /** @description Exact browser destination from the configured allowlist */
+        returnTo: components["schemas"]["AbsoluteUrl"];
+      };
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Redirect to the identity provider authorization endpoint */
+      303: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          Location: components["headers"]["Location"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["IdentityConflict"];
+    };
+  };
+  completeOidcLogin: {
+    parameters: {
+      query: {
+        code: string;
+        state: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Redirect to the allowlisted return URL with the session cookie */
+      303: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          Location: components["headers"]["Location"];
+          "Set-Cookie": components["headers"]["SetCookie"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      403: components["responses"]["IdentityRejected"];
+    };
+  };
+  getAuthSession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Current browser session */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuthSession"];
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+    };
+  };
+  logoutAuthSession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Session revoked; no content */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "Set-Cookie": components["headers"]["SetCookie"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
       422: components["responses"]["Invalid"];
     };
   };

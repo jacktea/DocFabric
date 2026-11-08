@@ -16,7 +16,7 @@ const matrix = () =>
     readFileSync(resolve(repoRoot, "api/fixtures/cases.json"), "utf8"),
   );
 
-test("real OpenAPI validator, local KDoc reference and all 383 request/response cases", async () => {
+test("real OpenAPI validator, local KDoc reference and all 403 request/response cases", async () => {
   const report = await checkOpenAPI();
   // P4-T005 adds the anonymous searchSite operation and its cases.
   // P5-T003 adds the additive read-only Faq variants summary cases.
@@ -25,8 +25,9 @@ test("real OpenAPI validator, local KDoc reference and all 383 request/response 
   // P6-T002 adds preflight/import operations with four valid exchanges.
   // P6-T003 adds the management reads; P6-T004 adds the contract read and two cases.
   // P7-T001 adds six Team/Project-member operations plus owner metadata.
-  assert.equal(report.operations, 126);
-  assert.equal(report.cases, 383);
+  // P7-T003 adds the Organization identity provider plus login/session ops.
+  assert.equal(report.operations, 136);
+  assert.equal(report.cases, 403);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,

@@ -11314,6 +11314,311 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "getOrganizationIdentityProvider-request",
+      "operationId": "getOrganizationIdentityProvider",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationIdentityProvider-response",
+      "operationId": "getOrganizationIdentityProvider",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"idp-1\""
+        },
+        "body": {
+          "organizationId": "org-1",
+          "issuer": "https://idp.example.com",
+          "clientId": "docfabric-admin",
+          "hasClientSecret": true,
+          "callbackUrl": "https://docs.example.com/auth/oidc/callback",
+          "allowedReturnUrls": ["https://docs.example.com/admin"],
+          "enabled": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putOrganizationIdentityProvider-request",
+      "operationId": "putOrganizationIdentityProvider",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-none-match": "*"
+        },
+        "body": {
+          "issuer": "https://idp.example.com",
+          "clientId": "docfabric-admin",
+          "clientSecret": "fixture-write-only-secret",
+          "callbackUrl": "https://docs.example.com/auth/oidc/callback",
+          "allowedReturnUrls": ["https://docs.example.com/admin"],
+          "enabled": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putOrganizationIdentityProvider-response",
+      "operationId": "putOrganizationIdentityProvider",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"idp-1\""
+        },
+        "body": {
+          "organizationId": "org-1",
+          "issuer": "https://idp.example.com",
+          "clientId": "docfabric-admin",
+          "hasClientSecret": true,
+          "callbackUrl": "https://docs.example.com/auth/oidc/callback",
+          "allowedReturnUrls": ["https://docs.example.com/admin"],
+          "enabled": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationIdentityProvider-request",
+      "operationId": "deleteOrganizationIdentityProvider",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"idp-1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationIdentityProvider-response",
+      "operationId": "deleteOrganizationIdentityProvider",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listIdentityProviderAccounts-request",
+      "operationId": "listIdentityProviderAccounts",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listIdentityProviderAccounts-response",
+      "operationId": "listIdentityProviderAccounts",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "userId": "user-1",
+              "displayName": "User One",
+              "subject": "subject-1",
+              "linkedAt": "2026-11-01T00:00:00Z"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bindIdentityProviderAccount-request",
+      "operationId": "bindIdentityProviderAccount",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-1"
+        },
+        "body": {
+          "subject": "subject-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bindIdentityProviderAccount-response",
+      "operationId": "bindIdentityProviderAccount",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "userId": "user-1",
+          "displayName": "User One",
+          "subject": "subject-1",
+          "linkedAt": "2026-11-01T00:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "unbindIdentityProviderAccount-request",
+      "operationId": "unbindIdentityProviderAccount",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "unbindIdentityProviderAccount-response",
+      "operationId": "unbindIdentityProviderAccount",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "startOidcLogin-request",
+      "operationId": "startOidcLogin",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "returnTo": "https://docs.example.com/admin"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "startOidcLogin-response",
+      "operationId": "startOidcLogin",
+      "direction": "response",
+      "status": 303,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "location": "https://idp.example.com/authorize?response_type=code&client_id=docfabric-admin&redirect_uri=https%3A%2F%2Fdocs.example.com%2Fauth%2Foidc%2Fcallback&state=fixture-state-0000000000000001&nonce=fixture-nonce-00000000000001&code_challenge=fixture-challenge&code_challenge_method=S256"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "completeOidcLogin-request",
+      "operationId": "completeOidcLogin",
+      "direction": "request",
+      "input": {
+        "query": {
+          "code": "fixture-code-1",
+          "state": "fixture-state-0000000000000001"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "completeOidcLogin-response",
+      "operationId": "completeOidcLogin",
+      "direction": "response",
+      "status": 303,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "location": "https://docs.example.com/admin",
+          "set-cookie": "docfabric_session=fixture-session-token; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAuthSession-request",
+      "operationId": "getAuthSession",
+      "direction": "request",
+      "input": {},
+      "expect": "valid"
+    },
+    {
+      "id": "getAuthSession-response",
+      "operationId": "getAuthSession",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "principalId": "user-1",
+          "displayName": "User One",
+          "organizationId": "org-1",
+          "expiresAt": "2026-11-08T08:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "logoutAuthSession-request",
+      "operationId": "logoutAuthSession",
+      "direction": "request",
+      "input": {},
+      "expect": "valid"
+    },
+    {
+      "id": "logoutAuthSession-response",
+      "operationId": "logoutAuthSession",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "set-cookie": "docfabric_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
+        },
+        "body": null
+      },
+      "expect": "valid"
     }
   ]
 }
