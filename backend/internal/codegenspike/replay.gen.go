@@ -2730,6 +2730,12 @@ func (s *Server) SearchSite(ctx context.Context, request coreapi.SearchSiteReque
 	case 400:
 		var response coreapi.SearchSite400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
+	case 401:
+		var response coreapi.SearchSite401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.SearchSite403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
 	case 404:
 		var response coreapi.SearchSite404ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)

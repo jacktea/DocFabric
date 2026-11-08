@@ -1,15 +1,17 @@
 package server
 
-// P4-T005: anonymous reader search contract (ADR-030) over real PostgreSQL,
-// HTTP and RustFS without a search engine. The suite proves the honest failure
-// family and the denial isomorphism that hold regardless of the engine:
-// unknown, never-activated, deactivated-style (no head) and restricted-mode
-// Sites share one 404 body with the public reader reads, parameter violations
-// are 400, and an absent engine or a half-set gate answers 503
-// SEARCH_UNAVAILABLE. No denial body ever carries titles, snippets, highlights
-// facets or counts. The 200 query behavior (head binding, highlights, facets,
-// pagination) is proven by scripts/reader-search-query-core.mjs with a real
-// Meilisearch and a real browser journey.
+// P4-T005/P7-T005: reader search contract (ADR-030, ADR-041) over real
+// PostgreSQL, HTTP and RustFS without a search engine. Unknown,
+// never-activated and deactivated-style (no head) Sites share one 404 body
+// with the public reader reads; parameter violations are 400; an absent engine
+// or a half-set gate answers 503 SEARCH_UNAVAILABLE. P7-T005 adds restricted
+// runtime authorization: anonymous/expired/revoked credentials are 401,
+// Organization members without an effective Project role and cross-Project
+// members are the generic 403, a live member reaches the engine layer and
+// revocation takes effect on the very next request. No denial body ever
+// carries titles, snippets, highlights, facets, counts or suggestions. The 200
+// query behavior (head binding, highlights, facets, pagination) is proven by
+// scripts/reader-search-query-core.mjs with a real Meilisearch.
 import (
 	"bytes"
 	"context"
@@ -77,6 +79,34 @@ func TestReaderSearchIntegration(t *testing.T) {
 	adminHash := sha256.Sum256([]byte(admin))
 	exec(`INSERT INTO identity_credentials(token_hash,user_id,expires_at) VALUES($1,'rsadmin',clock_timestamp()+interval '1 day')`,
 		hex.EncodeToString(adminHash[:]))
+	// P7-T005 restricted principals: an Organization member without a Project
+	// role, a member of a different Project in the same Organization, and
+	// expired/revoked credentials for the legitimate Project member.
+	exec(`INSERT INTO users(id,display_name) VALUES('rsoutsider','Outsider'),('rscross','Cross');
+ INSERT INTO organization_memberships VALUES('rs','rsoutsider','viewer'),('rs','rscross','viewer');
+ INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('rsp2','rs','Other','en','rs0');
+ INSERT INTO project_memberships VALUES('rsp2','rscross','viewer');
+ INSERT INTO organization_identity_providers(id,organization_id,issuer,client_id,client_secret_encrypted,callback_url,allowed_return_urls,enabled,metadata_version)
+ VALUES('rsidp','rs','https://idp.readersearch.example','reader-client','v1.bm9uY2U.Y2lwaGVy','https://reader.example/callback',ARRAY['https://reader.example/sites'],true,'rsid0')`)
+	restrictedTokens := map[string]string{
+		"owner":    "reader-search-owner" + strings.Repeat("o", 22),
+		"expired":  "reader-search-expire" + strings.Repeat("e", 20),
+		"revoked":  "reader-search-revoke" + strings.Repeat("v", 21),
+		"outsider": "reader-search-outsid" + strings.Repeat("s", 20),
+		"cross":    "reader-search-crossp" + strings.Repeat("c", 21),
+	}
+	for name, user := range map[string]string{"owner": "rsowner", "outsider": "rsoutsider", "cross": "rscross"} {
+		raw := sha256.Sum256([]byte(restrictedTokens[name]))
+		exec(`INSERT INTO identity_credentials(token_hash,user_id,expires_at) VALUES($1,$2,clock_timestamp()+interval '1 day')`, hex.EncodeToString(raw[:]), user)
+	}
+	expiredHash := sha256.Sum256([]byte(restrictedTokens["expired"]))
+	exec(`INSERT INTO identity_credentials(token_hash,user_id,expires_at) VALUES($1,'rsowner',clock_timestamp()-interval '1 minute')`, hex.EncodeToString(expiredHash[:]))
+	revokedHash := sha256.Sum256([]byte(restrictedTokens["revoked"]))
+	exec(`INSERT INTO identity_credentials(token_hash,user_id,expires_at,revoked_at) VALUES($1,'rsowner',clock_timestamp()+interval '1 day',clock_timestamp())`, hex.EncodeToString(revokedHash[:]))
+	ownerSession := "reader-search-session" + strings.Repeat("v", 20)
+	sessionHash := sha256.Sum256([]byte(ownerSession))
+	exec(`INSERT INTO auth_sessions(id,organization_id,user_id,provider_id,token_hash,expires_at)
+ VALUES('rssess','rs','rsowner','rsidp',$1,clock_timestamp()+interval '1 day')`, hex.EncodeToString(sessionHash[:]))
 	server := httptest.NewServer(NewRouter(pool, core.NewWithStorage(pool, store)))
 	defer server.Close()
 	keyCounter := 0
@@ -130,15 +160,22 @@ func TestReaderSearchIntegration(t *testing.T) {
 		}
 		return response.StatusCode, response.Header.Get("ETag"), decoded
 	}
-	// Anonymous search request. Contract-shaped responses are captured;
-	// binding-layer plain-text rejections are not.
-	searchRequest := func(siteID, query string) (int, map[string]any) {
+	// Search request with optional reader credentials. Contract-shaped
+	// responses are captured; binding-layer plain-text rejections are not.
+	searchRaw := func(siteID, query string, headers map[string]string) (int, http.Header, map[string]any) {
 		t.Helper()
 		path := "/public/sites/" + siteID + "/search"
 		if query != "" {
 			path += "?q=" + query
 		}
-		response, e := http.Get(server.URL + "/api/v1" + path)
+		r, e := http.NewRequest(http.MethodGet, server.URL+"/api/v1"+path, nil)
+		if e != nil {
+			t.Fatal(e)
+		}
+		for k, v := range headers {
+			r.Header.Set(k, v)
+		}
+		response, e := http.DefaultClient.Do(r)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -149,11 +186,30 @@ func TestReaderSearchIntegration(t *testing.T) {
 			decoded = map[string]any{"rawBody": string(raw)}
 		}
 		if decoded["rawBody"] == nil && response.StatusCode != 500 {
-			headers := map[string]string{"content-type": response.Header.Get("Content-Type"), "cache-control": response.Header.Get("Cache-Control")}
-			capture, _ := json.Marshal(map[string]any{"operationId": "searchSite", "status": response.StatusCode, "input": map[string]any{"headers": headers, "body": decoded}})
+			captured := map[string]string{"content-type": response.Header.Get("Content-Type"), "cache-control": response.Header.Get("Cache-Control")}
+			if v := response.Header.Get("WWW-Authenticate"); v != "" {
+				captured["www-authenticate"] = v
+			}
+			capture, _ := json.Marshal(map[string]any{"operationId": "searchSite", "status": response.StatusCode, "input": map[string]any{"headers": captured, "body": decoded}})
 			t.Logf("LIVE_CONTRACT %s", capture)
 		}
-		return response.StatusCode, decoded
+		return response.StatusCode, response.Header, decoded
+	}
+	searchRequest := func(siteID, query string) (int, map[string]any) {
+		t.Helper()
+		status, _, body := searchRaw(siteID, query, nil)
+		return status, body
+	}
+	searchAs := func(siteID, query, bearer, cookie string) (int, http.Header, map[string]any) {
+		t.Helper()
+		headers := map[string]string{}
+		if bearer != "" {
+			headers["Authorization"] = "Bearer " + bearer
+		}
+		if cookie != "" {
+			headers["Cookie"] = "docfabric_session=" + cookie
+		}
+		return searchRaw(siteID, query, headers)
 	}
 	wantProblem := func(status int, body map[string]any, wantStatus int, code string) {
 		t.Helper()
@@ -289,9 +345,16 @@ func TestReaderSearchIntegration(t *testing.T) {
 	status, body = searchRequest(site, "guide")
 	wantProblem(status, body, 503, "SEARCH_UNAVAILABLE")
 
-	// A restricted-mode publication is the same 404 as an unknown Site until
-	// Phase 7 runtime authorization exists (synthetic head swap, same as the
-	// public reader suite).
+	// P7-T005: a public-mode Site ignores supplied credentials, valid-looking
+	// or not, so its anonymous behavior and 503 family are unchanged.
+	status, _, body = searchAs(site, "guide", strings.Repeat("z", 40), "")
+	wantProblem(status, body, 503, "SEARCH_UNAVAILABLE")
+
+	// A restricted-mode publication is authorized by the live reader gate
+	// (synthetic head swap, same as the public reader suite). With this server
+	// having no engine, a fully authorized member still gets the honest 503.
+	// That intermediate state is also the index-delay case: the head exists but
+	// no engine can answer, so nothing stale is served.
 	exec(`INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version)
  SELECT 'rspubrestricted',site_id,project_id,jsonb_set(jsonb_set(manifest,'{publicationId}','"rspubrestricted"'),'{site,access}','{"mode":"restricted"}'), effective_theme, summary, created_by, 'rsX9' FROM publications WHERE id=$1`, publication)
 	exec(`INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,metadata_version,state,history)
@@ -302,9 +365,62 @@ func TestReaderSearchIntegration(t *testing.T) {
 	}
 	exec(`UPDATE sites SET current_publication_id='rspubrestricted' WHERE id=$1`, site)
 	exec(`UPDATE site_activation_heads SET build_id='rsbuildrestricted' WHERE site_id=$1`, site)
-	status, body = searchRequest(site, "guide")
-	wantProblem(status, body, 404, "NOT_FOUND")
-	if body["type"] != unknownBody["type"] || body["title"] != unknownBody["title"] {
-		t.Fatal("restricted mode is not the same 404 as unknown site")
+
+	restrictedDenials := func(rawBearer string, wantVary bool) {
+		t.Helper()
+		status, headers, body := searchAs(site, "guide", rawBearer, "")
+		wantProblem(status, body, 401, "UNAUTHENTICATED")
+		if headers.Get("WWW-Authenticate") != "Bearer" {
+			t.Fatalf("401 must advertise Bearer, got %q", headers.Get("WWW-Authenticate"))
+		}
+		if headers.Get("Cache-Control") != "no-store" {
+			t.Fatalf("401 must be no-store, got %q", headers.Get("Cache-Control"))
+		}
+		if wantVary && !strings.Contains(headers.Get("Vary"), "Authorization") {
+			t.Fatalf("credentialed search must vary on Authorization, got %q", headers.Get("Vary"))
+		}
 	}
+
+	// Anonymous restricted search: 401, no site/content detail, no counts.
+	restrictedDenials("", false)
+	// Expired and revoked credentials are invalid identities, not access grants.
+	restrictedDenials(restrictedTokens["expired"], true)
+	restrictedDenials(restrictedTokens["revoked"], true)
+	// A malformed Authorization header fails closed instead of falling back to
+	// the valid cookie (fails closed, no identity confusion).
+	status, _, body = searchAs(site, "guide", "short", ownerSession)
+	wantProblem(status, body, 401, "UNAUTHENTICATED")
+
+	// Live credentials without an effective Project role are the generic 403.
+	status, _, body = searchAs(site, "guide", restrictedTokens["outsider"], "")
+	wantProblem(status, body, 403, "FORBIDDEN")
+	// Cross-Project membership never grants this Site's Project.
+	status, _, body = searchAs(site, "guide", restrictedTokens["cross"], "")
+	wantProblem(status, body, 403, "FORBIDDEN")
+	if body["title"] != "Action denied" {
+		t.Fatalf("403 title differs from the shared forbidden problem: %v", body["title"])
+	}
+	// The rightful Project member reaches the engine layer (503 here because
+	// this suite runs without a search engine), by bearer and by session.
+	status, headers, body := searchAs(site, "guide", restrictedTokens["owner"], "")
+	wantProblem(status, body, 503, "SEARCH_UNAVAILABLE")
+	status, headers, body = searchAs(site, "guide", "", ownerSession)
+	wantProblem(status, body, 503, "SEARCH_UNAVAILABLE")
+	if !strings.Contains(headers.Get("Vary"), "Cookie") {
+		t.Fatalf("session search must vary on Cookie, got %q", headers.Get("Vary"))
+	}
+
+	// Revocation is immediate: removing the Project role turns the very next
+	// request into 403, with no stale authorized result.
+	exec(`DELETE FROM project_memberships WHERE project_id='rsp' AND user_id='rsowner'`)
+	status, _, body = searchAs(site, "guide", restrictedTokens["owner"], "")
+	wantProblem(status, body, 403, "FORBIDDEN")
+	exec(`INSERT INTO project_memberships VALUES('rsp','rsowner','viewer')`)
+	// Session revocation is equal to credential loss: bearer still works,
+	// session is 401 on the very next request.
+	exec(`UPDATE auth_sessions SET revoked_at=clock_timestamp() WHERE id='rssess'`)
+	status, _, body = searchAs(site, "guide", "", ownerSession)
+	wantProblem(status, body, 401, "UNAUTHENTICATED")
+	status, _, body = searchAs(site, "guide", restrictedTokens["owner"], "")
+	wantProblem(status, body, 503, "SEARCH_UNAVAILABLE")
 }

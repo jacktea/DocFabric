@@ -6,12 +6,15 @@ import {
   fetchPrivatePayloads,
   fetchPrivatePublication,
   fetchPrivateResource,
+  fetchPrivateSearch,
   isPrivateMode,
+  isPrivateSearchPath,
   privateReaderConfig,
   privateReaderSource,
   privateResponseHeaders,
   publicationResourcePath,
   readerCredentialHeaders,
+  type PrivateSearchResult,
 } from "./lib/private";
 
 function isStaticAsset(pathname: string): boolean {
@@ -38,6 +41,34 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (!config) return next();
 
   const credentials = readerCredentialHeaders(context.request);
+  // P7-T005 same-origin search gateway: the reader page's browser fetch never
+  // reaches Core directly, so the reader credential stays on this origin and
+  // the Core answer (restricted 401/403 included) is proxied verbatim, no-store.
+  if (
+    context.request.method === "GET" &&
+    isPrivateSearchPath(context.url.pathname, config.siteId)
+  ) {
+    let result: PrivateSearchResult;
+    try {
+      result = await fetchPrivateSearch(
+        config,
+        credentials,
+        context.url.search,
+      );
+    } catch {
+      return new Response(null, {
+        status: 503,
+        headers: privateResponseHeaders(),
+      });
+    }
+    return new Response(new Uint8Array(result.bytes), {
+      status: result.status,
+      headers: {
+        ...privateResponseHeaders(),
+        "content-type": result.mediaType,
+      },
+    });
+  }
   const resourcePath = publicationResourcePath(context.url.pathname);
   if (resourcePath) {
     const resource = await fetchPrivateResource(

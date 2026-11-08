@@ -1,6 +1,6 @@
 # ADR-041 — Private Site 的运行时鉴权与 Hybrid SSR
 
-- Status: Accepted（P7-T004 交付实现；受限搜索与跨接口拒绝语义由 P7-T005 扩展）
+- Status: Accepted（P7-T004 交付读取实现；P7-T005 在同一可选凭证与拒绝口径下交付受限搜索）
 - Date: 2026-11-08
 - Scope: `accessMode: restricted` 的读者端运行时鉴权、公开读取合同的可选凭证、Astro 静态/SSR 混合输出与缓存边界
 
@@ -33,4 +33,4 @@
 
 ## Follow-ups
 
-P7-T005 在同一个可选凭证与拒绝口径下实现受限读者搜索，并保证标题/片段/计数零泄露；部署阶段需提供反向代理、TLS、SSO 回调白名单与 `no-store` 校验。P7-EXIT 验证 Hybrid 构建与真实 Core 联调。
+P7-T005 已在同一个可选凭证与拒绝口径下交付受限读者搜索：`searchSite` 保持匿名替代项并新增 bearer/session 可选凭证与 401 `UNAUTHENTICATED` / 403 通用 `FORBIDDEN`，契约 0.44.0、操作数仍 136；`public` 模式忽略凭证且既有 400/404/503 不变，`restricted` 模式在每次请求重查成员资格与 `core_project_role`，无有效凭证 401、无有效 Project 角色 403，拒绝体只有 problem 五字段（无标题/片段/计数/建议词）。查询仍只命中 reader 索引并绑定数据库当前 Publication head，管理端草稿索引永不参与；撤权/离组/会话撤销在下一请求生效。私有 SSR 的搜索页改为同源代理 `/api/v1/public/sites/{siteId}/search`，只转发读者 Cookie/Authorization 且全程 `no-store`。部署阶段仍需提供反向代理、TLS、SSO 回调白名单与 `no-store` 校验；P7-EXIT 验证 Hybrid 构建与真实 Core 联调。

@@ -196,7 +196,9 @@ export function faqCategoryRows(
     }));
 }
 
-/** Build the anonymous gateway URL for one search request. */
+/** Build the gateway URL for one search request. `coreBaseUrl` may be empty in
+ * private SSR mode, which keeps the browser fetch same-origin and lets the
+ * middleware forward the reader credential. */
 export function searchApiUrl(
   config: SearchPageConfig,
   query: string,

@@ -268,6 +268,40 @@ ${action}
 </html>`;
 }
 
+/** P7-T005: the private SSR search page is same-origin, so its browser fetch
+ * targets this path and this middleware proxies it to Core with the reader's
+ * own Cookie/Authorization. */
+export function isPrivateSearchPath(pathname: string, siteId: string): boolean {
+  return pathname === `/api/v1/public/sites/${siteId}/search`;
+}
+
+export interface PrivateSearchResult {
+  status: number;
+  mediaType: string;
+  bytes: Buffer;
+}
+
+/** Forward one reader search to Core. Credentials are only forwarded, never
+ * minted; the Core answer is never cached and its denial body is already a
+ * content-free problem. */
+export async function fetchPrivateSearch(
+  config: PrivateReaderConfig,
+  headers: Record<string, string>,
+  search: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<PrivateSearchResult> {
+  const response = await fetchImpl(
+    `${config.coreBaseUrl}/public/sites/${config.siteId}/search${search}`,
+    { headers, cache: "no-store" },
+  );
+  return {
+    status: response.status,
+    mediaType:
+      response.headers.get("content-type") || "application/problem+json",
+    bytes: Buffer.from(await response.arrayBuffer()),
+  };
+}
+
 /** Map a decoded /publication/<path> URL segment to the Core resource path. */
 export function publicationResourcePath(pathname: string): string | null {
   const prefix = "/publication/";

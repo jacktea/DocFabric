@@ -256,12 +256,14 @@ const identityCookieOperations = new Set([
   "bindIdentityProviderAccount",
   "unbindIdentityProviderAccount",
 ]);
-// P7-T004: the two public reader reads keep the anonymous alternative and add
-// optional bearer/session credentials for restricted-mode runtime reads. They
-// declare their own 401/403 instead of the anonymous empty security array.
+// P7-T004/P7-T005: the public reader reads and the reader search keep the
+// anonymous alternative and add optional bearer/session credentials for
+// restricted-mode runtime reads. They declare their own 401/403 instead of the
+// anonymous empty security array.
 const privateReaderOperations = new Set([
   "getPublicSitePublication",
   "getPublicSitePublicationResource",
+  "searchSite",
 ]);
 
 /** @param {any} value @param {(value:any)=>void} visit */

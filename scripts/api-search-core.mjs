@@ -335,6 +335,10 @@ try {
     ...storage.env,
     DOCFABRIC_S3_BUCKET: "api-search-test",
     DOCFABRIC_S3_PREFIX: "api-search-test/",
+    // P7-T003/ADR-040 made the OIDC secret key mandatory for the Core server.
+    DOCFABRIC_OIDC_SECRET_KEY:
+      "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+    DOCFABRIC_SESSION_COOKIE_SECURE: "false",
   };
   const credential = JSON.parse(
     command(
@@ -962,7 +966,6 @@ try {
     "approvedRevision",
     "reviewRevision",
     "audience",
-    "ownerUserId",
     "route",
     "siteId",
     "publicationId",

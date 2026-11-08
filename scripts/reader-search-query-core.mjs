@@ -7,9 +7,11 @@
 // with <mark> highlights, facets and pagination; zero-leak empty queries;
 // query-time head binding (a stale index family can never be served while the
 // database head has moved — the definitive no-mixing proof); WorkingCopy edits
-// after activation never changing results; unknown/deactivated/restricted
-// Sites sharing one 404 body with the public reader reads and carrying no
-// content fields; honest 503 SEARCH_UNAVAILABLE on engine outage with
+// after activation never changing results; unknown/deactivated Sites sharing
+// one 404 body with the public reader reads and carrying no content fields;
+// P7-T005 restricted mode answering 401/403 without content and serving the
+// live member from the same frozen reader family; honest 503
+// SEARCH_UNAVAILABLE on engine outage with
 // recovery; and the browser journey over the /search page (results,
 // highlights, locale filter, pagination, empty reset, error retry, keyboard,
 // 768px responsive).
@@ -300,6 +302,11 @@ try {
       DOCFABRIC_SERVER_ADDR: `127.0.0.1:${port}`,
       DOCFABRIC_MEILISEARCH_URL: meiliBase,
       DOCFABRIC_MEILISEARCH_API_KEY: meiliKey,
+      // P7-T003/ADR-040 made the OIDC secret key mandatory; the Core refuses
+      // to start without it even when no provider is configured.
+      DOCFABRIC_OIDC_SECRET_KEY:
+        "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+      DOCFABRIC_SESSION_COOKIE_SECURE: "false",
     },
     stdio: ["ignore", "ignore", "pipe"],
   });
@@ -363,7 +370,7 @@ try {
   };
 
   // Anonymous reader search over the Core gateway.
-  /** @param {string} siteId @param {{q: string, locale?: string, offset?: number, limit?: number}} params */
+  /** @param {string} siteId @param {{q: string, locale?: string, offset?: number, limit?: number, headers?: Record<string,string>}} params */
   const searchSite = async (siteId, params) => {
     const query = new URLSearchParams({ q: params.q });
     if (params.locale) query.set("locale", params.locale);
@@ -371,7 +378,9 @@ try {
     if (params.limit !== undefined) query.set("limit", String(params.limit));
     const response = await fetch(
       `${api}/public/sites/${siteId}/search?${query.toString()}`,
-      { headers: { accept: "application/json" } },
+      {
+        headers: { accept: "application/json", ...(params.headers ?? {}) },
+      },
     );
     const text = await response.text();
     /** @type {any} */
@@ -385,6 +394,8 @@ try {
       status: response.status,
       body: parsed,
       cacheControl: response.headers.get("cache-control"),
+      wwwAuthenticate: response.headers.get("www-authenticate"),
+      vary: response.headers.get("vary"),
     };
   };
   /** A denial body carries only the problem shape: no titles, snippets,
@@ -863,8 +874,12 @@ try {
     );
     // Raw title/snippet stay plain text.
     assert.ok(!highlighted.title.includes("<mark>"));
+    // P5-T005/P6-T007: the frozen kinds facet always names all three kinds,
+    // with zero counts for the kinds this Publication does not contain.
     assert.deepEqual(result.body.facets.kinds, {
       document: enDocs.length + zhDocs.length,
+      faq: 0,
+      api_contract: 0,
     });
     assert.deepEqual(result.body.facets.locales, {
       en: enDocs.length,
@@ -910,7 +925,11 @@ try {
       offset: 0,
       limit: 20,
       items: [],
-      facets: { kinds: { document: 0 }, locales: {} },
+      facets: {
+        kinds: { document: 0, faq: 0, api_contract: 0 },
+        locales: {},
+        faqCategories: {},
+      },
     });
     // Parameter violations are contract 400s.
     const badLimit = await searchSite(site, { q: "guide", limit: 0 });
@@ -1190,11 +1209,15 @@ try {
     "PASS: search metric write failure left the search response intact",
   );
 
-  // ------------------------------------ restricted mode = the same 404
+  // ------------------------------------ restricted mode = live reader gate
   {
-    // Synthetic restricted head (same recipe as the public reader suite): the
-    // gate passes but the access mode is not public, so the search must be
-    // exactly as invisible as the whole site is to anonymous reads.
+    // Synthetic restricted head (same recipe as the public reader suite). The
+    // publication snapshots are immutable by trigger, so this inserts a new
+    // frozen publication whose reader family has no indexed documents. P7-T005:
+    // anonymous and unknown credentials are 401, a live Project member is
+    // authorized and searches only that head's family (zero hits — the public
+    // family never leaks across the publication binding), and denial bodies
+    // stay content-free.
     sql(`INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version)
  SELECT 'rqpubrestricted',site_id,project_id,jsonb_set(jsonb_set(manifest,'{publicationId}','"rqpubrestricted"'),'{site,access}','{"mode":"restricted"}'), effective_theme, summary, created_by, 'rqX9' FROM publications WHERE id='${cycle1.publicationId}'`);
     sql(`INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,metadata_version,state,history)
@@ -1214,11 +1237,46 @@ try {
       `UPDATE site_activation_heads SET build_id='rqbuildrestricted' WHERE site_id='${site}'`,
     );
     const restricted = await searchSite(site, { q: "checklist" });
-    assert.equal(restricted.status, 404, "restricted mode must be 404");
+    assert.equal(
+      restricted.status,
+      401,
+      "anonymous restricted search must be 401",
+    );
     assertDenialShape(restricted.body);
-    assert.equal(restricted.body.type, unknownBody.type);
-    assert.equal(restricted.body.title, unknownBody.title);
-    assert.equal(restricted.body.code, unknownBody.code);
+    assert.equal(
+      restricted.body.type,
+      "urn:docfabric:problem:unauthenticated",
+      "restricted denial must be the shared unauthenticated problem",
+    );
+    assert.equal(restricted.body.code, "UNAUTHENTICATED");
+    assert.equal(restricted.wwwAuthenticate, "Bearer");
+    assert.equal(restricted.cacheControl, "no-store");
+    const invalid = await searchSite(site, {
+      q: "checklist",
+      headers: { authorization: `Bearer ${"x".repeat(40)}` },
+    });
+    assert.equal(invalid.status, 401, "an unknown credential must be 401");
+    assertDenialShape(invalid.body);
+    assert.match(
+      String(invalid.vary ?? ""),
+      /Authorization/i,
+      "credentialed search must vary on Authorization",
+    );
+    const member = await searchSite(site, {
+      q: "checklist",
+      headers: { authorization: `Bearer ${credential.bearerToken}` },
+    });
+    assert.equal(
+      member.status,
+      200,
+      `a live Project member must search the frozen family: ${JSON.stringify(member.body)}`,
+    );
+    // The restricted head has no indexed family of its own, so an authorized
+    // member sees exactly zero hits. The 13 public hits must not leak across
+    // the publicationId binding.
+    assert.equal(member.body.total, 0);
+    assert.deepEqual(member.body.items, []);
+    assert.equal(member.cacheControl, "no-store");
     // Restore the public head.
     sql(
       `UPDATE sites SET current_publication_id='${cycle1.publicationId}' WHERE id='${site}'`,
@@ -1230,7 +1288,7 @@ try {
     assert.equal(restored.status, 200);
   }
   console.log(
-    "PASS: unknown, deactivated-pending and restricted sites share the anonymous 404 family",
+    "PASS: restricted search denied anonymous/invalid credentials with 401 and served the live member",
   );
 
   // ------------------------------------ Astro remote export + browser journey
@@ -1523,9 +1581,7 @@ try {
       "deactivation removed the site family",
     );
   }
-  console.log(
-    "PASS: unknown, deactivated and restricted sites shared one 404 body",
-  );
+  console.log("PASS: unknown and deactivated sites shared one 404 body");
   console.log("PASS: denial bodies carried no content fields");
 
   // ------------------------------------ 90-day raw detail retention (P4-T006)
@@ -1583,7 +1639,7 @@ VALUES('reader','${site}','${cycle1.publicationId}','metric-old-a',0,now()-inter
     "PASS: P4-T005 reader search delivered against real PostgreSQL + RustFS + Meilisearch + Core server + Worker + Astro remote export + Chrome — exact manifest hits with highlights/facets/pagination, zero-leak denials, query-time head binding with no mixed or stale content, honest 503 with recovery, and the full /search browser journey.",
   );
   console.log(
-    "LIMIT: metrics aggregation/PV-UV/helpfulness (Phase 8), systematic rebuild/retry matrix (P4-T007), joint acceptance (P4-T008) and restricted-site runtime authorization (Phase 7) remain undelivered; P4-T006 records raw search detail and the 90-day purge command only.",
+    "LIMIT: metrics aggregation/PV-UV/helpfulness (Phase 8), systematic rebuild/retry matrix (P4-T007) and joint acceptance (P4-T008) remain undelivered; P7-T005 restricted runtime authorization is covered here for anonymous/invalid/member paths and by the Core integration suite for member-without-role/revocation paths. P4-T006 records raw search detail and the 90-day purge command only.",
   );
 } catch (error) {
   if (dumpDiagnosticsOuter) await dumpDiagnosticsOuter(error);

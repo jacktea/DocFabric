@@ -56,13 +56,18 @@ const faqCategoryTotals = Object.fromEntries(
 // DOCFABRIC_CORE_URL follows the reader-loader convention (it includes the
 // /api/v1 prefix for syncRemoteReader); the search page calls the same
 // gateway at its root, so normalize before baking the deployment constant.
+// P7-T005: private SSR mode searches the same origin through the middleware
+// proxy, so the reader's session cookie never leaves this origin. Restricted
+// 401/403/404/503 stay one honest error state in the page.
 const config =
   source.mode === "remote" && remote
     ? {
         siteId: remote.siteId,
         coreBaseUrl: remote.coreBaseUrl.replace(/\/api\/v1\/?$/, ""),
       }
-    : null;
+    : source.mode === "private"
+      ? { siteId: manifest.site.siteId, coreBaseUrl: "" }
+      : null;
 const configPayload = config
   ? {
       ...config,

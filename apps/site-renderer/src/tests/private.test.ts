@@ -9,7 +9,9 @@ import {
   fetchPrivatePayload,
   fetchPrivatePublication,
   fetchPrivateResource,
+  fetchPrivateSearch,
   isPrivateMode,
+  isPrivateSearchPath,
   loginUrl,
   privateReaderConfig,
   privateReaderSource,
@@ -214,6 +216,52 @@ test("Core denials map to contract statuses and success builds a private source"
   assert.equal(source.mode, "private");
   assert.equal(source.assetPrefix, "/publication/");
   assert.equal(source.publicationId, "pub-1");
+});
+
+test("private search proxy is same-origin and forwards only reader credentials", async () => {
+  assert.equal(
+    isPrivateSearchPath("/api/v1/public/sites/site-1/search", "site-1"),
+    true,
+  );
+  assert.equal(
+    isPrivateSearchPath("/api/v1/public/sites/site-2/search", "site-1"),
+    false,
+  );
+  assert.equal(
+    isPrivateSearchPath("/api/v1/public/sites/site-1/search/extra", "site-1"),
+    false,
+  );
+  const seen: Array<{ url: string; headers?: Record<string, string> }> = [];
+  const fakeFetch = (async (
+    url: string | URL | Request,
+    init?: RequestInit,
+  ) => {
+    seen.push({
+      url: String(url),
+      headers: init?.headers as Record<string, string>,
+    });
+    return new Response(JSON.stringify({ code: "FORBIDDEN" }), {
+      status: 403,
+      headers: { "content-type": "application/problem+json" },
+    });
+  }) as typeof fetch;
+  const result = await fetchPrivateSearch(
+    config,
+    { accept: "application/json", cookie: "docfabric_session=abc" },
+    "?q=guide",
+    fakeFetch,
+  );
+  assert.equal(result.status, 403);
+  assert.equal(result.mediaType, "application/problem+json");
+  assert.equal(
+    seen[0].url,
+    "https://core.example/public/sites/site-1/search?q=guide",
+  );
+  assert.equal(
+    seen[0].headers?.cookie,
+    "docfabric_session=abc",
+    "the reader credential is forwarded, never minted",
+  );
 });
 
 test("pinned payloads are digest-verified before rendering", async () => {

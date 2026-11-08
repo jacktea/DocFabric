@@ -744,7 +744,7 @@ Sites with non-Public FAQ Audience require the existing administrator
 confirmation, whose exposure/coverage entries additively carry `faqId` instead
 of `documentId`. See [ADR-034](../docs/adr/ADR-034-faq-publication-sources-and-reader.md).
 
-## Restricted reader runtime (P7-T004, OpenAPI 0.43.0)
+## Restricted reader runtime (P7-T004/T005, OpenAPI 0.44.0)
 
 `getPublicSitePublication` and `getPublicSitePublicationResource` keep the
 anonymous `{}` alternative and add optional `bearerAuth`/`cookieAuth` plus 401
@@ -756,9 +756,17 @@ cookie and a current Organization membership with an effective
 and a live credential without that role is 403. Both denials are generic and
 carry no Site name, title, route, count or Audience/restricted-group data. Every
 restricted read re-evaluates membership and never caches across identities
-(`Cache-Control: no-store`, `Vary: Cookie, Authorization`). `searchSite` keeps
-its existing anonymous contract until P7-T005. See
-[ADR-041](../docs/adr/ADR-041-private-site-runtime-access.md).
+(`Cache-Control: no-store`, `Vary: Cookie, Authorization`). `searchSite` uses
+the same optional credentials and rejection stance (0.44.0, no new operation):
+a `public` head still ignores credentials and keeps its anonymous 400/404/503
+set; a `restricted` head answers 401 for missing/expired/revoked credentials and
+generic 403 without an effective Project role, and every denial carries only the
+problem fields — no items, titles, snippets, facets, counts or suggestions. The
+authorized query still re-reads the serving head and pins `siteId` plus the
+database `publicationId` in the physically isolated reader index; the admin
+draft index never answers, and revocation applies to the next request. See
+[ADR-041](../docs/adr/ADR-041-private-site-runtime-access.md) and
+[ADR-030](../docs/adr/ADR-030-search-projection-isolation.md).
 
 ## FAQ search in both isolated projections (P5-T005)
 
@@ -779,7 +787,8 @@ permission trimming, FAQ results do not inherit it, and a member with no
 accessible Space still receives FAQ results. The `kinds` facet carries the
 real FAQ count; `spaces` excludes FAQs because they have no Space.
 
-Reader search keeps the anonymous `searchSite` operation. Additive `kind`
+Reader search keeps the anonymous `searchSite` operation for public-mode
+Sites (restricted-mode runtime is above). Additive `kind`
 selects `document` or `faq` within the exact database serving head; additive
 `category` accepts only the opaque `cat-<12 lowercase hex>` filter key and never
 an internal category id. A FAQ hit carries `faqId` instead of `documentId`,

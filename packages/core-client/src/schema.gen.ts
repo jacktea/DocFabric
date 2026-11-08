@@ -1311,8 +1311,8 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Anonymous reader search of the current active publication (P4-T005)
-     * @description No bearer token. FAQ hits are document-type projection hits of the same exact Publication (P5-T005). API definition hits are frozen apis[] projection entries of the same exact Publication (P6-T007); their revision is the exact published DefinitionRevision. The exact serving gate is re-read from the database on every request (sites.serving_state='serving', non-null current_publication_id, an activation head whose succeeded build belongs to that Publication, and a Publication of the same Site) and the search-engine query is pinned to siteId AND that current publicationId, so a stale index family is never authorized and never served (ADR-030: permission and visibility are resolved at query time). Public access mode only; unknown Site, deactivated Site, absent head and restricted mode share the same 404 body as the public reader reads without existence disclosure. A search-engine failure or a half-set gate is an honest 503 SEARCH_UNAVAILABLE. Denial paths carry no titles, snippets, highlights, facets or counts. kind selects documents, FAQs or API definitions of this exact Publication; an optional opaque category filter narrows FAQs only and is rejected together with api_contract; faqCategories counts come from the same frozen payloads. localeFallback marks content served from a fallback locale and must never be presented as translated.
+     * Reader search of the current active publication (P4-T005, P7-T005 restricted runtime)
+     * @description Anonymous public-mode search remains unchanged, and invalid credentials on a public Site are ignored. A restricted-mode publication (manifest site.access.mode=restricted) requires a valid bearer credential or docfabric_session cookie and a live Organization membership plus effective Project role on the Site's Project; no valid credential is 401 and a credential without access is a generic 403 that never discloses title, snippet, highlight, facet, count or suggestion. Authorization is re-evaluated on every request and never cached across identities. FAQ hits are document-type projection hits of the same exact Publication (P5-T005). API definition hits are frozen apis[] projection entries of the same exact Publication (P6-T007); their revision is the exact published DefinitionRevision. The exact serving gate is re-read from the database on every request (sites.serving_state='serving', non-null current_publication_id, an activation head whose succeeded build belongs to that Publication, and a Publication of the same Site) and the search-engine query is pinned to siteId AND that current publicationId in the physically isolated reader index, so a stale index family is never authorized and never served and no admin draft index can answer (ADR-030: permission and visibility are resolved at query time). Public access mode only; unknown Site, deactivated Site and absent head share the same 404 body as the public reader reads without existence disclosure. A search-engine failure or a half-set gate is an honest 503 SEARCH_UNAVAILABLE. kind selects documents, FAQs or API definitions of this exact Publication; an optional opaque category filter narrows FAQs only and is rejected together with api_contract; faqCategories counts come from the same frozen payloads. localeFallback marks content served from a fallback locale and must never be presented as translated.
      */
     get: operations["searchSite"];
     put?: never;
@@ -8079,6 +8079,8 @@ export interface operations {
         };
       };
       400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       /** @description Search service unavailable or serving gate integrity failure */
       503: {

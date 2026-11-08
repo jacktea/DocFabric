@@ -176,3 +176,8 @@ P6-T007 把 API 定义作为**第三种文档类型**接入既有两套投影，
    admin API 文档夹带 `locale`/`editorialState` 的失败用例。事件分类总量 40 个 kind
    保持全量封闭。运行证据见 `docs/issues/evidence/P6-T007.md` 与
    `scripts/api-search-core.mjs`。
+6. **P7-T005 受限读者搜索**。`searchSite` 增加可选 bearer/session 凭证与 401/403，
+   但查询期隔离不变：受限模式在读取数据库当前 head 后实时鉴权，随后仍只查询
+   reader 索引并固定 `siteId` + 当前 `publicationId`，admin 索引永不参与；撤权后
+   下一请求即拒绝，拒绝体不携带任何命中、计数或建议词。公开模式的匿名查询与
+   400/404/503 集合不变。契约 0.44.0，操作数仍 136。

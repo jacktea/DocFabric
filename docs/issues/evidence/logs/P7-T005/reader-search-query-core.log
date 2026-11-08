@@ -1,0 +1,21 @@
+Reader search query integration: cwd=/Users/xiaogang/github/jacktea/DocFabric; containers=docfabric-reader-query-66525/-storage/-meili; database=reader_query_test
+PostgreSQL ready (127.0.0.1:33762); migrations applied: 36
+Meilisearch ready on http://127.0.0.1:62490 (getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c)
+PASS: 11 English and 2 Chinese documents approved with exact revisions.
+PASS: reader search hit the exact manifest content with highlights
+PASS: locale filter and facets matched the indexed truth
+PASS: no-match query returned zero leaks
+PASS: reader search metrics recorded only served queries bound to the database head
+PASS: query stayed bound to the database head while the index lagged
+PASS: WorkingCopy edits after activation never changed results
+PASS: rollback moved the query context back to cycle1
+PASS: engine outage answered an honest 503 and recovered
+PASS: search metric write failure left the search response intact
+PASS: restricted search denied anonymous/invalid credentials with 401 and served the live member
+PASS: reader search browser journey passed
+PASS: unknown and deactivated sites shared one 404 body
+PASS: denial bodies carried no content fields
+PASS: search metrics retained 90 days and purged older detail only
+PASS: P4-T005 reader search delivered against real PostgreSQL + RustFS + Meilisearch + Core server + Worker + Astro remote export + Chrome — exact manifest hits with highlights/facets/pagination, zero-leak denials, query-time head binding with no mixed or stale content, honest 503 with recovery, and the full /search browser journey.
+LIMIT: metrics aggregation/PV-UV/helpfulness (Phase 8), systematic rebuild/retry matrix (P4-T007) and joint acceptance (P4-T008) remain undelivered; P7-T005 restricted runtime authorization is covered here for anonymous/invalid/member paths and by the Core integration suite for member-without-role/revocation paths. P4-T006 records raw search detail and the 90-day purge command only.
+Disposable PostgreSQL, RustFS and Meilisearch containers removed; astro dist reset.

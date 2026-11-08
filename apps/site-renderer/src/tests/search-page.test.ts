@@ -207,4 +207,10 @@ test("the gateway URL targets the anonymous Core operation, never the engine", (
     faqUrl,
     "http://127.0.0.1:8080/api/v1/public/sites/site-1/search?q=SSO&locale=zh-CN&kind=faq&category=cat-0123456789ab&offset=0&limit=10",
   );
+  // P7-T005 private SSR keeps the browser fetch same-origin so the reader
+  // session never leaves the reader origin.
+  assert.equal(
+    searchApiUrl({ siteId: "site-1", coreBaseUrl: "" }, "SSO", null, 0),
+    "/api/v1/public/sites/site-1/search?q=SSO&offset=0&limit=10",
+  );
 });

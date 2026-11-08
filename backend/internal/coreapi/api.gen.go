@@ -13343,7 +13343,7 @@ type ServerInterface interface {
 	// GetPublicSitePublicationResource Reader fixed resource of the current active publication (P3-T010, P7-T004 restricted runtime)
 	// (GET /public/sites/{siteId}/publication/resources)
 	GetPublicSitePublicationResource(w http.ResponseWriter, r *http.Request, siteId Id, params GetPublicSitePublicationResourceParams)
-	// SearchSite Anonymous reader search of the current active publication (P4-T005)
+	// SearchSite Reader search of the current active publication (P4-T005, P7-T005 restricted runtime)
 	// (GET /public/sites/{siteId}/search)
 	SearchSite(w http.ResponseWriter, r *http.Request, siteId Id, params SearchSiteParams)
 	// GetSite getSite (P3-T001)
@@ -31324,6 +31324,41 @@ func (response SearchSite400ApplicationProblemPlusJSONResponse) VisitSearchSiteR
 	return err
 }
 
+type SearchSite401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response SearchSite401ApplicationProblemPlusJSONResponse) VisitSearchSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchSite403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SearchSite403ApplicationProblemPlusJSONResponse) VisitSearchSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SearchSite404ApplicationProblemPlusJSONResponse struct {
 	NotFoundApplicationProblemPlusJSONResponse
 }
@@ -39082,7 +39117,7 @@ type StrictServerInterface interface {
 	// GetPublicSitePublicationResource Reader fixed resource of the current active publication (P3-T010, P7-T004 restricted runtime)
 	// (GET /public/sites/{siteId}/publication/resources)
 	GetPublicSitePublicationResource(ctx context.Context, request GetPublicSitePublicationResourceRequestObject) (GetPublicSitePublicationResourceResponseObject, error)
-	// SearchSite Anonymous reader search of the current active publication (P4-T005)
+	// SearchSite Reader search of the current active publication (P4-T005, P7-T005 restricted runtime)
 	// (GET /public/sites/{siteId}/search)
 	SearchSite(ctx context.Context, request SearchSiteRequestObject) (SearchSiteResponseObject, error)
 	// GetSite getSite (P3-T001)

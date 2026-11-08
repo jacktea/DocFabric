@@ -4,10 +4,12 @@ package core
 // the database on every request and the engine query is pinned to the Site and
 // the exact current publication id, so a stale index family is never
 // authorized and never served, no matter what a failed delete left behind.
-// Unknown Site, deactivated Site, absent head and restricted mode share the
-// public reader's 404 body without existence disclosure; engine and gate
-// integrity failures are the honest 503 SEARCH_UNAVAILABLE. Denial paths
-// carry no titles, snippets, highlights, facets or counts.
+// Unknown Site, deactivated Site and absent head share the public reader's 404
+// body without existence disclosure. P7-T005 extends restricted-mode Sites to
+// the live reader authorization gate: missing/invalid credentials answer 401
+// and a credential without access answers the generic 403, with no titles,
+// snippets, highlights, facets, counts or suggestions in either body. Engine
+// and gate integrity failures are the honest 503 SEARCH_UNAVAILABLE.
 import (
 	"context"
 	"encoding/json"
@@ -27,6 +29,24 @@ func searchSiteNotFound() coreapi.SearchSite404ApplicationProblemPlusJSONRespons
 		NotFoundApplicationProblemPlusJSONResponse: coreapi.NotFoundApplicationProblemPlusJSONResponse{
 			Body:    *publicNotFoundProblem(),
 			Headers: coreapi.NotFoundResponseHeaders{CacheControl: "no-store"},
+		},
+	}
+}
+
+func searchSiteUnauthenticated() coreapi.SearchSite401ApplicationProblemPlusJSONResponse {
+	return coreapi.SearchSite401ApplicationProblemPlusJSONResponse{
+		UnauthenticatedApplicationProblemPlusJSONResponse: coreapi.UnauthenticatedApplicationProblemPlusJSONResponse{
+			Body:    publicUnauthenticatedProblem(),
+			Headers: coreapi.UnauthenticatedResponseHeaders{CacheControl: "no-store", WWWAuthenticate: "Bearer"},
+		},
+	}
+}
+
+func searchSiteForbidden() coreapi.SearchSite403ApplicationProblemPlusJSONResponse {
+	return coreapi.SearchSite403ApplicationProblemPlusJSONResponse{
+		ForbiddenApplicationProblemPlusJSONResponse: coreapi.ForbiddenApplicationProblemPlusJSONResponse{
+			Body:    publicForbiddenProblem(),
+			Headers: coreapi.ForbiddenResponseHeaders{CacheControl: "no-store"},
 		},
 	}
 }
@@ -119,9 +139,29 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 			} `json:"access"`
 		} `json:"site"`
 	}
-	// Restricted runtime authorization does not exist until Phase 7, so a
-	// restricted-mode publication is exactly as invisible as an unknown one.
-	if json.Unmarshal(serving.Manifest, &manifest) != nil || manifest.Site.Access.Mode != "public" {
+	if json.Unmarshal(serving.Manifest, &manifest) != nil {
+		return searchSiteNotFound(), nil
+	}
+	switch manifest.Site.Access.Mode {
+	case "public":
+		// Public mode ignores any supplied credential, so anonymous behavior and
+		// the existing 400/404/503 set stay untouched.
+	case "restricted":
+		// P7-T005: the same live gate as the restricted reader reads. Membership
+		// and the effective Project role are re-read per request; no result is
+		// cached across identities. Missing/invalid credentials answer 401 and a
+		// live credential without access answers the generic 403. Neither body
+		// carries titles, snippets, facets, counts or suggestions.
+		if err := a.authorizePublicReader(ctx, serving.ProjectID); err != nil {
+			if err == errPublicUnauthenticated {
+				return searchSiteUnauthenticated(), nil
+			}
+			if err == errPublicForbidden {
+				return searchSiteForbidden(), nil
+			}
+			return searchSiteUnavailable(), nil
+		}
+	default:
 		return searchSiteNotFound(), nil
 	}
 

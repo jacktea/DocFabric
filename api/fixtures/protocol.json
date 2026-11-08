@@ -26580,6 +26580,65 @@
       "expect": "valid"
     },
     {
+      "id": "searchSite-401",
+      "operationId": "searchSite",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "query": {
+          "q": "SSO"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchSite-403",
+      "operationId": "searchSite",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "query": {
+          "q": "SSO"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "searchSite-404",
       "operationId": "searchSite",
       "request": {
