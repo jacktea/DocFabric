@@ -1855,7 +1855,7 @@
       "id": "P6-EXIT",
       "phase": 6,
       "title": "Developer Portal / OpenAPI Exit",
-      "status": "Blocked",
+      "status": "Done",
       "depends_on": [
         "P6-T001",
         "P6-T002",
@@ -1867,8 +1867,7 @@
       ],
       "path": "GATES.md#p6-exit",
       "owner": "Codex (DeepSeek-V4.1-Flash)",
-      "review": "blocked_pending_fix",
-      "blocked_reason": "ADR-038 conflict resolved on 2026-11-08: apiRef binds the exact DefinitionRevision fixed by the current API funnel under (apiDefinitionId, targetLocale); no fallback to latest and bindings.apis emits blockId/apiDefinitionId/definitionRevision/targetLocale. Exit criteria 1/2 business assertions pass. New blocker: core randomToken() can emit a traceId starting with '-' or '_', violating the OpenAPI Id pattern ^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$, so scripts/api-search-core.mjs failed 2 of 5 runs at the blocking-import 422 contract check. Fix the leading character and add a regression case, then rerun. Evidence: docs/issues/evidence/P6-EXIT.md, logs under docs/issues/evidence/logs/P6-EXIT-r2/."
+      "review": "self_review_passed"
     },
     {
       "id": "P7-EXIT",

@@ -126,16 +126,15 @@ Phase 6 — Developer Portal / OpenAPI
 
 ### Evidence Record
 
-- Owner / environment / baseline: Codex（DeepSeek-V4.1-Flash），macOS arm64，`codex/phase-6-developer-portal` @ `c601838`；Go 1.25.5、Node 24.12.0、pnpm 10.27.0、一次性 PostgreSQL/RustFS/Meilisearch。
+- Owner / environment / baseline: Codex（DeepSeek-V4.1-Flash），macOS arm64，`codex/phase-6-developer-portal` @ `a015b76`；Go 1.25.5、Node 24.12.0、pnpm 10.27.0、一次性 PostgreSQL/RustFS/Meilisearch。
 - Completed dependencies and review: P6-T001～P6-T007 均 Done / self_review_passed；本门禁为**自审，非独立审查**。
 - 退出标准 1 **Pass**：真实 PostgreSQL 的 Definition 权限/归档/幂等与 import/preflight、阻塞 422 无修订号空洞、line/column、取消无写入通过。
 - 退出标准 2 **Pass**：0.38.0 只读派生契约的 Operations/Schemas/Security、四语言示例、摘要/差值一致性通过；端点级 diff 为 P6-T003 已记录 limitation。
-- 退出标准 3 **业务断言 Pass**：真实栈固定 r1、r2 导入不改线上、第二次激活/回滚切换、无效/归档排除、跨站零泄露与 503 通过；但真实栈脚本不能稳定复现，见阻塞项。
-- Actual commands / cwd / exit codes: cwd `/Users/xiaogang/github/jacktea/DocFabric`；r2 日志见 `evidence/logs/P6-EXIT-r2/`。toolchain:check、codegen:check、validate-contracts、lint、test、build、db:smoke、db:constraints、server:smoke、worker:smoke、core:integration、搜索投影/Publication fixture、`developer-portal-core.mjs` 均 exit 0；`api-search-core.mjs` 5 次运行中 2 次 exit 1、3 次 exit 0。
+- 退出标准 3 **Pass**：真实栈固定 r1、r2 导入不改线上、第二次激活/回滚切换、无效/归档排除、跨站零泄露与 503 通过；`api-search-core.mjs` 连续 5 次完整 15 PASS。
+- Actual commands / cwd / exit codes: cwd `/Users/xiaogang/github/jacktea/DocFabric`；r3 日志见 `evidence/logs/P6-EXIT-r3/`。toolchain:check、codegen:check、validate-contracts、lint、test、build、db:smoke、db:constraints、server:smoke、worker:smoke、core:integration、搜索投影/Publication fixture、`api-search-core.mjs`（5 次）、`developer-portal-core.mjs` 均 exit 0。
 - Evidence paths / limitations: [完整证据](evidence/P6-EXIT.md)。未覆盖：payload 不可变触发器未进 `db:constraints`；P6-T003 owner/team 占位；非 Chromium/屏幕阅读器；交换计数随构建轮询波动。
-- **原 Blocked 项已解除**：ADR-038 于 2026-11-08 修订为 `apiRef` 固定精确 Revision，与 P6-T005 规格、实现和集成断言一致；代码未回退。
-- **Blocked 项（本轮新增）**：`randomToken()` 可生成以 `-`/`_` 开头的 `traceId`，违反 OpenAPI `Id` 模式，导致 `api-search-core.mjs` 在阻塞导入 422 契约校验处间歇性失败（5 次运行 2 次失败）。需修复 `randomToken()` 首字符并补回归用例后重跑。
-- Gate review: **未通过（Blocked）**。三项退出标准的业务断言均 Pass，但真实栈验收脚本存在可复现的契约缺陷导致间歇失败，注册表不标记 Done；不自动部署/发布。
+- **原 Blocked 项均已解除**：ADR-038 于 2026-11-08 修订为 `apiRef` 固定精确 Revision（`f8811db`）；`randomToken()`/`traceId` 契约缺陷由 `a015b76` 拒绝采样修复并新增回归用例，`api-search-core.mjs` 连续 5 次稳定 PASS。
+- Gate review: **Done / self_review_passed（自审，非独立审查）**。三项退出标准均 Pass，无剩余阻塞项；不自动部署/发布，不自动进入 Phase 7。
 
 ## P7-EXIT
 

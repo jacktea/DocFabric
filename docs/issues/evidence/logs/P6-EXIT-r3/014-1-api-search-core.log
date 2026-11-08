@@ -1,0 +1,15 @@
+PASS: disposable PostgreSQL + RustFS + Meilisearch ready (http://127.0.0.1:33591).
+PASS: real Core server and Outbox Worker running.
+PASS: admin search projects definition r1 only.
+PASS: reader search pins definitionRevision 1 and manifest route /v1/en/api/search-users.
+PASS: Site B (pub_JykJtkFfDYFbqGXj84HdT3Lup2xcrO9GwFAfM00WC1g) exposes only its own API; empty query returns 200/total 0 and Site A entries are absent.
+PASS: admin r2 advanced while the active reader remains pinned to r1.
+PASS: blocking import 422 never advanced the admin entry.
+PASS: publication pub_6FHjVCkyDYX2qHUsgQEO_yiteBY1lRXmNPMvvCIiE0s activated; reader search moved to revision 2.
+PASS: rollback to the first artifact returned the reader to r1 while admin stayed at r2.
+PASS: definition rename reached admin only; the active reader kept its frozen title.
+PASS: archive is visible only on the admin lifecycle; the active reader keeps serving r1.
+PASS: non-member 404 with zero leak, admin 422 invalid combinations, reader 400 malformed, unknown Site 404.
+PASS: physical isolation verified (1 admin / 2 reader documents, no cross fields).
+PASS: an unreachable engine answers an honest 503 SEARCH_UNAVAILABLE.
+PASS: P6-T007 API search and exact-version joint acceptance; 130 contract-validated HTTP exchanges.
