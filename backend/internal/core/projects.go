@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/url"
 	"reflect"
 	"regexp"
@@ -25,13 +26,24 @@ var localePattern = regexp.MustCompile(`^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$`)
 var keyPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{16,128}$`)
 var etagPattern = regexp.MustCompile(`^"[A-Za-z0-9_-]{1,128}"$`)
 
-func randomToken() string {
-	var b [32]byte
-	if _, e := rand.Read(b[:]); e != nil {
-		panic(e)
+// randomTokenFrom rejects tokens whose first base64url character is '-' or '_'.
+// Id values require an alphanumeric lead, and traceId reuses this generator.
+// Retrying preserves the 43-character shape and the existing alphabet/entropy;
+// only the otherwise-invalid leading character is excluded.
+func randomTokenFrom(r io.Reader) string {
+	for {
+		var b [32]byte
+		if _, e := io.ReadFull(r, b[:]); e != nil {
+			panic(e)
+		}
+		token := base64.RawURLEncoding.EncodeToString(b[:])
+		if idPattern.MatchString(token) {
+			return token
+		}
 	}
-	return base64.RawURLEncoding.EncodeToString(b[:])
 }
+
+func randomToken() string    { return randomTokenFrom(rand.Reader) }
 func digest(s string) string { b := sha256.Sum256([]byte(s)); return hex.EncodeToString(b[:]) }
 func field(m map[string]json.RawMessage, k string) string {
 	var s string

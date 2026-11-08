@@ -583,14 +583,7 @@ func (s *projectSession) importApiDefinitionRevision(id string, p coreapi.Projec
 	}
 	assessment := openapiimport.Assess(document)
 	if !assessment.CanImport {
-		return &projectResponse{status: 422, body: map[string]any{
-			"type":       "urn:docfabric:problem:api-definition-import-blocked",
-			"title":      "API definition import blocked",
-			"status":     422,
-			"code":       "API_DEFINITION_IMPORT_BLOCKED",
-			"traceId":    randomToken(),
-			"validation": apiDefinitionValidation(assessment.Validation),
-		}}, nil
+		return apiDefinitionImportBlocked(assessment), nil
 	}
 	var locked string
 	if err := s.tx.QueryRow(s.ctx, "SELECT id FROM api_definitions WHERE id=$1 FOR UPDATE", id).Scan(&locked); err != nil {
@@ -626,6 +619,19 @@ func (s *projectSession) importApiDefinitionRevision(id string, p coreapi.Projec
 	revision := stored.body.(coreapi.ApiDefinitionRevision)
 	return s.rememberApiDefinition(p.ProjectId, id, "api-definition-revision-import", key, fingerprint,
 		&projectResponse{status: 201, body: revision})
+}
+
+// apiDefinitionImportBlocked is the 422 problem body for blocking import
+// findings. Its traceId is an Id, so it must never lead with '-' or '_'.
+func apiDefinitionImportBlocked(assessment openapiimport.Assessment) *projectResponse {
+	return &projectResponse{status: 422, body: map[string]any{
+		"type":       "urn:docfabric:problem:api-definition-import-blocked",
+		"title":      "API definition import blocked",
+		"status":     422,
+		"code":       "API_DEFINITION_IMPORT_BLOCKED",
+		"traceId":    randomToken(),
+		"validation": apiDefinitionValidation(assessment.Validation),
+	}}
 }
 
 func (s *projectSession) apiDefinitionImportDocument() (string, *projectResponse) {
