@@ -1,0 +1,654 @@
+# 预期结果：导入成功（201），validation.state=warning，canImport=true，blocking=0。
+# 用途：约 40 个路径 + 嵌套 schema 的较大文档，用于观察界面性能与诊断上限。
+# 每个 operation 都缺少 operationId / tags / summary / description，共 40×2×4=320 条诊断；
+# 服务端返回的 diagnostics 列表最多 200 条，但 errorCount/warningCount/suggestionCount 统计全部 320 条。
+openapi: 3.0.3
+info:
+  title: Large Catalog API
+  description: P6-T003 导入测试样例：40 个路径的较大文档，用于性能与诊断截断观察。
+  version: 1.0.0
+servers:
+  - url: https://api.example.com/v1
+paths:
+  /resources/r01:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r02:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r03:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r04:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r05:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r06:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r07:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r08:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r09:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r10:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r11:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r12:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r13:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r14:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r15:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r16:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r17:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r18:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r19:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r20:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r21:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r22:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r23:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r24:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r25:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r26:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r27:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r28:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r29:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r30:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r31:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r32:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r33:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r34:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r35:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r36:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r37:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r38:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r39:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+  /resources/r40:
+    get:
+      responses:
+        "200":
+          description: OK
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Node'
+      responses:
+        "200":
+          description: OK
+components:
+  schemas:
+    Node:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+        child:
+          $ref: '#/components/schemas/NodeChild'
+        siblings:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeSibling'
+    NodeChild:
+      type: object
+      properties:
+        leaf:
+          $ref: '#/components/schemas/NodeLeaf'
+    NodeSibling:
+      type: object
+      properties:
+        label:
+          type: string
+        meta:
+          type: object
+          properties:
+            weight:
+              type: number
+              minimum: 0
+            note:
+              type: string
+              maxLength: 256
+    NodeLeaf:
+      type: object
+      properties:
+        value:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string

@@ -1,0 +1,100 @@
+# 预期结果：导入成功（201），validation.state=invalid，canImport=true，blocking=0；
+# 非阻塞 error 计入 errorCount，导入后保留为不可变 Revision，但永不具备发布资格。
+# 用途：结构合法但含非阻塞语义错误的样例。
+#
+# 重要口径说明（以 P6-T002 / ADR-036 为准）：
+# - 远程或相对文件引用（如 ./other.yaml#/...）是【阻塞】错误，会返回 422，因此本文件不放外部引用。
+# - 循环 schema（A→B→A）与未知 securityScheme 类型在预解析中【不产生诊断】，
+#   它们只影响 P6-T004 归一化结果（Cycle=true / Type=unknown）；为观察这两点，文件仍包含它们。
+openapi: 3.0.3
+info:
+  description: 结构合法但存在非阻塞语义问题。
+  version: 1.0.0
+paths:
+  /things/{thingId}:
+    get:
+      operationId: listThings
+      tags: [things]
+      summary: 路径模板参数未被定义
+      description: 缺少 in:path 参数；同时包含非法 in 与重复参数。
+      parameters:
+        - name: filter
+          in: body
+          required: false
+          schema:
+            type: string
+        - name: filter
+          in: body
+          required: false
+          schema:
+            type: string
+      responses:
+        "999":
+          description: 非法响应键
+    post:
+      operationId: listThings
+      tags: things
+      summary: 重复 operationId 与非数组 tags
+      description: 该 operation 的 operationId 与上一个重复。
+      responses: {}
+  things:
+    get:
+      operationId: getThingWithoutSlash
+      tags: [things]
+      summary: 路径键不以 / 开头
+      description: 路径键应形如 /things。
+      responses:
+        "200":
+          description: OK
+  /secured:
+    get:
+      operationId: securedThing
+      tags: [things]
+      summary: 引用未定义的安全方案
+      description: security 引用了不存在的 MissingScheme。
+      security:
+        - MissingScheme: []
+      responses:
+        "200":
+          description: OK
+  /owners/{ownerId}:
+    parameters:
+      - name: ownerId
+        in: path
+        required: false
+        schema:
+          type: string
+    get:
+      operationId: getOwner
+      tags: [owners]
+      summary: 路径参数未设置 required true
+      description: in:path 参数的 required 必须为 true。
+      responses:
+        "200":
+          description: OK
+  /broken:
+    get:
+      operationId: brokenThing
+      tags: [things]
+      summary: 缺少 responses
+      description: 该 operation 没有 responses。
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+    UnknownKind:
+      type: magic
+      description: 未知安全方案类型：预解析不报诊断，归一化标记为 unknown。
+  schemas:
+    A:
+      type: object
+      properties:
+        b:
+          $ref: '#/components/schemas/B'
+    B:
+      type: object
+      properties:
+        a:
+          $ref: '#/components/schemas/A'

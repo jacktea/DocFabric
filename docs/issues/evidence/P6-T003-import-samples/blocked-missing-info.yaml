@@ -1,0 +1,8 @@
+# 预期结果：422 API_DEFINITION_IMPORT_BLOCKED，validation.state=invalid，canImport=false，不写 Revision。
+# 用途：缺少 info 对象，且 OpenAPI 3.0.3 缺少 paths 对象；两条阻塞诊断分别定位到 /info 与 /paths。
+# 说明：缺失字段本身没有独立位置，诊断行列落在最近的父级节点（本文档为根映射所在第 4 行）。
+openapi: 3.0.3
+components:
+  schemas:
+    Unused:
+      type: object

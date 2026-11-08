@@ -1,0 +1,231 @@
+# 预期结果：导入成功（201），validation.state=valid，canImport=true，blocking=0。
+# 用途：合法 OpenAPI 3.0.3 单文档。含 3 个路径、路径级参数、query/header 参数、
+# requestBody、200/400 响应、2 个 tag、components.schemas 的 $ref 复用，以及一个 apiKey 安全方案。
+# 说明：所有 operation 都带 operationId/tags/summary/description，因此没有 warning 或 suggestion。
+openapi: 3.0.3
+info:
+  title: Lesson Catalog API
+  description: P6-T003 导入测试样例：合法 OpenAPI 3.0.3 文档。
+  version: 1.0.0
+servers:
+  - url: https://api.example.com/v1
+    description: 生产环境
+tags:
+  - name: lessons
+    description: 课件管理
+  - name: enrollments
+    description: 报名与进度
+paths:
+  /lessons/{lessonId}:
+    parameters:
+      - name: lessonId
+        in: path
+        required: true
+        description: 课件标识
+        schema:
+          type: string
+    get:
+      operationId: getLesson
+      tags: [lessons]
+      summary: 读取单个课件
+      description: 返回课件详情，复用 Lesson 组件模型。
+      parameters:
+        - name: include
+          in: query
+          required: false
+          description: 需要额外展开的关联资源
+          schema:
+            type: string
+            enum: [chapters, assets]
+        - name: X-Request-Id
+          in: header
+          required: false
+          description: 调用方请求追踪标识
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 课件详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lesson'
+        "400":
+          description: 课件标识格式错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      operationId: updateLesson
+      tags: [lessons]
+      summary: 更新课件元数据
+      description: 仅更新提交的字段。
+      requestBody:
+        required: true
+        description: 待更新的字段
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonUpdate'
+      responses:
+        "200":
+          description: 更新后的课件
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lesson'
+        "400":
+          description: 请求体不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /lessons:
+    get:
+      operationId: listLessons
+      tags: [lessons]
+      summary: 列出课件
+      description: 分页返回可访问课件。
+      parameters:
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: 课件列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Lesson'
+        "400":
+          description: 分页参数非法
+    post:
+      operationId: createLesson
+      tags: [lessons]
+      summary: 新建课件
+      description: 创建草稿课件。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonUpdate'
+      responses:
+        "200":
+          description: 已创建课件
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lesson'
+        "400":
+          description: 请求体不合法
+  /lessons/{lessonId}/enrollment:
+    parameters:
+      - name: lessonId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getEnrollment
+      tags: [enrollments]
+      summary: 读取报名状态
+      description: 返回当前学习者在该课件的报名状态。
+      parameters:
+        - name: X-Learner-Id
+          in: header
+          required: true
+          description: 学习者标识
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 报名状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+        "400":
+          description: 缺少学习者标识
+    put:
+      operationId: upsertEnrollment
+      tags: [enrollments]
+      summary: 更新报名状态
+      description: 幂等写入报名状态。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Enrollment'
+      responses:
+        "200":
+          description: 更新后的报名状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+        "400":
+          description: 请求体不合法
+security:
+  - ApiKeyAuth: []
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: 项目级 API Key
+  schemas:
+    Lesson:
+      type: object
+      required: [id, title, status]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        status:
+          type: string
+          enum: [draft, published]
+        updatedAt:
+          type: string
+          format: date-time
+    LessonUpdate:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        status:
+          type: string
+          enum: [draft, published]
+    Problem:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    Enrollment:
+      type: object
+      properties:
+        lessonId:
+          type: string
+        learnerId:
+          type: string
+        state:
+          type: string
+          enum: [none, enrolled, completed]

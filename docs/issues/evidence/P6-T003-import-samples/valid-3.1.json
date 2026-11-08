@@ -1,0 +1,166 @@
+{
+  "x-expected-result": "导入成功（201），validation.state=valid，canImport=true；3.1 归一化后 Pet.tag 为 nullable，pathItem 级 $ref 解析为操作",
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pet Signals API",
+    "description": "P6-T003 导入测试样例：合法 OpenAPI 3.1.0 JSON，含 webhooks、可空类型与 pathItem $ref。JSON 不支持注释，预期结果写在本扩展字段。",
+    "version": "2.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://api.example.com/v2",
+      "description": "生产环境"
+    }
+  ],
+  "tags": [
+    {
+      "name": "pets",
+      "description": "宠物档案"
+    },
+    {
+      "name": "signals",
+      "description": "事件回调"
+    }
+  ],
+  "paths": {
+    "/pets/{petId}": {
+      "$ref": "#/components/pathItems/PetItem"
+    },
+    "/pets": {
+      "get": {
+        "operationId": "listPets",
+        "tags": ["pets"],
+        "summary": "列出宠物",
+        "description": "返回可访问的宠物档案。",
+        "responses": {
+          "200": {
+            "description": "宠物列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Pet"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "分页参数非法"
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "petTagged": {
+      "post": {
+        "operationId": "petTagged",
+        "tags": ["signals"],
+        "summary": "宠物打标回调",
+        "description": "宠物被追加标签时触发的回调。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pet"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已接收"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "pathItems": {
+      "PetItem": {
+        "parameters": [
+          {
+            "name": "petId",
+            "in": "path",
+            "required": true,
+            "description": "宠物标识",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "get": {
+          "operationId": "getPet",
+          "tags": ["pets"],
+          "summary": "读取单个宠物",
+          "description": "返回宠物档案与可空字段。",
+          "responses": {
+            "200": {
+              "description": "宠物档案",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Pet"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "宠物标识格式错误"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Pet": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tag": {
+            "type": ["string", "null"],
+            "maxLength": 32,
+            "description": "可空标签：3.1 用 type 数组表达 null"
+          },
+          "age": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 120
+          },
+          "owner": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Owner"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Owner": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": ["string", "null"],
+            "format": "email"
+          }
+        }
+      }
+    }
+  }
+}
