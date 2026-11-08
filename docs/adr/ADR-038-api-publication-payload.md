@@ -51,8 +51,24 @@ later revision therefore never rewrites an existing Publication, its artifact
 or its public reads. Payloads are write-once and survive activation, rollback
 and deactivation.
 
-`apiRef` consumer bindings are explicitly not opened in this task: the existing
-`inconsistent` rejection stays, and `bindings.apis` remains empty.
+## `apiRef` consumer bindings
+
+Decision 2026-11-08 (supersedes the earlier draft statement that `apiRef`
+bindings stay closed and `bindings.apis` stays empty; that restriction is no
+longer a non-goal of this task):
+
+An `apiRef` consumer binds the **exact** DefinitionRevision the current API
+funnel fixed, not "latest". The reference must resolve inside the funnel's
+fixed set keyed by `(apiDefinitionId, targetLocale)`; the bound Revision is the
+one frozen for that locale, so a consumer can never follow a later revision.
+The same fixed-set rule applies to every unresolved case — unknown Definition,
+archived Definition, no usable Revision, or product-version mismatch — and each
+of them remains `inconsistent`; there is no fallback to the newest revision.
+`bindings.apis` emits `{blockId, apiDefinitionId, definitionRevision,
+targetLocale}`. This matches the "reference pins an exact version" semantics
+already used by Snippet (`{blockId, snippetId, revision, locale}`) and
+documentRef (`{blockId, documentId, targetLocale}`), and keeps the reader page
+and search bound to the same immutable payload the Publication froze.
 
 ## Contract gap
 

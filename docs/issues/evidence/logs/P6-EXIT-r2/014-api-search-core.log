@@ -1,0 +1,23 @@
+PASS: disposable PostgreSQL + RustFS + Meilisearch ready (http://127.0.0.1:33549).
+PASS: real Core server and Outbox Worker running.
+PASS: admin search projects definition r1 only.
+PASS: reader search pins definitionRevision 1 and manifest route /v1/en/api/search-users.
+PASS: Site B (pub_KeAamGKdsDuKJrN0Pq56ZKo84xOD_WYIso972oGlSFA) exposes only its own API; empty query returns 200/total 0 and Site A entries are absent.
+PASS: admin r2 advanced while the active reader remains pinned to r1.
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: importApiDefinitionRevision response: ["/body: must have required property 'errors'","/body: must NOT have additional properties","/body/type: must be equal to constant","/body/title: must be equal to constant","/body/code: must be equal to constant","/body/traceId: must match pattern \"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$\"","/body/traceId: must match pattern \"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$\"","/body: must match a schema in anyOf"]
+    at contractFetch (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/api-search-core.mjs:205:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///Users/xiaogang/github/jacktea/DocFabric/scripts/api-search-core.mjs:766:18 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.12.0
