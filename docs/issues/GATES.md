@@ -126,15 +126,15 @@ Phase 6 — Developer Portal / OpenAPI
 
 ### Evidence Record
 
-- Owner / environment / baseline: Codex（DeepSeek-V4.1-Flash），macOS arm64，`codex/phase-6-developer-portal` @ `a015b76`；Go 1.25.5、Node 24.12.0、pnpm 10.27.0、一次性 PostgreSQL/RustFS/Meilisearch。
+- Owner / environment / baseline: Codex（DeepSeek-V4.1-Flash），macOS arm64，`codex/phase-6-developer-portal` @ `301b4fe`；Go 1.25.5、Node 24.12.0、pnpm 10.27.0、一次性 PostgreSQL/RustFS/Meilisearch。
 - Completed dependencies and review: P6-T001～P6-T007 均 Done / self_review_passed；本门禁为**自审，非独立审查**。
-- 退出标准 1 **Pass**：真实 PostgreSQL 的 Definition 权限/归档/幂等与 import/preflight、阻塞 422 无修订号空洞、line/column、取消无写入通过。
-- 退出标准 2 **Pass**：0.38.0 只读派生契约的 Operations/Schemas/Security、四语言示例、摘要/差值一致性通过；端点级 diff 为 P6-T003 已记录 limitation。
-- 退出标准 3 **Pass**：真实栈固定 r1、r2 导入不改线上、第二次激活/回滚切换、无效/归档排除、跨站零泄露与 503 通过；`api-search-core.mjs` 连续 5 次完整 15 PASS。
-- Actual commands / cwd / exit codes: cwd `/Users/xiaogang/github/jacktea/DocFabric`；r3 日志见 `evidence/logs/P6-EXIT-r3/`。toolchain:check、codegen:check、validate-contracts、lint、test、build、db:smoke、db:constraints、server:smoke、worker:smoke、core:integration、搜索投影/Publication fixture、`api-search-core.mjs`（5 次）、`developer-portal-core.mjs` 均 exit 0。
+- 退出标准 1 **Pass**：Definition/Revision 权限、归档、幂等、import/preflight、阻塞 422 无修订号空洞、line/column，以及零修订删除 204 / 有修订 409 `API_DEFINITION_HAS_REVISIONS` 通过。
+- 退出标准 2 **Pass**：0.40.0 只读派生契约的 Operations/Schemas/Security、四语言示例、摘要/差值一致性通过；端点级 diff 为 P6-T003 已记录 limitation。
+- 退出标准 3 **Pass**：真实栈固定 r1、r2 导入不改线上、激活/回滚切换、无效/归档排除、跨站零泄露与 503 通过；`api-search-core.mjs` 连续 3 次完整 15 PASS。
+- Actual commands / cwd / exit codes: cwd `/Users/xiaogang/github/jacktea/DocFabric`；r4 日志见 `evidence/logs/P6-EXIT-r4/`。0.40.0 / 120 操作 / cases 370 / protocol 893 / 40 source kinds / 54 mutation operations / 34 迁移 / 91 表 / 投影 42 条（22/20）。toolchain:check、codegen:check、validate-contracts、lint、test、build、db:smoke、db:constraints、server:smoke、worker:smoke、core:integration（2332 响应、120 操作、88 manifest、1006 事件）、搜索投影/Publication fixture、`api-search-core.mjs`（3 次）、`developer-portal-core.mjs` 均 exit 0。
 - Evidence paths / limitations: [完整证据](evidence/P6-EXIT.md)。未覆盖：payload 不可变触发器未进 `db:constraints`；P6-T003 owner/team 占位；非 Chromium/屏幕阅读器；交换计数随构建轮询波动。
-- **原 Blocked 项均已解除**：ADR-038 于 2026-11-08 修订为 `apiRef` 固定精确 Revision（`f8811db`）；`randomToken()`/`traceId` 契约缺陷由 `a015b76` 拒绝采样修复并新增回归用例，`api-search-core.mjs` 连续 5 次稳定 PASS。
-- Gate review: **Done / self_review_passed（自审，非独立审查）**。三项退出标准均 Pass，无剩余阻塞项；不自动部署/发布，不自动进入 Phase 7。
+- **删除能力复判**：`301b4fe` 的 additive `deleteApiDefinition` 仅允许删除零 Revision 定义；任何有 Revision 的定义返回 409，必须归档。该规则见 ADR-035 2026-11-08 修正案，不削弱修订不可变：被 Publication 固定引用的定义必然有 Revision，因此永不可删。三项退出标准不受影响。
+- Gate review: **Done / self_review_passed（自审，非独立审查）**。删除能力补充后复判维持通过，无剩余阻塞项；不自动部署/发布，不自动进入 Phase 7。
 
 ## P7-EXIT
 

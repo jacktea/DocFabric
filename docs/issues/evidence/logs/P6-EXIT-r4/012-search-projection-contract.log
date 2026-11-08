@@ -1,0 +1,1 @@
+Search projection isolation: {"projections":["admin","reader"],"indexes":["docfabric_admin_v1","docfabric_reader_v1"],"coreKinds":40,"coreOperations":54,"adminTables":15,"readerTables":7,"browser":{"scannedRoots":["apps","packages"],"violations":0},"matrix":{"entries":42,"admin":22,"reader":20}}

@@ -1,0 +1,114 @@
+
+> @docfabric/workspace@ build /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/toolchain.mjs build
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/admin-web@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> tsc && vite build
+
+[36mvite v6.2.0 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 232 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                                      [39m[1m[2m  0.98 kB[22m[1m[22m[2m │ gzip:   0.52 kB[22m
+[2mdist/[22m[2massets/[22m[35mSiteManagementView-CABgItGV.css          [39m[1m[2m 12.01 kB[22m[1m[22m[2m │ gzip:   2.83 kB[22m
+[2mdist/[22m[2massets/[22m[35mstyles-BWllUMCp.css                      [39m[1m[2m 25.69 kB[22m[1m[22m[2m │ gzip:   5.99 kB[22m
+[2mdist/[22m[2massets/[22m[35mindex-CoTAo4ZQ.css                       [39m[1m[2m 57.53 kB[22m[1m[22m[2m │ gzip:  10.01 kB[22m
+[2mdist/[22m[2massets/[22m[36mApiDefinitionChips-C0_fECGP.js           [39m[1m[2m  4.36 kB[22m[1m[22m[2m │ gzip:   2.11 kB[22m
+[2mdist/[22m[2massets/[22m[36msearchService-inCCR2F8.js                [39m[1m[2m  5.22 kB[22m[1m[22m[2m │ gzip:   2.39 kB[22m
+[2mdist/[22m[2massets/[22m[36msiteService-1v1Sw7iD.js                  [39m[1m[2m  6.11 kB[22m[1m[22m[2m │ gzip:   2.17 kB[22m
+[2mdist/[22m[2massets/[22m[36mprojectAdminService-CysWJhqd.js          [39m[1m[2m  8.73 kB[22m[1m[22m[2m │ gzip:   3.28 kB[22m
+[2mdist/[22m[2massets/[22m[36mAssetPickerModal-DZx2tboJ.js             [39m[1m[2m 13.27 kB[22m[1m[22m[2m │ gzip:   5.52 kB[22m
+[2mdist/[22m[2massets/[22m[36mProjectSettingsView-Cg00Duso.js          [39m[1m[2m 13.83 kB[22m[1m[22m[2m │ gzip:   4.80 kB[22m
+[2mdist/[22m[2massets/[22m[36mProjectSearchView-CmzzgSi8.js            [39m[1m[2m 14.98 kB[22m[1m[22m[2m │ gzip:   4.37 kB[22m
+[2mdist/[22m[2massets/[22m[36mApiDefinitionManagementView-CSXMixpJ.js  [39m[1m[2m 15.97 kB[22m[1m[22m[2m │ gzip:   5.62 kB[22m
+[2mdist/[22m[2massets/[22m[36mVersionManagementView-hOT314hd.js        [39m[1m[2m 16.49 kB[22m[1m[22m[2m │ gzip:   5.81 kB[22m
+[2mdist/[22m[2massets/[22m[36mMembersPermissionsView-DnQcfg2g.js       [39m[1m[2m 17.40 kB[22m[1m[22m[2m │ gzip:   6.29 kB[22m
+[2mdist/[22m[2massets/[22m[36mSnippetEditorView-SJ1YgPYL.js            [39m[1m[2m 18.49 kB[22m[1m[22m[2m │ gzip:   6.45 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-DBwvu258.js                        [39m[1m[2m 19.82 kB[22m[1m[22m[2m │ gzip:   6.58 kB[22m
+[2mdist/[22m[2massets/[22m[36mSnippetManagementView-BkSjGesY.js        [39m[1m[2m 22.68 kB[22m[1m[22m[2m │ gzip:   7.41 kB[22m
+[2mdist/[22m[2massets/[22m[36mfaqService-BtfS-fC_.js                   [39m[1m[2m 24.06 kB[22m[1m[22m[2m │ gzip:   7.06 kB[22m
+[2mdist/[22m[2massets/[22m[36mFaqManagementView-CKiGd4kJ.js            [39m[1m[2m 28.05 kB[22m[1m[22m[2m │ gzip:   8.68 kB[22m
+[2mdist/[22m[2massets/[22m[36mapiDefinitionService-CZ_nmcEq.js         [39m[1m[2m 32.25 kB[22m[1m[22m[2m │ gzip:   9.91 kB[22m
+[2mdist/[22m[2massets/[22m[36mFaqEditorView-ByZ87pXa.js                [39m[1m[2m 36.37 kB[22m[1m[22m[2m │ gzip:  11.07 kB[22m
+[2mdist/[22m[2massets/[22m[36mProjectOverviewView-BfVupZJk.js          [39m[1m[2m 36.50 kB[22m[1m[22m[2m │ gzip:  11.69 kB[22m
+[2mdist/[22m[2massets/[22m[36mApiDefinitionDetailView-B1m7yNCX.js      [39m[1m[2m 70.16 kB[22m[1m[22m[2m │ gzip:  18.28 kB[22m
+[2mdist/[22m[2massets/[22m[36mDocumentEditor-WkVnpBlA.js               [39m[1m[2m 97.68 kB[22m[1m[22m[2m │ gzip:  29.14 kB[22m
+[2mdist/[22m[2massets/[22m[36mKdocEditor-BottIk2O.js                   [39m[1m[2m103.67 kB[22m[1m[22m[2m │ gzip:  29.35 kB[22m
+[2mdist/[22m[2massets/[22m[36mSiteManagementView-BUQMZvZY.js           [39m[1m[2m121.59 kB[22m[1m[22m[2m │ gzip:  36.89 kB[22m
+[2mdist/[22m[2massets/[22m[36mstyles-qAiPfSW5.js                       [39m[1m[2m175.05 kB[22m[1m[22m[2m │ gzip:  16.18 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-sYGC6En4.js                        [39m[1m[33m932.87 kB[39m[22m[2m │ gzip: 273.66 kB[22m
+[32m✓ built in 2.16s[39m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/site-renderer@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer
+> astro build
+
+15:19:57 [content] Syncing content
+15:19:57 [content] Synced content
+15:19:57 [types] Generated 19ms
+15:19:57 [build] output: "static"
+15:19:57 [build] mode: "static"
+15:19:57 [build] directory: /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer/dist/
+15:19:57 [build] Collecting build info...
+15:19:57 [build] ✓ Completed in 26ms.
+15:19:57 [build] Building static entrypoints...
+15:19:58 [vite] [32m✓ built in 501ms[39m
+15:19:58 [build] ✓ Completed in 516ms.
+
+ building client (vite) 
+15:19:58 [vite] transforming...
+15:19:58 [vite] [32m✓[39m 4 modules transformed.
+15:19:58 [vite] rendering chunks...
+15:19:58 [vite] computing gzip size...
+15:19:58 [vite] [2mdist/[22m[2m_astro/[22m[36msearch.astro_astro_type_script_index_0_lang.DYyD5WL9.js  [39m[1m[2m9.01 kB[22m[1m[22m[2m │ gzip: 3.27 kB[22m
+15:19:58 [vite] [32m✓ built in 21ms[39m
+
+ generating static routes 
+15:19:58 ▶ src/pages/404.astro
+15:19:58   └─ /404.html (+4ms) 
+15:19:58 ▶ src/pages/[...slug].astro
+15:19:58   ├─ /en/v1/getting-started/index.html (+2ms) 
+15:19:58   ├─ /en/v1/user-guide/index.html (+1ms) 
+15:19:58   ├─ /en/v1/create-user/index.html (+1ms) 
+15:19:58   ├─ /zh-CN/v1/getting-started/index.html (+1ms) 
+15:19:58   ├─ /zh-CN/v1/user-guide/index.html (+1ms) 
+15:19:58   ├─ /zh-CN/v1/create-user/index.html (+1ms) 
+15:19:58   └─ /en/v1/api-users/index.html (+4ms) 
+15:19:58 ▶ src/pages/index.astro
+15:19:58   └─ /index.html (+2ms) 
+15:19:58 ▶ src/pages/search.astro
+15:19:58   └─ /search/index.html (+1ms) 
+15:19:58 ✓ Completed in 22ms.
+
+15:19:58 [build] 10 page(s) built in 602ms
+15:19:58 [build] Complete!
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/core-client run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/core-client@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/packages/core-client
+> tsc
+
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-editor run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/kdoc-editor@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-editor
+> tsc
+
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-renderer run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/kdoc-renderer@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-renderer
+> tsc
+
+RUN pnpm --dir /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-tiptap run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+
+> @docfabric/kdoc-tiptap@0.0.0 build /Users/xiaogang/github/jacktea/DocFabric/packages/kdoc-tiptap
+> tsc
+
+RUN go build ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)
