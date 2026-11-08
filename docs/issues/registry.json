@@ -1621,7 +1621,7 @@
       "title": "受限搜索与权限收回",
       "status": "Done",
       "specification": "execution",
-      "baseline": "OpenAPI 0.44.0 / 136 操作 / 36 迁移 / 99 表 / 40 事件来源 / 54 写操作；fixture cases 409 / protocol 981",
+      "baseline": "OpenAPI 0.43.0 / 136 操作 / 36 迁移 / 99 表 / 40 事件来源 / 54 写操作；fixture cases 407 / protocol 979",
       "depends_on": ["P4-EXIT", "P7-T004"],
       "owner": "DeepSeek-V4.1-Flash",
       "review": "self_review_passed",
