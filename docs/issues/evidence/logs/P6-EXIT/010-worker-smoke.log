@@ -1,0 +1,19 @@
+
+> @docfabric/workspace@ worker:smoke /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/worker-smoke.mjs
+
+Worker smoke: container=docfabric-p0-t015-5770; database=docfabric_worker_smoke; loopback-only published port; cwd=/Users/xiaogang/github/jacktea/DocFabric
+Worker binary built: /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-worker-smoke-OrSwVx/docfabric-worker
+PASS: unset database variables rejected with exit 1 and a named-variable diagnostic
+PostgreSQL 17.2 ready on 127.0.0.1:33532 (postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3)
+Migrations applied through 34 ordered versions
+PASS: unreachable database rejected with exit 1 naming the target
+PASS: real-database Go worker tests (claim/success, retry+backoff, dead letter, concurrent exactly-once claim)
+PASS: FOR UPDATE SKIP LOCKED boundary — second session skips the locked row; rollback releases it for redelivery
+PASS: worker started, claimed and recorded both probe successes (attempts 0, no last_error)
+PASS: unknown event type recorded failures with last_error, retried with backoff and stayed dead at the cap
+PASS: two concurrent workers processed 8 events, each exactly once
+PASS: SIGTERM after a claim exited 0, the claimed event completed and no worker connections remain
+PASS: configuration diagnostics, migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim boundary, graceful shutdown.
+LIMIT: claim-loop smoke only — Core producer/actor/transaction acceptance is in core:integration; no business consumer, search indexer, site builder or exactly-once delivery is claimed; delivery is at-least-once.
+Disposable PostgreSQL container and worker build directory removed.

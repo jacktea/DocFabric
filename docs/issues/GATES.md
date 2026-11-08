@@ -120,17 +120,21 @@ Phase 6 — Developer Portal / OpenAPI
 
 ### Exit Criteria
 
-- [ ] API 导入/验证/取消/错误定位及独立不可变 DefinitionRevision 通过。
-- [ ] Operations/Schemas/Security 语义、代码示例、摘要与同修订差异计数一致。
-- [ ] Developer Portal 与搜索固定同一 Publication/API Revision，导入不改线上；无效定义不参与发布。
+- [x] API 导入/验证/取消/错误定位及独立不可变 DefinitionRevision 通过。
+- [x] Operations/Schemas/Security 语义、代码示例、摘要与同修订差异计数一致。
+- [x] Developer Portal 与搜索固定同一 Publication/API Revision，导入不改线上；无效定义不参与发布。
 
 ### Evidence Record
 
-- Owner / environment / baseline: 未开始
-- Completed dependencies and review: 未验证
-- Actual commands / cwd / exit codes: 未执行
-- Evidence paths / limitations: 未记录
-- Gate review: 未审查；复核通过后更新注册表，不自动部署/发布。
+- Owner / environment / baseline: Codex（DeepSeek-V4.1-Flash），macOS arm64，`codex/phase-6-developer-portal` @ `c601838`；Go 1.25.5、Node 24.12.0、pnpm 10.27.0、一次性 PostgreSQL/RustFS/Meilisearch。
+- Completed dependencies and review: P6-T001～P6-T007 均 Done / self_review_passed；本门禁为**自审，非独立审查**。
+- 退出标准 1 **Pass**：真实 PostgreSQL 的 Definition 权限/归档/幂等与 import/preflight、阻塞 422 无修订号空洞、line/column、取消无写入通过。
+- 退出标准 2 **Pass**：0.38.0 只读派生契约的 Operations/Schemas/Security、四语言示例、摘要/差值一致性通过；端点级 diff 为 P6-T003 已记录 limitation。
+- 退出标准 3 **Pass**：真实栈固定 r1、r2 导入不改线上、第二次激活/回滚切换、无效/归档排除、跨站零泄露与 503 通过。
+- Actual commands / cwd / exit codes: cwd `/Users/xiaogang/github/jacktea/DocFabric`；toolchain:check、codegen:check、validate-contracts、lint、test、build、db:smoke、db:constraints、server:smoke、worker:smoke、core:integration、搜索投影/Publication fixture、`api-search-core.mjs`、`developer-portal-core.mjs` 均 exit 0；日志见 `evidence/logs/P6-EXIT/`。
+- Evidence paths / limitations: [完整证据](evidence/P6-EXIT.md)。未覆盖：payload 不可变触发器未进 `db:constraints`；P6-T003 owner/team 占位；非 Chromium/屏幕阅读器；交换计数随构建轮询波动；STATUS 非 Phase 6 行陈旧。
+- **Blocked 项**：ADR-038 明确写 `apiRef` 不开放且 `bindings.apis` 为空，与 P6-T005 规格/实现/集成断言直接矛盾。需用户决策：修订 ADR-038 采纳精确绑定，或回退 `apiRef` 绑定并重跑。
+- Gate review: **未通过（Blocked）**。三项退出标准均 Pass，但冻结文档冲突未解决，注册表不标记 Done；不自动部署/发布。
 
 ## P7-EXIT
 
