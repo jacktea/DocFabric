@@ -92,6 +92,7 @@
         "api-definition-create",
         "api-definition-update",
         "api-definition-archive",
+        "api-definition-delete",
         "api-definition-revision-import"
       ]
     },

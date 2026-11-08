@@ -155,7 +155,12 @@ export async function generate(action, repository = root) {
           const definition = response.$ref
             ? view.components.responses[response.$ref.split("/").at(-1)]
             : response;
-          const media = Object.keys(definition.content);
+          const media = Object.keys(definition.content ?? {});
+          if (media.length === 0) {
+            // Body-less responses (204) generate a bare envelope with headers only.
+            replay += `case ${status}: var response coreapi.${name}${status}Response; return response, populate(&response, e)\n`;
+            continue;
+          }
           assert.equal(media.length, 1);
           const suffix =
             media[0] === "application/json"

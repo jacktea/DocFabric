@@ -30,6 +30,7 @@ export const routes = {
   createApiDefinition: ["/projects/{projectId}/api-definitions", "post"],
   getApiDefinition: ["/api-definitions/{apiDefinitionId}", "get"],
   updateApiDefinition: ["/api-definitions/{apiDefinitionId}", "patch"],
+  deleteApiDefinition: ["/api-definitions/{apiDefinitionId}", "delete"],
   archiveApiDefinition: ["/api-definitions/{apiDefinitionId}/archive", "post"],
   listApiDefinitionRevisions: [
     "/api-definitions/{apiDefinitionId}/revisions",
@@ -428,8 +429,11 @@ export function compileAPI(api) {
       assert(response, `Unspecified response status ${status}`);
       const media =
         Number(status) >= 400 ? "application/problem+json" : "application/json";
+      const hasContent = response.content !== undefined;
       const properties = {
-        "content-type": { type: "string", const: media },
+        ...(hasContent
+          ? { "content-type": { type: "string", const: media } }
+          : {}),
         "cache-control": { type: "string", const: "no-store" },
         ...Object.fromEntries(
           Object.entries(response.headers ?? {}).map(([key, value]) => [
@@ -450,7 +454,9 @@ export function compileAPI(api) {
               required: Object.keys(properties),
               properties,
             },
-            body: response.content[media].schema,
+            body: hasContent
+              ? response.content[media].schema
+              : { type: "null" },
           },
         },
         input,

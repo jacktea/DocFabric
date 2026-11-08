@@ -198,7 +198,9 @@ test(
         e.response.status,
         `${e.id}: ${JSON.stringify(result.error)}`,
       );
-      const body = result.data ?? result.error;
+      // A content-free response (e.g. 204) carries no JSON body; the fixtures
+      // represent that as null while the client reports undefined.
+      const body = result.data ?? result.error ?? null;
       assert.deepEqual(
         body,
         e.response.input.body,

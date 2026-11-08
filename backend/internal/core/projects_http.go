@@ -48,7 +48,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		faqRelatedDocuments := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "related-documents" && r.Method == "GET"
 		faqRoute := faqProject || faqSingle || faqLocale || faqDraft || faqRevisions || faqEditorial || faqCategories || faqCategory || faqCategoryArchive || faqCategoryAssignments || faqRelatedDocuments
 		projectApiDefinitions := len(segment) == 3 && segment[0] == "projects" && segment[2] == "api-definitions" && (r.Method == "GET" || r.Method == "POST")
-		apiDefinitionSingle := len(segment) == 2 && segment[0] == "api-definitions" && (r.Method == "GET" || r.Method == "PATCH")
+		apiDefinitionSingle := len(segment) == 2 && segment[0] == "api-definitions" && (r.Method == "GET" || r.Method == "PATCH" || r.Method == "DELETE")
 		apiDefinitionArchive := len(segment) == 3 && segment[0] == "api-definitions" && segment[2] == "archive" && r.Method == "POST"
 		apiDefinitionRevisions := len(segment) == 3 && segment[0] == "api-definitions" && segment[2] == "revisions" && (r.Method == "GET" || r.Method == "POST")
 		apiDefinitionRevision := len(segment) == 4 && segment[0] == "api-definitions" && segment[2] == "revisions" && r.Method == "GET"
@@ -295,6 +295,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				}
 			case apiDefinitionSingle && r.Method == "PATCH":
 				op = "api-definition-update"
+			case apiDefinitionSingle && r.Method == "DELETE":
+				op = "api-definition-delete"
 			case apiDefinitionArchive:
 				op = "api-definition-archive"
 			case apiDefinitionRevisions:
@@ -650,6 +652,11 @@ type projectResponse struct {
 }
 
 func (p *projectResponse) write(w http.ResponseWriter) error {
+	if p.status == http.StatusNoContent {
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(p.status)
+		return nil
+	}
 	b, err := json.Marshal(p.body)
 	if err != nil {
 		return err
@@ -753,6 +760,9 @@ func (p *projectResponse) VisitUpdateApiDefinitionResponse(w http.ResponseWriter
 func (p *projectResponse) VisitArchiveApiDefinitionResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
+func (p *projectResponse) VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
 func (p *projectResponse) VisitListApiDefinitionRevisionsResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
@@ -791,27 +801,28 @@ func problem(code string) *projectResponse {
 		title, slug string
 	}
 	defs := map[string]spec{
-		"MALFORMED_REQUEST":          {400, "Malformed request", "malformed-request"},
-		"INVALID_CURSOR":             {400, "Cursor unavailable", "invalid-cursor"},
-		"UNAUTHENTICATED":            {401, "Authentication required", "unauthenticated"},
-		"FORBIDDEN":                  {403, "Action denied", "forbidden"},
-		"NOT_FOUND":                  {404, "Resource unavailable", "not-found"},
-		"ACTIVATION_CONFLICT":        {409, "Active candidate changed", "activation-conflict"},
-		"PREVIEW_STALE":              {409, "Draft preview is stale", "preview-stale"},
-		"BUILD_NOT_READY":            {409, "Build artifact is not ready", "build-not-ready"},
-		"ARCHIVED":                   {409, "Resource is archived", "archived"},
-		"IDEMPOTENCY_KEY_REUSED":     {409, "Key already used for another request", "idempotency-key-reused"},
-		"IDEMPOTENCY_IN_PROGRESS":    {409, "Request in progress", "idempotency-in-progress"},
-		"VERSION_KEY_EXISTS":         {409, "Version key already exists", "version-key-exists"},
-		"API_DEFINITION_SLUG_EXISTS": {409, "API definition slug already exists", "api-definition-slug-exists"},
-		"RESOURCE_CONFLICT":          {412, "Resource changed", "resource-conflict"},
-		"VALIDATION_FAILED":          {422, "Invalid input", "validation-failed"},
-		"PRECONDITION_REQUIRED":      {428, "If-Match required", "precondition-required"},
-		"LAST_ADMINISTRATOR":         {409, "Last administrator required", "last-administrator"},
-		"INTERNAL_ERROR":             {500, "Internal error", "internal-error"},
-		"EDITORIAL_CONFLICT":         {409, "Editorial context changed", "editorial-conflict"},
-		"STORAGE_UNAVAILABLE":        {503, "Object storage unavailable", "storage-unavailable"},
-		"SEARCH_UNAVAILABLE":         {503, "Search service unavailable", "search-unavailable"},
+		"MALFORMED_REQUEST":            {400, "Malformed request", "malformed-request"},
+		"INVALID_CURSOR":               {400, "Cursor unavailable", "invalid-cursor"},
+		"UNAUTHENTICATED":              {401, "Authentication required", "unauthenticated"},
+		"FORBIDDEN":                    {403, "Action denied", "forbidden"},
+		"NOT_FOUND":                    {404, "Resource unavailable", "not-found"},
+		"ACTIVATION_CONFLICT":          {409, "Active candidate changed", "activation-conflict"},
+		"PREVIEW_STALE":                {409, "Draft preview is stale", "preview-stale"},
+		"BUILD_NOT_READY":              {409, "Build artifact is not ready", "build-not-ready"},
+		"ARCHIVED":                     {409, "Resource is archived", "archived"},
+		"IDEMPOTENCY_KEY_REUSED":       {409, "Key already used for another request", "idempotency-key-reused"},
+		"IDEMPOTENCY_IN_PROGRESS":      {409, "Request in progress", "idempotency-in-progress"},
+		"VERSION_KEY_EXISTS":           {409, "Version key already exists", "version-key-exists"},
+		"API_DEFINITION_SLUG_EXISTS":   {409, "API definition slug already exists", "api-definition-slug-exists"},
+		"API_DEFINITION_HAS_REVISIONS": {409, "API definition has revisions", "api-definition-has-revisions"},
+		"RESOURCE_CONFLICT":            {412, "Resource changed", "resource-conflict"},
+		"VALIDATION_FAILED":            {422, "Invalid input", "validation-failed"},
+		"PRECONDITION_REQUIRED":        {428, "If-Match required", "precondition-required"},
+		"LAST_ADMINISTRATOR":           {409, "Last administrator required", "last-administrator"},
+		"INTERNAL_ERROR":               {500, "Internal error", "internal-error"},
+		"EDITORIAL_CONFLICT":           {409, "Editorial context changed", "editorial-conflict"},
+		"STORAGE_UNAVAILABLE":          {503, "Object storage unavailable", "storage-unavailable"},
+		"SEARCH_UNAVAILABLE":           {503, "Search service unavailable", "search-unavailable"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": "t_" + randomToken()}}

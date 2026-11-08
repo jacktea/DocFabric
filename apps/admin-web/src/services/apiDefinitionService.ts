@@ -60,6 +60,7 @@ export interface ApiDefinitionService {
     apiDefinitionId: string,
     idempotencyKey?: string,
   ): Promise<Tagged<CoreApiDefinition>>;
+  deleteApiDefinition(apiDefinitionId: string): Promise<void>;
   listApiDefinitionRevisions(
     apiDefinitionId: string,
     options?: { limit?: number; cursor?: string },
@@ -129,6 +130,10 @@ export function apiDefinitionHttpError(
     }
     case "API_DEFINITION_SLUG_EXISTS":
       message = "内部标识已在该项目内使用（409），请更换 slug。";
+      break;
+    case "API_DEFINITION_HAS_REVISIONS":
+      message =
+        "该定义已有修订（或已被站点 Publication 固定），不可物理删除（409）；请改用归档。";
       break;
     case "ARCHIVED":
       message = "目标已归档冻结：归档的 Definition 或项目拒绝写入。";
@@ -211,7 +216,8 @@ export class HttpApiDefinitionService implements ApiDefinitionService {
       }
       throw apiDefinitionHttpError(res.status, body, url);
     }
-    const data = (await res.json()) as T;
+    const data =
+      res.status === 204 ? (undefined as T) : ((await res.json()) as T);
     return { data, headers: res.headers };
   }
 
@@ -289,6 +295,12 @@ export class HttpApiDefinitionService implements ApiDefinitionService {
       },
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
+  }
+
+  async deleteApiDefinition(apiDefinitionId: string): Promise<void> {
+    await this.request<null>(`/api-definitions/${apiDefinitionId}`, {
+      method: "DELETE",
+    });
   }
 
   async listApiDefinitionRevisions(
@@ -1607,6 +1619,23 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
       this.touch(entry, { lifecycle: "archived" });
     }
     return { value: structuredClone(entry.definition), etag: entry.etag };
+  }
+
+  async deleteApiDefinition(apiDefinitionId: string): Promise<void> {
+    this.guardWrite();
+    const entry = this.entry(apiDefinitionId);
+    if (entry.revisions.length > 0) {
+      throw apiDefinitionHttpError(
+        409,
+        { code: "API_DEFINITION_HAS_REVISIONS" },
+        "delete",
+      );
+    }
+    this.entries.delete(apiDefinitionId);
+    for (const [key, replay] of this.idempotentImports) {
+      if (replay.apiDefinitionId === apiDefinitionId)
+        this.idempotentImports.delete(key);
+    }
   }
 
   async listApiDefinitionRevisions(

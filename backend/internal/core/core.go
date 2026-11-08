@@ -142,6 +142,10 @@ func (a *API) ArchiveApiDefinition(ctx context.Context, r coreapi.ArchiveApiDefi
 	return a.projectOperation(ctx, "api-definition-archive", r.ApiDefinitionId, r)
 }
 
+func (a *API) DeleteApiDefinition(ctx context.Context, r coreapi.DeleteApiDefinitionRequestObject) (coreapi.DeleteApiDefinitionResponseObject, error) {
+	return a.projectOperation(ctx, "api-definition-delete", r.ApiDefinitionId, r)
+}
+
 func (a *API) ListApiDefinitionRevisions(ctx context.Context, r coreapi.ListApiDefinitionRevisionsRequestObject) (coreapi.ListApiDefinitionRevisionsResponseObject, error) {
 	return a.projectOperation(ctx, "api-definition-revision-list", r.ApiDefinitionId, r)
 }

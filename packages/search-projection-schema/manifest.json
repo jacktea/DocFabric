@@ -315,9 +315,10 @@
           "operations": [
             "api-definition-create",
             "api-definition-update",
-            "api-definition-archive"
+            "api-definition-archive",
+            "api-definition-delete"
           ],
-          "reason": "P6-T007 管理端索引 API 定义的名称、描述、生命周期与适用产品版本；创建、元数据更新与归档都改变当前编校真相。"
+          "reason": "P6-T007 管理端索引 API 定义的名称、描述、生命周期与适用产品版本；创建、元数据更新、归档与删除零修订定义都改变当前编校真相。"
         },
         {
           "kind": "api_definition_revision",

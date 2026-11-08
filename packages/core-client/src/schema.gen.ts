@@ -1609,7 +1609,11 @@ export interface paths {
     get: operations["getApiDefinition"];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * deleteApiDefinition
+     * @description Physically deletes a Project-level API definition only while it has no Definition Revision. Any revision, including one attached to an archived definition, returns 409 API_DEFINITION_HAS_REVISIONS and keeps the definition archive-only. A zero-revision definition stays deletable after it is archived. Deletion is irreversible, releases the slug, and clears list cursors and idempotent replay records scoped to this definition. It cannot detach immutable revisions, Publication payloads or serving manifests because any of those implies at least one revision. A Site source draft that referenced the definition is treated as unknown by the existing resolution rule. P6-T003 amendment.
+     */
+    delete: operations["deleteApiDefinition"];
     options?: never;
     head?: never;
     /**
@@ -1630,7 +1634,7 @@ export interface paths {
     put?: never;
     /**
      * archiveApiDefinition
-     * @description Archives a Project-level API definition. Archived is terminal; no restore operation exists and archived slugs are never reusable. This operation never touches revisions, Publications, indexes or previews. P6-T001.
+     * @description Archives a Project-level API definition. Archived is terminal; no restore operation exists and archived slugs are never reusable unless the definition is later deleted under the zero-revision rule. This operation never touches revisions, Publications, indexes or previews. P6-T001.
      */
     post: operations["archiveApiDefinition"];
     delete?: never;
@@ -3707,6 +3711,17 @@ export interface components {
       status: 409;
       /** @constant */
       code: "API_DEFINITION_SLUG_EXISTS";
+      traceId: components["schemas"]["Id"];
+    };
+    ApiDefinitionHasRevisionsProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:api-definition-has-revisions";
+      /** @constant */
+      title: "API definition has revisions";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "API_DEFINITION_HAS_REVISIONS";
       traceId: components["schemas"]["Id"];
     };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
@@ -8457,6 +8472,43 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  deleteApiDefinition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        apiDefinitionId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Definition deleted; no response body */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project or definition with revisions rejection */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["ApiDefinitionHasRevisionsProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
     };
   };
   updateApiDefinition: {

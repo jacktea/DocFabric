@@ -361,7 +361,7 @@ test("the isolation manifest keeps two physically separate projections", () => {
   ]);
   assert.deepEqual(report.projections, ["admin", "reader"]);
   assert.equal(report.coreKinds, 40);
-  assert.equal(report.coreOperations, 53);
+  assert.equal(report.coreOperations, 54);
 });
 
 test("browser-side code never reaches the index directly", () => {
@@ -420,7 +420,7 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   const second = checkSearchProjectionContract();
   assert.deepEqual(first, second);
   assert.equal(first.coreKinds, 40);
-  assert.equal(first.coreOperations, 53);
+  assert.equal(first.coreOperations, 54);
   // 42 entries since P6-T007: the frozen 29 plus twelve API definition cases.
   assert.deepEqual(first.matrix, { entries: 42, admin: 22, reader: 20 });
   // The Core event vocabulary is read from the frozen event contract.

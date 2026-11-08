@@ -24,8 +24,8 @@ test("real OpenAPI validator, local KDoc reference and all 368 request/response 
   // P6-T001 adds seven API definition operations and fourteen valid exchanges.
   // P6-T002 adds preflight/import operations with four valid exchanges.
   // P6-T003 adds the management reads; P6-T004 adds the contract read and two cases.
-  assert.equal(report.operations, 119);
-  assert.equal(report.cases, 368);
+  assert.equal(report.operations, 120);
+  assert.equal(report.cases, 370);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,

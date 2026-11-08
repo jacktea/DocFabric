@@ -62,7 +62,7 @@ var AdminClassification = []KindRule{
 	{Kind: "faq_editorial_decision", Role: RoleTrigger, Operations: []string{"faq-editorial-action"}},
 	{Kind: "faq_category", Role: RoleIrrelevant},
 	{Kind: "faq_category_assignment", Role: RoleTrigger, Operations: []string{"faq-category-assign", "faq-category-archive"}},
-	{Kind: "api_definition", Role: RoleTrigger, Operations: []string{"api-definition-create", "api-definition-update", "api-definition-archive"}},
+	{Kind: "api_definition", Role: RoleTrigger, Operations: []string{"api-definition-create", "api-definition-update", "api-definition-archive", "api-definition-delete"}},
 	{Kind: "api_definition_revision", Role: RoleTrigger, Operations: []string{"api-definition-revision-import"}},
 
 	{Kind: "document", Role: RoleTrigger, Operations: []string{"document-create", "document-update"}},

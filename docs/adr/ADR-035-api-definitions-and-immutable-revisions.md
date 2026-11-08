@@ -14,10 +14,11 @@ later pin an exact Definition Revision (ADR-003 `apis[]` /
 `api_definitions` is scoped by `project_id` with a Project-unique `slug`
 (`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`). Identity fields (`id`, `project_id`,
 `slug`) are immutable after creation. `lifecycle` is `active` or `archived`;
-transition is `active → archived` and terminal. There is no restore, no delete
-and no `published` marker. Archived Definitions keep readable history while
-rejecting edits and new Revisions; an archived Project provides the same write
-freeze.
+transition is `active → archived` and terminal. There is no restore and no
+`published` marker; physical deletion is allowed only under the zero-Revision
+rule added by the 2026-11-08 amendment below. Archived Definitions keep
+readable history while rejecting edits and new Revisions; an archived Project
+provides the same write freeze.
 
 ## API version belongs to the Revision
 
@@ -67,3 +68,36 @@ Definition owner/team fields shown in the approved prototype depend on a formal
 Team contract that does not exist yet; they are deliberately not invented here
 and must be decided before P6-T003. Import, validation, UI and publication
 remain in P6-T002/T003/T005.
+
+## Amendment 2026-11-08 — deleting a zero-Revision Definition
+
+Approved contract 0.40.0 adds `deleteApiDefinition`
+(`DELETE /api-definitions/{apiDefinitionId}`, 204). The append-only Revision
+guarantee is unchanged: a Definition may be physically deleted only while it
+has zero `api_definition_revisions` rows. Any Revision returns 409
+`API_DEFINITION_HAS_REVISIONS` and the operator must archive instead; there is
+no cascade and no history rewrite.
+
+Why this does not weaken immutability: Revisions are immutable while they
+exist, but a Definition that never had a Revision has no history to preserve.
+The missing recovery path for an accidentally created empty Definition was a
+design defect, not a safety property. Because every Publication pins an exact
+Definition Revision, a Definition referenced by an active or historical
+Publication necessarily has a Revision and is therefore never deletable. A
+Site source draft that referenced a zero-Revision Definition resolves as an
+unknown Definition after deletion under the existing resolution rule, so no
+built or published artifact changes.
+
+Deletion follows the archive permission rule: Project editor and above,
+viewer 403, unauthenticated 401, non-member or foreign Project 404. A
+zero-Revision Definition remains deletable after it is archived (archive is a
+write freeze, not a tombstone), while an archived Project still rejects every
+write, so deletion there returns 409 `ARCHIVED`. DELETE carries no
+`Idempotency-Key`: the first call is 204 and a repeat is 404, which is
+naturally idempotent because the state change already happened. The
+transaction locks the Definition row, deletes definition-scoped replay rows
+and the two cursor-snapshot rows, then deletes the Definition, releasing the
+Project-unique slug with no orphan rows. The delete emits
+`api-definition-delete` (`core.change.v1` plus audit), and the admin search
+projection removes the document because `ResolveApiTargets` reports the target
+as gone.

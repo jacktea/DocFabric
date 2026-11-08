@@ -32881,6 +32881,162 @@
       "expect": "valid"
     },
     {
+      "id": "deleteApiDefinition-204-success",
+      "operationId": "deleteApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "response": {
+        "status": 204,
+        "input": {
+          "headers": {
+            "cache-control": "no-store"
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteApiDefinition-401-error",
+      "operationId": "deleteApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteApiDefinition-403-error",
+      "operationId": "deleteApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteApiDefinition-404-error",
+      "operationId": "deleteApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteApiDefinition-409-error",
+      "operationId": "deleteApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:api-definition-has-revisions",
+            "title": "API definition has revisions",
+            "status": 409,
+            "code": "API_DEFINITION_HAS_REVISIONS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteApiDefinition-422-error",
+      "operationId": "deleteApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/apiDefinitionId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "archiveApiDefinition-400-error",
       "operationId": "archiveApiDefinition",
       "request": {

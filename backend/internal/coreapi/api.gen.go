@@ -210,6 +210,66 @@ func (e ApiContractSecuritySchemeType) Valid() bool {
 	}
 }
 
+// Defines values for ApiDefinitionHasRevisionsProblemCode.
+const (
+	APIDEFINITIONHASREVISIONS ApiDefinitionHasRevisionsProblemCode = "API_DEFINITION_HAS_REVISIONS"
+)
+
+// Valid indicates whether the value is a known member of the ApiDefinitionHasRevisionsProblemCode enum.
+func (e ApiDefinitionHasRevisionsProblemCode) Valid() bool {
+	switch e {
+	case APIDEFINITIONHASREVISIONS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApiDefinitionHasRevisionsProblemStatus.
+const (
+	ApiDefinitionHasRevisionsProblemStatusN409 ApiDefinitionHasRevisionsProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the ApiDefinitionHasRevisionsProblemStatus enum.
+func (e ApiDefinitionHasRevisionsProblemStatus) Valid() bool {
+	switch e {
+	case ApiDefinitionHasRevisionsProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApiDefinitionHasRevisionsProblemTitle.
+const (
+	APIDefinitionHasRevisions ApiDefinitionHasRevisionsProblemTitle = "API definition has revisions"
+)
+
+// Valid indicates whether the value is a known member of the ApiDefinitionHasRevisionsProblemTitle enum.
+func (e ApiDefinitionHasRevisionsProblemTitle) Valid() bool {
+	switch e {
+	case APIDefinitionHasRevisions:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApiDefinitionHasRevisionsProblemType.
+const (
+	UrnDocfabricProblemApiDefinitionHasRevisions ApiDefinitionHasRevisionsProblemType = "urn:docfabric:problem:api-definition-has-revisions"
+)
+
+// Valid indicates whether the value is a known member of the ApiDefinitionHasRevisionsProblemType enum.
+func (e ApiDefinitionHasRevisionsProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemApiDefinitionHasRevisions:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApiDefinitionImportBlockedProblemCode.
 const (
 	APIDEFINITIONIMPORTBLOCKED ApiDefinitionImportBlockedProblemCode = "API_DEFINITION_IMPORT_BLOCKED"
@@ -3451,6 +3511,27 @@ type ApiDefinitionContract struct {
 	UnresolvedReferences []ApiContractUnresolvedReference `json:"unresolvedReferences"`
 }
 
+// ApiDefinitionHasRevisionsProblem defines model for ApiDefinitionHasRevisionsProblem.
+type ApiDefinitionHasRevisionsProblem struct {
+	Code    ApiDefinitionHasRevisionsProblemCode   `json:"code"`
+	Status  ApiDefinitionHasRevisionsProblemStatus `json:"status"`
+	Title   ApiDefinitionHasRevisionsProblemTitle  `json:"title"`
+	TraceId Id                                     `json:"traceId"`
+	Type    ApiDefinitionHasRevisionsProblemType   `json:"type"`
+}
+
+// ApiDefinitionHasRevisionsProblemCode defines model for ApiDefinitionHasRevisionsProblem.Code.
+type ApiDefinitionHasRevisionsProblemCode string
+
+// ApiDefinitionHasRevisionsProblemStatus defines model for ApiDefinitionHasRevisionsProblem.Status.
+type ApiDefinitionHasRevisionsProblemStatus int
+
+// ApiDefinitionHasRevisionsProblemTitle defines model for ApiDefinitionHasRevisionsProblem.Title.
+type ApiDefinitionHasRevisionsProblemTitle string
+
+// ApiDefinitionHasRevisionsProblemType defines model for ApiDefinitionHasRevisionsProblem.Type.
+type ApiDefinitionHasRevisionsProblemType string
+
 // ApiDefinitionImportBlockedProblem defines model for ApiDefinitionImportBlockedProblem.
 type ApiDefinitionImportBlockedProblem struct {
 	Code    ApiDefinitionImportBlockedProblemCode   `json:"code"`
@@ -6605,6 +6686,11 @@ type StorageUnavailable = StorageUnavailableProblem
 // Unauthenticated defines model for Unauthenticated.
 type Unauthenticated = UnauthenticatedProblem
 
+// DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody defines parameters for DeleteApiDefinition.
+type DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
 // UpdateApiDefinitionParams defines parameters for UpdateApiDefinition.
 type UpdateApiDefinitionParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -9238,6 +9324,68 @@ func (t *SnippetProblem) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsApiDefinitionHasRevisionsProblem returns the union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody as a ApiDefinitionHasRevisionsProblem
+func (t DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) AsApiDefinitionHasRevisionsProblem() (ApiDefinitionHasRevisionsProblem, error) {
+	var body ApiDefinitionHasRevisionsProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromApiDefinitionHasRevisionsProblem overwrites any union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody as the provided ApiDefinitionHasRevisionsProblem
+func (t *DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) FromApiDefinitionHasRevisionsProblem(v ApiDefinitionHasRevisionsProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeApiDefinitionHasRevisionsProblem performs a merge with any union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody, using the provided ApiDefinitionHasRevisionsProblem
+func (t *DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) MergeApiDefinitionHasRevisionsProblem(v ApiDefinitionHasRevisionsProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the ArchiveApiDefinition409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
 func (t ArchiveApiDefinition409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -11518,6 +11666,9 @@ func (t *ArchiveSpace409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b 
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// DeleteApiDefinition deleteApiDefinition
+	// (DELETE /api-definitions/{apiDefinitionId})
+	DeleteApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId Id)
 	// GetApiDefinition getApiDefinition
 	// (GET /api-definitions/{apiDefinitionId})
 	GetApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId Id)
@@ -11885,6 +12036,32 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// DeleteApiDefinition operation middleware
+func (siw *ServerInterfaceWrapper) DeleteApiDefinition(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apiDefinitionId" -------------
+	var apiDefinitionId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apiDefinitionId", r.PathValue("apiDefinitionId"), &apiDefinitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apiDefinitionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteApiDefinition(w, r, apiDefinitionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // GetApiDefinition operation middleware
 func (siw *ServerInterfaceWrapper) GetApiDefinition(w http.ResponseWriter, r *http.Request) {
@@ -18154,6 +18331,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 		ErrorHandlerFunc:   options.ErrorHandlerFunc,
 	}
 
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}", wrapper.DeleteApiDefinition)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}", wrapper.GetApiDefinition)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}", wrapper.UpdateApiDefinition)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/archive", wrapper.ArchiveApiDefinition)
@@ -18411,6 +18589,119 @@ type UnauthenticatedApplicationProblemPlusJSONResponse struct {
 	Body UnauthenticatedProblem
 
 	Headers UnauthenticatedResponseHeaders
+}
+
+type DeleteApiDefinitionRequestObject struct {
+	ApiDefinitionId Id `json:"apiDefinitionId"`
+}
+
+type DeleteApiDefinitionResponseObject interface {
+	VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error
+}
+
+type DeleteApiDefinition204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteApiDefinition204Response struct {
+	Headers DeleteApiDefinition204ResponseHeaders
+}
+
+func (response DeleteApiDefinition204Response) VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteApiDefinition401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteApiDefinition401ApplicationProblemPlusJSONResponse) VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteApiDefinition403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteApiDefinition403ApplicationProblemPlusJSONResponse) VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteApiDefinition404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteApiDefinition404ApplicationProblemPlusJSONResponse) VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteApiDefinition409ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteApiDefinition409ApplicationProblemPlusJSONResponse struct {
+	Body    DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody
+	Headers DeleteApiDefinition409ResponseHeaders
+}
+
+func (response DeleteApiDefinition409ApplicationProblemPlusJSONResponse) VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteApiDefinition422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteApiDefinition422ApplicationProblemPlusJSONResponse) VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type GetApiDefinitionRequestObject struct {
@@ -34499,6 +34790,9 @@ func (response UpdateProjectVersion428ApplicationProblemPlusJSONResponse) VisitU
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// DeleteApiDefinition deleteApiDefinition
+	// (DELETE /api-definitions/{apiDefinitionId})
+	DeleteApiDefinition(ctx context.Context, request DeleteApiDefinitionRequestObject) (DeleteApiDefinitionResponseObject, error)
 	// GetApiDefinition getApiDefinition
 	// (GET /api-definitions/{apiDefinitionId})
 	GetApiDefinition(ctx context.Context, request GetApiDefinitionRequestObject) (GetApiDefinitionResponseObject, error)
@@ -34895,6 +35189,32 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// DeleteApiDefinition operation middleware
+func (sh *strictHandler) DeleteApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId Id) {
+	var request DeleteApiDefinitionRequestObject
+
+	request.ApiDefinitionId = apiDefinitionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteApiDefinition(ctx, request.(DeleteApiDefinitionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteApiDefinition")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteApiDefinitionResponseObject); ok {
+		if err := validResponse.VisitDeleteApiDefinitionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // GetApiDefinition operation middleware

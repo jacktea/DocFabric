@@ -18,6 +18,8 @@ import {
 import {
   DEFAULT_API_DEFINITION_FILTERS,
   apiDefinitionWritable,
+  apiDefinitionDeleteBlockedReason,
+  API_DEFINITION_DELETE_CONFIRMATION,
   filterDefinitions,
   formatDateTime,
   loadedDefinitionCounts,
@@ -111,6 +113,12 @@ export const ApiDefinitionManagementView: React.FC<
   );
   const [createOpen, setCreateOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<CoreApiDefinition | null>(
+    null,
+  );
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -163,6 +171,41 @@ export const ApiDefinitionManagementView: React.FC<
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!menuId) return;
+    const close = () => setMenuId(null);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuId(null);
+    };
+    window.addEventListener("click", close);
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [menuId]);
+
+  const removeDefinition = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await service.deleteApiDefinition(deleteTarget.apiDefinitionId);
+      setItems((prev) =>
+        prev.filter(
+          (item) => item.apiDefinitionId !== deleteTarget.apiDefinitionId,
+        ),
+      );
+      setDeleteTarget(null);
+      // Refresh from Core so pagination and counts reflect the removal.
+      await load();
+    } catch (err) {
+      setDeleteError((err as Error).message);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const visible = filterDefinitions(items, filters);
   const counts = loadedDefinitionCounts(items);
@@ -398,6 +441,11 @@ export const ApiDefinitionManagementView: React.FC<
                 <tbody className="divide-y divide-slate-100">
                   {visible.map((item) => {
                     const latest = item.latestRevision;
+                    const deleteBlocked = apiDefinitionDeleteBlockedReason(
+                      role,
+                      projectLifecycle,
+                      item,
+                    );
                     return (
                       <tr
                         key={item.apiDefinitionId}
@@ -466,15 +514,78 @@ export const ApiDefinitionManagementView: React.FC<
                           {formatDateTime(item.updatedAt)}
                         </td>
                         <td className="px-4 py-3 align-top">
-                          <button
-                            type="button"
-                            className="text-brand-700 hover:text-brand-800 font-medium"
-                            onClick={() =>
-                              onOpenDefinition(item.apiDefinitionId)
-                            }
-                          >
-                            打开详情
-                          </button>
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              className="text-brand-700 hover:text-brand-800 font-medium"
+                              onClick={() =>
+                                onOpenDefinition(item.apiDefinitionId)
+                              }
+                            >
+                              打开详情
+                            </button>
+                            <div
+                              className="relative"
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                aria-label={`更多操作：${item.name}`}
+                                aria-haspopup="menu"
+                                aria-expanded={menuId === item.apiDefinitionId}
+                                className="h-6 w-6 rounded-md border border-slate-200 text-slate-500 hover:bg-slate-100"
+                                onClick={() =>
+                                  setMenuId(
+                                    menuId === item.apiDefinitionId
+                                      ? null
+                                      : item.apiDefinitionId,
+                                  )
+                                }
+                              >
+                                …
+                              </button>
+                              {menuId === item.apiDefinitionId && (
+                                <div
+                                  role="menu"
+                                  aria-label={`${item.name} 的操作`}
+                                  className="absolute right-0 z-10 mt-1 w-44 rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+                                >
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="block w-full px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50"
+                                    onClick={() => {
+                                      setMenuId(null);
+                                      onOpenDefinition(item.apiDefinitionId);
+                                    }}
+                                  >
+                                    打开详情
+                                  </button>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    disabled={
+                                      Boolean(deleteBlocked) || deleting
+                                    }
+                                    title={deleteBlocked ?? undefined}
+                                    className="block w-full px-3 py-1.5 text-left text-xs text-rose-700 hover:bg-rose-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    onClick={() => {
+                                      setMenuId(null);
+                                      setDeleteError(null);
+                                      setDeleteTarget(item);
+                                    }}
+                                  >
+                                    删除空定义
+                                  </button>
+                                  {deleteBlocked && (
+                                    <p className="px-3 pb-1 text-[10px] text-slate-500">
+                                      {deleteBlocked}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -525,6 +636,46 @@ export const ApiDefinitionManagementView: React.FC<
             onOpenDefinition(created.apiDefinitionId);
           }}
         />
+      )}
+      {deleteTarget && (
+        <OverlayDialog
+          label="删除 API 定义"
+          onClose={() => {
+            if (!deleting) setDeleteTarget(null);
+          }}
+        >
+          <div className="w-[420px] p-5 space-y-3">
+            <h2 className="text-sm font-semibold text-slate-900">
+              删除 {deleteTarget.name}？
+            </h2>
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              {API_DEFINITION_DELETE_CONFIRMATION}
+            </p>
+            {deleteError && (
+              <p role="alert" className="text-[11px] text-rose-700">
+                {deleteError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-600"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold disabled:opacity-50"
+                disabled={deleting}
+                onClick={() => void removeDefinition()}
+              >
+                {deleting ? "正在删除…" : "确认删除"}
+              </button>
+            </div>
+          </div>
+        </OverlayDialog>
       )}
       {connectOpen && (
         <CoreConnectDialog

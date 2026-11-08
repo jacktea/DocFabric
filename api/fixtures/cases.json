@@ -10546,6 +10546,30 @@
       "expect": "valid"
     },
     {
+      "id": "deleteApiDefinition-request",
+      "operationId": "deleteApiDefinition",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteApiDefinition-response",
+      "operationId": "deleteApiDefinition",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
       "id": "archiveApiDefinition-request",
       "operationId": "archiveApiDefinition",
       "direction": "request",

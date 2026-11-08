@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.39.0
+  version: 0.40.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -5434,6 +5434,47 @@ paths:
         "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
         "428": { $ref: "#/components/responses/PreconditionRequired" }
         "422": { $ref: "#/components/responses/Invalid" }
+    delete:
+      operationId: deleteApiDefinition
+      tags: [API Definitions]
+      summary: deleteApiDefinition
+      description: >-
+        Physically deletes a Project-level API definition only while it has no
+        Definition Revision. Any revision, including one attached to an
+        archived definition, returns 409 API_DEFINITION_HAS_REVISIONS and keeps
+        the definition archive-only. A zero-revision definition stays deletable
+        after it is archived. Deletion is irreversible, releases the slug, and
+        clears list cursors and idempotent replay records scoped to this
+        definition. It cannot detach immutable revisions, Publication payloads
+        or serving manifests because any of those implies at least one
+        revision. A Site source draft that referenced the definition is treated
+        as unknown by the existing resolution rule. P6-T003 amendment.
+      parameters:
+        - name: apiDefinitionId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+      responses:
+        "204":
+          description: Definition deleted; no response body
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived Project or definition with revisions rejection
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - {
+                      $ref: "#/components/schemas/ApiDefinitionHasRevisionsProblem",
+                    }
+        "422": { $ref: "#/components/responses/Invalid" }
   "/api-definitions/{apiDefinitionId}/archive":
     post:
       operationId: archiveApiDefinition
@@ -5441,7 +5482,8 @@ paths:
       summary: archiveApiDefinition
       description: >-
         Archives a Project-level API definition. Archived is terminal; no
-        restore operation exists and archived slugs are never reusable. This
+        restore operation exists and archived slugs are never reusable unless
+        the definition is later deleted under the zero-revision rule. This
         operation never touches revisions, Publications, indexes or previews.
         P6-T001.
       parameters:
@@ -11294,4 +11336,18 @@ components:
           const: API definition slug already exists
         status: { type: integer, const: 409 }
         code: { type: string, const: API_DEFINITION_SLUG_EXISTS }
+        traceId: { $ref: "#/components/schemas/Id" }
+    ApiDefinitionHasRevisionsProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: urn:docfabric:problem:api-definition-has-revisions
+        title:
+          type: string
+          const: API definition has revisions
+        status: { type: integer, const: 409 }
+        code: { type: string, const: API_DEFINITION_HAS_REVISIONS }
         traceId: { $ref: "#/components/schemas/Id" }

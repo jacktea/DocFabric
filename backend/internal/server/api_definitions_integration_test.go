@@ -14,7 +14,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"sort"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -93,14 +95,19 @@ func TestApiDefinitionIntegration(t *testing.T) {
 			t.Fatal(e)
 		}
 		var b map[string]any
-		if e = json.Unmarshal(raw, &b); e != nil {
-			t.Fatalf("%s %d %s", path, res.StatusCode, raw)
+		if len(raw) > 0 {
+			if e = json.Unmarshal(raw, &b); e != nil {
+				t.Fatalf("%s %d %s", path, res.StatusCode, raw)
+			}
 		}
 		if res.Header.Get("Cache-Control") != "no-store" {
 			t.Fatal("missing no-store")
 		}
 		if res.StatusCode != 500 {
-			h := map[string]string{"content-type": res.Header.Get("Content-Type"), "cache-control": "no-store"}
+			h := map[string]string{"cache-control": "no-store"}
+			if v := res.Header.Get("Content-Type"); v != "" {
+				h["content-type"] = v
+			}
 			for _, k := range []string{"ETag", "WWW-Authenticate"} {
 				if v := res.Header.Get(k); v != "" {
 					h[strings.ToLower(k)] = v
@@ -155,7 +162,9 @@ func TestApiDefinitionIntegration(t *testing.T) {
 	want(request(0, "getApiDefinition", "GET", detail, "zapiv", "", nil), 200, "")
 	want(request(0, "getApiDefinition", "GET", detail, "zapig", "", nil), 404, "NOT_FOUND")
 	want(request(0, "getApiDefinition", "GET", detail, "zapif", "", nil), 404, "NOT_FOUND")
-	want(request(0, "createApiDefinition", "POST", base, "zapie", createInput("airplm-internal-api"), key()), 201, "")
+	internalCreated := request(0, "createApiDefinition", "POST", base, "zapie", createInput("airplm-internal-api"), key())
+	want(internalCreated, 201, "")
+	internalID := internalCreated.body["apiDefinitionId"].(string)
 	want(request(0, "listApiDefinitions", "GET", base+"?limit=1", "zapiv", "", nil), 200, "")
 	page := request(0, "listApiDefinitions", "GET", base+"?limit=1", "zapiv", "", nil)
 	cursor, _ := page.body["nextCursor"].(string)
@@ -311,6 +320,67 @@ components:
 	want(request(0, "getApiDefinition", "GET", detail, "zapiv", "", nil), 200, "")
 	// Archived definitions keep the read-only contract available.
 	want(request(0, "getApiDefinitionContract", "GET", detail+"/revisions/3/contract", "zapiv", "", nil), 200, "")
+	// P6-T003 amendment: physical deletion is available only while no revision
+	// exists. The archived definition above has revisions and stays archive-only.
+	deletePath := "/api-definitions/" + internalID
+	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "", "", nil), 401, "UNAUTHENTICATED")
+	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapiv", "", nil), 403, "FORBIDDEN")
+	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapig", "", nil), 404, "NOT_FOUND")
+	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapif", "", nil), 404, "NOT_FOUND")
+	want(request(0, "deleteApiDefinition", "DELETE", "/api-definitions/bad!id", "zapie", "", nil), 422, "VALIDATION_FAILED")
+	want(request(0, "deleteApiDefinition", "DELETE", detail, "zapie", "", nil), 409, "API_DEFINITION_HAS_REVISIONS")
+	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapie", "", nil), 204, "")
+	want(request(0, "getApiDefinition", "GET", deletePath, "zapiv", "", nil), 404, "NOT_FOUND")
+	// The retry is safe: the identity is gone and no state changes.
+	want(request(1, "deleteApiDefinition", "DELETE", deletePath, "zapie", "", nil), 404, "NOT_FOUND")
+	// Deletion releases the slug, so the same slug can be created again.
+	recreated := request(0, "createApiDefinition", "POST", base, "zapie", createInput("airplm-internal-api"), key())
+	want(recreated, 201, "")
+	recreatedID := recreated.body["apiDefinitionId"].(string)
+	// A zero-revision definition remains deletable after archiving.
+	want(request(0, "archiveApiDefinition", "POST", "/api-definitions/"+recreatedID+"/archive", "zapie", "", key()), 200, "")
+	if n := scalar("SELECT count(*)::text FROM api_definition_requests WHERE project_id='zapip' AND scope=$1", recreatedID); n != "1" {
+		t.Fatalf("archive replay record missing before delete: %s", n)
+	}
+	want(request(0, "deleteApiDefinition", "DELETE", "/api-definitions/"+recreatedID, "zapie", "", nil), 204, "")
+	if n := scalar("SELECT count(*)::text FROM api_definition_requests WHERE project_id='zapip' AND scope=$1", recreatedID); n != "0" {
+		t.Fatalf("delete left replay records behind: %s", n)
+	}
+	// Concurrent deletes serialize on the definition row: one 204, one 404.
+	race := request(0, "createApiDefinition", "POST", base, "zapie", createInput("airplm-race"), key())
+	want(race, 201, "")
+	raceID := race.body["apiDefinitionId"].(string)
+	concurrentDelete := func(instance int) (int, error) {
+		req, e := http.NewRequest("DELETE", servers[instance].URL+"/api/v1/api-definitions/"+raceID, nil)
+		if e != nil {
+			return 0, e
+		}
+		req.Header.Set("Authorization", "Bearer "+tokens["zapie"])
+		res, e := client.Do(req)
+		if e != nil {
+			return 0, e
+		}
+		defer res.Body.Close()
+		_, _ = io.Copy(io.Discard, res.Body)
+		return res.StatusCode, nil
+	}
+	statuses, failures := make([]int, 2), make([]error, 2)
+	var raceWait sync.WaitGroup
+	for instance := range 2 {
+		raceWait.Add(1)
+		go func(instance int) {
+			defer raceWait.Done()
+			statuses[instance], failures[instance] = concurrentDelete(instance)
+		}(instance)
+	}
+	raceWait.Wait()
+	if failures[0] != nil || failures[1] != nil {
+		t.Fatalf("concurrent deletes failed: %v %v", failures[0], failures[1])
+	}
+	sort.Ints(statuses)
+	if statuses[0] != 204 || statuses[1] != 404 {
+		t.Fatalf("concurrent deletes must yield 204 and 404: %v", statuses)
+	}
 	// Archived Project freezes writes but keeps reads available.
 	frozen := request(0, "createApiDefinition", "POST", "/projects/zapip2/api-definitions", "zapia", createInput("frozen-api"), key())
 	want(frozen, 201, "")
@@ -319,6 +389,7 @@ components:
 	frozenID := frozen.body["apiDefinitionId"].(string)
 	want(request(0, "updateApiDefinition", "PATCH", "/api-definitions/"+frozenID, "zapia", jsonOf(map[string]any{"name": "Frozen"}), map[string]string{"If-Match": frozen.etag}), 409, "ARCHIVED")
 	want(request(0, "archiveApiDefinition", "POST", "/api-definitions/"+frozenID+"/archive", "zapia", "", key()), 409, "ARCHIVED")
+	want(request(0, "deleteApiDefinition", "DELETE", "/api-definitions/"+frozenID, "zapia", "", nil), 409, "ARCHIVED")
 	want(request(0, "getApiDefinition", "GET", "/api-definitions/"+frozenID, "zapia", "", nil), 200, "")
 	// Definition lifecycle writes emit Core Events with the exact operation and
 	// target kind; revisions deliberately have no event source yet.
@@ -327,5 +398,8 @@ components:
 	}
 	if n := scalar("SELECT count(*)::text FROM outbox_events WHERE payload->'target'->>'kind'='api_definition' AND payload->>'operation'='api-definition-archive'"); n == "0" {
 		t.Fatal("definition archive emitted no api_definition event")
+	}
+	if n := scalar("SELECT count(*)::text FROM outbox_events WHERE payload->'target'->>'kind'='api_definition' AND payload->>'operation'='api-definition-delete'"); n == "0" {
+		t.Fatal("definition delete emitted no api_definition event")
 	}
 }

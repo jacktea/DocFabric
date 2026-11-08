@@ -38,7 +38,7 @@ func (s *projectSession) apiDefinitionOperation(id string, q url.Values, op stri
 		}
 	}
 	write := op == "api-definition-create" || op == "api-definition-update" || op == "api-definition-archive" ||
-		op == "api-definition-revision-import" || op == "api-definition-revision-preflight"
+		op == "api-definition-delete" || op == "api-definition-revision-import" || op == "api-definition-revision-preflight"
 	p, _, reject, err := s.loadProject(project, write)
 	if reject != nil || err != nil {
 		return reject, err
@@ -59,6 +59,11 @@ func (s *projectSession) apiDefinitionOperation(id string, q url.Values, op stri
 	}
 	if op == "api-definition-list" {
 		return s.listApiDefinitions(p, q)
+	}
+	if op == "api-definition-delete" {
+		// Delete does not need the representation and must serialize directly on
+		// the definition row so a concurrent delete cannot turn into a 500.
+		return s.deleteApiDefinition(id, p)
 	}
 	n, version, err := s.apiDefinitionRepresentation(id, p)
 	if err != nil {
@@ -418,6 +423,44 @@ func (s *projectSession) archiveApiDefinition(id string, p coreapi.Project, n co
 	return s.rememberApiDefinition(p.ProjectId, id, "api-definition-archive", key, fp, &projectResponse{status: 200, body: updated, etag: apiDefinitionETag(updated, version)})
 }
 
+func (s *projectSession) deleteApiDefinition(id string, p coreapi.Project) (*projectResponse, error) {
+	var locked string
+	err := s.tx.QueryRow(s.ctx, "SELECT id FROM api_definitions WHERE id=$1 FOR UPDATE", id).Scan(&locked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var revisions int
+	if err = s.tx.QueryRow(s.ctx, "SELECT count(*) FROM api_definition_revisions WHERE api_definition_id=$1", id).Scan(&revisions); err != nil {
+		return nil, err
+	}
+	if revisions > 0 {
+		// Revisions are immutable and may be pinned by a Publication payload or
+		// serving manifest. Physical deletion stays available only before the
+		// first revision; otherwise the definition remains archive-only.
+		return problem("API_DEFINITION_HAS_REVISIONS"), nil
+	}
+	// Remove replay records and cursors scoped to this definition so a stale
+	// handle cannot resurrect its representation after the row is gone.
+	if _, err = s.tx.Exec(s.ctx, "DELETE FROM api_definition_revision_list_snapshots WHERE api_definition_id=$1", id); err != nil {
+		return nil, err
+	}
+	if _, err = s.tx.Exec(s.ctx, `DELETE FROM api_definition_list_snapshots
+ WHERE split_part(api_definition_scope,'|',2)=$1
+   AND items @> jsonb_build_array(jsonb_build_object('apiDefinitionId',$2::text))`, p.ProjectId, id); err != nil {
+		return nil, err
+	}
+	if _, err = s.tx.Exec(s.ctx, "DELETE FROM api_definition_requests WHERE project_id=$1 AND scope=$2", p.ProjectId, id); err != nil {
+		return nil, err
+	}
+	if _, err = s.tx.Exec(s.ctx, "DELETE FROM api_definitions WHERE id=$1", id); err != nil {
+		return nil, err
+	}
+	return &projectResponse{status: 204}, nil
+}
+
 func (s *projectSession) listApiDefinitionRevisions(id string, p coreapi.Project, q url.Values) (*projectResponse, error) {
 	limit, reject := apiDefinitionLimit(q)
 	if reject != nil {
@@ -587,6 +630,10 @@ func (s *projectSession) importApiDefinitionRevision(id string, p coreapi.Projec
 	}
 	var locked string
 	if err := s.tx.QueryRow(s.ctx, "SELECT id FROM api_definitions WHERE id=$1 FOR UPDATE", id).Scan(&locked); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			// A concurrent zero-revision delete may win after the initial lookup.
+			return problem("NOT_FOUND"), nil
+		}
 		return nil, err
 	}
 	next, err := s.nextApiDefinitionRevision(id)

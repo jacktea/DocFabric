@@ -32,7 +32,7 @@ function listIdentity(item) {
 export function checkResponseSemantics(operation, status, input) {
   /** @type {string[]} */
   const errors = [];
-  const body = input.body;
+  const body = input.body ?? {};
   const fail = (
     /** @type {boolean} */ condition,
     /** @type {string} */ message,
@@ -371,7 +371,7 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
   if (!req.valid && ![400, 401, 403, 404, 422, 428].includes(response.status))
     errors.push(...req.errors);
   if (!result.valid) return { valid: false, errors };
-  const body = response.input.body;
+  const body = response.input.body ?? {};
   if (response.status < 400 && operationId.includes("SitePreview")) {
     if (body.siteId && body.siteId !== request.path?.siteId)
       errors.push("preview Site mismatch");

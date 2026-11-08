@@ -25,6 +25,8 @@ import {
   apiDefinitionFormError,
   apiDefinitionUpdateDiff,
   apiDefinitionWritable,
+  apiDefinitionDeleteBlockedReason,
+  API_DEFINITION_DELETE_CONFIRMATION,
   formatBytes,
   formatDateTime,
   formatDelta,
@@ -220,6 +222,11 @@ export function ApiDefinitionDetailView({
   }
 
   const definitionValue = definition.value;
+  const deleteBlockedReason = apiDefinitionDeleteBlockedReason(
+    role,
+    project.lifecycle,
+    definitionValue,
+  );
   const latestSummary = definitionValue.latestRevision
     ? (recentRevisions.find(
         (item) => item.revision === definitionValue.latestRevision?.revision,
@@ -438,7 +445,9 @@ export function ApiDefinitionDetailView({
               service={service}
               writable={writable}
               projectArchived={project.lifecycle === "archived"}
+              deleteBlockedReason={deleteBlockedReason}
               onUpdated={handleUpdated}
+              onDeleted={onBack}
             />
           )}
         </div>
@@ -714,14 +723,18 @@ function SettingsTab({
   service,
   writable,
   projectArchived,
+  deleteBlockedReason,
   onUpdated,
+  onDeleted,
 }: {
   definition: Tagged<CoreApiDefinition>;
   versions: CoreProjectVersion[];
   service: ApiDefinitionService;
   writable: boolean;
   projectArchived: boolean;
+  deleteBlockedReason: string | null;
   onUpdated: (tagged: Tagged<CoreApiDefinition>, message: string) => void;
+  onDeleted: () => void;
 }) {
   const [form, setForm] = useState<ApiDefinitionForm>(
     apiDefinitionForm(definition.value),
@@ -732,6 +745,9 @@ function SettingsTab({
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [archiveError, setArchiveError] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     setForm(apiDefinitionForm(definition.value));
@@ -784,6 +800,21 @@ function SettingsTab({
       setArchiveError((err as Error).message);
     } finally {
       setArchiving(false);
+    }
+  };
+
+  const remove = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await service.deleteApiDefinition(definition.value.apiDefinitionId);
+      setDeleteOpen(false);
+      onDeleted();
+    } catch (err) {
+      setDeleteError((err as Error).message);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -961,6 +992,72 @@ function SettingsTab({
           </p>
         )}
       </section>
+
+      <section className="rounded-xl border border-rose-200 bg-white">
+        <div className="px-4 py-3 border-b border-rose-100">
+          <h2 className="text-xs font-semibold text-rose-800">删除定义</h2>
+          <p className="text-[10px] text-slate-500 mt-0.5">
+            仅在没有任何修订时可物理删除；删除不可恢复，slug
+            会被释放。已有修订或已被站点 Publication 固定的定义只能归档。
+          </p>
+        </div>
+        <div className="px-4 py-3 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            当前修订数：{definition.value.revisionCount}
+            {deleteBlockedReason ? ` · ${deleteBlockedReason}` : ""}
+            {!deleteBlockedReason && definition.value.lifecycle === "archived"
+              ? " · 已归档且无修订，仍可删除"
+              : ""}
+          </span>
+          <button
+            type="button"
+            disabled={Boolean(deleteBlockedReason) || deleting}
+            title={deleteBlockedReason ?? undefined}
+            className="px-3 py-1.5 rounded-lg border border-rose-300 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={() => setDeleteOpen(true)}
+          >
+            删除定义
+          </button>
+        </div>
+      </section>
+
+      {deleteOpen && (
+        <OverlayDialog
+          label="删除 API 定义"
+          onClose={() => setDeleteOpen(false)}
+        >
+          <div className="p-5 space-y-3">
+            <h2 className="text-sm font-semibold text-slate-900">
+              删除 {definition.value.name}？
+            </h2>
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              {API_DEFINITION_DELETE_CONFIRMATION}
+            </p>
+            {deleteError && (
+              <p role="alert" className="text-[11px] text-rose-700">
+                {deleteError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-600"
+                onClick={() => setDeleteOpen(false)}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold disabled:opacity-50"
+                onClick={() => void remove()}
+              >
+                {deleting ? "正在删除…" : "确认删除"}
+              </button>
+            </div>
+          </div>
+        </OverlayDialog>
+      )}
 
       {archiveOpen && (
         <OverlayDialog

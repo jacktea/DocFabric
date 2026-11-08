@@ -3378,6 +3378,33 @@ func (s *Server) UpdateApiDefinition(ctx context.Context, request coreapi.Update
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
 }
+func (s *Server) DeleteApiDefinition(ctx context.Context, request coreapi.DeleteApiDefinitionRequestObject) (coreapi.DeleteApiDefinitionResponseObject, error) {
+	e, err := prepare(ctx, "deleteApiDefinition", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.DeleteApiDefinition204Response
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteApiDefinition401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteApiDefinition403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteApiDefinition404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteApiDefinition409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteApiDefinition422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
 func (s *Server) ArchiveApiDefinition(ctx context.Context, request coreapi.ArchiveApiDefinitionRequestObject) (coreapi.ArchiveApiDefinitionResponseObject, error) {
 	e, err := prepare(ctx, "archiveApiDefinition", request)
 	if err != nil {

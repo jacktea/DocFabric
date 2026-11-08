@@ -119,13 +119,14 @@ func prepare(ctx context.Context, operation string, typed interface{}) (Exchange
 func populate(response interface{}, e Exchange) error {
 	v := reflect.ValueOf(response).Elem()
 	body := v.FieldByName("Body")
-	if !body.IsValid() {
+	headers := v.FieldByName("Headers")
+	if body.IsValid() {
+		if err := json.Unmarshal(e.Response.Input.Body, body.Addr().Interface()); err != nil {
+			return err
+		}
+	} else if !headers.IsValid() {
 		return json.Unmarshal(e.Response.Input.Body, response)
 	}
-	if err := json.Unmarshal(e.Response.Input.Body, body.Addr().Interface()); err != nil {
-		return err
-	}
-	headers := v.FieldByName("Headers")
 	if !headers.IsValid() {
 		return nil
 	}
