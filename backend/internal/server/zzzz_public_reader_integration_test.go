@@ -1,10 +1,12 @@
 package server
 
-// P3-T010: anonymous public reader serving (ADR-028). Real PostgreSQL, HTTP,
+// P3-T010/P7-T004 reader serving (ADR-028, ADR-041). Real PostgreSQL, HTTP,
 // RustFS and the real Worker build handler prove the exact-head contract:
-// unknown/absent/restricted share one 404, every artifact gap is 503, the
-// served manifest/theme/resources always equal the immutable rows of the
-// current head, and activation plus rollback move the public head atomically.
+// public Sites stay anonymous (unknown/absent share one 404), every artifact
+// gap is 503, the served manifest/theme/resources always equal the immutable
+// rows of the current head, activation plus rollback move the head atomically,
+// and a restricted-mode publication answers 401/403 from a live Project role
+// without disclosing titles, paths, counts or restricted groups.
 import (
 	"archive/zip"
 	"bytes"
@@ -72,6 +74,32 @@ func TestPublicReaderIntegration(t *testing.T) {
   ('prdoc2','en',1,'prw2','Second guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"prpara2","content":[{"type":"text","text":"Second document body"}]}]}');
  UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id IN ('prdoc1','prdoc2');
  INSERT INTO assets(id,project_id,name,default_alt_text) VALUES('proasset','prp','Logo','default alt')`)
+	// P7-T004 private reader principals: an Organization member without a
+	// Project role, a Project member that gets revoked, and a member of a
+	// different Project in the same Organization.
+	exec(`INSERT INTO users(id,display_name) VALUES('proutsider','Outsider'),('prrevoked','Revoked'),('prcross','Cross');
+ INSERT INTO organization_memberships VALUES('pro','proutsider','viewer'),('pro','prrevoked','viewer'),('pro','prcross','viewer');
+ INSERT INTO project_memberships VALUES('prp','prrevoked','viewer');
+ INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('prp2','pro','Other','en','pr0');
+ INSERT INTO project_memberships VALUES('prp2','prcross','viewer');
+ INSERT INTO organization_identity_providers(id,organization_id,issuer,client_id,client_secret_encrypted,callback_url,allowed_return_urls,enabled,metadata_version)
+ VALUES('pridp','pro','https://idp.reader.example','reader-client','v1.bm9uY2U.Y2lwaGVy','https://reader.example/callback',ARRAY['https://reader.example/sites'],true,'prid0')`)
+	privateTokens := map[string]string{
+		"owner":    "private-reader-owner" + strings.Repeat("o", 20),
+		"outsider": "private-reader-outside" + strings.Repeat("s", 18),
+		"cross":    "private-reader-cross" + strings.Repeat("c", 20),
+		"revoked":  "private-reader-revoked" + strings.Repeat("r", 18),
+	}
+	for name, user := range map[string]string{"owner": "prowner", "outsider": "proutsider", "cross": "prcross", "revoked": "prrevoked"} {
+		raw := sha256.Sum256([]byte(privateTokens[name]))
+		exec(`INSERT INTO identity_credentials(token_hash,user_id,expires_at) VALUES($1,$2,clock_timestamp()+interval '1 day')`, hex.EncodeToString(raw[:]), user)
+	}
+	expired := sha256.Sum256([]byte("private-reader-expired" + strings.Repeat("e", 20)))
+	exec(`INSERT INTO identity_credentials(token_hash,user_id,expires_at) VALUES($1,'prowner',clock_timestamp()-interval '1 minute')`, hex.EncodeToString(expired[:]))
+	ownerSession := "private-reader-session" + strings.Repeat("v", 20)
+	sessionHash := sha256.Sum256([]byte(ownerSession))
+	exec(`INSERT INTO auth_sessions(id,organization_id,user_id,provider_id,token_hash,expires_at)
+ VALUES('prsess','pro','prowner','pridp',$1,clock_timestamp()+interval '1 day')`, hex.EncodeToString(sessionHash[:]))
 	// pgx multi-statement Exec cannot carry bind parameters (P3-T005 lesson).
 	exec(`INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES('proasset',1,$1,'image/png',$2,$3)`,
 		store.Key("public-reader-tests/source-v1"), len(resource), hex.EncodeToString(resourceHash[:]))
@@ -147,10 +175,22 @@ func TestPublicReaderIntegration(t *testing.T) {
 		}
 		return response.StatusCode, response.Header.Get("ETag"), decoded
 	}
-	// Public reader requests carry no Authorization header at all.
-	publicRequest := func(path string) (int, map[string]any) {
+	// readerRequest carries an optional bearer credential or a session cookie
+	// (P7-T004). An empty credential is the anonymous public reader.
+	readerRequest := func(path, credential string, session bool) (int, http.Header, map[string]any) {
 		t.Helper()
-		response, e := http.Get(server.URL + "/api/v1" + path)
+		r, e := http.NewRequest("GET", server.URL+"/api/v1"+path, nil)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if credential != "" {
+			if session {
+				r.AddCookie(&http.Cookie{Name: "docfabric_session", Value: credential})
+			} else {
+				r.Header.Set("Authorization", "Bearer "+credential)
+			}
+		}
+		response, e := http.DefaultClient.Do(r)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -170,10 +210,20 @@ func TestPublicReaderIntegration(t *testing.T) {
 		}
 		// Binding-layer defaults (plain text) are not contract captures.
 		if operation != "" && decoded["rawBody"] == nil {
-			capture, _ := json.Marshal(map[string]any{"operationId": operation, "status": response.StatusCode, "input": map[string]any{"headers": map[string]string{"content-type": response.Header.Get("Content-Type"), "cache-control": response.Header.Get("Cache-Control")}, "body": decoded}})
+			headers := map[string]string{"content-type": response.Header.Get("Content-Type"), "cache-control": response.Header.Get("Cache-Control")}
+			if authenticate := response.Header.Get("WWW-Authenticate"); authenticate != "" {
+				headers["www-authenticate"] = authenticate
+			}
+			capture, _ := json.Marshal(map[string]any{"operationId": operation, "status": response.StatusCode, "input": map[string]any{"headers": headers, "body": decoded}})
 			t.Logf("LIVE_CONTRACT %s", capture)
 		}
-		return response.StatusCode, decoded
+		return response.StatusCode, response.Header, decoded
+	}
+	// Public reader requests carry no Authorization header at all.
+	publicRequest := func(path string) (int, map[string]any) {
+		t.Helper()
+		status, _, body := readerRequest(path, "", false)
+		return status, body
 	}
 	want := func(status int, body map[string]any, wantStatus int, code string) {
 		t.Helper()
@@ -342,24 +392,138 @@ func TestPublicReaderIntegration(t *testing.T) {
 	if !strings.Contains(string(served), "Version one body") {
 		t.Fatal("rolled-back manifest does not carry revision one content")
 	}
-	// A restricted-mode publication is the same 404 until Phase 7 runtime
-	// authorization exists; a synthetic head swap proves the guard end to end.
+	// Public Sites keep ignoring invalid credentials (regression).
+	status, _, body = readerRequest("/public/sites/"+site+"/publication", "invalid-credential-"+strings.Repeat("i", 20), false)
+	want(status, body, 200, "")
+	// P7-T004: a restricted-mode publication requires a live credential plus an
+	// effective Project role. The head is a real succeeded build whose artifact
+	// matches the restricted manifest and keeps the same frozen pins.
 	exec(`INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version)
- SELECT 'prpubrestricted',site_id,project_id,jsonb_set(jsonb_set(manifest,'{publicationId}','"prpubrestricted"'),'{site,access}','{"mode":"restricted"}'), effective_theme, summary, created_by, 'prX9' FROM publications WHERE id=$1`, publication)
-	// The head scope trigger demands a real succeeded same-Site build with an
-	// artifact, so the synthetic restricted head is a full build record.
+ SELECT 'prpubrestricted',site_id,project_id,jsonb_set(jsonb_set(manifest,'{publicationId}','"prpubrestricted"'),'{site,access}','{"mode":"restricted","policy":{"policyId":"prpolicy","revision":1}}'), effective_theme, summary, created_by, 'prX9' FROM publications WHERE id=$1`, publication)
+	restrictedManifest := []byte(scalar(`SELECT manifest::text FROM publications WHERE id='prpubrestricted'`))
+	restrictedArtifact := rewriteArtifactManifest(t, original, restrictedManifest)
+	restrictedKey := store.Key("public-reader-tests/restricted-v1")
+	if err = store.Put(ctx, restrictedKey, restrictedArtifact, "application/zip"); err != nil {
+		t.Fatal(err)
+	}
+	restrictedHash := sha256.Sum256(restrictedArtifact)
 	exec(`INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,metadata_version,state,history)
  VALUES('prbuildrestricted','prpubrestricted',$1,'prp','pradmin','prX9','queued',jsonb_build_array(jsonb_build_object('state','queued','at',clock_timestamp())))`, site)
-	exec(`INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type) SELECT 'prbuildrestricted',object_key,sha256,byte_size,media_type FROM publication_build_artifacts WHERE build_id=$1`, build1)
+	exec(`INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type) VALUES('prbuildrestricted',$1,$2,$3,'application/zip')`,
+		restrictedKey, hex.EncodeToString(restrictedHash[:]), len(restrictedArtifact))
 	for _, state := range []string{"resolving", "validating", "building", "succeeded"} {
 		exec(`UPDATE publication_builds SET state=$1 WHERE id='prbuildrestricted'`, state)
 	}
 	exec(`UPDATE sites SET current_publication_id='prpubrestricted' WHERE id=$1`, site)
 	exec(`UPDATE site_activation_heads SET build_id='prbuildrestricted' WHERE site_id=$1`, site)
-	status, body = publicRequest("/public/sites/" + site + "/publication")
-	want(status, body, 404, "NOT_FOUND")
-	status, body = publicRequest("/public/sites/" + site + "/publication/resources?path=" + resourcePath)
-	want(status, body, 404, "NOT_FOUND")
+
+	readerCase := func(path, credential string, session bool, status int, code string) (http.Header, map[string]any) {
+		t.Helper()
+		got, headers, body := readerRequest(path, credential, session)
+		want(got, body, status, code)
+		if headers.Get("Cache-Control") != "no-store" {
+			t.Fatalf("reader response must be no-store, got %q", headers.Get("Cache-Control"))
+		}
+		if status == 401 && headers.Get("WWW-Authenticate") != "Bearer" {
+			t.Fatalf("401 must advertise Bearer, got %q", headers.Get("WWW-Authenticate"))
+		}
+		return headers, body
+	}
+	// A denial body must never disclose Site identity, document/collection
+	// titles, routes, counts or the pinned resource path.
+	assertNoLeak := func(body map[string]any) {
+		t.Helper()
+		raw, _ := json.Marshal(body)
+		for _, secret := range []string{site, "Reader guide", "Second guide", "Guides", "Version one body", "Version two body", resourcePath} {
+			if strings.Contains(string(raw), secret) {
+				t.Fatalf("denial leaks %q: %s", secret, raw)
+			}
+		}
+	}
+	manifestPath := "/public/sites/" + site + "/publication"
+	resourceURL := manifestPath + "/resources?path=" + resourcePath
+	// Anonymous, expired and revoked credentials are 401.
+	_, body = readerCase(manifestPath, "", false, 401, "UNAUTHENTICATED")
+	assertNoLeak(body)
+	_, body = readerCase(manifestPath, "private-reader-expired"+strings.Repeat("e", 20), false, 401, "UNAUTHENTICATED")
+	assertNoLeak(body)
+	exec(`UPDATE identity_credentials SET revoked_at=clock_timestamp() WHERE user_id='prrevoked'`)
+	_, body = readerCase(manifestPath, privateTokens["revoked"], false, 401, "UNAUTHENTICATED")
+	assertNoLeak(body)
+	exec(`UPDATE identity_credentials SET revoked_at=NULL WHERE user_id='prrevoked'`)
+	// Organization members without a Project role and members of another
+	// Project stay 403 with the same generic body.
+	_, body = readerCase(manifestPath, privateTokens["outsider"], false, 403, "FORBIDDEN")
+	assertNoLeak(body)
+	_, body = readerCase(manifestPath, privateTokens["cross"], false, 403, "FORBIDDEN")
+	assertNoLeak(body)
+	_, body = readerCase(resourceURL, privateTokens["outsider"], false, 403, "FORBIDDEN")
+	assertNoLeak(body)
+	// A live viewer and a session cookie read the exact frozen restricted head.
+	_, body = readerCase(manifestPath, privateTokens["owner"], false, 200, "")
+	if body["publicationId"] != "prpubrestricted" || body["buildId"] != "prbuildrestricted" {
+		t.Fatalf("restricted reader served a different head: %v", body)
+	}
+	served, _ = json.Marshal(body["manifest"])
+	if !strings.Contains(string(served), "Version one body") || strings.Contains(string(served), "Version two body") {
+		t.Fatal("restricted reader did not serve the frozen rollback publication")
+	}
+	_, body = readerCase(manifestPath, ownerSession, true, 200, "")
+	if body["publicationId"] != "prpubrestricted" {
+		t.Fatal("session cookie did not authenticate the restricted reader")
+	}
+	_, body = readerCase(resourceURL, privateTokens["owner"], false, 200, "")
+	if body["sha256"] != hex.EncodeToString(resourceHash[:]) || body["byteSize"] != float64(len(resource)) {
+		t.Fatal("restricted resource bytes differ from the pinned artifact")
+	}
+	_, body = readerCase(resourceURL, "", false, 401, "UNAUTHENTICATED")
+	assertNoLeak(body)
+	// Revocation is effective on the very next request, and a revoked session
+	// cannot fall back to anonymous or leave a cached success.
+	exec(`DELETE FROM project_memberships WHERE project_id='prp' AND user_id='prrevoked'`)
+	_, body = readerCase(manifestPath, privateTokens["revoked"], false, 403, "FORBIDDEN")
+	assertNoLeak(body)
+	exec(`UPDATE auth_sessions SET revoked_at=clock_timestamp() WHERE id='prsess'`)
+	_, body = readerCase(manifestPath, ownerSession, true, 401, "UNAUTHENTICATED")
+	assertNoLeak(body)
+}
+
+// rewriteArtifactManifest replaces manifest.json inside a copy of the stored
+// candidate while preserving effective-theme.json and every pinned resource,
+// so a synthetic restricted head can be verified by the same artifact checks.
+func rewriteArtifactManifest(t *testing.T, original, manifest []byte) []byte {
+	t.Helper()
+	source, err := zip.NewReader(bytes.NewReader(original), int64(len(original)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	w := zip.NewWriter(&buf)
+	for _, file := range source.File {
+		r, e := file.Open()
+		if e != nil {
+			t.Fatal(e)
+		}
+		b, e := io.ReadAll(r)
+		_ = r.Close()
+		if e != nil {
+			t.Fatal(e)
+		}
+		if file.Name == "manifest.json" {
+			b = manifest
+		}
+		entry, e := w.Create(file.Name)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if _, e = entry.Write(b); e != nil {
+			t.Fatal(e)
+		}
+	}
+	if err = w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
 }
 
 // tamperArtifact rewrites the manifest.json entry inside a copy of the stored

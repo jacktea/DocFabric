@@ -12,6 +12,7 @@
     "test": "node --experimental-strip-types --test src/tests/*.test.ts"
   },
   "dependencies": {
+    "@astrojs/node": "9.0.0",
     "@docfabric/kdoc-renderer": "workspace:*",
     "astro": "5.4.2"
   },

@@ -1267,8 +1267,8 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Anonymous public reader manifest of the current active publication (P3-T010)
-     * @description No bearer token. Serves the exact activation head only: sites.current_publication_id and site_activation_heads.build_id must name the same succeeded build, whose artifact is fully re-verified (immutable manifest/effective-theme JSON and every pinned resource digest) on every request. Public access mode only; a restricted-mode publication is the same 404 until Phase 7 runtime authorization. Unknown Site, no active publication and restricted mode share one 404 body without existence disclosure. Any artifact gap or corruption is 503, never a degraded success.
+     * Reader manifest of the current active publication (P3-T010, P7-T004 restricted runtime)
+     * @description Anonymous public reader reads remain unchanged: a public-mode publication is served without credentials and invalid credentials on a public Site are ignored. A restricted-mode publication (manifest site.access.mode=restricted) requires a valid bearer credential or docfabric_session cookie and a live Organization membership plus effective Project role on the Site's Project; no valid credential is 401 and a credential without access is a generic 403 that never discloses title, route, counts, restricted groups or content. Authorization is re-evaluated on every request and never cached across identities. Serves the exact activation head only: sites.current_publication_id and site_activation_heads.build_id must name the same succeeded build, whose artifact is fully re-verified (immutable manifest/effective-theme JSON and every pinned resource digest) on every request. Unknown Site and no active publication share one 404 body without existence disclosure. Any artifact gap or corruption is 503, never a degraded success.
      */
     get: operations["getPublicSitePublication"];
     put?: never;
@@ -1289,8 +1289,8 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Anonymous public reader fixed resource of the current active publication (P3-T010)
-     * @description No bearer token. path is the artifact-relative resource path pinned by the manifest (assets/{assetId}/v{version}.{ext}); anything else is 404 with the same body as an unknown Site. Bytes come from the activation head's verified artifact, never from a latest Asset version.
+     * Reader fixed resource of the current active publication (P3-T010, P7-T004 restricted runtime)
+     * @description Public-mode resources are anonymous exactly as before. For a restricted-mode publication the same credential and live Project authorization rules as getPublicSitePublication apply before any path lookup: 401 without a valid credential and a generic 403 without access, neither of which discloses whether the path exists. path is the artifact-relative resource path pinned by the manifest (assets/{assetId}/v{version}.{ext}); unpinned paths stay 404. Bytes come from the activation head's verified artifact, never from a latest Asset version, and are never cached across identities.
      */
     get: operations["getPublicSitePublicationResource"];
     put?: never;
@@ -8010,6 +8010,8 @@ export interface operations {
           "application/json": components["schemas"]["PublicSitePublication"];
         };
       };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       503: components["responses"]["StorageUnavailable"];
     };
@@ -8039,6 +8041,8 @@ export interface operations {
         };
       };
       400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       503: components["responses"]["StorageUnavailable"];
     };

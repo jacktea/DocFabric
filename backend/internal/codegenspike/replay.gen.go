@@ -2676,6 +2676,12 @@ func (s *Server) GetPublicSitePublication(ctx context.Context, request coreapi.G
 	case 200:
 		var response coreapi.GetPublicSitePublication200JSONResponse
 		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetPublicSitePublication401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetPublicSitePublication403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
 	case 404:
 		var response coreapi.GetPublicSitePublication404ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -2696,6 +2702,12 @@ func (s *Server) GetPublicSitePublicationResource(ctx context.Context, request c
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetPublicSitePublicationResource400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetPublicSitePublicationResource401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetPublicSitePublicationResource403ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 404:
 		var response coreapi.GetPublicSitePublicationResource404ApplicationProblemPlusJSONResponse

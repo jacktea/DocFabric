@@ -738,11 +738,27 @@ bindings and the Publication-selected categories containing the FAQ; the
 Renderer never re-resolves Core.
 
 Anonymous reader access stays exactly the P3-T010/P3-T012 gate: only the
-activation head is served, disabled/deactivated/restricted/headless Sites keep
-the same 404, and a missing or corrupted artifact is an honest 503. Public
+activation head is served, disabled/deactivated/headless Sites keep the same
+404, and a missing or corrupted artifact is an honest 503. Public
 Sites with non-Public FAQ Audience require the existing administrator
 confirmation, whose exposure/coverage entries additively carry `faqId` instead
 of `documentId`. See [ADR-034](../docs/adr/ADR-034-faq-publication-sources-and-reader.md).
+
+## Restricted reader runtime (P7-T004, OpenAPI 0.43.0)
+
+`getPublicSitePublication` and `getPublicSitePublicationResource` keep the
+anonymous `{}` alternative and add optional `bearerAuth`/`cookieAuth` plus 401
+`UNAUTHENTICATED` and generic 403 `FORBIDDEN`. A `public` head ignores
+credentials exactly as before, so public Sites and fixtures are unchanged. A
+`restricted` head requires a live bearer credential or `docfabric_session`
+cookie and a current Organization membership with an effective
+`core_project_role` on the Site's Project; missing/expired credentials are 401
+and a live credential without that role is 403. Both denials are generic and
+carry no Site name, title, route, count or Audience/restricted-group data. Every
+restricted read re-evaluates membership and never caches across identities
+(`Cache-Control: no-store`, `Vary: Cookie, Authorization`). `searchSite` keeps
+its existing anonymous contract until P7-T005. See
+[ADR-041](../docs/adr/ADR-041-private-site-runtime-access.md).
 
 ## FAQ search in both isolated projections (P5-T005)
 

@@ -178,7 +178,7 @@ export function resolveApiRef(
 // resource byte is fetched once, digest-verified and written into a dedicated
 // sync directory before Astro renders static pages.
 export interface ReaderSource {
-  mode: "fixture" | "remote";
+  mode: "fixture" | "remote" | "private";
   manifest: PublicationManifest;
   /** Full publication theme; null only in offline fixture mode. */
   effectiveTheme: ThemeTokens | null;
@@ -186,6 +186,8 @@ export interface ReaderSource {
   buildId: string | null;
   /** URL prefix under which verified published assets are served. */
   assetPrefix: string;
+  /** P7-T004 request-scoped FAQ/API payload bytes; absent for static builds. */
+  payloads?: Map<string, Buffer>;
 }
 
 export interface RemoteReaderConfig {
@@ -404,24 +406,40 @@ export function loadReaderSource(
   };
 }
 
-/** Read and digest-verify one frozen FAQ payload; never re-resolves Core. */
+/** Read and digest-verify one frozen payload; never re-resolves Core. */
+function readPinnedPayload(
+  source: ReaderSource,
+  pinned: { path: string; sha256: string },
+): Buffer {
+  const memory = source.payloads?.get(pinned.path);
+  if (memory) {
+    const actual = crypto.createHash("sha256").update(memory).digest("hex");
+    if (actual !== pinned.sha256) {
+      throw new Error(`Payload digest mismatch for ${pinned.path}`);
+    }
+    return memory;
+  }
+  const root =
+    source.mode === "remote" || source.mode === "private"
+      ? path.join(getPublicDir(), REMOTE_SYNC_DIR)
+      : getFixtureDirectory();
+  const filePath = path.join(root, pinned.path);
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Payload does not exist: ${filePath}`);
+  }
+  const bytes = fs.readFileSync(filePath);
+  const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+  if (actual !== pinned.sha256) {
+    throw new Error(`Payload digest mismatch for ${pinned.path}`);
+  }
+  return bytes;
+}
+
 export function loadFaqPayload(
   source: ReaderSource,
   faq: PublicationFaq,
 ): FaqPayload {
-  const root =
-    source.mode === "remote"
-      ? path.join(getPublicDir(), REMOTE_SYNC_DIR)
-      : getFixtureDirectory();
-  const filePath = path.join(root, faq.payload.path);
-  if (!fs.existsSync(filePath)) {
-    throw new Error(`FAQ payload does not exist: ${filePath}`);
-  }
-  const bytes = fs.readFileSync(filePath);
-  const actual = crypto.createHash("sha256").update(bytes).digest("hex");
-  if (actual !== faq.payload.sha256) {
-    throw new Error(`FAQ payload digest mismatch for ${faq.payload.path}`);
-  }
+  const bytes = readPinnedPayload(source, faq.payload);
   const payload = JSON.parse(bytes.toString("utf8")) as FaqPayload;
   if (
     payload.schema !== "faq-payload" ||
@@ -451,19 +469,7 @@ export function loadApiPayload(
       `API payload media type is not application/json: ${api.payload.mediaType}`,
     );
   }
-  const root =
-    source.mode === "remote"
-      ? path.join(getPublicDir(), REMOTE_SYNC_DIR)
-      : getFixtureDirectory();
-  const filePath = path.join(root, api.payload.path);
-  if (!fs.existsSync(filePath)) {
-    throw new Error(`API payload does not exist: ${filePath}`);
-  }
-  const bytes = fs.readFileSync(filePath);
-  const actual = crypto.createHash("sha256").update(bytes).digest("hex");
-  if (actual !== api.payload.sha256) {
-    throw new Error(`API payload digest mismatch for ${api.payload.path}`);
-  }
+  const bytes = readPinnedPayload(source, api.payload);
   const payload = JSON.parse(bytes.toString("utf8")) as ApiPayload;
   if (payload.schema !== "api-payload" || payload.version !== 1) {
     throw new Error(`API payload schema mismatch for ${api.payload.path}`);

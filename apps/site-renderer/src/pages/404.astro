@@ -2,7 +2,7 @@
 import { loadReaderSource } from "../lib/loader";
 import ReaderLayout from "../layouts/ReaderLayout.astro";
 
-const source = loadReaderSource();
+const source = Astro.locals.source ?? loadReaderSource();
 ---
 
 <ReaderLayout

@@ -79,6 +79,13 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 	}); ok {
 		coreHandler = projects.ProjectHandler(coreHandler)
 	}
+	// P7-T004: optional reader credentials are resolved before the generated
+	// public reader handlers, so restricted Sites can gate on a live principal.
+	if readers, ok := coreAPI.(interface {
+		PublicReaderHandler(http.Handler) http.Handler
+	}); ok {
+		coreHandler = readers.PublicReaderHandler(coreHandler)
+	}
 	mux.Handle("/api/v1/", publicReaderCORS(coreHandler))
 	return mux
 }
@@ -92,7 +99,14 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 // clients honest without widening anything.
 func publicReaderCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/v1/public/sites/") && (r.Method == http.MethodGet || r.Method == http.MethodOptions) {
+		credentialed := len(r.Header.Values("Authorization")) > 0
+		if !credentialed {
+			_, credentialErr := r.Cookie("docfabric_session")
+			credentialed = credentialErr == nil
+		}
+		// The wildcard origin is anonymous-only (P7-T004): a restricted reader
+		// request carries credentials and must not be exposed to any origin.
+		if !credentialed && strings.HasPrefix(r.URL.Path, "/api/v1/public/sites/") && (r.Method == http.MethodGet || r.Method == http.MethodOptions) {
 			w.Header().Set("Access-Control-Allow-Origin", "*")
 			if r.Method == http.MethodOptions {
 				w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")

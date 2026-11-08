@@ -17,7 +17,7 @@ import {
 import { faqCategoryCounts, faqCategoryFilterKey } from "../lib/site";
 import ReaderLayout from "../layouts/ReaderLayout.astro";
 
-const source = loadReaderSource();
+const source = Astro.locals.source ?? loadReaderSource();
 const manifest: PublicationManifest = source.manifest;
 const targetLocale = manifest.locales.default;
 const siteName = manifest.site.name;

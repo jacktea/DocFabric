@@ -11619,6 +11619,88 @@
         "body": null
       },
       "expect": "valid"
+    },
+    {
+      "id": "getPublicSitePublication-401",
+      "operationId": "getPublicSitePublication",
+      "direction": "response",
+      "status": 401,
+      "input": {
+        "headers": {
+          "content-type": "application/problem+json",
+          "cache-control": "no-store",
+          "www-authenticate": "Bearer"
+        },
+        "body": {
+          "type": "urn:docfabric:problem:unauthenticated",
+          "title": "Authentication required",
+          "status": 401,
+          "code": "UNAUTHENTICATED",
+          "traceId": "trace-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getPublicSitePublication-403",
+      "operationId": "getPublicSitePublication",
+      "direction": "response",
+      "status": 403,
+      "input": {
+        "headers": {
+          "content-type": "application/problem+json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "type": "urn:docfabric:problem:forbidden",
+          "title": "Action denied",
+          "status": 403,
+          "code": "FORBIDDEN",
+          "traceId": "trace-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getPublicSitePublicationResource-401",
+      "operationId": "getPublicSitePublicationResource",
+      "direction": "response",
+      "status": 401,
+      "input": {
+        "headers": {
+          "content-type": "application/problem+json",
+          "cache-control": "no-store",
+          "www-authenticate": "Bearer"
+        },
+        "body": {
+          "type": "urn:docfabric:problem:unauthenticated",
+          "title": "Authentication required",
+          "status": 401,
+          "code": "UNAUTHENTICATED",
+          "traceId": "trace-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getPublicSitePublicationResource-403",
+      "operationId": "getPublicSitePublicationResource",
+      "direction": "response",
+      "status": 403,
+      "input": {
+        "headers": {
+          "content-type": "application/problem+json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "type": "urn:docfabric:problem:forbidden",
+          "title": "Action denied",
+          "status": 403,
+          "code": "FORBIDDEN",
+          "traceId": "trace-1"
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

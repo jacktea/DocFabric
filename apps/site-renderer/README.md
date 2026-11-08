@@ -50,6 +50,38 @@ Manifest 与完整 8 令牌主题，逐资源 SHA-256 校验后写入 `public/pu
 真实 Core/Worker + 远程 astro build + headless Chrome 阅读旅程）与
 [P3-T010 证据](../../docs/issues/evidence/P3-T010.md)。
 
+## P7-T004 Private Site Hybrid SSR
+
+受限站点不能预渲染成共享静态 HTML。显式设置以下环境变量后，同一应用切换为
+`output: "server"` + `@astrojs/node` standalone：
+
+- `DOCFABRIC_SITE_MODE=private`：启用按请求 SSR；
+- `DOCFABRIC_SITE_ID` / `DOCFABRIC_CORE_URL`：目标站点与 Core 根地址；
+- `DOCFABRIC_ORGANIZATION_ID`（可选）：401 页面组织 SSO 入口；
+- `DOCFABRIC_PUBLIC_URL`（可选）：构造 SSO `returnTo` 的站点公网源。
+
+运行时口径：
+
+- `src/middleware.ts` 把读者的 `Cookie` / `Authorization` 原样透传给 Core，
+  每个 HTML 请求重新读取激活 head、重新校验访问；`/publication/*` 子资源按
+  请求代理并复用 Core 的 SHA-256 校验，不落共享缓存。
+- 未登录/凭证失效 401，凭证有效但无 Project 继承角色 403，均为通用 HTML，
+  不包含站点名、标题、路由、计数或受限组信息。
+- 成功后只把同一冻结 Manifest、主题与已验摘要的 FAQ/API payload 注入
+  `Astro.locals.source`；不读取草稿、WorkingCopy、Revision 或预览上下文。
+- 所有响应 `Cache-Control: no-store`，并带 `Vary: Cookie, Authorization`。
+- 公开站点仍走静态构建；不设置 `DOCFABRIC_SITE_MODE=private` 时行为不变。
+
+构建与启动：
+
+```sh
+DOCFABRIC_SITE_MODE=private \
+DOCFABRIC_SITE_ID=<siteId> \
+DOCFABRIC_CORE_URL=https://core.example/api/v1 \
+pnpm build
+node dist/server/entry.mjs   # HOST/PORT 由部署环境提供
+```
+
 ## P6-T006 Developer Portal API Reference
 
 API 页只消费 Publication manifest `apis[]` 指向的不可变 `api-payload` V1：
@@ -94,3 +126,4 @@ pnpm test
 
 - `src/tests/manifest-loader.test.ts`：测试普通、隐藏、回退包加载、素材 SHA-256 摘要强校验、AltText 覆写与缺省、片段/文档/API 绑定精确解析。
 - `src/tests/renderer-ssg.test.ts`：测试 `dist/` 真实静态产物、品牌与元数据、正文块与步骤、素材版本与多语言 AltText、API Payload 显示，以及回退告警与隐藏包隔离。
+- `src/tests/private.test.ts`：P7-T004 受限 SSR 辅助逻辑——凭证透传、401/403 通用拒绝、SSO 入口、`no-store`/`Vary`、payload 与资源摘要校验、资源路径约束。

@@ -65,8 +65,8 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	var publication, build *string
-	var serving string
-	err = tx.QueryRow(ctx, `SELECT s.current_publication_id,h.build_id,s.serving_state FROM sites s LEFT JOIN site_activation_heads h ON h.site_id=s.id WHERE s.id=$1`, site).Scan(&publication, &build, &serving)
+	var serving, project string
+	err = tx.QueryRow(ctx, `SELECT s.current_publication_id,h.build_id,s.serving_state,s.project_id FROM sites s LEFT JOIN site_activation_heads h ON h.site_id=s.id WHERE s.id=$1`, site).Scan(&publication, &build, &serving, &project)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -117,9 +117,18 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 			} `json:"payload"`
 		} `json:"apis"`
 	}
-	// Restricted runtime authorization does not exist until Phase 7, so a
-	// restricted-mode publication is exactly as invisible as an unknown one.
-	if json.Unmarshal(manifest, &m) != nil || m.Site.Access.Mode != "public" {
+	if json.Unmarshal(manifest, &m) != nil {
+		return nil, nil
+	}
+	// P7-T004: public mode is unchanged; a restricted-mode publication serves
+	// the same frozen artifact only to a live authorized Project principal.
+	switch m.Site.Access.Mode {
+	case "public":
+	case "restricted":
+		if err := a.authorizePublicReader(ctx, project); err != nil {
+			return nil, err
+		}
+	default:
 		return nil, nil
 	}
 	var key, sha, media string
@@ -190,6 +199,12 @@ func (a *API) GetPublicSitePublication(ctx context.Context, r coreapi.GetPublicS
 	}
 	head, err := a.loadPublicHead(ctx, r.SiteId)
 	if err != nil {
+		if errors.Is(err, errPublicUnauthenticated) {
+			return coreapi.GetPublicSitePublication401ApplicationProblemPlusJSONResponse{UnauthenticatedApplicationProblemPlusJSONResponse: coreapi.UnauthenticatedApplicationProblemPlusJSONResponse{Body: publicUnauthenticatedProblem(), Headers: coreapi.UnauthenticatedResponseHeaders{CacheControl: "no-store", WWWAuthenticate: "Bearer"}}}, nil
+		}
+		if errors.Is(err, errPublicForbidden) {
+			return coreapi.GetPublicSitePublication403ApplicationProblemPlusJSONResponse{ForbiddenApplicationProblemPlusJSONResponse: coreapi.ForbiddenApplicationProblemPlusJSONResponse{Body: publicForbiddenProblem(), Headers: coreapi.ForbiddenResponseHeaders{CacheControl: "no-store"}}}, nil
+		}
 		var unavailable *publicUnavailable
 		if errors.As(err, &unavailable) {
 			return coreapi.GetPublicSitePublication503ApplicationProblemPlusJSONResponse{StorageUnavailableApplicationProblemPlusJSONResponse: coreapi.StorageUnavailableApplicationProblemPlusJSONResponse{Body: unavailable.Body, Headers: coreapi.StorageUnavailableResponseHeaders{CacheControl: "no-store"}}}, nil
@@ -228,6 +243,12 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 	}
 	head, err := a.loadPublicHead(ctx, r.SiteId)
 	if err != nil {
+		if errors.Is(err, errPublicUnauthenticated) {
+			return coreapi.GetPublicSitePublicationResource401ApplicationProblemPlusJSONResponse{UnauthenticatedApplicationProblemPlusJSONResponse: coreapi.UnauthenticatedApplicationProblemPlusJSONResponse{Body: publicUnauthenticatedProblem(), Headers: coreapi.UnauthenticatedResponseHeaders{CacheControl: "no-store", WWWAuthenticate: "Bearer"}}}, nil
+		}
+		if errors.Is(err, errPublicForbidden) {
+			return coreapi.GetPublicSitePublicationResource403ApplicationProblemPlusJSONResponse{ForbiddenApplicationProblemPlusJSONResponse: coreapi.ForbiddenApplicationProblemPlusJSONResponse{Body: publicForbiddenProblem(), Headers: coreapi.ForbiddenResponseHeaders{CacheControl: "no-store"}}}, nil
+		}
 		var unavailable *publicUnavailable
 		if errors.As(err, &unavailable) {
 			return coreapi.GetPublicSitePublicationResource503ApplicationProblemPlusJSONResponse{StorageUnavailableApplicationProblemPlusJSONResponse: coreapi.StorageUnavailableApplicationProblemPlusJSONResponse{Body: unavailable.Body, Headers: coreapi.StorageUnavailableResponseHeaders{CacheControl: "no-store"}}}, nil

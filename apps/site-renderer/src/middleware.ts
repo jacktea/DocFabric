@@ -1,0 +1,106 @@
+import { defineMiddleware } from "astro:middleware";
+import {
+  PrivateAccessError,
+  checkPrivateEnvelope,
+  denialHtml,
+  fetchPrivatePayloads,
+  fetchPrivatePublication,
+  fetchPrivateResource,
+  isPrivateMode,
+  privateReaderConfig,
+  privateReaderSource,
+  privateResponseHeaders,
+  publicationResourcePath,
+  readerCredentialHeaders,
+} from "./lib/private";
+
+function isStaticAsset(pathname: string): boolean {
+  return (
+    pathname.startsWith("/_astro/") ||
+    pathname.startsWith("/_image") ||
+    /\.[A-Za-z0-9]+$/.test(pathname)
+  );
+}
+
+function hasReaderCredential(request: Request): boolean {
+  return Boolean(
+    request.headers.get("cookie") || request.headers.get("authorization"),
+  );
+}
+
+// Static exports keep their build-time pipeline: this middleware is inert
+// unless DOCFABRIC_SITE_MODE=private. In private mode every HTML request and
+// every /publication/ subresource is resolved against the live Active
+// Publication with the reader's own credential, never from a shared cache.
+export const onRequest = defineMiddleware(async (context, next) => {
+  if (!isPrivateMode()) return next();
+  const config = privateReaderConfig();
+  if (!config) return next();
+
+  const credentials = readerCredentialHeaders(context.request);
+  const resourcePath = publicationResourcePath(context.url.pathname);
+  if (resourcePath) {
+    const resource = await fetchPrivateResource(
+      config,
+      credentials,
+      resourcePath,
+    );
+    if (resource.status !== 200) {
+      return new Response(
+        denialHtml(resource.status, config, context.url.toString()),
+        {
+          status: resource.status,
+          headers: {
+            ...privateResponseHeaders(),
+            "content-type": "text/html; charset=utf-8",
+          },
+        },
+      );
+    }
+    return new Response(new Uint8Array(resource.bytes), {
+      status: 200,
+      headers: {
+        ...privateResponseHeaders(),
+        "content-type": resource.mediaType || "application/octet-stream",
+        "content-length": String(resource.bytes.length),
+      },
+    });
+  }
+  if (
+    !["GET", "HEAD"].includes(context.request.method) ||
+    isStaticAsset(context.url.pathname)
+  ) {
+    return next();
+  }
+
+  try {
+    const envelope = await fetchPrivatePublication(config, credentials);
+    const mode = checkPrivateEnvelope(config, envelope);
+    // Defense in depth: a restricted head must never render for a request that
+    // carries no reader credential, even if a proxy mislabels the response.
+    if (mode === "restricted" && !hasReaderCredential(context.request)) {
+      throw new PrivateAccessError(401);
+    }
+    const payloads = await fetchPrivatePayloads(
+      config,
+      credentials,
+      envelope.manifest,
+    );
+    context.locals.source = privateReaderSource(envelope, payloads);
+    context.locals.privateMode = true;
+    const response = await next();
+    for (const [key, value] of Object.entries(privateResponseHeaders())) {
+      response.headers.set(key, value);
+    }
+    return response;
+  } catch (error) {
+    const status = error instanceof PrivateAccessError ? error.status : 503;
+    return new Response(denialHtml(status, config, context.url.toString()), {
+      status,
+      headers: {
+        ...privateResponseHeaders(),
+        "content-type": "text/html; charset=utf-8",
+      },
+    });
+  }
+});

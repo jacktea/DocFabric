@@ -11,13 +11,19 @@ import {
   loadFaqPayload,
   loadReaderSource,
 } from "../lib/loader";
+import { isPrivateMode } from "../lib/private";
+import {
+  readerRouteProps,
+  readerRoutes,
+  type FaqIndexProps,
+  type ApiIndexProps,
+} from "../lib/routes";
 import { apiIndexRoute } from "../lib/api";
 import {
   breadcrumbLabel,
   faqCategoryCounts,
   faqCategoryFilterKey,
   faqChips,
-  faqEntriesForLocale,
   faqIndexRoute,
   orderedPages,
   prevNext,
@@ -30,84 +36,15 @@ import ApiCatalog from "../components/ApiCatalog.astro";
 
 type Source = ReturnType<typeof loadReaderSource>;
 
-interface FaqIndexProps {
-  locale: string;
-  entries: PublicationFaq[];
-}
+export const prerender = !isPrivateMode();
 
-interface ApiIndexProps {
-  locale: string;
-  entries: PublicationApi[];
-}
-
+// Public builds prerender every manifest route (P3-T010). Private SSR keeps
+// the same route derivation but resolves it per request from middleware.
 export async function getStaticPaths() {
   const source = loadReaderSource();
-  const manifest = source.manifest;
-  const paths: Array<{
-    params: { slug: string };
-    props: {
-      document?: PublicationDocument;
-      api?: PublicationApi;
-      faq?: PublicationFaq;
-      faqIndex?: FaqIndexProps;
-      apiIndex?: ApiIndexProps;
-    };
-  }> = [];
-  // Reader pages come from manifest documents; the offline AirPLM fixture
-  // additionally carries one fixed api-payload page for the Developer Portal
-  // demo. Real builds pin one payload per API definition and target locale.
-  for (const document of manifest.documents) {
-    paths.push({
-      params: { slug: document.route.replace(/^\//, "") },
-      props: { document },
-    });
-  }
-  for (const api of manifest.apis) {
-    paths.push({
-      params: { slug: api.route.replace(/^\//, "") },
-      props: { api },
-    });
-  }
-  // API catalog: only the convention-derived `.../api` route P6-T005 reserved.
-  // The legacy offline demo route has no catalog and the header links the first
-  // API directly instead of inventing a page.
-  for (const locale of manifest.locales.targets) {
-    const index = apiIndexRoute(manifest, locale);
-    if (!index) continue;
-    paths.push({
-      params: { slug: index.replace(/^\//, "") },
-      props: {
-        apiIndex: {
-          locale,
-          entries: manifest.apis.filter(
-            (entry) => entry.locale.target === locale,
-          ),
-        },
-      },
-    });
-  }
-  // FAQ index and detail routes are pinned manifest routes (P5-T004). The
-  // index page exists only for Locales that actually contain pinned FAQs, so
-  // a Publication without FAQ never invents an empty static route.
-  for (const locale of manifest.locales.targets) {
-    const entries = faqEntriesForLocale(manifest, locale);
-    if (entries.length === 0) continue;
-    const index = faqIndexRoute(manifest, locale);
-    if (!index) continue;
-    paths.push({
-      params: { slug: index.replace(/^\//, "") },
-      props: { faqIndex: { locale, entries } },
-    });
-    for (const entry of entries) {
-      paths.push({
-        params: { slug: entry.route.replace(/^\//, "") },
-        props: { faq: entry },
-      });
-    }
-  }
-  return paths.map((path) => ({
-    ...path,
-    props: { ...path.props, source },
+  return readerRoutes(source).map((route) => ({
+    params: { slug: route.slug },
+    props: route.props,
   }));
 }
 
@@ -120,8 +57,17 @@ interface Props {
   source: Source;
 }
 
-const props = Astro.props as Props;
-const { source } = props;
+const source =
+  Astro.locals.source ??
+  (Astro.props as Partial<Props>).source ??
+  loadReaderSource();
+const props: Props = isPrivateMode()
+  ? (() => {
+      const resolved = readerRouteProps(source, Astro.params.slug);
+      if (!resolved) throw new Error("private reader route was not resolved");
+      return resolved as Props;
+    })()
+  : (Astro.props as Props);
 const document = props.document;
 const api = props.api;
 const faq = props.faq;

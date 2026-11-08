@@ -256,6 +256,13 @@ const identityCookieOperations = new Set([
   "bindIdentityProviderAccount",
   "unbindIdentityProviderAccount",
 ]);
+// P7-T004: the two public reader reads keep the anonymous alternative and add
+// optional bearer/session credentials for restricted-mode runtime reads. They
+// declare their own 401/403 instead of the anonymous empty security array.
+const privateReaderOperations = new Set([
+  "getPublicSitePublication",
+  "getPublicSitePublicationResource",
+]);
 
 /** @param {any} value @param {(value:any)=>void} visit */
 function walk(value, visit) {
@@ -310,7 +317,17 @@ export async function loadOpenAPI(
         op.operationId.startsWith("getPublicSite") ||
         op.operationId === "searchSite";
       const identityAuth = identityAuthOperations.has(op.operationId);
-      if (publicReader || identityAuth) {
+      const privateReader = privateReaderOperations.has(op.operationId);
+      if (privateReader) {
+        // Anonymous remains a valid alternative; credentials are optional so
+        // a public Site keeps serving unauthenticated readers unchanged.
+        assert(
+          method === "get" &&
+            JSON.stringify(op.security) ===
+              JSON.stringify([{}, { bearerAuth: [] }, { cookieAuth: [] }]),
+          `${op.operationId} must accept anonymous, bearerAuth or cookieAuth`,
+        );
+      } else if (publicReader || identityAuth) {
         // Anonymity must be contract-visible: exactly an empty security array.
         assert(
           (publicReader ? method === "get" : true) &&
@@ -355,7 +372,9 @@ export async function loadOpenAPI(
         // Public reader reads and anonymous identity operations declare their
         // own rejection statuses; the cookie-only session/logout pair still
         // declares 401, and the callback declares its 403 assertion errors.
-        ...(publicReader || identityAuth ? [] : ["401", "403"]),
+        ...(identityAuth || (publicReader && !privateReader)
+          ? []
+          : ["401", "403"]),
         ...(pathName.includes("{") ? ["404"] : []),
         ...(method !== "get" ? ["422"] : []),
         ...((["put", "patch"].includes(method) &&

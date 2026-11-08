@@ -1,6 +1,7 @@
 ---
 import type { PublicationManifest } from "../types";
 import { loadFaqPayload, loadReaderSource } from "../lib/loader";
+import { isPrivateMode } from "../lib/private";
 import {
   faqCategoryCounts,
   faqEntriesForLocale,
@@ -10,7 +11,10 @@ import {
 } from "../lib/site";
 import ReaderLayout from "../layouts/ReaderLayout.astro";
 
-const source = loadReaderSource();
+export const prerender = !isPrivateMode();
+// Static exports resolve one build-time head; private SSR reuses the
+// request-scoped source set by middleware.
+const source = Astro.locals.source ?? loadReaderSource();
 const manifest: PublicationManifest = source.manifest;
 const targetLocale = manifest.locales.default;
 const sections = homeGroups(manifest, targetLocale);

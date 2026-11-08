@@ -13337,10 +13337,10 @@ type ServerInterface interface {
 	// CreateProjectVersion Create a product version in the path Project
 	// (POST /projects/{projectId}/versions)
 	CreateProjectVersion(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateProjectVersionParams)
-	// GetPublicSitePublication Anonymous public reader manifest of the current active publication (P3-T010)
+	// GetPublicSitePublication Reader manifest of the current active publication (P3-T010, P7-T004 restricted runtime)
 	// (GET /public/sites/{siteId}/publication)
 	GetPublicSitePublication(w http.ResponseWriter, r *http.Request, siteId Id)
-	// GetPublicSitePublicationResource Anonymous public reader fixed resource of the current active publication (P3-T010)
+	// GetPublicSitePublicationResource Reader fixed resource of the current active publication (P3-T010, P7-T004 restricted runtime)
 	// (GET /public/sites/{siteId}/publication/resources)
 	GetPublicSitePublicationResource(w http.ResponseWriter, r *http.Request, siteId Id, params GetPublicSitePublicationResourceParams)
 	// SearchSite Anonymous reader search of the current active publication (P4-T005)
@@ -31090,6 +31090,41 @@ func (response GetPublicSitePublication200JSONResponse) VisitGetPublicSitePublic
 	return err
 }
 
+type GetPublicSitePublication401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicSitePublication401ApplicationProblemPlusJSONResponse) VisitGetPublicSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicSitePublication403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicSitePublication403ApplicationProblemPlusJSONResponse) VisitGetPublicSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPublicSitePublication404ApplicationProblemPlusJSONResponse struct {
 	NotFoundApplicationProblemPlusJSONResponse
 }
@@ -31168,6 +31203,41 @@ func (response GetPublicSitePublicationResource400ApplicationProblemPlusJSONResp
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicSitePublicationResource401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicSitePublicationResource401ApplicationProblemPlusJSONResponse) VisitGetPublicSitePublicationResourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicSitePublicationResource403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicSitePublicationResource403ApplicationProblemPlusJSONResponse) VisitGetPublicSitePublicationResourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39006,10 +39076,10 @@ type StrictServerInterface interface {
 	// CreateProjectVersion Create a product version in the path Project
 	// (POST /projects/{projectId}/versions)
 	CreateProjectVersion(ctx context.Context, request CreateProjectVersionRequestObject) (CreateProjectVersionResponseObject, error)
-	// GetPublicSitePublication Anonymous public reader manifest of the current active publication (P3-T010)
+	// GetPublicSitePublication Reader manifest of the current active publication (P3-T010, P7-T004 restricted runtime)
 	// (GET /public/sites/{siteId}/publication)
 	GetPublicSitePublication(ctx context.Context, request GetPublicSitePublicationRequestObject) (GetPublicSitePublicationResponseObject, error)
-	// GetPublicSitePublicationResource Anonymous public reader fixed resource of the current active publication (P3-T010)
+	// GetPublicSitePublicationResource Reader fixed resource of the current active publication (P3-T010, P7-T004 restricted runtime)
 	// (GET /public/sites/{siteId}/publication/resources)
 	GetPublicSitePublicationResource(ctx context.Context, request GetPublicSitePublicationResourceRequestObject) (GetPublicSitePublicationResourceResponseObject, error)
 	// SearchSite Anonymous reader search of the current active publication (P4-T005)
